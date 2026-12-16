@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { ui, inbox } from '$lib/stores/app.svelte';
+	import { ui, inbox, toasts } from '$lib/stores/app.svelte';
+        import { session } from '$lib/stores/session.svelte';
 
 	const primary = [
 		{ href: '/home', label: 'Home', icon: 'house' },
@@ -19,10 +20,10 @@
 	];
 
 	const settingsNav = [
-		{ href: '/profile/preferences#account', label: 'Account', icon: 'user' },
-		{ href: '/profile/preferences', label: 'Preferences', icon: 'sliders' },
-		{ href: '/profile/preferences#sync', label: 'Sync', icon: 'refresh' },
-		{ href: '/profile/preferences#security', label: 'Security', icon: 'lock' }
+		{ id: 'account', href: '/profile', label: 'Account', icon: 'user' },
+		{ id: 'preferences', href: '/profile/preferences', label: 'Preferences', icon: 'sliders' },
+		{ id: 'sync', href: '/profile/sync', label: 'Sync', icon: 'refresh' },
+		{ id: 'security', href: '/profile/security', label: 'Security', icon: 'lock' }
 	];
 
 	const icons: Record<string, string> = {
@@ -47,7 +48,22 @@
 		'chevron-left': '<path d="m15 18-6-6 6-6"/>'
 	};
 
-	const isActive = (href: string) => page.url.pathname === href;
+	const isActive = (href: string) =>
+		page.url.pathname === href ||
+		(href === '/home' ? page.url.pathname === '/' : page.url.pathname.startsWith(href + '/'));
+	const onSettings = $derived(page.url.pathname.startsWith('/profile'));
+	const sectionOf = $derived(page.url.pathname.split('/')[2] || 'account');
+	const moreActive = $derived(more.some((item) => isActive(item.href)));
+	const moreOpen = $derived(ui.sidebarMore || moreActive);
+	const staff = $derived(
+		['ADMIN', 'MOD', 'SUPER_MOD', 'MODERATOR'].includes(String(session.user?.role ?? '').toUpperCase())
+	);
+	function copy(label: string, value: string) {
+		navigator.clipboard
+			?.writeText(value)
+			.then(() => toasts.push('Copied', `${label} copied`, 'success'))
+			.catch(() => {});
+	}
 
 	let mounted = $state(false);
 	let sbTop = $state(81);
@@ -82,6 +98,8 @@
 		class="sb c-1ivvt36"
 		class:is-ready={mounted}
 		class:is-entering={restoring}
+		class:is-wide={onSettings}
+		aria-label="Main navigation"
 		style="--sb-top: {sbTop}px"
 		use:trackMarker={page.url.pathname}
 	>
@@ -92,7 +110,7 @@
 			<nav class="sb-list sb-nav c-1ivvt36" aria-label="Settings navigation">
 				<span class="sb-group-label c-1ivvt36">Settings</span>
 				{#each settingsNav as item}
-					<a class="sb-item c-1ivvt36" class:is-active={isActive(item.href)} href={item.href} aria-label={item.label} data-tip={item.label}>
+					<a class="sb-item c-1ivvt36" class:is-active={sectionOf === item.id} href={item.href} aria-current={sectionOf === item.id ? 'page' : undefined} aria-label={item.label} data-tip={item.label}>
 						<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide-icon lucide size-[18px]">{@html icons[item.icon]}</svg>
 						<span class="sb-label c-1ivvt36">{item.label}</span>
 					</a>
@@ -122,21 +140,22 @@
 			<button
 				type="button"
 				class="sb-item sb-more-toggle c-1ivvt36"
-				class:is-open={ui.sidebarMore}
-				aria-label="Show more"
+				class:is-open={moreOpen}
+				aria-label={moreOpen ? 'Show less' : 'Show more'}
 				aria-controls="sb-more"
-				data-tip="More"
-				aria-expanded={ui.sidebarMore}
+				data-tip={moreOpen ? 'Show less' : 'More'}
+				aria-expanded={moreOpen}
+				disabled={moreActive}
 				onclick={() => {
 					ui.sidebarMore = !ui.sidebarMore;
 					ui.persist();
 				}}
 			>
 				<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide-icon lucide size-[18px]" class:rotate-180={ui.sidebarMore}>{@html icons['chevron-down']}</svg>
-				<span class="sb-label c-1ivvt36">More</span>
+				<span class="sb-label c-1ivvt36">{moreOpen ? 'Less' : 'More'}</span>
 			</button>
 
-			<div class="sb-more c-1ivvt36" id="sb-more" class:is-open={ui.sidebarMore} inert={!ui.sidebarMore}>
+			<div class="sb-more c-1ivvt36" id="sb-more" class:is-open={moreOpen} inert={!moreOpen}>
 				<div class="sb-more-inner c-1ivvt36">
 					{#each more as item, i}
 						<a
@@ -171,17 +190,42 @@
 			</button>
 		</nav>
 
-		<div class="sb-list sb-foot c-1ivvt36">
-			<span class="sb-rule c-1ivvt36"></span>
-			<a class="sb-item c-1ivvt36" href="/profile/preferences" aria-label="Settings" data-tip="Settings">
-				<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide-icon lucide size-[18px]">{@html icons.settings}</svg>
-				<span class="sb-label c-1ivvt36">Settings</span>
-			</a>
-			<a class="sb-item c-1ivvt36" href="https://restatus.me/" target="_blank" rel="noopener noreferrer" aria-label="Status" data-tip="Status">
-				<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide-icon lucide size-[18px]">{@html icons.activity}</svg>
-				<span class="sb-label c-1ivvt36">Status</span>
-			</a>
-		</div>
+		{#if onSettings && session.user}
+			<div class="sb-list sb-foot sb-acct c-1ivvt36" aria-label="Account info">
+				<span class="sb-rule c-1ivvt36" aria-hidden="true"></span>
+				<h3 class="sb-group-label c-1ivvt36">Account info</h3>
+				<button type="button" class="sb-acct-row c-1ivvt36" onclick={() => copy('User ID', String(session.user?.id ?? ''))}>
+					<span class="sb-acct-label c-1ivvt36">User ID</span>
+					<span class="sb-acct-value is-small c-1ivvt36">{session.user?.id}</span>
+				</button>
+				<button type="button" class="sb-acct-row c-1ivvt36" onclick={() => copy('Email', String(session.user?.email ?? ''))}>
+					<span class="sb-acct-label c-1ivvt36">Email</span>
+					<span class="sb-acct-value c-1ivvt36">{session.user?.email}</span>
+				</button>
+				<div class="sb-acct-row is-static c-1ivvt36">
+					<span class="sb-acct-label c-1ivvt36">Status <span aria-hidden="true"></span></span>
+					<span class="sb-acct-value c-1ivvt36">{session.user?.verified ? 'Verified' : 'Unverified'}</span>
+				</div>
+			</div>
+		{:else}
+			<div class="sb-list sb-foot c-1ivvt36">
+				<span class="sb-rule c-1ivvt36" aria-hidden="true"></span>
+				{#if staff}
+					<button type="button" class="sb-item is-mod c-1ivvt36" aria-label="Mod Panel" data-tip="Mod Panel">
+						<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide-icon lucide size-[18px]"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>
+						<span class="sb-label c-1ivvt36">Mod Panel</span>
+					</button>
+				{/if}
+				<a class="sb-item c-1ivvt36" href="/profile/preferences" aria-label="Settings" data-tip="Settings">
+					<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide-icon lucide size-[18px]">{@html icons.settings}</svg>
+					<span class="sb-label c-1ivvt36">Settings</span>
+				</a>
+				<a class="sb-item c-1ivvt36" href="https://restatus.me/" target="_blank" rel="noopener noreferrer" aria-label="Status" data-tip="Status">
+					<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide-icon lucide size-[18px]">{@html icons.activity}</svg>
+					<span class="sb-label c-1ivvt36">Status</span>
+				</a>
+			</div>
+		{/if}
 	</aside>
 {:else}
 	<button
