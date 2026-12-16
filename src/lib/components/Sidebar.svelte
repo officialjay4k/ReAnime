@@ -50,9 +50,13 @@
 	const isActive = (href: string) => page.url.pathname === href;
 
 	let mounted = $state(false);
+	let sbTop = $state(81);
+	let restoring = $state(false);
 	let markerY = $state(0);
 	$effect(() => {
 		mounted = true;
+		const header = document.querySelector('header');
+		if (header) sbTop = header.offsetHeight || 81;
 	});
 	function trackMarker(node: HTMLElement, _path: string) {
 		const measure = () => {
@@ -77,6 +81,8 @@
 	<aside
 		class="sb c-1ivvt36"
 		class:is-ready={mounted}
+		class:is-entering={restoring}
+		style="--sb-top: {sbTop}px"
 		use:trackMarker={page.url.pathname}
 	>
 		<div class="sb-bg c-1ivvt36"></div>
@@ -191,3 +197,4 @@
 		<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide-icon size-5"><path d="m9 18 6-6-6-6"></path></svg>
 	</button>
 {/if}
+

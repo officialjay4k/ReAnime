@@ -1216,3 +1216,26 @@ export async function dispatch(request: Request, url: URL, cookies: Cookies): Pr
 	}
 	return json({ success: false, message: `No route for ${request.method} ${path}` }, { status: 404 });
 }
+
+/**
+ * TMDB title logos, only when a key is configured. Upstream renders the
+ * transparent logo png when TMDB has one and falls back to the text title.
+ */
+const tmdbKey = process.env.TMDB_API_KEY;
+const logoCache = new Map<number, string | null>();
+
+export async function titleLogo(tmdbId?: number | null): Promise<string | null> {
+if (!tmdbKey || !tmdbId) return null;
+if (logoCache.has(tmdbId)) return logoCache.get(tmdbId) ?? null;
+try {
+const res = await fetch(`https://api.themoviedb.org/3/tv/${tmdbId}/images?api_key=${tmdbKey}&include_image_language=en,null`);
+const data = await res.json();
+const logo = data?.logos?.find((l: any) => l.iso_639_1 === 'en') ?? data?.logos?.[0];
+const url = logo ? `https://image.tmdb.org/t/p/w500${logo.file_path}` : null;
+logoCache.set(tmdbId, url);
+return url;
+} catch {
+logoCache.set(tmdbId, null);
+return null;
+}
+}

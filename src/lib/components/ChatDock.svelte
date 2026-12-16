@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { ui } from '$lib/stores/app.svelte';
 	import { post } from '$lib/api';
+	import { toasts } from '$lib/stores/app.svelte';
 
 	let { user }: { user: any } = $props();
 
@@ -71,6 +72,64 @@
 	function timeOf(at: number) {
 		return new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 	}
+
+
+interface Track {
+title: string;
+artist: string;
+source: string;
+requester: string | null;
+art: string;
+duration: number;
+}
+interface RadioState {
+now: Track & { elapsed: number; listeners: number };
+queue: Track[];
+played: Track[];
+}
+
+let radio = $state<RadioState | null>(null);
+let tuned = $state(false);
+let elapsed = $state(0);
+let audio: HTMLAudioElement | undefined = $state();
+
+const pct = $derived(radio ? Math.min(100, (elapsed / radio.now.duration) * 100) : 0);
+
+function fmt(total: number) {
+const s = Math.max(0, Math.floor(total));
+return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
+async function loadRadio() {
+try {
+const res = await fetch('/api/v1/radio');
+if (!res.ok) return;
+radio = await res.json();
+elapsed = radio!.now.elapsed;
+} catch {
+/* offline */
+}
+}
+
+function toggleTune() {
+if (!audio) return;
+if (tuned) {
+audio.pause();
+tuned = false;
+} else {
+audio.play().then(() => (tuned = true)).catch(() => (tuned = false));
+}
+}
+
+$effect(() => {
+loadRadio();
+const id = setInterval(loadRadio, 20_000);
+const tick = setInterval(() => (elapsed += 1), 1000);
+return () => {
+clearInterval(id);
+clearInterval(tick);
+};
+});
 
 	function toggle(next: boolean) {
 		ui.chatOpen = next;
@@ -165,6 +224,73 @@
 				</div>
 			</div>
 		</div>
+
+<div class="gc-side-fade c-87anbi" aria-hidden="true"></div>
+
+{#if radio}
+<aside class="gc-side c-87anbi" aria-label="Radio and people">
+<section class="rd c-87anbi" aria-label="Radio">
+<div class="rd-bg c-87anbi"></div>
+<div class="rd-glass c-87anbi"></div>
+<div class="rd-top c-87anbi">
+<span class="rd-onair c-87anbi"><i class="c-87anbi"></i> On air</span>
+</div>
+<div class="rd-track c-87anbi">
+<div class="rd-art c-87anbi" style="background:{radio.now.art}"></div>
+<div class="rd-meta c-87anbi">
+<div class="rd-title c-87anbi">{radio.now.title}</div>
+<div class="rd-artist c-87anbi">{radio.now.artist}</div>
+<div class="rd-source c-87anbi">{radio.now.source}</div>
+</div>
+<div class="rd-eq c-87anbi" class:is-on={tuned}><i class="c-87anbi"></i><i class="c-87anbi"></i><i class="c-87anbi"></i><i class="c-87anbi"></i></div>
+</div>
+<div class="rd-prog c-87anbi"><div class="rd-prog-fill c-87anbi" style="width:{pct}%"></div></div>
+<div class="rd-times c-87anbi">
+<span class="c-87anbi">{fmt(elapsed)}</span>
+<span class="rd-req c-87anbi">{radio.now.requester ?? 'AutoDJ'}</span>
+<span class="c-87anbi">{fmt(radio.now.duration)}</span>
+</div>
+<div class="rd-controls c-87anbi">
+<button class="rd-tune c-87anbi" type="button" onclick={toggleTune}>
+<svg viewBox="0 0 16 16" width="12" height="12" fill="currentColor" aria-hidden="true" class="c-87anbi"><path d="M4 2.6v10.8L13 8z" class="c-87anbi"></path></svg>
+<span class="c-87anbi">{tuned ? 'Tuned in' : 'Tune in'}</span>
+<span class="rd-tune-hint c-87anbi">live</span>
+</button>
+</div>
+<audio bind:this={audio} src="/audio/radio-preview.wav" loop preload="none"></audio>
+</section>
+
+<section class="sd-sec sd-tracks c-87anbi">
+<header class="sd-h c-87anbi">
+<span class="c-87anbi">Up next</span>
+<button class="sd-req-btn c-87anbi" type="button" onclick={() => toasts.push('Request', 'Track requests open in the radio page.', 'default')}>Request</button>
+</header>
+<ol class="sd-queue c-87anbi is-clipped">
+{#each radio.queue as track}
+<li class="sd-q c-87anbi">
+<span class="sd-q-art c-87anbi" style="background:{track.art}"></span>
+<span class="sd-q-meta c-87anbi">
+<span class="sd-q-title c-87anbi">{track.title}</span>
+<span class="sd-q-sub c-87anbi">{track.artist}</span>
+</span>
+<span class="sd-q-by c-87anbi" class:sd-q-auto={!track.requester}>{track.requester ?? 'AutoDJ'}</span>
+</li>
+{/each}
+<li class="sd-divider c-87anbi">Just played</li>
+{#each radio.played as track}
+<li class="sd-q is-played c-87anbi">
+<span class="sd-q-art c-87anbi" style="background:{track.art}"></span>
+<span class="sd-q-meta c-87anbi">
+<span class="sd-q-title c-87anbi">{track.title}</span>
+<span class="sd-q-sub c-87anbi">{track.artist}</span>
+</span>
+<span class="sd-q-by c-87anbi" class:sd-q-auto={!track.requester}>{track.requester ?? 'AutoDJ'}</span>
+</li>
+{/each}
+</ol>
+</section>
+</aside>
+{/if}
 
 		<div class="gc-rules c-87anbi" class:is-open={rulesOpen}>
 			<div class="gc-rules-catch c-87anbi" role="presentation" onclick={() => (rulesOpen = false)}></div>
