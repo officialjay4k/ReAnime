@@ -72,7 +72,7 @@
 										<img
 											loading="lazy"
 											decoding="async"
-											src={row.anime?.banner_image || row.anime?.cover_image?.large || ''}
+											src={row.anime?.cover_image?.large || row.anime?.banner_image || ''}
 											class="h-full w-full transform object-cover transition-transform duration-300 group-hover/cw:scale-105"
 											alt={row.anime ? titleOf(row.anime, ui.romajiTitles) : ''}
 										/>

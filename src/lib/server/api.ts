@@ -56,6 +56,7 @@ const cardShape = (a: Anime) => ({
 	cover_image: a.cover_image,
 	banner_image: a.banner_image,
 	clearart: a.clearart,
+	description: a.description,
 	format: a.format,
 	status: a.status,
 	genres: a.genres,
@@ -361,7 +362,7 @@ const continueWatching: Handler = (ctx) => {
 	const user = authed(ctx);
 	const limit = Number(ctx.url.searchParams.get('limit') ?? 10);
 	const rows = db()
-		.progress.filter((p) => p.user_id === user.id)
+		.progress.filter((p) => p.user_id === user.id && byId(p.anime_id))
 		.sort((a, b) => +new Date(b.updated_at) - +new Date(a.updated_at));
 	return ok({
 		data: rows.slice(0, limit).map((p) => {
@@ -985,6 +986,37 @@ const onlineStats: Handler = () => ok({ success: true, online: 116180 + Math.flo
 
 /* ----------------------------------------------------------------- table -- */
 
+/* ------------------------------------------------------------------ chat -- */
+
+const chatStream: Handler = (ctx) => {
+	const encoder = new TextEncoder();
+	let unsubscribe: (() => void) | null = null;
+	const body = new ReadableStream({
+		start(controller) {
+			const sink = (event: string, data: unknown) => {
+				controller.enqueue(encoder.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`));
+			};
+			unsubscribe = chat.subscribe(sink);
+			ctx.request.signal.addEventListener('abort', () => {
+				unsubscribe?.();
+				controller.close();
+			});
+		},
+		cancel() {
+			unsubscribe?.();
+		}
+	});
+	return new Response(body, {
+		headers: {
+			'Content-Type': 'text/event-stream',
+			'Cache-Control': 'no-cache, no transform',
+			Connection: 'keep-alive',
+			'X-Accel-Buffering': 'no'
+		}
+	});
+};
+
+
 const ROUTES: [RegExp, Record<string, Handler>][] = [
 	[/^\/user$/, { GET: getUser }],
 	[/^\/user\/settings$/, { GET: getSettings, PATCH: patchSettings, POST: patchSettings }],
@@ -1048,6 +1080,7 @@ const ROUTES: [RegExp, Record<string, Handler>][] = [
 	[/^\/requests$/, { GET: requestsList }],
 	[/^\/guidelines$/, { GET: guidelines }],
 	[/^\/site\/config$/, { GET: siteConfig }],
+        [/^\/chat\/stream$/, { GET: chatStream }],
 	[/^\/chess\/tables$/, { GET: chessTables }],
 	[/^\/chess\/queue$/, { GET: chessQueue }],
 	[/^\/leaderboard$/, { GET: leaderboard }],

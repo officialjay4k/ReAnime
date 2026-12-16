@@ -38,6 +38,8 @@ export interface AnimeCardData {
 	title: { english: string; native: string; romaji: string; user_preferred: string };
 	cover_image: { color: string; extra_large: string; large: string; medium: string };
 	banner_image: string;
+	clearart?: string;
+	description?: string;
 	format: string;
 	status: string;
 	genres: string[];

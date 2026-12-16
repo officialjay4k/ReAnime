@@ -21,17 +21,9 @@
 			if (next?.banner_image) new Image().src = next.banner_image.replace('/w1280/', '/w300/');
 		}
 	});
-
-	const current = $derived(slides[index]);
-	const title = $derived(current ? titleOf(current, ui.romajiTitles) : '');
-	const desc = $derived(
-		(current as any)?.description
-			? String((current as any).description).replace(/\s+/g, ' ').slice(0, 320)
-			: ''
-	);
 </script>
 
-{#if current}
+{#if slides.length}
 	<section class="mb-8">
 		<div
 			class="sb-bleed relative h-[calc(70vh_/_var(--vz))] w-full overflow-hidden select-none sm:h-[calc(60vh_/_var(--vz))] lg:h-[calc(70vh_/_var(--vz))]"
@@ -63,45 +55,71 @@
 				</div>
 			{/each}
 
-			<div class="relative z-20 flex h-full items-end pb-12 sm:items-center sm:pb-0">
-				<div class="max-w-xl px-4 sm:max-w-2xl sm:px-8 lg:max-w-3xl lg:px-12">
-					<div class="mb-3 flex items-center gap-2 text-xs font-medium text-primary">
-						<span class="rounded bg-primary/15 px-2 py-1 tracking-widest uppercase">#{current.format}</span>
-						{#if current.season_year}<span class="text-gray-400">{current.season_year}</span>{/if}
-						<span class="text-gray-500">·</span>
-						<span class="text-gray-400">{current.average_score}%</span>
-					</div>
-					<h2 class="mb-3 text-2xl leading-tight font-black text-white sm:text-4xl lg:text-5xl">{title}</h2>
-					<p class="mx-auto line-clamp-3 max-w-full text-sm text-gray-300 sm:mx-0 sm:text-base">{desc}</p>
+			<div class="absolute right-0 bottom-0 left-0 p-6 sm:p-10 lg:p-16">
+				{#each slides as slide, i}
+					<div
+						class="absolute right-6 bottom-6 left-6 max-w-2xl text-center sm:right-10 sm:bottom-10 sm:left-10 sm:text-left lg:right-16 lg:bottom-16 lg:left-16"
+						style="opacity: {i === index ? 1 : 0}; transform: translateY({i === index
+							? 0
+							: 12}px); transition: opacity 500ms ease-out 150ms, transform 500ms ease-out 150ms; pointer-events: {i ===
+						index
+							? 'auto'
+							: 'none'};"
+						aria-hidden={i !== index}
+						inert={i !== index}
+					>
+						<div class="mb-4 flex flex-wrap items-center justify-center gap-2 sm:justify-start">
+							<span class="rounded bg-black/80 px-2 py-1 text-sm font-semibold text-primary">★ {slide.average_score ? (slide.average_score / 10).toFixed(1) : '—'}</span>
+							{#if slide.format}<span class="rounded bg-black/80 px-2 py-1 text-sm font-semibold text-primary">{slide.format}</span>{/if}
+							{#if slide.season_year}<span class="rounded bg-black/80 px-2 py-1 text-sm font-semibold text-primary">{slide.season_year}</span>{/if}
+						</div>
 
-					<div class="mt-4 flex items-center justify-center gap-3 sm:justify-start sm:gap-4 lg:gap-6">
-						<a
-							href="/watch/{current.anime_id}"
-							class="group relative flex -skew-x-12 items-center justify-center overflow-hidden bg-primary px-5 py-2 transition duration-300 hover:scale-105 hover:bg-primary/90 hover:shadow-[0_0_30px_rgba(0,0,0,0.5)] hover:shadow-primary/50 sm:px-8 sm:py-3"
-						>
-							<div class="absolute -top-1.5 -left-1.5 flex size-5 items-center justify-center bg-black/20"></div>
-							<div class="absolute -right-1.5 -bottom-1.5 flex size-5 items-center justify-center bg-white/20"></div>
-							<div class="pointer-events-none absolute inset-0 flex h-full w-full [transform:translateX(-150%)] justify-center group-hover:[transform:translateX(150%)] group-hover:duration-1000">
-								<div class="relative h-full w-12 bg-white/40 blur-[2px]"></div>
-							</div>
-							<div class="relative z-10 flex skew-x-12 items-center gap-2 text-xs font-black tracking-[0.2em] text-black uppercase sm:text-sm">
-								<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" class="size-4 sm:size-5" aria-hidden="true"><use href="#pr-icon-play"></use></svg>
-								<span>Watch Now</span>
-							</div>
-						</a>
-						<a
-							href="/anime/{current.anime_id}"
-							class="group relative flex -skew-x-12 items-center justify-center overflow-hidden border border-white/20 bg-black/60 px-5 py-2 transition duration-300 hover:scale-105 hover:border-primary/80 hover:bg-black/80 sm:px-8 sm:py-3"
-						>
-							<div class="absolute top-0 right-0 h-full w-1 bg-white/10 transition-colors group-hover:bg-primary/50"></div>
-							<div class="absolute inset-0 bg-gradient-to-r from-primary/0 via-primary/10 to-primary/0 opacity-0 transition-opacity duration-300 group-hover:opacity-100"></div>
-							<div class="relative z-10 flex skew-x-12 items-center gap-2 text-xs font-bold tracking-[0.2em] text-white uppercase sm:text-sm">
-								<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="size-4 transition-transform group-hover:rotate-12 sm:size-5"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg>
-								<span>Details</span>
-							</div>
-						</a>
+						{#if slide.clearart}
+							<img
+								src={slide.clearart}
+								alt={titleOf(slide, ui.romajiTitles)}
+								fetchpriority={i === index ? 'high' : 'low'}
+								class="clearart-shadow mx-auto mb-4 h-auto max-h-16 w-auto max-w-full object-contain sm:mx-0 sm:max-h-20 lg:max-h-24"
+							/>
+						{:else}
+							<h2 class="mb-4 text-2xl leading-tight font-black text-white sm:text-4xl lg:text-5xl">{titleOf(slide, ui.romajiTitles)}</h2>
+						{/if}
+
+						{#if slide.description}
+							<p class="mx-auto mb-4 line-clamp-3 max-w-xl text-sm text-gray-300 sm:mx-0 sm:text-base">
+								{String(slide.description).replace(/\s+/g, ' ')}
+							</p>
+						{/if}
+
+						<div class="mt-4 flex items-center justify-center gap-3 sm:justify-start sm:gap-4 lg:gap-6">
+							<a
+								href="/watch/{slide.anime_id}"
+								class="group relative flex -skew-x-12 items-center justify-center overflow-hidden bg-primary px-5 py-2 transition duration-300 hover:scale-105 hover:bg-primary/90 hover:shadow-[0_0_30px_rgba(0,0,0,0.5)] hover:shadow-primary/50 sm:px-8 sm:py-3"
+							>
+								<div class="absolute -top-1.5 -left-1.5 flex size-5 items-center justify-center bg-black/20"></div>
+								<div class="absolute -right-1.5 -bottom-1.5 flex size-5 items-center justify-center bg-white/20"></div>
+								<div class="pointer-events-none absolute inset-0 flex h-full w-full [transform:translateX(-150%)] justify-center group-hover:[transform:translateX(150%)] group-hover:duration-1000">
+									<div class="relative h-full w-12 bg-white/40 blur-[2px]"></div>
+								</div>
+								<div class="relative z-10 flex skew-x-12 items-center gap-2 text-xs font-black tracking-[0.2em] text-black uppercase sm:text-sm">
+									<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="size-4 fill-current sm:size-5"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"></path></svg>
+									<span>Watch Now</span>
+								</div>
+							</a>
+							<a
+								href="/anime/{slide.anime_id}"
+								class="group relative flex -skew-x-12 items-center justify-center overflow-hidden border border-white/20 bg-black/60 px-5 py-2 transition duration-300 hover:scale-105 hover:border-primary/80 hover:bg-black/80 sm:px-8 sm:py-3"
+							>
+								<div class="absolute top-0 right-0 h-full w-1 bg-white/10 transition-colors group-hover:bg-primary/50"></div>
+								<div class="absolute inset-0 bg-gradient-to-r from-primary/0 via-primary/10 to-primary/0 opacity-0 transition-opacity duration-300 group-hover:opacity-100"></div>
+								<div class="relative z-10 flex skew-x-12 items-center gap-2 text-xs font-bold tracking-[0.2em] text-white uppercase sm:text-sm">
+									<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="size-4 transition-transform group-hover:rotate-12 sm:size-5"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg>
+									<span>Details</span>
+								</div>
+							</a>
+						</div>
 					</div>
-				</div>
+				{/each}
 			</div>
 
 			<div class="absolute top-20 right-4 z-40 flex gap-2">

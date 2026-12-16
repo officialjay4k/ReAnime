@@ -29,7 +29,7 @@ class UiState {
 	sidebarMore = $state(read('sidebar_more', false));
 	romajiTitles = $state(read('romaji_titles', false));
 	theaterMode = $state(read('theater_mode', false));
-	chatOpen = $state(read('global_chat', true));
+	chatOpen = $state(read('global_chat', false));
 	zoom = $state(read('zoom', 1));
 	xmasTheme = $state(read('xmas_theme', false));
 	dimWatched = $state(read('dim_watched', true));

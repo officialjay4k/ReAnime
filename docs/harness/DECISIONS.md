@@ -85,3 +85,26 @@ Where a response shape could not be observed (for example write endpoints that
 need a moderator role), `ENDPOINTS.md` marks the entry `INFERRED` and
 `COVERAGE.md` lists it under "unknown, with approaches tried". No endpoint is
 presented as observed when it was not.
+
+## D-011 — Chat dock is rebuilt from the served DOM, not guessed
+The global chat markup was recovered from the captured page HTML: a fixed 34px
+`gc-bar` at the bottom (last-message preview plus "`N` here") that slides a
+full-height `gc-floor` up to `--gc-room` (46% of the viewport, 54% under 1024px).
+Because the site's own scoped CSS (`.gc-*.c-87anbi`) is vendored verbatim, the
+rebuild reuses the exact class names and structure, including the `Chat rules`
+dialog copy. Message rows were never observed with content in the captures, so
+their markup is assembled from the classes the stylesheet defines
+(`gc-msg`, `gc-av`, `gc-who`, `gc-meta`, `gc-text`); this is marked INFERRED.
+
+## D-012 — Realtime transport is SSE, not WebSocket
+Upstream streams chat over `wss://realtime.reanime.cz/ws` (`chat_batch`,
+`chat_presence`, `online_count`, `stats_update`). The rebuild keeps the same
+payload shapes but serves them as Server-Sent Events at
+`/api/v1/chat/stream`, because the Node adapter has no websocket upgrade hook.
+The client only consumes events, so the visible behaviour is unchanged.
+
+## D-013 — Hero clearart has a text fallback
+The original hero paints a transparent logo PNG (`clearart`) taken from TMDB.
+AniList exposes no such asset and the rebuild's catalog snapshot has no TMDB
+ids, so `clearart` is empty for most titles and the hero falls back to the
+styled heavy title. Wiring a TMDB key would fill it in; see GAPS.

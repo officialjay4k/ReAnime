@@ -297,10 +297,10 @@ function seed(): DB {
 	const users = [demo, ...staff];
 
 	const progress: Progress[] = [
-		['black-clover-season-2-pj578y', '1', 145.3, 1430, 'HD-2', 'dub'],
-		['overgeared-9k2m1p', '4', 612.7, 1420, 'HD-1', 'sub'],
-		['lovely-lovely-2f8q3n', '7', 88.2, 1410, 'HD-1', 'sub'],
-		['the-worlds-finest-assassin-8d1k4m', '2', 402.4, 1440, 'HD-2', 'sub']
+		['black-clover-2nd-season-19wqvc', '1', 145.3, 1430, 'HD-2', 'dub'],
+		['one-piece-133vx0', '4', 612.7, 1420, 'HD-1', 'sub'],
+		['bleach-1civti', '7', 88.2, 1410, 'HD-1', 'sub'],
+		['black-clover-1cgr8g', '2', 402.4, 1440, 'HD-2', 'sub']
 	].map((row) => ({
 		id: uid(),
 		user_id: demo.id,
@@ -330,7 +330,7 @@ function seed(): DB {
 			folder: 'anime',
 			title: 'Black Clover Season 2 — Episode 2 added',
 			body: 'Continuing from where you left off.',
-			href: '/watch/black-clover-season-2-pj578y',
+			href: '/watch/black-clover-2nd-season-19wqvc',
 			created_at: new Date(Date.now() - 1000 * 60 * 60 * 9).toISOString(),
 			read: false
 		},
@@ -420,7 +420,7 @@ function seed(): DB {
 			slug: 'cozy-slice-of-life',
 			name: 'Cozy slice of life',
 			host_id: demo.id,
-			anime_id: 'lovely-lovely-2f8q3n',
+			anime_id: 'bleach-1civti',
 			episode_id: '7',
 			is_public: true,
 			password: null,

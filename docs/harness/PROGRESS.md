@@ -36,3 +36,19 @@ Living log. Read this first if the session restarts.
   translated copy was not harvested in bulk.
 * **Tencent TRTC Watch2gether media path.** The signalling shape is documented;
   the SFU itself is a paid third-party SDK and is replaced by a local stub.
+
+## Session log — 2026-12-16 (post-report parity pass)
+
+* Rebuilt `ChatDock` from the captured DOM instead of an approximation: bottom
+  `gc-bar` with live preview and "here" count, sliding `gc-floor`, `gc-head`
+  with label/tools, `gc-compose` with mirror-backed textarea, and the real
+  `Chat rules` panel copy. Default state is closed, as served.
+* Added `/api/v1/chat/stream` (SSE) so the dock has a live feed; `/chat/send`
+  already existed. Verified by streaming a batch frame with seeded messages.
+* Fixed Continue Watching: seeded progress rows pointed at anime ids that no
+  longer exist in the catalog, so every card rendered a blank frame. Seed ids
+  now reference real catalog entries and the handler drops unresolvable rows.
+* Hero rebuilt against the served markup: `★ 7.9 / TV / 2026` chips, clearart
+  with text fallback, description paragraph, per-slide fade/translate overlay
+  with `inert`, and the upstream play icon path. Score is now shown out of ten.
+* Continue Watching thumbnails use the cover image, as upstream does.
