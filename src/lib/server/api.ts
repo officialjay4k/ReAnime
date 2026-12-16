@@ -48,6 +48,9 @@ import {
 	upcomingPayload
 } from './home';
 import { news, newsBySlug } from './news';
+import { NEWS_INDEX } from './news-index';
+import { searchCatalog } from './search-catalog';
+import requestQueue from '../../../data/requests.json';
 import { SHOP_ITEMS, QUESTS, claimDaily, dailyState } from './economy';
 import { chat } from './chat';
 
@@ -320,12 +323,14 @@ const listAnime: Handler = (ctx) => {
 };
 
 const animeDetail: Handler = (ctx) => {
-	const anime = resolveAnime(ctx.params.slug);
+	const anime =
+		resolveAnime(ctx.params.slug) ?? searchCatalog().anime.find((a) => a.anime_id === ctx.params.slug);
 	if (!anime) return json({ success: false, message: 'Anime not found' }, { status: 404 });
 	const store = db();
+	const genres = anime.genres ?? [];
 	const related = catalog()
-		.anime.filter((a) => a.anime_id !== anime.anime_id && a.genres.some((g) => anime.genres.includes(g)))
-		.sort((a, b) => b.popularity - a.popularity)
+		.anime.filter((a) => a.anime_id !== anime.anime_id && (a.genres ?? []).some((g) => genres.includes(g)))
+		.sort((a, b) => (b.popularity ?? 0) - (a.popularity ?? 0))
 		.slice(0, 10)
 		.map(cardShape);
 	return ok({
@@ -734,12 +739,23 @@ const likeComment: Handler = async (ctx) => {
 const newsList: Handler = (ctx) => {
 	const page = Number(ctx.url.searchParams.get('page') ?? 1);
 	const perPage = 32;
+	const rows = NEWS_INDEX.map((entry) => {
+		const article = newsBySlug(entry.slug);
+		return {
+			...entry,
+			hero: entry.image,
+			byline: entry.desc,
+			excerpt: article?.excerpt ?? '',
+			published_at: article?.published_at ?? '',
+			body: article?.body ?? []
+		};
+	});
 	return ok({
 		success: true,
-		data: news.slice((page - 1) * perPage, page * perPage),
-		total: news.length,
+		data: rows.slice((page - 1) * perPage, page * perPage),
+		total: rows.length,
 		page,
-		totalPages: Math.max(1, Math.ceil(news.length / perPage))
+		totalPages: Math.max(1, Math.ceil(rows.length / perPage))
 	});
 };
 
@@ -1071,30 +1087,23 @@ const createTicket: Handler = async (ctx) => {
 };
 
 const requestsList: Handler = ({ url }) => {
-	const store = db();
-	const sort = url.searchParams.get('sort') ?? 'votes';
+	const sort = url.searchParams.get('sort') ?? 'most';
 	const q = (url.searchParams.get('q') ?? '').trim().toLowerCase();
-
-	let rows = store.requests.map((r) => ({
-		...r,
-		time: timeAgo(r.last_at ?? r.created_at),
-		votes: r.votes ?? 0
-	}));
-	if (q) rows = rows.filter((r) => r.title.toLowerCase().includes(q));
-	rows.sort((a, b) => {
-		if (sort === 'recent')
-			return Date.parse(b.last_at ?? b.created_at) - Date.parse(a.last_at ?? a.created_at);
-		if (sort === 'waiting') return Date.parse(a.created_at) - Date.parse(b.created_at);
-		if (sort === 'az') return a.title.localeCompare(b.title);
-		return b.votes - a.votes;
-	});
-
+	const queue = requestQueue;
+	let rows = sort === 'az' ? [...queue.az] : [...queue.requests];
+	if (sort === 'recent')
+		rows.sort((a, b) => Date.parse(b.last_requested_at) - Date.parse(a.last_requested_at));
+	if (sort === 'waiting')
+		rows.sort((a, b) => Date.parse(a.first_requested_at) - Date.parse(b.first_requested_at));
+	if (sort === 'az') rows.sort((a, b) => a.title.localeCompare(b.title));
+	if (q) rows = rows.filter((r) => `${r.title} ${r.title_romaji}`.toLowerCase().includes(q));
 	return ok({
 		success: true,
-		requests: rows,
-		pending: store.requests.filter((r) => r.status === 'pending').length,
-		total_votes: rows.reduce((sum, r) => sum + r.votes, 0),
-		total_series: rows.length
+		anime_count: queue.anime_count,
+		pending_total: queue.pending_total,
+		page: 1,
+		has_more: false,
+		requests: rows
 	});
 };
 

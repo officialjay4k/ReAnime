@@ -75,12 +75,6 @@
 	let popOpen = $state(false);
 
 	let tipOpen = $state(false);
-	$effect(() => {
-		const id = setTimeout(() => {
-			tipOpen = !xmas.enabled && !xmas.hintSeen;
-		}, 2500);
-		return () => clearTimeout(id);
-	});
 	const dismissTip = () => {
 		tipOpen = false;
 		xmas.markHintSeen();

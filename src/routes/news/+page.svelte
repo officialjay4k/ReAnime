@@ -1,119 +1,219 @@
 <script lang="ts">
 	import { page } from '$app/state';
+	import '$lib/vendor/news.css';
 
 	const data = $derived(page.data as any);
 	const articles = $derived<any[]>(data.data ?? []);
-	const cats = ['All', 'Announcements', 'Updates', 'Features', 'Seasonal', 'Community', 'Guides'];
-	let tab = $state('All');
-	let query = $state('');
-	let sort = $state<'newest' | 'oldest'>('newest');
 
-	const map: Record<string, string[]> = {
-		Announcements: ['Announcement'],
-		Updates: ['News', 'Rankings'],
-		Features: ['Feature'],
-		Seasonal: ['Seasonal', 'Release'],
-		Community: ['Community'],
-		Guides: ['Guide']
-	};
+	const TABS = ['All', 'Announcements', 'Updates', 'Features', 'Seasonal', 'Community', 'Guides'] as const;
+	const SORTS = ['Newest first', 'Oldest first'] as const;
+
+	let tab = $state<(typeof TABS)[number]>('All');
+	let query = $state('');
+	let sort = $state<(typeof SORTS)[number]>('Newest first');
+	let sortOpen = $state(false);
 
 	const visible = $derived(
 		articles
-			.filter((a) => tab === 'All' || (map[tab] ?? []).includes(a.category))
+			.filter((a) => {
+				if (tab === 'All') return true;
+				const badge = (a.badge ?? '').toLowerCase();
+				return badge === tab.toLowerCase() || badge === tab.replace(/s$/, '').toLowerCase();
+			})
 			.filter((a) => !query.trim() || a.title.toLowerCase().includes(query.trim().toLowerCase()))
 			.sort((a, b) =>
-				sort === 'newest'
+				sort === 'Newest first'
 					? Date.parse(b.published_at) - Date.parse(a.published_at)
 					: Date.parse(a.published_at) - Date.parse(b.published_at)
 			)
 	);
 
-	const dateOf = (v: string) =>
-		new Date(v).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+	const heroOf = (a: any) => a?.hero ?? articles[0]?.hero ?? '';
+
+	function shortDate(iso: string) {
+		return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+	}
 </script>
 
 <svelte:head>
 	<title>News - Re:ANIME</title>
-	<meta name="description" content="Announcements, updates and release news from the Re:ANIME team." />
+	<meta name="description" content="Announcements, updates and seasonal guides from the team." />
 </svelte:head>
 
-<div class="px-6 pt-20 pb-16">
-	<header class="text-center">
-		<h1 class="text-[26px] font-extrabold tracking-tight text-white">News</h1>
-		<p class="mt-1 text-[11px] text-zinc-500">Announcements, updates and release guides from the team</p>
-	</header>
-
-	<div class="mt-6 flex flex-wrap items-center justify-between gap-3">
-		<nav class="flex flex-wrap items-center gap-4" aria-label="News categories">
-			{#each cats as c}
-				<button
-					class="border-b-2 pb-1 text-[11px] font-semibold transition-colors {tab === c
-						? 'border-primary text-white'
-						: 'border-transparent text-zinc-500 hover:text-zinc-200'}">{c}</button
-				>
-			{/each}
-		</nav>
-		<div class="flex items-center gap-2">
-			<input
-				bind:value={query}
-				placeholder="Type to search..."
-				aria-label="Search news"
-				class="w-52 rounded border border-white/10 bg-white/[0.03] px-2.5 py-1.5 text-[11px] text-white outline-none placeholder:text-zinc-500 focus:border-primary/50"
+<div class="relative sb-bleed sb-bleed-bg -mt-16 h-52 w-full overflow-hidden bg-[#0a0b10] pt-16 sm:h-60">
+	<div class="sb-bleed-layer pointer-events-none absolute inset-0 z-0">
+		{#if heroOf(articles[0])}
+			<img
+				class="hero-blur-layer absolute inset-0 h-full w-full"
+				src={heroOf(articles[0])}
+				alt=""
+				fetchpriority="high"
 			/>
-			<select
-				bind:value={sort}
-				aria-label="Sort news"
-				class="rounded border border-white/10 bg-white/[0.03] px-2 py-1.5 text-[11px] text-zinc-300 outline-none"
+		{/if}
+		<div class="absolute inset-0 bg-gradient-to-t from-[#06070a] via-[#06070a]/70 to-[#06070a]/30"></div>
+	</div>
+	<div
+		class="absolute inset-x-0 bottom-0 z-10 mx-auto flex max-w-7xl items-end justify-center px-4 pb-6 sm:px-6 md:px-8"
+	>
+		<div class="text-center">
+			<h1
+				class="flex items-center justify-center gap-2.5 text-3xl font-extrabold tracking-tight text-white drop-shadow-md sm:text-4xl"
 			>
-				<option value="newest">Newest first</option>
-				<option value="oldest">Oldest first</option>
-			</select>
+				News
+			</h1>
+			<p class="mt-1 text-xs font-medium text-gray-400 sm:text-sm">
+				Announcements, updates and seasonal guides from the team
+			</p>
 		</div>
 	</div>
+</div>
 
-	<p class="mt-3 text-right text-[11px] text-zinc-600">{visible.length}</p>
-
-	<div class="mt-2 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
-		{#each visible as article (article.slug)}
-			<a
-				href="/news/{article.slug}"
-				class="group flex flex-col overflow-hidden rounded-lg border border-white/[0.06] bg-[#0b0b0c] transition-colors hover:border-white/20"
-			>
-				<div class="relative aspect-video overflow-hidden bg-zinc-900">
-					{#if article.hero}
-						<img
-							src={article.hero}
-							alt=""
-							class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-							loading="lazy"
-						/>
+<div class="mx-auto min-h-screen max-w-7xl pb-12">
+	<div class="px-4 pt-2 pb-8 sm:px-6 md:px-8">
+		<div class="news-controls">
+			<nav class="news-tabs" aria-label="Categories">
+				{#each TABS as t}
+					<button type="button" class="news-tab" class:is-active={tab === t} onclick={() => (tab = t)}>
+						{t}
+					</button>
+				{/each}
+			</nav>
+			<div class="news-tools">
+				<label class="news-search">
+					<svg
+						xmlns="http://www.w3.org/2000/svg"
+						width="24"
+						height="24"
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2.25"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						aria-hidden="true"
+						class="size-4 shrink-0 text-zinc-500"
+					>
+						<path d="m21 21-4.34-4.34"></path>
+						<circle cx="11" cy="11" r="8"></circle>
+					</svg>
+					<input
+						type="search"
+						placeholder="Search news"
+						autocomplete="off"
+						aria-label="Search news"
+						bind:value={query}
+					/>
+				</label>
+				<div class="relative">
+					<button
+						type="button"
+						class="news-sort"
+						aria-haspopup="listbox"
+						aria-expanded={sortOpen}
+						onclick={() => (sortOpen = !sortOpen)}
+					>
+						{sort}
+						<svg
+							xmlns="http://www.w3.org/2000/svg"
+							width="24"
+							height="24"
+							viewBox="0 0 24 24"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="2.5"
+							stroke-linecap="round"
+							stroke-linejoin="round"
+							aria-hidden="true"
+							class="size-3.5 transition-transform duration-200 {sortOpen ? 'rotate-180' : ''}"
+						>
+							<path d="m6 9 6 6 6-6"></path>
+						</svg>
+					</button>
+					{#if sortOpen}
+						<div class="news-menu" role="listbox">
+							{#each SORTS as s}
+								<button
+									type="button"
+									class="news-menu-item"
+									class:is-active={sort === s}
+									role="option"
+									aria-selected={sort === s}
+									onclick={() => {
+										sort = s;
+										sortOpen = false;
+									}}
+								>
+									{s}
+								</button>
+							{/each}
+						</div>
 					{/if}
-					<span class="absolute top-1.5 left-1.5 rounded bg-black/75 px-1.5 py-0.5 text-[9px] font-black tracking-wider text-primary uppercase">{article.category}</span>
 				</div>
-				<div class="flex flex-1 flex-col p-2.5">
-					<h3 class="line-clamp-2 text-[12px] leading-snug font-bold text-zinc-100 transition-colors group-hover:text-primary">{article.title}</h3>
-					<p class="mt-1.5 line-clamp-2 flex-1 text-[10px] leading-relaxed text-zinc-500">{article.excerpt}</p>
-					<div class="mt-2 flex items-center justify-between text-[9px] text-zinc-600">
-						<span>{dateOf(article.published_at)}</span>
-						<span class="flex items-center gap-1"><span class="size-1 rounded-full bg-primary"></span>{article.category}</span>
-					</div>
-				</div>
-			</a>
-		{:else}
-			<p class="col-span-full py-16 text-center text-[12px] text-zinc-500">No articles match that filter.</p>
-		{/each}
-	</div>
+			</div>
+		</div>
 
-	{#if (data.totalPages ?? 1) > 1}
-		<nav class="mt-10 flex items-center justify-center gap-2" aria-label="Pagination">
-			{#each Array(data.totalPages) as _, i}
-				<a
-					href="/news?page={i + 1}"
-					class="flex size-8 items-center justify-center rounded-full text-[11px] font-bold {i + 1 === data.page
-						? 'bg-primary text-black'
-						: 'border border-white/10 text-zinc-300 hover:border-white/30 hover:text-white'}">{i + 1}</a
-				>
+		<h2 class="sr-only">Articles</h2>
+		<ul class="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 2xl:grid-cols-5">
+			{#each visible as article (article.slug)}
+				<li class="news-card-item">
+					<a href={`/news/${article.slug}`} class="news-card" data-appkit-preload-data="hover">
+						<div class="news-thumb">
+							{#if article.hero}
+								<div class="news-thumb-blur" style={`background-image: url(${article.hero})`}></div>
+								<img
+									src={article.hero}
+									alt=""
+									class="news-thumb-img"
+									loading="eager"
+									decoding="async"
+								/>
+							{:else}
+								<div class="news-thumb-empty"></div>
+							{/if}
+							{#if article.featured}
+								<span class="news-featured">
+									<svg
+										xmlns="http://www.w3.org/2000/svg"
+										width="24"
+										height="24"
+										viewBox="0 0 24 24"
+										fill="currentColor"
+										stroke="currentColor"
+										stroke-width="0"
+										stroke-linecap="round"
+										stroke-linejoin="round"
+										aria-hidden="true"
+										class="h-3 w-3"
+									>
+										<path
+											d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"
+										></path>
+									</svg>
+									Featured</span
+								>
+							{/if}
+							<span class="news-badge">{article.badge}</span>
+						</div>
+						<div class="news-body">
+							<h3 class="news-title">{article.title}</h3>
+							{#if article.byline}
+								<p class="news-desc">{article.byline}</p>
+							{:else}
+								<p class="news-desc">{article.excerpt}</p>
+							{/if}
+							<div class="news-meta">
+								<span class="news-date">{article.date_display || shortDate(article.published_at)}</span>
+								<span class="news-author">
+									{#if article.author_avatar}
+										<img src={article.author_avatar} alt="" loading="lazy" />
+									{/if}
+									<span class="news-author-name">{article.author}</span>
+								</span>
+							</div>
+						</div>
+					</a>
+				</li>
 			{/each}
-		</nav>
-	{/if}
+		</ul>
+	</div>
 </div>

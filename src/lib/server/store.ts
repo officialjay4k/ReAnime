@@ -2,6 +2,7 @@ import type { Cookies } from '@sveltejs/kit';
 import catalogData from '../../../data/catalog.json';
 import slugAliases from '../../../data/slug-aliases.json';
 import { db, save, uid, levelFromXp, type User } from './db';
+import { searchCatalog } from './search-catalog';
 
 export interface Anime {
 	anime_id: string;
@@ -128,7 +129,7 @@ function relevance(a: Anime, q: string): number {
 
 export function search(query: string, opts: SearchOpts = {}): Anime[] {
 	const q = query.trim().toLowerCase();
-	let hits = catalog().anime.filter((a) => {
+	let hits = searchCatalog().anime.filter((a) => {
 		if (!q) return true;
 		const haystack = [a.title.english, a.title.romaji, a.title.native, ...(a.studios ?? [])]
 			.join(' ')
@@ -164,7 +165,12 @@ export function search(query: string, opts: SearchOpts = {}): Anime[] {
 	}
 	if (opts.rating) {
 		const r = opts.rating.toUpperCase().replace(/[\s_-]/g, '');
-		hits = hits.filter((a) => String(a.rating ?? '').toUpperCase().replace(/[\s_-]/g, '') === r);
+		hits = hits.filter(
+			(a) =>
+				String(a.rating ?? '')
+					.toUpperCase()
+					.replace(/[\s_-]/g, '') === r
+		);
 	}
 	if (opts.country) {
 		// The snapshot carries no countryOfOrigin; every seeded entry is AniList's
@@ -179,13 +185,14 @@ export function search(query: string, opts: SearchOpts = {}): Anime[] {
 		case 'title':
 			return [...hits].sort((a, b) => a.title.user_preferred.localeCompare(b.title.user_preferred));
 		default:
-			// Empty query browses the catalogue the way upstream does: pure
-			// popularity. With a query, relevance leads, then the tighter title
-			// (for "one", ONE PIECE outranks the longer One-Punch Man).
+			// Browsing keeps the catalogue's own popularity order; a query is ranked
+			// by relevance, then by the tighter title (for "one", ONE PIECE outranks
+			// the longer One-Punch Man).
+			if (!q) return hits;
 			return [...hits].sort(
 				(a, b) =>
-					(!q ? 0 : relevance(b, q) - relevance(a, q)) ||
-					(!q ? 0 : a.title.user_preferred.length - b.title.user_preferred.length) ||
+					relevance(b, q) - relevance(a, q) ||
+					a.title.user_preferred.length - b.title.user_preferred.length ||
 					b.popularity - a.popularity
 			);
 	}
@@ -280,7 +287,8 @@ export const RANKS = [
 	{ name: 'Legend', min: 80, color: '#ff7a45' }
 ];
 
-export const rankFor = (level: number) => [...RANKS].reverse().find((r) => level >= r.min) ?? RANKS[0];
+export const rankFor = (level: number) =>
+	[...RANKS].reverse().find((r) => level >= r.min) ?? RANKS[0];
 
 export const titleFor = (level: number) =>
 	TITLE_LADDER[Math.min(TITLE_LADDER.length - 1, Math.floor(level / 10))];

@@ -3,163 +3,263 @@
 	import { post } from '$lib/api';
 	import { session } from '$lib/stores/session.svelte';
 	import { toasts } from '$lib/stores/app.svelte';
+	import '$lib/vendor/Requests.91qbdj.css';
 
-	const first = page.data as any;
-	const sorts = [
-		{ id: 'votes', label: 'Most Requested' },
+	interface QueueRow {
+		anime_id: string;
+		slug: string;
+		title: string;
+		title_romaji: string;
+		cover: string;
+		anilist_id: number;
+		mal_id: number;
+		pending: number;
+		rank: number;
+		first_requested_at: string;
+		last_requested_at: string;
+	}
+
+	const data = page.data as any;
+	const initial: QueueRow[] = data.requests?.requests ?? [];
+	const totals = {
+		pending: data.requests?.pending_total ?? 0,
+		titles: data.requests?.anime_count ?? 0
+	};
+
+	const tabs = [
+		{ id: 'most', label: 'Most Requested' },
 		{ id: 'recent', label: 'Recently Requested' },
 		{ id: 'waiting', label: 'Longest Waiting' },
 		{ id: 'az', label: 'A–Z' }
 	] as const;
 
-	let sort = $state<(typeof sorts)[number]['id']>('votes');
+	let sort = $state<(typeof tabs)[number]['id']>('most');
 	let q = $state('');
-	let rows = $state<any[]>(first.requests?.requests ?? []);
-	let totals = $state({
-		votes: first.requests?.total_votes ?? 0,
-		series: first.requests?.total_series ?? 0
-	});
-	let requested = $state<Record<string, boolean>>({});
-	let loading = $state(false);
+	let rows = $state<QueueRow[]>(initial);
+	let hero = $state(initial[0]?.cover ?? '');
+	let busy = $state<Record<string, boolean>>({});
+	let done = $state<Record<string, boolean>>({});
 
 	const num = (n: number) => n.toLocaleString('en-US');
 
-	async function reload() {
-		loading = true;
-		try {
-			const res = await fetch(`/api/v1/requests?sort=${sort}&q=${encodeURIComponent(q)}`);
-			const json = await res.json();
-			rows = json.requests ?? [];
-			totals = { votes: json.total_votes ?? 0, series: json.total_series ?? 0 };
-		} finally {
-			loading = false;
+	function ago(iso: string) {
+		const s = Math.max(1, (Date.now() - Date.parse(iso)) / 1000);
+		const units: [number, string][] = [
+			[31536000, 'year'],
+			[2592000, 'month'],
+			[604800, 'week'],
+			[86400, 'day'],
+			[3600, 'hour'],
+			[60, 'minute']
+		];
+		for (const [secs, name] of units) {
+			if (s >= secs) {
+				const n = Math.floor(s / secs);
+				return `${n} ${name}${n === 1 ? '' : 's'} ago`;
+			}
 		}
+		return 'just now';
 	}
 
-	async function request(row: any) {
-		if (!session.user) return toasts.push('Sign in', 'Sign in to request an anime.', 'error');
+	async function reload() {
+		const res = await fetch(`/api/v1/requests?sort=${sort}&q=${encodeURIComponent(q)}`);
+		const json = await res.json();
+		rows = json.requests ?? [];
+	}
+
+	async function request(row: QueueRow) {
+		if (!session.user) {
+			toasts.push('Sign in', 'Sign in to request an anime.', 'error');
+			return;
+		}
+		busy = { ...busy, [row.anime_id]: true };
 		try {
 			await post('/api/v1/requests', { title: row.title, anilist_id: row.anilist_id });
-			requested = { ...requested, [row.id]: true };
-			row.votes += 1;
+			done = { ...done, [row.anime_id]: true };
 		} catch {
 			toasts.push('Request', 'Could not submit that.', 'error');
+		} finally {
+			busy = { ...busy, [row.anime_id]: false };
 		}
 	}
 </script>
 
 <svelte:head>
-	<title>Anime Requests - Re:ANIME</title>
+	<title>Anime Requests · Re:ANIME</title>
 	<meta
 		name="description"
-		content="Request anime you want to see on Re:ANIME and vote on what gets added next."
+		content="The anime the community wants next. Search the request queue and add your voice — the most requested titles are usually added first."
 	/>
 </svelte:head>
 
-<div class="min-h-screen bg-[#06070a] text-gray-100">
-	<div class="mx-auto max-w-6xl px-4 pt-24 pb-16 sm:px-6">
-		<header class="mb-8 text-center">
-			<h1 class="text-3xl font-extrabold tracking-tight text-white">Anime Requests</h1>
-			<p class="mt-1.5 text-xs text-zinc-400">
-				<span class="font-semibold text-zinc-200">{num(totals.votes)}</span> pending requests across
-				<span class="font-semibold text-zinc-200">{num(totals.series)}</span> titles
+<div class="relative min-h-screen bg-[#06070a] text-gray-100">
+	<div class="relative -mt-16 h-52 w-full overflow-hidden bg-[#0a0b10] pt-16 sm:h-60">
+		<div class="pointer-events-none absolute inset-0 z-0">
+			<div
+				class="hero-blur-layer absolute c-91qbdj"
+				style="background-image: url('{hero}'); opacity: 0.22;"
+			></div>
+			<div class="hero-hatch absolute inset-0 c-91qbdj"></div>
+			<div
+				class="absolute inset-0 bg-gradient-to-t from-[#06070a] via-[#06070a]/70 to-[#06070a]/30"
+			></div>
+		</div>
+		<div
+			class="absolute inset-x-0 bottom-0 z-10 mx-auto flex max-w-7xl flex-col items-center justify-end px-4 pb-5 sm:px-6 md:px-8"
+		>
+			<h1 class="text-3xl font-extrabold tracking-tight text-white drop-shadow-md sm:text-4xl">
+				Anime Requests
+			</h1>
+			<p class="mt-1.5 text-xs font-medium text-gray-400 drop-shadow-sm">
+				<span class="font-bold text-gray-200">{num(totals.pending)}</span> pending
+				requests&nbsp;across
+				<span class="font-bold text-gray-200">{num(totals.titles)}</span> titles
 			</p>
-		</header>
+		</div>
+	</div>
 
-		<div class="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.06]">
-			<div class="flex flex-wrap items-center gap-5">
-				{#each sorts as s}
+	<div class="mx-auto max-w-7xl px-4 pt-6 pb-12 sm:px-6 md:px-8">
+		<div class="req-bar c-91qbdj">
+			<div class="req-tabs c-91qbdj">
+				{#each tabs as tab}
 					<button
-						class="-mb-px border-b-2 pb-2.5 text-[13px] font-semibold transition-colors {sort === s.id
-							? 'border-primary text-primary'
-							: 'border-transparent text-zinc-400 hover:text-white'}"
+						class="req-tab {sort === tab.id ? 'is-active' : ''} c-91qbdj"
 						onclick={() => {
-							sort = s.id;
+							sort = tab.id;
 							reload();
-						}}>{s.label}</button
+						}}>{tab.label}</button
 					>
 				{/each}
 			</div>
-			<label class="mb-2 flex items-center gap-2 text-xs text-zinc-500">
-				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="size-3.5" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+			<div class="req-search c-91qbdj">
+				<svg
+					xmlns="http://www.w3.org/2000/svg"
+					width="24"
+					height="24"
+					viewBox="0 0 24 24"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="2"
+					stroke-linecap="round"
+					stroke-linejoin="round"
+					aria-hidden="true"
+					class="lucide-icon lucide lucide-search req-search-ic h-3.5 w-3.5 flex-shrink-0 text-gray-500"
+				>
+					<path d="m21 21-4.34-4.34"></path>
+					<circle cx="11" cy="11" r="8"></circle>
+				</svg>
 				<input
-					bind:value={q}
-					oninput={() => reload()}
+					type="text"
 					placeholder="Search the queue…"
-					aria-label="Search the request queue"
-					class="w-44 border-0 bg-transparent text-xs text-zinc-200 placeholder:text-zinc-500 focus:outline-none"
+					aria-label="Search requested anime"
+					class="c-91qbdj"
+					bind:value={q}
+					oninput={reload}
 				/>
-			</label>
+			</div>
 		</div>
 
-		{#if rows.length === 0 && !loading}
-			<p class="py-24 text-center text-sm text-zinc-500">Nothing in this view yet.</p>
-		{:else}
-			<ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-				{#each rows as row, i (row.id)}
-					{@const done = requested[row.id] || row.status === 'fulfilled'}
-					<li class="overflow-hidden rounded-xl border border-white/[0.07] bg-white/[0.02]">
-						<a href={`/anime?anilist=${row.anilist_id}`} class="flex gap-3 p-3">
-							<div class="relative shrink-0">
-								<img
-									src={row.cover || '/placeholder.svg'}
-									alt=""
-									class="h-[100px] w-[72px] rounded-lg object-cover"
-									loading="lazy"
-								/>
-								<span
-									class="absolute -top-1 -left-1 rounded bg-primary px-1.5 py-0.5 text-[10px] font-black text-black"
-									>#{i + 1}</span
-								>
-							</div>
-							<div class="min-w-0 flex-1">
-								<div class="mb-1 flex items-start justify-between gap-2">
-									<span class="line-clamp-2 text-[15px] leading-snug font-bold text-white"
-										>{row.title}</span
-									>
-									<span class="flex shrink-0 items-center gap-1 text-[11px] text-zinc-400">
-										<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="size-3" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path></svg>
-										{num(row.votes)}
-									</span>
+		<h2 class="sr-only">Requested anime</h2>
+		<div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+			{#each rows as row, i (row.anime_id)}
+				<div class="req-cell c-91qbdj" style="animation-delay: {i * 35}ms">
+					<div class="req-card c-91qbdj">
+						<a class="req-top c-91qbdj" href="/anime/{row.slug}">
+							<div class="req-bg c-91qbdj" style="background-image: url('{row.cover}')"></div>
+							<div class="req-scrim c-91qbdj"></div>
+							<span class="req-arc c-91qbdj"></span>
+							<span class="req-dots c-91qbdj"></span>
+							<div class="req-top-inner c-91qbdj">
+								<div class="req-poster c-91qbdj">
+									<img src={row.cover} alt={row.title} loading="lazy" class="c-91qbdj" />
 								</div>
-								<p class="text-[12px] text-zinc-500">Last requested {row.time}</p>
+								<div class="req-info c-91qbdj">
+									<div class="req-info-head c-91qbdj">
+										<span class="req-rank ((row.rank ?? i + 1) <= 3 ? 'is-top' : '') c-91qbdj"
+											>#{row.rank ?? i + 1}</span
+										>
+										<span class="req-count c-91qbdj">
+											<svg
+												xmlns="http://www.w3.org/2000/svg"
+												width="24"
+												height="24"
+												viewBox="0 0 24 24"
+												fill="none"
+												stroke="currentColor"
+												stroke-width="2"
+												stroke-linecap="round"
+												stroke-linejoin="round"
+												aria-hidden="true"
+												class="lucide-icon lucide lucide-users h-3 w-3"
+											>
+												<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+												<path d="M16 3.128a4 4 0 0 1 0 7.744"></path>
+												<path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+												<circle cx="9" cy="7" r="4"></circle>
+											</svg>
+											{row.pending}
+										</span>
+									</div>
+									<h3 data-anime-title="" class="req-title c-91qbdj">{row.title}</h3>
+									<div class="req-meta c-91qbdj">
+										<span>Last requested {ago(row.last_requested_at)}</span>
+									</div>
+								</div>
 							</div>
 						</a>
-						<div class="flex items-center justify-between gap-2 border-t border-white/[0.06] px-3 py-2.5">
-							<div class="min-w-0">
-								<p class="flex items-center gap-1.5 text-[12px] font-semibold text-zinc-200">
-									<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="size-3.5 text-zinc-500" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path></svg>
-									{num(row.votes)} people waiting
-								</p>
-								<p class="mt-0.5 truncate text-[11px] text-zinc-500">In queue · {row.time}</p>
+						<div class="req-strip c-91qbdj">
+							<div class="req-strip-ic c-91qbdj">
+								<svg
+									xmlns="http://www.w3.org/2000/svg"
+									width="24"
+									height="24"
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="2"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+									aria-hidden="true"
+									class="lucide-icon lucide lucide-inbox h-3.5 w-3.5"
+								>
+									<polyline points="22 12 16 12 14 15 10 15 8 12 2 12"></polyline>
+									<path
+										d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"
+									></path>
+								</svg>
+							</div>
+							<div class="req-strip-txt c-91qbdj">
+								<span class="req-strip-name c-91qbdj">{row.pending} people waiting</span>
+								<span class="req-strip-sub c-91qbdj">In queue · {ago(row.first_requested_at)}</span>
 							</div>
 							<button
-								class="flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-[12px] font-semibold transition-colors {done
-									? 'border-primary/40 bg-primary/15 text-primary'
-									: 'border-white/15 text-zinc-300 hover:border-white/35 hover:text-white'}"
+								class="req-cta {done[row.anime_id] ? 'is-req' : ''} c-91qbdj"
+								title="Request this anime"
+								disabled={busy[row.anime_id] || done[row.anime_id]}
 								onclick={() => request(row)}
-								disabled={done}
 							>
-								{#if done}
-									✓ Requested
-								{:else}
-									<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="size-3" aria-hidden="true"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg>
-									Request
-								{/if}
+								<svg
+									xmlns="http://www.w3.org/2000/svg"
+									width="24"
+									height="24"
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="2"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+									aria-hidden="true"
+									class="lucide-icon lucide lucide-plus h-3.5 w-3.5"
+								>
+									<path d="M5 12h14"></path>
+									<path d="M12 5v14"></path>
+								</svg>
+								{done[row.anime_id] ? 'Requested' : 'Request'}
 							</button>
 						</div>
-					</li>
-				{/each}
-			</ul>
-		{/if}
-
-		{#if rows.length > 0}
-			<div class="mt-8 flex justify-center">
-				<button
-					class="rounded-full border border-white/15 px-5 py-2 text-[12px] font-semibold text-zinc-300 transition-colors hover:border-white/35 hover:text-white"
-					onclick={reload}>Load more</button
-				>
-			</div>
-		{/if}
+					</div>
+				</div>
+			{/each}
+		</div>
 	</div>
 </div>
