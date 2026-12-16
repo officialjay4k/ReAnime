@@ -325,5 +325,4 @@
 					</section>
 		</div>
 	</div>
-<div class="h-[270px]" aria-hidden="true"></div>
 </div>
