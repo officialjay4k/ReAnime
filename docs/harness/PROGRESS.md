@@ -85,3 +85,25 @@ Living log. Read this first if the session restarts.
   with text fallback, description paragraph, per-slide fade/translate overlay
   with `inert`, and the upstream play icon path. Score is now shown out of ten.
 * Continue Watching thumbnails use the cover image, as upstream does.
+
+## Session log — 2026-12-16 (community feed parity)
+
+* Community was a shell: 1 seeded post, no media, dead Load More. Grew the
+  dataset to 13 posts across all 7 categories (3 pinned announcements, 10 feed
+  posts), added 8 community authors with XP/levels so the leaderboard rail and
+  post headers show real users.
+* Extended the `Post` model with `media[]` and `anime` (id + slug + cover) and
+  passed both through `postShape`, so cards can carry image attachments and an
+  attached-anime card like upstream.
+* Feed cards render media at `max-height:420px` with `object-contain` on black,
+  matching how upstream letterboxes portrait art, plus an anime chip that links
+  to `/anime/<slug>`.
+* Load More now paginates: it fetches `/api/v1/community/posts?sort=&page=N`,
+  appends results, and disables itself with "No More Posts" at the last page.
+  Verified in the browser (19 -> 22 list items, no console errors).
+* Shots: `docs/parity/shots/local-community-{1440,768,390}.png`. Checks green:
+  svelte-check 0 errors, vitest 7/7, adapter-node build OK.
+* Remaining known gap vs upstream: poll posts, embedded video posts and the
+  per-post flair artwork are not modelled; upstream page height (~6341px at
+  1440) exceeds ours (~3938px) mainly because of those media types and its
+  longer feed.

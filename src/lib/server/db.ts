@@ -112,6 +112,8 @@ export interface Post {
 	locked: boolean;
 	spoiler: boolean;
 	slug: string;
+	media?: { type: 'image' | 'video'; url: string; alt?: string }[];
+	anime?: { id: number; slug: string; title: string; cover: string; year?: number; genres?: string[] } | null;
 }
 
 export interface Notification {
@@ -300,7 +302,34 @@ function seed(): DB {
 		}
 	];
 
-	const users = [demo, ...staff];
+	const community: User[] = (
+		[
+			['6a6a1fea81665bfc1da1', 'sumitweigh', 277900, 91, 'solar_orbit'],
+			['6a6a1fea81665bfc1da2', 'adorablehealer', 264300, 89, 'sakura_ring'],
+			['6a6a1fea81665bfc1da3', 'mad', 221300, 84, 'neon_grid'],
+			['6a6a1fea81665bfc1da4', 'leaderofnados', 210900, 82, 'solar_orbit'],
+			['6a6a1fea81665bfc1da5', 'itsallive', 142200, 71, 'sakura_ring'],
+			['6a6a1fea81665bfc1da6', 'littlesniff', 98600, 61, 'neon_grid'],
+			['6a6a1fea81665bfc1da7', 'sammy', 74300, 52, 'solar_orbit'],
+			['6a6a1fea81665bfc1da8', 'kutta', 51200, 43, 'sakura_ring']
+		] as const
+	).map(([id, username, xp, level, frame]) => ({
+		...demo,
+		id,
+		username,
+		email: `${username}@example.invalid`,
+		password: hashPassword(uid(12)),
+		role: 'User' as const,
+		xp,
+		level,
+		selenite: 400 + level * 12,
+		avatarFrame: frame,
+		nameplate: '',
+		title: '',
+		badges: []
+	}));
+
+	const users = [demo, ...staff, ...community];
 
 	const progress: Progress[] = [
 		['black-clover-2nd-season-19wqvc', '1', 145.3, 1430, 'HD-2', 'dub'],
@@ -373,56 +402,244 @@ function seed(): DB {
 	const posts: Post[] = [
 		{
 			id: uid(),
-			title: 'Giveaway 650+ Selenite',
+			title: "Reanime Art Event!",
 			content:
-				'This giveaway is mainly to test out the new tool and to encourage others to use it. Drop a comment with your favourite seasonal and a winner is picked at random on Friday.',
-			category: 'General',
+				"Post your fan art in #art-media this month. The three most upvoted pieces get a profile frame and 1,000 Selenite.",
+			category: "News",
+			category_id: 2,
+			flair: "Announcement",
+			user_id: "6a6a1fea81665bfc1d8e",
+			votes: 312,
+			comments: 41,
+			views: 2307,
+			created_at: new Date(Date.now() - 1000 * 60 * 60 * 6).toISOString(),
+			pinned: true,
+			locked: false,
+			spoiler: false,
+			slug: "reanime-art-event-91c4a0"
+		},
+		{
+			id: uid(),
+			title: "USA users only: Reading Issues for Contest, Chatroom/Selection Users",
+			content:
+				"A few of you reported chapters not loading and the chatroom dropping connections. Reply with your browser and region so we can pin it down.",
+			category: "News",
+			category_id: 2,
+			flair: "Announcement",
+			user_id: "6a6a1fea81665bfc1d91",
+			votes: 188,
+			comments: 27,
+			views: 1397,
+			created_at: new Date(Date.now() - 1000 * 60 * 60 * 11).toISOString(),
+			pinned: true,
+			locked: false,
+			spoiler: false,
+			slug: "reading-issues-contest-chatroom-2f81b7"
+		},
+		{
+			id: uid(),
+			title: "Giveaway 650+ Selenite",
+			content:
+				"This giveaway is mainly to test out the new tool and to encourage others to use it. Drop a comment with your favourite seasonal and a winner is picked at random on Friday.",
+			category: "General",
 			category_id: 1,
-			flair: 'Discussion',
-			user_id: '6a6a1fea81665bfc1d8e',
+			flair: "Discussion",
+			user_id: "6a6a1fea81665bfc1d8e",
 			votes: 22,
 			comments: 18,
-			views: 0,
+			views: 208,
 			created_at: new Date(Date.now() - 1000 * 60 * 60 * 26).toISOString(),
 			pinned: true,
 			locked: false,
 			spoiler: false,
-			slug: 'giveaway-650-selenite-c15b6e'
+			slug: "giveaway-650-selenite-c15b6e"
 		},
 		{
 			id: uid(),
-			title: 'Favourite Anime Opening Song?',
+			title: "Sword Snobbery",
 			content:
-				'I will start: again by YUI. Curious what everyone else keeps coming back to after all these years.',
-			category: 'General',
-			category_id: 1,
-			flair: 'Question',
-			user_id: '6a6a1fea81665bfc1d91',
-			votes: 41,
-			comments: 63,
-			views: 0,
-			created_at: new Date(Date.now() - 1000 * 60 * 60 * 50).toISOString(),
+				"Hot take: a blade with a back story beats a beam weapon every time. The shows that made swords feel heavy \u2014 and the ones where it felt like a prop.",
+			category: "Discussion",
+			category_id: 5,
+			flair: "Discussion",
+			user_id: "6a6a1fea81665bfc1da1",
+			votes: 3,
+			comments: 3,
+			views: 30,
+			created_at: new Date(Date.now() - 1000 * 60 * 60 * 4).toISOString(),
 			pinned: false,
 			locked: false,
 			spoiler: false,
-			slug: 'favourite-anime-opening-song-4a91c2'
+			slug: "sword-snobbery-77aa10"
 		},
 		{
 			id: uid(),
-			title: 'Finally hit lvl80!!',
-			content: 'Two years of dailies. Ask me anything about the XP curve.',
-			category: 'General',
+			title: "Pooch from ost is a bum fr",
+			content:
+				"Tell me why this man wanted to fight for his country and then disappeared for half the arc. A whole episode of monologue and no sword swings.",
+			category: "General",
 			category_id: 1,
-			flair: 'Milestone',
-			user_id: demo.id,
-			votes: 15,
-			comments: 9,
-			views: 0,
-			created_at: new Date(Date.now() - 1000 * 60 * 60 * 74).toISOString(),
+			flair: "Discussion",
+			user_id: "6a6a1fea81665bfc1da7",
+			votes: 3,
+			comments: 1,
+			views: 24,
+			created_at: new Date(Date.now() - 1000 * 60 * 60 * 8).toISOString(),
 			pinned: false,
 			locked: false,
 			spoiler: false,
-			slug: 'finally-hit-lvl80-7bd4e1'
+			slug: "pooch-from-ost-is-a-bum-fr-1cb993"
+		},
+		{
+			id: uid(),
+			title: "Pokellion Day 9",
+			content:
+				"Daily challenge: name the season that gave us the worst popularity answers. Answer in the replies, no looking it up.",
+			category: "General",
+			category_id: 1,
+			flair: "Discussion",
+			user_id: "6a6a1fea81665bfc1da8",
+			votes: 4,
+			comments: 4,
+			views: 40,
+			created_at: new Date(Date.now() - 1000 * 60 * 60 * 12).toISOString(),
+			pinned: false,
+			locked: false,
+			spoiler: false,
+			slug: "pokellion-day-9-4d2e6f",
+			media: [{ type: "image", url: "https://image.tmdb.org/t/p/w780/94GLmulA9qVGsuo9kLpVKi01E2Z.jpg", alt: "Pokellion day 9"}]
+		},
+		{
+			id: uid(),
+			title: "\"Loved ones will always watch over you.\" \u2014 Violet Evergarden (Ep. 10)",
+			content:
+				"I saw the twist coming from a mile away and it still broke me. Easily one of the best single episodes of anything I have watched.",
+			category: "Discussion",
+			category_id: 5,
+			flair: "Discussion",
+			user_id: "6a6a1fea81665bfc1da5",
+			votes: 4,
+			comments: 2,
+			views: 34,
+			created_at: new Date(Date.now() - 1000 * 60 * 60 * 16).toISOString(),
+			pinned: false,
+			locked: false,
+			spoiler: false,
+			slug: "loved-ones-will-always-watch-over-you-aa31c5",
+			media: [{ type: "image", url: "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx21827-ubzq619ZA2E9.png", alt: "Violet Evergarden"}],
+			anime: { id: 21827, slug: 'violet-evergarden-2ugozr', title: "Violet Evergarden", cover: "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx21827-ubzq619ZA2E9.png", year: 2018, genres: ["Drama", "Fantasy", "Slice of Life"] }
+		},
+		{
+			id: uid(),
+			title: "IDK",
+			content:
+				"So unfortunate that the site removed the chat. You can talk in the episode comments and the player opens its own sidebar now, people just have to scroll.",
+			category: "Feedback",
+			category_id: 7,
+			flair: "Discussion",
+			user_id: "6a6a1fea81665bfc1da3",
+			votes: 4,
+			comments: 2,
+			views: 34,
+			created_at: new Date(Date.now() - 1000 * 60 * 60 * 20).toISOString(),
+			pinned: false,
+			locked: false,
+			spoiler: false,
+			slug: "idk-6b0d21"
+		},
+		{
+			id: uid(),
+			title: "go for it Nakanura \ud83d\udd25\ud83d\udd25",
+			content:
+				"With the manga wrapping up, is there another season coming? I am mildly curious but the last episodes felt like a cliffhanger for a film.",
+			category: "Discussion",
+			category_id: 5,
+			flair: "Discussion",
+			user_id: "6a6a1fea81665bfc1da2",
+			votes: 3,
+			comments: 2,
+			views: 27,
+			created_at: new Date(Date.now() - 1000 * 60 * 60 * 24).toISOString(),
+			pinned: false,
+			locked: false,
+			spoiler: false,
+			slug: "go-for-it-nakanura-8f15aa"
+		},
+		{
+			id: uid(),
+			title: "Your opinion on the anime 'Overgeared':",
+			content:
+				"I binged the whole thing in two nights and I still cannot tell whether I liked it. The crafting scenes carry it for me.",
+			category: "Recommendations",
+			category_id: 3,
+			flair: "Discussion",
+			user_id: "6a6a1fea81665bfc1da6",
+			votes: 5,
+			comments: 5,
+			views: 50,
+			created_at: new Date(Date.now() - 1000 * 60 * 60 * 28).toISOString(),
+			pinned: false,
+			locked: false,
+			spoiler: false,
+			slug: "your-opinion-on-overgeared-3c9df2"
+		},
+		{
+			id: uid(),
+			title: "Hello",
+			content:
+				"May I take your time? I would love some recommendations for action and school anime. I tried the seasonal page but the list is huge.",
+			category: "Recommendations",
+			category_id: 3,
+			flair: "Question",
+			user_id: "6a6a1fea81665bfc1da4",
+			votes: 1,
+			comments: 1,
+			views: 10,
+			created_at: new Date(Date.now() - 1000 * 60 * 60 * 33).toISOString(),
+			pinned: false,
+			locked: false,
+			spoiler: false,
+			slug: "hello-5d70be"
+		},
+		{
+			id: uid(),
+			title: "Jujutsu Kaisen: goto didn't leave gojo and yuji didn't eat the finger",
+			content:
+				"No spoilers past the anime please. Just me laughing at how fast this week escalated compared to the last arc.",
+			category: "Discussion",
+			category_id: 5,
+			flair: "Spoiler",
+			user_id: "6a6a1fea81665bfc1da7",
+			votes: 7,
+			comments: 8,
+			views: 73,
+			created_at: new Date(Date.now() - 1000 * 60 * 60 * 38).toISOString(),
+			pinned: false,
+			locked: false,
+			spoiler: true,
+			slug: "jujutsu-kaisen-goto-didnt-leave-gojo-9f2c14",
+			media: [{ type: "image", url: "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx113415-LHBAeoZDIsnF.jpg", alt: "Jujutsu Kaisen"}],
+			anime: { id: 113415, slug: 'jujutsu-kaisen-1iybib', title: "JUJUTSU KAISEN", cover: "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx113415-LHBAeoZDIsnF.jpg", year: 2020, genres: ["Action", "Supernatural"] }
+		},
+		{
+			id: uid(),
+			title: "DEC 16: CRAZY ANIME FACTS & MYSTERIES. DAY: 9 / 365",
+			content:
+				"Today: the hunter licence exam numbers are real world exam trivia. Swipe for the panel that started the theory.",
+			category: "Art & Media",
+			category_id: 4,
+			flair: "Discussion",
+			user_id: "6a6a1fea81665bfc1da5",
+			votes: 8,
+			comments: 4,
+			views: 68,
+			created_at: new Date(Date.now() - 1000 * 60 * 60 * 44).toISOString(),
+			pinned: false,
+			locked: false,
+			spoiler: false,
+			slug: "dec-16-crazy-anime-facts-day-9-2ab6e8",
+			media: [{ type: "image", url: "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx11061-y5gsT1hoHuHw.png", alt: "Hunter x Hunter"}],
+			anime: { id: 11061, slug: 'hunterhunter-2011-13nzfd', title: "Hunter x Hunter (2011)", cover: "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx11061-y5gsT1hoHuHw.png", year: 2011, genres: ["Action", "Adventure", "Fantasy"] }
 		}
 	];
 

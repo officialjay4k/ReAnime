@@ -4,8 +4,14 @@
 	import { session } from '$lib/stores/session.svelte';
 	import { toasts } from '$lib/stores/app.svelte';
 
-	const data = $derived(page.data as any);
-	const posts = $derived((data.posts ?? []) as any[]);
+	const first = page.data as any;
+	let more = $state<any[]>([]);
+	let pageNo = $state(1);
+	let loadingMore = $state(false);
+	let exhausted = $state(false);
+
+	const data = $derived(first);
+	const posts = $derived([...(data.posts ?? []), ...more] as any[]);
 	const pinned = $derived(posts.filter((p) => p.pinned).slice(0, 3));
 	const feed = $derived(posts.filter((p) => !p.pinned));
 
@@ -43,7 +49,21 @@
 
 	const filtered = $derived(category === 'All' ? feed : feed.filter((p) => p.category === category));
 
-	async function submit() {
+	async function loadMore() {
+		if (loadingMore || exhausted) return;
+		loadingMore = true;
+		try {
+			const res = await fetch(`/api/v1/community/posts?sort=${sort}&page=${pageNo + 1}`);
+			const json = await res.json();
+			more = [...more, ...(json.posts ?? [])];
+			pageNo += 1;
+			if (!json.posts?.length || pageNo >= (json.totalPages ?? pageNo)) exhausted = true;
+		} finally {
+			loadingMore = false;
+		}
+	}
+
+async function submit() {
 		if (!session.user) return toasts.push('Sign in', 'Sign in to post.', 'error');
 		if (!title.trim() || !content.trim()) return;
 		try {
@@ -246,6 +266,26 @@
 									<p class="line-clamp-3">{item.content}</p>
 								</div>
 
+								{#if item.media?.length}
+									<div class="mb-3 {item.media.length > 1 ? 'grid grid-cols-2 gap-2' : ''}">
+										{#each item.media as asset}
+											<a href="/community/{item.slug}" class="post-media block overflow-hidden rounded-xl border border-white/5 bg-black/40">
+												<img src={asset.url} alt={asset.alt ?? ''} loading="lazy" />
+											</a>
+										{/each}
+									</div>
+								{/if}
+
+								{#if item.anime}
+									<a href="/anime/{item.anime.slug}" class="mb-3 flex max-w-md items-center gap-3 rounded-xl border border-white/5 bg-white/5 p-2 transition-colors hover:border-primary/30 hover:bg-white/[0.07]">
+										<img src={item.anime.cover} alt="" loading="lazy" class="h-16 w-12 rounded-lg object-cover" />
+										<span class="min-w-0">
+											<span class="block truncate text-sm font-bold text-white">{item.anime.title}</span>
+											<span class="block text-[11px] font-bold text-muted-foreground">{item.anime.year ?? ''}{item.anime.genres?.length ? ` · ${item.anime.genres.join(', ')}` : ''}</span>
+										</span>
+									</a>
+								{/if}
+
 								<div class="flex items-center gap-3 text-[11px] font-bold text-muted-foreground">
 									<a href="/community/{item.slug}" class="flex items-center gap-1.5 transition-colors hover:text-white">
 										<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /></svg>
@@ -268,9 +308,13 @@
 			</ul>
 
 			<div class="mt-6 flex justify-center">
-				<button class="flex items-center gap-2 rounded-full border border-border/60 px-5 py-2 text-[11px] font-black tracking-widest text-muted-foreground uppercase transition-colors hover:border-primary/50 hover:text-primary">
+				<button
+onclick={loadMore}
+disabled={loadingMore || exhausted}
+class="flex items-center gap-2 rounded-full border border-border/60 px-5 py-2 text-[11px] font-black tracking-widest text-muted-foreground uppercase transition-colors hover:border-primary/50 hover:text-primary disabled:opacity-50"
+>
 					<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5"><path d="M12 5v14" /><path d="m19 12-7 7-7-7" /></svg>
-					Load More
+					{exhausted ? 'No More Posts' : loadingMore ? 'Loading…' : 'Load More'}
 				</button>
 			</div>
 		</div>
@@ -350,3 +394,17 @@
 		</aside>
 	</div>
 </div>
+
+<style>
+.post-media img {
+display: block;
+width: 100%;
+max-height: 420px;
+object-fit: contain;
+background: #000;
+transition: transform 0.3s ease;
+}
+.post-media:hover img {
+transform: scale(1.01);
+}
+</style>

@@ -16,7 +16,7 @@ out of reach. Everything was captured with a throwaway account whose only role i
 | `/schedule` | this week, next week, timezone shift | yes | `shots/local-schedule-1440.png` |
 | `/news` | list, pagination | yes | `shots/local-news-1440.png` |
 | `/news/[slug]` | article, comments | yes | — |
-| `/community` | default, sorted, thread view, composer | yes | `shots/local-community-1440.png` |
+| `/community` | default, sorted, categories, pinned rail, media posts, anime tags, composer, Load More pagination, thread view | yes (390/768/1440) | `shots/local-community-1440.png`, `-768.png`, `-390.png` |
 | `/watch2gether` | room list, empty | yes | — |
 | `/watch2gether/[id]` | room with playback state | partial (local playback sync) | — |
 | `/profile` | own profile, other profile | yes | — |

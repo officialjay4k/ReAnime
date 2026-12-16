@@ -514,7 +514,9 @@ const postShape = (p: (typeof db)['prototype'] extends never ? never : ReturnTyp
 		pinned: p.pinned,
 		locked: p.locked,
 		spoiler: p.spoiler,
-		slug: p.slug
+		slug: p.slug,
+		media: p.media ?? [],
+		anime: p.anime ?? null
 	};
 };
 

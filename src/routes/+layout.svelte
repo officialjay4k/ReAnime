@@ -9,6 +9,7 @@
 	import SearchPalette from '$lib/components/SearchPalette.svelte';
 	import AuthDialog from '$lib/components/AuthDialog.svelte';
 	import BottomNav from '$lib/components/BottomNav.svelte';
+	import Footer from '$lib/components/Footer.svelte';
 	import { ui, inbox } from '$lib/stores/app.svelte';
 	import { session } from '$lib/stores/session.svelte';
 	import { get } from '$lib/api';
@@ -79,6 +80,7 @@
 		{#if user}
 			<ChatDock user={data.user} />
 		{/if}
+                <Footer />
                 <BottomNav />
 	</div>
 {/if}
