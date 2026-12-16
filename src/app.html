@@ -1,0 +1,23 @@
+<!doctype html>
+
+<!-- Mirrors reanime.cz: the colour scheme is declared here and nowhere else.
+     The site is dark only; the root class + inline colours are part of the
+     observed app shell (see docs/reanime-notes/ARCHITECTURE.md#theming). -->
+<html lang="en" dir="ltr" class="dark" style="background: #000; color-scheme: dark">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<link rel="icon" href="%sveltekit.assets%/favicon.ico" />
+		<link rel="icon" type="image/png" sizes="16x16" href="%sveltekit.assets%/favicon-16x16.png" />
+		<link rel="icon" type="image/png" sizes="32x32" href="%sveltekit.assets%/favicon-32x32.png" />
+		<link rel="apple-touch-icon" sizes="180x180" href="%sveltekit.assets%/apple-touch-icon.png" />
+		<link rel="manifest" href="%sveltekit.assets%/manifest.json" />
+		<meta name="theme-color" content="#000000" />
+		%sveltekit.head%
+	</head>
+	<body style="background: #000" data-appkit-preload-data="hover">
+		<div id="app" class="flex min-h-[calc(100dvh_/_var(--vz))] flex-col">
+			<div style="display: contents">%sveltekit.body%</div>
+		</div>
+	</body>
+</html>

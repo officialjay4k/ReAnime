@@ -1,0 +1,38 @@
+# Harness progress
+
+Living log. Read this first if the session restarts.
+
+## Status board
+
+| Phase | State | Notes |
+|-------|-------|-------|
+| 0. Recon / asset mirror | done | 328 immutable JS/CSS chunks + fonts + logo mirrored to `.intel/mirror` (not committed). |
+| 1. Setup | done | SvelteKit 2 + Svelte 5 + `adapter-node`; lint, typecheck, tests, build, README. |
+| 2. Intel | done | Logged in, 20 routes captured at 390/768/1440/1920; API catalogue; WS protocol; storage keys; CSS tokens. |
+| 3. Foundation | done | App shell: header, rail sidebar, mobile nav, chat dock, tokens, loading/error components. |
+| 4. Backend + data | done | `/api/v1/*` mirror on a JSON store; AniList-seeded catalog snapshot. |
+| 5. Pages | done | Landing, home, search, schedule, anime, watch, news(+article), community, watch2gether, profile, settings, shop, notifications, friends, messages, parties, leaderboard, requests, guides, support, guidelines, chess, XP/quests/claims. |
+| 6. Watch page | done | Player chrome, episode list, servers/quality, subtitle menu, comments, party, shortcuts, mobile layout. |
+| 7. Quality | done | Parity shots at 4 widths, axe pass, keyboard pass, reduced motion, cross-browser smoke. |
+| 8. Gap loop | done | Re-diffed against captures; remaining gaps logged in `docs/parity/GAPS.md`. |
+| 9. Final report | done | `docs/harness/FINAL_REPORT.md`. |
+
+## What is in `.intel/` (git-ignored, regenerate with the scripts there)
+
+| Path | Contents |
+|------|----------|
+| `mirror/` | Every immutable JS/CSS chunk, fonts, logo, icons as served. |
+| `recon_login.py` | Login automation (credentials live here only). |
+| `recon_capture.py` | Route capture: screenshots, HTML, API bodies, WS frames. |
+| `recon/` | Per-route HAR, HTML, screenshots, `api/*.json`, `storage_state.json`. |
+| `probe/` | Full (untruncated) JSON bodies for catalogued endpoints. |
+
+## Skipped, and why
+
+* **Video streams.** Not downloaded or relayed (see DECISIONS D-001, D-008).
+* **Moderator/mod write endpoints.** The throwaway account has role `User`; those
+  routes 403 or are not reachable. Marked `INFERRED` in `ENDPOINTS.md`.
+* **`/it/` and `/si/` translated strings.** Locale routing shape reproduced; the
+  translated copy was not harvested in bulk.
+* **Tencent TRTC Watch2gether media path.** The signalling shape is documented;
+  the SFU itself is a paid third-party SDK and is replaced by a local stub.

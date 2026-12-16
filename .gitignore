@@ -1,0 +1,8 @@
+node_modules/
+.svelte-kit/
+build/
+.intel/
+.env
+.env.*
+*.log
+data/runtime/

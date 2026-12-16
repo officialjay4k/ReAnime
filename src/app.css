@@ -1,0 +1,27 @@
+/*
+ * Stylesheet order is copied from the order reanime.cz actually loads these
+ * files in (the <link rel=preload as=style> block of the served document).
+ * The files themselves are the site's own compiled, immutable stylesheets,
+ * kept verbatim so that spacing, type and component styles match exactly.
+ * See docs/reanime-notes/DESIGN-TOKENS.md for what is inside them.
+ */
+@import './vendor/AvatarFrame.BkaCuedQ.css';
+@import './vendor/OnlineStatsTip.DKiBbJ0m.css';
+@import './vendor/RankTag.CniCcU_k.css';
+@import './vendor/input.DXi4jqmH.css';
+@import './vendor/sonner.D36gStct.css';
+@import './vendor/RankedName.BGe71cyZ.css';
+@import './vendor/UserBadges.f3dXazyx.css';
+@import './vendor/FriendButton.C030xA7i.css';
+@import './vendor/0.B7sN7J7q.css';
+@import './vendor/XmasSwitchOverlay.CQ8gEXe-.css';
+@import './vendor/XmasSnow.CE40TLT0.css';
+@import './vendor/TitleDecree.DkuUCenU.css';
+@import './vendor/ModPanel.BRy2f8-x.css';
+@import './vendor/nodes_7.B0GSezOv.css';
+
+/* The app scales the whole layout by --vz (a UI-zoom preference). 1 is the
+   default; /profile/preferences exposes 1.5/1.75/2/2.5/3. */
+:root {
+	--vz: 1;
+}
