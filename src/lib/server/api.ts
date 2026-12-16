@@ -327,11 +327,11 @@ const scheduleHandler: Handler = (ctx) => {
 		return {
 			date: date.toISOString().slice(0, 10),
 			day,
-			episodes: slice.map((a) => ({
+			episodes: slice.map((a, j) => ({
 				anime_id: a.anime_id,
 				title: a.title,
 				cover_image: a.cover_image,
-				description: '',
+				description: (a.description ?? '').replace(/<[^>]+>/g, '').slice(0, 220),
 				format: a.format.replace(/ /g, '_').toUpperCase(),
 				status: a.status,
 				genres: a.genres,
@@ -346,6 +346,8 @@ const scheduleHandler: Handler = (ctx) => {
 				mal_id: a.mal_id,
 				anilist_id: a.anilist_id,
 				air_type: 'raw',
+audio: (a.anilist_id + j) % 4 === 1 ? 'dub' : 'sub',
+airing_at: new Date(date.getTime() + (12 * 60 + j * 17) * 60000).toISOString(),
 				episode_number: 1 + ((a.anilist_id + i) % Math.max(1, a.episodes || 12)),
 				episodes_total: a.episodes,
 				airing_status: 'aired',

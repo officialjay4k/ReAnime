@@ -11,9 +11,10 @@
 	let audio = $state<'all' | 'sub' | 'dub'>('all');
 
 	const labels = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
-	const day = $derived(data.schedule?.[selected]);
+	const days = $derived(data.schedule ?? []);
+	const day = $derived(days[selected]);
 	const rows = $derived(
-		(day?.episodes ?? []).filter((row: any) => audio === 'all' || (row.language ?? 'sub') === audio)
+		(day?.episodes ?? []).filter((row: any) => audio === 'all' || (row.audio ?? 'sub') === audio)
 	);
 
 	const at = (offset: number) => {
@@ -22,90 +23,167 @@
 		return d.getUTCDate();
 	};
 
-	const timeLabel = (row: any) => row.airing_at ?? '13:01';
+	const timeLabel = (row: any) => {
+		const iso = row.airing_at ?? row.episode_date;
+		if (!iso) return '--:--';
+		return new Date(iso).toLocaleTimeString('en-US', {
+			hour: 'numeric',
+			minute: '2-digit',
+			timeZone: 'UTC'
+		});
+	};
+
+	const nextIndex = $derived(
+		rows.length
+			? rows.reduce(
+					(best: number, row: any, i: number) =>
+						new Date(row.airing_at ?? 0) > now && (best === -1 || i < best) ? i : best,
+					-1
+				)
+			: -1
+	);
 </script>
 
 <svelte:head>
-	<title>Weekly Schedule — Re:ANIME</title>
+	<title>Weekly Schedule - Re:ANIME</title>
 </svelte:head>
 
-<div class="px-4 pt-20 pb-10">
-	<header class="mb-8 text-center">
-		<h1 class="text-3xl font-black tracking-tight text-white sm:text-4xl">Weekly Schedule</h1>
-		<p class="mt-1 text-sm text-zinc-500">Keep track of your favorite anime airing times</p>
-	</header>
-
-	<div class="mb-4 flex items-center justify-center gap-1.5">
-		{#each labels as label, i}
-			<button
-				class="day-tile c-1146xe6 {i === selected ? 'bg-primary text-black' : 'bg-white/[0.04] text-zinc-400 hover:bg-white/10 hover:text-white'} flex h-[52px] w-[52px] flex-col items-center justify-center gap-0.5 transition-colors"
-				aria-label="{label} {at(i - today)}"
-				aria-pressed={i === selected}
-				onclick={() => (selected = i)}
-			>
-				<span class="text-[9px] font-bold tracking-[0.12em]">{label}</span>
-				<span class="text-lg leading-none font-black">{at(i - today)}</span>
-			</button>
-		{/each}
+<div class="schedule-page min-h-screen w-full">
+	<div class="relative -mt-16 h-56 w-full overflow-visible pt-16 sm:h-64">
+		<div class="sb-bleed-layer pointer-events-none absolute inset-0 -bottom-32 z-0 overflow-hidden">
+			{#if rows[0]?.cover_image}
+				<div
+					class="hero-blur-layer c-slfsf absolute"
+					style="background-image: url({rows[0].cover_image.medium ?? rows[0].cover_image.large}); opacity: 0.15;"
+				></div>
+			{/if}
+			<div class="absolute inset-0 bg-gradient-to-t from-black via-black/60 to-transparent"></div>
+		</div>
+		<div class="absolute inset-x-0 bottom-0 z-10 flex items-end justify-center px-4 pb-8">
+			<div class="text-center">
+				<h1
+					class="animate-fade-in-up mb-2 text-4xl font-extrabold tracking-tight text-white drop-shadow-md md:text-5xl"
+					style="animation-delay: 0ms;">Weekly Schedule</h1
+				>
+				<p class="animate-fade-in-up text-sm font-medium text-gray-400" style="animation-delay: 80ms;">
+					Keep track of your favorite anime airing times
+				</p>
+			</div>
+		</div>
 	</div>
 
-	<div class="mb-8 flex items-center justify-center gap-2 text-xs font-semibold">
-		{#each ['all', 'sub', 'dub'] as name}
-			<button
-				class="rounded px-2 py-1 capitalize transition-colors {audio === name ? 'bg-white/10 text-primary' : 'text-zinc-500 hover:text-white'}"
-				onclick={() => (audio = name as any)}>{name}</button
-			>
-		{/each}
-	</div>
+	<div class="px-4 py-8 md:py-12">
+		<div
+			class="tabs-container c-slfsf animate-fade-in-up no-scrollbar -mx-4 -mt-4 mb-6 flex items-center justify-start gap-2 overflow-x-auto pt-4 pr-4 pb-4 pl-[12px] md:justify-center md:px-4"
+			style="animation-delay: 160ms;"
+			role="tablist"
+		>
+			{#each labels as label, i}
+				<button
+					class="tab-btn c-slfsf {i === selected ? 'is-active' : ''}"
+					role="tab"
+					aria-selected={i === selected}
+					aria-label="{label} {at(i - today)}, {days[i]?.date ?? ''}"
+					onclick={() => (selected = i)}
+				>
+					{#if i === today}<span class="tab-today c-slfsf" aria-hidden="true"></span>{/if}
+					<span class="tab-day c-slfsf">{label}</span>
+					<span class="tab-date c-slfsf">{at(i - today)}</span>
+				</button>
+			{/each}
+		</div>
 
-	<div class="relative mx-auto max-w-5xl">
-		<div class="absolute inset-y-0 left-1/2 hidden w-px -translate-x-1/2 bg-white/10 md:block"></div>
+		<div class="mb-12 flex items-center justify-center gap-1 text-sm font-medium" role="group" aria-label="Show releases">
+			{#each ['all', 'sub', 'dub'] as name}
+				<button
+					class="rounded px-2 py-0.5 capitalize transition-colors {audio === name ? 'text-primary' : 'text-gray-400 hover:text-white'}"
+					aria-pressed={audio === name}
+					onclick={() => (audio = name as any)}>{name}</button
+				>
+			{/each}
+		</div>
 
-		<ul class="space-y-4 md:space-y-0">
-			{#each rows as row, i (row.anime_id + row.episode_number)}
-				{@const left = i % 2 === 0}
-				<li class="relative md:flex md:min-h-[120px] md:items-center {left ? 'md:justify-start' : 'md:justify-end'}">
-					<span class="absolute top-1/2 left-1/2 hidden size-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/20 md:block" aria-hidden="true"></span>
+		<h2 class="sr-only">Releases on {day?.date ?? ''}</h2>
 
-					<div class="md:w-1/2 {left ? 'md:pr-10' : 'md:order-2 md:pl-10'}">
-						<a
-							href="/watch/{row.anime_id}?ep={row.episode_number}"
-							class="sched-row c-1146xe6 group relative flex gap-3 rounded-xl border border-white/5 bg-[#0a0a0a] p-3 transition duration-300 hover:-translate-y-0.5 hover:border-white/20 {row.status === 'delayed' ? 'is-delayed' : ''}"
-						>
-							<div class="relative aspect-video w-28 shrink-0 overflow-hidden rounded-lg bg-zinc-900 sm:w-36">
-								{#if row.cover_image}
-									<img src={row.cover_image} alt="" class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105" loading="lazy" />
-								{/if}
-								{#if row.status === 'delayed'}
-									<span class="absolute inset-0 grid place-items-center bg-black/60 text-[10px] font-black tracking-widest text-red-400 uppercase">Delayed</span>
-								{/if}
+		<div class="timeline-container animate-fade-in relative mx-auto w-full max-w-7xl md:px-10" style="animation-delay: 100ms;">
+			<div class="relative flex flex-col gap-12 pb-20">
+				<div class="timeline-line absolute top-4 bottom-0 left-[28px] z-0 w-[1px] bg-white/[0.08] md:left-[50%] md:-translate-x-1/2"></div>
+
+				{#each rows as row, i (row.anime_id + '-' + row.episode_number)}
+					{@const right = i % 2 === 0}
+					{@const delayed = row.airing_status === 'delayed' || row.status === 'delayed'}
+					<div class="animate-fade-in-up relative z-10 mt-10 w-full md:mt-2" style="animation-delay: {i * 60}ms;">
+						<div class="absolute top-[34px] left-[20px] z-20 flex flex-col items-center md:top-1/2 md:left-[50%] md:-translate-x-1/2 md:-translate-y-1/2">
+							{#if i === nextIndex}
+								<div class="absolute bottom-full left-1/2 z-30 mb-1 -translate-x-1/2">
+									<div class="next-badge c-slfsf">Airing Next</div>
+									<div class="next-badge-stem c-slfsf"></div>
+								</div>
+							{/if}
+							<div class="relative z-10 py-1">
+								<div class="node c-slfsf {i === nextIndex ? 'node-next' : ''}"><span class="node-core c-slfsf"></span></div>
 							</div>
-							<div class="min-w-0 flex-1">
-								<h3 class="line-clamp-1 text-sm font-bold text-white">{row.title.user_preferred || row.title.romaji}</h3>
-								<p class="mt-0.5 line-clamp-2 text-[11px] leading-relaxed text-zinc-500">{row.description ?? ''}</p>
-								<div class="mt-1.5 flex flex-wrap gap-1">
-									{#each (row.genres ?? []).slice(0, 3) as genre}
-										<span class="rounded border border-white/10 px-1.5 py-0.5 text-[9px] font-bold tracking-wide text-zinc-400 uppercase">{genre}</span>
-									{/each}
+						</div>
+
+						<div class="timeline-item c-15rkmn1 {right ? 'align-right' : 'align-left'} {delayed ? 'is-delayed' : ''} {i === nextIndex ? 'is-airing-next' : ''}">
+							<div class="time-section c-15rkmn1">
+								<div class="time-desktop c-15rkmn1 {right ? 'text-start' : 'text-end'}">
+									<span class="time-value c-15rkmn1">{timeLabel(row)}</span>
+									<div class="flex items-center gap-1.5 {right ? 'justify-start' : 'justify-end'}">
+										<span class="time-episode c-15rkmn1">
+											Episode {row.episode_number}
+											{#if row.episodes_total}&nbsp;of {row.episodes_total}{/if}
+										</span>
+										{#if row.audio === 'dub'}<span class="dub-badge c-15rkmn1">Dub</span>{/if}
+										{#if delayed}<span class="delayed-badge-pill c-15rkmn1">Delayed</span>{/if}
+									</div>
+								</div>
+								<div class="time-mobile c-15rkmn1">
+									<span class="time-value-mobile c-15rkmn1">{timeLabel(row)}</span>
+									<span class="time-episode-pill c-15rkmn1">
+										EP {row.episode_number}{#if row.episodes_total}/{row.episodes_total}{/if}
+									</span>
+									{#if row.audio === 'dub'}<span class="dub-badge c-15rkmn1">Dub</span>{/if}
+									{#if delayed}<span class="delayed-badge-pill-mobile c-15rkmn1">Delayed</span>{/if}
 								</div>
 							</div>
-						</a>
-					</div>
 
-					<div class="mt-2 flex items-center justify-between gap-2 text-right md:mt-0 md:w-1/2 {left ? 'md:order-2 md:justify-start md:pl-10 md:text-left' : 'md:pr-10'}">
-						<div class={left ? '' : 'md:order-2 md:text-right'}>
-							<p class="text-sm font-semibold text-white">{timeLabel(row)}</p>
-							<p class="text-[10px] font-bold tracking-widest text-zinc-500 uppercase">
-								Episode {row.episode_number} of {row.total_episodes ?? '?'}
-								{#if row.status === 'delayed'}<span class="ml-1 text-red-400">Delayed</span>{/if}
-							</p>
+							<div class="card-section c-15rkmn1">
+								<a href="/anime/{row.anime_id}" class="card-link c-15rkmn1">
+									<span class="card-arc c-15rkmn1" aria-hidden="true"></span>
+									<span class="card-dots c-15rkmn1" aria-hidden="true"></span>
+									<div class="card-inner c-15rkmn1">
+										<div class="thumbnail-wrap c-15rkmn1">
+											<img
+												src={row.cover_image?.large ?? row.cover_image?.medium ?? ''}
+												alt={titleOf(row, ui.romajiTitles)}
+												class="thumbnail-img c-15rkmn1 loaded"
+												loading="lazy"
+											/>
+										</div>
+										<div class="card-details c-15rkmn1">
+											<h3 class="card-title c-15rkmn1" data-anime-title>{titleOf(row, ui.romajiTitles)}</h3>
+											{#if row.description}
+												<div class="card-description c-15rkmn1">{row.description}</div>
+											{/if}
+											<div class="genres-wrap c-15rkmn1">
+												{#each (row.genres ?? []).slice(0, 3) as genre}
+													<span class="genre-tag c-15rkmn1" role="button" tabindex="0">{genre}</span>
+												{/each}
+											</div>
+											<div class="status-mobile c-15rkmn1">
+												<span>{delayed ? 'Delayed' : i === nextIndex ? 'Airing Next' : 'Upcoming'}</span>
+											</div>
+										</div>
+									</div>
+								</a>
+							</div>
 						</div>
-						<span class="rounded bg-primary/15 px-1.5 py-0.5 text-[9px] font-black tracking-widest text-primary uppercase md:hidden">{row.language ?? 'sub'}</span>
 					</div>
-				</li>
-			{:else}
-				<li class="py-16 text-center text-sm text-zinc-500">Nothing airing that day.</li>
-			{/each}
-		</ul>
+				{:else}
+					<p class="py-16 text-center text-sm text-zinc-500">Nothing airing that day.</p>
+				{/each}
+			</div>
+		</div>
 	</div>
 </div>
