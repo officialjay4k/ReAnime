@@ -153,7 +153,7 @@
 
 				<div
 					id="latest-track"
-					class="-mx-4 grid auto-cols-[42%] grid-flow-col gap-4 overflow-x-auto px-4 pb-2 sm:auto-cols-[30%] md:auto-cols-[23%] lg:auto-cols-[18%] xl:auto-cols-[15.2%] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+					class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6"
 				>
 					{#each episodeRows as row (row.anime.anime_id)}
 						<div class="min-w-0">
@@ -246,4 +246,5 @@
 			</section>
 		</div>
 	</div>
+<div class="h-[270px]" aria-hidden="true"></div>
 </div>

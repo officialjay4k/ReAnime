@@ -150,20 +150,25 @@ radial-gradient(120% 90% at 50% 110%, {item.rarity === 'mythic'
 ? 'rgba(56,189,248,0.24)'
 : 'rgba(148,163,184,0.16)'} 0%, transparent 70%)"
 ></div>
-					<div class="absolute inset-0 grid place-items-center">
-						<div class="grid size-16 place-items-center rounded-full bg-white/5 text-zinc-500 ring-1 ring-white/10">
-							{#if item.slot === 'frame'}
-								<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="size-7"><circle cx="12" cy="12" r="8" /><circle cx="12" cy="12" r="4" /></svg>
-							{:else if item.slot === 'effect'}
-								<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" class="size-7"><path d="M12 2l2.2 6.6L21 11l-6.8 2.4L12 20l-2.2-6.6L3 11l6.8-2.4z" /></svg>
-							{:else if item.slot === 'boost'}
-								<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="size-7"><path d="M13 2 3 14h7l-1 8 10-12h-7z" /></svg>
+						<div class="absolute inset-0 grid place-items-center">
+							{#if item.slot === 'nameplate'}
+								<span class="px-3 text-center text-[15px] font-black {rarityTone[item.rarity]}">{user?.username ?? 'guest'}</span>
 							{:else}
-								<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="size-7"><path d="M4 7V4h16v3" /><path d="M9 20h6" /><path d="M12 4v16" /></svg>
+								<div class="relative grid place-items-center">
+									{#if item.slot === 'frame'}
+										<span class="absolute size-[74px] rounded-full border-2 {rarityTone[item.rarity]} opacity-70"></span>
+									{:else if item.slot === 'effect'}
+										<span class="absolute size-[96px] rounded-full bg-[radial-gradient(circle,currentColor,transparent_70%)] opacity-40 {rarityTone[item.rarity]}"></span>
+									{/if}
+									<div class="size-14 overflow-hidden rounded-full bg-zinc-800 ring-1 ring-white/10">
+										<img src={user?.pfp || '/placeholder.svg'} alt="" class="h-full w-full object-cover" />
+									</div>
+									{#if item.slot === 'boost'}
+										<span class="absolute -right-1 -bottom-1 grid size-6 place-items-center rounded-full bg-primary text-[10px] font-black text-black">x2</span>
+									{/if}
+								</div>
 							{/if}
 						</div>
-					</div>
-
 					<span class="absolute top-1.5 left-1.5 flex h-5 items-center gap-1 rounded-md bg-black/70 px-1.5 text-[10px] font-black text-white tabular-nums">
 						<span class="text-[9px] text-primary">◆</span>{item.price}
 					</span>

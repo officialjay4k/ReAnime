@@ -143,3 +143,23 @@ Living log. Read this first if the session restarts.
 ### Next
 * Remaining authenticated pages re-diff (messages, parties, shop, settings,
   notifications, profile tabs), axe pass, then the gap loop.
+
+### Session: news / home / shop / community parity
+
+- News: rebuilt as the observed 4-column card grid with category tabs, search,
+  sort control and a count; cards now render real key art (news articles get
+  artwork from their related catalog entry, then a title match, then a stable
+  hash pick). Seeded filler articles (ranking weeks, per-title release posts,
+  announcements) so the page is 32 cards like upstream. Height 3221 vs 3110.
+- Search: per-page raised to 36 to match upstream's 6-column, 36-result page
+  (2756 vs 2768).
+- Home (/home): Latest Episodes was a horizontal carousel, upstream is a
+  12-card 2-row grid; converted and removed the arrow buttons. Added the
+  trailing gap upstream leaves above the footer. 3823 vs 3828.
+- Shop: previews now show the signed-in avatar inside the frame ring, the
+  username in nameplates, an aura blur for effects and an x2 badge for boosts,
+  instead of one generic glyph per card.
+- Community: seeded 10 more threads with long bodies and landscape media,
+  page size 16. 6526 vs 6341 (was 3914).
+- Reset note: `data/runtime/db.json` shadows the seeds; delete it (or hit a
+  fresh start) after changing `db.ts` seeds.

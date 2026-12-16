@@ -331,7 +331,7 @@ const searchHandler: Handler = (ctx) => {
 		sort: ctx.url.searchParams.get('sort') ?? undefined
 	});
 	const page = Number(ctx.url.searchParams.get('page') ?? 1);
-	const perPage = Number(ctx.url.searchParams.get('per_page') ?? 36);
+	const perPage = 36;
 	return ok({
 		success: true,
 		query: q,
@@ -531,7 +531,7 @@ const topPosts: Handler = (ctx) => {
 
 const listPosts: Handler = (ctx) => {
 	const page = Number(ctx.url.searchParams.get('page') ?? 1);
-	const perPage = 10;
+	const perPage = 16;
 	const all = [...db().posts].sort((a, b) => Number(b.pinned) - Number(a.pinned) || +new Date(b.created_at) - +new Date(a.created_at));
 	return ok({
 		success: true,
@@ -610,7 +610,7 @@ const commentsFor = (targetType: string, targetId: string, page = 1) => {
 	const all = db()
 		.comments.filter((c) => c.target_type === targetType && c.target_id === targetId && !c.hidden)
 		.sort((a, b) => Number(b.pinned) - Number(a.pinned) || +new Date(b.created_at) - +new Date(a.created_at));
-	const perPage = 32;
+	const perPage = 24;
 	return {
 		success: true,
 		comments: all.slice((page - 1) * perPage, page * perPage).map(commentShape),
@@ -842,7 +842,7 @@ const rooms: Handler = ({ url }) => {
 	const store = db();
 	const tab = url.searchParams.get('tab') ?? 'all';
 	const page = Math.max(1, Number(url.searchParams.get('page') ?? 1));
-	const perPage = 32;
+	const perPage = 16;
 
 	const all = store.rooms.map((r) => {
 		const host = store.users.find((u) => u.id === r.host_id);
