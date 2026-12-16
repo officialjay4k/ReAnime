@@ -66,6 +66,14 @@
 	}
 
 	let mounted = $state(false);
+	let bgOpacity = $state(0);
+
+	$effect(() => {
+		const onScroll = () => (bgOpacity = Math.min(1, window.scrollY / 150));
+		onScroll();
+		window.addEventListener('scroll', onScroll, { passive: true });
+		return () => window.removeEventListener('scroll', onScroll);
+	});
 	let sbTop = $state(81);
 	let restoring = $state(false);
 	let markerY = $state(0);
@@ -103,7 +111,7 @@
 		style="--sb-top: {sbTop}px"
 		use:trackMarker={page.url.pathname}
 	>
-		<div class="sb-bg c-1ivvt36"></div>
+		<div class="sb-bg c-1ivvt36" style="opacity: {bgOpacity}"></div>
 		<span class="sb-marker c-1ivvt36" class:is-on={mounted} style="transform: translateY({markerY}px)"></span>
 
 		{#if page.url.pathname.startsWith('/profile')}

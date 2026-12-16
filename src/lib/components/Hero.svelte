@@ -9,7 +9,7 @@
 
 	$effect(() => {
 		if (paused || slides.length < 2) return;
-		const id = setInterval(() => (index = (index + 1) % slides.length), 7000);
+		const id = setInterval(() => (index = (index + 1) % slides.length), 6000);
 		return () => clearInterval(id);
 	});
 

@@ -278,27 +278,51 @@
 
 			<ScheduleWidget days={data.schedule ?? []} />
 
-			<section>
-				<div class="mb-4 flex items-center justify-between">
-					<div class="flex items-center gap-3">
-						<div class="h-6 w-1 rounded-full bg-primary"></div>
-						<h2 class="relative inline-flex items-center pb-3 text-xl font-bold tracking-tight text-white/90">Top Posts</h2>
-					</div>
-					<a href="/community" class="text-xs font-medium text-gray-400 transition-colors hover:text-white">View more →</a>
-				</div>
-				<div class="space-y-3">
-					{#each (data.posts ?? []).slice(0, 5) as item (item.id)}
-						<a href="/community/{item.slug}" class="block rounded-lg border border-white/5 bg-white/[0.02] p-3 transition-colors hover:border-white/10 hover:bg-white/[0.04]">
-							<h3 class="line-clamp-2 text-sm font-semibold text-zinc-100">{item.title}</h3>
-							<div class="mt-2 flex items-center gap-3 text-[11px] text-zinc-500">
-								<span class="text-primary">▲ {item.votes}</span>
-								<span>{item.comments} comments</span>
-								<span class="ml-auto">{item.time}</span>
+			<section class="hud-panel c-1asbupe">
+						<span class="hud-corner hud-corner-tl c-1asbupe" aria-hidden="true"></span>
+						<span class="hud-corner hud-corner-br c-1asbupe" aria-hidden="true"></span>
+						<span class="hud-vents c-1asbupe" aria-hidden="true"></span>
+						<div class="relative z-[1]">
+							<div class="w-full text-white">
+								<div class="posts-head flex items-end justify-between c-g475fm">
+									<h2 class="pb-3 text-xl font-bold tracking-tight text-white/90">Top Posts</h2>
+									<a href="/community" class="view-more pb-3 c-g475fm" aria-label="View more posts">View more <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide-icon lucide lucide-chevron-right size-3.5 shrink-0"><path d="m9 18 6-6-6-6"></path></svg></a>
+								</div>
+								<div class="flex flex-col gap-3">
+									{#each (data.posts ?? []).slice(0, 6) as item, i (item.id)}
+										<article class="post-item c-g475fm">
+											<a class="post-enter block c-g475fm" href="/community/{item.slug}" style="animation-delay: {i * 45}ms">
+												<div class="post-top c-g475fm">
+													<div class="post-head c-g475fm">
+														<span class="flex min-w-0 items-center gap-1.5"><span class="post-tag c-g475fm">{item.category}</span></span>
+														<span class="post-stats c-g475fm">
+															<span class="post-stat c-g475fm"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide-icon lucide lucide-arrow-big-up size-3.5"><path d="M9 19a1 1 0 0 0 1 1h4a1 1 0 0 0 1-1v-6a1 1 0 0 1 1-1h3.293a.707.707 0 0 0 .5-1.207l-7.086-7.086a1 1 0 0 0-1.414 0l-7.086 7.086a.707.707 0 0 0 .5 1.207H8a1 1 0 0 1 1 1z"></path></svg> {item.votes}</span>
+															<span class="post-stat c-g475fm"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide-icon lucide lucide-message-square size-3"><path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"></path></svg> {item.comments}</span>
+														</span>
+													</div>
+													<h3 class="post-title c-g475fm">{item.title}</h3>
+													<p class="post-excerpt c-g475fm">{item.content}</p>
+												</div>
+												<div class="post-host c-g475fm">
+													<div class="relative size-6 shrink-0">
+														{#if item.author_avatar}
+															<img class="size-full rounded-full border border-white/10 bg-zinc-800 object-cover" loading="lazy" decoding="async" src={item.author_avatar} alt={item.author} />
+														{:else}
+															<span class="flex size-full items-center justify-center rounded-full border border-white/10 bg-zinc-800 text-[10px] font-bold text-gray-400">{item.author.slice(0, 2).toUpperCase()}</span>
+														{/if}
+													</div>
+													<div class="post-host-txt c-g475fm">
+														<span class="post-host-name c-g475fm"><span class="min-w-0 truncate">{item.author}</span></span>
+														<span class="post-host-sub c-g475fm">u/{item.author} · {item.time}</span>
+													</div>
+												</div>
+											</a>
+										</article>
+									{/each}
+								</div>
 							</div>
-						</a>
-					{/each}
-				</div>
-			</section>
+						</div>
+					</section>
 		</div>
 	</div>
 <div class="h-[270px]" aria-hidden="true"></div>
