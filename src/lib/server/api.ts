@@ -6,6 +6,7 @@
  * Route table and evidence for each entry: docs/reanime-notes/ENDPOINTS.md.
  */
 import { json, error, type Cookies } from '@sveltejs/kit';
+import { clearartFor } from '$lib/hero-art';
 import {
 	db,
 	save,
@@ -56,7 +57,7 @@ const cardShape = (a: Anime) => ({
 	title: a.title,
 	cover_image: a.cover_image,
 	banner_image: a.banner_image,
-	clearart: a.clearart,
+	clearart: a.clearart || clearartFor([a.title?.english, a.title?.romaji, a.title?.user_preferred]) || '',
 	description: a.description,
 	format: a.format,
 	status: a.status,

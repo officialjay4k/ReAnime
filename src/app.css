@@ -76,3 +76,9 @@ background-size: 100% 100%;
 input.custom-radio[type='radio']:checked {
 box-shadow: inset 0 0 0 3px #0a0a0a;
 }
+
+/* Upstream defines these on :root; keep an unlayered copy so the layout maths
+   (min-h-[calc(100dvh_/_var(--vz))]) can never resolve to an invalid length. */
+:root {
+--vz: 1;
+}
