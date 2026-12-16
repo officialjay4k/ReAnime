@@ -1,5 +1,6 @@
 import type { Cookies } from '@sveltejs/kit';
 import catalogData from '../../../data/catalog.json';
+import slugAliases from '../../../data/slug-aliases.json';
 import { db, save, uid, levelFromXp, type User } from './db';
 
 export interface Anime {
@@ -64,6 +65,8 @@ const slugify = (value: string) =>
 export const resolveAnime = (slug: string): Anime | undefined => {
 	const exact = byId(slug);
 	if (exact) return exact;
+	const mapped = (slugAliases as Record<string, string>)[slug];
+	if (mapped) return byId(mapped);
 	const all = catalog().anime;
 	const needle = slug.toLowerCase();
 	const prefixed = all.find((a) => a.anime_id.toLowerCase().startsWith(needle + '-'));
