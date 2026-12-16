@@ -1,133 +1,151 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { patch } from '$lib/api';
+import SettingsShell from '$lib/components/SettingsShell.svelte';
 	import { session } from '$lib/stores/session.svelte';
-	import { ui, toasts } from '$lib/stores/app.svelte';
+	import { toasts } from '$lib/stores/app.svelte';
 
 	const data = $derived(page.data as any);
 	const user = $derived(data.user?.user);
-	const settings = $derived(data.settings?.settings ?? {});
 
+	let settings = $state<Record<string, any>>({ ...(data.settings ?? {}) });
+
+	let username = $state(user?.username ?? '');
+	let displayName = $state(user?.display_name ?? '');
 	let bio = $state(user?.bio ?? '');
-	let romaji = $state(Boolean(settings.romajiTitles));
-	let autoplay = $state(settings.autoplay ?? true);
-	let autoplayNext = $state(settings.autoplayNext ?? true);
-	let defaultQuality = $state(settings.defaultQuality ?? '1080p');
-	let language = $state(settings.language ?? 'en');
-	let privateProfile = $state(Boolean(user?.isPrivate));
-	let showOnline = $state(user?.showOnlineStatus ?? true);
-	let notifyReplies = $state(settings.notifyReplies ?? true);
-	let notifyFriends = $state(settings.notifyFriends ?? true);
-	let notifyNews = $state(settings.notifyNews ?? false);
-	let saving = $state(false);
+	let website = $state(user?.website ?? '');
 
-	async function save() {
-		saving = true;
-		try {
-			await patch('/api/v1/user/settings', {
-				bio,
-				romajiTitles: romaji,
-				autoplay,
-				autoplayNext,
-				defaultQuality,
-				language,
-				isPrivate: privateProfile,
-				showOnlineStatus: showOnline,
-				notifyReplies,
-				notifyFriends,
-				notifyNews
-			});
-			ui.romajiTitles = romaji;
-			await session.refresh();
-			toasts.push('Saved', 'Your preferences were updated.', 'success');
-		} catch {
-			toasts.push('Settings', 'Could not save your preferences.', 'error');
-		} finally {
-			saving = false;
-		}
+	const playback = [
+		{ key: 'autoPlay', title: 'Auto play', hint: 'Automatically start playing when you navigate to a watch page.', label: 'Auto play' },
+		{ key: 'autoNext', title: 'Auto next episode', hint: 'Automatically play the next episode when the current one finishes.', label: 'Auto next episode' },
+		{ key: 'skipIntro', title: 'Skip intro automatically', hint: 'Automatically skip intro sequences when detected.', label: 'Skip intro automatically' },
+		{ key: 'skipOutro', title: 'Skip outro automatically', hint: 'Automatically skip outro/ending sequences when detected.', label: 'Skip outro automatically' },
+		{ key: 'defaultLang', title: 'Default to Dubbed', hint: 'When available, prefer dubbed audio over subbed.', label: 'Prefer Dub' }
+	];
+
+	const display = [
+		{ key: 'showComments', title: 'Show comments', hint: 'Display the comments section on the watch page.', label: 'Show comments' },
+		{ key: 'dimWatched', title: 'Dim watched episodes', hint: 'Fade out episodes you’ve finished in the episode list. Applies to this device only.', label: 'Dim watched episodes' }
+	];
+
+	async function toggle(key: string) {
+		settings[key] = !settings[key];
+		const res = await fetch('/api/v1/user/settings', {
+			method: 'PATCH',
+			headers: { 'content-type': 'application/json' },
+			body: JSON.stringify({ [key]: settings[key] })
+		}).catch(() => null);
+		if (!res?.ok) toasts.push('Preferences', 'Could not save that preference.', 'error');
+	}
+
+	async function saveProfile() {
+		const res = await fetch('/api/v1/user/profile', {
+			method: 'PATCH',
+			headers: { 'content-type': 'application/json' },
+			body: JSON.stringify({ username, display_name: displayName, bio, website })
+		}).catch(() => null);
+		if (res?.ok) toasts.push('Account', 'Profile updated.', 'success');
+		else toasts.push('Account', 'Could not save your profile.', 'error');
 	}
 </script>
 
 <svelte:head>
-	<title>Preferences — Re:ANIME</title>
+	<title>Preferences - Re:ANIME</title>
 </svelte:head>
 
-<div class="mx-auto max-w-2xl px-4 pt-20 pb-10">
-	<a href="/profile" class="mb-4 inline-flex items-center gap-1 text-xs font-semibold text-zinc-400 hover:text-white">← Profile</a>
-	<h1 class="mb-6 text-2xl font-black text-white">Preferences</h1>
+<SettingsShell active="preferences" user={{ ...user, id: data.user?.user?.id, email: data.user?.user?.email }}>
+<section class="settings-section c-vqvdfg" data-section="preferences" id="section-preferences">
+	<div class="section-inner c-vqvdfg">
+		<h2 class="section-heading animate-fade-in-up c-vqvdfg" style="animation-delay:100ms">Preferences</h2>
 
-	<div class="space-y-4">
-		<section class="rounded-xl border border-white/5 bg-white/[0.02] p-4">
-			<h2 class="mb-3 text-sm font-bold text-white">Profile</h2>
-			<label class="block">
-				<span class="mb-1.5 block text-xs font-semibold text-zinc-400">Bio</span>
-				<textarea bind:value={bio} rows="3" class="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-sm text-white outline-none focus:border-primary/60"></textarea>
-			</label>
-			<div class="mt-3 flex items-center justify-between">
-				<span class="text-xs text-zinc-400">Private profile</span>
-				<input type="checkbox" bind:checked={privateProfile} class="size-4 accent-primary" />
-			</div>
-			<div class="mt-2 flex items-center justify-between">
-				<span class="text-xs text-zinc-400">Show online status</span>
-				<input type="checkbox" bind:checked={showOnline} class="size-4 accent-primary" />
-			</div>
-		</section>
-
-		<section class="rounded-xl border border-white/5 bg-white/[0.02] p-4">
-			<h2 class="mb-3 text-sm font-bold text-white">Playback</h2>
-			<div class="flex items-center justify-between">
-				<span class="text-xs text-zinc-400">Autoplay</span>
-				<input type="checkbox" bind:checked={autoplay} class="size-4 accent-primary" />
-			</div>
-			<div class="mt-2 flex items-center justify-between">
-				<span class="text-xs text-zinc-400">Autoplay next episode</span>
-				<input type="checkbox" bind:checked={autoplayNext} class="size-4 accent-primary" />
-			</div>
-			<label class="mt-3 block">
-				<span class="mb-1.5 block text-xs font-semibold text-zinc-400">Default quality</span>
-				<select bind:value={defaultQuality} class="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-sm text-white outline-none focus:border-primary/60">
-					{#each ['auto', '1080p', '720p', '480p'] as q}<option value={q}>{q}</option>{/each}
-				</select>
-			</label>
-		</section>
-
-		<section class="rounded-xl border border-white/5 bg-white/[0.02] p-4">
-			<h2 class="mb-3 text-sm font-bold text-white">Language &amp; titles</h2>
-			<label class="flex items-center justify-between">
-				<span class="text-xs text-zinc-400">Use romaji titles</span>
-				<input type="checkbox" bind:checked={romaji} class="size-4 accent-primary" />
-			</label>
-			<label class="mt-3 block">
-				<span class="mb-1.5 block text-xs font-semibold text-zinc-400">Interface language</span>
-				<select bind:value={language} class="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-sm text-white outline-none focus:border-primary/60">
-					<option value="en">English</option>
-					<option value="ja">日本語</option>
-				</select>
-			</label>
-		</section>
-
-		<section class="rounded-xl border border-white/5 bg-white/[0.02] p-4">
-			<h2 class="mb-3 text-sm font-bold text-white">Notifications</h2>
-			{#each [['Replies to my comments', notifyReplies], ['Friend requests', notifyFriends], ['News and announcements', notifyNews]] as [label, value], i}
-				<label class="flex items-center justify-between py-1">
-					<span class="text-xs text-zinc-400">{label}</span>
-					<input
-						type="checkbox"
-						checked={value}
-						class="size-4 accent-primary"
-						onchange={(e) => {
-							const on = e.currentTarget.checked;
-							if (i === 0) notifyReplies = on;
-							else if (i === 1) notifyFriends = on;
-							else notifyNews = on;
-						}}
-					/>
-				</label>
+		<div class="pref-grid animate-fade-in-up c-vqvdfg" style="animation-delay:150ms">
+			<h3 class="pref-group-title c-vqvdfg">Playback</h3>
+			{#each playback as pref}
+				<div class="pref-item c-vqvdfg">
+					<div class="pref-desc c-vqvdfg">
+						<h3 class="c-vqvdfg">{pref.title}</h3>
+						<p class="c-vqvdfg">{pref.hint}</p>
+					</div>
+					<div class="pref-control c-vqvdfg">
+						<button
+							type="button"
+							aria-label="Toggle {pref.title}"
+							aria-pressed={!!settings[pref.key]}
+							class="toggle-switch c-vqvdfg"
+							class:active={!!settings[pref.key]}
+							onclick={() => toggle(pref.key)}
+						>
+							<span class="toggle-thumb c-vqvdfg" class:active={!!settings[pref.key]}></span>
+						</button>
+						<span class="pref-label c-vqvdfg">{pref.label}</span>
+					</div>
+				</div>
 			{/each}
-		</section>
 
-		<button class="w-full rounded-lg bg-primary py-2.5 text-sm font-bold text-black transition hover:brightness-110 disabled:opacity-50" disabled={saving} onclick={save}>
-			{saving ? 'Saving…' : 'Save changes'}
-		</button>
+			<h3 class="pref-group-title c-vqvdfg">Display</h3>
+			{#each display as pref}
+				<div class="pref-item c-vqvdfg">
+					<div class="pref-desc c-vqvdfg">
+						<h3 class="c-vqvdfg">{pref.title}</h3>
+						<p class="c-vqvdfg">{pref.hint}</p>
+					</div>
+					<div class="pref-control c-vqvdfg">
+						<button
+							type="button"
+							aria-label="Toggle {pref.title}"
+							aria-pressed={!!settings[pref.key]}
+							class="toggle-switch c-vqvdfg"
+							class:active={!!settings[pref.key]}
+							onclick={() => toggle(pref.key)}
+						>
+							<span class="toggle-thumb c-vqvdfg" class:active={!!settings[pref.key]}></span>
+						</button>
+						<span class="pref-label c-vqvdfg">{pref.label}</span>
+					</div>
+				</div>
+			{/each}
+		</div>
+
+		<hr class="dashed-h c-vqvdfg" style="margin:40px 0" />
+
+		<h2 class="section-heading animate-fade-in-up c-vqvdfg">Account</h2>
+		<div class="profile-form animate-fade-in-up c-vqvdfg">
+			<div class="form-row c-vqvdfg">
+				<div class="form-field c-vqvdfg">
+					<label for="edit-username" class="c-vqvdfg">Username</label>
+					<p class="form-hint c-vqvdfg">3-10 characters, letters and numbers only.</p>
+					<input id="edit-username" type="text" maxlength="10" placeholder="username" class="c-vqvdfg" bind:value={username} />
+				</div>
+				<div class="form-field c-vqvdfg">
+					<label for="edit-displayname" class="c-vqvdfg">Display Name</label>
+					<p class="form-hint c-vqvdfg">How others see your name. Up to 32 characters.</p>
+					<input id="edit-displayname" type="text" maxlength="32" placeholder="Display Name" class="c-vqvdfg" bind:value={displayName} />
+				</div>
+			</div>
+			<div class="form-field c-vqvdfg">
+				<label for="edit-bio" class="c-vqvdfg">Bio</label>
+				<p class="form-hint c-vqvdfg">Tell others a bit about you.</p>
+				<textarea id="edit-bio" rows="3" maxlength="500" placeholder="Write something about yourself..." class="c-vqvdfg" bind:value={bio}></textarea>
+				<span class="char-count c-vqvdfg">{bio.length}/500</span>
+			</div>
+			<div class="form-field c-vqvdfg">
+				<label for="edit-website" class="c-vqvdfg">Website</label>
+				<input id="edit-website" type="url" placeholder="https://yoursite.com" class="c-vqvdfg" bind:value={website} />
+			</div>
+			<div class="form-actions c-vqvdfg">
+				<button class="btn-primary c-vqvdfg" onclick={saveProfile}>
+					<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px">
+						<path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" />
+						<path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7" />
+						<path d="M7 3v4a1 1 0 0 0 1 1h7" />
+					</svg>
+					Save Changes
+				</button>
+			</div>
+		</div>
+
+		{#if !session.user}
+			<p class="form-hint c-vqvdfg" style="margin-top:24px">Sign in to sync these preferences to your account.</p>
+		{/if}
 	</div>
-</div>
+</section>
+</SettingsShell>

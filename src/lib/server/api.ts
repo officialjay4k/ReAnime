@@ -41,7 +41,7 @@ import { chat } from './chat';
 type Ctx = { cookies: Cookies; url: URL; request: Request; params: Record<string, string> };
 type Handler = (ctx: Ctx) => Response | Promise<Response>;
 
-const ok = (data: unknown) => json(data as object);
+const ok = (data: unknown, status = 200) => json(data as object, { status });
 const authed = (ctx: Ctx): User => {
 	const session = currentUser(ctx.cookies);
 	if (!session) throw error(401, 'Not signed in');
@@ -185,6 +185,43 @@ const patchSettings: Handler = async (ctx) => {
 	if (typeof body.zoom === 'number') user.settings.zoom = body.zoom;
 	save();
 	return ok({ success: true, settings: user.settings });
+};
+
+const updateProfile: Handler = async (ctx) => {
+        const user = authed(ctx);
+        const body = await ctx.request.json().catch(() => ({}));
+        if (typeof body.username === 'string' && body.username.trim()) {
+                const name = body.username.trim();
+                if (!/^[A-Za-z0-9]{3,10}$/.test(name)) return ok({ success: false, message: 'Username must be 3-10 letters or numbers' }, 400);
+                if (db().users.some((u) => u.id !== user.id && u.username.toLowerCase() === name.toLowerCase()))
+                        return ok({ success: false, message: 'That username is taken' }, 409);
+                user.username = name;
+        }
+        if (typeof body.display_name === 'string') user.display_name = body.display_name.slice(0, 32);
+        if (typeof body.bio === 'string') user.bio = body.bio.slice(0, 500);
+        if (typeof body.website === 'string') user.website = body.website;
+        save();
+        return ok({ success: true, user: publicUser(user) });
+};
+
+const updatePassword: Handler = async (ctx) => {
+        const user = authed(ctx);
+        const body = await ctx.request.json().catch(() => ({}));
+        if (!verifyPassword(body.current ?? '', user.password)) return ok({ success: false, message: 'Current password is wrong' }, 400);
+        if (typeof body.next !== 'string' || body.next.length < 8) return ok({ success: false, message: 'Password must be at least 8 characters' }, 400);
+        user.password = hashPassword(body.next);
+        save();
+        return ok({ success: true });
+};
+
+const getSync: Handler = (ctx) => {
+        authed(ctx);
+        return ok({ success: true, anilist: false, mal: false, interval: 30 });
+};
+
+const postSync: Handler = (ctx) => {
+        authed(ctx);
+        return ok({ success: true });
 };
 
 const levelUps: Handler = (ctx) => {
@@ -1035,6 +1072,9 @@ const chatStream: Handler = (ctx) => {
 const ROUTES: [RegExp, Record<string, Handler>][] = [
 	[/^\/user$/, { GET: getUser }],
 	[/^\/user\/settings$/, { GET: getSettings, PATCH: patchSettings, POST: patchSettings }],
+   [/^\/user\/profile$/, { PATCH: updateProfile, POST: updateProfile }],
+   [/^\/user\/password$/, { POST: updatePassword }],
+   [/^\/user\/sync$/, { GET: getSync, POST: postSync }],
 	[/^\/user\/level-ups$/, { GET: levelUps }],
 	[/^\/user\/ws-ticket$/, { GET: wsTicket }],
 	[/^\/user\/shop\/claim$/, { POST: claimShop }],

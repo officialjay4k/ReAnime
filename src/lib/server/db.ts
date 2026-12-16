@@ -10,7 +10,8 @@ export interface Settings {
 	skipOutro: boolean;
 	autoNext: boolean;
 	autoPlay: boolean;
-	showComments: boolean;
+    showComments: boolean;
+    dimWatched: boolean;
 	publicWatchlist: boolean;
 	syncPercentage: number;
 	notifLang: 'all' | 'sub' | 'dub';
@@ -39,6 +40,8 @@ export interface User {
 	pfp: string;
 	banner: string;
 	bio: string;
+	display_name?: string;
+	website?: string;
 	avatarFrame: string;
 	nameplate: string;
 	profileEffect: string;
@@ -204,6 +207,7 @@ export const defaultSettings = (): Settings => ({
 	autoNext: true,
 	autoPlay: false,
 	showComments: true,
+	dimWatched: true,
 	publicWatchlist: false,
 	syncPercentage: 80,
 	notifLang: 'all',
