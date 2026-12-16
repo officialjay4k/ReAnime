@@ -19,7 +19,7 @@ import SettingsShell from '$lib/components/SettingsShell.svelte';
 		{ key: 'autoNext', title: 'Auto next episode', hint: 'Automatically play the next episode when the current one finishes.', label: 'Auto next episode' },
 		{ key: 'skipIntro', title: 'Skip intro automatically', hint: 'Automatically skip intro sequences when detected.', label: 'Skip intro automatically' },
 		{ key: 'skipOutro', title: 'Skip outro automatically', hint: 'Automatically skip outro/ending sequences when detected.', label: 'Skip outro automatically' },
-		{ key: 'defaultLang', title: 'Default to Dubbed', hint: 'When available, prefer dubbed audio over subbed.', label: 'Prefer Dub' }
+		{ key: 'preferDub', title: 'Default to Dubbed', hint: 'When available, prefer dubbed audio over subbed.', label: 'Prefer Dub' }
 	];
 
 	const display = [

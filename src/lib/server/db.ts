@@ -6,6 +6,7 @@ export type Role = 'User' | 'Mod' | 'Admin';
 
 export interface Settings {
 	defaultLang: boolean;
+	preferDub: boolean;
 	skipIntro: boolean;
 	skipOutro: boolean;
 	autoNext: boolean;
@@ -202,6 +203,7 @@ export const uid = (bytes = 10): string => randomBytes(bytes).toString('hex');
 
 export const defaultSettings = (): Settings => ({
 	defaultLang: true,
+	preferDub: false,
 	skipIntro: true,
 	skipOutro: true,
 	autoNext: true,

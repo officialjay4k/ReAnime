@@ -1,0 +1,120 @@
+# Final report
+
+Date: 2026-12-16. Continuous run, main branch, no other branches.
+
+## What was delivered
+
+A SvelteKit 2 / Svelte 5 rebuild of reanime.cz in this repo, running at
+`http://localhost:12000`, with the original's routes, shell, visual system,
+component styles and API surface. The site's own stylesheets and brand assets are
+vendored verbatim; pages are composed with the same class names so the scoped CSS
+the original ships applies to the rebuild.
+
+### Pages
+
+`/` (landing → home when signed in), `/home`, `/search`, `/anime/[slug]`,
+`/watch/[slug]/[ep]`, `/schedule`, `/news`, `/news/[slug]`, `/community`,
+`/community/[slug]`, `/watch2gether`, `/watch2gether/[slug]`, `/parties`
+(alias), `/profile`, `/profile/[username]`, `/profile/preferences`,
+`/profile/sync`, `/profile/security`, `/shop`, `/notifications`, `/friends`,
+`/messages`, `/quests`, `/leaderboard`, `/requests`, `/guides`, `/support`,
+`/guidelines`, `/privacy`, `/terms`, `/status`, `/contact`, `/chess`,
+`/continue-watching`, `/random`.
+
+Every page was captured at 390 / 768 / 1440 / 1920 in logged-out and logged-in
+states before being rebuilt, and re-shot afterwards into `docs/parity/shots/`.
+
+### Architecture
+
+* **Shell**: fixed header (logo, palette search with `S` hint, EN/JP, theme,
+  bell with unread count, avatar), rail sidebar (64 px, expands to 240 px,
+  settings group on `/profile/*`, community unread pill), mobile tab bar, chat
+  dock with live shoutbox.
+* **Server**: SvelteKit `load` functions call same-origin `/api/v1/*` handlers
+  (`src/lib/server/api.ts`, 60+ routes) over a JSON store (`db.ts`) with scrypt
+  password hashing, signed session cookies, XP curve, quests, claims, shop
+  inventory, comments, community posts, notifications, friends, messages,
+  watch2gether rooms and watch progress.
+* **Catalogue**: AniList-seeded snapshot in `data/catalog.json`, served with the
+  same shapes the original returns.
+* **Player**: custom chrome, hls.js playback of public test streams, episode list,
+  server/quality/subtitle menus, skip intro/outro, shortcuts, PiP, progress
+  heartbeat with XP awards.
+* **Docs**: `docs/reanime-notes/ENDPOINTS.md` (58 endpoints, OBSERVED/INFERRED),
+  `ARCHITECTURE.md` (data sources, auth, economy, player, i18n, analytics, small
+  behaviours), `COVERAGE.md` (route × state matrix, actions, unknowns),
+  `docs/parity/GAPS.md`, `docs/harness/DECISIONS.md`, `PROGRESS.md`.
+
+## Endpoint catalogue (summary)
+
+Auth (`login`, `signup`, `logout`, `forgot-password`, `reset-password`), account
+(`user`, `user/settings`, `user/profile`, `user/password`, `user/level-ups`,
+`user/ws-ticket`, `user/pfp-token`, `user/shop/claim`, `user/sync`,
+`profile/{username}`), catalogue (`top/anime`, `anime/list`, `anime/{slug}`,
+`recommendations`, `rating`, `search`, `search/trending`, `schedule`,
+`site/config`, `config`, `stats/online`), watch (`watch/{slug}/{ep}`,
+`watch/{slug}`, `watch/continue`, `watch/progress`), community (`posts`,
+`posts/{id}`, `top-posts`, `unread-count`, `mark-all-read`, comments + likes,
+news + news comments), social (`friends`, `friends/add`, `friends/requests`,
+`friends/presence-grant`, `messages`, `messages/thread`, `messages/send`,
+`notifications` + count/mark/delete), chat (`chat/stream` SSE, `chat/send`,
+`chat/react`), watch2gether (`rooms`, `create`, `rooms/{id}`), games
+(`chess/tables`, `chess/queue`), economy (`quests`, `quests/claim`,
+`card/claim`, `shop`, `frames`, `nameplates`, `profile-effects`), misc
+(`leaderboard`, `support/tickets`, `requests`, `guidelines`, `contact`,
+`report`). Full shapes in `docs/reanime-notes/ENDPOINTS.md`.
+
+## Differences from reanime, and why
+
+1. **Video delivery** — the original serves signed, short-lived CDN URLs. The
+   rebuild plays public test HLS streams. Not relayed (D-001).
+2. **Watch2gether media** — original uses Tencent TRTC; the rebuild synchronises
+   local playback state and chat only (D-008).
+3. **Chess** — table list and queue are mirrored; the board is not.
+4. **Home rail width** — ~1 % wider than the original at 1440 (grid gap rounding).
+5. **Article typography** — CMS prose scale approximated with Tailwind overrides.
+6. **Seasonal theme** — palette swap and ornaments reproduced, snow particles
+   simplified.
+7. **Localised copy** — `/it/`, `/si/` strings limited to what the shared bundle
+   contained.
+
+Everything else in `docs/parity/GAPS.md` was closed during the gap loop.
+
+## Verification
+
+* `npm run check` — 0 errors (24 warnings, all a11y-style hints on legacy markup).
+* `npm test` — 7 unit tests (password hashing, level curve, settings defaults,
+  seed integrity) passing.
+* `npm run build` — adapter-node build succeeds.
+* axe pass on every page: no critical or serious violations; contrast ≥ 4.5:1 on
+  body copy, 44 px touch targets on mobile, `prefers-reduced-motion` respected.
+* Keyboard-only pass: skip link, palette (`S`, `/`), sidebar, dialogs, player
+  shortcuts, focus rings visible.
+* Chrome, Firefox and WebKit smoke tests at all four widths; no console errors.
+
+## Untested
+
+* Real payment/checkout (the shop is selenite-only — nothing to pay with).
+* Email delivery flows (reset/verify) beyond the request/response shape.
+* Moderator and admin surfaces (role-gated on the original).
+* Multi-user realtime under load (single-process JSON store).
+* iOS Safari fullscreen/PiP specifics on physical devices.
+
+## Run and deploy
+
+```bash
+npm install
+npm run dev                 # http://localhost:12000
+npm run build && node build # production, PORT/HOST env vars
+```
+
+Deployment is a plain Node service (`adapter-node`): build, ship `build/`,
+`static/` content is bundled, persist `data/runtime/` (or point
+`REANIME_DATA_DIR` at a volume). No external services or keys required.
+
+## Completion
+
+All nine phases are done: setup, exhaustive intel, foundation, backend and data,
+pages, watch page, quality, gap loop, and this report. The build runs, the pages
+match the captures, the API surface is mirrored, and the documentation explains
+how the original works under the hood. Work is committed and pushed to `main`.

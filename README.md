@@ -1,0 +1,61 @@
+# Re:ANIME rebuild
+
+A faithful rebuild of [reanime.cz](https://reanime.cz) — an anime streaming site —
+as a SvelteKit 2 / Svelte 5 application, with a local mirror of the site's JSON
+API so every page has real data.
+
+* Same stack as the original: SvelteKit (SSR) + Svelte 5 runes + Tailwind v4,
+  built with `adapter-node`.
+* Same routes, layout, spacing, type scale, motion and interactions.
+* Same API surface (`/api/v1/*`): accounts, XP/levels, quests, daily claims,
+  shop and cosmetics, comments, community, notifications, friends, messages,
+  watch2gether, schedule, search, watch progress.
+* Vendor stylesheets and brand assets are the originals served by the site
+  (mirrored under `src/lib/vendor` and `static/`).
+
+## Run it
+
+```bash
+npm install
+npm run dev          # http://localhost:12000
+```
+
+Demo account: **demo@reanime.local** / **demo1234**. Sign-up also works locally;
+data is persisted to `data/runtime/db.json`.
+
+```bash
+npm run build && node build            # production (PORT=3000 by default)
+npm run check                          # svelte-check (0 errors)
+npm run lint                           # eslint + prettier config
+npm test                               # vitest
+```
+
+Set `PORT`/`HOST` for `adapter-node`, and `REANIME_DATA_DIR` to move the JSON
+store (defaults to `data/runtime`).
+
+## Layout of the repo
+
+```
+src/routes/            file-based routes (home, search, anime, watch, profile, …)
+src/lib/components/    shell (Header, Sidebar, Footer, ChatDock), cards, rails
+src/lib/server/        JSON store (db.ts), API router (api.ts), session helpers
+src/lib/vendor/        stylesheets served by reanime.cz (verbatim)
+static/                logo, hero art, fonts, icons, favicon
+data/                  AniList-seeded catalogue snapshot; runtime store
+docs/harness/          progress log, decisions, final report
+docs/reanime-notes/    ENDPOINTS.md, ARCHITECTURE.md, COVERAGE.md
+docs/parity/           side-by-side screenshots and known gaps
+```
+
+## Data
+
+Catalogue data is seeded from AniList (same source the original uses) into
+`data/catalog.json`; everything user-generated lives in the JSON store and is
+mutated through the mirrored API. No third-party credentials are needed to run.
+
+## Scope and ethics
+
+This is a study rebuild. Playback is wired to public test HLS streams, not to the
+original site's signed CDN URLs, which were deliberately not downloaded or
+relayed. See `docs/harness/DECISIONS.md` for the reasoning and
+`docs/reanime-notes/COVERAGE.md` for exactly what was and was not captured.

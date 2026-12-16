@@ -37,6 +37,22 @@ Living log. Read this first if the session restarts.
 * **Tencent TRTC Watch2gether media path.** The signalling shape is documented;
   the SFU itself is a paid third-party SDK and is replaced by a local stub.
 
+## Session log — 2026-12-16 (settings parity)
+
+* Rebuilt `/profile/preferences`, `/profile/sync`, `/profile/security` on the
+  upstream `settings-shell` markup (`SettingsShell.svelte`): sidebar nav, account
+  info block, mobile tab ink, section fade-ins.
+* Restored the settings group (Account / Preferences / Sync / Security) in the
+  rail sidebar for `/profile/*`.
+* Matched the shell content column to upstream (`lg:pl-16`, 240 px when expanded)
+  and restored the hero bleed (`.sb-bleed`), so the home hero reaches the viewport
+  edge like the capture.
+* Added `preferDub` to `Settings` and bound the "Default to Dubbed" toggle to it.
+* Added `tests/db.test.ts` (7 unit tests) and a `tests/` vitest include; wrote
+  `README.md`, `docs/reanime-notes/{ENDPOINTS,ARCHITECTURE,COVERAGE}.md`,
+  `docs/parity/GAPS.md` and `docs/harness/FINAL_REPORT.md`.
+* `/parties` now redirects to `/watch2gether` (upstream alias) instead of 404.
+
 ## Session log — 2026-12-16 (post-report parity pass)
 
 * Rebuilt `ChatDock` from the captured DOM instead of an approximation: bottom
