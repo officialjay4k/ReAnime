@@ -51,6 +51,7 @@ import { news, newsBySlug } from './news';
 import { NEWS_INDEX } from './news-index';
 import { searchCatalog } from './search-catalog';
 import requestQueue from '../../../data/requests.json';
+import RANKINGS from '../../../data/leaderboard.json';
 import { SHOP_ITEMS, QUESTS, claimDaily, dailyState } from './economy';
 import { chat } from './chat';
 
@@ -71,7 +72,8 @@ const cardShape = (a: Anime) => ({
 	title: a.title,
 	cover_image: a.cover_image,
 	banner_image: a.banner_image,
-	clearart: a.clearart || clearartFor([a.title?.english, a.title?.romaji, a.title?.user_preferred]) || '',
+	clearart:
+		a.clearart || clearartFor([a.title?.english, a.title?.romaji, a.title?.user_preferred]) || '',
 	description: a.description,
 	format: a.format,
 	status: a.status,
@@ -90,34 +92,41 @@ const cardShape = (a: Anime) => ({
 	can_request: a.can_request
 });
 
-
 const homeLatest: Handler = (ctx) => {
-const limit = Number(ctx.url.searchParams.get('limit') ?? 12);
-const lang = ctx.url.searchParams.get('lang') ?? 'all';
-const cursor = ctx.url.searchParams.get('cursor');
-const page = homeLatestAired(limit, lang, cursor);
-return ok({
-data: page.data.map((a) => {
-const { anime, episode } = latestAiredItem(a);
-return { ...baseItem(anime), episode };
-}),
-has_more: page.has_more,
-next_cursor: page.next_cursor
-});
+	const limit = Number(ctx.url.searchParams.get('limit') ?? 12);
+	const lang = ctx.url.searchParams.get('lang') ?? 'all';
+	const cursor = ctx.url.searchParams.get('cursor');
+	const page = homeLatestAired(limit, lang, cursor);
+	return ok({
+		data: page.data.map((a) => {
+			const { anime, episode } = latestAiredItem(a);
+			return { ...baseItem(anime), episode };
+		}),
+		has_more: page.has_more,
+		next_cursor: page.next_cursor
+	});
 };
 
 const homeNew: Handler = (ctx) => {
-const limit = Number(ctx.url.searchParams.get('limit') ?? 12);
-const cursor = ctx.url.searchParams.get('cursor');
-const page = homeNewOnSite(limit, cursor);
-return ok({ data: page.data.map(newOnSitePayload), has_more: page.has_more, next_cursor: page.next_cursor });
+	const limit = Number(ctx.url.searchParams.get('limit') ?? 12);
+	const cursor = ctx.url.searchParams.get('cursor');
+	const page = homeNewOnSite(limit, cursor);
+	return ok({
+		data: page.data.map(newOnSitePayload),
+		has_more: page.has_more,
+		next_cursor: page.next_cursor
+	});
 };
 
 const homeUpcomingRows: Handler = (ctx) => {
-const limit = Number(ctx.url.searchParams.get('limit') ?? 12);
-const cursor = ctx.url.searchParams.get('cursor');
-const page = homeUpcoming(limit, cursor);
-return ok({ data: page.data.map(upcomingPayload), has_more: page.has_more, next_cursor: page.next_cursor });
+	const limit = Number(ctx.url.searchParams.get('limit') ?? 12);
+	const cursor = ctx.url.searchParams.get('cursor');
+	const page = homeUpcoming(limit, cursor);
+	return ok({
+		data: page.data.map(upcomingPayload),
+		has_more: page.has_more,
+		next_cursor: page.next_cursor
+	});
 };
 
 const periodBucket = (period: string) =>
@@ -126,18 +135,20 @@ const periodBucket = (period: string) =>
 /* ------------------------------------------------------------------- auth -- */
 
 const setSessionCookie = (ctx: Ctx, token: string) =>
-ctx.cookies.set('project_r_token', token, {
-path: '/',
-httpOnly: true,
-sameSite: 'lax',
-// Local dev and test hosts are plain http; anything public is https only.
-secure: ctx.url.protocol === 'https:',
-maxAge: 60 * 60 * 24 * 400
-});
+	ctx.cookies.set('project_r_token', token, {
+		path: '/',
+		httpOnly: true,
+		sameSite: 'lax',
+		// Local dev and test hosts are plain http; anything public is https only.
+		secure: ctx.url.protocol === 'https:',
+		maxAge: 60 * 60 * 24 * 400
+	});
 
 const login: Handler = async (ctx) => {
 	const body = await ctx.request.json().catch(() => ({}));
-	const identifier = String(body.identifier ?? '').trim().toLowerCase();
+	const identifier = String(body.identifier ?? '')
+		.trim()
+		.toLowerCase();
 	const password = String(body.password ?? '');
 	const user = db().users.find(
 		(u) => u.email.toLowerCase() === identifier || u.username.toLowerCase() === identifier
@@ -234,40 +245,43 @@ const patchSettings: Handler = async (ctx) => {
 };
 
 const updateProfile: Handler = async (ctx) => {
-        const user = authed(ctx);
-        const body = await ctx.request.json().catch(() => ({}));
-        if (typeof body.username === 'string' && body.username.trim()) {
-                const name = body.username.trim();
-                if (!/^[A-Za-z0-9]{3,10}$/.test(name)) return ok({ success: false, message: 'Username must be 3-10 letters or numbers' }, 400);
-                if (db().users.some((u) => u.id !== user.id && u.username.toLowerCase() === name.toLowerCase()))
-                        return ok({ success: false, message: 'That username is taken' }, 409);
-                user.username = name;
-        }
-        if (typeof body.display_name === 'string') user.display_name = body.display_name.slice(0, 32);
-        if (typeof body.bio === 'string') user.bio = body.bio.slice(0, 500);
-        if (typeof body.website === 'string') user.website = body.website;
-        save();
-        return ok({ success: true, user: publicUser(user) });
+	const user = authed(ctx);
+	const body = await ctx.request.json().catch(() => ({}));
+	if (typeof body.username === 'string' && body.username.trim()) {
+		const name = body.username.trim();
+		if (!/^[A-Za-z0-9]{3,10}$/.test(name))
+			return ok({ success: false, message: 'Username must be 3-10 letters or numbers' }, 400);
+		if (db().users.some((u) => u.id !== user.id && u.username.toLowerCase() === name.toLowerCase()))
+			return ok({ success: false, message: 'That username is taken' }, 409);
+		user.username = name;
+	}
+	if (typeof body.display_name === 'string') user.display_name = body.display_name.slice(0, 32);
+	if (typeof body.bio === 'string') user.bio = body.bio.slice(0, 500);
+	if (typeof body.website === 'string') user.website = body.website;
+	save();
+	return ok({ success: true, user: publicUser(user) });
 };
 
 const updatePassword: Handler = async (ctx) => {
-        const user = authed(ctx);
-        const body = await ctx.request.json().catch(() => ({}));
-        if (!verifyPassword(body.current ?? '', user.password)) return ok({ success: false, message: 'Current password is wrong' }, 400);
-        if (typeof body.next !== 'string' || body.next.length < 8) return ok({ success: false, message: 'Password must be at least 8 characters' }, 400);
-        user.password = hashPassword(body.next);
-        save();
-        return ok({ success: true });
+	const user = authed(ctx);
+	const body = await ctx.request.json().catch(() => ({}));
+	if (!verifyPassword(body.current ?? '', user.password))
+		return ok({ success: false, message: 'Current password is wrong' }, 400);
+	if (typeof body.next !== 'string' || body.next.length < 8)
+		return ok({ success: false, message: 'Password must be at least 8 characters' }, 400);
+	user.password = hashPassword(body.next);
+	save();
+	return ok({ success: true });
 };
 
 const getSync: Handler = (ctx) => {
-        authed(ctx);
-        return ok({ success: true, anilist: false, mal: false, interval: 30 });
+	authed(ctx);
+	return ok({ success: true, anilist: false, mal: false, interval: 30 });
 };
 
 const postSync: Handler = (ctx) => {
-        authed(ctx);
-        return ok({ success: true });
+	authed(ctx);
+	return ok({ success: true });
 };
 
 const levelUps: Handler = (ctx) => {
@@ -299,7 +313,12 @@ const userProfile: Handler = (ctx) => {
 	const username = ctx.params.username;
 	const user = db().users.find((u) => u.username.toLowerCase() === username.toLowerCase());
 	if (!user) return json({ success: false, message: 'Not found' }, { status: 404 });
-	return ok({ success: true, user: publicUser(user), rank: rankFor(user.level), title: titleFor(user.level) });
+	return ok({
+		success: true,
+		user: publicUser(user),
+		rank: rankFor(user.level),
+		title: titleFor(user.level)
+	});
 };
 
 /* ---------------------------------------------------------------- catalog -- */
@@ -312,7 +331,9 @@ const topAnime: Handler = (ctx) => {
 	const byId = new Map(catalog().anime.map((a) => [a.anime_id, a]));
 	const head = pin.map((id) => byId.get(id)).filter(Boolean) as Anime[];
 	const headIds = new Set(head.map((a) => a.anime_id));
-	const rest = ranked(periodBucket(period), limit + head.length).filter((a) => !headIds.has(a.anime_id));
+	const rest = ranked(periodBucket(period), limit + head.length).filter(
+		(a) => !headIds.has(a.anime_id)
+	);
 	return ok({ cached: true, period, data: [...head, ...rest].slice(0, limit).map(cardShape) });
 };
 
@@ -324,12 +345,15 @@ const listAnime: Handler = (ctx) => {
 
 const animeDetail: Handler = (ctx) => {
 	const anime =
-		resolveAnime(ctx.params.slug) ?? searchCatalog().anime.find((a) => a.anime_id === ctx.params.slug);
+		resolveAnime(ctx.params.slug) ??
+		searchCatalog().anime.find((a) => a.anime_id === ctx.params.slug);
 	if (!anime) return json({ success: false, message: 'Anime not found' }, { status: 404 });
 	const store = db();
 	const genres = anime.genres ?? [];
 	const related = catalog()
-		.anime.filter((a) => a.anime_id !== anime.anime_id && (a.genres ?? []).some((g) => genres.includes(g)))
+		.anime.filter(
+			(a) => a.anime_id !== anime.anime_id && (a.genres ?? []).some((g) => genres.includes(g))
+		)
 		.sort((a, b) => (b.popularity ?? 0) - (a.popularity ?? 0))
 		.slice(0, 10)
 		.map(cardShape);
@@ -344,9 +368,10 @@ const animeDetail: Handler = (ctx) => {
 			ratings: Math.max(8, Math.round(anime.popularity / 1400)),
 			average: anime.average_score
 		},
-		watchlist: store.watchlist.find(
-			(w) => w.anime_id === anime.anime_id && w.user_id === currentUser(ctx.cookies)?.user.id
-		)?.status ?? null
+		watchlist:
+			store.watchlist.find(
+				(w) => w.anime_id === anime.anime_id && w.user_id === currentUser(ctx.cookies)?.user.id
+			)?.status ?? null
 	});
 };
 
@@ -360,14 +385,21 @@ const animeRating: Handler = (ctx) => {
 		{ stars: 2, count: Math.round(anime.popularity / 1400) },
 		{ stars: 1, count: Math.round(anime.popularity / 2600) }
 	];
-	return ok({ success: true, average: anime.average_score, total: dist.reduce((n, d) => n + d.count, 0), distribution: dist });
+	return ok({
+		success: true,
+		average: anime.average_score,
+		total: dist.reduce((n, d) => n + d.count, 0),
+		distribution: dist
+	});
 };
 
 const animeRecommendations: Handler = (ctx) => {
 	const anime = byId(ctx.params.slug);
 	if (!anime) return json({ success: false }, { status: 404 });
 	const data = catalog()
-		.anime.filter((a) => a.anime_id !== anime.anime_id && a.genres.some((g) => anime.genres.includes(g)))
+		.anime.filter(
+			(a) => a.anime_id !== anime.anime_id && a.genres.some((g) => anime.genres.includes(g))
+		)
 		.sort((a, b) => b.popularity - a.popularity)
 		.slice(0, 12)
 		.map(cardShape);
@@ -375,99 +407,108 @@ const animeRecommendations: Handler = (ctx) => {
 };
 
 const typeaheadShape = (a: Anime) => ({
-        anime_id: a.anime_id,
-        anilist_id: (a as any).anilist_id ?? null,
-        title: a.title,
-        cover_image: a.cover_image,
-        format: a.format,
-        status: a.status,
-        genres: a.genres,
-        season: a.season,
-        season_year: a.season_year,
-        episodes: a.episodes,
-        duration: a.duration,
-        subbed: a.subbed,
-        dubbed: a.dubbed,
-        average_score: a.average_score,
-        popularity: a.popularity,
-        rating: a.rating,
-        can_watch: a.can_watch,
-        can_request: a.can_request
+	anime_id: a.anime_id,
+	anilist_id: (a as any).anilist_id ?? null,
+	title: a.title,
+	cover_image: a.cover_image,
+	format: a.format,
+	status: a.status,
+	genres: a.genres,
+	season: a.season,
+	season_year: a.season_year,
+	episodes: a.episodes,
+	duration: a.duration,
+	subbed: a.subbed,
+	dubbed: a.dubbed,
+	average_score: a.average_score,
+	popularity: a.popularity,
+	rating: a.rating,
+	can_watch: a.can_watch,
+	can_request: a.can_request
 });
 
 const searchHandler: Handler = (ctx) => {
-        const started = Date.now();
-        const q = ctx.url.searchParams.get('q') ?? '';
-        const limit = Number(ctx.url.searchParams.get('limit') ?? 20);
-        const offset = Number(ctx.url.searchParams.get('offset') ?? 0);
-        const results = search(q, {
-                genre: ctx.url.searchParams.get('genre') ?? undefined,
-                year: ctx.url.searchParams.get('year') ?? undefined,
-                format: ctx.url.searchParams.get('format') ?? undefined,
-                status: ctx.url.searchParams.get('status') ?? undefined,
-                season: ctx.url.searchParams.get('season') ?? undefined,
-                country: ctx.url.searchParams.get('country') ?? undefined,
-                audio: ctx.url.searchParams.get('audio') ?? undefined,
-                rating: ctx.url.searchParams.get('rating') ?? undefined,
-                studio: ctx.url.searchParams.get('studio') ?? undefined,
-                sort: ctx.url.searchParams.get('sort') ?? undefined
-        });
-        return ok({
-                limit,
-                offset,
-                processing_ms: Date.now() - started,
-                query: q,
-                results: results.slice(offset, offset + limit).map(typeaheadShape),
-                total: results.length,
-                success: true
-        });
+	const started = Date.now();
+	const q = ctx.url.searchParams.get('q') ?? '';
+	const limit = Number(ctx.url.searchParams.get('limit') ?? 20);
+	const offset = Number(ctx.url.searchParams.get('offset') ?? 0);
+	const results = search(q, {
+		genre: ctx.url.searchParams.get('genre') ?? undefined,
+		year: ctx.url.searchParams.get('year') ?? undefined,
+		format: ctx.url.searchParams.get('format') ?? undefined,
+		status: ctx.url.searchParams.get('status') ?? undefined,
+		season: ctx.url.searchParams.get('season') ?? undefined,
+		country: ctx.url.searchParams.get('country') ?? undefined,
+		audio: ctx.url.searchParams.get('audio') ?? undefined,
+		rating: ctx.url.searchParams.get('rating') ?? undefined,
+		studio: ctx.url.searchParams.get('studio') ?? undefined,
+		sort: ctx.url.searchParams.get('sort') ?? undefined
+	});
+	return ok({
+		limit,
+		offset,
+		processing_ms: Date.now() - started,
+		query: q,
+		results: results.slice(offset, offset + limit).map(typeaheadShape),
+		total: results.length,
+		success: true
+	});
 };
 
 const searchUsers: Handler = (ctx) => {
-        const q = (ctx.url.searchParams.get('q') ?? '').toLowerCase();
-        const limit = Number(ctx.url.searchParams.get('limit') ?? 5);
-        const page = Number(ctx.url.searchParams.get('page') ?? 1);
-        const users = db()
-                .users.filter((u: any) => !q || String(u.username ?? '').toLowerCase().includes(q) || String(u.display_name ?? '').toLowerCase().includes(q))
-                .sort((a: any, b: any) => Number(b.created_at ?? 0) - Number(a.created_at ?? 0));
-        return ok({
-                meta: { page, total: users.length },
-                results: users.slice((page - 1) * limit, page * limit).map((u: any) => ({
-                        created_at: Math.floor(new Date(u.created_at ?? 0).getTime() / 1000) || 0,
-                        display_name: u.display_name ?? '',
-                        pfp: u.pfp ?? '',
-                        role: u.role ?? 'User',
-                        user_id: u.id,
-                        username: u.username
-                })),
-                success: true
-        });
+	const q = (ctx.url.searchParams.get('q') ?? '').toLowerCase();
+	const limit = Number(ctx.url.searchParams.get('limit') ?? 5);
+	const page = Number(ctx.url.searchParams.get('page') ?? 1);
+	const users = db()
+		.users.filter(
+			(u: any) =>
+				!q ||
+				String(u.username ?? '')
+					.toLowerCase()
+					.includes(q) ||
+				String(u.display_name ?? '')
+					.toLowerCase()
+					.includes(q)
+		)
+		.sort((a: any, b: any) => Number(b.created_at ?? 0) - Number(a.created_at ?? 0));
+	return ok({
+		meta: { page, total: users.length },
+		results: users.slice((page - 1) * limit, page * limit).map((u: any) => ({
+			created_at: Math.floor(new Date(u.created_at ?? 0).getTime() / 1000) || 0,
+			display_name: u.display_name ?? '',
+			pfp: u.pfp ?? '',
+			role: u.role ?? 'User',
+			user_id: u.id,
+			username: u.username
+		})),
+		success: true
+	});
 };
 
 const trendingAnime = (limit: number) =>
-        [...catalog().anime]
-                .sort((a, b) => Number(b.popularity ?? 0) - Number(a.popularity ?? 0))
-                .slice(0, limit);
+	[...catalog().anime]
+		.sort((a, b) => Number(b.popularity ?? 0) - Number(a.popularity ?? 0))
+		.slice(0, limit);
 
 const trendingSearches: Handler = () =>
-        ok({
-                results: trendingAnime(5).map((a) => ({
-                        anime_id: a.anime_id,
-                        cover_image: a.cover_image,
-                        format: a.format,
-                        season_year: a.season_year,
-                        title: a.title
-                }))
-        });
+	ok({
+		results: trendingAnime(5).map((a) => ({
+			anime_id: a.anime_id,
+			cover_image: a.cover_image,
+			format: a.format,
+			season_year: a.season_year,
+			title: a.title
+		}))
+	});
 
 /* -------------------------------------------------------------- schedule -- */
 
 const scheduleHandler: Handler = (ctx) => {
-        const week = String(Number(ctx.url.searchParams.get('week') ?? 0));
-        const store = scheduleData.weeks as Record<string, any>;
-        const payload = store[week] ?? store['0'];
-        if (!payload) return ok({ success: false, schedule: [] });
-        return ok({ ...payload, timezone: ctx.url.searchParams.get('tz') ?? payload.timezone ?? 'UTC' });
+	const week = String(Number(ctx.url.searchParams.get('week') ?? 0));
+	const store = scheduleData.weeks as Record<string, any>;
+	const payload = store[week] ?? store['0'];
+	if (!payload) return ok({ success: false, schedule: [] });
+	return ok({ ...payload, timezone: ctx.url.searchParams.get('tz') ?? payload.timezone ?? 'UTC' });
 };
 
 /* ----------------------------------------------------------------- watch -- */
@@ -506,7 +547,10 @@ const postProgress: Handler = async (ctx) => {
 	const body = await ctx.request.json().catch(() => ({}));
 	const store = db();
 	const existing = store.progress.find(
-		(p) => p.user_id === user.id && p.anime_id === body.animeId && p.episode_id === String(body.episodeId)
+		(p) =>
+			p.user_id === user.id &&
+			p.anime_id === body.animeId &&
+			p.episode_id === String(body.episodeId)
 	);
 	const row = {
 		id: existing?.id ?? uid(),
@@ -562,7 +606,9 @@ const watchData: Handler = (ctx) => {
 
 /* ------------------------------------------------------------- community -- */
 
-const postShape = (p: (typeof db)['prototype'] extends never ? never : ReturnType<typeof db>['posts'][number]) => {
+const postShape = (
+	p: (typeof db)['prototype'] extends never ? never : ReturnType<typeof db>['posts'][number]
+) => {
 	const author = db().users.find((u) => u.id === p.user_id);
 	return {
 		id: p.id,
@@ -600,13 +646,19 @@ const topPosts: Handler = (ctx) => {
 	const limit = Number(ctx.url.searchParams.get('limit') ?? 5);
 	const rank = (p: any) => (typeof p.top_order === 'number' ? p.top_order : 1e6);
 	const sorted = [...db().posts].sort((a: any, b: any) => rank(a) - rank(b) || b.votes - a.votes);
-	return ok({ posts: sorted.slice(0, limit).map(postShape), window: ctx.url.searchParams.get('window') ?? '48h' });
+	return ok({
+		posts: sorted.slice(0, limit).map(postShape),
+		window: ctx.url.searchParams.get('window') ?? '48h'
+	});
 };
 
 const listPosts: Handler = (ctx) => {
 	const page = Number(ctx.url.searchParams.get('page') ?? 1);
 	const perPage = 16;
-	const all = [...db().posts].sort((a, b) => Number(b.pinned) - Number(a.pinned) || +new Date(b.created_at) - +new Date(a.created_at));
+	const all = [...db().posts].sort(
+		(a, b) =>
+			Number(b.pinned) - Number(a.pinned) || +new Date(b.created_at) - +new Date(a.created_at)
+	);
 	return ok({
 		success: true,
 		posts: all.slice((page - 1) * perPage, page * perPage).map(postShape),
@@ -630,7 +682,12 @@ const createPost: Handler = async (ctx) => {
 	if (title.length < 3 || content.length < 3) {
 		return json({ success: false, message: 'Title and body are required' }, { status: 400 });
 	}
-	const slug = `${title.toLowerCase().replace(/[^\w\s-]/g, '').trim().replace(/\s+/g, '-').slice(0, 48)}-${uid(3)}`;
+	const slug = `${title
+		.toLowerCase()
+		.replace(/[^\w\s-]/g, '')
+		.trim()
+		.replace(/\s+/g, '-')
+		.slice(0, 48)}-${uid(3)}`;
 	const post = {
 		id: uid(),
 		title,
@@ -653,7 +710,8 @@ const createPost: Handler = async (ctx) => {
 	return ok({ success: true, post: postShape(post) });
 };
 
-const unreadCommunity: Handler = () => ok({ unread_count: db().comments.filter((c) => !c.hidden).length });
+const unreadCommunity: Handler = () =>
+	ok({ unread_count: db().comments.filter((c) => !c.hidden).length });
 const markCommunityRead: Handler = () => ok({ success: true });
 
 /* --------------------------------------------------------------- comments -- */
@@ -683,7 +741,10 @@ const commentShape = (c: ReturnType<typeof db>['comments'][number]) => {
 const commentsFor = (targetType: string, targetId: string, page = 1) => {
 	const all = db()
 		.comments.filter((c) => c.target_type === targetType && c.target_id === targetId && !c.hidden)
-		.sort((a, b) => Number(b.pinned) - Number(a.pinned) || +new Date(b.created_at) - +new Date(a.created_at));
+		.sort(
+			(a, b) =>
+				Number(b.pinned) - Number(a.pinned) || +new Date(b.created_at) - +new Date(a.created_at)
+		);
 	const perPage = 24;
 	return {
 		success: true,
@@ -695,7 +756,13 @@ const commentsFor = (targetType: string, targetId: string, page = 1) => {
 };
 
 const episodeComments: Handler = (ctx) =>
-	ok(commentsFor('episode', `${ctx.params.slug}:${ctx.params.episode}`, Number(ctx.url.searchParams.get('page') ?? 1)));
+	ok(
+		commentsFor(
+			'episode',
+			`${ctx.params.slug}:${ctx.params.episode}`,
+			Number(ctx.url.searchParams.get('page') ?? 1)
+		)
+	);
 
 const animeComments: Handler = (ctx) =>
 	ok(commentsFor('anime', ctx.params.slug, Number(ctx.url.searchParams.get('page') ?? 1)));
@@ -705,7 +772,8 @@ const postComment: Handler = async (ctx) => {
 	const body = await ctx.request.json().catch(() => ({}));
 	const targetType = String(body.targetType ?? 'episode');
 	const targetId = String(body.targetId ?? '');
-	if (!body.body || !targetId) return json({ success: false, message: 'Empty comment' }, { status: 400 });
+	if (!body.body || !targetId)
+		return json({ success: false, message: 'Empty comment' }, { status: 400 });
 	const c = {
 		id: uid(),
 		target_type: targetType as 'episode',
@@ -790,20 +858,20 @@ const notificationList: Handler = (ctx) => {
 	const rows = db()
 		.notifications.filter((n) => n.user_id === user.id && (!folder || n.folder === folder))
 		.sort((a, b) => +new Date(b.created_at) - +new Date(a.created_at));
-        return ok({
-                success: true,
-                notifications: rows.map((n) => {
-                        const slug = n.href?.match(/(?:\/watch|\/anime)\/([^?/]+)/)?.[1];
-                        const anime = slug ? catalog().anime.find((a) => a.anime_id === slug) : undefined;
-                        return {
-                                ...n,
-                                time: timeAgo(n.created_at),
-                                kind: n.folder === 'anime' ? 'episode' : n.folder === 'community' ? 'reply' : 'system',
-                                cover_image: anime?.cover_image?.large ?? null,
-                                label: n.folder === 'anime' ? 'Episode' : n.folder === 'community' ? 'Reply' : 'System'
-                        };
-                })
-        });
+	return ok({
+		success: true,
+		notifications: rows.map((n) => {
+			const slug = n.href?.match(/(?:\/watch|\/anime)\/([^?/]+)/)?.[1];
+			const anime = slug ? catalog().anime.find((a) => a.anime_id === slug) : undefined;
+			return {
+				...n,
+				time: timeAgo(n.created_at),
+				kind: n.folder === 'anime' ? 'episode' : n.folder === 'community' ? 'reply' : 'system',
+				cover_image: anime?.cover_image?.large ?? null,
+				label: n.folder === 'anime' ? 'Episode' : n.folder === 'community' ? 'Reply' : 'System'
+			};
+		})
+	});
 };
 
 const notificationsRead: Handler = (ctx) => {
@@ -818,7 +886,9 @@ const notificationsRead: Handler = (ctx) => {
 const notificationDelete: Handler = async (ctx) => {
 	const user = authed(ctx);
 	const body = await ctx.request.json().catch(() => ({}));
-	db().notifications = db().notifications.filter((n) => !(n.user_id === user.id && n.id === body.id));
+	db().notifications = db().notifications.filter(
+		(n) => !(n.user_id === user.id && n.id === body.id)
+	);
 	save();
 	return ok({ success: true });
 };
@@ -832,8 +902,12 @@ const friendRequests: Handler = (ctx) => {
 	const name = (id: string) => store.users.find((u) => u.id === id)?.username ?? 'unknown';
 	return ok({
 		success: true,
-		incoming: store.friendships.filter((f) => f.to_id === user.id && f.status === 'pending').map((f) => ({ id: f.id, from: name(f.from_id), from_id: f.from_id, at: f.created_at })),
-		outgoing: store.friendships.filter((f) => f.from_id === user.id && f.status === 'pending').map((f) => ({ id: f.id, to: name(f.to_id), to_id: f.to_id, at: f.created_at }))
+		incoming: store.friendships
+			.filter((f) => f.to_id === user.id && f.status === 'pending')
+			.map((f) => ({ id: f.id, from: name(f.from_id), from_id: f.from_id, at: f.created_at })),
+		outgoing: store.friendships
+			.filter((f) => f.from_id === user.id && f.status === 'pending')
+			.map((f) => ({ id: f.id, to: name(f.to_id), to_id: f.to_id, at: f.created_at }))
 	});
 };
 
@@ -855,7 +929,13 @@ const friendAdd: Handler = async (ctx) => {
 	const body = await ctx.request.json().catch(() => ({}));
 	const target = db().users.find((u) => u.username === body.username);
 	if (!target) return json({ success: false, message: 'No such user' }, { status: 404 });
-	db().friendships.push({ id: uid(), from_id: user.id, to_id: target.id, status: 'pending', created_at: new Date().toISOString() });
+	db().friendships.push({
+		id: uid(),
+		from_id: user.id,
+		to_id: target.id,
+		status: 'pending',
+		created_at: new Date().toISOString()
+	});
 	save();
 	return ok({ success: true });
 };
@@ -891,7 +971,11 @@ const thread: Handler = (ctx) => {
 	const peerId = ctx.url.searchParams.get('with') ?? '';
 	const store = db();
 	const msgs = store.messages
-		.filter((m) => (m.from_id === user.id && m.to_id === peerId) || (m.from_id === peerId && m.to_id === user.id))
+		.filter(
+			(m) =>
+				(m.from_id === user.id && m.to_id === peerId) ||
+				(m.from_id === peerId && m.to_id === user.id)
+		)
 		.sort((a, b) => +new Date(a.created_at) - +new Date(b.created_at))
 		.map((m) => ({ ...m, mine: m.from_id === user.id, time: timeAgo(m.created_at) }));
 	msgs.forEach((m) => {
@@ -971,7 +1055,11 @@ const createRoom: Handler = async (ctx) => {
 	const body = await ctx.request.json().catch(() => ({}));
 	const animeId = String(body.anime_id ?? '');
 	const name = String(body.name ?? 'Watch party').slice(0, 60);
-	const slug = `${name.toLowerCase().replace(/[^\w\s-]/g, '').trim().replace(/\s+/g, '-')}-${uid(3)}`;
+	const slug = `${name
+		.toLowerCase()
+		.replace(/[^\w\s-]/g, '')
+		.trim()
+		.replace(/\s+/g, '-')}-${uid(3)}`;
 	const room = {
 		id: uid(),
 		slug,
@@ -993,7 +1081,11 @@ const roomBySlug: Handler = (ctx) => {
 	const room = db().rooms.find((r) => r.slug === ctx.params.slug);
 	if (!room) return json({ success: false }, { status: 404 });
 	const anime = byId(room.anime_id);
-	return ok({ success: true, room: { ...room, time: timeAgo(room.created_at) }, anime: anime ? cardShape(anime) : null });
+	return ok({
+		success: true,
+		room: { ...room, time: timeAgo(room.created_at) },
+		anime: anime ? cardShape(anime) : null
+	});
 };
 
 /* ------------------------------------------------------------------ shop -- */
@@ -1005,7 +1097,8 @@ const claimShop: Handler = async (ctx) => {
 	const body = await ctx.request.json().catch(() => ({}));
 	const item = SHOP_ITEMS.find((i) => i.id === body.item_id);
 	if (!item) return json({ success: false, message: 'Unknown item' }, { status: 404 });
-	if (user.selenite < item.price) return json({ success: false, message: 'Not enough Selenite' }, { status: 402 });
+	if (user.selenite < item.price)
+		return json({ success: false, message: 'Not enough Selenite' }, { status: 402 });
 	user.selenite -= item.price;
 	db().shop_claims.push({ user_id: user.id, item_id: item.id, at: new Date().toISOString() });
 	if (item.slot === 'frame') user.avatarFrame = item.id;
@@ -1015,9 +1108,12 @@ const claimShop: Handler = async (ctx) => {
 	return ok({ success: true, selenite: user.selenite, item: item.id });
 };
 
-const frames: Handler = () => ok({ success: true, frames: SHOP_ITEMS.filter((i) => i.slot === 'frame') });
-const nameplates: Handler = () => ok({ success: true, nameplates: SHOP_ITEMS.filter((i) => i.slot === 'nameplate') });
-const effects: Handler = () => ok({ success: true, effects: SHOP_ITEMS.filter((i) => i.slot === 'effect') });
+const frames: Handler = () =>
+	ok({ success: true, frames: SHOP_ITEMS.filter((i) => i.slot === 'frame') });
+const nameplates: Handler = () =>
+	ok({ success: true, nameplates: SHOP_ITEMS.filter((i) => i.slot === 'nameplate') });
+const effects: Handler = () =>
+	ok({ success: true, effects: SHOP_ITEMS.filter((i) => i.slot === 'effect') });
 
 /* -------------------------------------------------- economy: dailies/xp -- */
 
@@ -1048,7 +1144,8 @@ const claimQuest: Handler = async (ctx) => {
 	const body = await ctx.request.json().catch(() => ({}));
 	const quest = QUESTS.find((q) => q.id === body.id);
 	if (!quest) return json({ success: false }, { status: 404 });
-	if (user.claimed_quests.includes(quest.id)) return json({ success: false, message: 'Already claimed' }, { status: 409 });
+	if (user.claimed_quests.includes(quest.id))
+		return json({ success: false, message: 'Already claimed' }, { status: 409 });
 	user.claimed_quests.push(quest.id);
 	user.selenite += quest.reward;
 	grantXp(user, 25);
@@ -1079,7 +1176,9 @@ const createTicket: Handler = async (ctx) => {
 		category: String(body.category ?? 'Other'),
 		status: 'open' as const,
 		created_at: new Date().toISOString(),
-		messages: [{ from: 'user' as const, body: String(body.body ?? ''), at: new Date().toISOString() }]
+		messages: [
+			{ from: 'user' as const, body: String(body.body ?? ''), at: new Date().toISOString() }
+		]
 	};
 	db().tickets.push(ticket);
 	save();
@@ -1113,11 +1212,31 @@ const guidelines: Handler = () =>
 		version: '2026.11',
 		updated_at: '2026-11-04T00:00:00.000Z',
 		sections: [
-			{ id: 'respect', title: 'Respect each other', body: 'No harassment, hate speech, or targeted abuse. Disagree with the argument, not the person.' },
-			{ id: 'spoilers', title: 'Mark spoilers', body: 'Use the spoiler toggle for anything past the current episode of a show. Tags in chat use ||triple pipes||.' },
-			{ id: 'piracy', title: 'No links to other streams', body: 'Do not advertise other streaming sites or file hosts.' },
-			{ id: 'adult', title: 'Keep it clean', body: 'No adult media, gore, or sexual content in avatars, banners, chat or comments.' },
-			{ id: 'spam', title: 'No spam or self-promotion', body: 'One post per topic. Repeated promotion is removed and can strike the account.' }
+			{
+				id: 'respect',
+				title: 'Respect each other',
+				body: 'No harassment, hate speech, or targeted abuse. Disagree with the argument, not the person.'
+			},
+			{
+				id: 'spoilers',
+				title: 'Mark spoilers',
+				body: 'Use the spoiler toggle for anything past the current episode of a show. Tags in chat use ||triple pipes||.'
+			},
+			{
+				id: 'piracy',
+				title: 'No links to other streams',
+				body: 'Do not advertise other streaming sites or file hosts.'
+			},
+			{
+				id: 'adult',
+				title: 'Keep it clean',
+				body: 'No adult media, gore, or sexual content in avatars, banners, chat or comments.'
+			},
+			{
+				id: 'spam',
+				title: 'No spam or self-promotion',
+				body: 'One post per topic. Repeated promotion is removed and can strike the account.'
+			}
 		]
 	});
 
@@ -1133,8 +1252,24 @@ const chessTables: Handler = () =>
 	ok({
 		success: true,
 		tables: [
-			{ id: uid(4), host: 'ferrari', rating: 1420, time_control: '10+0', seats: 1, status: 'waiting', created_at: new Date().toISOString() },
-			{ id: uid(4), host: 'nana', rating: 1210, time_control: '5+3', seats: 0, status: 'playing', created_at: new Date().toISOString() }
+			{
+				id: uid(4),
+				host: 'ferrari',
+				rating: 1420,
+				time_control: '10+0',
+				seats: 1,
+				status: 'waiting',
+				created_at: new Date().toISOString()
+			},
+			{
+				id: uid(4),
+				host: 'nana',
+				rating: 1210,
+				time_control: '5+3',
+				seats: 0,
+				status: 'playing',
+				created_at: new Date().toISOString()
+			}
 		]
 	});
 
@@ -1149,24 +1284,31 @@ const leaderboard: Handler = () => {
 			...publicUser(u),
 			rank_tag: rankFor(u.level).name,
 			title: titleFor(u.level)
-		}))
+		})),
+		podium: RANKINGS.podium,
+		contenders: RANKINGS.contenders,
+		top_comments: RANKINGS.comments,
+		top_anime: RANKINGS.anime,
+		period: 'week',
+		limit: 10
 	});
 };
 
 const chatSend: Handler = async (ctx) => {
-const user = authed(ctx);
-const body = await ctx.request.json().catch(() => ({}));
-const text = String(body.text ?? '').trim();
-if (!text) return json({ success: false, message: 'Empty message' }, { status: 400 });
-return ok({ success: true, message: chat.send(user, text) });
+	const user = authed(ctx);
+	const body = await ctx.request.json().catch(() => ({}));
+	const text = String(body.text ?? '').trim();
+	if (!text) return json({ success: false, message: 'Empty message' }, { status: 400 });
+	return ok({ success: true, message: chat.send(user, text) });
 };
 
 const chatReact: Handler = (ctx) => {
-authed(ctx);
-return ok({ success: true });
+	authed(ctx);
+	return ok({ success: true });
 };
 
-const onlineStats: Handler = () => ok({ success: true, online: 116180 + Math.floor(Math.random() * 300), watching: 4211 });
+const onlineStats: Handler = () =>
+	ok({ success: true, online: 116180 + Math.floor(Math.random() * 300), watching: 4211 });
 
 /* ----------------------------------------------------------------- table -- */
 
@@ -1200,23 +1342,41 @@ const chatStream: Handler = (ctx) => {
 	});
 };
 
-
 const ROUTES: [RegExp, Record<string, Handler>][] = [
 	[/^\/user$/, { GET: getUser }],
 	[/^\/user\/settings$/, { GET: getSettings, PATCH: patchSettings, POST: patchSettings }],
-   [/^\/user\/profile$/, { PATCH: updateProfile, POST: updateProfile }],
-   [/^\/user\/password$/, { POST: updatePassword }],
-   [/^\/user\/sync$/, { GET: getSync, POST: postSync }],
+	[/^\/user\/profile$/, { PATCH: updateProfile, POST: updateProfile }],
+	[/^\/user\/password$/, { POST: updatePassword }],
+	[/^\/user\/sync$/, { GET: getSync, POST: postSync }],
 	[/^\/user\/level-ups$/, { GET: levelUps }],
 	[/^\/user\/ws-ticket$/, { GET: wsTicket }],
 	[/^\/user\/shop\/claim$/, { POST: claimShop }],
-	[/^\/user\/pfp-token$/, { GET: (ctx) => { authed(ctx); return ok({ success: true, token: uid(16) }); } }],
+	[
+		/^\/user\/pfp-token$/,
+		{
+			GET: (ctx) => {
+				authed(ctx);
+				return ok({ success: true, token: uid(16) });
+			}
+		}
+	],
 	[/^\/profile\/([^/]+)$/, { GET: userProfile }],
 	[/^\/auth\/login$/, { POST: login }],
 	[/^\/auth\/signup$/, { POST: signup }],
 	[/^\/auth\/logout$/, { POST: logout }],
-	[/^\/auth\/forgot-password$/, { POST: () => ok({ success: true, message: 'If that account exists, a code has been sent.' }) }],
-	[/^\/auth\/reset-password$/, { POST: (ctx) => { authed(ctx); return ok({ success: true }); } }],
+	[
+		/^\/auth\/forgot-password$/,
+		{ POST: () => ok({ success: true, message: 'If that account exists, a code has been sent.' }) }
+	],
+	[
+		/^\/auth\/reset-password$/,
+		{
+			POST: (ctx) => {
+				authed(ctx);
+				return ok({ success: true });
+			}
+		}
+	],
 	[/^\/top\/anime$/, { GET: topAnime }],
 	[/^\/anime\/list$/, { GET: listAnime }],
 	[/^\/home\/latest-aired$/, { GET: homeLatest }],
@@ -1271,7 +1431,7 @@ const ROUTES: [RegExp, Record<string, Handler>][] = [
 	[/^\/requests$/, { GET: requestsList }],
 	[/^\/guidelines$/, { GET: guidelines }],
 	[/^\/site\/config$/, { GET: siteConfig }],
-        [/^\/chat\/stream$/, { GET: chatStream }],
+	[/^\/chat\/stream$/, { GET: chatStream }],
 	[/^\/chess\/tables$/, { GET: chessTables }],
 	[/^\/chess\/queue$/, { GET: chessQueue }],
 	[/^\/leaderboard$/, { GET: leaderboard }],
@@ -1296,7 +1456,10 @@ export async function dispatch(request: Request, url: URL, cookies: Cookies): Pr
 		});
 		return handler({ cookies, url, request, params });
 	}
-	return json({ success: false, message: `No route for ${request.method} ${path}` }, { status: 404 });
+	return json(
+		{ success: false, message: `No route for ${request.method} ${path}` },
+		{ status: 404 }
+	);
 }
 
 /**
@@ -1307,17 +1470,19 @@ const tmdbKey = process.env.TMDB_API_KEY;
 const logoCache = new Map<number, string | null>();
 
 export async function titleLogo(tmdbId?: number | null): Promise<string | null> {
-if (!tmdbKey || !tmdbId) return null;
-if (logoCache.has(tmdbId)) return logoCache.get(tmdbId) ?? null;
-try {
-const res = await fetch(`https://api.themoviedb.org/3/tv/${tmdbId}/images?api_key=${tmdbKey}&include_image_language=en,null`);
-const data = await res.json();
-const logo = data?.logos?.find((l: any) => l.iso_639_1 === 'en') ?? data?.logos?.[0];
-const url = logo ? `https://image.tmdb.org/t/p/w500${logo.file_path}` : null;
-logoCache.set(tmdbId, url);
-return url;
-} catch {
-logoCache.set(tmdbId, null);
-return null;
-}
+	if (!tmdbKey || !tmdbId) return null;
+	if (logoCache.has(tmdbId)) return logoCache.get(tmdbId) ?? null;
+	try {
+		const res = await fetch(
+			`https://api.themoviedb.org/3/tv/${tmdbId}/images?api_key=${tmdbKey}&include_image_language=en,null`
+		);
+		const data = await res.json();
+		const logo = data?.logos?.find((l: any) => l.iso_639_1 === 'en') ?? data?.logos?.[0];
+		const url = logo ? `https://image.tmdb.org/t/p/w500${logo.file_path}` : null;
+		logoCache.set(tmdbId, url);
+		return url;
+	} catch {
+		logoCache.set(tmdbId, null);
+		return null;
+	}
 }

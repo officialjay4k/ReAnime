@@ -45,11 +45,12 @@ offset = 0;
 
 export const radio = {
 get state(): { now: Track & { elapsed: number; listeners: number }; queue: Track[]; played: Track[] } {
-const elapsed = offset + Math.floor((Date.now() - startedAt) / 1000);
-while (elapsed > current.duration) {
+let elapsed = offset + Math.floor((Date.now() - startedAt) / 1000);
+while (elapsed >= current.duration) {
+elapsed -= current.duration;
 advance();
-return radio.state;
 }
+offset = elapsed;
 return {
 now: { ...current, elapsed, listeners: 137_090 },
 queue,

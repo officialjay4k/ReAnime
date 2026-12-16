@@ -144,6 +144,31 @@ Living log. Read this first if the session restarts.
 * Remaining authenticated pages re-diff (messages, parties, shop, settings,
   notifications, profile tabs), axe pass, then the gap loop.
 
+## Session: search catalogue + requests queue (2026-12-16)
+
+- Search now answers from the **full 21,261-title catalogue** mirrored from
+  upstream (`scripts/mirror_search_catalog.py` → `data/search-catalog.json`,
+  11.8 MB). `/api/v1/search` reports `total: 21261` and the same popularity
+  order the original returns (AoT, Demon Slayer, Death Note, JJK, MHA, HxH…).
+  Card fields (episode counts, `R - 17+ (violence & profanity)` ratings) come
+  straight from the mirror. `/search` diff 18.96% → **1.54%**.
+- Anime detail: entries outside the 295-record snapshot now fall back to the
+  mirrored row instead of 500/404 (`searchCatalog()` lookup), and the related
+  list no longer crashes on rows without `genres`. Upstream slugs
+  (`death-note-vyvvna`) resolve through the alias/base-slug path.
+- Requests: decoded upstream's SSR payload (`/requests/__data.json`) with
+  `scripts/decode_data_json.py` → `data/requests.json` (4,427 titles / 71,510
+  pending, 24 queue rows + 24 A–Z rows). Rebuilt `/requests` on the upstream
+  markup (`req-bar`/`req-card`/`req-strip`, `c-91qbdj` scoped CSS vendored
+  verbatim as `src/lib/vendor/Requests.91qbdj.css`), including the hero bleed
+  with `hero-blur-layer` + `hero-hatch`, rank chips (top 3 green), `+ Request`
+  CTA and relative timestamps. Geometry now matches upstream exactly
+  (h1 158/40, `req-bar` 264/52, hero 0/240). Diff 13.61% → **3.55%**; the
+  residual is the blurred hero image and "x minutes ago" drift.
+- `.prettierrc` added (tabs, single quotes, 100 cols) so `npm run format` stops
+  rewriting the tree with prettier's defaults.
+
+
 ### Session: news / home / shop / community parity
 
 - News: rebuilt as the observed 4-column card grid with category tabs, search,
