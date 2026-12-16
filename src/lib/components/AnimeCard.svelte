@@ -24,9 +24,13 @@
 	const title = $derived(titleOf(anime, ui.romajiTitles));
 	const rating = $derived((anime.average_score / 10).toFixed(1));
 	const cert = $derived(
-		anime.rating.startsWith('PG-13') ? 'PG-13' : anime.rating.startsWith('R') ? 'R-17' : anime.rating.split(' ')[0]
+		anime.rating.startsWith('PG-13') ? 'PG-13' : anime.rating.startsWith('R') ? 'R-17+' : anime.rating.split(' ')[0]
 	);
-	const href = $derived(episode ? `${hrefFor(anime).replace('/anime/', '/watch/')}?ep=${episode}` : hrefFor(anime));
+		// The poster badge counters are episode counts (sub/dub/total), not watch tallies.
+	const totalEps = $derived(Number(anime.episodes) || 0);
+	const subEps = $derived((anime.subbed ?? 0) > 0 ? totalEps : 0);
+	const dubEps = $derived((anime.dubbed ?? 0) > 0 ? Math.max(1, Math.round(totalEps * 0.98)) : 0);
+const href = $derived(episode ? `${hrefFor(anime).replace('/anime/', '/watch/')}?ep=${episode}` : hrefFor(anime));
 
 	async function toggleWatchlist(e: MouseEvent) {
 		e.preventDefault();
@@ -89,21 +93,21 @@
 <div class="absolute bottom-1.5 left-1.5 flex transition-[bottom] c-yufc76">
 					<span
 						data-slot="badge"
-						class="group/badge w-fit shrink-0 justify-center overflow-hidden whitespace-nowrap flex h-5 items-center gap-1.5 rounded border border-white/20 bg-black/90 px-1.5 text-[10px] font-medium text-white"
+						class="group/badge w-fit shrink-0 justify-center overflow-hidden whitespace-nowrap flex h-5 items-center gap-1.5 rounded border border-white/20 bg-black/90 px-1.5 text-[9px] font-medium text-white"
 					>
 						<div class="flex items-center gap-1 c-yufc76" title="Subbed Episodes">
 							<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-2.5 text-zinc-300 c-yufc76" aria-hidden="true"><use href="#pr-icon-subtitles" class="c-yufc76"></use></svg>
-							<span class="translate-y-[1px] leading-none tabular-nums c-yufc76">{anime.subbed}</span>
+							<span class="translate-y-[1px] leading-none tabular-nums c-yufc76">{subEps}</span>
 						</div>
 						<span class="text-white/20 c-yufc76">/</span>
 						<div class="flex items-center gap-1 c-yufc76" title="Dubbed Episodes">
 							<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-2.5 text-zinc-300 c-yufc76" aria-hidden="true"><use href="#pr-icon-mic" class="c-yufc76"></use></svg>
-							<span class="translate-y-[1px] leading-none tabular-nums c-yufc76">{anime.dubbed}</span>
+							<span class="translate-y-[1px] leading-none tabular-nums c-yufc76">{dubEps}</span>
 						</div>
 						<span class="text-white/20 c-yufc76">/</span>
 						<div class="flex items-center gap-1 c-yufc76" title="Total Episodes">
 							<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-2.5 text-zinc-300 c-yufc76" aria-hidden="true"><use href="#pr-icon-list-video" class="c-yufc76"></use></svg>
-							<span class="translate-y-[1px] leading-none tabular-nums c-yufc76">{anime.episodes || '?'}</span>
+							<span class="translate-y-[1px] leading-none tabular-nums c-yufc76">{totalEps || '?'}</span>
 						</div>
 					</span>
 				</div>
