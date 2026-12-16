@@ -18,6 +18,14 @@
 
 	let { data, children }: { data: any; children: Snippet } = $props();
 
+	let shifting = $state(false);
+	$effect(() => {
+		void ui.sidebarHidden;
+		shifting = true;
+		const id = setTimeout(() => (shifting = false), 380);
+		return () => clearTimeout(id);
+	});
+
 	let paletteOpen = $state(false);
 
 	// The loader paints the signed-in state; the client then re-reads it so a
@@ -74,7 +82,7 @@
 		{@render children()}
 	</main>
 {:else}
-	<div class="flex min-h-[calc(100dvh_/_var(--vz))] flex-col has-sb sb-open lg:pl-16 c-1fpe2v8" class:sb-collapsed={ui.sidebarHidden}>
+	<div class="flex min-h-[calc(100dvh_/_var(--vz))] flex-col c-1fpe2v8 {ui.sidebarHidden ? '' : 'has-sb sb-open'} {ui.sidebarHidden ? '' : 'lg:pl-16'} {shifting ? 'sb-shift' : ''}">
 		<Header {user} {unread} onsearch={() => (paletteOpen = true)} />
 		<Sidebar />
 		<main id="main" class="flex-1 pt-16 pb-20 lg:pb-0 c-1fpe2v8">
