@@ -1,27 +1,46 @@
-/*
- * Stylesheet order is copied from the order reanime.cz actually loads these
- * files in (the <link rel=preload as=style> block of the served document).
- * The files themselves are the site's own compiled, immutable stylesheets,
- * kept verbatim so that spacing, type and component styles match exactly.
- * See docs/reanime-notes/DESIGN-TOKENS.md for what is inside them.
- */
-@import './vendor/AvatarFrame.BkaCuedQ.css';
-@import './vendor/OnlineStatsTip.DKiBbJ0m.css';
-@import './vendor/RankTag.CniCcU_k.css';
-@import './vendor/input.DXi4jqmH.css';
-@import './vendor/sonner.D36gStct.css';
-@import './vendor/RankedName.BGe71cyZ.css';
-@import './vendor/UserBadges.f3dXazyx.css';
-@import './vendor/FriendButton.C030xA7i.css';
-@import './vendor/0.B7sN7J7q.css';
-@import './vendor/XmasSwitchOverlay.CQ8gEXe-.css';
-@import './vendor/XmasSnow.CE40TLT0.css';
-@import './vendor/TitleDecree.DkuUCenU.css';
-@import './vendor/ModPanel.BRy2f8-x.css';
-@import './vendor/nodes_7.B0GSezOv.css';
-
-/* The app scales the whole layout by --vz (a UI-zoom preference). 1 is the
-   default; /profile/preferences exposes 1.5/1.75/2/2.5/3. */
-:root {
-	--vz: 1;
-}
+/* Vendor: the site's own compiled Tailwind v4 sheets, imported in load order. */
+@import './lib/vendor/0.B7sN7J7q.css';
+@import './lib/vendor/nodes_10.CZg2c3Cw.css';
+@import './lib/vendor/nodes_11.DTjpBafY.css';
+@import './lib/vendor/nodes_15.DGpJ_v3Z.css';
+@import './lib/vendor/nodes_18.BGfIydkX.css';
+@import './lib/vendor/nodes_19.C9IautFH.css';
+@import './lib/vendor/nodes_20.ChdsCnTO.css';
+@import './lib/vendor/nodes_26.t7Ck_oAC.css';
+@import './lib/vendor/nodes_28.Bx-Q2YCI.css';
+@import './lib/vendor/nodes_31.DaoIKvHL.css';
+@import './lib/vendor/nodes_32.DAlVKNti.css';
+@import './lib/vendor/nodes_34.DCUm2_IG.css';
+@import './lib/vendor/nodes_37.4H3oeOfh.css';
+@import './lib/vendor/nodes_38.D8eAvs2J.css';
+@import './lib/vendor/nodes_39.Ahpwb05P.css';
+@import './lib/vendor/nodes_41.DWlwrXWo.css';
+@import './lib/vendor/nodes_42.DceENTvb.css';
+@import './lib/vendor/nodes_43.B4BzmmUi.css';
+@import './lib/vendor/nodes_49.B6YXel-_.css';
+@import './lib/vendor/nodes_7.B0GSezOv.css';
+@import './lib/vendor/AddToListDialog.Ddh4H6z1.css';
+@import './lib/vendor/AnimeCard.Dm4fi3iY.css';
+@import './lib/vendor/AvatarFrame.BkaCuedQ.css';
+@import './lib/vendor/CommentsSection.GXljLNwz.css';
+@import './lib/vendor/Dropdown.B-kJgfE-.css';
+@import './lib/vendor/FriendButton.C030xA7i.css';
+@import './lib/vendor/ModPanel.BRy2f8-x.css';
+@import './lib/vendor/NewsArticleView.QnDoq61T.css';
+@import './lib/vendor/OnlineStatsTip.DKiBbJ0m.css';
+@import './lib/vendor/PostAnimeTags.BdWdJHHZ.css';
+@import './lib/vendor/ProfileEffectPreview.DSvP6Cyx.css';
+@import './lib/vendor/RankTag.CniCcU_k.css';
+@import './lib/vendor/RankedName.BGe71cyZ.css';
+@import './lib/vendor/ScheduleWidget.DRvzXhDm.css';
+@import './lib/vendor/TitleDecree.DkuUCenU.css';
+@import './lib/vendor/UserBadges.f3dXazyx.css';
+@import './lib/vendor/XmasSnow.CE40TLT0.css';
+@import './lib/vendor/XmasSwitchOverlay.CQ8gEXe-.css';
+@import './lib/vendor/alert-dialog-description.CA1D3l83.css';
+@import './lib/vendor/app-extras.css';
+@import './lib/vendor/chess-prefs.DpmPoiCH.css';
+@import './lib/vendor/dropdown-menu-trigger.BRMP1zPd.css';
+@import './lib/vendor/input.DXi4jqmH.css';
+@import './lib/vendor/sonner.D36gStct.css';
+@import './lib/vendor/app-extras.css';

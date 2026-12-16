@@ -1,0 +1,204 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import type { Cookies } from '@sveltejs/kit';
+import { db, save, uid, levelFromXp, type User } from './db';
+
+export interface Anime {
+	anime_id: string;
+	anilist_id: number;
+	mal_id: number;
+	title: { english: string; native: string; romaji: string; user_preferred: string };
+	description: string;
+	cover_image: { color: string; extra_large: string; large: string; medium: string };
+	banner_image: string;
+	clearart: string;
+	format: string;
+	status: string;
+	raw_status: string;
+	genres: string[];
+	season: string;
+	season_year: number;
+	episodes: number;
+	duration: string;
+	subbed: number;
+	dubbed: number;
+	average_score: number;
+	mal_score: number;
+	popularity: number;
+	rating: string;
+	can_watch: boolean;
+	can_request: boolean;
+	studios: string[];
+	next_airing: { episode: number; airing_at: string } | null;
+}
+
+interface Snapshot {
+	generated_at: string;
+	source: string;
+	anime: Anime[];
+	buckets: Record<string, { anime_id: string; rank: number }[]>;
+}
+
+let snapshot: Snapshot | null = null;
+
+export function catalog(): Snapshot {
+	if (!snapshot) {
+		snapshot = JSON.parse(readFileSync(join(process.cwd(), 'data', 'catalog.json'), 'utf8')) as Snapshot;
+	}
+	return snapshot;
+}
+
+let indexCache: Map<string, Anime> | null = null;
+
+export const byId = (id: string): Anime | undefined => {
+	if (!indexCache) indexCache = new Map(catalog().anime.map((a) => [a.anime_id, a]));
+	return indexCache.get(id);
+};
+
+export const bucket = (name: string, limit = 12): Anime[] =>
+	(catalog().buckets[name] ?? [])
+		.slice(0, limit)
+		.map((r) => byId(r.anime_id))
+		.filter((a): a is Anime => Boolean(a));
+
+export const ranked = (name: string, limit = 10) =>
+	(catalog().buckets[name] ?? [])
+		.slice(0, limit)
+		.map((r, i) => {
+			const anime = byId(r.anime_id);
+			return anime ? { ...anime, rank: i + 1 } : null;
+		})
+		.filter(Boolean) as (Anime & { rank: number })[];
+
+export interface SearchOpts {
+	genre?: string;
+	year?: string;
+	format?: string;
+	status?: string;
+	sort?: string;
+}
+
+export function search(query: string, opts: SearchOpts = {}): Anime[] {
+	const q = query.trim().toLowerCase();
+	let hits = catalog().anime.filter((a) => {
+		if (!q) return true;
+		const haystack = [a.title.english, a.title.romaji, a.title.native, ...(a.studios ?? [])]
+			.join(' ')
+			.toLowerCase();
+		return q.split(/\s+/).every((w) => haystack.includes(w));
+	});
+	if (opts.genre) {
+		const g = opts.genre.toLowerCase();
+		hits = hits.filter((a) => a.genres.some((x) => x.toLowerCase() === g));
+	}
+	if (opts.year) hits = hits.filter((a) => String(a.season_year) === opts.year);
+	if (opts.format) {
+		const f = opts.format.toLowerCase().replace(/[\s-]/g, '');
+		hits = hits.filter((a) => a.format.toLowerCase().replace(/[\s-]/g, '') === f);
+	}
+	if (opts.status) hits = hits.filter((a) => a.raw_status === opts.status);
+	switch (opts.sort) {
+		case 'score':
+			return [...hits].sort((a, b) => b.average_score - a.average_score);
+		case 'newest':
+			return [...hits].sort((a, b) => b.season_year - a.season_year);
+		case 'title':
+			return [...hits].sort((a, b) => a.title.user_preferred.localeCompare(b.title.user_preferred));
+		default:
+			return [...hits].sort((a, b) => b.popularity - a.popularity);
+	}
+}
+
+/** Episodes are synthesised per catalog entry, in the original's shape. */
+export function episodesFor(anime: Anime) {
+	const total = anime.episodes || 12;
+	return Array.from({ length: total }, (_, i) => {
+		const number = i + 1;
+		return {
+			episode_id: String(number),
+			number,
+			title: `Episode ${number}`,
+			thumbnail: anime.banner_image || anime.cover_image.large,
+			duration: 24 * 60,
+			aired_at: new Date(Date.now() - (total - number) * 7 * 86400000).toISOString(),
+			filler: false,
+			recap: false,
+			sub: true,
+			dub: number <= Math.max(1, Math.floor(total * 0.6))
+		};
+	});
+}
+
+export const TOKEN_COOKIE = 'project_r_token';
+
+export interface SessionUser {
+	user: User;
+	token: string;
+}
+
+export function currentUser(cookies: Cookies): SessionUser | null {
+	const token = cookies.get(TOKEN_COOKIE);
+	if (!token) return null;
+	const store = db();
+	const session = store.sessions.find((s) => s.token === token);
+	if (!session) return null;
+	const user = store.users.find((u) => u.id === session.user_id);
+	return user ? { user, token } : null;
+}
+
+export function createSession(userId: string): string {
+	const token = `project_r_${uid(32)}`;
+	db().sessions.push({ token, user_id: userId, created_at: new Date().toISOString() });
+	save();
+	return token;
+}
+
+export function destroySession(token: string): void {
+	const store = db();
+	store.sessions = store.sessions.filter((s) => s.token !== token);
+	save();
+}
+
+export function grantXp(user: User, amount: number): void {
+	const before = user.level;
+	user.xp += amount;
+	const { level } = levelFromXp(user.xp);
+	if (level > before) {
+		user.level = level;
+		db().level_events.push({
+			user_id: user.id,
+			level,
+			title: TITLE_LADDER[Math.min(TITLE_LADDER.length - 1, Math.floor(level / 10))],
+			at: new Date().toISOString()
+		});
+	}
+	save();
+}
+
+export const TITLE_LADDER = [
+	'Newcomer',
+	'Binger',
+	'Regular',
+	'Devoted',
+	'Veteran',
+	'Otaku',
+	'Legend',
+	'Mythic',
+	'Ascended',
+	'Eternal'
+];
+
+export const RANKS = [
+	{ name: 'Bronze', min: 1, color: '#cd7f32' },
+	{ name: 'Silver', min: 10, color: '#c0c0c0' },
+	{ name: 'Gold', min: 20, color: '#f5c542' },
+	{ name: 'Platinum', min: 35, color: '#7fe3d4' },
+	{ name: 'Diamond', min: 50, color: '#7fb2ff' },
+	{ name: 'Master', min: 65, color: '#c084fc' },
+	{ name: 'Legend', min: 80, color: '#ff7a45' }
+];
+
+export const rankFor = (level: number) => [...RANKS].reverse().find((r) => level >= r.min) ?? RANKS[0];
+
+export const titleFor = (level: number) =>
+	TITLE_LADDER[Math.min(TITLE_LADDER.length - 1, Math.floor(level / 10))];

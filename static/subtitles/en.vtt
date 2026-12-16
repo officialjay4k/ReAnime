@@ -1,0 +1,13 @@
+WEBVTT
+
+1
+00:00:01.000 --> 00:00:05.000
+Welcome to Re:ANIME.
+
+2
+00:00:05.500 --> 00:00:10.000
+This subtitle track is a demo asset.
+
+3
+00:00:11.000 --> 00:00:16.000
+The original fetches WebVTT from its provider bridge.

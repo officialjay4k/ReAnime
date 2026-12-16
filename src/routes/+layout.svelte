@@ -1,0 +1,85 @@
+<script lang="ts">
+	import '../app.css';
+	import '$lib/vendor/app-extras.css';
+	import { page } from '$app/state';
+	import Header from '$lib/components/Header.svelte';
+	import Sidebar from '$lib/components/Sidebar.svelte';
+	import ChatDock from '$lib/components/ChatDock.svelte';
+	import ToastHost from '$lib/components/ToastHost.svelte';
+	import SearchPalette from '$lib/components/SearchPalette.svelte';
+	import AuthDialog from '$lib/components/AuthDialog.svelte';
+	import { ui } from '$lib/stores/app.svelte';
+	import { session } from '$lib/stores/session.svelte';
+	import { get } from '$lib/api';
+	import type { Snippet } from 'svelte';
+
+	let { data, children }: { data: any; children: Snippet } = $props();
+
+	let paletteOpen = $state(false);
+
+	// The loader paints the signed-in state; the client then re-reads it so a
+	// sign-in or sign-out in a dialog applies immediately.
+	session.hydrate(data.user);
+	$effect(() => {
+		void session.refresh();
+	});
+	const user = $derived(session.ready ? session.user : data.user);
+		let unread = $state(0);
+
+	$effect(() => {
+		if (!user) return;
+		get<{ total: number }>('/api/v1/notifications/count')
+			.then((r) => (unread = r.total))
+			.catch(() => {});
+	});
+
+	$effect(() => {
+		const onKey = (e: KeyboardEvent) => {
+			const mod = e.metaKey || e.ctrlKey;
+			if (mod && e.key.toLowerCase() === 's') {
+				e.preventDefault();
+				paletteOpen = true;
+			}
+			if (mod && e.key.toLowerCase() === 't') {
+				e.preventDefault();
+				location.href = '/notifications';
+			}
+			if (e.key === 'Escape') paletteOpen = false;
+		};
+		window.addEventListener('keydown', onKey);
+		return () => window.removeEventListener('keydown', onKey);
+	});
+
+	$effect(() => {
+		document.documentElement.style.setProperty('--vz', String(data.settings?.zoom ?? ui.zoom ?? 1));
+	});
+
+	const landing = $derived(page.url.pathname === '/');
+</script>
+
+<svelte:head>
+	<meta name="theme-color" content="#000000" />
+</svelte:head>
+
+<a class="skip-link" href="#main">Skip to content</a>
+
+{#if landing}
+	<main id="main" class="flex-1">
+		{@render children()}
+	</main>
+{:else}
+	<div class="flex min-h-[calc(100dvh_/_var(--vz))] flex-col has-sb sb-open lg:pl-16 c-1fpe2v8" class:sb-collapsed={ui.sidebarHidden}>
+		<Header {user} {unread} onsearch={() => (paletteOpen = true)} />
+		<Sidebar />
+		<main id="main" class="flex-1 pt-16 pb-0 c-1fpe2v8">
+			{@render children()}
+		</main>
+		{#if user}
+			<ChatDock user={data.user} />
+		{/if}
+	</div>
+{/if}
+
+<SearchPalette bind:open={paletteOpen} />
+<AuthDialog bind:open={ui.authOpen} signedIn={Boolean(user)} />
+<ToastHost />

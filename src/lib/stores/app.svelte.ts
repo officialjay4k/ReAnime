@@ -1,0 +1,102 @@
+/**
+ * Client-side app state. Storage keys reuse the ones the site actually writes
+ * (`project_r_*`, see docs/reanime-notes/ARCHITECTURE.md#storage-keys) so the
+ * behaviour — which preferences survive a reload — matches.
+ */
+import { browser } from '$app/environment';
+
+const read = <T>(key: string, fallback: T): T => {
+	if (!browser) return fallback;
+	try {
+		const raw = localStorage.getItem(`project_r_${key}`);
+		return raw === null ? fallback : (JSON.parse(raw) as T);
+	} catch {
+		return fallback;
+	}
+};
+
+const write = (key: string, value: unknown) => {
+	if (!browser) return;
+	try {
+		localStorage.setItem(`project_r_${key}`, JSON.stringify(value));
+	} catch {
+		/* storage full or blocked: the preference is just not remembered */
+	}
+};
+
+class UiState {
+	sidebarHidden = $state(read('sidebar_hidden', false));
+	sidebarMore = $state(read('sidebar_more', false));
+	romajiTitles = $state(read('romaji_titles', false));
+	theaterMode = $state(read('theater_mode', false));
+	chatOpen = $state(read('global_chat', true));
+	zoom = $state(read('zoom', 1));
+	xmasTheme = $state(read('xmas_theme', false));
+	dimWatched = $state(read('dim_watched', true));
+	epLangFilter = $state(read<{ sub: boolean; dub: boolean }>('ep_lang_filter', { sub: true, dub: true }));
+	authOpen = $state(false);
+	authTab = $state<'login' | 'register' | 'forgot'>('login');
+
+	persist() {
+		write('sidebar_hidden', this.sidebarHidden);
+		write('sidebar_more', this.sidebarMore);
+		write('romaji_titles', this.romajiTitles);
+		write('theater_mode', this.theaterMode);
+		write('global_chat', this.chatOpen);
+		write('zoom', this.zoom);
+		write('xmas_theme', this.xmasTheme);
+		write('dim_watched', this.dimWatched);
+		write('ep_lang_filter', this.epLangFilter);
+	}
+}
+
+export const ui = new UiState();
+
+export interface Toast {
+	id: number;
+	title: string;
+	body?: string;
+	tone: 'default' | 'success' | 'error';
+}
+
+class ToastState {
+	items = $state<Toast[]>([]);
+	private next = 1;
+
+	push(title: string, body?: string, tone: Toast['tone'] = 'default') {
+		const id = this.next++;
+		this.items = [...this.items, { id, title, body, tone }];
+		setTimeout(() => this.dismiss(id), 4200);
+	}
+	dismiss(id: number) {
+		this.items = this.items.filter((t) => t.id !== id);
+	}
+}
+
+export const toasts = new ToastState();
+
+/** Search history, used by the palette and the search page. */
+class RecentSearches {
+	items = $state<string[]>(read('recent_searches', [] as string[]));
+	add(term: string) {
+		const clean = term.trim();
+		if (!clean) return;
+		this.items = [clean, ...this.items.filter((t) => t !== clean)].slice(0, 8);
+		write('recent_searches', this.items);
+	}
+}
+export const recentSearches = new RecentSearches();
+
+/** Watch progress cache used to paint the "watched" tick without a round trip. */
+class WatchedCache {
+	ids = $state<string[]>(read('watched', [] as string[]));
+	mark(key: string) {
+		if (this.ids.includes(key)) return;
+		this.ids = [...this.ids, key];
+		write('watched', this.ids);
+	}
+	has(key: string) {
+		return this.ids.includes(key);
+	}
+}
+export const watched = new WatchedCache();

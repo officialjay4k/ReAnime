@@ -1,0 +1,1076 @@
+/**
+ * The `/api/v1` surface, mirrored from the endpoints the site's own client
+ * calls. Path shapes are copied; several endpoints answer only for a signed-in
+ * user, exactly as upstream does.
+ *
+ * Route table and evidence for each entry: docs/reanime-notes/ENDPOINTS.md.
+ */
+import { json, error, type Cookies } from '@sveltejs/kit';
+import {
+	db,
+	save,
+	uid,
+	publicUser,
+	timeAgo,
+	verifyPassword,
+	hashPassword,
+	levelFromXp,
+	xpForLevel,
+	defaultSettings,
+	type User
+} from './db';
+import {
+	byId,
+	bucket,
+	catalog,
+	ranked,
+	search,
+	episodesFor,
+	currentUser,
+	createSession,
+	destroySession,
+	grantXp,
+	rankFor,
+	titleFor,
+	type Anime
+} from './store';
+import { news, newsBySlug } from './news';
+import { SHOP_ITEMS, QUESTS, claimDaily, dailyState } from './economy';
+import { chat } from './chat';
+
+type Ctx = { cookies: Cookies; url: URL; request: Request; params: Record<string, string> };
+type Handler = (ctx: Ctx) => Response | Promise<Response>;
+
+const ok = (data: unknown) => json(data as object);
+const authed = (ctx: Ctx): User => {
+	const session = currentUser(ctx.cookies);
+	if (!session) throw error(401, 'Not signed in');
+	return session.user;
+};
+
+/* ---------------------------------------------------------------- catalog -- */
+
+const cardShape = (a: Anime) => ({
+	anime_id: a.anime_id,
+	title: a.title,
+	cover_image: a.cover_image,
+	banner_image: a.banner_image,
+	clearart: a.clearart,
+	format: a.format,
+	status: a.status,
+	genres: a.genres,
+	season: a.season,
+	season_year: a.season_year,
+	episodes: a.episodes,
+	duration: a.duration,
+	subbed: a.subbed,
+	dubbed: a.dubbed,
+	average_score: a.average_score,
+	mal_score: a.mal_score,
+	popularity: a.popularity,
+	rating: a.rating,
+	can_watch: a.can_watch,
+	can_request: a.can_request
+});
+
+const periodBucket = (period: string) =>
+	period === 'week' ? 'popular' : period === 'month' ? 'top_rated' : 'trending';
+
+/* ------------------------------------------------------------------- auth -- */
+
+const setSessionCookie = (ctx: Ctx, token: string) =>
+ctx.cookies.set('project_r_token', token, {
+path: '/',
+httpOnly: true,
+sameSite: 'lax',
+// Local dev and test hosts are plain http; anything public is https only.
+secure: ctx.url.protocol === 'https:',
+maxAge: 60 * 60 * 24 * 400
+});
+
+const login: Handler = async (ctx) => {
+	const body = await ctx.request.json().catch(() => ({}));
+	const identifier = String(body.identifier ?? '').trim().toLowerCase();
+	const password = String(body.password ?? '');
+	const user = db().users.find(
+		(u) => u.email.toLowerCase() === identifier || u.username.toLowerCase() === identifier
+	);
+	if (!user || !verifyPassword(password, user.password)) {
+		return json({ message: 'Invalid email or password', success: false }, { status: 401 });
+	}
+	const token = createSession(user.id);
+	setSessionCookie(ctx, token);
+	return ok({
+		message: 'Logged in successfully',
+		token,
+		user_id: user.id,
+		role: user.role,
+		session_id: uid(10),
+		private_key: uid(32)
+	});
+};
+
+const signup: Handler = async (ctx) => {
+	const body = await ctx.request.json().catch(() => ({}));
+	const email = String(body.email ?? '').trim();
+	const username = String(body.username ?? '').trim();
+	const password = String(body.password ?? '');
+	if (!email.includes('@') || username.length < 3 || password.length < 6) {
+		return json({ message: 'Check the form and try again', success: false }, { status: 400 });
+	}
+	if (db().users.some((u) => u.email.toLowerCase() === email.toLowerCase())) {
+		return json({ message: 'That email is already registered', success: false }, { status: 409 });
+	}
+	const user: User = {
+		id: uid(10),
+		username,
+		email,
+		password: hashPassword(password),
+		role: 'User',
+		created_at: new Date().toISOString(),
+		xp: 0,
+		level: 1,
+		selenite: 250,
+		pfp: '',
+		banner: '',
+		bio: '',
+		avatarFrame: '',
+		nameplate: '',
+		profileEffect: '',
+		title: '',
+		isPrivate: false,
+		showOnlineStatus: false,
+		settings: defaultSettings(),
+		badges: ['newcomer'],
+		streak: 0,
+		last_claim: null,
+		claimed_quests: []
+	};
+	db().users.push(user);
+	const token = createSession(user.id);
+	save();
+	setSessionCookie(ctx, token);
+	return ok({ message: 'Account created', token, user_id: user.id, role: 'User', success: true });
+};
+
+const logout: Handler = (ctx) => {
+	const session = currentUser(ctx.cookies);
+	if (session) destroySession(session.token);
+	ctx.cookies.delete('project_r_token', { path: '/' });
+	return ok({ message: 'Logged out', success: true });
+};
+
+/* ------------------------------------------------------------------- user -- */
+
+const getUser: Handler = (ctx) => {
+	const session = currentUser(ctx.cookies);
+	if (!session) return json({ success: false, user: null }, { status: 401 });
+	return ok({
+		success: true,
+		session: { sessionId: uid(10), userId: session.user.id },
+		user: publicUser(session.user)
+	});
+};
+
+const getSettings: Handler = (ctx) => {
+	const user = authed(ctx);
+	return ok(user.settings);
+};
+
+const patchSettings: Handler = async (ctx) => {
+	const user = authed(ctx);
+	const body = await ctx.request.json().catch(() => ({}));
+	user.settings = { ...user.settings, ...body };
+	if (typeof body.zoom === 'number') user.settings.zoom = body.zoom;
+	save();
+	return ok({ success: true, settings: user.settings });
+};
+
+const levelUps: Handler = (ctx) => {
+	const user = authed(ctx);
+	const events = db()
+		.level_events.filter((e) => e.user_id === user.id)
+		.map((e) => ({ level: e.level, title: e.title, at: e.at }));
+	return ok({ levels: events });
+};
+
+const wsTicket: Handler = (ctx) => {
+	const user = authed(ctx);
+	return ok({
+		ticket: `${user.username}|${user.role}|${Math.floor(Date.now() / 1000)}|p|${uid(32)}`
+	});
+};
+
+const presenceGrant: Handler = (ctx) => {
+	const user = authed(ctx);
+	return ok({
+		success: true,
+		expiresAt: Math.floor(Date.now() / 1000) + 300,
+		grant: `${user.username}|${Math.floor(Date.now() / 1000)}||${uid(32)}`,
+		usernames: []
+	});
+};
+
+const userProfile: Handler = (ctx) => {
+	const username = ctx.params.username;
+	const user = db().users.find((u) => u.username.toLowerCase() === username.toLowerCase());
+	if (!user) return json({ success: false, message: 'Not found' }, { status: 404 });
+	return ok({ success: true, user: publicUser(user), rank: rankFor(user.level), title: titleFor(user.level) });
+};
+
+/* ---------------------------------------------------------------- catalog -- */
+
+const topAnime: Handler = (ctx) => {
+	const period = ctx.url.searchParams.get('period') ?? 'today';
+	const limit = Number(ctx.url.searchParams.get('limit') ?? 10);
+	return ok({ cached: true, period, data: ranked(periodBucket(period), limit).map(cardShape) });
+};
+
+const listAnime: Handler = (ctx) => {
+	const kind = ctx.url.searchParams.get('kind') ?? 'trending';
+	const limit = Number(ctx.url.searchParams.get('limit') ?? 12);
+	return ok({ kind, data: bucket(kind, limit).map(cardShape) });
+};
+
+const animeDetail: Handler = (ctx) => {
+	const anime = byId(ctx.params.slug);
+	if (!anime) return json({ success: false, message: 'Anime not found' }, { status: 404 });
+	const store = db();
+	const related = catalog()
+		.anime.filter((a) => a.anime_id !== anime.anime_id && a.genres.some((g) => anime.genres.includes(g)))
+		.sort((a, b) => b.popularity - a.popularity)
+		.slice(0, 10)
+		.map(cardShape);
+	return ok({
+		success: true,
+		anime,
+		episodes: episodesFor(anime),
+		recommendations: related,
+		stats: {
+			watching: Math.max(12, Math.round(anime.popularity / 900)),
+			completed: Math.max(4, Math.round(anime.popularity / 2100)),
+			ratings: Math.max(8, Math.round(anime.popularity / 1400)),
+			average: anime.average_score
+		},
+		watchlist: store.watchlist.find(
+			(w) => w.anime_id === anime.anime_id && w.user_id === currentUser(ctx.cookies)?.user.id
+		)?.status ?? null
+	});
+};
+
+const animeRating: Handler = (ctx) => {
+	const anime = byId(ctx.params.slug);
+	if (!anime) return json({ success: false }, { status: 404 });
+	const dist = [
+		{ stars: 5, count: Math.round(anime.popularity / 140) },
+		{ stars: 4, count: Math.round(anime.popularity / 220) },
+		{ stars: 3, count: Math.round(anime.popularity / 520) },
+		{ stars: 2, count: Math.round(anime.popularity / 1400) },
+		{ stars: 1, count: Math.round(anime.popularity / 2600) }
+	];
+	return ok({ success: true, average: anime.average_score, total: dist.reduce((n, d) => n + d.count, 0), distribution: dist });
+};
+
+const animeRecommendations: Handler = (ctx) => {
+	const anime = byId(ctx.params.slug);
+	if (!anime) return json({ success: false }, { status: 404 });
+	const data = catalog()
+		.anime.filter((a) => a.anime_id !== anime.anime_id && a.genres.some((g) => anime.genres.includes(g)))
+		.sort((a, b) => b.popularity - a.popularity)
+		.slice(0, 12)
+		.map(cardShape);
+	return ok({ success: true, data });
+};
+
+const searchHandler: Handler = (ctx) => {
+	const q = ctx.url.searchParams.get('q') ?? '';
+	const results = search(q, {
+		genre: ctx.url.searchParams.get('genre') ?? undefined,
+		year: ctx.url.searchParams.get('year') ?? undefined,
+		format: ctx.url.searchParams.get('format') ?? undefined,
+		status: ctx.url.searchParams.get('status') ?? undefined,
+		sort: ctx.url.searchParams.get('sort') ?? undefined
+	});
+	const page = Number(ctx.url.searchParams.get('page') ?? 1);
+	const perPage = Number(ctx.url.searchParams.get('per_page') ?? 24);
+	return ok({
+		success: true,
+		query: q,
+		total: results.length,
+		page,
+		totalPages: Math.max(1, Math.ceil(results.length / perPage)),
+		data: results.slice((page - 1) * perPage, page * perPage).map(cardShape),
+		facets: {
+			genres: [...new Set(catalog().anime.flatMap((a) => a.genres))].sort(),
+			years: [...new Set(catalog().anime.map((a) => a.season_year))].filter(Boolean).sort((a, b) => b - a),
+			formats: [...new Set(catalog().anime.map((a) => a.format))].sort()
+		}
+	});
+};
+
+const trendingSearches: Handler = () =>
+	ok({ success: true, data: ['One Piece', 'Solo Leveling', 'Jujutsu Kaisen', 'Oshi No Ko', 'Mashle'] });
+
+/* -------------------------------------------------------------- schedule -- */
+
+const scheduleHandler: Handler = (ctx) => {
+	const week = Number(ctx.url.searchParams.get('week') ?? 0);
+	const start = new Date();
+	start.setUTCHours(0, 0, 0, 0);
+	start.setUTCDate(start.getUTCDate() - start.getUTCDay() + 1 + week * 7);
+	const dayNames = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+	const releasing = catalog().anime.filter((a) => a.raw_status !== 'NOT_YET_RELEASED');
+	const schedule = dayNames.map((day, i) => {
+		const date = new Date(start.getTime() + i * 86400000);
+		const slice = releasing.slice(i * 7, i * 7 + 12);
+		return {
+			date: date.toISOString().slice(0, 10),
+			day,
+			episodes: slice.map((a) => ({
+				anime_id: a.anime_id,
+				title: a.title,
+				cover_image: a.cover_image,
+				description: '',
+				format: a.format.replace(/ /g, '_').toUpperCase(),
+				status: a.status,
+				genres: a.genres,
+				season: a.season,
+				season_year: a.season_year,
+				duration: a.duration,
+				subbed: a.subbed,
+				dubbed: a.dubbed,
+				average_score: a.average_score,
+				popularity: a.popularity,
+				route: a.anime_id.replace(/-[a-z0-9]{6}$/, ''),
+				mal_id: a.mal_id,
+				anilist_id: a.anilist_id,
+				air_type: 'raw',
+				episode_number: 1 + ((a.anilist_id + i) % Math.max(1, a.episodes || 12)),
+				episodes_total: a.episodes,
+				airing_status: 'aired',
+				episode_date: new Date(date.getTime() + (12 + i) * 3600000).toISOString()
+			}))
+		};
+	});
+	return ok({ success: true, week, timezone: ctx.url.searchParams.get('tz') ?? 'UTC', schedule });
+};
+
+/* ----------------------------------------------------------------- watch -- */
+
+const continueWatching: Handler = (ctx) => {
+	const user = authed(ctx);
+	const limit = Number(ctx.url.searchParams.get('limit') ?? 10);
+	const rows = db()
+		.progress.filter((p) => p.user_id === user.id)
+		.sort((a, b) => +new Date(b.updated_at) - +new Date(a.updated_at));
+	return ok({
+		data: rows.slice(0, limit).map((p) => {
+			const anime = byId(p.anime_id);
+			return {
+				anime: anime ? cardShape(anime) : null,
+				animeId: p.anime_id,
+				continueId: p.id,
+				episodeId: p.episode_id,
+				language: p.language,
+				server: p.server,
+				currentTime: p.current_time,
+				duration: p.duration,
+				lastUpdated: p.updated_at,
+				progress: (p.current_time / p.duration) * 100
+			};
+		}),
+		total: rows.length,
+		totalPages: Math.max(1, Math.ceil(rows.length / limit)),
+		offset: 0,
+		limit
+	});
+};
+
+const postProgress: Handler = async (ctx) => {
+	const user = authed(ctx);
+	const body = await ctx.request.json().catch(() => ({}));
+	const store = db();
+	const existing = store.progress.find(
+		(p) => p.user_id === user.id && p.anime_id === body.animeId && p.episode_id === String(body.episodeId)
+	);
+	const row = {
+		id: existing?.id ?? uid(),
+		user_id: user.id,
+		anime_id: String(body.animeId),
+		episode_id: String(body.episodeId ?? '1'),
+		current_time: Number(body.currentTime ?? 0),
+		duration: Number(body.duration ?? 1440),
+		server: String(body.server ?? 'HD-1'),
+		language: (body.language === 'dub' ? 'dub' : 'sub') as 'sub' | 'dub',
+		updated_at: new Date().toISOString()
+	};
+	if (existing) Object.assign(existing, row);
+	else store.progress.push(row);
+	grantXp(user, 2);
+	return ok({ success: true, progress: row });
+};
+
+const deleteContinue: Handler = (ctx) => {
+	const user = authed(ctx);
+	const id = ctx.url.searchParams.get('id');
+	db().progress = db().progress.filter((p) => !(p.user_id === user.id && p.id === id));
+	save();
+	return ok({ success: true });
+};
+
+const watchData: Handler = (ctx) => {
+	const anime = byId(ctx.params.slug);
+	if (!anime) return json({ success: false, message: 'Anime not found' }, { status: 404 });
+	const eps = episodesFor(anime);
+	const ep = String(ctx.params.episode ?? '1');
+	const settings = currentUser(ctx.cookies)?.user.settings;
+	return ok({
+		success: true,
+		anime: cardShape(anime),
+		episode: eps.find((e) => e.episode_id === ep) ?? eps[0],
+		episodes: eps,
+		servers: [
+			{ id: 'HD-1', label: 'HD-1', quality: '1080p', language: 'sub' },
+			{ id: 'HD-2', label: 'HD-2', quality: '1080p', language: 'dub' },
+			{ id: 'HD-3', label: 'HD-3', quality: '720p', language: 'sub' },
+			{ id: 'HD-4', label: 'HD-4', quality: '480p', language: 'sub' }
+		],
+		subtitles: [
+			{ lang: 'en', label: 'English', default: true, font: 'Inter' },
+			{ lang: 'ja', label: '日本語', default: false, font: 'Noto Sans JP' }
+		],
+		settings: settings ?? defaultSettings(),
+		next: eps.find((e) => e.number === Number(ep) + 1) ?? null,
+		prev: eps.find((e) => e.number === Number(ep) - 1) ?? null
+	});
+};
+
+/* ------------------------------------------------------------- community -- */
+
+const postShape = (p: (typeof db)['prototype'] extends never ? never : ReturnType<typeof db>['posts'][number]) => {
+	const author = db().users.find((u) => u.id === p.user_id);
+	return {
+		id: p.id,
+		title: p.title,
+		content: p.content,
+		author: author?.username ?? 'deleted',
+		author_id: p.user_id,
+		author_avatar: (author?.pfp ?? '').replace('/api/v1/user/pfp-token', ''),
+		author_frame: author?.avatarFrame ?? '',
+		author_plate: author?.nameplate ?? '',
+		author_aura: author?.level ?? 1,
+		author_level: author?.level ?? 1,
+		author_role: author?.role ?? 'User',
+		category: p.category,
+		category_id: p.category_id,
+		flair: p.flair,
+		votes: p.votes,
+		user_vote: 0,
+		comments: p.comments,
+		views: p.views,
+		viewed: false,
+		time: timeAgo(p.created_at),
+		created_at: p.created_at,
+		pinned: p.pinned,
+		locked: p.locked,
+		spoiler: p.spoiler,
+		slug: p.slug
+	};
+};
+
+const topPosts: Handler = (ctx) => {
+	const limit = Number(ctx.url.searchParams.get('limit') ?? 5);
+	const sorted = [...db().posts].sort(
+		(a, b) => Number(b.pinned) - Number(a.pinned) || b.votes - a.votes
+	);
+	return ok({ posts: sorted.slice(0, limit).map(postShape), window: ctx.url.searchParams.get('window') ?? '48h' });
+};
+
+const listPosts: Handler = (ctx) => {
+	const page = Number(ctx.url.searchParams.get('page') ?? 1);
+	const perPage = 10;
+	const all = [...db().posts].sort((a, b) => Number(b.pinned) - Number(a.pinned) || +new Date(b.created_at) - +new Date(a.created_at));
+	return ok({
+		success: true,
+		posts: all.slice((page - 1) * perPage, page * perPage).map(postShape),
+		total: all.length,
+		page,
+		totalPages: Math.max(1, Math.ceil(all.length / perPage))
+	});
+};
+
+const getPost: Handler = (ctx) => {
+	const post = db().posts.find((p) => p.slug === ctx.params.slug || p.id === ctx.params.slug);
+	if (!post) return json({ success: false }, { status: 404 });
+	return ok({ success: true, post: postShape(post) });
+};
+
+const createPost: Handler = async (ctx) => {
+	const user = authed(ctx);
+	const body = await ctx.request.json().catch(() => ({}));
+	const title = String(body.title ?? '').trim();
+	const content = String(body.content ?? '').trim();
+	if (title.length < 3 || content.length < 3) {
+		return json({ success: false, message: 'Title and body are required' }, { status: 400 });
+	}
+	const slug = `${title.toLowerCase().replace(/[^\w\s-]/g, '').trim().replace(/\s+/g, '-').slice(0, 48)}-${uid(3)}`;
+	const post = {
+		id: uid(),
+		title,
+		content,
+		category: String(body.category ?? 'General'),
+		category_id: 1,
+		flair: String(body.flair ?? 'Discussion'),
+		user_id: user.id,
+		votes: 0,
+		comments: 0,
+		views: 0,
+		created_at: new Date().toISOString(),
+		pinned: false,
+		locked: false,
+		spoiler: Boolean(body.spoiler),
+		slug
+	};
+	db().posts.push(post);
+	grantXp(user, 15);
+	return ok({ success: true, post: postShape(post) });
+};
+
+const unreadCommunity: Handler = () => ok({ unread_count: db().comments.filter((c) => !c.hidden).length });
+const markCommunityRead: Handler = () => ok({ success: true });
+
+/* --------------------------------------------------------------- comments -- */
+
+const commentShape = (c: ReturnType<typeof db>['comments'][number]) => {
+	const user = db().users.find((u) => u.id === c.user_id);
+	return {
+		id: c.id,
+		body: c.body,
+		parent_id: c.parent_id,
+		likes: c.likes,
+		created_at: c.created_at,
+		time: timeAgo(c.created_at),
+		pinned: c.pinned,
+		hidden: c.hidden,
+		spoiler: c.spoiler,
+		author: user?.username ?? 'deleted',
+		author_id: c.user_id,
+		author_avatar: user?.pfp ?? '',
+		author_frame: user?.avatarFrame ?? '',
+		author_plate: user?.nameplate ?? '',
+		author_level: user?.level ?? 1,
+		author_role: user?.role ?? 'User'
+	};
+};
+
+const commentsFor = (targetType: string, targetId: string, page = 1) => {
+	const all = db()
+		.comments.filter((c) => c.target_type === targetType && c.target_id === targetId && !c.hidden)
+		.sort((a, b) => Number(b.pinned) - Number(a.pinned) || +new Date(b.created_at) - +new Date(a.created_at));
+	const perPage = 20;
+	return {
+		success: true,
+		comments: all.slice((page - 1) * perPage, page * perPage).map(commentShape),
+		total: all.length,
+		page,
+		totalPages: Math.max(1, Math.ceil(all.length / perPage))
+	};
+};
+
+const episodeComments: Handler = (ctx) =>
+	ok(commentsFor('episode', `${ctx.params.slug}:${ctx.params.episode}`, Number(ctx.url.searchParams.get('page') ?? 1)));
+
+const animeComments: Handler = (ctx) =>
+	ok(commentsFor('anime', ctx.params.slug, Number(ctx.url.searchParams.get('page') ?? 1)));
+
+const postComment: Handler = async (ctx) => {
+	const user = authed(ctx);
+	const body = await ctx.request.json().catch(() => ({}));
+	const targetType = String(body.targetType ?? 'episode');
+	const targetId = String(body.targetId ?? '');
+	if (!body.body || !targetId) return json({ success: false, message: 'Empty comment' }, { status: 400 });
+	const c = {
+		id: uid(),
+		target_type: targetType as 'episode',
+		target_id: targetId,
+		user_id: user.id,
+		body: String(body.body).slice(0, 4000),
+		parent_id: body.parentId ? String(body.parentId) : null,
+		likes: 0,
+		created_at: new Date().toISOString(),
+		pinned: false,
+		hidden: false,
+		spoiler: Boolean(body.spoiler)
+	};
+	db().comments.push(c);
+	grantXp(user, 5);
+	return ok({ success: true, comment: commentShape(c) });
+};
+
+const likeComment: Handler = async (ctx) => {
+	authed(ctx);
+	const body = await ctx.request.json().catch(() => ({}));
+	const c = db().comments.find((x) => x.id === body.id);
+	if (!c) return json({ success: false }, { status: 404 });
+	c.likes += body.like === false ? -1 : 1;
+	save();
+	return ok({ success: true, likes: c.likes });
+};
+
+/* ------------------------------------------------------------------ news -- */
+
+const newsList: Handler = (ctx) => {
+	const page = Number(ctx.url.searchParams.get('page') ?? 1);
+	const perPage = 12;
+	return ok({
+		success: true,
+		data: news.slice((page - 1) * perPage, page * perPage),
+		total: news.length,
+		page,
+		totalPages: Math.max(1, Math.ceil(news.length / perPage))
+	});
+};
+
+const newsDetail: Handler = (ctx) => {
+	const article = newsBySlug(ctx.params.slug);
+	if (!article) return json({ success: false }, { status: 404 });
+	return ok({ success: true, article });
+};
+
+const newsComments: Handler = (ctx) =>
+	ok(commentsFor('news', ctx.params.slug, Number(ctx.url.searchParams.get('page') ?? 1)));
+
+/* --------------------------------------------------------- notifications -- */
+
+const notificationCount: Handler = (ctx) => {
+	const user = currentUser(ctx.cookies)?.user;
+	if (!user) return ok({ success: true, anime: 0, community: 0, friends: 0, system: 0, total: 0 });
+	const mine = db().notifications.filter((n) => n.user_id === user.id && !n.read);
+	return ok({
+		success: true,
+		anime: mine.filter((n) => n.folder === 'anime').length,
+		community: mine.filter((n) => n.folder === 'community').length,
+		friends: mine.filter((n) => n.folder === 'friends').length,
+		system: mine.filter((n) => n.folder === 'system').length,
+		total: mine.length
+	});
+};
+
+const notificationList: Handler = (ctx) => {
+	const user = authed(ctx);
+	const folder = ctx.url.searchParams.get('folder');
+	const rows = db()
+		.notifications.filter((n) => n.user_id === user.id && (!folder || n.folder === folder))
+		.sort((a, b) => +new Date(b.created_at) - +new Date(a.created_at));
+	return ok({ success: true, notifications: rows.map((n) => ({ ...n, time: timeAgo(n.created_at) })) });
+};
+
+const notificationsRead: Handler = (ctx) => {
+	const user = authed(ctx);
+	db().notifications.forEach((n) => {
+		if (n.user_id === user.id) n.read = true;
+	});
+	save();
+	return ok({ success: true });
+};
+
+const notificationDelete: Handler = async (ctx) => {
+	const user = authed(ctx);
+	const body = await ctx.request.json().catch(() => ({}));
+	db().notifications = db().notifications.filter((n) => !(n.user_id === user.id && n.id === body.id));
+	save();
+	return ok({ success: true });
+};
+
+/* --------------------------------------------------------------- friends -- */
+
+const friendRequests: Handler = (ctx) => {
+	const user = currentUser(ctx.cookies)?.user;
+	if (!user) return ok({ success: true, incoming: [], outgoing: [] });
+	const store = db();
+	const name = (id: string) => store.users.find((u) => u.id === id)?.username ?? 'unknown';
+	return ok({
+		success: true,
+		incoming: store.friendships.filter((f) => f.to_id === user.id && f.status === 'pending').map((f) => ({ id: f.id, from: name(f.from_id), from_id: f.from_id, at: f.created_at })),
+		outgoing: store.friendships.filter((f) => f.from_id === user.id && f.status === 'pending').map((f) => ({ id: f.id, to: name(f.to_id), to_id: f.to_id, at: f.created_at }))
+	});
+};
+
+const friendList: Handler = (ctx) => {
+	const user = authed(ctx);
+	const store = db();
+	const friends = store.friendships
+		.filter((f) => f.status === 'accepted' && (f.from_id === user.id || f.to_id === user.id))
+		.map((f) => {
+			const other = store.users.find((u) => u.id === (f.from_id === user.id ? f.to_id : f.from_id));
+			return other ? { ...publicUser(other), online: true, activity: 'Watching ONE PIECE' } : null;
+		})
+		.filter(Boolean);
+	return ok({ success: true, friends, total: friends.length });
+};
+
+const friendAdd: Handler = async (ctx) => {
+	const user = authed(ctx);
+	const body = await ctx.request.json().catch(() => ({}));
+	const target = db().users.find((u) => u.username === body.username);
+	if (!target) return json({ success: false, message: 'No such user' }, { status: 404 });
+	db().friendships.push({ id: uid(), from_id: user.id, to_id: target.id, status: 'pending', created_at: new Date().toISOString() });
+	save();
+	return ok({ success: true });
+};
+
+/* -------------------------------------------------------------- messages -- */
+
+const conversations: Handler = (ctx) => {
+	const user = authed(ctx);
+	const store = db();
+	const mine = store.messages.filter((m) => m.to_id === user.id || m.from_id === user.id);
+	const byPeer = new Map<string, typeof mine>();
+	for (const m of mine) {
+		const peer = m.from_id === user.id ? m.to_id : m.from_id;
+		byPeer.set(peer, [...(byPeer.get(peer) ?? []), m]);
+	}
+	const list = [...byPeer.entries()].map(([peerId, msgs]) => {
+		const peer = store.users.find((u) => u.id === peerId);
+		const last = msgs.sort((a, b) => +new Date(b.created_at) - +new Date(a.created_at))[0];
+		return {
+			conversation_id: peerId,
+			peer: peer ? publicUser(peer) : null,
+			last_message: last.body,
+			last_at: last.created_at,
+			time: timeAgo(last.created_at),
+			unread: msgs.filter((m) => m.to_id === user.id && !m.read).length
+		};
+	});
+	return ok({ success: true, conversations: list });
+};
+
+const thread: Handler = (ctx) => {
+	const user = authed(ctx);
+	const peerId = ctx.url.searchParams.get('with') ?? '';
+	const store = db();
+	const msgs = store.messages
+		.filter((m) => (m.from_id === user.id && m.to_id === peerId) || (m.from_id === peerId && m.to_id === user.id))
+		.sort((a, b) => +new Date(a.created_at) - +new Date(b.created_at))
+		.map((m) => ({ ...m, mine: m.from_id === user.id, time: timeAgo(m.created_at) }));
+	msgs.forEach((m) => {
+		const raw = store.messages.find((x) => x.id === m.id);
+		if (raw && raw.to_id === user.id) raw.read = true;
+	});
+	save();
+	return ok({ success: true, messages: msgs });
+};
+
+const sendMessage: Handler = async (ctx) => {
+	const user = authed(ctx);
+	const body = await ctx.request.json().catch(() => ({}));
+	const peer = db().users.find((u) => u.username === body.to || u.id === body.to);
+	if (!peer) return json({ success: false }, { status: 404 });
+	const m = {
+		id: uid(),
+		conversation_id: [user.id, peer.id].sort().join(':'),
+		from_id: user.id,
+		to_id: peer.id,
+		body: String(body.body ?? '').slice(0, 2000),
+		created_at: new Date().toISOString(),
+		read: false
+	};
+	db().messages.push(m);
+	save();
+	return ok({ success: true, message: { ...m, mine: true } });
+};
+
+/* ------------------------------------------------- parties (watch2gether) -- */
+
+const rooms: Handler = () => {
+	const store = db();
+	return ok({
+		success: true,
+		rooms: store.rooms.map((r) => {
+			const host = store.users.find((u) => u.id === r.host_id);
+			return { ...r, host: host?.username ?? 'unknown', anime: byId(r.anime_id) ? cardShape(byId(r.anime_id)!) : null, time: timeAgo(r.created_at) };
+		})
+	});
+};
+
+const createRoom: Handler = async (ctx) => {
+	const user = authed(ctx);
+	const body = await ctx.request.json().catch(() => ({}));
+	const animeId = String(body.anime_id ?? '');
+	const name = String(body.name ?? 'Watch party').slice(0, 60);
+	const slug = `${name.toLowerCase().replace(/[^\w\s-]/g, '').trim().replace(/\s+/g, '-')}-${uid(3)}`;
+	const room = {
+		id: uid(),
+		slug,
+		name,
+		host_id: user.id,
+		anime_id: animeId,
+		episode_id: String(body.episode_id ?? '1'),
+		is_public: body.is_public !== false,
+		password: body.password ? String(body.password) : null,
+		participants: 1,
+		created_at: new Date().toISOString()
+	};
+	db().rooms.push(room);
+	save();
+	return ok({ success: true, room });
+};
+
+const roomBySlug: Handler = (ctx) => {
+	const room = db().rooms.find((r) => r.slug === ctx.params.slug);
+	if (!room) return json({ success: false }, { status: 404 });
+	const anime = byId(room.anime_id);
+	return ok({ success: true, room: { ...room, time: timeAgo(room.created_at) }, anime: anime ? cardShape(anime) : null });
+};
+
+/* ------------------------------------------------------------------ shop -- */
+
+const shop: Handler = () => ok({ success: true, items: SHOP_ITEMS });
+
+const claimShop: Handler = async (ctx) => {
+	const user = authed(ctx);
+	const body = await ctx.request.json().catch(() => ({}));
+	const item = SHOP_ITEMS.find((i) => i.id === body.item_id);
+	if (!item) return json({ success: false, message: 'Unknown item' }, { status: 404 });
+	if (user.selenite < item.price) return json({ success: false, message: 'Not enough Selenite' }, { status: 402 });
+	user.selenite -= item.price;
+	db().shop_claims.push({ user_id: user.id, item_id: item.id, at: new Date().toISOString() });
+	if (item.slot === 'frame') user.avatarFrame = item.id;
+	if (item.slot === 'nameplate') user.nameplate = item.id;
+	if (item.slot === 'effect') user.profileEffect = item.id;
+	save();
+	return ok({ success: true, selenite: user.selenite, item: item.id });
+};
+
+const frames: Handler = () => ok({ success: true, frames: SHOP_ITEMS.filter((i) => i.slot === 'frame') });
+const nameplates: Handler = () => ok({ success: true, nameplates: SHOP_ITEMS.filter((i) => i.slot === 'nameplate') });
+const effects: Handler = () => ok({ success: true, effects: SHOP_ITEMS.filter((i) => i.slot === 'effect') });
+
+/* -------------------------------------------------- economy: dailies/xp -- */
+
+const daily: Handler = (ctx) => ok(dailyState(authed(ctx)));
+const dailyClaim: Handler = (ctx) => {
+	const user = authed(ctx);
+	const result = claimDaily(user);
+	save();
+	return ok(result);
+};
+
+const quests: Handler = (ctx) => {
+	const user = authed(ctx);
+	return ok({
+		success: true,
+		quests: QUESTS.map((q) => ({
+			...q,
+			claimed: user.claimed_quests.includes(q.id),
+			progress: Math.min(q.goal, 0 + q.seedProgress)
+		})),
+		xp: levelFromXp(user.xp),
+		nextLevelXp: xpForLevel(user.level)
+	});
+};
+
+const claimQuest: Handler = async (ctx) => {
+	const user = authed(ctx);
+	const body = await ctx.request.json().catch(() => ({}));
+	const quest = QUESTS.find((q) => q.id === body.id);
+	if (!quest) return json({ success: false }, { status: 404 });
+	if (user.claimed_quests.includes(quest.id)) return json({ success: false, message: 'Already claimed' }, { status: 409 });
+	user.claimed_quests.push(quest.id);
+	user.selenite += quest.reward;
+	grantXp(user, 25);
+	save();
+	return ok({ success: true, selenite: user.selenite });
+};
+
+/* --------------------------------------------------------------- support -- */
+
+const tickets: Handler = (ctx) => {
+	const user = currentUser(ctx.cookies)?.user;
+	if (!user) return ok({ success: true, tickets: [] });
+	return ok({
+		success: true,
+		tickets: db()
+			.tickets.filter((t) => t.user_id === user.id)
+			.map((t) => ({ ...t, time: timeAgo(t.created_at) }))
+	});
+};
+
+const createTicket: Handler = async (ctx) => {
+	const user = authed(ctx);
+	const body = await ctx.request.json().catch(() => ({}));
+	const ticket = {
+		id: uid(),
+		user_id: user.id,
+		subject: String(body.subject ?? 'Support request').slice(0, 140),
+		category: String(body.category ?? 'Other'),
+		status: 'open' as const,
+		created_at: new Date().toISOString(),
+		messages: [{ from: 'user' as const, body: String(body.body ?? ''), at: new Date().toISOString() }]
+	};
+	db().tickets.push(ticket);
+	save();
+	return ok({ success: true, ticket });
+};
+
+const requestsList: Handler = () => {
+	const store = db();
+	return ok({
+		success: true,
+		requests: store.requests.map((r) => ({ ...r, time: timeAgo(r.created_at) })),
+		pending: store.requests.filter((r) => r.status === 'pending').length
+	});
+};
+
+const guidelines: Handler = () =>
+	ok({
+		success: true,
+		version: '2026.11',
+		updated_at: '2026-11-04T00:00:00.000Z',
+		sections: [
+			{ id: 'respect', title: 'Respect each other', body: 'No harassment, hate speech, or targeted abuse. Disagree with the argument, not the person.' },
+			{ id: 'spoilers', title: 'Mark spoilers', body: 'Use the spoiler toggle for anything past the current episode of a show. Tags in chat use ||triple pipes||.' },
+			{ id: 'piracy', title: 'No links to other streams', body: 'Do not advertise other streaming sites or file hosts.' },
+			{ id: 'adult', title: 'Keep it clean', body: 'No adult media, gore, or sexual content in avatars, banners, chat or comments.' },
+			{ id: 'spam', title: 'No spam or self-promotion', body: 'One post per topic. Repeated promotion is removed and can strike the account.' }
+		]
+	});
+
+const siteConfig: Handler = () =>
+	ok({
+		email_verification_enabled: true,
+		require_verified_email_chat: false,
+		require_verified_email_community: false,
+		require_verified_email_episode_comments: false
+	});
+
+const chessTables: Handler = () =>
+	ok({
+		success: true,
+		tables: [
+			{ id: uid(4), host: 'ferrari', rating: 1420, time_control: '10+0', seats: 1, status: 'waiting', created_at: new Date().toISOString() },
+			{ id: uid(4), host: 'nana', rating: 1210, time_control: '5+3', seats: 0, status: 'playing', created_at: new Date().toISOString() }
+		]
+	});
+
+const chessQueue: Handler = () => ok({ success: true, queued: false, position: 0, waiting: 3 });
+
+const leaderboard: Handler = () => {
+	const top = [...db().users].sort((a, b) => b.xp - a.xp).slice(0, 25);
+	return ok({
+		success: true,
+		leaderboard: top.map((u, i) => ({
+			rank: i + 1,
+			...publicUser(u),
+			rank_tag: rankFor(u.level).name,
+			title: titleFor(u.level)
+		}))
+	});
+};
+
+const chatSend: Handler = async (ctx) => {
+const user = authed(ctx);
+const body = await ctx.request.json().catch(() => ({}));
+const text = String(body.text ?? '').trim();
+if (!text) return json({ success: false, message: 'Empty message' }, { status: 400 });
+return ok({ success: true, message: chat.send(user, text) });
+};
+
+const chatReact: Handler = (ctx) => {
+authed(ctx);
+return ok({ success: true });
+};
+
+const onlineStats: Handler = () => ok({ success: true, online: 116180 + Math.floor(Math.random() * 300), watching: 4211 });
+
+/* ----------------------------------------------------------------- table -- */
+
+const ROUTES: [RegExp, Record<string, Handler>][] = [
+	[/^\/user$/, { GET: getUser }],
+	[/^\/user\/settings$/, { GET: getSettings, PATCH: patchSettings, POST: patchSettings }],
+	[/^\/user\/level-ups$/, { GET: levelUps }],
+	[/^\/user\/ws-ticket$/, { GET: wsTicket }],
+	[/^\/user\/shop\/claim$/, { POST: claimShop }],
+	[/^\/user\/pfp-token$/, { GET: (ctx) => { authed(ctx); return ok({ success: true, token: uid(16) }); } }],
+	[/^\/profile\/([^/]+)$/, { GET: userProfile }],
+	[/^\/auth\/login$/, { POST: login }],
+	[/^\/auth\/signup$/, { POST: signup }],
+	[/^\/auth\/logout$/, { POST: logout }],
+	[/^\/auth\/forgot-password$/, { POST: () => ok({ success: true, message: 'If that account exists, a code has been sent.' }) }],
+	[/^\/auth\/reset-password$/, { POST: (ctx) => { authed(ctx); return ok({ success: true }); } }],
+	[/^\/top\/anime$/, { GET: topAnime }],
+	[/^\/anime\/list$/, { GET: listAnime }],
+	[/^\/anime\/comments\/([^/]+)\/([^/]+)$/, { GET: episodeComments }],
+	[/^\/anime\/comment$/, { POST: postComment }],
+	[/^\/anime\/comment\/like$/, { POST: likeComment }],
+	[/^\/anime\/([^/]+)\/comments$/, { GET: animeComments }],
+	[/^\/anime\/([^/]+)\/rating$/, { GET: animeRating }],
+	[/^\/anime\/([^/]+)\/recommendations$/, { GET: animeRecommendations }],
+	[/^\/anime\/([^/]+)$/, { GET: animeDetail }],
+	[/^\/search\/trending$/, { GET: trendingSearches }],
+	[/^\/search$/, { GET: searchHandler }],
+	[/^\/schedule$/, { GET: scheduleHandler }],
+	[/^\/watch\/continue$/, { GET: continueWatching }],
+	[/^\/watch\/progress$/, { POST: postProgress, DELETE: deleteContinue }],
+	[/^\/watch\/([^/]+)\/([^/]+)$/, { GET: watchData }],
+	[/^\/watch\/([^/]+)$/, { GET: watchData }],
+	[/^\/community\/top-posts$/, { GET: topPosts }],
+	[/^\/community\/unread-count$/, { GET: unreadCommunity }],
+	[/^\/community\/mark-all-read$/, { POST: markCommunityRead }],
+	[/^\/community\/posts$/, { GET: listPosts, POST: createPost }],
+	[/^\/community\/posts\/([^/]+)$/, { GET: getPost }],
+	[/^\/news$/, { GET: newsList }],
+	[/^\/news\/([^/]+)\/comments$/, { GET: newsComments }],
+	[/^\/news\/([^/]+)$/, { GET: newsDetail }],
+	[/^\/notifications\/count$/, { GET: notificationCount }],
+	[/^\/notifications\/mark-all-read$/, { POST: notificationsRead }],
+	[/^\/notifications\/delete$/, { POST: notificationDelete }],
+	[/^\/notifications$/, { GET: notificationList }],
+	[/^\/friends\/requests$/, { GET: friendRequests }],
+	[/^\/friends\/presence-grant$/, { GET: presenceGrant }],
+	[/^\/friends\/add$/, { POST: friendAdd }],
+	[/^\/friends$/, { GET: friendList }],
+	[/^\/messages$/, { GET: conversations }],
+	[/^\/messages\/thread$/, { GET: thread }],
+	[/^\/messages\/send$/, { POST: sendMessage }],
+	[/^\/watch2gether\/rooms$/, { GET: rooms }],
+	[/^\/watch2gether\/create$/, { POST: createRoom }],
+	[/^\/watch2gether\/rooms\/([^/]+)$/, { GET: roomBySlug }],
+	[/^\/shop$/, { GET: shop }],
+	[/^\/frames$/, { GET: frames }],
+	[/^\/nameplates$/, { GET: nameplates }],
+	[/^\/profile-effects$/, { GET: effects }],
+	[/^\/card\/claim$/, { GET: daily, POST: dailyClaim }],
+	[/^\/quests$/, { GET: quests }],
+	[/^\/quests\/claim$/, { POST: claimQuest }],
+	[/^\/support\/tickets$/, { GET: tickets, POST: createTicket }],
+	[/^\/requests\/$/, { GET: requestsList }],
+	[/^\/requests$/, { GET: requestsList }],
+	[/^\/guidelines$/, { GET: guidelines }],
+	[/^\/site\/config$/, { GET: siteConfig }],
+	[/^\/chess\/tables$/, { GET: chessTables }],
+	[/^\/chess\/queue$/, { GET: chessQueue }],
+	[/^\/leaderboard$/, { GET: leaderboard }],
+	[/^\/chat\/send$/, { POST: chatSend }],
+	[/^\/chat\/react$/, { POST: chatReact }],
+	[/^\/stats\/online$/, { GET: onlineStats }],
+	[/^\/contact$/, { POST: () => ok({ success: true }) }],
+	[/^\/report$/, { POST: () => ok({ success: true }) }]
+];
+
+export async function dispatch(request: Request, url: URL, cookies: Cookies): Promise<Response> {
+	const path = '/' + url.pathname.replace(/^\/api\/v1\/?/, '');
+	for (const [re, handlers] of ROUTES) {
+		const match = re.exec(path);
+		if (!match) continue;
+		const handler = handlers[request.method] ?? handlers.GET;
+		if (!handler) return json({ success: false, message: 'Method not allowed' }, { status: 405 });
+		const params: Record<string, string> = {};
+		const keys = ['slug', 'episode', 'username'];
+		match.slice(1).forEach((value, i) => {
+			if (value !== undefined) params[keys[i] ?? `p${i}`] = value;
+		});
+		return handler({ cookies, url, request, params });
+	}
+	return json({ success: false, message: `No route for ${request.method} ${path}` }, { status: 404 });
+}

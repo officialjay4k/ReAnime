@@ -1,0 +1,185 @@
+<script lang="ts">
+	import { get, post } from '$lib/api';
+	import { session } from '$lib/stores/session.svelte';
+	import { toasts } from '$lib/stores/app.svelte';
+
+	let {
+		targetType,
+		targetId,
+		title = 'Comments'
+	}: { targetType: 'anime' | 'episode' | 'news' | 'post'; targetId: string; title?: string } = $props();
+
+	let items = $state<any[]>([]);
+	let total = $state(0);
+	let page = $state(1);
+	let loading = $state(true);
+	let body = $state('');
+	let sending = $state(false);
+	let spoiler = $state(false);
+	let sort = $state<'new' | 'top'>('new');
+	let liked = $state<string[]>([]);
+
+	const path = $derived(
+		targetType === 'anime'
+			? `/api/v1/anime/${targetId}/comments`
+			: targetType === 'news'
+				? `/api/v1/news/${targetId}/comments`
+				: `/api/v1/anime/comments/${targetId}/${targetType === 'episode' ? '1' : '0'}`
+	);
+
+	async function load() {
+		loading = true;
+		try {
+			const res = await get<{ comments: any[]; total: number }>(`${path}?page=${page}`);
+			items = page === 1 ? res.comments : [...items, ...res.comments];
+			total = res.total;
+		} catch {
+			items = [];
+		} finally {
+			loading = false;
+		}
+	}
+
+	$effect(() => {
+		void path;
+		page = 1;
+		void load();
+	});
+
+	const sorted = $derived(
+		sort === 'top' ? [...items].sort((a, b) => b.likes - a.likes) : items
+	);
+
+	async function send() {
+		if (!session.user) {
+			toasts.push('Sign in', 'Sign in to join the conversation.', 'error');
+			return;
+		}
+		if (!body.trim()) return;
+		sending = true;
+		try {
+			const res = await post<{ comment: any }>('/api/v1/anime/comment', {
+				targetType,
+				targetId,
+				body: body.trim(),
+				spoiler
+			});
+			items = [res.comment, ...items];
+			total += 1;
+			body = '';
+			spoiler = false;
+		} catch {
+			toasts.push('Comment', 'Could not post that.', 'error');
+		} finally {
+			sending = false;
+		}
+	}
+
+	async function like(id: string) {
+		const on = !liked.includes(id);
+		liked = on ? [...liked, id] : liked.filter((x) => x !== id);
+		items = items.map((c) => (c.id === id ? { ...c, likes: c.likes + (on ? 1 : -1) } : c));
+		await post('/api/v1/anime/comment/like', { id, like: on }).catch(() => {});
+	}
+</script>
+
+<section class="rounded-xl border border-white/5 bg-white/[0.02] p-4">
+	<div class="mb-4 flex items-center justify-between">
+		<h2 class="flex items-center gap-2 text-sm font-bold text-white">
+			<span class="h-4 w-1 rounded-full bg-primary"></span> {title}
+			<span class="text-xs font-normal text-zinc-500">{total}</span>
+		</h2>
+		<div class="flex items-center gap-1 text-xs font-medium">
+			<button class="rounded px-2 py-1 {sort === 'new' ? 'bg-white/10 text-white' : 'text-zinc-500 hover:text-white'}" onclick={() => (sort = 'new')}>Newest</button>
+			<button class="rounded px-2 py-1 {sort === 'top' ? 'bg-white/10 text-white' : 'text-zinc-500 hover:text-white'}" onclick={() => (sort = 'top')}>Top</button>
+		</div>
+	</div>
+
+	<div class="mb-5 flex gap-3">
+		<img
+			src={session.user?.pfp || '/placeholder.svg'}
+			alt=""
+			class="size-8 shrink-0 rounded-full border border-white/10 bg-zinc-800 object-cover"
+		/>
+		<div class="min-w-0 flex-1">
+			<textarea
+				bind:value={body}
+				rows="2"
+				placeholder={session.user ? 'Add a comment…' : 'Sign in to comment'}
+				class="w-full resize-y rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-sm text-white outline-none placeholder:text-zinc-600 focus:border-primary/60"
+			></textarea>
+			<div class="mt-2 flex items-center justify-between">
+				<label class="flex cursor-pointer items-center gap-1.5 text-xs text-zinc-500">
+					<input type="checkbox" bind:checked={spoiler} class="size-3.5 accent-primary" />
+					Spoiler
+				</label>
+				<button
+					class="rounded bg-primary px-3 py-1.5 text-xs font-bold text-black transition hover:brightness-110 disabled:opacity-50"
+					disabled={sending || !body.trim()}
+					onclick={send}
+				>
+					{sending ? 'Posting…' : 'Post'}
+				</button>
+			</div>
+		</div>
+	</div>
+
+	{#if loading && !items.length}
+		<div class="space-y-3">
+			{#each Array(3) as _}
+				<div class="flex animate-pulse gap-3">
+					<div class="size-8 rounded-full bg-white/5"></div>
+					<div class="flex-1 space-y-2">
+						<div class="h-2.5 w-24 rounded bg-white/5"></div>
+						<div class="h-2.5 w-full rounded bg-white/5"></div>
+					</div>
+				</div>
+			{/each}
+		</div>
+	{:else if !sorted.length}
+		<p class="py-6 text-center text-xs text-zinc-500">No comments yet. Be the first.</p>
+	{:else}
+		<ul class="space-y-4">
+			{#each sorted as comment (comment.id)}
+				<li class="flex gap-3">
+					<img src={comment.author_avatar || '/placeholder.svg'} alt="" class="size-8 shrink-0 rounded-full border border-white/10 bg-zinc-800 object-cover" />
+					<div class="min-w-0 flex-1">
+						<div class="flex items-center gap-2 text-xs">
+							<span class="font-semibold text-zinc-200">{comment.author}</span>
+							<span class="rounded bg-white/5 px-1 text-[10px] text-zinc-500">Lv {comment.author_level}</span>
+							<span class="text-zinc-600">{comment.time}</span>
+							{#if comment.pinned}<span class="text-primary">pinned</span>{/if}
+						</div>
+						<p class="mt-1 text-sm leading-relaxed break-words text-zinc-300">
+							{#if comment.spoiler && !liked.includes('reveal-' + comment.id)}
+								<button
+									class="rounded bg-white/5 px-2 py-1 text-xs text-zinc-400 hover:text-white"
+									onclick={() => (liked = [...liked, 'reveal-' + comment.id])}>Spoiler — click to reveal</button
+								>
+							{:else}
+								{comment.body}
+							{/if}
+						</p>
+						<div class="mt-1.5 flex items-center gap-3 text-[11px] text-zinc-500">
+							<button
+								class="flex items-center gap-1 transition-colors hover:text-primary {liked.includes(comment.id) ? 'text-primary' : ''}"
+								onclick={() => like(comment.id)}
+								aria-pressed={liked.includes(comment.id)}
+							>
+								<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="size-3.5" aria-hidden="true"><use href="#pr-icon-heart"></use></svg>
+								{comment.likes}
+							</button>
+							<button class="hover:text-white">Reply</button>
+						</div>
+					</div>
+				</li>
+			{/each}
+		</ul>
+
+		{#if items.length < total}
+			<button class="mt-4 w-full rounded-lg border border-white/10 py-2 text-xs font-semibold text-zinc-400 transition-colors hover:text-white" onclick={() => { page += 1; void load(); }}>
+				Load more
+			</button>
+		{/if}
+	{/if}
+</section>
