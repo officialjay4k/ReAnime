@@ -148,8 +148,14 @@ export function search(query: string, opts: SearchOpts = {}): Anime[] {
 		case 'title':
 			return [...hits].sort((a, b) => a.title.user_preferred.localeCompare(b.title.user_preferred));
 		default:
-			// Relevance first so an exact title match outranks a more popular substring match.
-			return [...hits].sort((a, b) => relevance(b, q) - relevance(a, q) || b.popularity - a.popularity);
+                        // Relevance first, then the tighter title: for "one", ONE PIECE
+                        // outranks the longer One-Punch Man the way upstream ranks it.
+                        return [...hits].sort(
+                                (a, b) =>
+                                        relevance(b, q) - relevance(a, q) ||
+                                        a.title.user_preferred.length - b.title.user_preferred.length ||
+                                        b.popularity - a.popularity
+                        );
 	}
 }
 

@@ -1,5 +1,6 @@
 <script lang="ts">
-        import { goto } from '$app/navigation';
+        import { untrack } from 'svelte';
+import { goto } from '$app/navigation';
         import { get, titleOf } from '$lib/api';
         import { icons } from '$lib/icons';
 
@@ -32,7 +33,7 @@
                 query = '';
                 results = [];
                 users = [];
-                active = -1;
+                active = 0;
                 const id = setTimeout(() => input?.focus(), 30);
                 get<{ results: AnimeHit[] }>('/api/v1/search/trending')
                         .then((r) => (trending = r.results ?? []))
@@ -47,7 +48,7 @@
                 if (q.length < 2) {
                         results = [];
                         users = [];
-                        active = -1;
+                        active = untrack(() => (rows.length ? 0 : -1));
                         return;
                 }
                 const kind = tab;
@@ -64,7 +65,7 @@
                                         );
                                         users = res.results ?? [];
                                 }
-                                active = -1;
+                                active = rows.length ? 0 : -1;
                         } catch {
                                 results = [];
                                 users = [];
@@ -136,14 +137,14 @@
                                                         class="flex-1 py-2.5 text-[13px] font-bold tracking-[0.12em] uppercase transition-colors duration-200 {tab === 'anime' ? 'text-primary' : 'text-gray-400 hover:text-white'}"
                                                         onclick={() => {
                                                                 tab = 'anime';
-                                                                active = -1;
+                                                                active = rows.length ? 0 : -1;
                                                         }}>Anime</button
                                                 >
                                                 <button
                                                         class="flex-1 py-2.5 text-[13px] font-bold tracking-[0.12em] uppercase transition-colors duration-200 {tab === 'users' ? 'text-primary' : 'text-gray-400 hover:text-white'}"
                                                         onclick={() => {
                                                                 tab = 'users';
-                                                                active = -1;
+                                                                active = rows.length ? 0 : -1;
                                                         }}>Users</button
                                                 >
                                                 <div class="tab-indicator c-pxvrwf" style="transform: translateX({tab === 'users' ? 100 : 0}%) skewX(-8deg);"></div>
