@@ -19,6 +19,7 @@
 	const AUDIO = ['sub', 'dub', 'sub_dub'];
 	const RATINGS = ['G', 'PG', 'PG-13', 'R', 'R+', 'Rx'];
 	const SORTS = ['popularity', 'score', 'year'];
+	const PAGE_SIZE = 36;
 
 	let q = $state(params.get('q') ?? '');
 
@@ -32,7 +33,8 @@
 		const next = new URLSearchParams(params);
 		if (!value) next.delete(key);
 		else next.set(key, value);
-		next.delete('page');
+		next.set('limit', String(PAGE_SIZE));
+		next.set('offset', '0');
 		goto(`/search?${next.toString()}`, { keepFocus: true, noScroll: true });
 	}
 
@@ -42,7 +44,8 @@
 		next.delete(key);
 		const values = current.includes(value) ? current.filter((v) => v !== value) : [...current, value];
 		for (const v of values) next.append(key, v);
-		next.delete('page');
+		next.set('limit', String(PAGE_SIZE));
+		next.set('offset', '0');
 		goto(`/search?${next.toString()}`, { keepFocus: true, noScroll: true });
 	};
 
@@ -50,7 +53,8 @@
 
 	const goPage = (n: number) => {
 		const next = new URLSearchParams(params);
-		next.set('page', String(n));
+		next.set('limit', String(PAGE_SIZE));
+		next.set('offset', String((n - 1) * PAGE_SIZE));
 		goto(`/search?${next.toString()}`);
 	};
 
@@ -209,32 +213,32 @@ onchange={(e) => setParam(field.key, e.currentTarget.value || null)}
 <div class="c-1lw77zl mt-6 flex h-full w-full flex-row gap-6 px-4">
 <div class="c-1lw77zl hidden min-w-[220px] flex-col gap-4 lg:flex">
 <FilterGroup title="Season">
-{#each [{ value: 'winter', label: 'Winter' }, { value: 'spring', label: 'Spring' }, { value: 'summer', label: 'Summer' }, { value: 'fall', label: 'Fall' }] as option}
+{#each [{ value: 'WINTER', label: 'Winter' }, { value: 'SPRING', label: 'Spring' }, { value: 'SUMMER', label: 'Summer' }, { value: 'FALL', label: 'Fall' }] as option}
 <FilterOption type="radio" name="radio-season" label={option.label} checked={params.get('season') === option.value} onchange={() => setSingle('season', option.value)} />
 {/each}
 </FilterGroup>
 
 <FilterGroup title="Format">
-{#each FORMATS as format}
-<FilterOption name="format" label={format} checked={isOn('format', format)} onchange={() => toggleListParam('format', format)} />
+{#each [{ value: 'TV', label: 'TV' }, { value: 'MOVIE', label: 'Movie' }, { value: 'SPECIAL', label: 'Special' }, { value: 'OVA', label: 'OVA' }, { value: 'ONA', label: 'ONA' }, { value: 'MUSIC', label: 'Music' }] as option}
+<FilterOption type="radio" name="radio-format" label={option.label} checked={params.get('format') === option.value} onchange={() => setSingle('format', option.value)} />
 {/each}
 </FilterGroup>
 
 <FilterGroup title="Status">
 {#each [{ value: 'FINISHED', label: 'Finished' }, { value: 'RELEASING', label: 'Releasing' }, { value: 'NOT_YET_RELEASED', label: 'Not Yet Released' }, { value: 'CANCELLED', label: 'Cancelled' }] as option}
-<FilterOption name="status" label={option.label} checked={isOn('status', option.value)} onchange={() => toggleListParam('status', option.value)} />
+<FilterOption type="radio" name="radio-status" label={option.label} checked={params.get('status') === option.value} onchange={() => setSingle('status', option.value)} />
 {/each}
 </FilterGroup>
 
 <FilterGroup title="Origin">
-{#each ORIGINS as origin}
-<FilterOption name="country" label={origin} checked={isOn('country', origin)} onchange={() => toggleListParam('country', origin)} />
+{#each [{ value: 'JP', label: 'Japan' }, { value: 'KR', label: 'South Korea' }, { value: 'CN', label: 'China' }, { value: 'TW', label: 'Taiwan' }] as option}
+<FilterOption type="radio" name="radio-origin" label={option.label} checked={params.get('country') === option.value} onchange={() => setSingle('country', option.value)} />
 {/each}
 </FilterGroup>
 
 <FilterGroup title="Audio">
-{#each [{ value: 'sub', label: 'Sub' }, { value: 'dub', label: 'Dub' }, { value: 'sub_dub', label: 'Sub & Dub' }] as option}
-<FilterOption name="audio" label={option.label} checked={isOn('audio', option.value)} onchange={() => toggleListParam('audio', option.value)} />
+{#each [{ value: 'SUB', label: 'Sub' }, { value: 'DUB', label: 'Dub' }, { value: 'SUB_DUB', label: 'Sub & Dub' }] as option}
+<FilterOption type="radio" name="radio-audio" label={option.label} checked={params.get('audio') === option.value} onchange={() => setSingle('audio', option.value)} />
 {/each}
 </FilterGroup>
 
@@ -255,7 +259,7 @@ onchange={(e) => setParam(field.key, e.currentTarget.value || null)}
 <div class="c-1lw77zl flex h-full w-full flex-col">
 <h2 class="c-1lw77zl sr-only">Results</h2>
 <div class="c-1lw77zl mb-4 text-sm text-gray-400">
-<span class="c-1lw77zl tabular-nums">{data.total ?? 0}</span> results found
+<span class="c-1lw77zl tabular-nums">{(data.total ?? 0).toLocaleString("en-US")}</span> results found
 </div>
 
 {#if (data.data ?? []).length}

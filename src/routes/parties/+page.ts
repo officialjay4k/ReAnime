@@ -1,6 +1,7 @@
 import type { PageLoad } from './$types';
-import { redirect } from '@sveltejs/kit';
+import { error } from '@sveltejs/kit';
 
+// Upstream has no parties surface: /parties is a plain 404.
 export const load: PageLoad = () => {
-	throw redirect(302, '/watch2gether');
+	throw error(404, 'Not found');
 };

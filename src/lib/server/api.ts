@@ -400,6 +400,11 @@ const searchHandler: Handler = (ctx) => {
                 year: ctx.url.searchParams.get('year') ?? undefined,
                 format: ctx.url.searchParams.get('format') ?? undefined,
                 status: ctx.url.searchParams.get('status') ?? undefined,
+                season: ctx.url.searchParams.get('season') ?? undefined,
+                country: ctx.url.searchParams.get('country') ?? undefined,
+                audio: ctx.url.searchParams.get('audio') ?? undefined,
+                rating: ctx.url.searchParams.get('rating') ?? undefined,
+                studio: ctx.url.searchParams.get('studio') ?? undefined,
                 sort: ctx.url.searchParams.get('sort') ?? undefined
         });
         return ok({

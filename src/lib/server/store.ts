@@ -104,6 +104,11 @@ export interface SearchOpts {
 	year?: string;
 	format?: string;
 	status?: string;
+	season?: string;
+	country?: string;
+	audio?: string;
+	rating?: string;
+	studio?: string;
 	sort?: string;
 }
 
@@ -135,11 +140,37 @@ export function search(query: string, opts: SearchOpts = {}): Anime[] {
 		hits = hits.filter((a) => a.genres.some((x) => x.toLowerCase() === g));
 	}
 	if (opts.year) hits = hits.filter((a) => String(a.season_year) === opts.year);
-	if (opts.format) {
-		const f = opts.format.toLowerCase().replace(/[\s-]/g, '');
-		hits = hits.filter((a) => a.format.toLowerCase().replace(/[\s-]/g, '') === f);
+	if (opts.season) {
+		const s = opts.season.toUpperCase();
+		hits = hits.filter((a) => String(a.season).toUpperCase() === s);
 	}
-	if (opts.status) hits = hits.filter((a) => a.raw_status === opts.status);
+	if (opts.format) {
+		const f = opts.format.toLowerCase().replace(/[\s_-]/g, '');
+		hits = hits.filter((a) => a.format.toLowerCase().replace(/[\s_-]/g, '') === f);
+	}
+	if (opts.status) {
+		const s = opts.status.toUpperCase().replace(/[\s-]/g, '_');
+		hits = hits.filter((a) => a.raw_status.toUpperCase() === s);
+	}
+	if (opts.studio) {
+		const s = opts.studio.toLowerCase();
+		hits = hits.filter((a) => (a.studios ?? []).some((x) => x.toLowerCase() === s));
+	}
+	if (opts.audio) {
+		const mode = opts.audio.toLowerCase();
+		hits = hits.filter((a) =>
+			mode === 'dub' ? a.dubbed > 0 : mode === 'sub' ? a.subbed > 0 : a.subbed > 0 && a.dubbed > 0
+		);
+	}
+	if (opts.rating) {
+		const r = opts.rating.toUpperCase().replace(/[\s_-]/g, '');
+		hits = hits.filter((a) => String(a.rating ?? '').toUpperCase().replace(/[\s_-]/g, '') === r);
+	}
+	if (opts.country) {
+		// The snapshot carries no countryOfOrigin; every seeded entry is AniList's
+		// default (Japan), so only JP matches.
+		hits = opts.country.toUpperCase() === 'JP' ? hits : [];
+	}
 	switch (opts.sort) {
 		case 'score':
 			return [...hits].sort((a, b) => b.average_score - a.average_score);
@@ -148,14 +179,15 @@ export function search(query: string, opts: SearchOpts = {}): Anime[] {
 		case 'title':
 			return [...hits].sort((a, b) => a.title.user_preferred.localeCompare(b.title.user_preferred));
 		default:
-                        // Relevance first, then the tighter title: for "one", ONE PIECE
-                        // outranks the longer One-Punch Man the way upstream ranks it.
-                        return [...hits].sort(
-                                (a, b) =>
-                                        relevance(b, q) - relevance(a, q) ||
-                                        a.title.user_preferred.length - b.title.user_preferred.length ||
-                                        b.popularity - a.popularity
-                        );
+			// Empty query browses the catalogue the way upstream does: pure
+			// popularity. With a query, relevance leads, then the tighter title
+			// (for "one", ONE PIECE outranks the longer One-Punch Man).
+			return [...hits].sort(
+				(a, b) =>
+					(!q ? 0 : relevance(b, q) - relevance(a, q)) ||
+					(!q ? 0 : a.title.user_preferred.length - b.title.user_preferred.length) ||
+					b.popularity - a.popularity
+			);
 	}
 }
 
