@@ -4,17 +4,28 @@
 	interface Props {
 		active: 'account' | 'preferences' | 'sync' | 'security';
 		user?: { id?: string; email?: string; username?: string; verified?: boolean } | null;
+		/** `sections` keeps every settings section on one page and turns the tabs into anchors. */
+		mode?: 'pages' | 'sections';
 		children: Snippet;
 	}
 
-	let { active, user = null, children }: Props = $props();
+	let { active, user = null, mode = 'pages', children }: Props = $props();
 
-	const items = [
-		{ id: 'account', label: 'Account', href: '/profile' },
-		{ id: 'preferences', label: 'Preferences', href: '/profile/preferences' },
-		{ id: 'sync', label: 'Sync', href: '/profile/sync' },
-		{ id: 'security', label: 'Security', href: '/profile/security' }
-	] as const;
+	const items = $derived(
+		mode === 'sections'
+			? [
+					{ id: 'account', label: 'Account', href: '#account' },
+					{ id: 'preferences', label: 'Preferences', href: '#preferences' },
+					{ id: 'sync', label: 'Sync', href: '#sync' },
+					{ id: 'security', label: 'Security', href: '#security' }
+				]
+			: [
+					{ id: 'account', label: 'Account', href: '/profile' },
+					{ id: 'preferences', label: 'Preferences', href: '/profile/preferences' },
+					{ id: 'sync', label: 'Sync', href: '/profile/sync' },
+					{ id: 'security', label: 'Security', href: '/profile/security' }
+				]
+	);
 
 	const tabIndex = $derived(Math.max(0, items.findIndex((item) => item.id === active)));
 </script>

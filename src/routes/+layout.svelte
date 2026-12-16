@@ -8,7 +8,8 @@
 	import ToastHost from '$lib/components/ToastHost.svelte';
 	import SearchPalette from '$lib/components/SearchPalette.svelte';
 	import AuthDialog from '$lib/components/AuthDialog.svelte';
-	import { ui } from '$lib/stores/app.svelte';
+	import BottomNav from '$lib/components/BottomNav.svelte';
+	import { ui, inbox } from '$lib/stores/app.svelte';
 	import { session } from '$lib/stores/session.svelte';
 	import { get } from '$lib/api';
 	import type { Snippet } from 'svelte';
@@ -31,6 +32,7 @@
 		get<{ total: number }>('/api/v1/notifications/count')
 			.then((r) => (unread = r.total))
 			.catch(() => {});
+			void inbox.load();
 	});
 
 	$effect(() => {
@@ -71,12 +73,13 @@
 	<div class="flex min-h-[calc(100dvh_/_var(--vz))] flex-col has-sb sb-open lg:pl-16 c-1fpe2v8" class:sb-collapsed={ui.sidebarHidden}>
 		<Header {user} {unread} onsearch={() => (paletteOpen = true)} />
 		<Sidebar />
-		<main id="main" class="flex-1 pt-16 pb-0 c-1fpe2v8">
+		<main id="main" class="flex-1 pt-16 pb-20 lg:pb-0 c-1fpe2v8">
 			{@render children()}
 		</main>
 		{#if user}
 			<ChatDock user={data.user} />
 		{/if}
+                <BottomNav />
 	</div>
 {/if}
 

@@ -20,9 +20,9 @@ out of reach. Everything was captured with a throwaway account whose only role i
 | `/watch2gether` | room list, empty | yes | — |
 | `/watch2gether/[id]` | room with playback state | partial (local playback sync) | — |
 | `/profile` | own profile, other profile | yes | — |
-| `/profile/preferences` | all toggles | yes | `shots/local-prefs-1440.png` |
-| `/profile/sync` | unlinked, linked | yes | — |
-| `/profile/security` | password form | yes | — |
+| `/profile/preferences` | account card, all toggles, sync, security — one sectioned page | yes | `shots/local-prefs-1440.png`, `-390`, `-768` |
+| `/profile/sync` | unlinked, linked | yes (section, 307 from old path) | `shots/local-sync-1440.png` |
+| `/profile/security` | password form | yes (section, 307 from old path) | `shots/local-security-1440.png` |
 | `/shop` | all categories, rarity preview | yes | — |
 | `/notifications` | three folders, empty folder | yes | `shots/local-notifications-1440.png` |
 | `/friends` | friends, requests, empty | yes | — |

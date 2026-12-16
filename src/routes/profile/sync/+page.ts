@@ -1,6 +1,6 @@
 import type { PageLoad } from './$types';
+import { redirect } from '@sveltejs/kit';
 
-export const load: PageLoad = async ({ fetch }) => {
-	const res = await fetch('/api/v1/user/sync').catch(() => null);
-	return { sync: res && res.ok ? await res.json() : {} };
+export const load: PageLoad = () => {
+	throw redirect(307, '/profile/preferences#sync');
 };

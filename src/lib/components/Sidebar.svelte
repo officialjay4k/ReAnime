@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { ui } from '$lib/stores/app.svelte';
+	import { ui, inbox } from '$lib/stores/app.svelte';
 
 	const primary = [
 		{ href: '/home', label: 'Home', icon: 'house' },
@@ -19,10 +19,10 @@
 	];
 
 	const settingsNav = [
-		{ href: '/profile', label: 'Account', icon: 'user' },
+		{ href: '/profile/preferences#account', label: 'Account', icon: 'user' },
 		{ href: '/profile/preferences', label: 'Preferences', icon: 'sliders' },
-		{ href: '/profile/sync', label: 'Sync', icon: 'refresh' },
-		{ href: '/profile/security', label: 'Security', icon: 'lock' }
+		{ href: '/profile/preferences#sync', label: 'Sync', icon: 'refresh' },
+		{ href: '/profile/preferences#security', label: 'Security', icon: 'lock' }
 	];
 
 	const icons: Record<string, string> = {
@@ -84,6 +84,9 @@
 		{#each primary as item}
 			<a class="sb-item c-1ivvt36" class:is-active={isActive(item.href)} href={item.href} aria-label={item.label}>
 				<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide-icon lucide size-[19px]">{@html icons[item.icon]}</svg>
+                                {#if item.href === '/community' && inbox.unread > 0}
+                                        <span class="sb-badge c-1ivvt36">{inbox.unread > 99 ? '99+' : inbox.unread}</span>
+                                {/if}
 				<span class="sb-label c-1ivvt36">{item.label}</span>
 			</a>
 		{/each}

@@ -100,3 +100,24 @@ class WatchedCache {
 	}
 }
 export const watched = new WatchedCache();
+
+class InboxState {
+unread = $state(0);
+bell = $state(0);
+
+async load() {
+if (!browser) return;
+try {
+const [community, notifications] = await Promise.all([
+fetch('/api/v1/community/unread-count').then((r) => (r.ok ? r.json() : null)),
+fetch('/api/v1/notifications/count').then((r) => (r.ok ? r.json() : null))
+]);
+this.unread = Number(community?.count ?? community?.data?.count ?? 0) || 0;
+this.bell = Number(notifications?.count ?? notifications?.data?.count ?? 0) || 0;
+} catch {
+/* offline: keep the last known counts */
+}
+}
+}
+
+export const inbox = new InboxState();

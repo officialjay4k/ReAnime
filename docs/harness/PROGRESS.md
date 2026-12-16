@@ -37,6 +37,23 @@ Living log. Read this first if the session restarts.
 * **Tencent TRTC Watch2gether media path.** The signalling shape is documented;
   the SFU itself is a paid third-party SDK and is replaced by a local stub.
 
+## Session log — 2026-12-16 (settings single-page sections + mobile nav)
+
+* Settings is one page again, like upstream: `/profile/preferences` holds
+  Account → Preferences → Sync → Security, tabs are in-page anchors with
+  scroll-spy (`SettingsShell mode="sections"`, `SettingsSections.svelte`).
+  `/profile/sync` and `/profile/security` now 307 to the matching anchor, and
+  the rail settings group links to the anchors.
+* Rebuilt the account card from the mobile capture: avatar with upload badge,
+  "Synced To Cloud", joined date + relative age, upload hint, Verify Email /
+  Sign Out.
+* Added the mobile bottom nav (`bn` / `bn-item` / `bn-badge` from the vendored
+  stylesheet) with active marker and hatch, plus the shell's `pb-20 lg:pb-0`
+  so content clears it; the community unread pill now comes from
+  `inbox.load()` instead of a static badge.
+* Settings pages re-shot at 390 (account card, tabs, bottom nav), 1440 (account
+  card, sync, security) — no console errors.
+
 ## Session log — 2026-12-16 (settings parity)
 
 * Rebuilt `/profile/preferences`, `/profile/sync`, `/profile/security` on the
