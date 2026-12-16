@@ -21,6 +21,7 @@ import {
 } from './db';
 import {
 	byId,
+	resolveAnime,
 	bucket,
 	catalog,
 	ranked,
@@ -459,10 +460,10 @@ const deleteContinue: Handler = (ctx) => {
 };
 
 const watchData: Handler = (ctx) => {
-	const anime = byId(ctx.params.slug);
-	if (!anime) return json({ success: false, message: 'Anime not found' }, { status: 404 });
+	const anime = resolveAnime(ctx.params.slug);
+	if (!anime) return ok({ success: true, anime: null, episodes: [], servers: [], subtitles: [] });
 	const eps = episodesFor(anime);
-	const ep = String(ctx.params.episode ?? '1');
+	const ep = String(ctx.params.episode ?? ctx.url.searchParams.get('ep') ?? '1');
 	const settings = currentUser(ctx.cookies)?.user.settings;
 	return ok({
 		success: true,
@@ -837,14 +838,46 @@ const sendMessage: Handler = async (ctx) => {
 
 /* ------------------------------------------------- parties (watch2gether) -- */
 
-const rooms: Handler = () => {
+const rooms: Handler = ({ url }) => {
 	const store = db();
+	const tab = url.searchParams.get('tab') ?? 'all';
+	const page = Math.max(1, Number(url.searchParams.get('page') ?? 1));
+	const perPage = 12;
+
+	const all = store.rooms.map((r) => {
+		const host = store.users.find((u) => u.id === r.host_id);
+		const anime = byId(r.anime_id);
+		return {
+			...r,
+			host: r.host_name ?? host?.username ?? 'unknown',
+			anime: anime ? cardShape(anime) : null,
+			time: timeAgo(r.created_at)
+		};
+	});
+
+	const counts = {
+		all: all.length,
+		live: all.filter((r) => (r.status ?? 'live') === 'live').length,
+		waiting: all.filter((r) => r.status === 'waiting').length,
+		ended: all.filter((r) => r.status === 'ended').length,
+		friends: all.filter((r) => r.is_public).length,
+		mine: all.filter((r) => r.host_id === store.users.find((u) => u.username === 'Demo')?.id).length
+	};
+
+	let rows = all;
+	if (tab === 'live') rows = all.filter((r) => (r.status ?? 'live') === 'live');
+	else if (tab === 'waiting') rows = all.filter((r) => r.status === 'waiting');
+	else if (tab === 'ended') rows = all.filter((r) => r.status === 'ended');
+
+	const startIdx = (page - 1) * perPage;
 	return ok({
 		success: true,
-		rooms: store.rooms.map((r) => {
-			const host = store.users.find((u) => u.id === r.host_id);
-			return { ...r, host: host?.username ?? 'unknown', anime: byId(r.anime_id) ? cardShape(byId(r.anime_id)!) : null, time: timeAgo(r.created_at) };
-		})
+		rooms: rows.slice(startIdx, startIdx + perPage),
+		counts,
+		page,
+		per_page: perPage,
+		total: rows.length,
+		pages: Math.max(1, Math.ceil(rows.length / perPage))
 	});
 };
 
@@ -968,12 +1001,31 @@ const createTicket: Handler = async (ctx) => {
 	return ok({ success: true, ticket });
 };
 
-const requestsList: Handler = () => {
+const requestsList: Handler = ({ url }) => {
 	const store = db();
+	const sort = url.searchParams.get('sort') ?? 'votes';
+	const q = (url.searchParams.get('q') ?? '').trim().toLowerCase();
+
+	let rows = store.requests.map((r) => ({
+		...r,
+		time: timeAgo(r.last_at ?? r.created_at),
+		votes: r.votes ?? 0
+	}));
+	if (q) rows = rows.filter((r) => r.title.toLowerCase().includes(q));
+	rows.sort((a, b) => {
+		if (sort === 'recent')
+			return Date.parse(b.last_at ?? b.created_at) - Date.parse(a.last_at ?? a.created_at);
+		if (sort === 'waiting') return Date.parse(a.created_at) - Date.parse(b.created_at);
+		if (sort === 'az') return a.title.localeCompare(b.title);
+		return b.votes - a.votes;
+	});
+
 	return ok({
 		success: true,
-		requests: store.requests.map((r) => ({ ...r, time: timeAgo(r.created_at) })),
-		pending: store.requests.filter((r) => r.status === 'pending').length
+		requests: rows,
+		pending: store.requests.filter((r) => r.status === 'pending').length,
+		total_votes: rows.reduce((sum, r) => sum + r.votes, 0),
+		total_series: rows.length
 	});
 };
 

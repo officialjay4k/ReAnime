@@ -44,6 +44,8 @@
 @import './lib/vendor/input.DXi4jqmH.css';
 @import './lib/vendor/sonner.D36gStct.css';
 @import './lib/vendor/app-extras.css';
+@import './lib/vendor/utilities-supplement.css';
+@import './lib/vendor/utilities-generated.css';
 
 /* The upstream sidebar filters rely on the Tailwind forms plugin, which resets
    native radios/checkboxes. Without it the browser default renders a grey disc. */

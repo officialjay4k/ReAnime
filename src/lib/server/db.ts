@@ -156,6 +156,9 @@ export interface Room {
 	password: string | null;
 	participants: number;
 	created_at: string;
+	status?: 'live' | 'waiting' | 'ended';
+	duration?: number;
+	host_name?: string;
 }
 
 export interface Ticket {
@@ -180,7 +183,20 @@ export interface DB {
 	messages: Message[];
 	rooms: Room[];
 	tickets: Ticket[];
-	requests: { id: string; user_id: string; title: string; anilist_id: number; status: string; created_at: string }[];
+	requests: {
+id: string;
+user_id: string;
+title: string;
+anilist_id: number;
+status: string;
+created_at: string;
+votes?: number;
+cover?: string;
+format?: string;
+year?: number;
+last_at?: string;
+requested_by?: string;
+}[];
 	shop_claims: { user_id: string; item_id: string; at: string }[];
 	level_events: { user_id: string; level: number; title: string; at: string }[];
 }
@@ -644,30 +660,231 @@ function seed(): DB {
 	];
 
 	const rooms: Room[] = [
-		{
-			id: uid(),
-			slug: 'late-night-shounen',
-			name: 'Late night shounen',
-			host_id: '6a6a1fea81665bfc1d91',
-			anime_id: 'one-piece-xamk74',
-			episode_id: '1140',
-			is_public: true,
-			password: null,
-			participants: 4,
-			created_at: new Date(Date.now() - 1000 * 60 * 25).toISOString()
-		},
-		{
-			id: uid(),
-			slug: 'cozy-slice-of-life',
-			name: 'Cozy slice of life',
-			host_id: demo.id,
-			anime_id: 'bleach-1civti',
-			episode_id: '7',
-			is_public: true,
-			password: null,
-			participants: 2,
-			created_at: new Date(Date.now() - 1000 * 60 * 90).toISOString()
-		}
+			{
+				id: 'room-01',
+				slug: 'one-piece',
+				name: "ONE PIECE",
+				host_id: demo.id,
+				host_name: "Aad005",
+				anime_id: 'one-piece-133vx0',
+				episode_id: '1140',
+				is_public: true,
+				password: null,
+				participants: 4,
+				status: 'live',
+				duration: 12,
+				created_at: new Date(Date.now() - 1000 * 60 * 37).toISOString()
+			},
+			{
+				id: 'room-02',
+				slug: 'high-school-dxd',
+				name: "High School DxD",
+				host_id: demo.id,
+				host_name: "lalala",
+				anime_id: 'tokyo-ghoul-uzllwc',
+				episode_id: '3',
+				is_public: true,
+				password: null,
+				participants: 1,
+				status: 'live',
+				duration: 19,
+				created_at: new Date(Date.now() - 1000 * 60 * 74).toISOString()
+			},
+			{
+				id: 'room-03',
+				slug: 'tokyo-ghoul-re',
+				name: "Tokyo Ghoul:re",
+				host_id: demo.id,
+				host_name: "Alazka",
+				anime_id: 'tokyo-ghoul-uzllwc',
+				episode_id: '1',
+				is_public: true,
+				password: null,
+				participants: 3,
+				status: 'ended',
+				duration: 26,
+				created_at: new Date(Date.now() - 1000 * 60 * 111).toISOString()
+			},
+			{
+				id: 'room-04',
+				slug: 'jujutsu-kaisen-star-dust-revolt',
+				name: "Jujutsu Kaisen: Star Dust Revolt PT. 10",
+				host_id: demo.id,
+				host_name: "Skytheher",
+				anime_id: 'jujutsu-kaisen-1iybib',
+				episode_id: '10',
+				is_public: true,
+				password: null,
+				participants: 2,
+				status: 'live',
+				duration: 15,
+				created_at: new Date(Date.now() - 1000 * 60 * 148).toISOString()
+			},
+			{
+				id: 'room-05',
+				slug: 'aizen-finchub',
+				name: "aizen finchub",
+				host_id: demo.id,
+				host_name: "Talamin",
+				anime_id: 'jujutsu-kaisen-1iybib',
+				episode_id: '2',
+				is_public: true,
+				password: null,
+				participants: 1,
+				status: 'waiting',
+				duration: 22,
+				created_at: new Date(Date.now() - 1000 * 60 * 185).toISOString()
+			},
+			{
+				id: 'room-06',
+				slug: 'devilman-crybaby',
+				name: "Devilman Crybaby",
+				host_id: demo.id,
+				host_name: "mad",
+				anime_id: 'naruto-13dvip',
+				episode_id: '1',
+				is_public: true,
+				password: null,
+				participants: 1,
+				status: 'ended',
+				duration: 29,
+				created_at: new Date(Date.now() - 1000 * 60 * 222).toISOString()
+			},
+			{
+				id: 'room-07',
+				slug: 're-zero-starting-life',
+				name: "Re:ZERO -Starting Life in Another World-",
+				host_id: demo.id,
+				host_name: "trapstarPp",
+				anime_id: 'sousou-no-frieren-14abgh',
+				episode_id: '1',
+				is_public: true,
+				password: null,
+				participants: 5,
+				status: 'waiting',
+				duration: 18,
+				created_at: new Date(Date.now() - 1000 * 60 * 259).toISOString()
+			},
+			{
+				id: 'room-08',
+				slug: 'naruto',
+				name: "Naruto",
+				host_id: demo.id,
+				host_name: "dontevedad",
+				anime_id: 'naruto-13dvip',
+				episode_id: '135',
+				is_public: true,
+				password: null,
+				participants: 2,
+				status: 'waiting',
+				duration: 25,
+				created_at: new Date(Date.now() - 1000 * 60 * 296).toISOString()
+			},
+			{
+				id: 'room-09',
+				slug: 'k-on',
+				name: "K-ON!",
+				host_id: demo.id,
+				host_name: "LADY",
+				anime_id: 'kusuriya-no-hitorigoto-3rd-season-q4hwde',
+				episode_id: '4',
+				is_public: true,
+				password: null,
+				participants: 2,
+				status: 'live',
+				duration: 14,
+				created_at: new Date(Date.now() - 1000 * 60 * 333).toISOString()
+			},
+			{
+				id: 'room-10',
+				slug: 'apothecary-diaries-s3',
+				name: "The Apothecary Diaries Season 3",
+				host_id: demo.id,
+				host_name: "7amada",
+				anime_id: 'kusuriya-no-hitorigoto-3rd-season-q4hwde',
+				episode_id: '3',
+				is_public: true,
+				password: null,
+				participants: 1,
+				status: 'waiting',
+				duration: 21,
+				created_at: new Date(Date.now() - 1000 * 60 * 370).toISOString()
+			},
+			{
+				id: 'room-11',
+				slug: 'ni-hi-america',
+				name: "Ni-hi America Ver. 1.5",
+				host_id: demo.id,
+				host_name: "LADY",
+				anime_id: 'one-piece-133vx0',
+				episode_id: '1',
+				is_public: true,
+				password: null,
+				participants: 1,
+				status: 'waiting',
+				duration: 28,
+				created_at: new Date(Date.now() - 1000 * 60 * 407).toISOString()
+			},
+			{
+				id: 'room-12',
+				slug: 'frieren-beyond-journeys-end',
+				name: "Frieren: Beyond Journey\u2019s End",
+				host_id: demo.id,
+				host_name: "cidx",
+				anime_id: 'sousou-no-frieren-14abgh',
+				episode_id: '10',
+				is_public: true,
+				password: null,
+				participants: 1,
+				status: 'ended',
+				duration: 17,
+				created_at: new Date(Date.now() - 1000 * 60 * 444).toISOString()
+			},
+			{
+				id: 'room-13',
+				slug: 'solo-leveling',
+				name: "Solo Leveling",
+				host_id: demo.id,
+				host_name: "Aad005",
+				anime_id: 'jujutsu-kaisen-1iybib',
+				episode_id: '12',
+				is_public: true,
+				password: null,
+				participants: 6,
+				status: 'live',
+				duration: 24,
+				created_at: new Date(Date.now() - 1000 * 60 * 481).toISOString()
+			},
+			{
+				id: 'room-14',
+				slug: 'chainsaw-man',
+				name: "Chainsaw Man",
+				host_id: demo.id,
+				host_name: "mad",
+				anime_id: 'naruto-13dvip',
+				episode_id: '7',
+				is_public: true,
+				password: null,
+				participants: 3,
+				status: 'waiting',
+				duration: 13,
+				created_at: new Date(Date.now() - 1000 * 60 * 518).toISOString()
+			},
+			{
+				id: 'room-15',
+				slug: 'bocchi-the-rock',
+				name: "Bocchi the Rock!",
+				host_id: demo.id,
+				host_name: "lalala",
+				anime_id: 'kusuriya-no-hitorigoto-3rd-season-q4hwde',
+				episode_id: '5',
+				is_public: true,
+				password: null,
+				participants: 2,
+				status: 'live',
+				duration: 20,
+				created_at: new Date(Date.now() - 1000 * 60 * 555).toISOString()
+			}
 	];
 
 	return {
@@ -703,7 +920,358 @@ function seed(): DB {
 				]
 			}
 		],
-		requests: [],
+		requests: [
+			{
+				id: 'rq-01',
+				user_id: 'sys',
+				title: "Solo Leveling -ReAwakening-",
+				anilist_id: 900000,
+				status: 'pending',
+				created_at: new Date(Date.now() - 1000 * 60 * 37).toISOString(),
+				last_at: new Date(Date.now() - 1000 * 60 * 3).toISOString(),
+				votes: 4892,
+				cover: "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx16498-buvcRTBx4NSm.jpg",
+				format: "Movie",
+				year: 2024,
+				requested_by: 'reanime'
+			},
+			{
+				id: 'rq-02',
+				user_id: 'sys',
+				title: "Rascal Does Not Dream of a Dear Friend",
+				anilist_id: 900001,
+				status: 'pending',
+				created_at: new Date(Date.now() - 1000 * 60 * 130).toISOString(),
+				last_at: new Date(Date.now() - 1000 * 60 * 14).toISOString(),
+				votes: 3795,
+				cover: "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx101922-WBsBl0ClmgYL.jpg",
+				format: "Movie",
+				year: 2026,
+				requested_by: 'reanime'
+			},
+			{
+				id: 'rq-03',
+				user_id: 'sys',
+				title: "JUJUTSU KAISEN: Execution - Shibuya Incident x The Culling Game Begins-",
+				anilist_id: 900002,
+				status: 'pending',
+				created_at: new Date(Date.now() - 1000 * 60 * 223).toISOString(),
+				last_at: new Date(Date.now() - 1000 * 60 * 25).toISOString(),
+				votes: 3214,
+				cover: "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx113415-LHBAeoZDIsnF.jpg",
+				format: "TV",
+				year: 2026,
+				requested_by: 'reanime'
+			},
+			{
+				id: 'rq-04',
+				user_id: 'sys',
+				title: "Sh\u014db\u014d Genz\u014d: The Cutting Dance Reigen",
+				anilist_id: 900003,
+				status: 'pending',
+				created_at: new Date(Date.now() - 1000 * 60 * 316).toISOString(),
+				last_at: new Date(Date.now() - 1000 * 60 * 36).toISOString(),
+				votes: 2911,
+				cover: "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx1535-kUgkcrfOrkUM.jpg",
+				format: "Movie",
+				year: 2025,
+				requested_by: 'reanime'
+			},
+			{
+				id: 'rq-05',
+				user_id: 'sys',
+				title: "The Irregular at Magic High School: The Movie \u2013 Yotsuba Succession Arc",
+				anilist_id: 900004,
+				status: 'pending',
+				created_at: new Date(Date.now() - 1000 * 60 * 409).toISOString(),
+				last_at: new Date(Date.now() - 1000 * 60 * 47).toISOString(),
+				votes: 1977,
+				cover: "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx21459-nYh85uj2Fuwr.jpg",
+				format: "Movie",
+				year: 2024,
+				requested_by: 'reanime'
+			},
+			{
+				id: 'rq-06',
+				user_id: 'sys',
+				title: "Puella Magi Madoka Magica the Movie: Walpurgisnacht Rising",
+				anilist_id: 900005,
+				status: 'pending',
+				created_at: new Date(Date.now() - 1000 * 60 * 502).toISOString(),
+				last_at: new Date(Date.now() - 1000 * 60 * 58).toISOString(),
+				votes: 1656,
+				cover: "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx11061-y5gsT1hoHuHw.png",
+				format: "Movie",
+				year: 2025,
+				requested_by: 'reanime'
+			},
+			{
+				id: 'rq-07',
+				user_id: 'sys',
+				title: "Made in Abyss: Mezameru Shinpi",
+				anilist_id: 900006,
+				status: 'pending',
+				created_at: new Date(Date.now() - 1000 * 60 * 595).toISOString(),
+				last_at: new Date(Date.now() - 1000 * 60 * 69).toISOString(),
+				votes: 850,
+				cover: "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx21087-B5DHjqZ3kW4b.jpg",
+				format: "Movie",
+				year: 2026,
+				requested_by: 'reanime'
+			},
+			{
+				id: 'rq-08',
+				user_id: 'sys',
+				title: "Kimi to Hanabi to Yakusoku wo",
+				anilist_id: 900007,
+				status: 'pending',
+				created_at: new Date(Date.now() - 1000 * 60 * 688).toISOString(),
+				last_at: new Date(Date.now() - 1000 * 60 * 80).toISOString(),
+				votes: 630,
+				cover: "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx21-ELSYx3yMPcKM.jpg",
+				format: "TV",
+				year: 2025,
+				requested_by: 'reanime'
+			},
+			{
+				id: 'rq-09',
+				user_id: 'sys',
+				title: "Tonsei Shikkan: Shina Datto Kaminari: Sukueru no Rantisu",
+				anilist_id: 900008,
+				status: 'pending',
+				created_at: new Date(Date.now() - 1000 * 60 * 781).toISOString(),
+				last_at: new Date(Date.now() - 1000 * 60 * 91).toISOString(),
+				votes: 575,
+				cover: "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/b20605-k665mVkSug8D.jpg",
+				format: "TV",
+				year: 2026,
+				requested_by: 'reanime'
+			},
+			{
+				id: 'rq-10',
+				user_id: 'sys',
+				title: "Shin-Chan",
+				anilist_id: 900009,
+				status: 'pending',
+				created_at: new Date(Date.now() - 1000 * 60 * 874).toISOString(),
+				last_at: new Date(Date.now() - 1000 * 60 * 102).toISOString(),
+				votes: 575,
+				cover: "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx20958-HuFJyr54Mmir.jpg",
+				format: "TV",
+				year: 1992,
+				requested_by: 'reanime'
+			},
+			{
+				id: 'rq-11',
+				user_id: 'sys',
+				title: "JoJo no Kimyou na Bouken: Phantom Blood",
+				anilist_id: 900010,
+				status: 'pending',
+				created_at: new Date(Date.now() - 1000 * 60 * 967).toISOString(),
+				last_at: new Date(Date.now() - 1000 * 60 * 113).toISOString(),
+				votes: 742,
+				cover: "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx5114-nSWCgQlmOMtj.jpg",
+				format: "TV",
+				year: 2026,
+				requested_by: 'reanime'
+			},
+			{
+				id: 'rq-12',
+				user_id: 'sys',
+				title: "Seitokai ni mo Ana wa Aru! PV",
+				anilist_id: 900011,
+				status: 'pending',
+				created_at: new Date(Date.now() - 1000 * 60 * 1060).toISOString(),
+				last_at: new Date(Date.now() - 1000 * 60 * 124).toISOString(),
+				votes: 638,
+				cover: "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx20-dE6UHbFFg1A5.jpg",
+				format: "ONA",
+				year: 2026,
+				requested_by: 'reanime'
+			},
+			{
+				id: 'rq-13',
+				user_id: 'sys',
+				title: "Pico to Chico",
+				anilist_id: 900012,
+				status: 'pending',
+				created_at: new Date(Date.now() - 1000 * 60 * 1153).toISOString(),
+				last_at: new Date(Date.now() - 1000 * 60 * 135).toISOString(),
+				votes: 575,
+				cover: "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx20954-sYRfE5jQRtSB.jpg",
+				format: "OVA",
+				year: 2025,
+				requested_by: 'reanime'
+			},
+			{
+				id: 'rq-14',
+				user_id: 'sys',
+				title: "Pico x Coco x Chico",
+				anilist_id: 900013,
+				status: 'pending',
+				created_at: new Date(Date.now() - 1000 * 60 * 1246).toISOString(),
+				last_at: new Date(Date.now() - 1000 * 60 * 146).toISOString(),
+				votes: 573,
+				cover: "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx11757-SxYDUzdr9rh2.jpg",
+				format: "OVA",
+				year: 2026,
+				requested_by: 'reanime'
+			},
+			{
+				id: 'rq-15',
+				user_id: 'sys',
+				title: "To You in the Beyond",
+				anilist_id: 900014,
+				status: 'pending',
+				created_at: new Date(Date.now() - 1000 * 60 * 1339).toISOString(),
+				last_at: new Date(Date.now() - 1000 * 60 * 157).toISOString(),
+				votes: 522,
+				cover: "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx21519-SUo3ZQuCbYhJ.png",
+				format: "Movie",
+				year: 2025,
+				requested_by: 'reanime'
+			},
+			{
+				id: 'rq-16',
+				user_id: 'sys',
+				title: "Doraemon",
+				anilist_id: 900015,
+				status: 'pending',
+				created_at: new Date(Date.now() - 1000 * 60 * 1432).toISOString(),
+				last_at: new Date(Date.now() - 1000 * 60 * 168).toISOString(),
+				votes: 427,
+				cover: "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx99147-AiPDD8cwlCfi.jpg",
+				format: "TV",
+				year: 1979,
+				requested_by: 'reanime'
+			},
+			{
+				id: 'rq-17',
+				user_id: 'sys',
+				title: "Boku no Chissana Natsu Monogatari",
+				anilist_id: 900016,
+				status: 'pending',
+				created_at: new Date(Date.now() - 1000 * 60 * 1525).toISOString(),
+				last_at: new Date(Date.now() - 1000 * 60 * 179).toISOString(),
+				votes: 423,
+				cover: "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx21856-gutauxhWAwn6.png",
+				format: "Movie",
+				year: 2026,
+				requested_by: 'reanime'
+			},
+			{
+				id: 'rq-18',
+				user_id: 'sys',
+				title: "Kimi ni Todoke 2nd Season Specials",
+				anilist_id: 900017,
+				status: 'pending',
+				created_at: new Date(Date.now() - 1000 * 60 * 1618).toISOString(),
+				last_at: new Date(Date.now() - 1000 * 60 * 190).toISOString(),
+				votes: 421,
+				cover: "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx110277-sKUNXAsWMNFw.jpg",
+				format: "Special",
+				year: 2011,
+				requested_by: 'reanime'
+			},
+			{
+				id: 'rq-19',
+				user_id: 'sys',
+				title: "Sword Art Online: Fatal Bullet - The Third Episode-",
+				anilist_id: 900018,
+				status: 'pending',
+				created_at: new Date(Date.now() - 1000 * 60 * 1711).toISOString(),
+				last_at: new Date(Date.now() - 1000 * 60 * 201).toISOString(),
+				votes: 403,
+				cover: "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx127230-DdP4vAdssLoz.png",
+				format: "Special",
+				year: 2018,
+				requested_by: 'reanime'
+			},
+			{
+				id: 'rq-20',
+				user_id: 'sys',
+				title: "Seven Mortal Sins: This Is Indeed the Work of Demons...",
+				anilist_id: 900019,
+				status: 'pending',
+				created_at: new Date(Date.now() - 1000 * 60 * 1804).toISOString(),
+				last_at: new Date(Date.now() - 1000 * 60 * 212).toISOString(),
+				votes: 383,
+				cover: "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx101759-8UR7r9MNVpz2.jpg",
+				format: "TV",
+				year: 2026,
+				requested_by: 'reanime'
+			},
+			{
+				id: 'rq-21',
+				user_id: 'sys',
+				title: "Meitantei Conan: Highway no Datenshi",
+				anilist_id: 900020,
+				status: 'pending',
+				created_at: new Date(Date.now() - 1000 * 60 * 1897).toISOString(),
+				last_at: new Date(Date.now() - 1000 * 60 * 223).toISOString(),
+				votes: 357,
+				cover: "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx21355-wRVUrGxpvIQQ.jpg",
+				format: "Movie",
+				year: 2026,
+				requested_by: 'reanime'
+			},
+			{
+				id: 'rq-22',
+				user_id: 'sys',
+				title: "Maomao no Hitorigoto 3rd Season",
+				anilist_id: 900021,
+				status: 'pending',
+				created_at: new Date(Date.now() - 1000 * 60 * 1990).toISOString(),
+				last_at: new Date(Date.now() - 1000 * 60 * 234).toISOString(),
+				votes: 351,
+				cover: "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx21507-6YUSbh2m0N1p.jpg",
+				format: "TV",
+				year: 2027,
+				requested_by: 'reanime'
+			},
+			{
+				id: 'rq-23',
+				user_id: 'sys',
+				title: "Hirano to Kaguya",
+				anilist_id: 900022,
+				status: 'pending',
+				created_at: new Date(Date.now() - 1000 * 60 * 2083).toISOString(),
+				last_at: new Date(Date.now() - 1000 * 60 * 245).toISOString(),
+				votes: 350,
+				cover: "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx20755-dWrhs569YGUO.jpg",
+				format: "TV",
+				year: 2026,
+				requested_by: 'reanime'
+			},
+			{
+				id: 'rq-24',
+				user_id: 'sys',
+				title: "Jujutsu Kaisen Modulo PV",
+				anilist_id: 900023,
+				status: 'pending',
+				created_at: new Date(Date.now() - 1000 * 60 * 2176).toISOString(),
+				last_at: new Date(Date.now() - 1000 * 60 * 256).toISOString(),
+				votes: 341,
+				cover: "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx20665-TLgkL8T8IRFd.png",
+				format: "ONA",
+				year: 2026,
+				requested_by: 'reanime'
+			},
+			{
+				id: 'rq-25',
+				user_id: 'sys',
+				title: "Tian Guan Ci Fu's Short Film",
+				anilist_id: 900024,
+				status: 'pending',
+				created_at: new Date(Date.now() - 1000 * 60 * 2269).toISOString(),
+				last_at: new Date(Date.now() - 1000 * 60 * 267).toISOString(),
+				votes: 320,
+				cover: "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx104578-k61nx3LPjvgd.jpg",
+				format: "Special",
+				year: 2026,
+				requested_by: 'reanime'
+			}
+		],
 		shop_claims: [],
 		level_events: []
 	};

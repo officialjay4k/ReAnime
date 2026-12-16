@@ -55,6 +55,30 @@ export const byId = (id: string): Anime | undefined => {
 	return indexCache.get(id);
 };
 
+const slugify = (value: string) =>
+	value
+		.toLowerCase()
+		.normalize('NFKD')
+		.replace(/[^a-z0-9]+/g, '-')
+		.replace(/^-|-$/g, '');
+
+/** Resolves a route slug the way the original site does: the full catalog id, a
+ *  prefix of it, or a slugified title all address the same anime. */
+export const resolveAnime = (slug: string): Anime | undefined => {
+	const exact = byId(slug);
+	if (exact) return exact;
+	const all = catalog().anime;
+	const needle = slug.toLowerCase();
+	const prefixed = all.find((a) => a.anime_id.toLowerCase().startsWith(needle + '-'));
+	if (prefixed) return prefixed;
+	const target = slugify(slug);
+	return (
+		all.find((a) => slugify(a.title.english ?? '') === target) ??
+		all.find((a) => slugify(a.title.romaji) === target) ??
+		all.find((a) => slugify(a.title.user_preferred) === target)
+	);
+};
+
 export const bucket = (name: string, limit = 12): Anime[] =>
 	(catalog().buckets[name] ?? [])
 		.slice(0, limit)
