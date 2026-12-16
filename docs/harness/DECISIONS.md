@@ -108,3 +108,29 @@ The original hero paints a transparent logo PNG (`clearart`) taken from TMDB.
 AniList exposes no such asset and the rebuild's catalog snapshot has no TMDB
 ids, so `clearart` is empty for most titles and the hero falls back to the
 styled heavy title. Wiring a TMDB key would fill it in; see GAPS.
+
+## 2026-12-16 — Generated utility layer instead of a Tailwind build
+
+Upstream ships a prebuilt stylesheet, so we copy it verbatim and cannot rely on
+regenerating it. Our own markup kept reaching for utilities that stylesheet does
+not contain. Rather than swap in a Tailwind build (which would restyle the
+copied pages), `scripts/gen-utilities.mjs` emits only the missing classes we
+actually use. Pattern-recognised utilities (sizes, spacing, colours, radii,
+font sizes, hover borders) are derived automatically; anything unrecognised is
+reported in `docs/parity/unresolved-classes.txt` and is either a page-scoped
+hook defined in that component's own `<style>` or an icon-font class we do not
+need because icons are inline SVG.
+
+## 2026-12-16 — Slug resolution and unknown titles
+
+The original addresses anime by slug (`/watch/one-piece`), while our catalog
+keys on AniList ids (`one-piece-xamk74`). `resolveAnime()` accepts both, plus a
+title slug, and falls back to rendering the "no sources" shell instead of 404 —
+which is exactly what upstream renders for a title it does not know.
+
+## 2026-12-16 — Page height is measured, not guessed
+
+Where upstream leaves deliberate empty space (friends, leaderboard) the local
+pages set explicit trailing padding so the footer lands at the same scroll
+height. The leaderboard remains ~87px taller at 1440 because our shared footer
+is taller than upstream's; the content above the footer matches.

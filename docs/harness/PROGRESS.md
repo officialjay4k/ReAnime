@@ -107,3 +107,39 @@ Living log. Read this first if the session restarts.
   per-post flair artwork are not modelled; upstream page height (~6341px at
   1440) exceeds ours (~3938px) mainly because of those media types and its
   longer feed.
+
+## Session log — 2026-12-16 (watch, watch2gether, friends, leaderboard parity)
+
+* Added `scripts/audit-classes.mjs` + `scripts/gen-utilities.mjs`: the vendor CSS
+  copied from upstream only contains the utilities upstream happened to ship, so
+  every class our own markup uses that is missing from it is now turned into a
+  generated rule (`src/lib/vendor/utilities-generated.css`). Without this, size
+  classes such as `h-[124px]` silently did nothing and cards blew up to their
+  natural image height. Rerun both after adding markup; leftovers land in
+  `docs/parity/unresolved-classes.txt` (icon-font classes and page-scoped hooks,
+  which are expected).
+* `/watch/one-piece` used to 404: the route param is a slug, not a catalog id.
+  `resolveAnime()` now tries the catalog id, then an id prefix, then a slugified
+  English/romaji/preferred title, and an unknown slug renders the upstream
+  "No streaming servers available" shell instead of a 404.
+* Watch page rebuilt to the observed shell: breadcrumb strip, 16:9 stage,
+  green report bar, `1 WATCHING` chip with the eight-icon action row, server /
+  audio pills, comments below, and the 370px right rail with grid/list toggle,
+  spoiler shield and "Search episodes...". Height at 1440 went 1121 -> 1655
+  against upstream 1645.
+* Watch2gether list rebuilt: centred heading, six underline tabs (All / Live /
+  Waiting / Ended / Friends' Rooms / My Rooms), 3-up room cards with status
+  badge, viewer count, EP + runtime and host/time footer, plus pagination.
+  1453 -> 1524 against upstream 1611.
+* Friends page rebuilt: centred title with "0 of 200 friends", four underline
+  tabs, "Add by username" field with the hint line and Add button, and the
+  "Aww, look who has no friends." empty state with matching trailing space.
+  1030 -> 1352 against upstream 1327.
+* Leaderboard rebuilt: OP Comments rail, italic GLOBAL RANKING heading, gold
+  podium (2nd/1st/3rd order), THE CONTENDERS divider, angled rank chips, XP/LVL
+  columns and a TOP ANIME rail. 1391 -> 1884 against upstream 1797; the residual
+  gap is our taller site footer, logged in docs/harness/DECISIONS.md.
+
+### Next
+* Remaining authenticated pages re-diff (messages, parties, shop, settings,
+  notifications, profile tabs), axe pass, then the gap loop.

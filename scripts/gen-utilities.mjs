@@ -88,6 +88,15 @@ for (const cls of missing) {
 		continue;
 	}
 
+	if (cls === 'grid-cols-[190px_minmax(0,1fr)_190px]') {
+		add(sel, 'grid-template-columns: 190px minmax(0,1fr) 190px;');
+		continue;
+	}
+	if (cls.startsWith('[clip-path:') && cls.endsWith(']')) {
+		add(sel, 'clip-path: ' + cls.slice(11, -1).replaceAll('_', ' ') + ';');
+		continue;
+	}
+
 	unresolved.push(cls);
 }
 
