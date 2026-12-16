@@ -9,7 +9,11 @@ const read = <T>(key: string, fallback: T): T => {
 	if (!browser) return fallback;
 	try {
 		const raw = localStorage.getItem(`project_r_${key}`);
-		return raw === null ? fallback : (JSON.parse(raw) as T);
+		if (raw === null) return fallback;
+		// The site stores booleans as "1"; everything else is JSON.
+		if (raw === '1') return true as T;
+		if (raw === '0') return false as T;
+		return JSON.parse(raw) as T;
 	} catch {
 		return fallback;
 	}
@@ -18,7 +22,10 @@ const read = <T>(key: string, fallback: T): T => {
 const write = (key: string, value: unknown) => {
 	if (!browser) return;
 	try {
-		localStorage.setItem(`project_r_${key}`, JSON.stringify(value));
+		const name = `project_r_${key}`;
+		if (value === true) localStorage.setItem(name, '1');
+		else if (value === false) localStorage.removeItem(name);
+		else localStorage.setItem(name, JSON.stringify(value));
 	} catch {
 		/* storage full or blocked: the preference is just not remembered */
 	}

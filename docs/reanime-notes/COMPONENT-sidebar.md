@@ -45,6 +45,27 @@ Leaderboard, Requests, Guides, Support. Then a `.sb-rule` hairline and a
 "Hide sidebar" button. The `.sb-foot` block repeats the rule and holds Settings
 (`/profile/preferences`) and Status (`https://restatus.me/`, new tab).
 
+## Hiding and restoring
+
+Pressing "Hide sidebar" writes `project_r_sidebar_hidden = "1"` to localStorage and
+**removes the `<aside>` from the DOM**. In its place a restore tab appears:
+
+```html
+<button type="button" aria-label="Show sidebar" title="Show sidebar" class="sbt is-entering">
+  <svg class="lucide-icon size-5"><path d="m9 18 6-6-6-6"/></svg>
+</button>
+```
+
+`.sbt`: `position: fixed; top: 50%; left: 0; z-index: 45; width: 2.5rem; height: 5rem;
+translate: 0 -50%; transform: translate(-.5rem);` — 8px of it sits off-screen so the
+chevron peeks out; `border: 1px solid rgba(255,255,255,.08); border-left: 0;
+border-radius: 0 .5rem .5rem 0; background: #0a0a0ae6; color: #9ca3af`.
+Hover slides it flush (`transform: translate(0)`, `background: #0a0a0afa`, white icon).
+`display: flex` only from 1024px up; `is-entering` runs the `sbt-in` keyframe
+(`translate(-100%) → 0`). Measured box: `x:-8, y:410, 40x80` at 1440x900.
+
+Clearing the flag deletes the key (upstream keeps no `"0"` value).
+
 ## Off by default in our build
 
 There is no hover-expand: the rail stays 64px and relies on tooltips, exactly as

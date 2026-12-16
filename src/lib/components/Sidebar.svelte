@@ -73,107 +73,121 @@
 	}
 </script>
 
-<aside
-	class="sb c-1ivvt36"
-	class:is-leaving={ui.sidebarHidden}
-	class:is-ready={mounted}
-	use:trackMarker={page.url.pathname}
->
-	<div class="sb-bg c-1ivvt36"></div>
-	<span class="sb-marker c-1ivvt36" class:is-on={mounted} style="transform: translateY({markerY}px)"></span>
+{#if !ui.sidebarHidden}
+	<aside
+		class="sb c-1ivvt36"
+		class:is-ready={mounted}
+		use:trackMarker={page.url.pathname}
+	>
+		<div class="sb-bg c-1ivvt36"></div>
+		<span class="sb-marker c-1ivvt36" class:is-on={mounted} style="transform: translateY({markerY}px)"></span>
 
-	{#if page.url.pathname.startsWith('/profile')}
-		<nav class="sb-list sb-nav c-1ivvt36" aria-label="Settings navigation">
-			<span class="sb-group-label c-1ivvt36">Settings</span>
-			{#each settingsNav as item}
-				<a class="sb-item c-1ivvt36" class:is-active={isActive(item.href)} href={item.href} aria-label={item.label} data-tip={item.label}>
-					<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide-icon lucide size-[18px]">{@html icons[item.icon]}</svg>
-					<span class="sb-label c-1ivvt36">{item.label}</span>
-				</a>
-			{/each}
-		</nav>
-	{/if}
-
-
-	<nav class="sb-list sb-nav c-1ivvt36" aria-label="Main navigation">
-		{#each primary as item}
-			<a
-				class="sb-item c-1ivvt36"
-				class:is-active={isActive(item.href)}
-				href={item.href}
-				aria-label={item.label}
-				aria-current={isActive(item.href) ? 'page' : undefined}
-				data-tip={item.label}
-			>
-				<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide-icon lucide size-[19px]">{@html icons[item.icon]}</svg>
-                                {#if item.href === '/community' && inbox.unread > 0}
-                                        <span class="sb-badge c-1ivvt36">{inbox.unread > 99 ? '99+' : inbox.unread}</span>
-                                {/if}
-				<span class="sb-label c-1ivvt36">{item.label}</span>
-			</a>
-		{/each}
-
-		<button
-			type="button"
-			class="sb-item sb-more-toggle c-1ivvt36"
-			class:is-open={ui.sidebarMore}
-			aria-label="Show more"
-			aria-controls="sb-more"
-			data-tip="More"
-			aria-expanded={ui.sidebarMore}
-			onclick={() => {
-				ui.sidebarMore = !ui.sidebarMore;
-				ui.persist();
-			}}
-		>
-			<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide-icon lucide size-[18px]" class:rotate-180={ui.sidebarMore}>{@html icons['chevron-down']}</svg>
-			<span class="sb-label c-1ivvt36">More</span>
-		</button>
-
-		<div class="sb-more c-1ivvt36" id="sb-more" class:is-open={ui.sidebarMore} inert={!ui.sidebarMore}>
-			<div class="sb-more-inner c-1ivvt36">
-				{#each more as item, i}
-					<a
-						class="sb-item c-1ivvt36"
-						class:is-active={isActive(item.href)}
-						style="--i:{i}"
-						href={item.href}
-						aria-label={item.label}
-						aria-current={isActive(item.href) ? 'page' : undefined}
-						data-tip={item.label}
-					>
+		{#if page.url.pathname.startsWith('/profile')}
+			<nav class="sb-list sb-nav c-1ivvt36" aria-label="Settings navigation">
+				<span class="sb-group-label c-1ivvt36">Settings</span>
+				{#each settingsNav as item}
+					<a class="sb-item c-1ivvt36" class:is-active={isActive(item.href)} href={item.href} aria-label={item.label} data-tip={item.label}>
 						<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide-icon lucide size-[18px]">{@html icons[item.icon]}</svg>
 						<span class="sb-label c-1ivvt36">{item.label}</span>
 					</a>
 				{/each}
+			</nav>
+		{/if}
+
+
+		<nav class="sb-list sb-nav c-1ivvt36" aria-label="Main navigation">
+			{#each primary as item}
+				<a
+					class="sb-item c-1ivvt36"
+					class:is-active={isActive(item.href)}
+					href={item.href}
+					aria-label={item.label}
+					aria-current={isActive(item.href) ? 'page' : undefined}
+					data-tip={item.label}
+				>
+					<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide-icon lucide size-[19px]">{@html icons[item.icon]}</svg>
+	                                {#if item.href === '/community' && inbox.unread > 0}
+	                                        <span class="sb-badge c-1ivvt36">{inbox.unread > 99 ? '99+' : inbox.unread}</span>
+	                                {/if}
+					<span class="sb-label c-1ivvt36">{item.label}</span>
+				</a>
+			{/each}
+
+			<button
+				type="button"
+				class="sb-item sb-more-toggle c-1ivvt36"
+				class:is-open={ui.sidebarMore}
+				aria-label="Show more"
+				aria-controls="sb-more"
+				data-tip="More"
+				aria-expanded={ui.sidebarMore}
+				onclick={() => {
+					ui.sidebarMore = !ui.sidebarMore;
+					ui.persist();
+				}}
+			>
+				<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide-icon lucide size-[18px]" class:rotate-180={ui.sidebarMore}>{@html icons['chevron-down']}</svg>
+				<span class="sb-label c-1ivvt36">More</span>
+			</button>
+
+			<div class="sb-more c-1ivvt36" id="sb-more" class:is-open={ui.sidebarMore} inert={!ui.sidebarMore}>
+				<div class="sb-more-inner c-1ivvt36">
+					{#each more as item, i}
+						<a
+							class="sb-item c-1ivvt36"
+							class:is-active={isActive(item.href)}
+							style="--i:{i}"
+							href={item.href}
+							aria-label={item.label}
+							aria-current={isActive(item.href) ? 'page' : undefined}
+							data-tip={item.label}
+						>
+							<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide-icon lucide size-[18px]">{@html icons[item.icon]}</svg>
+							<span class="sb-label c-1ivvt36">{item.label}</span>
+						</a>
+					{/each}
+				</div>
 			</div>
+
+			<span class="sb-rule c-1ivvt36"></span>
+			<button
+				type="button"
+				class="sb-item c-1ivvt36"
+				aria-label="Hide sidebar"
+				data-tip="Hide sidebar"
+				onclick={() => {
+					ui.sidebarHidden = true;
+					ui.persist();
+				}}
+			>
+				<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide-icon lucide size-5">{@html icons['chevron-left']}</svg>
+				<span class="sb-label c-1ivvt36">Hide sidebar</span>
+			</button>
+		</nav>
+
+		<div class="sb-list sb-foot c-1ivvt36">
+			<span class="sb-rule c-1ivvt36"></span>
+			<a class="sb-item c-1ivvt36" href="/profile/preferences" aria-label="Settings" data-tip="Settings">
+				<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide-icon lucide size-[18px]">{@html icons.settings}</svg>
+				<span class="sb-label c-1ivvt36">Settings</span>
+			</a>
+			<a class="sb-item c-1ivvt36" href="https://restatus.me/" target="_blank" rel="noopener noreferrer" aria-label="Status" data-tip="Status">
+				<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide-icon lucide size-[18px]">{@html icons.activity}</svg>
+				<span class="sb-label c-1ivvt36">Status</span>
+			</a>
 		</div>
-
-		<span class="sb-rule c-1ivvt36"></span>
-		<button
-			type="button"
-			class="sb-item c-1ivvt36"
-			aria-label="Hide sidebar"
-			data-tip="Hide sidebar"
-			onclick={() => {
-				ui.sidebarHidden = true;
-				ui.persist();
-			}}
-		>
-			<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide-icon lucide size-5">{@html icons['chevron-left']}</svg>
-			<span class="sb-label c-1ivvt36">Hide sidebar</span>
-		</button>
-	</nav>
-
-	<div class="sb-list sb-foot c-1ivvt36">
-		<span class="sb-rule c-1ivvt36"></span>
-		<a class="sb-item c-1ivvt36" href="/profile/preferences" aria-label="Settings" data-tip="Settings">
-			<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide-icon lucide size-[18px]">{@html icons.settings}</svg>
-			<span class="sb-label c-1ivvt36">Settings</span>
-		</a>
-		<a class="sb-item c-1ivvt36" href="https://restatus.me/" target="_blank" rel="noopener noreferrer" aria-label="Status" data-tip="Status">
-			<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide-icon lucide size-[18px]">{@html icons.activity}</svg>
-			<span class="sb-label c-1ivvt36">Status</span>
-		</a>
-	</div>
-</aside>
+	</aside>
+{:else}
+	<button
+		type="button"
+		class="sbt c-n9499g is-entering"
+		aria-label="Show sidebar"
+		title="Show sidebar"
+		onclick={() => {
+			ui.sidebarHidden = false;
+			ui.persist();
+		}}
+	>
+		<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide-icon size-5"><path d="m9 18 6-6-6-6"></path></svg>
+	</button>
+{/if}
