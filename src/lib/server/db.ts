@@ -314,13 +314,31 @@ function seed(): DB {
 	}));
 
 	const notifications: Notification[] = [
+
+            ...([
+                    ['jujutsu-kaisen-1iybib', 'JUJUTSU KAISEN — Episode 47 [SUB]', 'New episode is live in HD-1.', 3],
+                    ['kimetsu-no-yaiba-160zjq', 'Demon Slayer — Episode 8 [DUB]', 'Dub track uploaded for episode 8.', 26],
+                    ['one-piece-133vx0', 'ONE PIECE — Episode 1139 [SUB]', 'Yesterday\'s simulcast is available again.', 49],
+                    ['shingeki-no-kyojin-1cb0ll', 'Attack on Titan — Episode 87 added', 'The final season batch is complete.', 96],
+                    ['hunterhunter-2011-13nzfd', 'Hunter x Hunter — Episode 148 restored', 'The finale is back in the catalogue.', 220]
+            ] as const).map(([id, title, body, hours]) => ({
+                    id: uid(),
+                    user_id: demo.id,
+                    folder: 'anime' as const,
+                    title,
+                    body,
+                    href: `/watch/${id}`,
+                    created_at: new Date(Date.now() - 3600_000 * hours).toISOString(),
+                    read: false
+            })),
+
 		{
 			id: uid(),
 			user_id: demo.id,
 			folder: 'anime',
 			title: 'ONE PIECE — Episode 1140 is out',
 			body: 'The newest episode is available in sub and dub.',
-			href: '/watch/one-piece-xamk74',
+			href: '/watch/one-piece-133vx0',
 			created_at: new Date(Date.now() - 1000 * 60 * 42).toISOString(),
 			read: false
 		},

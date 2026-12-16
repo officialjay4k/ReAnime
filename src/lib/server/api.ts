@@ -665,7 +665,20 @@ const notificationList: Handler = (ctx) => {
 	const rows = db()
 		.notifications.filter((n) => n.user_id === user.id && (!folder || n.folder === folder))
 		.sort((a, b) => +new Date(b.created_at) - +new Date(a.created_at));
-	return ok({ success: true, notifications: rows.map((n) => ({ ...n, time: timeAgo(n.created_at) })) });
+        return ok({
+                success: true,
+                notifications: rows.map((n) => {
+                        const slug = n.href?.match(/(?:\/watch|\/anime)\/([^?/]+)/)?.[1];
+                        const anime = slug ? catalog().anime.find((a) => a.anime_id === slug) : undefined;
+                        return {
+                                ...n,
+                                time: timeAgo(n.created_at),
+                                kind: n.folder === 'anime' ? 'episode' : n.folder === 'community' ? 'reply' : 'system',
+                                cover_image: anime?.cover_image?.large ?? null,
+                                label: n.folder === 'anime' ? 'Episode' : n.folder === 'community' ? 'Reply' : 'System'
+                        };
+                })
+        });
 };
 
 const notificationsRead: Handler = (ctx) => {
