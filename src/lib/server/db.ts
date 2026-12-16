@@ -437,7 +437,7 @@ function seed(): DB {
 		},
 		{
 			id: uid(),
-			title: "USA users only: Reading Issues for Contest, Chatroom/Selection Users",
+			title: "USA users only: reading issues",
 			content:
 				"A few of you reported chapters not loading and the chatroom dropping connections. Reply with your browser and region so we can pin it down.",
 			category: "News",
@@ -660,7 +660,7 @@ function seed(): DB {
 		},
                 {
                         id: uid(),
-                        title: "What is the one scene you rewatch every single time?",
+                        title: "The scene you always rewatch",
                         content:
                                 "Not the whole episode, just the scene. Mine is the elevator ride in Violet Evergarden Ep. 10; the silence does more work than any monologue could.\n\nI keep a short list of scenes I put on when I have five minutes and no patience for anything new: the rooftop in A Silent Voice, the last two minutes of Your Name, and the training montage in Hajime no Ippo where he counts the leaves.\n\nCurious what everyone else has, and whether it is about the animation or the memory attached to it.",
                         category: "Discussion",
@@ -826,7 +826,7 @@ function seed(): DB {
                 },
                 {
                         id: uid(),
-                        title: "On the shape of an opening: 90 seconds to sell a season",
+                        title: "On the shape of an opening",
                         content:
                                 "The good ones cut on the chorus and the great ones plant a character beat in the first four frames that you only notice on the fifth rewatch.\n\nThe ones that fail usually fail in the same way: too many characters, no motion, and a title card that lands a beat too late. You can tell within ten seconds whether the production had a plan.\n\nPost the opening you think is the best edited, not the catchiest song.",
                         category: "Art & Media",

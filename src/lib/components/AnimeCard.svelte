@@ -13,7 +13,7 @@
 		onremove
 	}: {
 		anime: AnimeCardData;
-		episode?: number | string | null;
+		episode?: number | 'latest' | null;
 		progress?: number | null;
 		variant?: 'poster' | 'wide';
 		genres?: boolean;
@@ -23,14 +23,16 @@
 
 	const title = $derived(titleOf(anime, ui.romajiTitles));
 	const rating = $derived((anime.average_score / 10).toFixed(1));
+	const rated = $derived(anime.average_score > 0);
 	const cert = $derived(
 		anime.rating.startsWith('PG-13') ? 'PG-13' : anime.rating.startsWith('R') ? 'R-17+' : anime.rating.split(' ')[0]
 	);
-		// The poster badge counters are episode counts (sub/dub/total), not watch tallies.
 	const totalEps = $derived(Number(anime.episodes) || 0);
-	const subEps = $derived((anime.subbed ?? 0) > 0 ? totalEps : 0);
-	const dubEps = $derived((anime.dubbed ?? 0) > 0 ? Math.max(1, Math.round(totalEps * 0.98)) : 0);
-const href = $derived(episode ? `${hrefFor(anime).replace('/anime/', '/watch/')}?ep=${episode}` : hrefFor(anime));
+	const subEps = $derived(Number(anime.subbed) || 0);
+	const dubEps = $derived(Number(anime.dubbed) || 0);
+	const href = $derived(
+		episode ? `${hrefFor(anime).replace('/anime/', '/watch/')}?ep=${episode}` : hrefFor(anime)
+	);
 
 	async function toggleWatchlist(e: MouseEvent) {
 		e.preventDefault();
@@ -54,7 +56,7 @@ const href = $derived(episode ? `${hrefFor(anime).replace('/anime/', '/watch/')}
 		<div class="relative mb-3 aspect-[3/4] w-full c-yufc76">
 			<div class="absolute inset-0 overflow-hidden rounded-lg bg-zinc-900 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.05)] c-yufc76">
 				<img
-					src={anime.cover_image.medium || anime.cover_image.large}
+					src={anime.cover_image.large}
 					alt={title}
 					class="h-full w-full object-cover transition-opacity duration-300 opacity-100 c-yufc76"
 					loading="eager"
@@ -76,11 +78,13 @@ const href = $derived(episode ? `${hrefFor(anime).replace('/anime/', '/watch/')}
 					data-slot="badge"
 					class="group/badge w-fit shrink-0 justify-center overflow-hidden whitespace-nowrap transition-colors absolute top-2 left-2 flex h-5 items-center gap-1.5 rounded-4xl border border-white/10 bg-black/80 px-1.5 text-[10px] font-medium text-white"
 				>
-					<div class="flex items-center gap-1 border-r border-white/10 pr-1.5 c-yufc76">
+					<div class="flex items-center gap-1 {rated ? 'border-r border-white/10 pr-1.5' : ''} c-yufc76">
 						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-2.5 fill-amber-400 text-amber-400 c-yufc76" aria-hidden="true"><use href="#pr-icon-star" class="c-yufc76"></use></svg>
 						<span class="translate-y-[0.5px] leading-none tabular-nums c-yufc76">{rating}</span>
 					</div>
-					<span class="translate-y-[0.5px] leading-none text-zinc-300 uppercase c-yufc76">{cert}</span>
+					{#if rated}
+						<span class="translate-y-[0.5px] leading-none text-zinc-300 uppercase c-yufc76">{cert}</span>
+					{/if}
 				</span>
 
 {#if genres}
@@ -143,14 +147,14 @@ const href = $derived(episode ? `${hrefFor(anime).replace('/anime/', '/watch/')}
 
 		<div class="px-0.5 c-yufc76">
 <div class="flex items-center gap-2 c-yufc76">
-<span class="size-1.5 shrink-0 rounded-full {anime.status === 'RELEASING' ? 'bg-green-500' : 'bg-zinc-500'} c-yufc76"></span>
+<span class="size-1.5 shrink-0 rounded-full {/releas|airing/i.test(anime.status ?? '') ? 'bg-green-500' : 'bg-zinc-500'} c-yufc76"></span>
 <div class="min-w-0 flex-1 overflow-hidden c-yufc76">
-<h3 class="py-1 text-[13px] font-medium whitespace-nowrap text-white truncate c-yufc76">{title}</h3>
+<h3 data-anime-title="" class="py-1 text-[13px] font-medium whitespace-nowrap text-white truncate c-yufc76">{title}</h3>
 </div>
 </div>
 <div class="mt-0.5 flex items-center justify-between gap-2 c-yufc76">
 <p class="min-w-0 truncate text-[12px] text-muted-foreground c-yufc76">
-{episode ? `EP ${episode}` : `${anime.format}${anime.duration ? ` · ${anime.duration}` : ''}`}
+{`${anime.format} · ${anime.duration || '24m'}`}
 </p>
 </div>
 </div>
@@ -158,7 +162,7 @@ const href = $derived(episode ? `${hrefFor(anime).replace('/anime/', '/watch/')}
 {:else}
 	<a {href} class="group flex gap-3 rounded-lg p-1.5 transition-colors hover:bg-white/5" aria-label={title}>
 		<div class="relative aspect-[3/4] w-16 shrink-0 overflow-hidden rounded-md bg-zinc-900">
-			<img src={anime.cover_image.medium} alt={title} class="h-full w-full object-cover" loading="lazy" />
+			<img src={anime.cover_image.large} alt={title} class="h-full w-full object-cover" loading="lazy" />
 		</div>
 		<div class="min-w-0 flex-1">
 			<h3 class="line-clamp-2 text-sm font-medium text-zinc-200 group-hover:text-primary">{title}</h3>

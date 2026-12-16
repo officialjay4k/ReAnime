@@ -20,6 +20,8 @@ import {
 	defaultSettings,
 	type User
 } from './db';
+import trendingOrder from '../../../data/trending-order.json';
+import scheduleData from '../../../data/schedule.json';
 import {
 	byId,
 	resolveAnime,
@@ -36,6 +38,15 @@ import {
 	titleFor,
 	type Anime
 } from './store';
+import {
+	latestAiredItem,
+	homeLatestAired,
+	homeNewOnSite,
+	homeUpcoming,
+	baseItem,
+	newOnSitePayload,
+	upcomingPayload
+} from './home';
 import { news, newsBySlug } from './news';
 import { SHOP_ITEMS, QUESTS, claimDaily, dailyState } from './economy';
 import { chat } from './chat';
@@ -75,6 +86,36 @@ const cardShape = (a: Anime) => ({
 	can_watch: a.can_watch,
 	can_request: a.can_request
 });
+
+
+const homeLatest: Handler = (ctx) => {
+const limit = Number(ctx.url.searchParams.get('limit') ?? 12);
+const lang = ctx.url.searchParams.get('lang') ?? 'all';
+const cursor = ctx.url.searchParams.get('cursor');
+const page = homeLatestAired(limit, lang, cursor);
+return ok({
+data: page.data.map((a) => {
+const { anime, episode } = latestAiredItem(a);
+return { ...baseItem(anime), episode };
+}),
+has_more: page.has_more,
+next_cursor: page.next_cursor
+});
+};
+
+const homeNew: Handler = (ctx) => {
+const limit = Number(ctx.url.searchParams.get('limit') ?? 12);
+const cursor = ctx.url.searchParams.get('cursor');
+const page = homeNewOnSite(limit, cursor);
+return ok({ data: page.data.map(newOnSitePayload), has_more: page.has_more, next_cursor: page.next_cursor });
+};
+
+const homeUpcomingRows: Handler = (ctx) => {
+const limit = Number(ctx.url.searchParams.get('limit') ?? 12);
+const cursor = ctx.url.searchParams.get('cursor');
+const page = homeUpcoming(limit, cursor);
+return ok({ data: page.data.map(upcomingPayload), has_more: page.has_more, next_cursor: page.next_cursor });
+};
 
 const periodBucket = (period: string) =>
 	period === 'week' ? 'popular' : period === 'month' ? 'top_rated' : 'trending';
@@ -263,7 +304,13 @@ const userProfile: Handler = (ctx) => {
 const topAnime: Handler = (ctx) => {
 	const period = ctx.url.searchParams.get('period') ?? 'today';
 	const limit = Number(ctx.url.searchParams.get('limit') ?? 10);
-	return ok({ cached: true, period, data: ranked(periodBucket(period), limit).map(cardShape) });
+	const key = period === 'week' ? 'week' : period === 'month' ? 'month' : 'day';
+	const pin = trendingOrder[key as keyof typeof trendingOrder] ?? [];
+	const byId = new Map(catalog().anime.map((a) => [a.anime_id, a]));
+	const head = pin.map((id) => byId.get(id)).filter(Boolean) as Anime[];
+	const headIds = new Set(head.map((a) => a.anime_id));
+	const rest = ranked(periodBucket(period), limit + head.length).filter((a) => !headIds.has(a.anime_id));
+	return ok({ cached: true, period, data: [...head, ...rest].slice(0, limit).map(cardShape) });
 };
 
 const listAnime: Handler = (ctx) => {
@@ -354,47 +401,11 @@ const trendingSearches: Handler = () =>
 /* -------------------------------------------------------------- schedule -- */
 
 const scheduleHandler: Handler = (ctx) => {
-	const week = Number(ctx.url.searchParams.get('week') ?? 0);
-	const start = new Date();
-	start.setUTCHours(0, 0, 0, 0);
-	start.setUTCDate(start.getUTCDate() - start.getUTCDay() + 1 + week * 7);
-	const dayNames = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-	const releasing = catalog().anime.filter((a) => a.raw_status !== 'NOT_YET_RELEASED');
-	const schedule = dayNames.map((day, i) => {
-		const date = new Date(start.getTime() + i * 86400000);
-		const slice = releasing.slice(i * 16, i * 16 + 16);
-		return {
-			date: date.toISOString().slice(0, 10),
-			day,
-			episodes: slice.map((a, j) => ({
-				anime_id: a.anime_id,
-				title: a.title,
-				cover_image: a.cover_image,
-				description: (a.description ?? '').replace(/<[^>]+>/g, '').slice(0, 220),
-				format: a.format.replace(/ /g, '_').toUpperCase(),
-				status: a.status,
-				genres: a.genres,
-				season: a.season,
-				season_year: a.season_year,
-				duration: a.duration,
-				subbed: a.subbed,
-				dubbed: a.dubbed,
-				average_score: a.average_score,
-				popularity: a.popularity,
-				route: a.anime_id.replace(/-[a-z0-9]{6}$/, ''),
-				mal_id: a.mal_id,
-				anilist_id: a.anilist_id,
-				air_type: 'raw',
-audio: (a.anilist_id + j) % 4 === 1 ? 'dub' : 'sub',
-airing_at: new Date(date.getTime() + (12 * 60 + j * 17) * 60000).toISOString(),
-				episode_number: 1 + ((a.anilist_id + i) % Math.max(1, a.episodes || 12)),
-				episodes_total: a.episodes,
-				airing_status: 'aired',
-				episode_date: new Date(date.getTime() + (12 + i) * 3600000).toISOString()
-			}))
-		};
-	});
-	return ok({ success: true, week, timezone: ctx.url.searchParams.get('tz') ?? 'UTC', schedule });
+        const week = String(Number(ctx.url.searchParams.get('week') ?? 0));
+        const store = scheduleData.weeks as Record<string, any>;
+        const payload = store[week] ?? store['0'];
+        if (!payload) return ok({ success: false, schedule: [] });
+        return ok({ ...payload, timezone: ctx.url.searchParams.get('tz') ?? payload.timezone ?? 'UTC' });
 };
 
 /* ----------------------------------------------------------------- watch -- */
@@ -1142,6 +1153,9 @@ const ROUTES: [RegExp, Record<string, Handler>][] = [
 	[/^\/auth\/reset-password$/, { POST: (ctx) => { authed(ctx); return ok({ success: true }); } }],
 	[/^\/top\/anime$/, { GET: topAnime }],
 	[/^\/anime\/list$/, { GET: listAnime }],
+	[/^\/home\/latest-aired$/, { GET: homeLatest }],
+	[/^\/home\/new-on-site$/, { GET: homeNew }],
+	[/^\/home\/upcoming$/, { GET: homeUpcomingRows }],
 	[/^\/anime\/comments\/([^/]+)\/([^/]+)$/, { GET: episodeComments }],
 	[/^\/anime\/comment$/, { POST: postComment }],
 	[/^\/anime\/comment\/like$/, { POST: likeComment }],

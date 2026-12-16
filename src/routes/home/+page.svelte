@@ -10,36 +10,88 @@
 
 	const data = $derived(page.data as any);
 
+	type Row = { data: any[]; next_cursor: string | null; has_more: boolean };
+
 	let removed = $state<string[]>([]);
 	let lang = $state<'all' | 'sub' | 'dub'>('all');
-	let latestPage = $state(0);
-	let freshPage = $state(0);
-	let upcomingPage = $state(0);
-	const freshRows = $derived((data.fresh ?? []).slice(freshPage * 12, freshPage * 12 + 12));
-	const upcomingRows = $derived((data.upcoming ?? []).slice(upcomingPage * 12, upcomingPage * 12 + 12));
-	const freshHasMore = $derived((data.fresh?.length ?? 0) > (freshPage + 1) * 12);
-	const upcomingHasMore = $derived((data.upcoming?.length ?? 0) > (upcomingPage + 1) * 12);
+
+	const firstRow = (items: any[] | undefined, cursor: string | null): Row => ({
+		data: items ?? [],
+		next_cursor: cursor,
+		has_more: Boolean(cursor)
+	});
+
+	let latestPages = $state<Row[]>([
+		firstRow(data.homeData?.latest_aired, data.homeData?.latest_aired_cursor ?? null)
+	]);
+	let latestIndex = $state(0);
+
+	let freshPages = $state<Row[]>([
+		firstRow(data.homeData?.new_on_site, data.homeData?.new_on_site_cursor ?? null)
+	]);
+	let freshIndex = $state(0);
+
+	let upcomingPages = $state<Row[]>([
+		firstRow(data.homeData?.upcoming, data.homeData?.upcoming_cursor ?? null)
+	]);
+	let upcomingIndex = $state(0);
+
+	const latestRows = $derived(latestPages[latestIndex]?.data ?? []);
+	const freshRows = $derived(freshPages[freshIndex]?.data ?? []);
+	const upcomingRows = $derived(upcomingPages[upcomingIndex]?.data ?? []);
 
 	const watching = $derived(
 		(data.watching ?? []).filter((row: any) => !removed.includes(row.continueId))
 	);
 
-	const episodeRows = $derived(
-		(data.latest ?? [])
-			.map((anime: any, i: number) => ({ anime, episode: Math.max(1, (anime.episodes || 12) - (i % 3)) }))
-			.filter((row: any) => lang === 'all' || (lang === 'sub' ? row.anime.subbed > 0 : row.anime.dubbed > 0))
-	);
-	const LATEST_PER_PAGE = 12;
-	const latestMaxPage = $derived(Math.max(0, Math.ceil(episodeRows.length / LATEST_PER_PAGE) - 1));
-	const latestPageRows = $derived(
-		episodeRows.slice(latestPage * LATEST_PER_PAGE, latestPage * LATEST_PER_PAGE + LATEST_PER_PAGE)
-	);
-	const minutes = (anime: any) => Number.parseInt(String(anime?.duration ?? ''), 10) || 24;
-	const ratingOf = (anime: any) => String(anime?.rating ?? '').split(' - ')[0] || 'PG-13';
-	const totalEps = (anime: any, episode: number) => anime?.episodes || episode || 12;
-	const subCount = (anime: any, episode: number) => (anime?.subbed > 0 ? totalEps(anime, episode) : 0);
-	const dubCount = (anime: any, episode: number) =>
-		anime?.dubbed > 0 ? Math.max(1, Math.round(totalEps(anime, episode) * 0.7)) : 0;
+	const step = async (
+		pages: Row[],
+		index: number,
+		path: string,
+		apply: (next: Row[], at: number) => void
+	) => {
+		if (index + 1 < pages.length) {
+			apply(pages, index + 1);
+			return;
+		}
+		const current = pages[index];
+		if (!current?.next_cursor) return;
+		const res = await fetch(`${path}&cursor=${encodeURIComponent(current.next_cursor)}`);
+		if (!res.ok) return;
+		const page = (await res.json()) as Row;
+		apply([...pages, page], index + 1);
+	};
+
+	const latestNext = () => step(latestPages, latestIndex, '/api/v1/home/latest-aired?limit=12&lang=' + lang, (pages, at) => {
+		latestPages = pages;
+		latestIndex = at;
+	});
+	const latestPrev = () => {
+		latestIndex = Math.max(0, latestIndex - 1);
+	};
+	const freshNext = () => step(freshPages, freshIndex, '/api/v1/home/new-on-site?limit=12', (pages, at) => {
+		freshPages = pages;
+		freshIndex = at;
+	});
+	const freshPrev = () => {
+		freshIndex = Math.max(0, freshIndex - 1);
+	};
+	const upcomingNext = () =>
+		step(upcomingPages, upcomingIndex, '/api/v1/home/upcoming?limit=12', (pages, at) => {
+			upcomingPages = pages;
+			upcomingIndex = at;
+		});
+	const upcomingPrev = () => {
+		upcomingIndex = Math.max(0, upcomingIndex - 1);
+	};
+
+	const setLang = async (next: 'all' | 'sub' | 'dub') => {
+		lang = next;
+		const res = await fetch(`/api/v1/home/latest-aired?limit=12&lang=${next}`);
+		if (!res.ok) return;
+		latestPages = [(await res.json()) as Row];
+		latestIndex = 0;
+	};
 
 	async function removeContinue(id: string) {
 		removed = [...removed, id];
@@ -60,13 +112,13 @@
 	/>
 </svelte:head>
 
-<div class="-mt-16 text-white">
+<div class="-mt-16 pb-8 text-white">
 	<h1 class="sr-only">Watch the latest anime episodes free on Re:ANIME</h1>
 
 	<Hero slides={data.hero ?? []} />
 
 	<div class="grid grid-cols-1 gap-6 px-4 sm:px-6 lg:grid-cols-12">
-		<div class="space-y-8 md:col-span-8 xl:col-span-9">
+		<div class="space-y-8 lg:col-span-8 xl:col-span-9">
 			<NoticeBanner />
 
 			{#if page.data.progress && page.data.progress.length}
@@ -148,10 +200,7 @@
                                                         {#each ['all', 'sub', 'dub'] as name}
                                                                 <button
                                                                         class="rounded px-1 py-0.5 capitalize transition-colors sm:px-2 {lang === name ? 'text-primary' : 'text-gray-400 hover:text-white'}"
-                                                                        onclick={() => {
-                                                                                lang = name as any;
-                                                                                latestPage = 0;
-                                                                        }}>{name}</button
+                                                                        onclick={() => setLang(name as 'all' | 'sub' | 'dub')}>{name}</button
                                                                 >
                                                         {/each}
                                                 </div>
@@ -159,16 +208,16 @@
                                                         <button
                                                                 class="flex size-7 items-center justify-center rounded-full border border-white/20 text-white transition-colors hover:border-white/40 disabled:pointer-events-none disabled:opacity-30"
                                                                 aria-label="Previous latest episodes"
-                                                                disabled={latestPage === 0}
-                                                                onclick={() => (latestPage = Math.max(0, latestPage - 1))}
+                                                                disabled={latestIndex === 0}
+                                                                onclick={latestPrev}
                                                         >
                                                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="size-4"><path d="m15 18-6-6 6-6"></path></svg>
                                                         </button>
                                                         <button
                                                                 class="flex size-7 items-center justify-center rounded-full border border-white/20 text-white transition-colors hover:border-white/40 disabled:pointer-events-none disabled:opacity-30"
                                                                 aria-label="Next latest episodes"
-                                                                disabled={latestPage >= latestMaxPage}
-                                                                onclick={() => (latestPage = Math.min(latestMaxPage, latestPage + 1))}
+                                                                disabled={!latestPages[latestIndex]?.has_more}
+                                                                onclick={latestNext}
                                                         >
                                                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="size-4"><path d="m9 18 6-6-6-6"></path></svg>
                                                         </button>
@@ -178,72 +227,9 @@
 
                                 <div class="relative">
                                         <div class="select-none grid grid-cols-2 gap-4 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-6 transition-opacity duration-500 opacity-100 c-1744olk">
-                                                {#each latestPageRows as row (row.anime.anime_id)}
-                                                        <a href="/watch/{row.anime.anime_id}?ep=latest" class="group block transition-transform duration-200 hover:-translate-y-1">
-                                                                <div class="relative mb-3 aspect-[3/4] w-full">
-                                                                        <div class="absolute inset-0 overflow-hidden rounded-lg bg-zinc-900 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.05)]">
-                                                                                <img
-                                                                                        src={row.anime.cover_image.large}
-                                                                                        alt={titleOf(row.anime, ui.romajiTitles)}
-                                                                                        class="h-full w-full object-cover opacity-0 transition-opacity duration-300"
-                                                                                        loading="lazy"
-                                                                                        decoding="async"
-                                                                                        onload={(event) => event.currentTarget.classList.replace('opacity-0', 'opacity-100')}
-                                                                                />
-
-                                                                                <div class="absolute top-1.5 right-1.5 z-30 opacity-100 transition-opacity duration-150 sm:opacity-0 sm:group-hover:opacity-100">
-                                                                                        <button class="flex size-7 items-center justify-center rounded-full bg-black/70 text-white transition-colors hover:bg-black/90" aria-label="Manage Watchlist">
-                                                                                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4" aria-hidden="true"><use href="#pr-icon-plus"></use></svg>
-                                                                                        </button>
-                                                                                </div>
-
-                                                                                <span class="absolute top-2 left-2 flex h-5 items-center gap-1.5 rounded-4xl border border-white/10 bg-black/80 px-1.5 text-[10px] font-medium text-white">
-                                                                                        <div class="flex items-center gap-1 border-r border-white/10 pr-1.5">
-                                                                                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="size-2.5 fill-amber-400 text-amber-400" aria-hidden="true"><use href="#pr-icon-star"></use></svg>
-                                                                                                <span class="translate-y-[0.5px] leading-none tabular-nums">{(row.anime.average_score / 10).toFixed(1)}</span>
-                                                                                        </div>
-                                                                                        <span class="translate-y-[0.5px] leading-none text-zinc-300 uppercase">{ratingOf(row.anime)}</span>
-                                                                                </span>
-
-                                                                                <div class="absolute bottom-1.5 left-1.5 flex transition-[bottom]">
-                                                                                        <span class="flex h-5 items-center gap-1.5 rounded border border-white/20 bg-black/90 px-1.5 text-[9px] font-medium text-white">
-                                                                                                <div class="flex items-center gap-1" title="Subbed Episodes">
-                                                                                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-2.5 text-zinc-300" aria-hidden="true"><use href="#pr-icon-subtitles"></use></svg>
-                                                                                                        <span class="translate-y-[1px] leading-none tabular-nums">{subCount(row.anime, row.episode)}</span>
-                                                                                                </div>
-                                                                                                <span class="text-white/20">/</span>
-                                                                                                <div class="flex items-center gap-1" title="Dubbed Episodes">
-                                                                                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-2.5 text-zinc-300" aria-hidden="true"><use href="#pr-icon-mic"></use></svg>
-                                                                                                        <span class="translate-y-[1px] leading-none tabular-nums">{dubCount(row.anime, row.episode)}</span>
-                                                                                                </div>
-                                                                                                <span class="text-white/20">/</span>
-                                                                                                <div class="flex items-center gap-1" title="Total Episodes">
-                                                                                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-2.5 text-zinc-300" aria-hidden="true"><use href="#pr-icon-list-video"></use></svg>
-                                                                                                        <span class="translate-y-[1px] leading-none tabular-nums">{totalEps(row.anime, row.episode)}</span>
-                                                                                                </div>
-                                                                                        </span>
-                                                                                </div>
-
-                                                                                <div class="absolute inset-0 flex items-center justify-center bg-black/60 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
-                                                                                        <div class="flex size-12 scale-80 items-center justify-center rounded-full bg-white/90 text-black transition-transform duration-200 group-hover:scale-100">
-                                                                                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-5 fill-current" aria-hidden="true"><use href="#pr-icon-play"></use></svg>
-                                                                                        </div>
-                                                                                </div>
-                                                                        </div>
-                                                                </div>
-                                                                <div class="px-0.5">
-                                                                        <div class="flex items-center gap-2">
-                                                                                <span class="size-1.5 shrink-0 rounded-full bg-green-500"></span>
-                                                                                <div class="min-w-0 flex-1 overflow-hidden">
-                                                                                        <h3 class="py-1 text-[13px] font-medium whitespace-nowrap text-white truncate">{titleOf(row.anime, ui.romajiTitles)}</h3>
-                                                                                </div>
-                                                                        </div>
-                                                                        <div class="mt-0.5 flex items-center justify-between gap-2">
-                                                                                <p class="min-w-0 truncate text-[12px] text-muted-foreground">{row.anime.format}· {minutes(row.anime)}m</p>
-                                                                        </div>
-                                                                </div>
-                                                        </a>
-                                                {/each}
+                                                {#each latestRows as anime (anime.anime_id)}
+										<AnimeCard {anime} episode="latest" />
+								{/each}
                                         </div>
                                 </div>
                         </section>
@@ -258,16 +244,16 @@
 	<button
 		class="flex size-7 items-center justify-center rounded-full border border-white/20 text-white transition-colors hover:border-white/40 disabled:pointer-events-none disabled:opacity-30"
 		aria-label="Previous new on site"
-		disabled={freshPage === 0}
-		onclick={() => (freshPage = Math.max(0, freshPage - 1))}
+		disabled={freshIndex === 0}
+		onclick={freshPrev}
 	>
 		<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide-icon lucide lucide-chevron-left size-4"><path d="m15 18-6-6 6-6"></path></svg>
 	</button>
 	<button
 		class="flex size-7 items-center justify-center rounded-full border border-white/20 text-white transition-colors hover:border-white/40 disabled:pointer-events-none disabled:opacity-30"
 		aria-label="Next new on site"
-		disabled={!freshHasMore}
-		onclick={() => (freshPage = Math.min(Math.max(0, Math.ceil((data.fresh?.length ?? 0) / 12) - 1), freshPage + 1))}
+		disabled={!freshPages[freshIndex]?.has_more}
+		onclick={freshNext}
 	>
 		<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide-icon lucide lucide-chevron-right size-4"><path d="m9 18 6-6-6-6"></path></svg>
 	</button>
@@ -275,7 +261,7 @@
 				</div>
 				<div class="select-none grid grid-cols-2 gap-4 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-6 transition-opacity duration-500 opacity-100 c-1744olk">
 					{#each freshRows as anime (anime.anime_id)}
-						<AnimeCard {anime} genres />
+						<AnimeCard {anime} />
 					{/each}
 				</div>
 			</section>
@@ -290,16 +276,16 @@
 	<button
 		class="flex size-7 items-center justify-center rounded-full border border-white/20 text-white transition-colors hover:border-white/40 disabled:pointer-events-none disabled:opacity-30"
 		aria-label="Previous upcoming"
-		disabled={upcomingPage === 0}
-		onclick={() => (upcomingPage = Math.max(0, upcomingPage - 1))}
+		disabled={upcomingIndex === 0}
+		onclick={upcomingPrev}
 	>
 		<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide-icon lucide lucide-chevron-left size-4"><path d="m15 18-6-6 6-6"></path></svg>
 	</button>
 	<button
 		class="flex size-7 items-center justify-center rounded-full border border-white/20 text-white transition-colors hover:border-white/40 disabled:pointer-events-none disabled:opacity-30"
 		aria-label="Next upcoming"
-		disabled={!upcomingHasMore}
-		onclick={() => (upcomingPage = Math.min(Math.max(0, Math.ceil((data.upcoming?.length ?? 0) / 12) - 1), upcomingPage + 1))}
+		disabled={!upcomingPages[upcomingIndex]?.has_more}
+		onclick={upcomingNext}
 	>
 		<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide-icon lucide lucide-chevron-right size-4"><path d="m9 18 6-6-6-6"></path></svg>
 	</button>
@@ -314,7 +300,7 @@
 		</div>
 
 		<div class="hidden space-y-6 md:col-span-4 md:block xl:col-span-3">
-			<TopTrending initial={data.trending ?? []} />
+			<TopTrending initial={data.homeData?.trending ?? []} />
 
 			<ScheduleWidget days={data.schedule ?? []} />
 

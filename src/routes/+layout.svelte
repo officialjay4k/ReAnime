@@ -89,9 +89,7 @@
 		<main id="main" class="flex-1 pt-16 pb-20 lg:pb-0 c-1fpe2v8">
 			{@render children()}
 		</main>
-		{#if user}
-			<ChatDock user={data.user} />
-		{/if}
+                <ChatDock user={data.user} />
                 <Footer />
                 <BottomNav />
 	</div>

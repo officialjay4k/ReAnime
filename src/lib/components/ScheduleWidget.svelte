@@ -17,7 +17,49 @@ const at = (offset: number) => {
 
 const tileDate = (i: number) => at(i - todayIndex);
 const dayWindow = $derived([selected - 1, selected, selected + 1].filter((i) => i >= 0 && i <= 6));
-const rows = $derived((day?.episodes ?? []).slice(0, expanded ? 40 : 9));
+type Row = { key: string; anime_id: string; title: any; format: string; episode_number: number; at: string; dub: boolean; delayed: boolean };
+
+const isDelayed = (e: any) => {
+        const until = e.delayed_until ?? '';
+        return Boolean(until) && !until.startsWith('0001-01-01') && new Date(until).getTime() > Date.now();
+};
+
+const allRows = $derived.by(() => {
+        const seen = new Map<string, Row>();
+        for (const e of (day?.episodes ?? []) as any[]) {
+                const dub = e.air_type === 'dub';
+                const key = `${e.anime_id}:${e.episode_number}:${dub ? 'dub' : 'sub'}`;
+                const prev = seen.get(key);
+                if (prev) {
+                        if (e.air_type === 'raw') continue;
+                        if (prev.at && e.air_type !== 'sub') continue;
+                }
+                seen.set(key, {
+                        key,
+                        anime_id: e.anime_id,
+                        title: e.title,
+                        format: e.format ?? 'TV',
+                        episode_number: e.episode_number,
+                        at: e.episode_date ?? '',
+                        dub,
+                        delayed: isDelayed(e)
+                });
+        }
+        return [...seen.values()].sort((a, b) => {
+                const ta = Date.parse(a.at) || 0;
+                const tb = Date.parse(b.at) || 0;
+                if (ta !== tb) return ta - tb;
+                return Number(a.dub) - Number(b.dub);
+        });
+});
+
+const clock = (iso: string) => {
+        if (!iso) return '13:01';
+        const d = new Date(iso);
+        return `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`;
+};
+
+const rows = $derived(allRows.slice(0, expanded ? 40 : 9));
 const stamp = $derived(
 	`${now.toISOString().slice(0, 10).replace(/-/g, '/')} ${now.toTimeString().slice(0, 8)}`
 );
@@ -73,42 +115,47 @@ const stamp = $derived(
 			</div>
 
 			<div class="space-y-2">
-				{#each rows as row (row.anime_id + row.episode_number)}
+				{#each rows as row (row.key)}
 					<a
 						href="/anime/{row.anime_id}"
-						class="group sched-row relative mx-2 flex h-[40px] items-center justify-between px-2 transition duration-300 c-1146xe6"
+						class="group sched-row relative mx-2 flex h-[40px] items-center justify-between px-2 transition duration-300 c-1146xe6 {row.delayed ? 'is-delayed' : ''}"
 					>
-						<div class="flex h-full min-w-0 flex-1 items-center gap-0">
+						{#if row.delayed}
+							<div class="pointer-events-none absolute inset-0 z-20 flex items-center justify-center rounded-xl bg-black/60">
+								<span class="rotate-[-2deg] rounded border border-red-500/40 bg-black px-3 py-0.5 text-[10px] font-black tracking-[0.2em] text-red-500 uppercase shadow-lg drop-shadow-md">Delayed</span>
+							</div>
+						{/if}
+						<div class="flex h-full min-w-0 flex-1 items-center gap-0 {row.delayed ? 'opacity-60' : ''}">
 							<span
-								class="w-12 shrink-0 text-right font-mono text-[12.5px] font-medium transition-colors duration-300 text-zinc-600 group-hover:text-primary/80"
-								>{row.airing_at ?? '13:01'}</span
+								class="w-12 shrink-0 text-right font-mono text-[12.5px] font-medium transition-colors duration-300 {row.delayed ? 'text-red-400 line-through decoration-red-500/50' : 'text-zinc-600 group-hover:text-primary/80'}"
+							>{clock(row.at)}</span
 							>
 							<div class="relative flex h-full w-8 shrink-0 items-center justify-center">
-								<div class="absolute top-0 bottom-0 left-1/2 -ml-[0.5px] w-[1px] bg-primary/40"></div>
+								<div class="absolute top-0 bottom-0 left-1/2 -ml-[0.5px] w-[1px] {row.delayed ? 'bg-white/10' : 'bg-primary/40'}"></div>
 								<div
-									class="absolute top-1/2 left-1/2 -mt-[0.5px] -ml-[6px] h-[1px] w-[12px] scale-x-[0.42] bg-primary/60 transition duration-300 group-hover:scale-x-100 shadow-primary group-hover:bg-primary group-hover:shadow-[0_0_8px] z-10"
+									class="absolute top-1/2 left-1/2 -mt-[0.5px] -ml-[6px] h-[1px] w-[12px] scale-x-[0.42] transition duration-300 group-hover:scale-x-100 z-10 {row.delayed ? 'bg-red-500/30 shadow-red-500 group-hover:bg-red-500 group-hover:shadow-[0_0_8px]' : 'bg-primary/60 shadow-primary group-hover:bg-primary group-hover:shadow-[0_0_8px]'}"
 								></div>
 							</div>
 							<span
 								data-anime-title=""
-								class="truncate text-[13.5px] font-medium transition duration-300 group-hover:translate-x-1 text-zinc-500 group-hover:text-zinc-300"
-								>{row.title?.user_preferred ?? row.title?.romaji ?? row.title?.english ?? row.title}</span
+								class="truncate text-[13.5px] font-medium transition duration-300 group-hover:translate-x-1 {row.delayed ? 'text-red-400 line-through decoration-red-500/50' : 'text-zinc-500 group-hover:text-zinc-300'}"
+							>{row.title?.user_preferred ?? row.title?.romaji ?? row.title?.english ?? row.title}</span
 							>
 						</div>
-						<div
-							class="ml-4 flex shrink-0 items-center gap-2 transition-opacity duration-300 opacity-50 group-hover:opacity-100"
-						>
+						<div class="ml-4 flex shrink-0 items-center gap-2 transition-opacity duration-300 opacity-50 group-hover:opacity-100">
+							{#if row.dub}
+								<span
+									class="rounded-md bg-white/5 px-1.5 py-0.5 text-[9px] font-bold tracking-wider text-zinc-400 uppercase transition-colors duration-300 group-hover:text-zinc-300"
+								>DUB</span
+								>
+							{/if}
 							<span
 								class="rounded-md bg-white/5 px-1.5 py-0.5 text-[9px] font-bold tracking-wider text-zinc-400 uppercase transition-colors duration-300 group-hover:text-zinc-300"
-								>{row.format ?? 'TV'}</span
+							>{row.format ?? 'TV'}</span
 							>
-							<div
-								class="flex items-center gap-1.5 text-zinc-500 transition-colors duration-300 group-hover:text-primary"
-							>
+							<div class="flex items-center gap-1.5 text-zinc-500 transition-colors duration-300 group-hover:text-primary">
 								<span class="font-mono text-[11px] font-medium">EP {row.episode_number}</span>
-								<svg
-									class="size-3 -translate-x-2 fill-current opacity-0 transition duration-300 group-hover:translate-x-0 group-hover:opacity-100"
-									viewBox="0 0 24 24"><path d="M8 5v14l11-7z"></path></svg>
+								<svg class="size-3 -translate-x-2 fill-current opacity-0 transition duration-300 group-hover:translate-x-0 group-hover:opacity-100" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"></path></svg>
 							</div>
 						</div>
 					</a>

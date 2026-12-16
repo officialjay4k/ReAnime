@@ -32,10 +32,9 @@
 		Thriller: '#f87171'
 	};
 	const accent = (row: any) => row.cover_image?.color || ACCENTS[row.genres?.[0]] || '#e49335';
-	// Sub/dub/total are episode counts, not the popularity counters the catalogue stores.
 	const totalEps = (row: any) => Number(row.episodes) || 0;
-	const subEps = (row: any) => (row.subbed > 0 ? totalEps(row) : 0);
-	const dubEps = (row: any) => (row.dubbed > 0 ? Math.max(1, Math.round(totalEps(row) * 0.98)) : 0);
+	const subEps = (row: any) => Number(row.subbed) || 0;
+	const dubEps = (row: any) => Number(row.dubbed) || 0;
 
 	async function pick(next: (typeof tabs)[number]) {
 		if (next === tab) return;
@@ -109,16 +108,20 @@
 										<span class="text-white/50 transition-colors group-hover:text-white/70">{row.format}</span>
 										<div class="flex items-center gap-1.5 rounded bg-white/5 px-1.5 py-0.5 text-[10px] font-medium text-white/70 backdrop-blur-sm transition-colors group-hover:bg-white/10 group-hover:text-white">
 											<span class="flex items-center gap-1" title="Subbed Episodes">
-												<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="size-3 text-zinc-400" aria-hidden="true"><use href="#pr-icon-subtitles"></use></svg>
+												<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="size-3 text-zinc-400 transition-colors group-hover:text-zinc-300"><use href="#pr-icon-subtitles"></use></svg>
 												<span>{subEps(row)}</span>
 											</span>
-											<span class="text-white/20">/</span>
+											<span class="text-white/20 transition-colors group-hover:text-white/40">/</span>
 											<span class="flex items-center gap-1" title="Dubbed Episodes">
-												<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="size-3 text-zinc-400" aria-hidden="true"><use href="#pr-icon-mic"></use></svg>
+												<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="size-3 text-zinc-400 transition-colors group-hover:text-zinc-300"><use href="#pr-icon-mic"></use></svg>
 												<span>{dubEps(row)}</span>
 											</span>
+											<span class="text-white/20 transition-colors group-hover:text-white/40">/</span>
+											<span class="flex items-center gap-1" title="Total Episodes">
+												<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="size-3 text-zinc-400 transition-colors group-hover:text-zinc-300"><use href="#pr-icon-list-video"></use></svg>
+												<span>{totalEps(row) || '?'}</span>
+											</span>
 										</div>
-									</div>
 								</div>
 							</div>
 						</a>

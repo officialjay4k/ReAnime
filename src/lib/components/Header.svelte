@@ -24,6 +24,26 @@
 		document.documentElement.classList.toggle('xmas', ui.xmasTheme);
 		ui.persist();
 	};
+
+	const TIP_KEY = 'project_r_xmas_tip';
+	let tipOpen = $state(false);
+	$effect(() => {
+		try {
+			tipOpen = !ui.xmasTheme && localStorage.getItem(TIP_KEY) !== '0';
+		} catch {
+			tipOpen = false;
+		}
+	});
+	const dismissTip = () => {
+		tipOpen = false;
+		try {
+			localStorage.setItem(TIP_KEY, '0');
+		} catch {}
+	};
+	const tryXmas = () => {
+		dismissTip();
+		if (!ui.xmasTheme) toggleXmas();
+	};
 </script>
 
 <header
@@ -121,6 +141,28 @@
 					<span class="xt-halo c-hqtvcl" aria-hidden="true"></span>
 					<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide-icon lucide lucide-snowflake xt-flake size-5"><path d="m10 20-1.25-2.5L6 18"></path><path d="M10 4 8.75 6.5 6 6"></path><path d="m14 20 1.25-2.5L18 18"></path><path d="m14 4 1.25 2.5L18 6"></path><path d="m17 21-3-6h-4"></path><path d="m17 3-3 6 1.5 3"></path><path d="M2 12h6.5L10 9"></path><path d="m20 10-1.5 2 1.5 2"></path><path d="M22 12h-6.5L14 15"></path><path d="m4 10 1.5 2L4 14"></path><path d="m7 21 3-6-1.5-3"></path><path d="m7 3 3 6h4"></path></svg>
 				</button>
+
+				{#if tipOpen}
+					<div class="xt-tip c-hqtvcl" role="dialog" aria-label="Christmas look" style="--xt-shift: -14px;">
+						<span class="xt-tip-pointer c-hqtvcl" aria-hidden="true"></span>
+						<div class="xt-tip-sheet c-hqtvcl">
+							<span class="xt-tip-hatch c-hqtvcl" aria-hidden="true"></span>
+							<div class="xt-tip-head c-hqtvcl">
+								<span class="xt-tip-seam c-hqtvcl" aria-hidden="true"></span>
+								<span class="xt-tip-eyebrow c-hqtvcl">Christmas look</span>
+								<span class="xt-tip-ruler c-hqtvcl" aria-hidden="true"></span>
+							</div>
+							<button type="button" class="xt-tip-try c-hqtvcl" onclick={tryXmas}>
+								Try it
+								<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide-icon lucide lucide-chevron-right xt-tip-ic"><path d="m9 18 6-6-6-6"></path></svg>
+							</button>
+							<button type="button" class="xt-tip-shut c-hqtvcl" aria-label="Close" onclick={dismissTip}>
+								<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide-icon lucide lucide-x xt-tip-ic"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>
+							</button>
+							<p class="c-hqtvcl">Freeze the page and let it snow.</p>
+						</div>
+					</div>
+				{/if}
 			</span>
 
 			{#if user}

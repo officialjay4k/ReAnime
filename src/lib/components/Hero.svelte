@@ -46,7 +46,7 @@
 				</div>
 				<div
 					class="absolute inset-0 bg-cover bg-top sm:hidden"
-					style="background-image: url(&quot;{anime.cover_image.large}&quot;); opacity: {i === index
+					style="background-image: url(&quot;{anime.cover_image.extra_large}&quot;); opacity: {i === index
 						? 1
 						: 0}; transition: opacity 700ms ease-in-out;"
 					aria-hidden="true"
