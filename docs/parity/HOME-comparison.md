@@ -48,3 +48,13 @@ Motion state machine copied from the chunk: marker `is-tracking` rAF loop 340 ms
 change (120 ms on list length change), `glide-b` toggling between the two settle keyframes,
 scroll-driven `--sb-bg` opacity `min(scrollY/150,1)`, `More` accordion `--i` stagger
 `60ms + i*40ms` in / `(4-i)*22ms` out, tooltip delay 80 ms.
+
+## Round 2 (after rebuild)
+
+- row grids now use upstream's exact classes: `select-none grid grid-cols-2 gap-4 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-6 transition-opacity duration-500 opacity-100 c-1744olk`
+- content column breakpoint corrected: `lg:grid-cols-12` (was `md:`)
+- row headings: `relative inline-flex items-center text-xl font-bold text-white sm:text-2xl` (24px) — matches
+- `Top Posts` heading: `pb-3 text-xl font-bold tracking-tight text-white/90` (20px, was 18px) — matches
+- `Continue Watching` is now rendered only when the viewer has progress (upstream does not show it for guests); section order for guests is `Latest Episodes, New on Site, Upcoming, Top Trending, Top Posts` — identical to upstream
+- hero carousel: 10 slides / 10 dots; dot markup identical (`group flex h-6 items-center px-2` > `span.block.h-1.5.rounded-full.bg-white/30.transition-[width,background-color].duration-300`)
+- card: `group block hover:-translate-y-1 transition-transform duration-200 c-yufc76`, box 150x260, poster 150x201, `object-fit: cover`, `transition: opacity .3s cubic-bezier(.4,0,.2,1)`, title `H3 13px/500 lh 19.5px` at +16px inset — identical
