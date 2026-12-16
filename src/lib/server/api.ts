@@ -273,7 +273,7 @@ const listAnime: Handler = (ctx) => {
 };
 
 const animeDetail: Handler = (ctx) => {
-	const anime = byId(ctx.params.slug);
+	const anime = resolveAnime(ctx.params.slug);
 	if (!anime) return json({ success: false, message: 'Anime not found' }, { status: 404 });
 	const store = db();
 	const related = catalog()

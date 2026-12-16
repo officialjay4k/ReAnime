@@ -68,6 +68,11 @@ export const resolveAnime = (slug: string): Anime | undefined => {
 	const needle = slug.toLowerCase();
 	const prefixed = all.find((a) => a.anime_id.toLowerCase().startsWith(needle + '-'));
 	if (prefixed) return prefixed;
+	// Upstream ids carry a random base36 suffix (`one-piece-xamk74`); ours differ, so an
+	// id copied from the original site still resolves through its base slug.
+	const base = needle.replace(/-[a-z0-9]{6}$/i, '');
+	const byBase = all.find((a) => a.anime_id.toLowerCase().startsWith(base + '-'));
+	if (byBase) return byBase;
 	const target = slugify(slug);
 	return (
 		all.find((a) => slugify(a.title.english ?? '') === target) ??

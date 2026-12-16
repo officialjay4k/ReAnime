@@ -14,7 +14,10 @@ export const CLEARART: Record<string, string> = {
 	'naruto: shippuden': 'https://image.tmdb.org/t/p/w500/mAybxG37oAfGSnmJyBKfqbIHEec.png',
 	'sasaki and peeps season 2': 'https://image.tmdb.org/t/p/w500/wtdVpvYlnwARmdJesDEk88IQh8M.png',
 	bleach: 'https://image.tmdb.org/t/p/w500/b4y5PKqoW21tjv4N0ZbzyGwzxJn.png',
-	naruto: 'https://image.tmdb.org/t/p/w500/ukMQmLf4I2Hjp8fmCVLMHe7MAhn.png'
+	naruto: 'https://image.tmdb.org/t/p/w500/ukMQmLf4I2Hjp8fmCVLMHe7MAhn.png',
+	'The Apothecary Diaries Season 3': 'https://image.tmdb.org/t/p/w500/6JpmIe9cJcbG6hecyN6ml8AG6RC.png',
+	'Nia Liston': 'https://image.tmdb.org/t/p/w500/rOqrplgINFfugqgXzsTmXzP0Pye.png',
+	'Hello, I am a Witch and my Crush Wants me to Make a Love Potion': 'https://image.tmdb.org/t/p/w500/gs3Bye2v8vyebYB6eM9Ql3q82iD.png',
 };
 
 const norm = (value: string) => value.trim().toLowerCase();

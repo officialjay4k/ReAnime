@@ -163,3 +163,15 @@ Living log. Read this first if the session restarts.
   page size 16. 6526 vs 6341 (was 3914).
 - Reset note: `data/runtime/db.json` shadows the seeds; delete it (or hit a
   fresh start) after changing `db.ts` seeds.
+
+## Session: home lock-in (2026-12-16, later)
+- Fixed hero carousel invisibility: Tailwind failed to emit `h-[calc(70vh_/_var(--vz,1))]`;
+  reverted to `var(--vz)` + unlayered `:root{--vz:1}` and guarded the zoom value.
+- Clearart: solved centrally in `cardShape` (`clearartFor`), fetched 3 more TMDB logos
+  from upstream `/api/v1/search` + `/anime/<id>` pages.
+- Sidebar: `.sb-bg` now fades with scroll exactly like upstream (`opacity = min(1, y/150)`)
+  — this was the "sidebar off at the top" bug (ours painted the rail at scroll 0).
+- Ported upstream Top Posts markup (`post-*`, `c-g475fm`) and ScheduleWidget
+  (`c-1146xe6`, 3-day pager, 40px rows, 8px gaps, More toggle) → widget heights match (583).
+- Removed stray 270px spacer; column heights now match upstream 1:1 aside from data.
+- `resolveAnime` accepts upstream slugs with their random suffix (`one-piece-xamk74`).
