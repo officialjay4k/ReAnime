@@ -9,6 +9,7 @@ auth-tabs
 border-white/[0.09]
 c-1l8dgc0
 drts
+group-hover:scale-[1.03]
 group/badge
 group/seek
 hover:bg-[#33500a]
@@ -31,5 +32,6 @@ max-lg:grid-cols-1
 max-lg:order-1
 max-lg:order-2
 max-lg:order-3
+md:grid-cols-3
 placeholder:text-zinc-400
 post-media

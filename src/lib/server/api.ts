@@ -331,7 +331,7 @@ const searchHandler: Handler = (ctx) => {
 		sort: ctx.url.searchParams.get('sort') ?? undefined
 	});
 	const page = Number(ctx.url.searchParams.get('page') ?? 1);
-	const perPage = Number(ctx.url.searchParams.get('per_page') ?? 24);
+	const perPage = Number(ctx.url.searchParams.get('per_page') ?? 36);
 	return ok({
 		success: true,
 		query: q,
@@ -361,7 +361,7 @@ const scheduleHandler: Handler = (ctx) => {
 	const releasing = catalog().anime.filter((a) => a.raw_status !== 'NOT_YET_RELEASED');
 	const schedule = dayNames.map((day, i) => {
 		const date = new Date(start.getTime() + i * 86400000);
-		const slice = releasing.slice(i * 7, i * 7 + 12);
+		const slice = releasing.slice(i * 16, i * 16 + 16);
 		return {
 			date: date.toISOString().slice(0, 10),
 			day,
@@ -610,7 +610,7 @@ const commentsFor = (targetType: string, targetId: string, page = 1) => {
 	const all = db()
 		.comments.filter((c) => c.target_type === targetType && c.target_id === targetId && !c.hidden)
 		.sort((a, b) => Number(b.pinned) - Number(a.pinned) || +new Date(b.created_at) - +new Date(a.created_at));
-	const perPage = 20;
+	const perPage = 32;
 	return {
 		success: true,
 		comments: all.slice((page - 1) * perPage, page * perPage).map(commentShape),
@@ -664,7 +664,7 @@ const likeComment: Handler = async (ctx) => {
 
 const newsList: Handler = (ctx) => {
 	const page = Number(ctx.url.searchParams.get('page') ?? 1);
-	const perPage = 12;
+	const perPage = 32;
 	return ok({
 		success: true,
 		data: news.slice((page - 1) * perPage, page * perPage),
@@ -842,7 +842,7 @@ const rooms: Handler = ({ url }) => {
 	const store = db();
 	const tab = url.searchParams.get('tab') ?? 'all';
 	const page = Math.max(1, Number(url.searchParams.get('page') ?? 1));
-	const perPage = 12;
+	const perPage = 32;
 
 	const all = store.rooms.map((r) => {
 		const host = store.users.find((u) => u.id === r.host_id);

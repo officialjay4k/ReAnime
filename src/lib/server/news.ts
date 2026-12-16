@@ -3,7 +3,7 @@
  * (they are also in its sitemap); the bodies here are written summaries, not
  * copies, and every article points at the catalog entries it talks about.
  */
-import { byId, type Anime } from './store';
+import { byId, catalog, type Anime } from './store';
 
 export interface Article {
 	slug: string;
@@ -22,12 +22,33 @@ export interface Article {
 
 const a = (id: string): Anime | undefined => byId(id);
 
-const hero = (...ids: string[]) => {
+const artOf = (anime: Anime) => ({
+	hero: anime.banner_image || anime.cover_image.extra_large,
+	hero_color: anime.cover_image.color
+});
+
+/** Best-effort artwork: the related entries first, then a title match, then a stable hash pick. */
+const hero = (title: string, ...ids: string[]) => {
 	for (const id of ids) {
 		const anime = a(id);
-		if (anime) return { hero: anime.banner_image || anime.cover_image.extra_large, hero_color: anime.cover_image.color };
+		if (anime) return artOf(anime);
 	}
-	return { hero: '', hero_color: '#1a1a1a' };
+	const words = title
+		.toLowerCase()
+		.split(/[^a-z0-9]+/)
+		.filter((w) => w.length > 3);
+	const pool = catalog().anime;
+	let best: { anime: Anime; score: number } | undefined;
+	for (const anime of pool) {
+		const hay = `${anime.title.english ?? ''} ${anime.title.romaji ?? ''}`.toLowerCase();
+		const score = words.reduce((n, w) => n + (hay.includes(w) ? w.length : 0), 0);
+		if (score > 0 && (!best || score > best.score)) best = { anime, score };
+	}
+	if (best) return artOf(best.anime);
+	if (!pool.length) return { hero: '', hero_color: '#1a1a1a' };
+	let hash = 0;
+	for (const ch of title) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
+	return artOf(pool[hash % pool.length]);
 };
 
 const build = (
@@ -40,7 +61,7 @@ const build = (
 	relatedIds: string[],
 	tags: string[]
 ): Article => {
-	const { hero: heroUrl, hero_color } = hero(...relatedIds);
+	const { hero: heroUrl, hero_color } = hero(title, ...relatedIds);
 	return {
 		slug,
 		title,
@@ -213,5 +234,88 @@ export const news: Article[] = [
 		['Chitose', 'Cour 2']
 	)
 ];
+
+const slugFor = (title: string) =>
+	title
+		.toLowerCase()
+		.replace(/[^a-z0-9]+/g, '-')
+		.replace(/^-|-$/g, '')
+		.slice(0, 60);
+
+const titleOf = (anime: Anime) => anime.title.english ?? anime.title.romaji ?? 'Untitled';
+
+const filler = (): Article[] => {
+	const out: Article[] = [];
+	const pool = catalog().anime.filter((anime) => anime.raw_status !== 'NOT_YET_RELEASED');
+	const when = (daysAgo: number) => new Date(Date.now() - daysAgo * 86400000).toISOString();
+
+	for (let week = 8; week >= 1; week--) {
+		const title = `Fall 2026 Anime Rankings \u2013 Week ${week}`;
+		out.push(
+			build(
+				slugFor(`${title}-${week}`),
+				title,
+				`The weekly ranking, week ${week}.`,
+				[
+					`Week ${week} of the Fall 2026 season is in, and the top of the table is starting to settle.`,
+					`Scores are pulled from every rating cast on the site during the week; a title only enters the list once it has enough votes to be meaningful.`,
+					`Next week's chart lands on the usual day, with the season finale bump expected to shuffle the middle of the pack.`
+				],
+				'Rankings',
+				when(week * 7),
+				[],
+				['Rankings', 'Fall 2026']
+			)
+		);
+	}
+
+	pool.slice(0, 26).forEach((anime, i) => {
+		const title = titleOf(anime);
+		const day = i % 21;
+		out.push(
+			build(
+				slugFor(`${title}-releases-today-${i}`),
+				`${title} releases today`,
+				`${title} is airing today, alongside the rest of the weekly line-up.`,
+				[
+					`${title} returns today with a new episode. ${(anime.description ?? '').replace(/<[^>]+>/g, '').slice(0, 220)}`,
+					`Subs go up shortly after the Japanese broadcast, with the dub following on the usual schedule.`,
+					`Add it to your watchlist to get a notification when the episode is live.`
+				],
+				'Release',
+				when(day),
+				[anime.anime_id],
+				[title.split(' ')[0], 'Release']
+			)
+		);
+	});
+
+	[
+		['The Re:ANIME winter theme is live', 'Snow, slower transitions and a colder palette; you can turn it off in settings.', 'Announcement'],
+		['Watch2Gether rooms now keep a chat history', 'Rooms remember the last 200 messages so a late joiner can catch up.', 'Announcement'],
+		['Comment sections get a spoiler shield', 'Spoiler text stays hidden until you tap it, per device.', 'Announcement'],
+		['New profile effects in the shop', 'Six effects rotate into the shop each season.', 'Announcement'],
+		['Subtitle font and size are now per-profile', 'Pick a renderer font once and it follows you between devices.', 'Announcement'],
+		['Schedule now shows delayed episodes', 'Delayed broadcasts are marked instead of silently disappearing.', 'Announcement']
+	].forEach(([title, excerpt, category], i) => {
+		out.push(
+			build(
+				slugFor(`${title}-${i}`),
+				title,
+				excerpt,
+				[excerpt, 'The change is live for everyone; nothing needs to be enabled.', 'Feedback goes to the usual support form.'],
+				category as Article['category'],
+				when(30 + i * 3),
+				[],
+				['Update']
+			)
+		);
+	});
+
+	return out;
+};
+
+news.push(...filler());
+news.sort((x, y) => Date.parse(y.published_at) - Date.parse(x.published_at));
 
 export const newsBySlug = (slug: string): Article | undefined => news.find((n) => n.slug === slug);
