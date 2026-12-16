@@ -6,26 +6,108 @@
 import { save, type User } from './db';
 
 export interface ShopItem {
-	id: string;
-	name: string;
-	description: string;
-	price: number;
-	slot: 'frame' | 'nameplate' | 'effect' | 'card';
-	rarity: 'common' | 'rare' | 'epic' | 'legendary';
-	preview: string;
+id: string;
+name: string;
+description: string;
+price: number;
+slot: 'frame' | 'nameplate' | 'effect' | 'card' | 'boost';
+rarity: 'common' | 'rare' | 'epic' | 'legendary' | 'mythic';
+collection: string;
+views: number;
+preview: string;
 }
 
+const slug = (name: string) =>
+name
+.toLowerCase()
+.replace(/[^a-z0-9]+/g, '_')
+.replace(/^_|_$/g, '');
+
+type Row = [name: string, price: number, rarity: ShopItem['rarity'], views: number, preview: string];
+
+const build = (slot: ShopItem['slot'], collection: string, rows: Row[]): ShopItem[] =>
+rows.map(([name, price, rarity, views, preview]) => ({
+id: `${slug(name)}_${slot}_${price}`,
+name,
+description: `${name} — ${collection.toLowerCase()} item.`,
+price,
+slot,
+rarity,
+collection,
+views,
+preview
+}));
+
 export const SHOP_ITEMS: ShopItem[] = [
-	{ id: 'solar_orbit', name: 'Solar Orbit', description: 'A slow ring of light that circles your avatar.', price: 900, slot: 'frame', rarity: 'epic', preview: 'ring' },
-	{ id: 'sakura_ring', name: 'Sakura Ring', description: 'Petals drift around the frame edge.', price: 700, slot: 'frame', rarity: 'rare', preview: 'petals' },
-	{ id: 'frost_edge', name: 'Frost Edge', description: 'A cold blue rim that frosts over on hover.', price: 450, slot: 'frame', rarity: 'common', preview: 'rim' },
-	{ id: 'ember_crown', name: 'Ember Crown', description: 'Legends only. Embers rise from the bottom edge.', price: 2400, slot: 'frame', rarity: 'legendary', preview: 'embers' },
-	{ id: 'momiji', name: 'Momiji', description: 'Autumn leaves in the nameplate gradient.', price: 600, slot: 'nameplate', rarity: 'rare', preview: 'gradient' },
-	{ id: 'sakura', name: 'Sakura', description: 'Soft pink gradient with a slow shimmer.', price: 600, slot: 'nameplate', rarity: 'rare', preview: 'gradient' },
-	{ id: 'midnight', name: 'Midnight', description: 'Deep indigo plated name.', price: 300, slot: 'nameplate', rarity: 'common', preview: 'gradient' },
-	{ id: 'aurora', name: 'Aurora', description: 'A living gradient that shifts as you scroll.', price: 1800, slot: 'effect', rarity: 'legendary', preview: 'aurora' },
-	{ id: 'stardust', name: 'Stardust', description: 'Faint stars across your profile header.', price: 1200, slot: 'effect', rarity: 'epic', preview: 'stars' },
-	{ id: 'winter_card', name: 'Winter Card', description: 'A profile card skin for the winter season.', price: 500, slot: 'card', rarity: 'common', preview: 'card' }
+...build('frame', 'Christmas 2026', [
+['Aurora Icefox', 1000, 'mythic', 234, 'icefox'],
+['Aurora Icicles', 1000, 'mythic', 96, 'icicles'],
+['Frost Seraph', 900, 'mythic', 82, 'seraph'],
+['Marvel Rivals S5.5', 50, 'common', 414, 'rivals'],
+['Lunar Wolf', 900, 'mythic', 96, 'wolf'],
+['Dream Waves (Blue)', 75, 'common', 56, 'waves-blue'],
+['Dream Waves (White)', 75, 'common', 43, 'waves-white'],
+['Dream Waves (Green)', 75, 'common', 27, 'waves-green'],
+['Snow Leopard', 75, 'common', 77, 'leopard'],
+['Masters Santiago Dan', 75, 'mythic', 42, 'santiago'],
+['Black iPhone 2', 50, 'common', 52, 'iphone'],
+['Frosty Helmet', 65, 'common', 58, 'helmet'],
+['Electric Aura (Icy)', 65, 'epic', 54, 'electric'],
+['Ambient Ripple (Arctic)', 50, 'rare', 61, 'ripple'],
+['Boss Bear (Polar)', 75, 'legendary', 29, 'bear']
+]),
+...build('nameplate', 'Nameplates', [
+['Washí', 25, 'common', 91, 'gradient'],
+['Sakura Drift', 50, 'rare', 265, 'gradient'],
+['Rainline', 50, 'rare', 299, 'gradient'],
+['Tidal', 50, 'rare', 80, 'gradient'],
+['Ember', 100, 'legendary', 155, 'gradient'],
+['Circuit', 100, 'legendary', 64, 'gradient'],
+['Moonlit', 100, 'legendary', 208, 'gradient'],
+['Aurora', 125, 'mythic', 50, 'gradient'],
+['Crimson Slash', 125, 'mythic', 194, 'gradient'],
+['Selenite', 50, 'rare', 311, 'gradient'],
+['Matcha', 25, 'common', 75, 'gradient'],
+['Peach', 25, 'common', 67, 'gradient'],
+['Firefly', 50, 'rare', 87, 'gradient'],
+['First Snow', 50, 'rare', 83, 'gradient'],
+['Momiji', 50, 'rare', 81, 'gradient'],
+['Bubblegum', 50, 'rare', 83, 'gradient'],
+['Matsuri', 175, 'mythic', 31, 'gradient'],
+['Seraph', 175, 'mythic', 36, 'gradient'],
+['Starfall', 175, 'mythic', 73, 'gradient'],
+['Royal', 100, 'legendary', 208, 'gradient']
+]),
+...build('effect', 'Profile Effects', [
+['Rajin', 200, 'mythic', 53, 'bolt'],
+['Nebula', 200, 'mythic', 78, 'stars'],
+['Kouchou', 200, 'mythic', 42, 'butterfly'],
+['Sakura Storm', 125, 'legendary', 314, 'petals'],
+['Starfall', 125, 'legendary', 95, 'stars'],
+['Kouchou', 125, 'legendary', 55, 'butterfly'],
+['Kol', 125, 'legendary', 36, 'spark'],
+['Kurage', 125, 'legendary', 13, 'jelly'],
+['Cinder', 125, 'legendary', 10, 'embers'],
+['Rajin', 150, 'legendary', 42, 'bolt'],
+['Crimson Slash', 150, 'legendary', 96, 'slash'],
+['Hanabi', 150, 'legendary', 20, 'fireworks'],
+['Frostbite', 150, 'legendary', 36, 'frost'],
+['Arcana', 150, 'legendary', 36, 'arcana'],
+['Kitsune', 150, 'legendary', 36, 'kitsune'],
+['Oni', 150, 'legendary', 22, 'oni'],
+['Onmyo', 150, 'legendary', 139, 'onmyo'],
+['Seraph', 175, 'mythic', 80, 'seraph'],
+['Rift', 175, 'mythic', 42, 'rift'],
+['Coronation', 200, 'mythic', 79, 'corona'],
+['Phoenix', 200, 'mythic', 82, 'phoenix'],
+['Limit Break', 200, 'mythic', 42, 'limit'],
+['Tentatlu', 175, 'mythic', 17, 'tentacle'],
+['Eclipse', 175, 'mythic', 38, 'eclipse'],
+['Ryu', 200, 'mythic', 70, 'dragon'],
+['Supernova', 200, 'mythic', 82, 'supernova'],
+['Singularity', 200, 'mythic', 61, 'blackhole']
+]),
+...build('boost', 'Boosts', [['Streak restore', 350, 'mythic', 0, 'boost']])
 ];
 
 export interface Quest {
