@@ -1,0 +1,22 @@
+/* Arrival overlay extras: the vendored XmasSwitchOverlay styles drive the
+   rings, wash and frost band; these fill in the crystal + caption reveal. */
+.xo-hero {
+        visibility: visible;
+}
+
+.xo-mark svg {
+        animation: xa-crystal 1.1s cubic-bezier(0.2, 0.7, 0.3, 1) 0.35s both;
+}
+
+@keyframes xa-crystal {
+        from {
+                opacity: 0;
+                transform: scale(0.2) rotate(-40deg);
+        }
+        to {
+                opacity: 1;
+                transform: none;
+        }
+}
+
+

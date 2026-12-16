@@ -14098,6 +14098,47 @@
    "can_request": false,
    "studios": [],
    "next_airing": null
+  },
+  {
+   "anime_id": "k-seven-stories-side-blue-sirius-s3ee4v",
+   "anilist_id": 0,
+   "mal_id": 0,
+   "title": {
+    "english": "K: SEVEN STORIES \"SIDE:BLUE - Sirius - \"",
+    "native": "K SEVEN STORIES\u300cSIDE:BLUE \uff5e\u5929\u72fc\u306e\u5982\u304f\uff5e\u300d",
+    "romaji": "K SEVEN STORIES: SIDE:BLUE ~Tenrou no Gotoku~",
+    "user_preferred": "K SEVEN STORIES: SIDE:BLUE ~Tenrou no Gotoku~"
+   },
+   "cover_image": {
+    "color": "#286be4",
+    "extra_large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx102346-cRitWZ1tLmkZ.png",
+    "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx102346-cRitWZ1tLmkZ.png",
+    "medium": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/small/bx102346-cRitWZ1tLmkZ.png"
+   },
+   "banner_image": null,
+   "clearart": null,
+   "description": "",
+   "genres": [
+    "Action",
+    "Supernatural"
+   ],
+   "format": "MOVIE",
+   "status": "Finished",
+   "raw_status": "Finished",
+   "episodes": 1,
+   "duration": "1h 1m",
+   "subbed": 1,
+   "dubbed": 0,
+   "average_score": 70,
+   "mal_score": 0,
+   "popularity": 6765,
+   "rating": "PG-13 - Teens 13 or older",
+   "season": "SUMMER",
+   "season_year": 2018,
+   "can_watch": true,
+   "can_request": false,
+   "studios": [],
+   "next_airing": null
   }
  ],
  "buckets": {

@@ -75,7 +75,37 @@
 		return () => window.removeEventListener('scroll', onScroll);
 	});
 	let sbTop = $state(81);
-	let restoring = $state(false);
+	let sbVisible = $state(!ui.sidebarHidden);
+	let sbEntering = $state(false);
+	let sbLeaving = $state(false);
+	let tabVisible = $state(ui.sidebarHidden);
+	let tabLeaving = $state(false);
+	let timers: ReturnType<typeof setTimeout>[] = [];
+	const after = (ms: number, fn: () => void) => timers.push(setTimeout(fn, ms));
+	function hideSidebar() {
+		ui.sidebarHidden = true;
+		ui.persist();
+		sbLeaving = true;
+		tabVisible = false;
+		after(340, () => {
+			sbVisible = false;
+			sbLeaving = false;
+			tabVisible = true;
+		});
+	}
+	function showSidebar() {
+		ui.sidebarHidden = false;
+		ui.persist();
+		tabLeaving = true;
+		sbVisible = true;
+		sbEntering = true;
+		after(200, () => {
+			tabVisible = false;
+			tabLeaving = false;
+		});
+		after(360, () => (sbEntering = false));
+	}
+	$effect(() => () => timers.forEach(clearTimeout));
 	let markerY = $state(0);
 	$effect(() => {
 		mounted = true;
@@ -101,11 +131,12 @@
 	}
 </script>
 
-{#if !ui.sidebarHidden}
+{#if sbVisible}
 	<aside
 		class="sb c-1ivvt36"
 		class:is-ready={mounted}
-		class:is-entering={restoring}
+		class:is-entering={sbEntering}
+		class:is-leaving={sbLeaving}
 		class:is-wide={onSettings}
 		aria-label="Main navigation"
 		style="--sb-top: {sbTop}px"
@@ -188,10 +219,7 @@
 				class="sb-item c-1ivvt36"
 				aria-label="Hide sidebar"
 				data-tip="Hide sidebar"
-				onclick={() => {
-					ui.sidebarHidden = true;
-					ui.persist();
-				}}
+				onclick={hideSidebar}
 			>
 				<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide-icon lucide size-5">{@html icons['chevron-left']}</svg>
 				<span class="sb-label c-1ivvt36">Hide sidebar</span>
@@ -235,16 +263,15 @@
 			</div>
 		{/if}
 	</aside>
-{:else}
+{:else if tabVisible}
 	<button
 		type="button"
-		class="sbt c-n9499g is-entering"
+		class="sbt c-n9499g"
+		class:is-entering={!tabLeaving}
+		class:is-leaving={tabLeaving}
 		aria-label="Show sidebar"
 		title="Show sidebar"
-		onclick={() => {
-			ui.sidebarHidden = false;
-			ui.persist();
-		}}
+		onclick={showSidebar}
 	>
 		<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide-icon size-5"><path d="m9 18 6-6-6-6"></path></svg>
 	</button>

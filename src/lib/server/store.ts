@@ -107,6 +107,20 @@ export interface SearchOpts {
 	sort?: string;
 }
 
+function relevance(a: Anime, q: string): number {
+	const titles = [a.title.english, a.title.romaji, a.title.user_preferred, a.title.native]
+		.filter(Boolean)
+		.map((t) => t.toLowerCase());
+	let best = 0;
+	for (const t of titles) {
+		if (t === q) best = Math.max(best, 4);
+		else if (t.startsWith(q)) best = Math.max(best, 3);
+		else if (t.split(/\s+/).some((w) => w.startsWith(q))) best = Math.max(best, 2);
+		else if (t.includes(q)) best = Math.max(best, 1);
+	}
+	return best;
+}
+
 export function search(query: string, opts: SearchOpts = {}): Anime[] {
 	const q = query.trim().toLowerCase();
 	let hits = catalog().anime.filter((a) => {
@@ -134,7 +148,8 @@ export function search(query: string, opts: SearchOpts = {}): Anime[] {
 		case 'title':
 			return [...hits].sort((a, b) => a.title.user_preferred.localeCompare(b.title.user_preferred));
 		default:
-			return [...hits].sort((a, b) => b.popularity - a.popularity);
+			// Relevance first so an exact title match outranks a more popular substring match.
+			return [...hits].sort((a, b) => relevance(b, q) - relevance(a, q) || b.popularity - a.popularity);
 	}
 }
 

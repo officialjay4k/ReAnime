@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, existsSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 
@@ -1464,23 +1464,28 @@ function seed(): DB {
 }
 
 let cache: DB | null = null;
+let cacheStamp = 0;
 
+// Sync scripts rewrite the db file out of process; reload when the file is newer.
 export function db(): DB {
-	if (cache) return cache;
-	mkdirSync(DATA_DIR, { recursive: true });
-	if (existsSync(DB_FILE)) {
-		cache = JSON.parse(readFileSync(DB_FILE, 'utf8')) as DB;
-	} else {
-		cache = seed();
-		writeFileSync(DB_FILE, JSON.stringify(cache, null, 1));
-	}
-	return cache;
+        mkdirSync(DATA_DIR, { recursive: true });
+        const stamp = existsSync(DB_FILE) ? statSync(DB_FILE).mtimeMs : 0;
+        if (cache && stamp <= cacheStamp) return cache;
+        if (existsSync(DB_FILE)) {
+                cache = JSON.parse(readFileSync(DB_FILE, 'utf8')) as DB;
+        } else {
+                cache = seed();
+                writeFileSync(DB_FILE, JSON.stringify(cache, null, 1));
+        }
+        cacheStamp = existsSync(DB_FILE) ? statSync(DB_FILE).mtimeMs : Date.now();
+        return cache;
 }
 
 export function save(): void {
 	if (!cache) return;
 	mkdirSync(dirname(DB_FILE), { recursive: true });
 	writeFileSync(DB_FILE, JSON.stringify(cache, null, 1));
+	cacheStamp = statSync(DB_FILE).mtimeMs;
 }
 
 export function timeAgo(iso: string): string {

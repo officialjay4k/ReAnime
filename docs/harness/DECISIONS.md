@@ -134,3 +134,33 @@ Where upstream leaves deliberate empty space (friends, leaderboard) the local
 pages set explicit trailing padding so the footer lands at the same scroll
 height. The leaderboard remains ~87px taller at 1440 because our shared footer
 is taller than upstream's; the content above the footer matches.
+
+## Christmas look
+
+Upstream gates the holiday theme behind a snowflake button in the header and
+persists it twice: an `xmasTheme=0|1` cookie (read before paint by an inline
+script in `app.html`) and a `project_r_xmas_theme` localStorage mirror. The
+theme itself is three parts: `html.xmas[data-xmas-style="frost"]` (palette
+override to ice blue plus snow caps on primary buttons and cards), a fixed
+parallax snowfall built from three tiled WebP layers under `/xmas/`, and a
+one-shot arrival overlay (`aside.xo`) that freezes the page, creeps frost
+ferns over it and reveals a crystal with "MERRY CHRISTMAS".
+
+What we reproduced verbatim: the cookie/localStorage contract, the class
+names and the vendored `XmasSnow` and `XmasSwitchOverlay` stylesheets, the
+snow layers, the frost cap CSS, the logo swap to `logo-xmas-480`, and the
+hint bubble (pixel-identical at 1440).
+
+What we approximated: the arrival overlay. Upstream generates a procedurally
+shattered ice sheet (canvas tiles, per-shard clip paths, gust streaks) at
+runtime, so the shards and the ice texture are blob URLs that cannot be
+replayed from a capture. We keep the same overlay markup and the same
+keyframes for wash, rings, frost creep and the letter reveal, and drive the
+crystal with our own `xa-crystal` animation. The result reads the same at a
+glance; the shard choreography is ours, not theirs.
+
+Interaction choice: a plain click on the snowflake toggles the look on or off
+(upstream's button only opens the settings popover). Long-press or
+right-click opens the popover with the snowfall slider, and the slider's
+zero position switches the look off, matching upstream's "Below Full it snows
+in showers" behaviour.

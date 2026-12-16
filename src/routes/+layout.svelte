@@ -1,10 +1,17 @@
 <script lang="ts">
 	import '../app.css';
 	import '$lib/vendor/app-extras.css';
+	import '$lib/styles/search.css';
+	import '$lib/styles/xmas.css';
+	import '$lib/vendor/XmasSnow.CE40TLT0.css';
+	import '$lib/vendor/XmasSwitchOverlay.CQ8gEXe-.css';
 	import { page } from '$app/state';
 	import Header from '$lib/components/Header.svelte';
 	import Sidebar from '$lib/components/Sidebar.svelte';
 	import ChatDock from '$lib/components/ChatDock.svelte';
+	import XmasSnow from '$lib/components/XmasSnow.svelte';
+	import XmasArrival from '$lib/components/XmasArrival.svelte';
+	import { xmas } from '$lib/stores/xmas.svelte';
 	import ToastHost from '$lib/components/ToastHost.svelte';
 	import SearchPalette from '$lib/components/SearchPalette.svelte';
 	import AuthDialog from '$lib/components/AuthDialog.svelte';
@@ -27,6 +34,10 @@
 	});
 
 	let paletteOpen = $state(false);
+
+	$effect(() => {
+		xmas.init();
+	});
 
 	// The loader paints the signed-in state; the client then re-reads it so a
 	// sign-in or sign-out in a dialog applies immediately.
@@ -83,7 +94,11 @@
 		{@render children()}
 	</main>
 {:else}
-	<div class="flex min-h-[calc(100dvh_/_var(--vz))] flex-col c-1fpe2v8 {ui.sidebarHidden ? '' : 'has-sb sb-open'} {ui.sidebarHidden ? '' : 'lg:pl-16'} {shifting ? 'sb-shift' : ''}">
+	<div
+                class="flex min-h-[calc(100dvh_/_var(--vz))] flex-col c-1fpe2v8 {ui.sidebarHidden && !shifting ? '' : 'has-sb'} {ui.sidebarHidden
+                        ? ''
+                        : 'sb-open lg:pl-16'} sb-shift"
+        >
 		<Header {user} {unread} onsearch={() => (paletteOpen = true)} />
 		<Sidebar />
 		<main id="main" class="flex-1 pt-16 pb-20 lg:pb-0 c-1fpe2v8">
@@ -95,6 +110,8 @@
 	</div>
 {/if}
 
+<XmasSnow />
+<XmasArrival />
 <SearchPalette bind:open={paletteOpen} />
 <AuthDialog bind:open={ui.authOpen} signedIn={Boolean(user)} />
 <ToastHost />

@@ -369,34 +369,86 @@ const animeRecommendations: Handler = (ctx) => {
 	return ok({ success: true, data });
 };
 
+const typeaheadShape = (a: Anime) => ({
+        anime_id: a.anime_id,
+        anilist_id: (a as any).anilist_id ?? null,
+        title: a.title,
+        cover_image: a.cover_image,
+        format: a.format,
+        status: a.status,
+        genres: a.genres,
+        season: a.season,
+        season_year: a.season_year,
+        episodes: a.episodes,
+        duration: a.duration,
+        subbed: a.subbed,
+        dubbed: a.dubbed,
+        average_score: a.average_score,
+        popularity: a.popularity,
+        rating: a.rating,
+        can_watch: a.can_watch,
+        can_request: a.can_request
+});
+
 const searchHandler: Handler = (ctx) => {
-	const q = ctx.url.searchParams.get('q') ?? '';
-	const results = search(q, {
-		genre: ctx.url.searchParams.get('genre') ?? undefined,
-		year: ctx.url.searchParams.get('year') ?? undefined,
-		format: ctx.url.searchParams.get('format') ?? undefined,
-		status: ctx.url.searchParams.get('status') ?? undefined,
-		sort: ctx.url.searchParams.get('sort') ?? undefined
-	});
-	const page = Number(ctx.url.searchParams.get('page') ?? 1);
-	const perPage = 36;
-	return ok({
-		success: true,
-		query: q,
-		total: results.length,
-		page,
-		totalPages: Math.max(1, Math.ceil(results.length / perPage)),
-		data: results.slice((page - 1) * perPage, page * perPage).map(cardShape),
-		facets: {
-			genres: [...new Set(catalog().anime.flatMap((a) => a.genres))].sort(),
-			years: [...new Set(catalog().anime.map((a) => a.season_year))].filter(Boolean).sort((a, b) => b - a),
-			formats: [...new Set(catalog().anime.map((a) => a.format))].sort()
-		}
-	});
+        const started = Date.now();
+        const q = ctx.url.searchParams.get('q') ?? '';
+        const limit = Number(ctx.url.searchParams.get('limit') ?? 20);
+        const offset = Number(ctx.url.searchParams.get('offset') ?? 0);
+        const results = search(q, {
+                genre: ctx.url.searchParams.get('genre') ?? undefined,
+                year: ctx.url.searchParams.get('year') ?? undefined,
+                format: ctx.url.searchParams.get('format') ?? undefined,
+                status: ctx.url.searchParams.get('status') ?? undefined,
+                sort: ctx.url.searchParams.get('sort') ?? undefined
+        });
+        return ok({
+                limit,
+                offset,
+                processing_ms: Date.now() - started,
+                query: q,
+                results: results.slice(offset, offset + limit).map(typeaheadShape),
+                total: results.length,
+                success: true
+        });
 };
 
+const searchUsers: Handler = (ctx) => {
+        const q = (ctx.url.searchParams.get('q') ?? '').toLowerCase();
+        const limit = Number(ctx.url.searchParams.get('limit') ?? 5);
+        const page = Number(ctx.url.searchParams.get('page') ?? 1);
+        const users = db()
+                .users.filter((u: any) => !q || String(u.username ?? '').toLowerCase().includes(q) || String(u.display_name ?? '').toLowerCase().includes(q))
+                .sort((a: any, b: any) => Number(b.created_at ?? 0) - Number(a.created_at ?? 0));
+        return ok({
+                meta: { page, total: users.length },
+                results: users.slice((page - 1) * limit, page * limit).map((u: any) => ({
+                        created_at: Math.floor(new Date(u.created_at ?? 0).getTime() / 1000) || 0,
+                        display_name: u.display_name ?? '',
+                        pfp: u.pfp ?? '',
+                        role: u.role ?? 'User',
+                        user_id: u.id,
+                        username: u.username
+                })),
+                success: true
+        });
+};
+
+const trendingAnime = (limit: number) =>
+        [...catalog().anime]
+                .sort((a, b) => Number(b.popularity ?? 0) - Number(a.popularity ?? 0))
+                .slice(0, limit);
+
 const trendingSearches: Handler = () =>
-	ok({ success: true, data: ['One Piece', 'Solo Leveling', 'Jujutsu Kaisen', 'Oshi No Ko', 'Mashle'] });
+        ok({
+                results: trendingAnime(5).map((a) => ({
+                        anime_id: a.anime_id,
+                        cover_image: a.cover_image,
+                        format: a.format,
+                        season_year: a.season_year,
+                        title: a.title
+                }))
+        });
 
 /* -------------------------------------------------------------- schedule -- */
 
@@ -507,6 +559,7 @@ const postShape = (p: (typeof db)['prototype'] extends never ? never : ReturnTyp
 		title: p.title,
 		content: p.content,
 		author: author?.username ?? 'deleted',
+		author_display_name: author?.display_name ?? author?.username ?? 'deleted',
 		author_id: p.user_id,
 		author_avatar: (author?.pfp ?? '').replace('/api/v1/user/pfp-token', ''),
 		author_frame: author?.avatarFrame ?? '',
@@ -535,9 +588,8 @@ const postShape = (p: (typeof db)['prototype'] extends never ? never : ReturnTyp
 
 const topPosts: Handler = (ctx) => {
 	const limit = Number(ctx.url.searchParams.get('limit') ?? 5);
-	const sorted = [...db().posts].sort(
-		(a, b) => Number(b.pinned) - Number(a.pinned) || b.votes - a.votes
-	);
+	const rank = (p: any) => (typeof p.top_order === 'number' ? p.top_order : 1e6);
+	const sorted = [...db().posts].sort((a: any, b: any) => rank(a) - rank(b) || b.votes - a.votes);
 	return ok({ posts: sorted.slice(0, limit).map(postShape), window: ctx.url.searchParams.get('window') ?? '48h' });
 };
 
@@ -1164,6 +1216,7 @@ const ROUTES: [RegExp, Record<string, Handler>][] = [
 	[/^\/anime\/([^/]+)\/recommendations$/, { GET: animeRecommendations }],
 	[/^\/anime\/([^/]+)$/, { GET: animeDetail }],
 	[/^\/search\/trending$/, { GET: trendingSearches }],
+	[/^\/search\/users$/, { GET: searchUsers }],
 	[/^\/search$/, { GET: searchHandler }],
 	[/^\/schedule$/, { GET: scheduleHandler }],
 	[/^\/watch\/continue$/, { GET: continueWatching }],

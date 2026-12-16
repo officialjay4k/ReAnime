@@ -175,3 +175,16 @@ Living log. Read this first if the session restarts.
   (`c-1146xe6`, 3-day pager, 40px rows, 8px gaps, More toggle) → widget heights match (583).
 - Removed stray 270px spacer; column heights now match upstream 1:1 aside from data.
 - `resolveAnime` accepts upstream slugs with their random suffix (`one-piece-xamk74`).
+
+## Christmas look (done)
+
+- `src/lib/stores/xmas.svelte.ts`: cookie + localStorage persistence, class
+  application (`xmas`, `xf-caps`, `data-xmas-style="frost"`), arrival timer.
+- `XmasSnow.svelte`, `XmasArrival.svelte`, `src/lib/styles/xmas.css`.
+- Header: snowflake toggle with halo, long-press settings popover (snowfall
+  slider + "Switch the look off"), hint bubble, logo swap.
+- Vendored `XmasSnow.CE40TLT0.css` and `XmasSwitchOverlay.CQ8gEXe-.css` are
+  now imported by the root layout; `/xmas/*.webp` and `logo-xmas-480.*` are
+  copied into `static/`.
+- Verified: toggle on/off, persistence across reload, snow layers, frost
+  caps, hint bubble (pixel-identical to upstream at 1440).

@@ -1,6 +1,33 @@
 <script lang="ts">
 	import { page } from '$app/state';
+	import { xmas } from '$lib/stores/xmas.svelte';
 	import { ui } from '$lib/stores/app.svelte';
+	import { icons } from '$lib/icons';
+
+	const menuGroups = [
+		{
+			label: 'Browse',
+			items: [
+				{ href: '/home', label: 'Home', icon: 'house' },
+				{ href: '/search', label: 'Search', icon: 'search' },
+				{ href: '/random', label: 'Random', icon: 'dices' },
+				{ href: '/schedule', label: 'Schedule', icon: 'calendar' },
+				{ href: '/community', label: 'Community', icon: 'users' },
+				{ href: '/news', label: 'News', icon: 'newspaper' }
+			]
+		},
+		{
+			label: 'More',
+			items: [
+				{ href: '/watch2gether', label: 'Watch2gether', icon: 'radio' },
+				{ href: '/leaderboard', label: 'Leaderboard', icon: 'trophy' },
+				{ href: '/requests', label: 'Requests', icon: 'inbox' },
+				{ href: '/guides', label: 'Guides', icon: 'book-open' },
+				{ href: '/support', label: 'Support', icon: 'life-buoy' },
+				{ href: 'https://restatus.me/', label: 'Status', icon: 'activity' }
+			]
+		}
+	];
 
 	let { user = null, unread = 0, onsearch }: { user: any; unread?: number; onsearch?: () => void } = $props();
 
@@ -19,30 +46,53 @@
 		ui.romajiTitles = !ui.romajiTitles;
 		ui.persist();
 	};
-	const toggleXmas = () => {
-		ui.xmasTheme = !ui.xmasTheme;
-		document.documentElement.classList.toggle('xmas', ui.xmasTheme);
-		ui.persist();
+	let pressTimer: ReturnType<typeof setTimeout> | null = null;
+	let longPressed = false;
+	const xmasDown = () => {
+		longPressed = false;
+		pressTimer = setTimeout(() => {
+			longPressed = true;
+			if (!xmas.enabled) xmas.setEnabled(true);
+			popOpen = true;
+		}, 480);
 	};
+	const xmasUp = () => {
+		if (pressTimer) clearTimeout(pressTimer);
+		pressTimer = null;
+	};
+	const toggleXmas = (e: MouseEvent) => {
+		if (longPressed) {
+			longPressed = false;
+			return;
+		}
+		const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+		xmasOrigin = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+		xmas.setEnabled(!xmas.enabled);
+		ui.xmasTheme = xmas.enabled;
+		popOpen = false;
+	};
+	let xmasOrigin = $state<{ x: number; y: number } | undefined>(undefined);
+	let popOpen = $state(false);
 
-	const TIP_KEY = 'project_r_xmas_tip';
 	let tipOpen = $state(false);
 	$effect(() => {
-		try {
-			tipOpen = !ui.xmasTheme && localStorage.getItem(TIP_KEY) !== '0';
-		} catch {
-			tipOpen = false;
-		}
+		const id = setTimeout(() => {
+			tipOpen = !xmas.enabled && !xmas.hintSeen;
+		}, 2500);
+		return () => clearTimeout(id);
 	});
 	const dismissTip = () => {
 		tipOpen = false;
-		try {
-			localStorage.setItem(TIP_KEY, '0');
-		} catch {}
+		xmas.markHintSeen();
 	};
-	const tryXmas = () => {
+	const tryXmas = (e: MouseEvent) => {
 		dismissTip();
-		if (!ui.xmasTheme) toggleXmas();
+		if (!xmas.enabled) {
+			const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+			xmasOrigin = { x: r.left, y: r.bottom };
+			xmas.setEnabled(true);
+			ui.xmasTheme = true;
+		}
 	};
 </script>
 
@@ -62,29 +112,54 @@
 
 	<div class="relative z-10 flex w-full items-center justify-between py-3 pr-4 pl-4 sm:pl-6 c-1xr3cp0">
 		<div class="flex items-center gap-2 sm:gap-3 lg:gap-3 c-1xr3cp0">
-			<div class="hdr-menu-slot relative shrink-0 c-1xr3cp0" class:is-away={!menuOpen}>
-				<button
-					class="hud-menu-btn c-1xr3cp0"
-					aria-label="Navigation menu"
-					aria-expanded={menuOpen}
-					onclick={() => (menuOpen = !menuOpen)}
-				>
-					<span class="hud-glyph c-1xr3cp0"><span class="c-1xr3cp0"></span> <span class="c-1xr3cp0"></span> <span class="c-1xr3cp0"></span></span>
-				</button>
-				{#if menuOpen}
-					<nav class="hud-menu c-1xr3cp0" aria-label="Navigation menu">
-						{#each [['/home', 'Home'], ['/search', 'Search'], ['/random', 'Random'], ['/schedule', 'Schedule'], ['/community', 'Community'], ['/news', 'News'], ['/watch2gether', 'Watch2gether'], ['/leaderboard', 'Leaderboard'], ['/requests', 'Requests'], ['/guides', 'Guides'], ['/support', 'Support']] as [href, label]}
-							<a {href} class="hud-menu-item c-1xr3cp0" class:is-active={page.url.pathname === href}>{label}</a>
-						{/each}
-					</nav>
-				{/if}
-			</div>
+			<div class="hdr-menu-slot relative shrink-0 c-1xr3cp0" class:is-away={!ui.sidebarHidden}>
+                                <button
+                                        class="hud-menu-btn c-1xr3cp0"
+                                        class:is-open={menuOpen}
+                                        aria-label="Navigation menu"
+                                        aria-expanded={menuOpen}
+                                        onclick={() => (menuOpen = !menuOpen)}
+                                >
+                                        <span class="hud-glyph c-1xr3cp0" class:is-open={menuOpen}><span class="c-1xr3cp0"></span> <span class="c-1xr3cp0"></span> <span class="c-1xr3cp0"></span></span>
+                                </button>
+                                {#if menuOpen}
+                                        <div class="hud-menu c-1xr3cp0">
+                                                <span class="hud-menu-hatch c-1xr3cp0" aria-hidden="true"></span>
+                                                <span class="hud-menu-arc c-1xr3cp0" aria-hidden="true"></span>
+                                                {#each menuGroups as group}
+                                                        <div class="hud-menu-head c-1xr3cp0">
+                                                                <span class="hud-menu-seam c-1xr3cp0" aria-hidden="true"></span>
+                                                                <span class="hud-menu-head-text c-1xr3cp0">{group.label}</span>
+                                                                <span class="hud-menu-ruler c-1xr3cp0" aria-hidden="true"></span>
+                                                        </div>
+                                                        <nav class="hud-menu-group c-1xr3cp0" aria-label={group.label}>
+                                                                {#each group.items as item}
+                                                                        <a
+                                                                                href={item.href}
+                                                                                class="hud-menu-item c-1xr3cp0"
+                                                                                class:is-active={page.url.pathname === item.href}
+                                                                                target={item.href.startsWith('http') ? '_blank' : undefined}
+                                                                                rel={item.href.startsWith('http') ? 'noopener noreferrer' : undefined}
+                                                                                onclick={() => (menuOpen = false)}
+                                                                        >
+                                                                                <span class="hud-menu-icon c-1xr3cp0">
+                                                                                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide-icon lucide size-4">{@html icons[item.icon]}</svg>
+                                                                                </span>
+                                                                                <span class="hud-menu-label c-1xr3cp0">{item.label}</span>
+                                                                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="hud-menu-chev lucide-icon lucide size-3.5">{@html icons['chevron-right']}</svg>
+                                                                        </a>
+                                                                {/each}
+                                                        </nav>
+                                                {/each}
+                                        </div>
+                                {/if}
+                        </div>
 
 			<a href="/home" class="group -mr-2 flex shrink-0 items-center lg:-ml-3 c-1xr3cp0">
 				<picture class="c-1xr3cp0">
-					<source srcset="/logo-480.webp" type="image/webp" class="c-1xr3cp0" />
+					<source srcset={xmas.enabled ? '/logo-xmas-480.webp' : '/logo-480.webp'} type="image/webp" class="c-1xr3cp0" />
 					<img
-						src="/logo-480.png"
+						src={xmas.enabled ? '/logo-xmas-480.png' : '/logo-480.png'}
 						alt="Re:ANIME"
 						width="480"
 						height="174"
@@ -133,15 +208,43 @@
 				<button
 					type="button"
 					class="xt c-hqtvcl"
-					aria-pressed={ui.xmasTheme}
-					aria-label={ui.xmasTheme ? 'Switch the Christmas look off' : 'Switch the Christmas look on'}
-					title={ui.xmasTheme ? 'Christmas look: on' : 'Christmas look: off'}
+					aria-pressed={xmas.enabled}
+					aria-label={xmas.enabled ? 'Switch the Christmas look off' : 'Switch the Christmas look on'}
+					title={xmas.enabled ? 'Christmas look: on' : 'Christmas look: off'}
 					onclick={toggleXmas}
+									onpointerdown={xmasDown}
+									onpointerup={xmasUp}
+									onpointerleave={xmasUp}
+									oncontextmenu={(e) => {
+										e.preventDefault();
+										if (!xmas.enabled) xmas.setEnabled(true);
+										popOpen = true;
+									}}
 				>
 					<span class="xt-halo c-hqtvcl" aria-hidden="true"></span>
 					<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide-icon lucide lucide-snowflake xt-flake size-5"><path d="m10 20-1.25-2.5L6 18"></path><path d="M10 4 8.75 6.5 6 6"></path><path d="m14 20 1.25-2.5L18 18"></path><path d="m14 4 1.25 2.5L18 6"></path><path d="m17 21-3-6h-4"></path><path d="m17 3-3 6 1.5 3"></path><path d="M2 12h6.5L10 9"></path><path d="m20 10-1.5 2 1.5 2"></path><path d="M22 12h-6.5L14 15"></path><path d="m4 10 1.5 2L4 14"></path><path d="m7 21 3-6-1.5-3"></path><path d="m7 3 3 6h4"></path></svg>
 				</button>
 
+				{#if xmas.enabled && popOpen}
+					<div class="xt-pop c-hqtvcl" role="dialog" aria-label="Christmas look" style="width: 232px; right: 0;">
+						<span class="xt-pop-bar c-hqtvcl" aria-hidden="true"></span>
+						<p class="xt-pop-title c-hqtvcl">Christmas look</p>
+						<label class="xt-field c-hqtvcl">
+							<span class="xt-row c-hqtvcl"><span>Snowfall</span> <span class="xt-val c-hqtvcl">{xmas.amount <= 0 ? 'Off' : xmas.amount >= 100 ? 'Full' : `${xmas.amount}%`}</span></span>
+							<input
+								class="xt-range c-hqtvcl"
+								type="range"
+								min="0"
+								max="100"
+								step="5"
+								value={xmas.amount}
+								oninput={(e) => xmas.setAmount(Number((e.currentTarget as HTMLInputElement).value))}
+							/>
+						</label>
+						<p class="xt-hint c-hqtvcl">Below Full it snows in showers, with rests in between. Lower is lighter on a phone.</p>
+						<button type="button" class="xt-off c-hqtvcl" onclick={() => { popOpen = false; xmas.setEnabled(false, false); }}>Switch the look off</button>
+					</div>
+				{/if}
 				{#if tipOpen}
 					<div class="xt-tip c-hqtvcl" role="dialog" aria-label="Christmas look" style="--xt-shift: -14px;">
 						<span class="xt-tip-pointer c-hqtvcl" aria-hidden="true"></span>
