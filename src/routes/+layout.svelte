@@ -10,6 +10,7 @@
 	import AuthDialog from '$lib/components/AuthDialog.svelte';
 	import BottomNav from '$lib/components/BottomNav.svelte';
 	import Footer from '$lib/components/Footer.svelte';
+	import IconSprite from '$lib/components/IconSprite.svelte';
 	import { ui, inbox } from '$lib/stores/app.svelte';
 	import { session } from '$lib/stores/session.svelte';
 	import { get } from '$lib/api';
@@ -65,6 +66,8 @@
 </svelte:head>
 
 <a class="skip-link" href="#main">Skip to content</a>
+
+<IconSprite />
 
 {#if landing}
 	<main id="main" class="flex-1">
