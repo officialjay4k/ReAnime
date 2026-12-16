@@ -13,6 +13,12 @@
 	let removed = $state<string[]>([]);
 	let lang = $state<'all' | 'sub' | 'dub'>('all');
 	let latestPage = $state(0);
+	let freshPage = $state(0);
+	let upcomingPage = $state(0);
+	const freshRows = $derived((data.fresh ?? []).slice(freshPage * 12, freshPage * 12 + 12));
+	const upcomingRows = $derived((data.upcoming ?? []).slice(upcomingPage * 12, upcomingPage * 12 + 12));
+	const freshHasMore = $derived((data.fresh?.length ?? 0) > (freshPage + 1) * 12);
+	const upcomingHasMore = $derived((data.upcoming?.length ?? 0) > (upcomingPage + 1) * 12);
 
 	const watching = $derived(
 		(data.watching ?? []).filter((row: any) => !removed.includes(row.continueId))
@@ -248,10 +254,27 @@
 						<div class="h-6 w-1 rounded-full bg-primary"></div>
 						<h2 class="relative inline-flex items-center text-xl font-bold text-white sm:text-2xl">New on Site</h2>
 					</div>
-					<a href="/search?sort=newest" class="text-sm font-medium text-gray-400 transition-colors hover:text-white">View all →</a>
+					<div class="flex items-center gap-1">
+	<button
+		class="flex size-7 items-center justify-center rounded-full border border-white/20 text-white transition-colors hover:border-white/40 disabled:pointer-events-none disabled:opacity-30"
+		aria-label="Previous new on site"
+		disabled={freshPage === 0}
+		onclick={() => (freshPage = Math.max(0, freshPage - 1))}
+	>
+		<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide-icon lucide lucide-chevron-left size-4"><path d="m15 18-6-6 6-6"></path></svg>
+	</button>
+	<button
+		class="flex size-7 items-center justify-center rounded-full border border-white/20 text-white transition-colors hover:border-white/40 disabled:pointer-events-none disabled:opacity-30"
+		aria-label="Next new on site"
+		disabled={!freshHasMore}
+		onclick={() => (freshPage = Math.min(Math.max(0, Math.ceil((data.fresh?.length ?? 0) / 12) - 1), freshPage + 1))}
+	>
+		<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide-icon lucide lucide-chevron-right size-4"><path d="m9 18 6-6-6-6"></path></svg>
+	</button>
+</div>
 				</div>
 				<div class="select-none grid grid-cols-2 gap-4 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-6 transition-opacity duration-500 opacity-100 c-1744olk">
-					{#each data.fresh ?? [] as anime (anime.anime_id)}
+					{#each freshRows as anime (anime.anime_id)}
 						<AnimeCard {anime} genres />
 					{/each}
 				</div>
@@ -263,10 +286,27 @@
 						<div class="h-6 w-1 rounded-full bg-primary"></div>
 						<h2 class="relative inline-flex items-center text-xl font-bold text-white sm:text-2xl">Upcoming</h2>
 					</div>
-					<a href="/search?status=NOT_YET_RELEASED" class="text-sm font-medium text-gray-400 transition-colors hover:text-white">View all →</a>
+					<div class="flex items-center gap-1">
+	<button
+		class="flex size-7 items-center justify-center rounded-full border border-white/20 text-white transition-colors hover:border-white/40 disabled:pointer-events-none disabled:opacity-30"
+		aria-label="Previous upcoming"
+		disabled={upcomingPage === 0}
+		onclick={() => (upcomingPage = Math.max(0, upcomingPage - 1))}
+	>
+		<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide-icon lucide lucide-chevron-left size-4"><path d="m15 18-6-6 6-6"></path></svg>
+	</button>
+	<button
+		class="flex size-7 items-center justify-center rounded-full border border-white/20 text-white transition-colors hover:border-white/40 disabled:pointer-events-none disabled:opacity-30"
+		aria-label="Next upcoming"
+		disabled={!upcomingHasMore}
+		onclick={() => (upcomingPage = Math.min(Math.max(0, Math.ceil((data.upcoming?.length ?? 0) / 12) - 1), upcomingPage + 1))}
+	>
+		<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide-icon lucide lucide-chevron-right size-4"><path d="m9 18 6-6-6-6"></path></svg>
+	</button>
+</div>
 				</div>
 				<div class="select-none grid grid-cols-2 gap-4 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-6 transition-opacity duration-500 opacity-100 c-1744olk">
-					{#each data.upcoming ?? [] as anime (anime.anime_id)}
+					{#each upcomingRows as anime (anime.anime_id)}
 						<AnimeCard {anime} />
 					{/each}
 				</div>

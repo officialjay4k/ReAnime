@@ -16,8 +16,8 @@ export const load: PageLoad = async ({ fetch }) => {
 		get<{ data: AnimeCardData[] }>(fetch, '/api/v1/anime/list?kind=trending&limit=10', { data: [] }),
 		get<{ data: any[] }>(fetch, '/api/v1/top/anime?period=day&limit=10', { data: [] }),
 		get<{ data: AnimeCardData[] }>(fetch, '/api/v1/anime/list?kind=latest&limit=24', { data: [] }),
-		get<{ data: AnimeCardData[] }>(fetch, '/api/v1/anime/list?kind=seasonal&limit=12', { data: [] }),
-		get<{ data: AnimeCardData[] }>(fetch, '/api/v1/anime/list?kind=upcoming&limit=12', { data: [] }),
+		get<{ data: AnimeCardData[] }>(fetch, '/api/v1/anime/list?kind=seasonal&limit=24', { data: [] }),
+		get<{ data: AnimeCardData[] }>(fetch, '/api/v1/anime/list?kind=upcoming&limit=24', { data: [] }),
 		get<{ posts: any[] }>(fetch, '/api/v1/community/top-posts?limit=5', { posts: [] }),
 		get<{ schedule: any[] }>(fetch, '/api/v1/schedule', { schedule: [] }),
 		get<{ data: any[] }>(fetch, '/api/v1/watch/continue?limit=10', { data: [] })
