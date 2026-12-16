@@ -59,3 +59,32 @@ This is a study rebuild. Playback is wired to public test HLS streams, not to th
 original site's signed CDN URLs, which were deliberately not downloaded or
 relayed. See `docs/harness/DECISIONS.md` for the reasoning and
 `docs/reanime-notes/COVERAGE.md` for exactly what was and was not captured.
+
+## Deployment
+
+The app is deployed on Vercel as project `reanime0`
+(`https://reanime0.vercel.app`), built with `@sveltejs/adapter-vercel`
+(Node 22 runtime).
+
+```bash
+npx vercel pull --yes --environment=production   # needs VERCEL_TOKEN
+npx vercel build --prod
+npx vercel deploy --prebuilt --prod --yes
+```
+
+Serverless caveats, both handled in code but worth knowing:
+
+- `data/catalog.json` is imported at build time (`src/lib/server/store.ts`),
+  not read from disk, because only `/tmp` exists at runtime.
+- The mutable store (`src/lib/server/db.ts`) writes to `/tmp/reanime/db.json`
+  when `process.env.VERCEL` is set. That is per-instance and ephemeral, so
+  likes, posts, XP and shop purchases reset on cold start and are not shared
+  between concurrent function instances. Move `DATA_DIR` to a real volume or a
+  hosted database before treating writes as durable.
+- `src/routes/api/v1/chat/stream` is SSE and is subject to the function
+  duration limit; the party chat degrades to the polling endpoints when the
+  stream is cut.
+
+For a long-lived Node server instead (keeps SSE and a writable disk), install
+`@sveltejs/adapter-node`, swap the adapter in `svelte.config.js`, and run
+`node build`.

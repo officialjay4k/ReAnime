@@ -1,6 +1,5 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import type { Cookies } from '@sveltejs/kit';
+import catalogData from '../../../data/catalog.json';
 import { db, save, uid, levelFromXp, type User } from './db';
 
 export interface Anime {
@@ -42,9 +41,7 @@ interface Snapshot {
 let snapshot: Snapshot | null = null;
 
 export function catalog(): Snapshot {
-	if (!snapshot) {
-		snapshot = JSON.parse(readFileSync(join(process.cwd(), 'data', 'catalog.json'), 'utf8')) as Snapshot;
-	}
+	snapshot ??= catalogData as unknown as Snapshot;
 	return snapshot;
 }
 

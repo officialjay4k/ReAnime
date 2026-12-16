@@ -201,7 +201,8 @@ requested_by?: string;
 	level_events: { user_id: string; level: number; title: string; at: string }[];
 }
 
-const DATA_DIR = process.env.REANIME_DATA_DIR ?? join(process.cwd(), 'data', 'runtime');
+const DATA_DIR =
+	process.env.REANIME_DATA_DIR ?? join(process.env.VERCEL ? '/tmp' : process.cwd(), process.env.VERCEL ? 'reanime' : 'data/runtime');
 const DB_FILE = join(DATA_DIR, 'db.json');
 
 export const hashPassword = (password: string): string => {
