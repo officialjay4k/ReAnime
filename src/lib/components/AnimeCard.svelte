@@ -50,10 +50,11 @@
 		<div class="relative mb-3 aspect-[3/4] w-full c-yufc76">
 			<div class="absolute inset-0 overflow-hidden rounded-lg bg-zinc-900 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.05)] c-yufc76">
 				<img
-					src={anime.cover_image.large || anime.cover_image.medium}
+					src={anime.cover_image.medium || anime.cover_image.large}
 					alt={title}
 					class="h-full w-full object-cover transition-opacity duration-300 opacity-100 c-yufc76"
-					loading="lazy"
+					loading="eager"
+     fetchpriority="high"
 					decoding="async"
 				/>
 
@@ -88,7 +89,7 @@
 <div class="absolute bottom-1.5 left-1.5 flex transition-[bottom] c-yufc76">
 					<span
 						data-slot="badge"
-						class="group/badge w-fit shrink-0 justify-center overflow-hidden whitespace-nowrap flex h-5 items-center gap-1.5 rounded border border-white/20 bg-black/90 px-1.5 text-[9px] font-medium text-white"
+						class="group/badge w-fit shrink-0 justify-center overflow-hidden whitespace-nowrap flex h-5 items-center gap-1.5 rounded border border-white/20 bg-black/90 px-1.5 text-[10px] font-medium text-white"
 					>
 						<div class="flex items-center gap-1 c-yufc76" title="Subbed Episodes">
 							<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-2.5 text-zinc-300 c-yufc76" aria-hidden="true"><use href="#pr-icon-subtitles" class="c-yufc76"></use></svg>
@@ -127,26 +128,29 @@
 						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4" aria-hidden="true"><use href="#pr-icon-x"></use></svg>
 					</button>
 				{:else}
-					<div class="pointer-events-none absolute inset-0 grid place-items-center opacity-0 transition-opacity duration-200 group-hover:opacity-100 c-yufc76">
-						<span class="grid size-11 place-items-center rounded-full bg-primary text-black shadow-lg">
-							<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" class="size-5" aria-hidden="true"><use href="#pr-icon-play"></use></svg>
-						</span>
+					<div class="c-yufc76 absolute inset-0 flex items-center justify-center bg-black/60 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
+						<div class="c-yufc76 flex size-12 scale-80 items-center justify-center rounded-full bg-white/90 text-black transition-transform duration-200 group-hover:scale-100">
+							<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-5 fill-current c-yufc76" aria-hidden="true"><use href="#pr-icon-play" class="c-yufc76"></use></svg>
+						</div>
 					</div>
 				{/if}
 			</div>
 		</div>
 
 		<div class="px-0.5 c-yufc76">
-			<h3 class="line-clamp-2 text-[13px] leading-snug font-medium text-zinc-200 transition-colors group-hover:text-primary c-yufc76">{title}</h3>
-			{#if episode}
-				<p class="mt-0.5 text-[11px] text-zinc-500 c-yufc76">Episode {episode}</p>
-			{:else}
-				<p class="mt-0.5 text-[11px] text-zinc-500 c-yufc76">
-					{anime.format} · {anime.season_year}
-				</p>
-			{/if}
-		</div>
-	</a>
+<div class="flex items-center gap-2 c-yufc76">
+<span class="size-1.5 shrink-0 rounded-full {anime.status === 'RELEASING' ? 'bg-green-500' : 'bg-zinc-500'} c-yufc76"></span>
+<div class="min-w-0 flex-1 overflow-hidden c-yufc76">
+<h3 class="py-1 text-[13px] font-medium whitespace-nowrap text-white truncate c-yufc76">{title}</h3>
+</div>
+</div>
+<div class="mt-0.5 flex items-center justify-between gap-2 c-yufc76">
+<p class="min-w-0 truncate text-[12px] text-muted-foreground c-yufc76">
+{episode ? `EP ${episode}` : `${anime.format}${anime.duration ? ` · ${anime.duration}` : ''}`}
+</p>
+</div>
+</div>
+</a>
 {:else}
 	<a {href} class="group flex gap-3 rounded-lg p-1.5 transition-colors hover:bg-white/5" aria-label={title}>
 		<div class="relative aspect-[3/4] w-16 shrink-0 overflow-hidden rounded-md bg-zinc-900">

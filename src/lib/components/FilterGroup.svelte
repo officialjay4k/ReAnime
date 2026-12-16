@@ -7,28 +7,33 @@
 	let open = $state(startOpen);
 </script>
 
-<div class="overflow-hidden rounded-xl border border-white/10 bg-[#0a0a0a]">
+<div
+	class="sidebar-section c-1lw77zl rounded-xl border border-white/[0.08] bg-white/[0.03] px-4 py-2 text-white backdrop-blur-sm transition duration-200 hover:border-white/[0.15] hover:bg-white/[0.06]"
+>
 	<button
-		class="flex w-full items-center justify-between px-3 py-2.5 text-left text-sm font-semibold text-white transition-colors hover:bg-white/5"
+		class="c-1lw77zl flex w-full items-center justify-between text-lg font-semibold transition-colors duration-200 focus:outline-none"
 		aria-expanded={open}
 		onclick={() => (open = !open)}
 	>
 		{title}
 		<svg
-			xmlns="http://www.w3.org/2000/svg"
-			width="16"
-			height="16"
+			class="c-1lw77zl transition-transform duration-300 {open ? '-rotate-90' : ''}"
+			width="1em"
+			height="1em"
 			viewBox="0 0 24 24"
 			fill="none"
 			stroke="currentColor"
-			stroke-width="2"
+			stroke-width="1.5"
 			stroke-linecap="round"
 			stroke-linejoin="round"
-			aria-hidden="true"
-			class="size-4 text-zinc-500 transition-transform {open ? '' : '-rotate-90'}"><path d="m6 9 6 6 6-6"></path></svg
+			aria-hidden="true"><path d="M15.5 19l-7-7 7-7" class="c-1lw77zl"></path></svg
 		>
 	</button>
 	{#if open}
-		<div class="border-t border-white/5 px-3 py-2">{@render children()}</div>
+		<div class="c-1lw77zl mt-3">
+			<ul class="c-1lw77zl mb-1 space-y-2 pt-0.5">
+				{@render children()}
+			</ul>
+		</div>
 	{/if}
 </div>
