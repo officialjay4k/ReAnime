@@ -59,15 +59,16 @@
 
 	<Hero slides={data.hero ?? []} />
 
-	<div class="grid grid-cols-1 gap-6 px-4 sm:px-6 md:grid-cols-12">
+	<div class="grid grid-cols-1 gap-6 px-4 sm:px-6 lg:grid-cols-12">
 		<div class="space-y-8 md:col-span-8 xl:col-span-9">
 			<NoticeBanner />
 
+			{#if page.data.progress && page.data.progress.length}
 			<section>
 				<div class="mb-5 flex items-center justify-between">
 					<div class="flex items-center gap-3">
 						<div class="h-6 w-1 rounded-full bg-primary"></div>
-						<h2 class="text-xl font-bold text-white sm:text-2xl">Continue Watching</h2>
+						<h2 class="relative inline-flex items-center text-xl font-bold text-white sm:text-2xl">Continue Watching</h2>
 					</div>
 					<a href="/continue-watching" class="text-sm font-medium text-gray-400 transition-colors hover:text-white">View all →</a>
 				</div>
@@ -128,6 +129,7 @@
 					</p>
 				{/if}
 			</section>
+			{/if}
 
 			<section>
                                 <div class="mb-5 flex items-center justify-between">
@@ -169,7 +171,7 @@
                                 </div>
 
                                 <div class="relative">
-                                        <div class="select-none grid grid-cols-2 gap-4 transition-opacity duration-500 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-6" class:opacity-100={true}>
+                                        <div class="select-none grid grid-cols-2 gap-4 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-6 transition-opacity duration-500 opacity-100 c-1744olk">
                                                 {#each latestPageRows as row (row.anime.anime_id)}
                                                         <a href="/watch/{row.anime.anime_id}?ep=latest" class="group block transition-transform duration-200 hover:-translate-y-1">
                                                                 <div class="relative mb-3 aspect-[3/4] w-full">
@@ -244,11 +246,11 @@
 				<div class="mb-5 flex items-center justify-between">
 					<div class="flex items-center gap-3">
 						<div class="h-6 w-1 rounded-full bg-primary"></div>
-						<h2 class="text-xl font-bold text-white sm:text-2xl">New on Site</h2>
+						<h2 class="relative inline-flex items-center text-xl font-bold text-white sm:text-2xl">New on Site</h2>
 					</div>
 					<a href="/search?sort=newest" class="text-sm font-medium text-gray-400 transition-colors hover:text-white">View all →</a>
 				</div>
-				<div class="grid grid-cols-2 gap-4 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-6">
+				<div class="select-none grid grid-cols-2 gap-4 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-6 transition-opacity duration-500 opacity-100 c-1744olk">
 					{#each data.fresh ?? [] as anime (anime.anime_id)}
 						<AnimeCard {anime} genres />
 					{/each}
@@ -259,11 +261,11 @@
 				<div class="mb-5 flex items-center justify-between">
 					<div class="flex items-center gap-3">
 						<div class="h-6 w-1 rounded-full bg-primary"></div>
-						<h2 class="text-xl font-bold text-white sm:text-2xl">Upcoming</h2>
+						<h2 class="relative inline-flex items-center text-xl font-bold text-white sm:text-2xl">Upcoming</h2>
 					</div>
 					<a href="/search?status=NOT_YET_RELEASED" class="text-sm font-medium text-gray-400 transition-colors hover:text-white">View all →</a>
 				</div>
-				<div class="grid grid-cols-2 gap-4 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-6">
+				<div class="select-none grid grid-cols-2 gap-4 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-6 transition-opacity duration-500 opacity-100 c-1744olk">
 					{#each data.upcoming ?? [] as anime (anime.anime_id)}
 						<AnimeCard {anime} />
 					{/each}
@@ -280,7 +282,7 @@
 				<div class="mb-4 flex items-center justify-between">
 					<div class="flex items-center gap-3">
 						<div class="h-6 w-1 rounded-full bg-primary"></div>
-						<h2 class="text-lg font-bold text-white">Top Posts</h2>
+						<h2 class="relative inline-flex items-center pb-3 text-xl font-bold tracking-tight text-white/90">Top Posts</h2>
 					</div>
 					<a href="/community" class="text-xs font-medium text-gray-400 transition-colors hover:text-white">View more →</a>
 				</div>
