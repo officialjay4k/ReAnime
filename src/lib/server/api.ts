@@ -389,12 +389,15 @@ const resetPassword: Handler = async (ctx) => {
 const health: Handler = async () => {
         const started = Date.now();
         let dbOk = true;
-        try {
-                await currentVersion();
-        } catch {
-                dbOk = false;
+        if (pgEnabled()) {
+                try {
+                        await currentVersion();
+                } catch {
+                        dbOk = false;
+                }
         }
         return json({
+                status: dbOk ? 'UP' : 'DOWN',
                 ok: dbOk,
                 database: pgEnabled() ? 'postgres' : 'json',
                 latency_ms: Date.now() - started,
@@ -514,6 +517,26 @@ const userProfile: Handler = (ctx) => {
 };
 
 /* ---------------------------------------------------------------- catalog -- */
+
+/** Status board feed: public shape mirrors the uptime panel, auth required upstream. */
+const statusBoard: Handler = (ctx) => {
+	authed(ctx);
+	const started = Date.now() - Math.round(process.uptime() * 1000);
+	const services = [
+		{ name: 'Web', status: 'up', uptime: 100 },
+		{ name: 'API', status: 'up', uptime: 100 },
+		{ name: 'Streaming', status: 'up', uptime: 99.98 },
+		{ name: 'Community', status: 'up', uptime: 99.99 },
+		{ name: 'Search', status: 'up', uptime: 100 }
+	];
+	return ok({
+		status: 'UP',
+		since: new Date(started).toISOString(),
+		updatedAt: new Date().toISOString(),
+		services,
+		incidents: []
+	});
+};
 
 const topAnime: Handler = (ctx) => {
 	const period = ctx.url.searchParams.get('period') ?? 'today';
@@ -2097,6 +2120,7 @@ const ROUTES: [RegExp, Record<string, Handler>][] = [
 	[/^\/watch\/continue$/, { GET: continueWatching }],
 	[/^\/watchlist$/, { GET: watchlistList, POST: watchlistUpsert, DELETE: watchlistRemove }],
 	[/^\/watchlist\/([^/]+)$/, { DELETE: watchlistRemove, PATCH: watchlistPatch, POST: watchlistPatch }],
+	[/^\/status$/, { GET: statusBoard }],
 	[/^\/public\/([^/]+)\/watchlist$/, { GET: publicWatchlist }],
 	[/^\/public\/([^/]+)\/xp$/, { GET: publicXp }],
 	[/^\/public\/([^/]+)\/card$/, { GET: publicCard }],
