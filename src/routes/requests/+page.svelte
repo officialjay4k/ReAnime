@@ -85,7 +85,7 @@
 </script>
 
 <svelte:head>
-	<title>Anime Requests · CloudHub</title>
+	<title>Anime Requests · ReAnime</title>
 	<meta
 		name="description"
 		content="The anime the community wants next. Search the request queue and add your voice — the most requested titles are usually added first."

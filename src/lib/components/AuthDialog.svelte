@@ -1,4 +1,5 @@
 <script lang="ts">
+	import '$lib/vendor/AuthDialog.css';
 	import { post } from '$lib/api';
 	import { toasts } from '$lib/stores/app.svelte';
 	import { session } from '$lib/stores/session.svelte';
@@ -19,6 +20,51 @@
 	let confirm = $state('');
 	let busy = $state(false);
 	let message = $state('');
+	let verify = $state<'idle' | 'working' | 'solved' | 'error'>('idle');
+	let human = $state<{ challenge: string; token: string } | null>(null);
+	let showRegPassword = $state(false);
+	let showRegConfirm = $state(false);
+
+	const sha256 = async (input: string) => {
+		const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(input));
+		return Array.from(new Uint8Array(buf))
+			.map((b) => b.toString(16).padStart(2, '0'))
+			.join('');
+	};
+
+	async function solveHuman() {
+		verify = 'working';
+		human = null;
+		try {
+			const res = await fetch('/api/v1/auth/human');
+			const { challenge, difficulty } = await res.json();
+			const prefix = '0'.repeat(difficulty ?? 3);
+			let nonce = 0;
+			while (nonce < 2_000_000) {
+				if ((await sha256(`${challenge}:${nonce}`)).startsWith(prefix)) break;
+				nonce++;
+			}
+			const solved = await fetch('/api/v1/auth/human', {
+				method: 'POST',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify({ challenge, nonce: String(nonce) })
+			});
+			if (!solved.ok) throw new Error('check failed');
+			const data = await solved.json();
+			human = { challenge: data.challenge ?? challenge, token: data.token };
+			verify = 'solved';
+		} catch {
+			verify = 'error';
+		}
+	}
+
+	$effect(() => {
+		if (open && tab === 'register' && verify === 'idle') solveHuman();
+		if (!open && verify !== 'idle') {
+			verify = 'idle';
+			human = null;
+		}
+	});
 
 	$effect(() => {
 		if (open && signedIn) open = false;
@@ -55,7 +101,7 @@
 		if (password !== confirm) return fail('Passwords do not match');
 		busy = true;
 		try {
-			await post('/api/v1/auth/signup', { email, username, password });
+			await post('/api/v1/auth/signup', { email, username, password, human });
 			await session.refresh();
 			open = false;
 			toasts.push('Account created', 'You are signed in.', 'success');
@@ -96,15 +142,11 @@
 		<span class="auth-arc c-1l8dgc0"></span>
 		<span class="auth-dots c-1l8dgc0"></span>
 
-		<div class="relative overflow-hidden transition-[height] duration-500 ease-[cubic-bezier(0.4,0,0.2,1)] c-1l8dgc0" style="height:{tab === 'login' ? 433 : 512}px;">
+		<div class="relative overflow-hidden c-1l8dgc0">
 			<div class="relative flex w-full items-start c-1l8dgc0">
 				<div
-					class="absolute top-0 left-0 w-full px-7 pt-7 pb-7 transition-opacity duration-150 ease-linear c-1l8dgc0"
-					class:pointer-events-auto={tab === 'login'}
-					class:opacity-100={tab === 'login'}
-					class:delay-150={tab === 'login'}
-					class:pointer-events-none={tab !== 'login'}
-					class:opacity-0={tab !== 'login'}
+					class="w-full px-7 pt-7 pb-7 c-1l8dgc0"
+					class:hidden={tab !== 'login'}
 					inert={tab !== 'login'}
 				>
 					<div class="mb-5 c-1l8dgc0">
@@ -177,16 +219,12 @@
 				</div>
 
 				<div
-					class="absolute top-0 left-0 w-full px-7 pt-7 pb-7 transition-opacity duration-150 ease-linear c-1l8dgc0"
-					class:pointer-events-auto={tab === 'register'}
-					class:opacity-100={tab === 'register'}
-					class:delay-150={tab === 'register'}
-					class:pointer-events-none={tab !== 'register'}
-					class:opacity-0={tab !== 'register'}
+					class="w-full px-7 pt-7 pb-7 c-1l8dgc0"
+					class:hidden={tab !== 'register'}
 					inert={tab !== 'register'}
 				>
 					<div class="mb-5 c-1l8dgc0">
-						<div class="text-2xl font-black tracking-tight text-white">Join CloudHub</div>
+						<div class="text-2xl font-black tracking-tight text-white">Join Re:ANIME</div>
 						<p class="mt-1 text-sm text-gray-500 c-1l8dgc0">Start your anime journey today.</p>
 					</div>
 
@@ -196,35 +234,65 @@
 					</div>
 
 					<form class="flex flex-col gap-3.5 c-1l8dgc0" onsubmit={submitRegister}>
-						<div class="flex flex-col gap-1.5 c-1l8dgc0">
-							<label for="reg-email" class="text-[11px] font-semibold tracking-widest text-gray-500 uppercase c-1l8dgc0">Email</label>
-							<input class="h-11 w-full rounded-md border border-white/[0.08] bg-[#0a0b10] px-3 text-white placeholder:text-gray-500 focus:border-primary/60 focus:ring-0 c-18rf843" type="email" id="reg-email" name="email" placeholder="you@example.com" autocomplete="email" required bind:value={email} />
-						</div>
-						<div class="flex flex-col gap-1.5 c-1l8dgc0">
-							<label for="reg-username" class="text-[11px] font-semibold tracking-widest text-gray-500 uppercase c-1l8dgc0">Username</label>
-							<input class="h-11 w-full rounded-md border border-white/[0.08] bg-[#0a0b10] px-3 text-white placeholder:text-gray-500 focus:border-primary/60 focus:ring-0 c-18rf843" type="text" id="reg-username" name="username" placeholder="coolweeb42" autocomplete="nickname" required bind:value={username} />
-						</div>
-						<div class="flex flex-col gap-1.5 c-1l8dgc0">
-							<label for="reg-password" class="text-[11px] font-semibold tracking-widest text-gray-500 uppercase c-1l8dgc0">Password</label>
-							<input class="h-11 w-full rounded-md border border-white/[0.08] bg-[#0a0b10] px-3 text-white placeholder:text-gray-500 focus:border-primary/60 focus:ring-0 c-18rf843" type="password" id="reg-password" name="password" placeholder="••••••••" autocomplete="new-password" required bind:value={password} />
-						</div>
-						<div class="flex flex-col gap-1.5 c-1l8dgc0">
-							<label for="reg-confirm" class="text-[11px] font-semibold tracking-widest text-gray-500 uppercase c-1l8dgc0">Confirm</label>
-							<input class="h-11 w-full rounded-md border border-white/[0.08] bg-[#0a0b10] px-3 text-white placeholder:text-gray-500 focus:border-primary/60 focus:ring-0 c-18rf843" type="password" id="reg-confirm" name="confirm-password" placeholder="••••••••" autocomplete="new-password" required bind:value={confirm} />
-						</div>
+				<div class="flex flex-col gap-1.5 c-1l8dgc0">
+									<label for="reg-email" class="text-[11px] font-semibold tracking-widest text-gray-500 uppercase c-1l8dgc0">Email</label>
+									<input class="h-11 w-full rounded-md border border-white/[0.08] bg-[#0a0b10] px-3 pr-10 text-white placeholder:text-gray-500 focus:border-primary/60 focus:ring-0 c-18rf843" type=email id="reg-email" name="email" placeholder="you@example.com" autocomplete="email" required bind:value={email} />
+								</div>
+				<div class="flex flex-col gap-1.5 c-1l8dgc0">
+									<label for="reg-username" class="text-[11px] font-semibold tracking-widest text-gray-500 uppercase c-1l8dgc0">Username</label>
+									<input class="h-11 w-full rounded-md border border-white/[0.08] bg-[#0a0b10] px-3 pr-10 text-white placeholder:text-gray-500 focus:border-primary/60 focus:ring-0 c-18rf843" type=text id="reg-username" name="username" placeholder="coolweeb42" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="10" required bind:value={username} />
+								</div>
+				<div class="flex flex-col gap-1.5 c-1l8dgc0">
+									<label for="reg-password" class="text-[11px] font-semibold tracking-widest text-gray-500 uppercase c-1l8dgc0">Password</label>
+									<div class="relative c-1l8dgc0">
+										<input class="h-11 w-full rounded-md border border-white/[0.08] bg-[#0a0b10] px-3 pr-10 text-white placeholder:text-gray-500 focus:border-primary/60 focus:ring-0 c-18rf843" type={showRegPassword ? 'text' : 'password'} id="reg-password" name="password" placeholder="••••••••" autocomplete="new-password" required bind:value={password} />
+									<button type="button" class="absolute top-1/2 right-3 -translate-y-1/2 text-gray-600 transition-colors hover:text-gray-300 c-1l8dgc0" aria-label={showRegPassword ? 'Hide password' : 'Show password'} onclick={() => (showRegPassword = !showRegPassword)}>
+										<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide-icon lucide lucide-eye size-4"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"></path><circle cx="12" cy="12" r="3"></circle></svg>
+									</button>
+									</div>
+								</div>
+				<div class="flex flex-col gap-1.5 c-1l8dgc0">
+									<label for="reg-confirm" class="text-[11px] font-semibold tracking-widest text-gray-500 uppercase c-1l8dgc0">Confirm Password</label>
+									<div class="relative c-1l8dgc0">
+										<input class="h-11 w-full rounded-md border border-white/[0.08] bg-[#0a0b10] px-3 pr-10 text-white placeholder:text-gray-500 focus:border-primary/60 focus:ring-0 c-18rf843" type={showRegConfirm ? 'text' : 'password'} id="reg-confirm" name="confirm-password" placeholder="••••••••" autocomplete="new-password" required bind:value={confirm} />
+									<button type="button" class="absolute top-1/2 right-3 -translate-y-1/2 text-gray-600 transition-colors hover:text-gray-300 c-1l8dgc0" aria-label={showRegConfirm ? 'Hide password' : 'Show password'} onclick={() => (showRegConfirm = !showRegConfirm)}>
+										<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide-icon lucide lucide-eye size-4"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"></path><circle cx="12" cy="12" r="3"></circle></svg>
+									</button>
+									</div>
+								</div>
 
-						{#if message}
-							<div class="mt-2 rounded-md border border-red-500/20 bg-red-500/10 px-3 py-2 text-xs text-red-400 c-1l8dgc0" role="alert">{message}</div>
-						{/if}
+				<div
+					class="verify-strip c-1l8dgc0"
+					class:is-solved={verify === 'solved'}
+					class:is-error={verify === 'error'}
+					role="status"
+					aria-live="polite"
+				>
+					{#if verify === 'solved'}
+						<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide-icon lucide lucide-check"><path d="M20 6 9 17l-5-5"></path></svg>
+						<span>Verified — you're human</span>
+					{:else if verify === 'error'}
+						<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide-icon lucide lucide-triangle-alert"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path></svg>
+						<span>Check failed — <button type="button" class="underline" onclick={solveHuman}>retry</button></span>
+					{:else}
+						<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true" class="animate-spin lucide-icon lucide lucide-loader-circle"><path d="M21 12a9 9 0 1 1-6.219-8.56"></path></svg>
+						<span>Verifying you're human…</span>
+					{/if}
+					<span class="ml-auto text-[0.62rem] font-semibold tracking-widest uppercase opacity-60">Cloudflare</span>
+				</div>
 
-						<button type="submit" class="auth-submit c-1l8dgc0" disabled={busy}>
-							{busy ? 'Creating…' : 'Create Account'}
-						</button>
-						<p class="mt-1 text-center text-xs text-gray-500 c-1l8dgc0">
-							Already have an account?
-							<button type="button" class="ml-1 text-primary transition-colors hover:underline c-1l8dgc0" onclick={() => (tab = 'login')}>Sign in</button>
-						</p>
-					</form>
+				{#if message}
+					<div class="rounded-md border border-red-500/20 bg-red-500/10 px-3 py-2 text-xs text-red-400 c-1l8dgc0" role="alert">{message}</div>
+				{/if}
+
+				<button type="submit" class="auth-submit c-1l8dgc0" disabled={busy || verify !== 'solved'}>
+					{busy ? 'Creating…' : 'Create Account'}
+				</button>
+				<p class="mt-1 text-center text-xs text-gray-500 c-1l8dgc0">
+					Already have an account?
+					<button type="button" class="ml-1 text-primary transition-colors hover:underline c-1l8dgc0" onclick={() => (tab = 'login')}>Sign in</button>
+				</p>
+			</form>
 				</div>
 			</div>
 		</div>

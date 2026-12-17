@@ -3,10 +3,10 @@
 </script>
 
 <LegalPage title="Terms of Service" updated="May 2026">
-	<p>By using CloudHub you agree to these terms. If you do not agree, do not use the site.</p>
+	<p>By using ReAnime you agree to these terms. If you do not agree, do not use the site.</p>
 
 	<h2>The service</h2>
-	<p>CloudHub is a catalog and community for anime. We do not host video files; the player links to media hosted by third parties. Availability of any title can change without notice.</p>
+	<p>ReAnime is a catalog and community for anime. We do not host video files; the player links to media hosted by third parties. Availability of any title can change without notice.</p>
 
 	<h2>Your account</h2>
 	<ul>

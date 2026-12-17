@@ -29,7 +29,7 @@
 </script>
 
 <svelte:head>
-	<title>Messages — CloudHub</title>
+	<title>Messages — ReAnime</title>
 </svelte:head>
 
 <div class="mx-auto grid max-w-5xl grid-cols-1 gap-4 px-4 pt-20 pb-10 md:grid-cols-[260px_1fr]">

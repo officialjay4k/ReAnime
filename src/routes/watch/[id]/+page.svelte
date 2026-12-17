@@ -117,7 +117,7 @@
 		else if (id === 'autoplay') autoplay = !autoplay;
 		else if (id === 'autonext') autonext = !autonext;
 		else if (id === 'autoskip') autoskip = !autoskip;
-		else toasts.push('CloudHub', 'This control is not wired in the local build.', 'default');
+		else toasts.push('ReAnime', 'This control is not wired in the local build.', 'default');
 	}
 
 	const active = (id: string) =>
@@ -142,8 +142,8 @@
 </script>
 
 <svelte:head>
-	<title>Watch {title} Episode {epNumber} Online Free | CloudHub</title>
-	<meta name="description" content="Watch {title} episode {epNumber} online in HD, subbed and dubbed, on CloudHub." />
+	<title>Watch {title} Episode {epNumber} Online Free | ReAnime</title>
+	<meta name="description" content="Watch {title} episode {epNumber} online in HD, subbed and dubbed, on ReAnime." />
 </svelte:head>
 
 <h1 class="sr-only">Watch {title} Episode {epNumber}</h1>

@@ -17,7 +17,7 @@
 </script>
 
 <svelte:head>
-	<title>Continue Watching — CloudHub</title>
+	<title>Continue Watching — ReAnime</title>
 </svelte:head>
 
 <div class="mx-auto max-w-6xl px-4 pt-20 pb-10">

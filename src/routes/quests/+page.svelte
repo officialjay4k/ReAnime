@@ -35,7 +35,7 @@
 </script>
 
 <svelte:head>
-	<title>Quests &amp; Rewards — CloudHub</title>
+	<title>Quests &amp; Rewards — ReAnime</title>
 </svelte:head>
 
 <div class="mx-auto max-w-3xl px-4 pt-20 pb-10">

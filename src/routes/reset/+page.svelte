@@ -33,7 +33,7 @@ busy = false;
 </script>
 
 <svelte:head>
-<title>Choose a new password — CloudHub</title>
+<title>Choose a new password — ReAnime</title>
 <meta name="robots" content="noindex" />
 </svelte:head>
 

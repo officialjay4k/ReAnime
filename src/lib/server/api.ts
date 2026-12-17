@@ -62,6 +62,7 @@ import { SHOP, SHOP_ITEMS, SLOT_OF, findItem } from './shop';
 import { chat } from './chat';
 import { sendMail, verificationEmail, resetEmail } from './mail';
 import { rateLimit, clientKey } from './ratelimit';
+import { createHash, createHmac, randomBytes } from 'node:crypto';
 import { notify } from './notify';
 import { pgEnabled, currentVersion } from './pg';
 
@@ -195,6 +196,37 @@ const login: Handler = async (ctx) => {
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
 
+/* Human check: a short proof-of-work replaces the upstream Turnstile widget,
+   which needs a site key we do not have. Same visual strip, real work. */
+const HUMAN_SECRET = process.env.HUMAN_SECRET ?? 'reanime-human-check';
+const HUMAN_DIFFICULTY = 3;
+
+const humanChallenge: Handler = () =>
+	ok({ success: true, challenge: randomBytes(16).toString('hex'), difficulty: HUMAN_DIFFICULTY });
+
+const digestStarts = (input: string) =>
+	createHash('sha256').update(input).digest('hex').startsWith('0'.repeat(HUMAN_DIFFICULTY));
+
+const humanVerify: Handler = async (ctx) => {
+	const body = await ctx.request.json().catch(() => ({}));
+	const challenge = String(body.challenge ?? '');
+	const nonce = String(body.nonce ?? '');
+	if (!challenge || !nonce || !digestStarts(`${challenge}:${nonce}`)) {
+		return json({ success: false, message: 'Human check failed' }, { status: 400 });
+	}
+	const stamp = Date.now();
+	const mac = createHmac('sha256', HUMAN_SECRET).update(`${challenge}:${stamp}`).digest('hex');
+	return ok({ success: true, token: `${stamp}.${mac}`, challenge });
+};
+
+const humanTokenValid = (challenge: string, token: string): boolean => {
+	const [stamp, mac] = token.split('.');
+	if (!stamp || !mac) return false;
+	const age = Date.now() - Number(stamp);
+	if (!Number.isFinite(age) || age < 0 || age > 15 * 60 * 1000) return false;
+	return createHmac('sha256', HUMAN_SECRET).update(`${challenge}:${stamp}`).digest('hex') === mac;
+};
+
 const signup: Handler = async (ctx) => {
         const body = await ctx.request.json().catch(() => ({}));
         const email = String(body.email ?? '')
@@ -206,6 +238,12 @@ const signup: Handler = async (ctx) => {
 
         if (!rateLimit(clientKey(ctx.request, 'signup'), 5, HOUR)) {
                 return json({ message: 'Too many signups, try again later', success: false }, { status: 429 });
+        }
+        if (process.env.HUMAN_CHECK !== 'off') {
+        	const human = body.human ?? {};
+        	if (!humanTokenValid(String(human.challenge ?? ''), String(human.token ?? ''))) {
+        		return json({ message: 'Complete the human check and try again', success: false }, { status: 400 });
+        	}
         }
         const invite = process.env.SIGNUP_CODE;
         if (invite && code !== invite) {
@@ -1676,6 +1714,7 @@ const ROUTES: [RegExp, Record<string, Handler>][] = [
 	[/^\/profile\/([^/]+)$/, { GET: userProfile }],
 	[/^\/auth\/login$/, { POST: login }],
 	[/^\/auth\/signup$/, { POST: signup }],
+	[/^\/auth\/human$/, { GET: humanChallenge, POST: humanVerify }],
 	[/^\/auth\/logout$/, { POST: logout }],
 	[
 		/^\/auth\/forgot-password$/,

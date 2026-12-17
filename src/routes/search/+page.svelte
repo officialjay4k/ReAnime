@@ -68,11 +68,11 @@ const selectClass =
 </script>
 
 <svelte:head>
-	<title>Search{params.get('q') ? ` · ${params.get('q')}` : ''} — CloudHub</title>
+	<title>Search{params.get('q') ? ` · ${params.get('q')}` : ''} — ReAnime</title>
 </svelte:head>
 
 <main class="c-1lw77zl min-h-screen bg-black text-white">
-<h1 class="c-1lw77zl sr-only">Search anime on CloudHub</h1>
+<h1 class="c-1lw77zl sr-only">Search anime on ReAnime</h1>
 <div class="c-1lw77zl min-h-screen xl:ml-1.5">
 <div class="c-1lw77zl mt-3 border-b border-gray-800/50 px-4 pt-1 pb-4 lg:hidden">
 <div class="c-1lw77zl mb-4 flex flex-col gap-4">

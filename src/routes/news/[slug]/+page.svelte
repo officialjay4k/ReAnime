@@ -7,7 +7,7 @@
 </script>
 
 <svelte:head>
-	<title>{article?.title} — CloudHub</title>
+	<title>{article?.title} — ReAnime</title>
 	<meta name="description" content={article?.excerpt} />
 	<meta property="og:type" content="article" />
 	<meta property="og:title" content={article?.title} />

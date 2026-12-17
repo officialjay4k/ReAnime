@@ -12,7 +12,7 @@
 </script>
 
 <svelte:head>
-	<title>{user?.username ?? 'User'} — CloudHub</title>
+	<title>{user?.username ?? 'User'} — ReAnime</title>
 </svelte:head>
 
 {#if user}

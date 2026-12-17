@@ -87,10 +87,10 @@
 </script>
 
 <svelte:head>
-	<title>Hall of Fame · CloudHub</title>
+	<title>Hall of Fame · ReAnime</title>
 	<meta
 		name="description"
-		content="The global ranking: the most active CloudHub members by XP, the top anime this week and the most liked comments."
+		content="The global ranking: the most active ReAnime members by XP, the top anime this week and the most liked comments."
 	/>
 </svelte:head>
 

@@ -19,7 +19,7 @@
 </script>
 
 <svelte:head>
-	<title>{room.name ?? 'Watch party'} — CloudHub</title>
+	<title>{room.name ?? 'Watch party'} — ReAnime</title>
 </svelte:head>
 
 <div class="grid grid-cols-1 gap-4 px-4 pt-16 pb-10 lg:grid-cols-[1fr_300px]">

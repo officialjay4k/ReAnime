@@ -47,7 +47,7 @@
 </script>
 
 <svelte:head>
-	<title>Notifications - CloudHub</title>
+	<title>Notifications - ReAnime</title>
 </svelte:head>
 
 <div class="flex flex-col bg-[#070707] text-white">

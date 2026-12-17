@@ -279,7 +279,7 @@
 </script>
 
 <svelte:head>
-	<title>{data.seo?.title ?? `${title} — CloudHub`}</title>
+	<title>{data.seo?.title ?? `${title} — ReAnime`}</title>
 	<meta name="description" content={data.seo?.description ?? description.slice(0, 180)} />
 	<meta property="og:type" content="video.tv_show" />
 	<meta property="og:title" content={data.seo?.title ?? title} />

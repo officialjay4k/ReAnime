@@ -25,7 +25,7 @@
 </script>
 
 <svelte:head>
-	<title>Support — CloudHub</title>
+	<title>Support — ReAnime</title>
 </svelte:head>
 
 <div class="mx-auto max-w-2xl px-4 pt-20 pb-10">

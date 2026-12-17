@@ -25,7 +25,7 @@ message = err?.message ?? 'That confirmation link is not valid.';
 </script>
 
 <svelte:head>
-<title>Confirm email — CloudHub</title>
+<title>Confirm email — ReAnime</title>
 <meta name="robots" content="noindex" />
 </svelte:head>
 
