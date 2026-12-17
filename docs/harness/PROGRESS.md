@@ -605,3 +605,18 @@ warnings, `vite build` succeeds.
   `data/data_bak`, which was committed by mistake and broke the build imports.
   Fixed in the next commit (data back at `data/`), and the deploy was re-checked
   afterwards.
+
+## Pass 21 — start from zero, only our users' data
+
+- Removed every piece of mirrored activity: the community snapshot import,
+  `scripts/mirror-community.mjs`, the reseed route and `data/community-posts.json`.
+- Added `POST /api/v1/maintenance/reset-content` (token gated) which empties
+  posts, comments, chat, notifications, friendships, messages, rooms,
+  watchlist, progress, tickets, requests, shop claims, level events, lists and
+  sessions, deletes the mirrored author accounts (`seed: true`), and zeroes
+  XP/level/Selenite/streak/claims for the accounts that remain.
+- Empty states: home hides the Top Posts panel when there are no posts,
+  Watch2Gether explains the lobby is empty and links to search, community keeps
+  "No posts yet.", and the ranking drops members with 0 XP so nobody is ranked
+  for doing nothing.
+- Ran the reset locally: posts 32 → 0, seed users 28 → 0, one account left.

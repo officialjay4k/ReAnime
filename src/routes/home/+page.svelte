@@ -303,7 +303,8 @@
 
 			<ScheduleWidget days={data.schedule ?? []} />
 
-			<section class="hud-panel c-1asbupe">
+			{#if (data.posts ?? []).length}
+                        <section class="hud-panel c-1asbupe">
 						<span class="hud-corner hud-corner-tl c-1asbupe" aria-hidden="true"></span>
 						<span class="hud-corner hud-corner-br c-1asbupe" aria-hidden="true"></span>
 						<span class="hud-vents c-1asbupe" aria-hidden="true"></span>
@@ -348,6 +349,7 @@
 							</div>
 						</div>
 					</section>
+                        {/if}
 		</div>
 	</div>
 </div>

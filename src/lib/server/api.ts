@@ -10,7 +10,6 @@ import { hlsUrl, embedSource, serversFor, placeholderLadder } from '$lib/server/
 import { fetchManifest, fetchSegment, fetchKey, toVtt, resolveStreams, PROVIDERS, decode, MEDIA_HEADERS } from '$lib/server/anivexa';
 import { clearartFor } from '$lib/hero-art';
 import logos from '../../../data/logos.json';
-import communitySnapshot from '../../../data/community-posts.json';
 import topOrder from '../../../data/top-anime.json';
 import {
 	db,
@@ -1282,10 +1281,68 @@ const postShape = (
  * mirrored community posts are untouched.
  */
 /**
- * Replace the community feed with the mirrored snapshot so the counters match
- * the site instead of drifting placeholders. Pinned rows are left alone.
+ * Empty every collection that holds user activity and drop the mirrored
+ * author accounts, so a fresh install only ever shows what its own users
+ * create. Accounts people signed up with are kept.
  */
-/** Idempotently create the documented demo account on a fresh deployment. */
+const resetContent: Handler = async (ctx) => {
+        const expected = process.env.MAINTENANCE_TOKEN ?? 'reanime-demo-cleanup';
+        const body = await ctx.request.json().catch(() => ({}) as Record<string, unknown>);
+        const token = String((body as any)?.token ?? ctx.url.searchParams.get('token') ?? '');
+        if (token !== expected) return json({ success: false, message: 'forbidden' }, { status: 403 });
+
+        const store = db();
+        const cleared = {
+                posts: store.posts.length,
+                comments: store.comments.length,
+                chat: store.chat.length,
+                notifications: store.notifications.length,
+                friendships: store.friendships.length,
+                messages: store.messages.length,
+                rooms: store.rooms.length,
+                watchlist: store.watchlist.length,
+                progress: store.progress.length,
+                tickets: store.tickets.length,
+                requests: store.requests.length,
+                shop_claims: store.shop_claims.length
+        };
+
+        store.posts = [];
+        store.comments = [];
+        store.chat = [];
+        store.notifications = [];
+        store.friendships = [];
+        store.messages = [];
+        store.rooms = [];
+        store.watchlist = [];
+        store.progress = [];
+        store.tickets = [];
+        store.requests = [];
+        store.shop_claims = [];
+        store.level_events = [];
+        store.lists = [];
+        store.sessions = [];
+
+        const seeds = store.users.filter((u) => u.seed === true).length;
+        store.users = store.users.filter((u) => u.seed !== true);
+
+        for (const user of store.users) {
+                user.xp = 0;
+                user.level = 1;
+                user.selenite = 0;
+                user.seleniteEarned = 0;
+                user.seleniteSpent = 0;
+                user.streak = 0;
+                user.last_claim = null;
+                user.claimed_quests = [];
+                user.badges = [];
+        }
+
+        save();
+        return ok({ success: true, cleared, seed_users_removed: seeds, users_left: store.users.length });
+};
+
+/** Idempotently provision the documented demo account as a real login. */
 const ensureDemo: Handler = async (ctx) => {
         const expected = process.env.MAINTENANCE_TOKEN ?? 'reanime-demo-cleanup';
         const body = await ctx.request.json().catch(() => ({}) as Record<string, unknown>);
@@ -1299,21 +1356,9 @@ const ensureDemo: Handler = async (ctx) => {
                 existing.password = hashPassword('demo1234');
                 existing.email_verified = true;
                 existing.verify_token = null;
-                // A seed row is content-only and login refuses those; the demo
-                // account has to be a real login.
                 existing.seed = undefined;
                 save();
-                return ok({
-                        success: true,
-                        created: false,
-                        username: existing.username,
-                        diagnostics: {
-                                seed: existing.seed === true,
-                                email_verified: existing.email_verified,
-                                password_ok: verifyPassword('demo1234', existing.password),
-                                role: existing.role
-                        }
-                });
+                return ok({ success: true, created: false, username: existing.username });
         }
 
         const user: User = {
@@ -1326,7 +1371,7 @@ const ensureDemo: Handler = async (ctx) => {
                 created_at: new Date().toISOString(),
                 xp: 0,
                 level: 1,
-                selenite: 250,
+                selenite: 0,
                 pfp: '',
                 banner: '',
                 bio: '',
@@ -1337,7 +1382,7 @@ const ensureDemo: Handler = async (ctx) => {
                 isPrivate: false,
                 showOnlineStatus: false,
                 settings: defaultSettings(),
-                badges: ['newcomer'],
+                badges: [],
                 streak: 0,
                 last_claim: null,
                 claimed_quests: [],
@@ -1346,79 +1391,6 @@ const ensureDemo: Handler = async (ctx) => {
         store.users.push(user);
         save();
         return ok({ success: true, created: true, username: user.username });
-};
-
-const reseedPosts: Handler = async (ctx) => {
-        const expected = process.env.MAINTENANCE_TOKEN ?? 'reanime-demo-cleanup';
-        const body = await ctx.request.json().catch(() => ({}) as Record<string, unknown>);
-        const token = String((body as any)?.token ?? ctx.url.searchParams.get('token') ?? '');
-        if (token !== expected) return json({ success: false, message: 'forbidden' }, { status: 403 });
-
-        const store = db();
-        const rows = [...(communitySnapshot as any).top, ...(communitySnapshot as any).posts] as any[];
-
-        for (const row of rows) {
-                const id = String(row.author_id ?? row.author);
-                if (!store.users.some((u) => u.id === id)) {
-                        store.users.push({
-                                id,
-                                username: row.author,
-                                display_name: row.author_display_name ?? row.author,
-                                email: `${String(row.author).toLowerCase()}@reanime.seed`,
-                                password: hashPassword(randomBytes(18).toString('hex')),
-                                role: 'User',
-                                created_at: row.created_at,
-                                xp: Number(row.author_aura ?? 0),
-                                level: Number(row.author_level ?? 1),
-                                selenite: 0,
-                                pfp: row.author_avatar ?? '',
-                                banner: '',
-                                bio: '',
-                                avatarFrame: row.author_frame ?? '',
-                                nameplate: row.author_plate ?? '',
-                                profileEffect: '',
-                                title: '',
-                                isPrivate: false,
-                                showOnlineStatus: true,
-                                settings: defaultSettings(),
-                                badges: [],
-                                streak: 0,
-                                last_claim: null,
-                                claimed_quests: [],
-                                seed: true,
-                                rn_class: '',
-                                rn_color: '',
-                                rn_delay: ''
-                        });
-                }
-        }
-
-        const pinned = store.posts.filter((p) => p.pinned);
-        store.posts = [
-                ...pinned,
-                ...rows.map((row) => ({
-                        id: row.id,
-                        title: row.title,
-                        content: row.content ?? '',
-                        category: row.category ?? 'General',
-                        category_id: Number(row.category_id ?? 1),
-                        flair: row.flair ?? '',
-                        user_id: String(row.author_id ?? row.author),
-                        votes: Number(row.votes ?? 0),
-                        comments: Number(row.comments ?? 0),
-                        views: Number(row.views ?? 0),
-                        created_at: row.created_at,
-                        pinned: row.pinned === true,
-                        locked: row.locked === true,
-                        spoiler: row.spoiler === true,
-                        slug: row.slug ?? '',
-                        top_order: typeof row.top_order === 'number' ? row.top_order : undefined,
-                        media: (row.images ?? []).map((url: string) => ({ type: 'image', url }))
-                }))
-        ];
-        save();
-
-        return ok({ success: true, posts: store.posts.length, pinned: pinned.length });
 };
 
 const cleanupHandler: Handler = async (ctx) => {
@@ -2173,8 +2145,9 @@ const chessTables: Handler = () =>
 const chessQueue: Handler = () => ok({ success: true, queued: false, position: 0, waiting: 3 });
 
 const leaderboard: Handler = () => {
+	// A member with no XP has not done anything yet; ranking them is noise.
 	const rankedUsers = db()
-		.users.filter((u) => !u.seed)
+		.users.filter((u) => !u.seed && u.xp > 0)
 		.sort((a, b) => b.xp - a.xp);
 	const nameOf = (u: User) => u.display_name || u.username;
 
@@ -2537,7 +2510,7 @@ const ROUTES: [RegExp, Record<string, Handler>][] = [
 	[/^\/watch\/([^/]+)\/([^/]+)$/, { GET: watchData }],
 	[/^\/watch\/([^/]+)$/, { GET: watchData }],
 	[/^\/maintenance\/cleanup$/, { POST: cleanupHandler }],
-   [/^\/maintenance\/reseed-posts$/, { POST: reseedPosts }],
+   [/^\/maintenance\/reset-content$/, { POST: resetContent }],
    [/^\/maintenance\/ensure-demo$/, { POST: ensureDemo }],
 	[/^\/community\/top-posts$/, { GET: topPosts }],
 	[/^\/community\/unread-count$/, { GET: unreadCommunity }],
