@@ -60,6 +60,7 @@ import { animeFor, relatedFor } from './anime-detail';
 import requestQueue from '../../../data/requests.json';
 import RANKINGS from '../../../data/leaderboard.json';
 import COMMUNITY_FEED from '../../../data/community-feed.json';
+import COMMUNITY_THREADS from '../../../data/community-threads.json';
 import { QUESTS, claimDaily, dailyState } from './economy';
 import { lobbyPage } from './w2g';
 import { SHOP, SHOP_ITEMS, SLOT_OF, findItem } from './shop';
@@ -1271,8 +1272,18 @@ const listPosts: Handler = (ctx) => {
 
 const getPost: Handler = (ctx) => {
 	const post = db().posts.find((p) => p.slug === ctx.params.slug || p.id === ctx.params.slug);
-	if (!post) return json({ success: false }, { status: 404 });
-	return ok({ success: true, post: postShape(post) });
+	if (post) return ok({ success: true, post: postShape(post) });
+	const mirrored = (COMMUNITY_THREADS as any).posts?.[ctx.params.slug];
+	if (!mirrored) return json({ success: false }, { status: 404 });
+	return ok({ ...mirrored, success: true });
+};
+
+const postComments: Handler = (ctx) => {
+	const local = db().comments.filter(
+		(c) => c.target_type === 'post' && (c.target_id === ctx.params.slug || c.target_id === db().posts.find((p) => p.slug === ctx.params.slug)?.id)
+	);
+	const mirrored = (COMMUNITY_THREADS as any).comments?.[ctx.params.slug]?.comments ?? [];
+	return ok({ comments: [...local.map(commentShape), ...mirrored] });
 };
 
 const createPost: Handler = async (ctx) => {
@@ -2158,6 +2169,7 @@ const ROUTES: [RegExp, Record<string, Handler>][] = [
 	[/^\/community\/mark-all-read$/, { POST: markCommunityRead }],
 	[/^\/community\/posts$/, { GET: listPosts, POST: createPost }],
 	[/^\/community\/posts\/([^/]+)$/, { GET: getPost }],
+	[/^\/community\/posts\/([^/]+)\/comments$/, { GET: postComments }],
 	[/^\/news$/, { GET: newsList }],
 	[/^\/news\/([^/]+)\/comments$/, { GET: newsComments }],
 	[/^\/news\/([^/]+)$/, { GET: newsDetail }],
