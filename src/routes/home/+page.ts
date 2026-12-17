@@ -21,7 +21,7 @@ get<Row>(fetch, '/api/v1/home/new-on-site?limit=12', empty),
 get<Row>(fetch, '/api/v1/home/upcoming?limit=12', empty),
 get<{ data: any[] }>(fetch, '/api/v1/top/anime?period=today&limit=10', { data: [] }),
 get<{ posts: any[] }>(fetch, '/api/v1/community/top-posts?limit=5', { posts: [] }),
-get<{ schedule: any[] }>(fetch, '/api/v1/schedule?tz=UTC&week=0', { schedule: [] }),
+get<{ schedule: any[] }>(fetch, '/api/v1/schedule?tz=UTC&week=0&slim=1', { schedule: [] }),
 get<{ data: any[] }>(fetch, '/api/v1/watch/continue?limit=10', { data: [] })
 ]);
 

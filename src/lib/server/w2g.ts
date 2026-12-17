@@ -1,8 +1,10 @@
 /**
- * Watch2Gether lobby, mirroring the upstream `GET /api/v1/watch2gether/rooms` payload.
- * plus the rendered lobby DOM (viewer counts, host avatars, "Starts" labels).
+ * Watch2Gether lobby. The upstream `GET /api/v1/watch2gether/rooms` payload is
+ * reproduced from the rooms users actually open here, so a fresh install lists
+ * an empty lobby rather than somebody else's.
  */
-import catalogue from '../../../data/w2g-rooms.json';
+import { db, timeAgo } from './db';
+import { byId } from './store';
 
 export interface LobbyRoom {
 	animeBanner: string;
@@ -27,9 +29,35 @@ export interface LobbyRoom {
 	joinLabel?: string;
 }
 
-export const LOBBY: LobbyRoom[] = catalogue.rooms as LobbyRoom[];
-
 export const PER_PAGE = 12;
+
+const shape = (room: ReturnType<typeof db>['rooms'][number]): LobbyRoom => {
+	const anime = byId(room.anime_id);
+	const host = db().users.find((u) => u.id === room.host_id);
+	return {
+		animeBanner: anime?.banner_image || anime?.cover_image?.extra_large || '',
+		animeCover: anime?.cover_image?.extra_large || '',
+		animeTitle: anime?.title?.english || anime?.title?.romaji || '',
+		animeTitleRomaji: anime?.title?.romaji,
+		createdAt: room.created_at,
+		currentEpisode: room.episode_id,
+		dubbed: false,
+		duration: room.duration ?? 0,
+		hostAvatar: host?.pfp ?? '',
+		hostUsername: host?.username ?? room.host_name ?? 'host',
+		scheduledStart: null,
+		status: room.status ?? 'waiting',
+		streamId: room.slug,
+		subbed: true,
+		title: room.name,
+		viewers: room.participants,
+		episodeLabel: `Episode ${room.episode_id}`,
+		starts: timeAgo(room.created_at),
+		joinLabel: 'Join room'
+	};
+};
+
+export const lobby = (): LobbyRoom[] => db().rooms.filter((r) => r.is_public).map(shape);
 
 export const bucket = (status: string) => {
 	const s = status.trim().toLowerCase();
@@ -40,7 +68,8 @@ export const bucket = (status: string) => {
 };
 
 export function lobbyPage(tab: string, page: number) {
-	const rows = tab === 'all' ? LOBBY : LOBBY.filter((r) => bucket(r.status) === tab);
+	const all = lobby();
+	const rows = tab === 'all' ? all : all.filter((r) => bucket(r.status) === tab);
 	const start = (page - 1) * PER_PAGE;
 	return {
 		rooms: rows.slice(start, start + PER_PAGE),

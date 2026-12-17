@@ -145,7 +145,7 @@ export interface SearchOpts {
 function relevance(a: Anime, q: string): number {
 	const titles = [a.title.english, a.title.romaji, a.title.user_preferred, a.title.native]
 		.filter(Boolean)
-		.map((t) => t.toLowerCase());
+		.map((t) => fold(String(t)));
 	let best = 0;
 	for (const t of titles) {
 		if (t === q) best = Math.max(best, 4);
@@ -156,15 +156,62 @@ function relevance(a: Anime, q: string): number {
 	return best;
 }
 
+const fold = (s: string) =>
+	s
+		.normalize('NFD')
+		.replace(/[\u0300-\u036f]/g, '')
+		.toLowerCase()
+		.replace(/[^a-z0-9]+/g, ' ')
+		.trim();
+
+interface SearchRow {
+	anime: Anime;
+	hay: string;
+	compact: string;
+	acronym: string;
+}
+
+let searchIndex: SearchRow[] | null = null;
+
+const index = (): SearchRow[] => {
+	if (!searchIndex) {
+		searchIndex = searchCatalog().anime.map((anime) => {
+			const titles = [anime.title.english, anime.title.romaji, anime.title.user_preferred, anime.title.native]
+				.filter(Boolean)
+				.map((t) => fold(String(t)));
+			const hay = [...titles, ...(anime.studios ?? []).map(fold)].join(' ');
+			const acronym = titles
+				.map((t) =>
+					t
+						.split(' ')
+						.map((w) => w[0] ?? '')
+						.join('')
+				)
+				.join(' ');
+			return { anime, hay, compact: hay.replace(/ /g, ''), acronym };
+		});
+	}
+	return searchIndex;
+};
+
 export function search(query: string, opts: SearchOpts = {}): Anime[] {
-	const q = query.trim().toLowerCase();
-	let hits = searchCatalog().anime.filter((a) => {
-		if (!q) return true;
-		const haystack = [a.title.english, a.title.romaji, a.title.native, ...(a.studios ?? [])]
-			.join(' ')
-			.toLowerCase();
-		return q.split(/\s+/).every((w) => haystack.includes(w));
-	});
+	const q = fold(query);
+	let hits = index()
+		.filter(({ hay, compact, acronym }) => {
+			if (!q) return true;
+			const words = q.split(' ');
+			if (words.every((w) => hay.includes(w))) return true;
+			// "rezero", "onepiece": the query with its spaces squeezed out.
+			if (compact.includes(q.replace(/ /g, ''))) return true;
+			// "aot", "hxh": the initials of the title.
+			return words.every((w) => acronym.split(' ').some((a) => a.startsWith(w)));
+		})
+		.map((r) => r.anime);
+	if (!hits.length && q) {
+		hits = index()
+			.filter(({ hay }) => q.split(' ').every((w) => hay.split(' ').some((t) => t.startsWith(w))))
+			.map((r) => r.anime);
+	}
 	if (opts.genre) {
 		const g = opts.genre.toLowerCase();
 		hits = hits.filter((a) => a.genres.some((x) => x.toLowerCase() === g));

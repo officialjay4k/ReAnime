@@ -444,3 +444,23 @@ returns `{posts: [], total: 0}`; leaderboard shows only the demo account.
 **Next**: parity sweep of the pages that lost their snapshot data (community
 empty state, leaderboard with one user, requests queue), then the watch page
 polish pass (subtitle menu, server menu, episode list) against upstream.
+
+## Pass 12 — search quality, empty Watch2Gether, payload cuts
+
+- **Search**: matching is now accent/punctuation folded (`Re:ZERO` = `re zero`),
+  matches titles with the spaces squeezed out (`rezero`, `onepiece`), matches
+  title initials (`aot`, `hxh`), falls back to per-word prefix matching when the
+  strict pass finds nothing, and ranks on the folded title. The 21k-entry index
+  is built once per process. `/api/v1/search?q=…` and `/search?q=…` both return
+  relevance-ordered hits (naruto → NARUTO first, then Shippuuden).
+- **Watch2Gether lobby**: the captured room list is gone. `data/w2g-rooms.json`
+  and `data/w2g-page1.json` were deleted and `src/lib/server/w2g.ts` now shapes
+  the lobby from `db().rooms`, so a fresh install shows the empty state until
+  somebody opens a room. `Dockerfile` no longer copies the removed mirrors (it
+  also referenced `leaderboard.json`/`requests.json`, which no longer exist).
+- **Payload**: the 46 vendored Tailwind sheets are concatenated into
+  `src/lib/vendor/bundle.css` and served from `/vendor.css` (gzipped at boot,
+  140 KB on the wire, immutable cache) instead of being inlined into every
+  response. `/home` went 1.7 MB → 505 KB of HTML in ~25 ms; `/home`'s schedule
+  rail asks for `?slim=1`, which trims each episode to the nine fields the
+  widget renders (357 KB → 83 KB).

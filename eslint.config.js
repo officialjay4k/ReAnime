@@ -13,6 +13,7 @@ export default ts.config(
       'data/',
       '.intel/',
       'static/',
+      'workers/**/.wrangler/',
       'coverage/',
       '**/*.d.ts'
     ]

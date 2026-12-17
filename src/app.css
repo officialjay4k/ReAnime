@@ -1,51 +1,6 @@
-/* Vendor: the site's own compiled Tailwind v4 sheets, imported in load order. */
-@import './lib/vendor/0.B7sN7J7q.css';
-@import './lib/vendor/nodes_10.CZg2c3Cw.css';
-@import './lib/vendor/nodes_11.DTjpBafY.css';
-@import './lib/vendor/nodes_15.DGpJ_v3Z.css';
-@import './lib/vendor/nodes_18.BGfIydkX.css';
-@import './lib/vendor/nodes_19.C9IautFH.css';
-@import './lib/vendor/nodes_20.ChdsCnTO.css';
-@import './lib/vendor/nodes_26.t7Ck_oAC.css';
-@import './lib/vendor/nodes_28.Bx-Q2YCI.css';
-@import './lib/vendor/nodes_31.DaoIKvHL.css';
-@import './lib/vendor/nodes_32.DAlVKNti.css';
-@import './lib/vendor/nodes_34.DCUm2_IG.css';
-@import './lib/vendor/nodes_37.4H3oeOfh.css';
-@import './lib/vendor/nodes_38.D8eAvs2J.css';
-@import './lib/vendor/nodes_39.Ahpwb05P.css';
-@import './lib/vendor/nodes_41.DWlwrXWo.css';
-@import './lib/vendor/nodes_42.DceENTvb.css';
-@import './lib/vendor/nodes_43.B4BzmmUi.css';
-@import './lib/vendor/nodes_49.B6YXel-_.css';
-@import './lib/vendor/nodes_7.B0GSezOv.css';
-@import './lib/vendor/AddToListDialog.Ddh4H6z1.css';
-@import './lib/vendor/AnimeCard.Dm4fi3iY.css';
-@import './lib/vendor/AvatarFrame.BkaCuedQ.css';
-@import './lib/vendor/CommentsSection.GXljLNwz.css';
-@import './lib/vendor/Dropdown.B-kJgfE-.css';
-@import './lib/vendor/FriendButton.C030xA7i.css';
-@import './lib/vendor/ModPanel.BRy2f8-x.css';
-@import './lib/vendor/NewsArticleView.QnDoq61T.css';
-@import './lib/vendor/OnlineStatsTip.DKiBbJ0m.css';
-@import './lib/vendor/PostAnimeTags.BdWdJHHZ.css';
-@import './lib/vendor/ProfileEffectPreview.DSvP6Cyx.css';
-@import './lib/vendor/RankTag.CniCcU_k.css';
-@import './lib/vendor/RankedName.BGe71cyZ.css';
-@import './lib/vendor/ScheduleWidget.DRvzXhDm.css';
-@import './lib/vendor/TitleDecree.DkuUCenU.css';
-@import './lib/vendor/UserBadges.f3dXazyx.css';
-@import './lib/vendor/XmasSnow.CE40TLT0.css';
-@import './lib/vendor/XmasSwitchOverlay.CQ8gEXe-.css';
-@import './lib/vendor/alert-dialog-description.CA1D3l83.css';
-@import './lib/vendor/app-extras.css';
-@import './lib/vendor/chess-prefs.DpmPoiCH.css';
-@import './lib/vendor/dropdown-menu-trigger.BRMP1zPd.css';
-@import './lib/vendor/input.DXi4jqmH.css';
-@import './lib/vendor/sonner.D36gStct.css';
-@import './lib/vendor/app-extras.css';
-@import './lib/vendor/utilities-supplement.css';
-@import './lib/vendor/utilities-generated.css';
+/* The vendored Tailwind sheets are concatenated into /vendor.css and linked from
+   app.html, so they are fetched once and cached instead of inlined per response.
+   What follows are only the additions this rebuild needs on top of them. */
 
 /* The upstream sidebar filters rely on the Tailwind forms plugin, which resets
    native radios/checkboxes. Without it the browser default renders a grey disc. */

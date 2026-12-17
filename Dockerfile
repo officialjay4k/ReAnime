@@ -13,9 +13,9 @@ ENV NODE_ENV=production \
 COPY --from=build /app/build ./build
 COPY --from=build /app/package.json ./package.json
 COPY --from=build /app/data/catalog.json /app/data/search-catalog.json /app/data/home-order.json \
-     /app/data/trending-order.json /app/data/top-anime.json /app/data/leaderboard.json \
-     /app/data/shop.json /app/data/schedule.json /app/data/logos.json /app/data/requests.json \
-     /app/data/w2g-rooms.json /app/data/w2g-page1.json /app/data/slug-aliases.json \
+     /app/data/trending-order.json /app/data/top-anime.json \
+     /app/data/shop.json /app/data/schedule.json /app/data/logos.json \
+     /app/data/slug-aliases.json \
      /app/data/episodes.json ./data/
 COPY --from=build /app/data/anime-detail.json.gz /app/data/anime-related.json.gz \
      /app/data/episodes-full.json.gz ./data/

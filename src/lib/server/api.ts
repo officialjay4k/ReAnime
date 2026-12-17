@@ -736,12 +736,45 @@ const trendingSearches: Handler = () =>
 
 /* -------------------------------------------------------------- schedule -- */
 
+const SCHEDULE_SLIM_KEYS = [
+	'anime_id',
+	'title',
+	'format',
+	'episode_number',
+	'episode_date',
+	'air_type',
+	'delayed_until',
+	'episodes_total'
+] as const;
+
+const slimEpisode = (e: Record<string, unknown>) => {
+	const out: Record<string, unknown> = {};
+	for (const key of SCHEDULE_SLIM_KEYS) out[key] = e[key];
+	return out;
+};
+
 const scheduleHandler: Handler = (ctx) => {
 	const week = String(Number(ctx.url.searchParams.get('week') ?? 0));
 	const store = scheduleData.weeks as Record<string, any>;
 	const payload = store[week] ?? store['0'];
 	if (!payload) return ok({ success: false, schedule: [] });
-	return ok({ ...payload, timezone: ctx.url.searchParams.get('tz') ?? payload.timezone ?? 'UTC' });
+	const timezone = ctx.url.searchParams.get('tz') ?? payload.timezone ?? 'UTC';
+	if (ctx.url.searchParams.get('slim') === '1') {
+		return ok({
+			success: true,
+			schedule: (payload.schedule ?? []).map((d: any) => ({
+				date: d.date,
+				day: d.day,
+				episodes: (d.episodes ?? []).map(slimEpisode)
+			})),
+			timezone,
+			week: payload.week,
+			week_start: payload.week_start,
+			week_end: payload.week_end,
+			year: payload.year
+		});
+	}
+	return ok({ ...payload, timezone });
 };
 
 /* ----------------------------------------------------------------- watch -- */
