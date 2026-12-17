@@ -161,6 +161,9 @@
 		anime
 			? [
 					anime.format,
+						anime.episodes_total
+							? `${anime.episodes_total} episode${anime.episodes_total === 1 ? '' : 's'}`
+							: null,
 					anime.duration ? `${anime.duration} min` : null,
 					anime.status,
 					anime.season ? seasonLabel : null
@@ -362,6 +365,13 @@
 							<h1 data-anime-title="" class="text-center text-lg font-bold text-white md:text-left md:text-2xl">
 								{title}
 							</h1>
+							{#if anime.title?.romaji && anime.title.romaji !== title}
+								<h2
+									data-anime-title=""
+									class="mx-auto w-3/4 text-center text-sm font-bold italic md:w-full md:text-left md:text-lg"
+									style="color: var(--primary);">{anime.title.romaji}</h2
+								>
+							{/if}
 						</div>
 
 						<div class="relative">
