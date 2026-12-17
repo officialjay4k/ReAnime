@@ -1300,7 +1300,17 @@ const ensureDemo: Handler = async (ctx) => {
                 existing.email_verified = true;
                 existing.verify_token = null;
                 save();
-                return ok({ success: true, created: false, username: existing.username });
+                return ok({
+                        success: true,
+                        created: false,
+                        username: existing.username,
+                        diagnostics: {
+                                seed: existing.seed === true,
+                                email_verified: existing.email_verified,
+                                password_ok: verifyPassword('demo1234', existing.password),
+                                role: existing.role
+                        }
+                });
         }
 
         const user: User = {
