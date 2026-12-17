@@ -35,6 +35,7 @@ credentials.
 | `pong` | — |
 | `chat_batch` | `{epoch, messages:[…]}` — backlog and live messages, appended by `seq` |
 | `chat_presence` | either `{online:<int>}` (site-wide) or `{present:[usernames]}` (who is in the room) |
+| `watching_count_update` | `{animeId, count, users:[{username, role, pfp}]}` — the live "N watching" counter on a watch page or party room. `users` is present on the first frame and omitted when the count changes without membership changing. |
 
 A live `chat_presence` sample read `{"online":136591}` — the global online counter
 is a real number from this frame, not a computed figure.
@@ -93,3 +94,23 @@ against `/api/v1/frames` and `/api/v1/nameplates`.
 plus `POST /api/v1/chat/ipunban`. Automod lives at
 `/api/v1/mod/automod/scan`, `/api/v1/mod/automod/scan/act` and
 `/api/v1/mod/moderation/rules` (+ `/test`, `/recensor`).
+
+## Party rooms
+
+Opening `/watch2gether/[slug]` reuses the same socket with the host grant from
+`GET /api/v1/watch2gether/{slug}/host-grant`, then emits
+`watching_count_update` for the room's anime. Room state itself comes from REST:
+
+```json
+{"success": true,
+ "data": {"animeId":"…","animeTitle":"…","animeTitleRomaji":"…","animeCover":"…",
+          "animeBanner":"…","animeFormat":"TV","animeYear":2026,
+          "animeRating":"…","animeDuration":24,
+          "episodeId":"…","currentTime":0,
+          "hostId":"…","hostUsername":"…","hostPfp":"…"}}
+```
+
+`currentTime` is what makes "Synced to host" work: the host's position is
+authoritative, guests follow it, and the room shows "Host away · not synced" when
+the host socket drops. Voice is separate (TRTC), and a `BroadcastChannel` keeps
+two tabs of the same browser from claiming the mic twice.

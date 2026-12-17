@@ -769,3 +769,25 @@ Done this run, all written up under `docs/reanime-notes/`:
 Next: fold these into the build — the level curve, Selenite ledger and the
 notification gate are the three things our backend still lacks.
 
+### Intel run, second pass — same night
+
+- Design tokens pulled from the 38 stylesheets the browser actually loads:
+  palette, the dense 10–13 px type scale, radii, spacing, elevation and the
+  complete motion vocabulary → `DESIGN-TOKENS.md`.
+- Ten rank tiers recovered from the rank component, including **Eternal**, which
+  the public guide never mentions → `RANK-TIERS.md`.
+- Auth contract: `identifier` (not email), `private_key` on login, two distinct
+  401 bodies, unknown API paths answering 401 → `AUTH-AND-ERRORS.md`.
+- Moderation surface, chess, watch2gether, radio, chat and skip markers →
+  `MODERATION.md`, `EXTRAS.md`.
+- 9,139 UI strings harvested verbatim → `UI-STRINGS.txt`.
+- Realtime addendum: `watching_count_update`, party room state and host-grant
+  flow → `REALTIME.md`.
+- Anime detail / episodes / search facet payloads, including the duplicated
+  facet casing upstream really returns → `ANIME-DETAIL-AND-SEARCH.md`.
+- Bundle writes 38 localStorage keys, not the six the browser showed → `INFRA.md`.
+
+Still open for the build: wire the XP curve + Selenite ledger into our backend,
+gate notifications on verification, and give the player a real subtitle-track
+menu (upstream's lives inside the third-party embed).
+
