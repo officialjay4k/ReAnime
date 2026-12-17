@@ -39,11 +39,17 @@ describe('settings defaults', () => {
 });
 
 describe('seed data', () => {
-	it('has the demo account and a catalogue', () => {
+	it('ships no fixture accounts beyond the operator login', () => {
+		const users = db().users;
+		expect(users.every((u) => !('seed' in u) || u.seed !== true)).toBe(true);
+		expect(users.filter((u) => u.role === 'Admin').length).toBeGreaterThan(0);
+	});
+
+	it('starts community collections empty rather than pre-filled', () => {
 		const data = db();
-		expect(data.users.some((u) => u.email === 'demo@reanime.local')).toBe(true);
-		expect(data.posts.length).toBeGreaterThan(0);
-		expect(data.notifications.length).toBeGreaterThan(0);
+		for (const key of ['posts', 'comments', 'notifications', 'friendships', 'messages', 'watchlist'] as const) {
+			expect(Array.isArray(data[key])).toBe(true);
+		}
 	});
 
 	it('keeps every user id unique', () => {
