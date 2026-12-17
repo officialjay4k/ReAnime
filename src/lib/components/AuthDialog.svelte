@@ -3,7 +3,11 @@
 	import { toasts } from '$lib/stores/app.svelte';
 	import { session } from '$lib/stores/session.svelte';
 
-	let { open = $bindable(false), signedIn }: { open: boolean; signedIn: boolean } = $props();
+	let {
+		open = $bindable(false),
+		signedIn,
+		tabRequest = null
+	}: { open: boolean; signedIn: boolean; tabRequest?: 'login' | 'register' | null } = $props();
 
 	type Tab = 'login' | 'register';
 	let tab = $state<Tab>('login');
@@ -18,6 +22,10 @@
 
 	$effect(() => {
 		if (open && signedIn) open = false;
+	});
+
+	$effect(() => {
+		if (open && tabRequest) tab = tabRequest;
 	});
 
 	const fail = (text: string) => {

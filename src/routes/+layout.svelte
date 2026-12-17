@@ -26,6 +26,14 @@
 	let { data, children }: { data: any; children: Snippet } = $props();
 
 	let shifting = $state(false);
+	let authTab = $state<'login' | 'register' | null>(null);
+
+	$effect(() => {
+		const requested = page.url.searchParams.get('auth');
+		if (!requested) return;
+		authTab = requested === 'register' || requested === 'signup' ? 'register' : 'login';
+		ui.authOpen = true;
+	});
 	$effect(() => {
 		void ui.sidebarHidden;
 		shifting = true;
@@ -117,5 +125,5 @@ const settingsView = $derived(page.url.pathname === '/profile' || page.url.pathn
 <XmasSnow />
 <XmasArrival />
 <SearchPalette bind:open={paletteOpen} />
-<AuthDialog bind:open={ui.authOpen} signedIn={Boolean(user)} />
+<AuthDialog bind:open={ui.authOpen} signedIn={Boolean(user)} tabRequest={authTab} />
 <ToastHost />
