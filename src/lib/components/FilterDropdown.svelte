@@ -50,22 +50,15 @@
 		return selected[0];
 	});
 
-	const menuClass = $derived(
-		kind === 'grid'
-			? 'w-screen max-w-xs overflow-hidden rounded-xl border border-white/[0.08] bg-[#0a0a0a]/98 shadow-2xl backdrop-blur-3xl'
-			: kind === 'year'
-				? 'w-72 overflow-hidden rounded-xl border border-white/[0.08] bg-[#0a0a0a]/98 shadow-2xl backdrop-blur-3xl'
-				: kind === 'search-xl'
-					? 'w-full overflow-hidden rounded-xl border border-white/[0.08] bg-[#0a0a0a]/98 shadow-2xl backdrop-blur-3xl'
-					: kind === 'search'
-						? 'w-full overflow-hidden rounded-lg border border-white/[0.08] bg-[#0a0a0a]/98 shadow-2xl backdrop-blur-2xl'
-						: 'w-48 overflow-hidden rounded-xl border border-white/[0.08] bg-[#0a0a0a]/98 p-2 shadow-2xl backdrop-blur-3xl'
-	);
+	// Every menu in the original shares one panel class; only the body differs.
+	const menuClass =
+		'w-full overflow-hidden rounded-lg border border-white/[0.08] bg-[#0a0a0a]/98 shadow-2xl backdrop-blur-2xl';
 
 	function place() {
 		if (!button) return;
 		const r = button.getBoundingClientRect();
-		pos = { top: r.bottom + 8, left: r.left, width: r.width };
+		// The panel keeps its own `mt-2`; four more pixels lands it where the original sits.
+		pos = { top: r.bottom + 4, left: r.left, width: r.width };
 	}
 
 	async function load(q: string) {
@@ -207,13 +200,13 @@
 				{/each}
 			</div>
 		{:else if kind === 'year'}
-			<div class="c-1lw77zl p-3">
+			<div class="c-1lw77zl p-4">
 				<input
 					type="text"
 					bind:value={query}
 					oninput={(event) => onQueryInput(event.currentTarget.value)}
 					placeholder={searchPlaceholder}
-					class="search-input c-1lw77zl mb-3 w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white placeholder-gray-500 focus:border-primary/50 focus:outline-none"
+					class="search-input c-1lw77zl mb-3 w-full rounded-lg border border-gray-600/50 bg-gray-800/50 px-3 py-2 text-sm text-white placeholder-gray-400 transition-colors duration-200 focus:border-primary/50 focus:outline-none"
 				/>
 				<div class="c-1lw77zl grid max-h-48 grid-cols-2 gap-2 overflow-y-auto sm:grid-cols-3">
 					{#each visible as option (option)}

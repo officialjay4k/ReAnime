@@ -168,7 +168,7 @@
 	<title>Search Anime | Re:ANIME</title>
 </svelte:head>
 
-<main class="c-1lw77zl min-h-screen bg-black text-white">
+<div class="c-1lw77zl min-h-screen bg-black text-white">
 	<h1 class="c-1lw77zl sr-only">Search anime on Re:ANIME</h1>
 	<div class="c-1lw77zl min-h-screen xl:ml-1.5">
 		<div class="c-1lw77zl flex h-full w-full flex-col">
@@ -832,4 +832,4 @@
 			</div>
 		</div>
 	</div>
-</main>
+</div>

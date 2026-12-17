@@ -683,3 +683,15 @@ both the open and close animation.
   detail snapshot.
 - Search loader reads its vocabulary from the facets call rather than the
   synthetic `/search/filters` endpoint (which stays for compatibility).
+
+## Session log — 2026-12-16 (search a11y + menu geometry)
+
+* `/search` and `/xp` no longer nest their own `<main>` inside the shell's —
+  the page containers are plain `<div>`s, so there is one main landmark.
+  axe now reports **0 violations** on `/search`, `/search?q=naruto` and
+  `/search?genre=Action`.
+* Dropdown panels were measured against the live page and matched exactly:
+  one shared panel class (`rounded-lg`, `backdrop-blur-2xl`, `w-full`), the
+  year picker body at `p-4` with the darker `bg-gray-800/50` field, and the
+  panel offset corrected by 4 px. All six menus now report the same
+  width/height/top/left as upstream (`237×322`, `237×274`, `237×346` …).

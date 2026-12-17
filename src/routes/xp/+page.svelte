@@ -158,7 +158,7 @@
 		</div>
 	</header>
 
-	<main class="mx-auto max-w-5xl px-4 pb-16 sm:px-6 md:px-8">
+	<div class="mx-auto max-w-5xl px-4 pb-16 sm:px-6 md:px-8">
 		<section class="xp-card mt-5">
 			<div class="xp-card-head xp-today-head">
 				<div>
@@ -340,5 +340,5 @@
 				<li>Selenite is the spendable side of your aura: it never lowers your level or your place on the aura leaderboard, and you spend it on frames in the <a href="/shop" class="xp-link">Shop</a>. Dislikes and downvotes do not take it away.</li>
 			</ul>
 		</section>
-	</main>
+	</div>
 </div>
