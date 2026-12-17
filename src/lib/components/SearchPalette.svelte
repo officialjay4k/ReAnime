@@ -76,7 +76,7 @@ import { goto } from '$app/navigation';
         function go(hit: AnimeHit | UserHit) {
                 open = false;
                 if ('anime_id' in hit) goto(`/anime/${hit.anime_id}`);
-                else goto(`/user/${hit.username}`);
+                else goto(`/profile/${hit.username}`);
         }
 
         function onkey(e: KeyboardEvent) {

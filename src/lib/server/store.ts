@@ -88,20 +88,42 @@ export const resolveAnime = (slug: string): Anime | undefined => {
 	);
 };
 
-export const bucket = (name: string, limit = 12): Anime[] =>
+const score = (a: Anime) => a.average_score || a.mal_score || 0;
+const startYear = (a: Anime) => a.season_year || 0;
+
+const derive = (name: string, limit: number): Anime[] => {
+	const sorted = [...catalog().anime];
+	switch (name) {
+		case 'top_rated':
+			sorted.sort((a, b) => score(b) - score(a) || (b.popularity ?? 0) - (a.popularity ?? 0));
+			break;
+		case 'latest':
+		case 'seasonal':
+			sorted.sort((a, b) => startYear(b) - startYear(a) || (b.popularity ?? 0) - (a.popularity ?? 0));
+			break;
+		case 'upcoming':
+			sorted.sort((a, b) => startYear(a) - startYear(b) || (a.popularity ?? 0) - (b.popularity ?? 0));
+			break;
+		default:
+			sorted.sort((a, b) => (b.popularity ?? 0) - (a.popularity ?? 0));
+	}
+	return sorted.slice(0, limit);
+};
+
+const rowsFor = (name: string, limit: number): Anime[] =>
 	(catalog().buckets[name] ?? [])
-		.slice(0, limit)
-		.map((r) => byId(r.anime_id))
-		.filter((a): a is Anime => Boolean(a));
+		.slice(0, limit * 2)
+		.map((r) => byId(r.anime_id) ?? resolveAnime(r.anime_id))
+		.filter((a): a is Anime => Boolean(a))
+		.slice(0, limit);
+
+export const bucket = (name: string, limit = 12): Anime[] => {
+	const rows = rowsFor(name, limit);
+	return rows.length ? rows : derive(name, limit);
+};
 
 export const ranked = (name: string, limit = 10) =>
-	(catalog().buckets[name] ?? [])
-		.slice(0, limit)
-		.map((r, i) => {
-			const anime = byId(r.anime_id);
-			return anime ? { ...anime, rank: i + 1 } : null;
-		})
-		.filter(Boolean) as (Anime & { rank: number })[];
+	bucket(name, limit).map((a, i) => ({ ...a, rank: i + 1 }));
 
 export interface SearchOpts {
 	genre?: string;

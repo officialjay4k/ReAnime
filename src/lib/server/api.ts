@@ -51,8 +51,7 @@ import {
 	newOnSitePayload,
 	upcomingPayload
 } from './home';
-import { news, newsBySlug } from './news';
-import { NEWS_INDEX } from './news-index';
+import { feedArticle, feedArticles } from './news-feed';
 import { searchCatalog } from './search-catalog';
 import { animeFor, relatedFor } from './anime-detail';
 import requestQueue from '../../../data/requests.json';
@@ -1031,20 +1030,23 @@ const likeComment: Handler = async (ctx) => {
 
 /* ------------------------------------------------------------------ news -- */
 
-const newsList: Handler = (ctx) => {
+const newsList: Handler = async (ctx) => {
 	const page = Number(ctx.url.searchParams.get('page') ?? 1);
 	const perPage = 32;
-	const rows = NEWS_INDEX.map((entry) => {
-		const article = newsBySlug(entry.slug);
-		return {
-			...entry,
-			hero: entry.image,
-			byline: entry.desc,
-			excerpt: article?.excerpt ?? '',
-			published_at: article?.published_at ?? '',
-			body: article?.body ?? []
-		};
-	});
+	const articles = await feedArticles();
+	const rows = articles.map((entry) => ({
+		slug: entry.slug,
+		title: entry.title,
+		desc: entry.excerpt,
+		image: entry.image,
+		hero: entry.image,
+		byline: entry.source,
+		category: entry.category,
+		source: entry.source,
+		published_at: entry.published_at,
+		excerpt: entry.excerpt,
+		body: entry.body
+	}));
 	return ok({
 		success: true,
 		data: rows.slice((page - 1) * perPage, page * perPage),
@@ -1054,8 +1056,8 @@ const newsList: Handler = (ctx) => {
 	});
 };
 
-const newsDetail: Handler = (ctx) => {
-	const article = newsBySlug(ctx.params.slug);
+const newsDetail: Handler = async (ctx) => {
+	const article = await feedArticle(ctx.params.slug);
 	if (!article) return json({ success: false }, { status: 404 });
 	return ok({ success: true, article });
 };

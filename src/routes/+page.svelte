@@ -1,9 +1,105 @@
 <script lang="ts">
+import { onMount } from 'svelte';
+import { goto } from '$app/navigation';
 import { ui } from '$lib/stores/app.svelte';
 
 // The landing page is the signed-out front door: static copy, copied as
-// served, with a live search that posts to /search like the original.
+// served, with a live typeahead that mirrors the search endpoint.
 let q = $state('');
+
+onMount(() => {
+	const input = document.getElementById('landing-search-input') as HTMLInputElement | null;
+	const form = input?.closest('form');
+	if (!input || !form) return;
+
+	const wrap = form.parentElement as HTMLElement;
+	const panel = document.createElement('div');
+	panel.className =
+		'absolute top-full right-0 left-0 z-50 mt-2 hidden overflow-hidden rounded-xl border border-white/10 bg-[#0a0a0a]/95 shadow-2xl shadow-black/60 backdrop-blur-xl';
+	wrap.appendChild(panel);
+
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	let seq = 0;
+
+	const close = () => {
+		panel.classList.add('hidden');
+		panel.innerHTML = '';
+	};
+
+	const render = (rows: any[], query: string) => {
+		if (!rows.length) {
+			panel.innerHTML = `<div class="px-4 py-3 text-sm text-zinc-500">No results for “${query.replace(/[<>&]/g, '')}”</div>`;
+			panel.classList.remove('hidden');
+			return;
+		}
+		panel.innerHTML =
+			rows
+				.map((r: any) => {
+					const title = r.title?.english || r.title?.romaji || r.title?.native || '';
+					const cover = r.cover_image?.medium || r.cover_image?.large || '';
+					const meta = [r.format, r.season_year || ''].filter(Boolean).join(' · ');
+					return `<a href="/anime/${r.anime_id}" class="flex items-center gap-3 px-3 py-2 transition hover:bg-white/5">
+						<span class="h-12 w-9 shrink-0 overflow-hidden rounded bg-zinc-900">${cover ? `<img src="${cover}" alt="" class="h-full w-full object-cover" loading="lazy" />` : ''}</span>
+						<span class="min-w-0 flex-1"><span class="block truncate text-sm text-white">${title.replace(/[<>&]/g, '')}</span><span class="block text-[11px] text-zinc-500">${meta}</span></span>
+					</a>`;
+				})
+				.join('') +
+			`<a href="/search?q=${encodeURIComponent(query)}" class="block border-t border-white/5 px-4 py-2.5 text-center text-xs font-semibold tracking-wide text-primary uppercase hover:bg-white/5">See all results</a>`;
+		panel.classList.remove('hidden');
+	};
+
+	const lookup = async (value: string) => {
+		const mine = ++seq;
+		try {
+			const res = await fetch(`/api/v1/search?q=${encodeURIComponent(value)}&limit=6`);
+			if (!res.ok) return close();
+			const data = await res.json();
+			if (mine === seq && input.value.trim() === value) render(data.results ?? [], value);
+		} catch {
+			close();
+		}
+	};
+
+	const onInput = () => {
+		const value = input.value.trim();
+		clearTimeout(timer);
+		if (value.length < 2) return close();
+		timer = setTimeout(() => lookup(value), 180);
+	};
+
+	const onSubmit = (e: Event) => {
+		e.preventDefault();
+		const value = input.value.trim();
+		goto(value ? `/search?q=${encodeURIComponent(value)}` : '/search');
+	};
+
+	const onDocClick = (e: MouseEvent) => {
+		if (!wrap.contains(e.target as Node)) close();
+	};
+
+	const onKey = (e: KeyboardEvent) => {
+		if (e.key === 'Escape') close();
+		if (e.key === 'ArrowDown') {
+			const first = panel.querySelector('a');
+			if (first) {
+				e.preventDefault();
+				(first as HTMLElement).focus();
+			}
+		}
+	};
+
+	input.addEventListener('input', onInput);
+	input.addEventListener('keydown', onKey);
+	form.addEventListener('submit', onSubmit);
+	document.addEventListener('click', onDocClick);
+	return () => {
+		input.removeEventListener('input', onInput);
+		input.removeEventListener('keydown', onKey);
+		form.removeEventListener('submit', onSubmit);
+		document.removeEventListener('click', onDocClick);
+		panel.remove();
+	};
+});
 </script>
 
 <svelte:head>

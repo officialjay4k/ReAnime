@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import RankedName from '$lib/components/RankedName.svelte';
+	import Avatar from '$lib/components/Avatar.svelte';
 	import '$lib/vendor/leaderboard.css';
 	import '$lib/vendor/ranked-name.css';
 	import '$lib/vendor/AvatarFrame.BkaCuedQ.css';
@@ -66,6 +67,17 @@
 		2: 'border-slate-300 shadow-[0_0_5px_rgba(148,163,184,0.4)] md:shadow-[0_0_20px_rgba(148,163,184,0.3)]',
 		3: 'border-amber-700 shadow-[0_0_5px_rgba(180,83,9,0.4)] md:shadow-[0_0_20px_rgba(180,83,9,0.3)]'
 	};
+
+	let invited = $state(false);
+	async function invite() {
+		try {
+			await navigator.clipboard.writeText('https://ch.4kun.top');
+			invited = true;
+			setTimeout(() => (invited = false), 2000);
+		} catch {
+			window.open('https://ch.4kun.top', '_blank');
+		}
+	}
 
 	function compact(xp: string) {
 		const n = Number(String(xp).replace(/,/g, ''));
@@ -145,6 +157,13 @@
 			</div>
 
 			<div class="lb-list flex flex-col gap-3" style={`row-gap: ${commentsGap}px`}>
+				{#if comments.length === 0}
+					<div
+						class="rounded-lg border border-dashed border-white/10 px-4 py-6 text-center text-[11px] text-white/40"
+					>
+						No comments this week yet.
+					</div>
+				{/if}
 				{#each comments as c (c.rank)}
 					<article
 						class="dg-card relative flex items-start gap-3 w-full p-4 rounded-xl hover:-translate-y-[1px] animate-in fade-in-0 slide-in-from-top-2 duration-300 ease-out fill-mode-backwards"
@@ -157,12 +176,7 @@
 						<div class="flex flex-col items-center gap-2 shrink-0">
 							<span class="rank-digit {c.rank <= 3 ? `rank-${c.rank}` : ''}">{c.rank}</span>
 							<div class="relative size-8 shrink-0">
-								<img
-									class="size-full rounded-full object-cover border border-white/10 bg-black/40"
-									src={c.avatar}
-									alt=""
-									loading="lazy"
-								/>
+								<Avatar src={c.avatar} name={c.name} size={32} class="size-full rounded-full object-cover border border-white/10 bg-black/40" />
 								{#if c.frame}
 									<img
 										class="avatar-frame-overlay"
@@ -327,7 +341,15 @@
 			>
 				{#each podiumOrder as order (order)}
 					{@const p = podium.find((x) => x.rank === order)}
-					{#if p}
+					{#if !p}
+						<div class="flex flex-col justify-end h-full transform origin-bottom {wrapScale[order]}">
+							<div class="relative rounded-xl md:rounded-2xl flex flex-col items-center justify-center gap-2 md:gap-3 aspect-[3/4] border-[1.5px] md:border-[3px] border-dashed border-white/15 bg-gradient-to-b from-[#0e0e0e] to-[#080808] px-2 text-center">
+								<span class="font-black italic text-white/10 text-[3rem] md:text-[6rem] leading-none">{order}</span>
+								<span class="text-[8px] md:text-[10px] font-black uppercase tracking-widest text-white/35">Open slot</span>
+								<button type="button" onclick={() => invite()} class="text-[9px] md:text-[11px] font-bold uppercase tracking-wider text-primary hover:underline">Invite a friend</button>
+							</div>
+						</div>
+					{:else if p}
 						<div
 							class="flex flex-col justify-end h-full transform origin-bottom {wrapScale[p.rank]}"
 						>
@@ -350,7 +372,7 @@
 												p.rank
 											]}"
 										>
-											<img class="size-full object-cover" src={p.avatar} alt="" loading="lazy" />
+											<Avatar src={p.avatar} name={p.name} size={96} />
 										</div>
 										{#if p.frame}
 											<img
@@ -437,12 +459,7 @@
 							>
 								<div class="flex items-center gap-2 md:gap-4 skew-x-[15deg] w-full min-w-0">
 									<div class="relative size-6 md:size-10 shrink-0">
-										<img
-											class="size-full rounded-full object-cover border border-white/10"
-											src={c.avatar}
-											alt=""
-											loading="lazy"
-										/>
+										<Avatar src={c.avatar} name={c.name} size={40} class="rounded-full border border-white/10" />
 										{#if c.frame}
 											<img
 												class="avatar-frame-overlay"
