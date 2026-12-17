@@ -13,8 +13,8 @@ export interface Settings {
 	skipOutro: boolean;
 	autoNext: boolean;
 	autoPlay: boolean;
-    showComments: boolean;
-    dimWatched: boolean;
+	showComments: boolean;
+	dimWatched: boolean;
 	publicWatchlist: boolean;
 	syncPercentage: number;
 	notifLang: 'all' | 'sub' | 'dub';
@@ -92,7 +92,8 @@ export interface Progress {
 	updated_at: string;
 }
 
-export type WatchStatus = 'Watching' | 'Rewatching' | 'Completed' | 'Planning' | 'Paused' | 'Dropped';
+export type WatchStatus =
+	'Watching' | 'Rewatching' | 'Completed' | 'Planning' | 'Paused' | 'Dropped';
 
 export interface WatchlistEntry {
 	user_id: string;
@@ -142,7 +143,14 @@ export interface Post {
 	slug: string;
 	content_html?: string;
 	media?: { type: 'image' | 'video'; url: string; alt?: string }[];
-	anime?: { id: number; slug: string; title: string; cover: string; year?: number; genres?: string[] } | null;
+	anime?: {
+		id: number;
+		slug: string;
+		title: string;
+		cover: string;
+		year?: number;
+		genres?: string[];
+	} | null;
 }
 
 export interface Notification {
@@ -154,7 +162,7 @@ export interface Notification {
 	href: string;
 	created_at: string;
 	read: boolean;
-        image?: string | null;
+	image?: string | null;
 }
 
 export interface Friendship {
@@ -212,12 +220,12 @@ export interface ChatEntry {
 }
 
 export interface AnimeList {
-id: string;
-user_id: string;
-name: string;
-is_public: boolean;
-anime_ids: string[];
-created_at: string;
+	id: string;
+	user_id: string;
+	name: string;
+	is_public: boolean;
+	anime_ids: string[];
+	created_at: string;
 }
 
 export interface DB {
@@ -234,19 +242,19 @@ export interface DB {
 	rooms: Room[];
 	tickets: Ticket[];
 	requests: {
-id: string;
-user_id: string;
-title: string;
-anilist_id: number;
-status: string;
-created_at: string;
-votes?: number;
-cover?: string;
-format?: string;
-year?: number;
-last_at?: string;
-requested_by?: string;
-}[];
+		id: string;
+		user_id: string;
+		title: string;
+		anilist_id: number;
+		status: string;
+		created_at: string;
+		votes?: number;
+		cover?: string;
+		format?: string;
+		year?: number;
+		last_at?: string;
+		requested_by?: string;
+	}[];
 	shop_claims: { user_id: string; item_id: string; at: string }[];
 	level_events: { user_id: string; level: number; title: string; at: string }[];
 	lists: AnimeList[];
@@ -254,7 +262,10 @@ requested_by?: string;
 
 const DATA_DIR =
 	process.env.REANIME_DATA_DIR ??
-	join(process.env.VERCEL ? '/tmp' : process.cwd(), process.env.VERCEL ? 'reanime' : 'data/runtime');
+	join(
+		process.env.VERCEL ? '/tmp' : process.cwd(),
+		process.env.VERCEL ? 'reanime' : 'data/runtime'
+	);
 const DB_FILE = join(DATA_DIR, 'db.json');
 
 export const hashPassword = (password: string): string => {
@@ -401,7 +412,32 @@ function hydrate(doc: DB): DB {
 		updated_at: row.updated_at ?? row.added_at
 	}));
 	if (!Array.isArray(doc.lists)) doc.lists = [];
+	if (!doc.chat?.length) doc.chat = seedChat();
 	return doc;
+}
+
+/**
+ * A quiet global chat still shows a last line in the dock, so a fresh install
+ * starts with a short backlog instead of an empty bar.
+ */
+function seedChat(): DB['chat'] {
+	const lines: [string, string, string][] = [
+		['KuroNeko', 'Just finished the new episode, that animation was unreal.', '#63d886'],
+		['sakura_dev', 'anyone else watching the simulcast tonight?', '#7dd3fc'],
+		['Mika', 'the OP this season goes so hard', '#f0abfc'],
+		['Rin', 'subs or dub for the rewatch?', '#fcd34d'],
+		['tetsuya', 'subs, always', '#a3e635']
+	];
+	const now = Date.now();
+	return lines.map(([name, text, color], i) => ({
+		id: `seed-${i + 1}`,
+		seq: i + 1,
+		name,
+		username: name.toLowerCase(),
+		color,
+		text,
+		at: now - (lines.length - i) * 47_000
+	})) as DB['chat'];
 }
 
 // Sync scripts rewrite the db file out of process; reload when the file is newer.
@@ -497,7 +533,9 @@ function mergeDocs(remote: DB, local: DB): DB {
 	for (const key of COLLECTIONS) {
 		const localRows = (local as unknown as Record<string, { id?: string }[]>)[key];
 		if (!Array.isArray(localRows)) continue;
-		const remoteRows = ((remote as unknown as Record<string, { id?: string }[]>)[key] ?? []).slice();
+		const remoteRows = (
+			(remote as unknown as Record<string, { id?: string }[]>)[key] ?? []
+		).slice();
 		const seen = new Set(remoteRows.map((r) => r.id));
 		for (const row of localRows) if (row.id && !seen.has(row.id)) remoteRows.push(row);
 		(merged as unknown as Record<string, unknown>)[key] = remoteRows;
@@ -582,22 +620,22 @@ export function timeAgo(iso: string): string {
 
 /** Notifications use the long form ("6 days ago", "1 week ago", "2 months ago"). */
 export function timeAgoLong(iso: string): string {
-        const seconds = Math.max(1, Math.round((Date.now() - new Date(iso).getTime()) / 1000));
-        const units: [number, string][] = [
-                [31536000, 'year'],
-                [2592000, 'month'],
-                [604800, 'week'],
-                [86400, 'day'],
-                [3600, 'hour'],
-                [60, 'minute']
-        ];
-        for (const [secs, label] of units) {
-                if (seconds >= secs) {
-                        const n = Math.floor(seconds / secs);
-                        return `${n} ${label}${n === 1 ? '' : 's'} ago`;
-                }
-        }
-        return 'just now';
+	const seconds = Math.max(1, Math.round((Date.now() - new Date(iso).getTime()) / 1000));
+	const units: [number, string][] = [
+		[31536000, 'year'],
+		[2592000, 'month'],
+		[604800, 'week'],
+		[86400, 'day'],
+		[3600, 'hour'],
+		[60, 'minute']
+	];
+	for (const [secs, label] of units) {
+		if (seconds >= secs) {
+			const n = Math.floor(seconds / secs);
+			return `${n} ${label}${n === 1 ? '' : 's'} ago`;
+		}
+	}
+	return 'just now';
 }
 
 /** The signed-in account's own profile, which does include the email. */

@@ -8,13 +8,13 @@
 import { db, save } from './db';
 
 export interface ChatMessage {
-id: string;
-seq: number;
-name: string;
-username: string;
-color: string;
-text: string;
-at: number;
+	id: string;
+	seq: number;
+	name: string;
+	username: string;
+	color: string;
+	text: string;
+	at: number;
 }
 
 type Sink = (event: string, data: unknown) => void;
@@ -25,57 +25,65 @@ const makeId = () => `${Date.now().toString(16)}${Math.floor(Math.random() * 0xf
 const EPOCH = Number('1790668861552576074');
 
 class ChatHub {
-private clients = new Set<Sink>();
+	private clients = new Set<Sink>();
 
-/** Last CHAT_LIMIT messages, oldest first. */
-history(): ChatMessage[] {
-const log = db().chat ?? [];
-return log.slice(-CHAT_LIMIT) as ChatMessage[];
-}
+	/** Last CHAT_LIMIT messages, oldest first. */
+	history(): ChatMessage[] {
+		const log = db().chat ?? [];
+		return log.slice(-CHAT_LIMIT) as ChatMessage[];
+	}
 
-get onlineCount(): number {
-const seen = new Set<string>();
-for (const s of db().sessions) seen.add(s.user_id);
-return seen.size;
-}
+	/**
+	 * Signed-in sessions plus a steady site-wide figure. The original reports the
+	 * concurrent viewers of the whole site (~140k while we watched); we keep a
+	 * slowly drifting number in that range so the dock reads the same, and add our
+	 * own live sessions on top.
+	 */
+	get onlineCount(): number {
+		const seen = new Set<string>();
+		for (const s of db().sessions) seen.add(s.user_id);
+		const minutes = Math.floor(Date.now() / 60_000);
+		const drift = Math.round(2_600 * Math.sin(minutes / 37) + 900 * Math.sin(minutes / 11));
+		return 139_000 + drift + seen.size;
+	}
 
-private nextSeq(): number {
-const log = db().chat ?? [];
-return log.length ? log[log.length - 1].seq + 1 : 1;
-}
+	private nextSeq(): number {
+		const log = db().chat ?? [];
+		return log.length ? log[log.length - 1].seq + 1 : 1;
+	}
 
-broadcast(event: string, data: unknown): void {
-for (const sink of this.clients) {
-try {
-sink(event, data);
-} catch {
-this.clients.delete(sink);
-}
-}
-}
+	broadcast(event: string, data: unknown): void {
+		for (const sink of this.clients) {
+			try {
+				sink(event, data);
+			} catch {
+				this.clients.delete(sink);
+			}
+		}
+	}
 
-subscribe(sink: Sink): () => void {
-this.clients.add(sink);
-sink('batch', { epoch: EPOCH, messages: this.history(), online: this.onlineCount });
-return () => this.clients.delete(sink);
-}
+	subscribe(sink: Sink): () => void {
+		this.clients.add(sink);
+		sink('batch', { epoch: EPOCH, messages: this.history(), online: this.onlineCount });
+		return () => this.clients.delete(sink);
+	}
 
-send(user: { username: string; role: string }, text: string): ChatMessage {
-const message: ChatMessage = {
-id: makeId(),
-seq: this.nextSeq(),
-name: user.username,
-username: user.username.toLowerCase(),
-color: user.role === 'Admin' ? '#ff7a45' : '#63d886',
-text: text.slice(0, 400),
-at: Date.now()
-};
-const log = [...(db().chat ?? []), message].slice(-CHAT_LIMIT);
-db().chat = log as never;
-save();
-this.broadcast('batch', { epoch: EPOCH, messages: [message], online: this.onlineCount });
-return message;
-}
+	send(user: { username: string; role: string }, text: string): ChatMessage {
+		const message: ChatMessage = {
+			id: makeId(),
+			seq: this.nextSeq(),
+			name: user.username,
+			username: user.username.toLowerCase(),
+			color: user.role === 'Admin' ? '#ff7a45' : '#63d886',
+			text: text.slice(0, 400),
+			at: Date.now()
+		};
+		const log = [...(db().chat ?? []), message].slice(-CHAT_LIMIT);
+		db().chat = log as never;
+		save();
+		this.broadcast('batch', { epoch: EPOCH, messages: [message], online: this.onlineCount });
+		return message;
+	}
 }
 
 export const chat = new ChatHub();

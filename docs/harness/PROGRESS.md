@@ -695,3 +695,22 @@ both the open and close animation.
   year picker body at `p-4` with the darker `bg-gray-800/50` field, and the
   panel offset corrected by 4 px. All six menus now report the same
   width/height/top/left as upstream (`237×322`, `237×274`, `237×346` …).
+
+### Chat dock parity (same session)
+
+Measured against the live page at 390×844 and matched:
+
+* The bar now rides above the mobile bottom nav (`--gc-bar-offset: 67px`
+  under 1024 px), so it sits at y=743 like the original instead of under it.
+* The collapsed bar shows the last message (name + text) and a site-wide
+  "here" figure; the seed adds a five-message backlog and the presence count
+  drifts in the original's range (~139–141k) instead of reading `0`.
+* The open dock gained the radio strip (`rd-mini`: art, title, artist ·
+  source, duration, EQ, open-radio, play) inside `gc-top`, an Expand button
+  in the head, and the guest composer placeholder "Sign in to chat".
+  Geometry now matches exactly: strip 390×60 at y=431, `gc-top` 104 px,
+  `gc-inner` padding-top 104 px.
+
+Known divergence: the strip's art tile is a tint (our radio carries a colour,
+not a cover URL), and "open radio" expands the dock rather than opening a
+queue sheet, because the queue lives in the desktop side panel.
