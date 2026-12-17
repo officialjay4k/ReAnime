@@ -233,3 +233,17 @@ Living log. Read this first if the session restarts.
 - Parity: 1440 = 0.93 %, 768 = 0.44 %, 1920 = 0.68 %, 390 = 4.0 % (mobile delta
   is the animated frame overlays plus the upstream radio/chat ticker text).
   Screenshots in `docs/parity/shop/`.
+
+## Session: watch2gether lobby data mirror (2026-12-17)
+- Mirrored the whole upstream lobby: 125 rooms via
+  `GET /api/v1/watch2gether/rooms?page=1..11` plus the rendered DOM for the
+  first page (viewer counts, host avatars, "Starts …" labels) →
+  `data/w2g-rooms.json`, served by `src/lib/server/w2g.ts`.
+- `/api/v1/watch2gether/rooms` now answers the upstream envelope
+  `{success, data:{page, rooms, total, total_pages}}` with 12 rooms/page and
+  `tab=all|live|waiting|ended` filtering.
+- Lobby card rebuilt on those fields: host avatar image (crown fallback),
+  `.lobby-starts` clock line, `Wait →` vs `Join →`, 5-button page window,
+  `mt-8` pager. Card geometry now matches upstream exactly
+  (405x176, poster 64x96, host row 51).
+- Residual diff is live data drift (rooms created/removed between captures).

@@ -178,18 +178,28 @@
 	};
 	const collectionOf = (item: Item) =>
 		categories.find((c) => c.items.some((i) => i.id === item.id))?.name ?? '';
+	const equipLabel = (item: Item) =>
+		item.type === 'nameplate'
+			? 'Equip Nameplate'
+			: item.type === 'profile_effect'
+				? 'Equip Effect'
+				: 'Equip Frame';
+
 	const actionLabel = (item: Item) =>
 		isEquipped(item)
 			? 'Currently Wearing'
 			: isOwned(item)
-				? item.type === 'nameplate'
-					? 'Equip Nameplate'
-					: item.type === 'profile_effect'
-						? 'Equip Effect'
-						: 'Equip Frame'
+				? equipLabel(item)
 				: session.user
 					? `Claim for ${compact(item.price)} Selenite`
 					: 'Sign in to claim';
+
+	const pillLabel = (item: Item) =>
+		isEquipped(item)
+			? 'Currently Wearing'
+			: isOwned(item)
+				? equipLabel(item)
+				: `Claim • ${compact(item.price)} Selenite`;
 
 	let busy = $state<string | null>(null);
 
@@ -381,8 +391,24 @@
 			<div>
 				<span class="font-semibold text-white">{items.length}</span>
 				<span>items available</span>
+				{#if filter !== 'all'}
+					<span>in</span>
+					<span class="font-semibold text-primary capitalize"
+						>{tabs.find((t) => t.id === filter)?.label ?? ''}</span
+					>
+				{/if}
 			</div>
 			<div class="flex items-center gap-3 text-right">
+				{#if filter !== 'all' || query}
+					<button
+						type="button"
+						class="text-xs text-primary transition-colors hover:underline"
+						onclick={() => {
+							filter = 'all';
+							query = '';
+						}}>Reset filters</button
+					>
+				{/if}
 				{#each liveSeasons as season (season.id)}
 					<span>
 						Ends in <span class="text-gray-300 tabular-nums"
@@ -439,8 +465,8 @@
 										>
 											<span class="rn-bg c-xiyvjy" data-name="Your name" aria-hidden="true"></span>
 											<span class="rn-t c-xiyvjy" data-name="Your name"
-												><span class="rn-f c-xiyvjy" data-name="Your name" aria-hidden="true"></span>Your
-												name</span
+												><span class="rn-f c-xiyvjy" data-name="Your name" aria-hidden="true"
+												></span>Your name</span
 											>
 										</span>
 									</div>
@@ -481,7 +507,12 @@
 									</div>
 								{:else}
 									<div class="frame-preview c-1day7zy">
-										<img src="/rover.jpg" alt="" class="frame-preview-pfp c-1day7zy" loading="lazy" />
+										<img
+											src="/rover.jpg"
+											alt=""
+											class="frame-preview-pfp c-1day7zy"
+											loading="lazy"
+										/>
 										<img
 											alt=""
 											draggable="false"
@@ -544,7 +575,7 @@
 											d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"
 										/></svg
 									>
-									<span>{actionLabel(item)}</span>
+									<span>{pillLabel(item)}</span>
 								</div>
 							</div>
 						</div>

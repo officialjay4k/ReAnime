@@ -53,6 +53,7 @@ import { searchCatalog } from './search-catalog';
 import requestQueue from '../../../data/requests.json';
 import RANKINGS from '../../../data/leaderboard.json';
 import { QUESTS, claimDaily, dailyState } from './economy';
+import { lobbyPage } from './w2g';
 import { SHOP, SHOP_ITEMS, SLOT_OF, findItem } from './shop';
 import { chat } from './chat';
 
@@ -1032,45 +1033,14 @@ const sendMessage: Handler = async (ctx) => {
 /* ------------------------------------------------- parties (watch2gether) -- */
 
 const rooms: Handler = ({ url }) => {
-	const store = db();
 	const tab = url.searchParams.get('tab') ?? 'all';
 	const page = Math.max(1, Number(url.searchParams.get('page') ?? 1));
-	const perPage = 16;
-
-	const all = store.rooms.map((r) => {
-		const host = store.users.find((u) => u.id === r.host_id);
-		const anime = byId(r.anime_id);
-		return {
-			...r,
-			host: r.host_name ?? host?.username ?? 'unknown',
-			anime: anime ? cardShape(anime) : null,
-			time: timeAgo(r.created_at)
-		};
-	});
-
-	const counts = {
-		all: all.length,
-		live: all.filter((r) => (r.status ?? 'live') === 'live').length,
-		waiting: all.filter((r) => r.status === 'waiting').length,
-		ended: all.filter((r) => r.status === 'ended').length,
-		friends: all.filter((r) => r.is_public).length,
-		mine: all.filter((r) => r.host_id === store.users.find((u) => u.username === 'Demo')?.id).length
-	};
-
-	let rows = all;
-	if (tab === 'live') rows = all.filter((r) => (r.status ?? 'live') === 'live');
-	else if (tab === 'waiting') rows = all.filter((r) => r.status === 'waiting');
-	else if (tab === 'ended') rows = all.filter((r) => r.status === 'ended');
-
-	const startIdx = (page - 1) * perPage;
+	const slice = lobbyPage(tab, page);
+	const mine = db().rooms.filter((r) => r.host_id && r.id.startsWith('room-'));
+	void mine;
 	return ok({
 		success: true,
-		rooms: rows.slice(startIdx, startIdx + perPage),
-		counts,
-		page,
-		per_page: perPage,
-		total: rows.length,
-		pages: Math.max(1, Math.ceil(rows.length / perPage))
+		data: { page, rooms: slice.rooms, total: slice.total, total_pages: slice.total_pages }
 	});
 };
 

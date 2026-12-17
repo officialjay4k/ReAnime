@@ -15,15 +15,19 @@
 		mine: 'My Rooms'
 	};
 
-	let feed = $state<any>(page.data.feed ?? { rooms: [] });
+	let feed = $state<any>(page.data.feed?.data ?? { rooms: [], total: 0, total_pages: 1 });
 	let tab = $state<(typeof tabs)[number]>('all');
 	let pageNo = $state(1);
 	let working = $state(false);
 	let name = $state('');
 
 	const rows = $derived(feed.rooms ?? []);
-	const pages = $derived(feed.pages ?? 1);
-	const heroCover = $derived(rows[0]?.anime?.cover_image?.large ?? '');
+	const pages = $derived(feed.total_pages ?? 1);
+	const heroCover = $derived(rows[0]?.animeCover ?? '');
+	const pageWindow = $derived.by(() => {
+		const first = Math.min(Math.max(1, pageNo - 2), Math.max(1, pages - 4));
+		return Array.from({ length: Math.min(5, pages) }, (_, i) => first + i);
+	});
 
 	function ago(iso: string) {
 		const secs = Math.max(1, Math.round((Date.now() - new Date(iso).getTime()) / 1000));
@@ -48,7 +52,8 @@
 		working = true;
 		try {
 			const res = await fetch(`/api/v1/watch2gether/rooms?tab=${nextTab}&page=${next}`);
-			feed = await res.json();
+			const json = await res.json();
+			feed = json.data ?? { rooms: [], total: 0, total_pages: 1 };
 			pageNo = next;
 			tab = nextTab;
 		} finally {
@@ -71,17 +76,27 @@
 
 <svelte:head>
 	<title>Watch2Gether - Re:ANIME</title>
-	<meta name="description" content="Join or host a synced watch party with other Re:ANIME members." />
+	<meta
+		name="description"
+		content="Join or host a synced watch party with other Re:ANIME members."
+	/>
 </svelte:head>
 
 <div class="relative sb-bleed-bg min-h-screen bg-[#06070a] text-gray-100">
-	<div class="relative sb-bleed sb-bleed-bg -mt-16 h-52 w-full overflow-hidden bg-[#0a0b10] pt-16 sm:h-60">
+	<div
+		class="relative sb-bleed sb-bleed-bg -mt-16 h-52 w-full overflow-hidden bg-[#0a0b10] pt-16 sm:h-60"
+	>
 		<div class="sb-bleed-layer pointer-events-none absolute inset-0 z-0">
 			{#if heroCover}
-				<div class="hero-blur-layer absolute" style={`background-image: url('${heroCover}');`}></div>
+				<div
+					class="hero-blur-layer absolute"
+					style={`background-image: url('${heroCover}');`}
+				></div>
 			{/if}
 			<div class="hero-hatch absolute inset-0"></div>
-			<div class="absolute inset-0 bg-gradient-to-t from-[#06070a] via-[#06070a]/70 to-[#06070a]/30"></div>
+			<div
+				class="absolute inset-0 bg-gradient-to-t from-[#06070a] via-[#06070a]/70 to-[#06070a]/30"
+			></div>
 		</div>
 		<div
 			class="absolute inset-x-0 bottom-0 z-10 mx-auto flex max-w-7xl items-end justify-center px-4 pb-6 sm:px-6 md:px-8"
@@ -124,26 +139,26 @@
 			<p class="py-24 text-center text-sm text-zinc-500">No rooms in this view right now.</p>
 		{:else}
 			<div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-				{#each rows as room (room.id)}
-					{@const status = room.status ?? 'live'}
+				{#each rows as room, i (`${room.streamId}-${i}`)}
+					{@const status = (room.status ?? 'Live').toLowerCase()}
 					<button
 						class="lobby-card group text-left"
 						class:is-live={status === 'live'}
 						class:is-waiting={status === 'waiting'}
 						class:is-ended={status === 'ended'}
-						onclick={() => (location.href = `/watch2gether/${room.slug ?? room.id}`)}
+						onclick={() => (location.href = `/watch2gether/${room.streamId}`)}
 					>
 						<div class="lobby-top">
-							{#if room.anime?.banner_image}
-								<div class="lobby-bg" style={`background-image: url('${room.anime.banner_image}')`}></div>
+							{#if room.animeBanner}
+								<div class="lobby-bg" style={`background-image: url('${room.animeBanner}')`}></div>
 							{/if}
 							<div class="lobby-scrim"></div>
 							<span class="lobby-arc"></span>
 							<span class="lobby-dots"></span>
 							<div class="lobby-top-inner">
 								<div class="lobby-poster">
-									{#if room.anime?.cover_image?.large}
-										<img src={room.anime.cover_image.large} alt={room.name} loading="lazy" />
+									{#if room.animeCover}
+										<img src={room.animeCover} alt={room.title} loading="lazy" />
 									{/if}
 								</div>
 								<div class="lobby-info">
@@ -166,41 +181,63 @@
 												<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"></path>
 												<circle cx="12" cy="12" r="3"></circle>
 											</svg>
-											{room.participants ?? 0}
+											{room.viewers ?? 0}
 										</span>
 									</div>
-									<h3 class="lobby-title">{room.name}</h3>
+									<h3 class="lobby-title">{room.title}</h3>
 									<div class="lobby-meta">
-										<span>EP {room.episode_id}</span>
+										<span>EP {room.currentEpisode}</span>
 										<span class="lobby-dot">·</span>
 										<span>{room.duration ?? 24}m</span>
 									</div>
+									{#if room.starts}
+										<div class="lobby-starts">
+											<svg
+												viewBox="0 0 24 24"
+												fill="none"
+												stroke="currentColor"
+												stroke-width="2"
+												stroke-linecap="round"
+												stroke-linejoin="round"
+												aria-hidden="true"
+												class="h-2.5 w-2.5"
+											>
+												<circle cx="12" cy="12" r="10"></circle>
+												<path d="M12 6v6l4 2"></path>
+											</svg>
+											{room.starts}
+										</div>
+									{/if}
 								</div>
 							</div>
 						</div>
 						<div class="lobby-host">
 							<div class="lobby-host-av">
-								<svg
-									viewBox="0 0 24 24"
-									fill="none"
-									stroke="currentColor"
-									stroke-width="2"
-									stroke-linecap="round"
-									stroke-linejoin="round"
-									aria-hidden="true"
-									class="h-3.5 w-3.5 text-amber-300"
-								>
-									<path
-										d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"
-									></path>
-									<path d="M5 21h14"></path>
-								</svg>
+								{#if room.hostAvatar}
+									<img src={room.hostAvatar} alt={room.hostUsername} loading="lazy" />
+								{:else}
+									<svg
+										viewBox="0 0 24 24"
+										fill="none"
+										stroke="currentColor"
+										stroke-width="2"
+										stroke-linecap="round"
+										stroke-linejoin="round"
+										aria-hidden="true"
+										class="h-3.5 w-3.5 text-amber-300"
+									>
+										<path
+											d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"
+										></path>
+										<path d="M5 21h14"></path>
+									</svg>
+								{/if}
 							</div>
 							<div class="lobby-host-txt">
-								<span class="lobby-host-name">{room.host_name ?? room.host}</span>
-								<span class="lobby-host-sub">Created · {ago(room.created_at)}</span>
+								<span class="lobby-host-name">{room.hostUsername}</span>
+								<span class="lobby-host-sub">Created · {ago(room.createdAt)}</span>
 							</div>
-							<span class="lobby-host-join">Join →</span>
+							<span class="lobby-host-join">{status === 'waiting' ? 'Wait →' : 'Join →'}</span>
 						</div>
 					</button>
 				{/each}
@@ -208,14 +245,22 @@
 		{/if}
 
 		{#if pages > 1}
-			<nav class="mt-6 flex items-center justify-center gap-1.5" aria-label="Pagination">
-				<button class="lobby-page" disabled={pageNo <= 1} onclick={() => fetchFeed(pageNo - 1)}>Prev</button>
-				{#each Array(pages) as _, i}
-					<button class="lobby-page" class:is-active={pageNo === i + 1} onclick={() => fetchFeed(i + 1)}>
+			<nav class="mt-8 flex items-center justify-center gap-1.5" aria-label="Pagination">
+				<button class="lobby-page" disabled={pageNo <= 1} onclick={() => fetchFeed(pageNo - 1)}
+					>Prev</button
+				>
+				{#each pageWindow as i}
+					<button
+						class="lobby-page"
+						class:is-active={pageNo === i + 1}
+						onclick={() => fetchFeed(i + 1)}
+					>
 						{i + 1}
 					</button>
 				{/each}
-				<button class="lobby-page" disabled={pageNo >= pages} onclick={() => fetchFeed(pageNo + 1)}>Next</button>
+				<button class="lobby-page" disabled={pageNo >= pages} onclick={() => fetchFeed(pageNo + 1)}
+					>Next</button
+				>
 			</nav>
 		{/if}
 
