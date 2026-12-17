@@ -337,11 +337,15 @@ export function search(query: string, opts: SearchOpts = {}): Anime[] {
 		hits = opts.country.toUpperCase() === 'JP' ? hits : [];
 	}
 	switch (opts.sort) {
+		// The site sends `<field>_desc`; bare names stay for older links.
 		case 'score':
+		case 'score_desc':
 			return [...hits].sort((a, b) => b.average_score - a.average_score);
 		case 'newest':
+		case 'year_desc':
 			return [...hits].sort((a, b) => b.season_year - a.season_year);
 		case 'popularity':
+		case 'popularity_desc':
 			return [...hits].sort((a, b) => b.popularity - a.popularity);
 		case 'title':
 			return [...hits].sort((a, b) => a.title.user_preferred.localeCompare(b.title.user_preferred));

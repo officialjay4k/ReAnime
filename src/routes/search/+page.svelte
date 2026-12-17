@@ -43,28 +43,7 @@
 	let q = $state(params.get('q') ?? '');
 	let expanded = $state(false);
 
-	// Mobile edits stay local until Apply, the way the original's form behaves.
-	let draft = $state<Record<string, string>>({});
-
 	$effect(() => {
-		const snapshot: Record<string, string> = {};
-		for (const key of [
-			'genre',
-			'tag',
-			'year',
-			'status',
-			'format',
-			'season',
-			'country',
-			'audio',
-			'rating',
-			'studio',
-			'character',
-			'staff',
-			'sort'
-		])
-			snapshot[key] = params.get(key) ?? '';
-		draft = snapshot;
 		q = params.get('q') ?? '';
 	});
 
@@ -112,32 +91,56 @@
 
 	/* ------------------------------------------------------------- mobile -- */
 
-	const draftList = (key: string) =>
-		(draft[key] ?? '')
-			.split(',')
-			.map((v) => v.trim())
-			.filter(Boolean);
-
-	const setDraft = (key: string, list: string[]) => {
-		draft = { ...draft, [key]: list.join(',') };
+	const SORT_VALUES: Record<string, string> = {
+		Popularity: 'popularity_desc',
+		Score: 'score_desc',
+		Year: 'year_desc'
+	};
+	const SORT_LABELS: Record<string, string> = {
+		popularity_desc: 'Popularity',
+		score_desc: 'Score',
+		year_desc: 'Year'
+	};
+	const ORIGIN_VALUES: Record<string, string> = {
+		Japan: 'JP',
+		'South Korea': 'KR',
+		China: 'CN',
+		Taiwan: 'TW'
+	};
+	const ORIGIN_LABELS: Record<string, string> = {
+		JP: 'Japan',
+		KR: 'South Korea',
+		CN: 'China',
+		TW: 'Taiwan'
 	};
 
-	const setDraftSingle = (key: string, list: string[]) => {
-		const value = list[0] ?? '';
-		draft = { ...draft, [key]: value === ANY_LABELS[key] ? '' : value };
+	const originValue = (label: string) => ORIGIN_VALUES[label] ?? label;
+	const originLabel = (value: string) => ORIGIN_LABELS[value] ?? value;
+	const seasonLabel = (value: string) =>
+		value ? value.charAt(0) + value.slice(1).toLowerCase() : '';
+
+	const FORMAT_LABELS: Record<string, string> = {
+		TV: 'TV',
+		MOVIE: 'Movie',
+		SPECIAL: 'Special',
+		OVA: 'OVA',
+		ONA: 'ONA',
+		MUSIC: 'Music'
+	};
+	const formatLabel = (value: string) => FORMAT_LABELS[value] ?? seasonLabel(value);
+
+	// Menus on the narrow layout write the URL straight away, like the original.
+	const pick = (key: string, list: string[], map: (value: string) => string = (v) => v) => {
+		const picked = list[0] ?? '';
+		setSingle(key, !picked || picked === ANY_LABELS[key] ? null : map(picked));
 	};
 
-	const originValue = (label: string) =>
-		({ Japan: 'JP', 'South Korea': 'KR', China: 'CN', Taiwan: 'TW' })[label] ?? label;
-	const originLabel = (value: string) =>
-		({ JP: 'Japan', KR: 'South Korea', CN: 'China', TW: 'Taiwan' })[value] ?? value;
-
-	function applyDraft() {
-		const next = new URLSearchParams();
+	const applyQuery = () => {
+		const next = new URLSearchParams(params);
 		if (q) next.set('q', q);
-		for (const [key, value] of Object.entries(draft)) if (value) next.set(key, value);
+		else next.delete('q');
 		navigate(next);
-	}
+	};
 
 	const total = $derived(data.total ?? 0);
 	const results = $derived(data.data ?? []);
@@ -152,7 +155,7 @@
 </script>
 
 <svelte:head>
-	<title>Search{params.get('q') ? ` · ${params.get('q')}` : ''} — ReAnime</title>
+	<title>Search Anime | Re:ANIME</title>
 </svelte:head>
 
 <main class="c-1lw77zl min-h-screen bg-black text-white">
@@ -176,7 +179,7 @@
 								<button
 									class="c-1lw77zl flex h-full flex-1 items-center justify-center text-white/70 transition-colors hover:bg-white/5 hover:text-white active:scale-95"
 									aria-label="Apply"
-									onclick={applyDraft}
+									onclick={applyQuery}
 								>
 									<svg
 										xmlns="http://www.w3.org/2000/svg"
@@ -287,8 +290,8 @@
 								placeholder="Select Genres"
 								searchPlaceholder=""
 								options={vocabulary.genres ?? []}
-								selected={draftList('genre')}
-								onchange={(list) => setDraft('genre', list)}
+								selected={values('genre')}
+								onchange={(list) => setValues('genre', list)}
 							/>
 						</div>
 						<div class="c-1lw77zl relative w-full">
@@ -301,8 +304,8 @@
 								placeholder="Select Tags"
 								searchPlaceholder="Search tags..."
 								options={vocabulary.tags ?? []}
-								selected={draftList('tag')}
-								onchange={(list) => setDraft('tag', list)}
+								selected={values('tag')}
+								onchange={(list) => setValues('tag', list)}
 							/>
 						</div>
 						<div class="c-1lw77zl relative w-full">
@@ -315,8 +318,8 @@
 								placeholder="Any year"
 								searchPlaceholder="Search year..."
 								options={years}
-								selected={draftList('year')}
-								onchange={(list) => setDraft('year', list)}
+								selected={values('year')}
+								onchange={(list) => pick('year', list)}
 							/>
 						</div>
 						<div class="c-1lw77zl relative w-full">
@@ -328,8 +331,8 @@
 								kind="list"
 								placeholder="Any Status"
 								options={STATUSES}
-								selected={draft.status ? [draft.status] : []}
-								onchange={(list) => setDraftSingle('status', list)}
+								selected={values('status')}
+								onchange={(list) => pick('status', list)}
 							/>
 						</div>
 						<div class="c-1lw77zl relative w-full">
@@ -341,8 +344,8 @@
 								kind="list"
 								placeholder="Any Format"
 								options={FORMATS}
-								selected={draft.format ? [draft.format] : []}
-								onchange={(list) => setDraftSingle('format', list)}
+								selected={values('format').map(formatLabel)}
+								onchange={(list) => pick('format', list, (v) => v.toUpperCase())}
 							/>
 						</div>
 						{#if expanded}
@@ -355,8 +358,10 @@
 									kind="list"
 									placeholder="Popularity"
 									options={SORTS}
-									selected={draft.sort ? [draft.sort] : ['Popularity']}
-									onchange={(list) => setDraftSingle('sort', list)}
+									selected={params.get('sort')
+										? values('sort').map((v) => SORT_LABELS[v] ?? v)
+										: ['Popularity']}
+									onchange={(list) => pick('sort', list, (v) => SORT_VALUES[v] ?? v)}
 								/>
 							</div>
 						{:else}
@@ -375,8 +380,8 @@
 										kind="list"
 										placeholder="Any"
 										options={SEASONS}
-										selected={draft.season ? [draft.season] : []}
-										onchange={(list) => setDraftSingle('season', list)}
+										selected={values('season').map(seasonLabel)}
+										onchange={(list) => pick('season', list, (v) => v.toUpperCase())}
 									/>
 								</div>
 								<div class="c-1lw77zl relative w-full">
@@ -388,8 +393,8 @@
 										kind="list"
 										placeholder="Any"
 										options={ORIGINS}
-										selected={draft.country ? [originLabel(draft.country)] : []}
-										onchange={(list) => setDraftSingle('country', list.map(originValue))}
+										selected={values('country').map(originLabel)}
+										onchange={(list) => pick('country', list, originValue)}
 									/>
 								</div>
 								<div class="c-1lw77zl relative w-full">
@@ -401,8 +406,8 @@
 										kind="list"
 										placeholder="Any"
 										options={AUDIO}
-										selected={draft.audio ? [draft.audio] : []}
-										onchange={(list) => setDraftSingle('audio', list)}
+										selected={values('audio')}
+										onchange={(list) => pick('audio', list)}
 									/>
 								</div>
 								<div class="c-1lw77zl relative w-full">
@@ -414,8 +419,8 @@
 										kind="list"
 										placeholder="Any"
 										options={RATINGS}
-										selected={draft.rating ? [draft.rating] : []}
-										onchange={(list) => setDraftSingle('rating', list)}
+										selected={values('rating')}
+										onchange={(list) => pick('rating', list)}
 									/>
 								</div>
 								<div class="c-1lw77zl relative w-full">
@@ -428,8 +433,8 @@
 										placeholder="Any"
 										searchPlaceholder="Search characters..."
 										options={vocabulary.characters ?? []}
-										selected={draftList('character')}
-										onchange={(list) => setDraft('character', list)}
+										selected={values('character')}
+										onchange={(list) => setValues('character', list)}
 									/>
 								</div>
 								<div class="c-1lw77zl relative w-full">
@@ -442,8 +447,8 @@
 										placeholder="Any"
 										searchPlaceholder="Search staff..."
 										options={vocabulary.staff ?? []}
-										selected={draftList('staff')}
-										onchange={(list) => setDraft('staff', list)}
+										selected={values('staff')}
+										onchange={(list) => setValues('staff', list)}
 									/>
 								</div>
 								<div class="c-1lw77zl relative w-full">
@@ -456,8 +461,8 @@
 										placeholder="Any"
 										searchPlaceholder="Search studios..."
 										options={vocabulary.studios ?? []}
-										selected={draftList('studio')}
-										onchange={(list) => setDraft('studio', list)}
+										selected={values('studio')}
+										onchange={(list) => setValues('studio', list)}
 									/>
 								</div>
 								{@render controls()}
@@ -591,25 +596,25 @@
 					</FilterGroup>
 
 					<FilterGroup title="Format">
-						{#each [{ value: 'TV', label: 'TV' }, { value: 'MOVIE', label: 'Movie' }, { value: 'SPECIAL', label: 'Special' }, { value: 'OVA', label: 'OVA' }, { value: 'ONA', label: 'ONA' }, { value: 'MUSIC', label: 'Music' }] as option (option.value)}
+						{#each [['TV', 'TV'], ['MOVIE', 'Movie'], ['SPECIAL', 'Special'], ['OVA', 'OVA'], ['ONA', 'ONA'], ['MUSIC', 'Music']] as [value, label] (value)}
 							<FilterOption
 								type="radio"
 								name="radio-format"
-								label={option.label}
-								checked={(params.get('format') ?? '') === option.value}
-								onchange={() => toggleSidebar('format', option.value)}
+								{label}
+								checked={params.get('format') === value}
+								onchange={() => toggleSidebar('format', value)}
 							/>
 						{/each}
 					</FilterGroup>
 
 					<FilterGroup title="Status">
-						{#each [{ value: 'FINISHED', label: 'Finished' }, { value: 'RELEASING', label: 'Releasing' }, { value: 'NOT_YET_RELEASED', label: 'Not Yet Released' }, { value: 'CANCELLED', label: 'Cancelled' }] as option (option.value)}
+						{#each ['Finished', 'Releasing', 'Not Yet Released', 'Cancelled'] as value (value)}
 							<FilterOption
 								type="radio"
 								name="radio-status"
-								label={option.label}
-								checked={(params.get('status') ?? '') === option.value}
-								onchange={() => toggleSidebar('status', option.value)}
+								label={value}
+								checked={params.get('status') === value}
+								onchange={() => toggleSidebar('status', value)}
 							/>
 						{/each}
 					</FilterGroup>
@@ -651,13 +656,13 @@
 					</FilterGroup>
 
 					<FilterGroup title="Sort by">
-						{#each [{ value: 'popularity', label: 'Popularity' }, { value: 'score', label: 'Score' }, { value: 'year', label: 'Year' }] as option (option.value)}
+						{#each Object.entries(SORT_VALUES) as [label, value] (value)}
 							<FilterOption
 								type="radio"
 								name="radio-sort"
-								label={option.label}
-								checked={(params.get('sort') ?? 'popularity') === option.value}
-								onchange={() => setSingle('sort', option.value)}
+								{label}
+								checked={params.get('sort') === value}
+								onchange={() => setSingle('sort', value)}
 							/>
 						{/each}
 					</FilterGroup>
