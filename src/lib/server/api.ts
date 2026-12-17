@@ -1390,15 +1390,37 @@ const dailyClaim: Handler = (ctx) => {
 	return ok(result);
 };
 
+const questProgress = (userId: string, id: string): number => {
+	const data = db();
+	const today = new Date().toISOString().slice(0, 10);
+	const todayOf = (value?: string) => String(value ?? '').slice(0, 10) === today;
+	switch (id) {
+		case 'watch_3':
+			return new Set(
+				data.progress.filter((p) => p.user_id === userId && todayOf(p.updated_at)).map((p) => `${p.anime_id}:${p.episode_id}`)
+			).size;
+		case 'comment_1':
+			return data.comments.filter((c) => c.user_id === userId && todayOf(c.created_at)).length;
+		case 'daily_claim':
+			return data.users.find((u) => u.id === userId)?.last_claim === today ? 1 : 0;
+		case 'watchlist_1':
+			return data.watchlist.filter((w) => w.user_id === userId && todayOf(w.added_at)).length;
+		case 'rate_5':
+			return data.watchlist.filter((w) => w.user_id === userId && Number(w.score) > 0).length;
+		default:
+			return 0;
+	}
+};
+
 const quests: Handler = (ctx) => {
 	const user = authed(ctx);
 	return ok({
 		success: true,
-		quests: QUESTS.map((q) => ({
-			...q,
-			claimed: user.claimed_quests.includes(q.id),
-			progress: Math.min(q.goal, 0 + q.seedProgress)
-		})),
+		quests: QUESTS.map((q) => {
+			const progress = Math.min(q.goal, questProgress(user.id, q.id));
+			const claimed = user.claimed_quests.includes(q.id);
+			return { ...q, claimed, claimable: !claimed && progress >= q.goal, progress };
+		}),
 		xp: levelFromXp(user.xp),
 		nextLevelXp: xpForLevel(user.level)
 	});
@@ -1411,6 +1433,8 @@ const claimQuest: Handler = async (ctx) => {
 	if (!quest) return json({ success: false }, { status: 404 });
 	if (user.claimed_quests.includes(quest.id))
 		return json({ success: false, message: 'Already claimed' }, { status: 409 });
+	if (questProgress(user.id, quest.id) < quest.goal)
+		return json({ success: false, message: 'Quest not finished' }, { status: 409 });
 	user.claimed_quests.push(quest.id);
 	user.selenite += quest.reward;
 	grantXp(user, 25);

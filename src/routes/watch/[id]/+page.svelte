@@ -299,7 +299,7 @@
 			</div>
 
 			<div class="mt-1.5 flex flex-col">
-				<div class="mt-1 mb-2.5 flex items-center gap-2 rounded-md bg-primary/30 px-3 py-2 text-xs opacity-90 lg:text-sm">
+				<div class="mt-1 mb-2.5 flex items-center gap-2 rounded-md border border-border/60 border-l-2 border-l-primary/70 bg-primary/[0.06] px-3 py-2 text-xs text-zinc-300 lg:text-sm">
 					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-4 w-4 shrink-0" aria-hidden="true"
 						><path d="M4 4h13l3 3v13H4z" /><path d="M8 9h8M8 13h8M8 17h5" /></svg
 					>

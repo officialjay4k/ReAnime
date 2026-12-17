@@ -89,6 +89,7 @@
 								? 'bg-primary text-black'
 								: 'border border-white/10 text-zinc-500'}"
 							disabled={!quest.claimable || claimed.includes(quest.id)}
+						class:cursor-not-allowed={!quest.claimable || claimed.includes(quest.id)}
 							onclick={() => claim(quest.id)}
 						>{claimed.includes(quest.id) ? 'Claimed' : 'Claim'}</button>
 					</div>

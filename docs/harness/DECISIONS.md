@@ -164,3 +164,36 @@ Interaction choice: a plain click on the snowflake toggles the look on or off
 right-click opens the popover with the snowfall slider, and the slider's
 zero position switches the look off, matching upstream's "Below Full it snows
 in showers" behaviour.
+
+## Quests derive from the store, not from seeds
+
+Upstream's quest payload was never observable (the page sits behind login and
+we only captured auth + home), so the five quests are our own design. Their
+progress used to come from a `seedProgress` constant, which showed "1/1" for a
+party nobody had joined. Progress is now counted per user per day:
+
+| quest | source |
+|---|---|
+| `watch_3` | distinct `anime:episode` pairs in `progress` touched today |
+| `comment_1` | comments by the user today |
+| `daily_claim` | `user.last_claim === today` |
+| `watchlist_1` | watchlist rows added today |
+| `rate_5` | watchlist rows with a score above zero |
+
+"Rate 5 shows" is backed by the watchlist score field because there is no
+separate ratings table. Claiming is refused server-side until the goal is met
+(`409 Quest not finished`), and the API now sends `claimable` so the button
+starts disabled.
+
+## `/anime/21` and `/watch/21` resolve by AniList id
+
+Upstream links use slugs (`one-piece-xamk74`), and so do ours, but the numeric
+AniList id is what every other consumer of this catalogue knows. `resolveAnime`
+now falls back to `anilist_id` when the segment is all digits. Marked INFERRED:
+we never saw upstream accept a bare number.
+
+## Upstream's Cloudflare RUM beacon is not loaded
+
+`app.html` carried their `beacon.min.js` with their account token, which would
+report our visitors to them. It is replaced by a comment; set your own token if
+you want analytics.

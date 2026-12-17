@@ -69,6 +69,10 @@ const slugify = (value: string) =>
 export const resolveAnime = (slug: string): Anime | undefined => {
 	const exact = byId(slug);
 	if (exact) return exact;
+	if (/^\d+$/.test(slug)) {
+		const byAnilist = catalog().anime.find((a) => String(a.anilist_id ?? '') === slug);
+		if (byAnilist) return byAnilist;
+	}
 	const mapped = (slugAliases as Record<string, string>)[slug];
 	if (mapped) return byId(mapped);
 	const all = catalog().anime;
