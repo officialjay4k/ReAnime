@@ -11,6 +11,7 @@
 		placeholder = 'Any',
 		searchPlaceholder = 'Search...',
 		variant = 'desktop',
+		fetcher,
 		onchange
 	}: {
 		label?: string;
@@ -20,11 +21,15 @@
 		placeholder?: string;
 		searchPlaceholder?: string;
 		variant?: 'desktop' | 'mobile';
+		/** Loads one page of options from the API, as the original's pickers do. */
+		fetcher?: (query: string) => Promise<string[]>;
 		onchange: (values: string[]) => void;
 	} = $props();
 
 	let open = $state(false);
 	let query = $state('');
+	let remote = $state<string[] | null>(null);
+	let loadSeq = 0;
 	let button = $state<HTMLButtonElement | null>(null);
 	let menu = $state<HTMLDivElement | null>(null);
 	let pos = $state({ top: 0, left: 0, width: 0 });
@@ -33,11 +38,8 @@
 	const searchable = $derived(kind === 'year' || kind === 'search' || kind === 'search-xl');
 	const visible = $derived.by(() => {
 		const q = query.trim().toLowerCase();
-		const hits = q ? options.filter((o) => o.toLowerCase().includes(q)) : options;
-		// The entity lists open on the popular few, the way the original does.
-		if (!q && (kind === 'search' || kind === 'search-xl') && options.length > 20)
-			return hits.slice(0, 20);
-		return hits;
+		if (remote) return remote;
+		return q ? options.filter((o) => o.toLowerCase().includes(q)) : options;
 	});
 	const summary = $derived.by(() => {
 		if (!selected.length) return placeholder;
@@ -66,10 +68,31 @@
 		pos = { top: r.bottom + 8, left: r.left, width: r.width };
 	}
 
+	async function load(q: string) {
+		if (!fetcher) return;
+		const seq = ++loadSeq;
+		try {
+			const values = await fetcher(q);
+			if (seq === loadSeq) remote = values;
+		} catch {
+			if (seq === loadSeq) remote = [];
+		}
+	}
+
+	let debounce: ReturnType<typeof setTimeout> | undefined;
+
+	function onQueryInput(value: string) {
+		query = value;
+		if (!fetcher) return;
+		clearTimeout(debounce);
+		debounce = setTimeout(() => load(value), 180);
+	}
+
 	async function toggle() {
 		open = !open;
 		query = '';
 		if (open) {
+			if (fetcher) void load('');
 			place();
 			await tick();
 			if (kind === 'search' || kind === 'search-xl' || kind === 'year') {
@@ -188,6 +211,7 @@
 				<input
 					type="text"
 					bind:value={query}
+					oninput={(event) => onQueryInput(event.currentTarget.value)}
 					placeholder={searchPlaceholder}
 					class="search-input c-1lw77zl mb-3 w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white placeholder-gray-500 focus:border-primary/50 focus:outline-none"
 				/>
@@ -210,6 +234,7 @@
 				<input
 					type="text"
 					bind:value={query}
+					oninput={(event) => onQueryInput(event.currentTarget.value)}
 					placeholder={searchPlaceholder}
 					class="search-input c-1lw77zl mb-2 w-full rounded-lg border {kind === 'search-xl'
 						? 'border-white/10 bg-white/5 placeholder-gray-500'

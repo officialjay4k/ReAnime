@@ -69,7 +69,7 @@ import {
 } from './home';
 import { bumpViews, feedArticle, feedArticles } from './news-feed';
 import { searchCatalog } from './search-catalog';
-import { filterVocabulary } from './filters';
+import { filterVocabulary, facetCounts, facetValues } from './filters';
 import { animeFor, relatedFor } from './anime-detail';
 import { QUESTS, claimDaily, dailyState } from './economy';
 import { lobbyPage } from './w2g';
@@ -710,7 +710,9 @@ const typeaheadShape = (a: Anime) => ({
 const searchHandler: Handler = (ctx) => {
 	const started = Date.now();
 	const q = ctx.url.searchParams.get('q') ?? '';
-	const limit = Number(ctx.url.searchParams.get('limit') ?? 20);
+	// The original coerces a missing or non-positive limit back to 20.
+	const asked = Number(ctx.url.searchParams.get('limit') ?? 20);
+	const limit = Number.isFinite(asked) && asked > 0 ? asked : 20;
 	// The app paginates with `?page=`, the endpoint also takes an explicit offset.
 	const page = Math.max(1, Number(ctx.url.searchParams.get('page') ?? 1) || 1);
 	const explicit = ctx.url.searchParams.get('offset');
@@ -730,7 +732,7 @@ const searchHandler: Handler = (ctx) => {
 		studio: ctx.url.searchParams.get('studio') ?? undefined,
 		sort: ctx.url.searchParams.get('sort') ?? undefined
 	});
-	return ok({
+	const payload: Record<string, unknown> = {
 		limit,
 		offset,
 		processing_ms: Date.now() - started,
@@ -738,8 +740,15 @@ const searchHandler: Handler = (ctx) => {
 		results: results.slice(offset, offset + limit).map(typeaheadShape),
 		total: results.length,
 		success: true
-	});
+	};
+	if (ctx.url.searchParams.get('facets') === 'true') payload.facets = facetCounts();
+	return ok(payload);
 };
+
+const facetList =
+	(kind: 'characters' | 'staff' | 'studios'): Handler =>
+	(ctx) =>
+		ok({ values: facetValues(kind, ctx.url.searchParams.get('q') ?? '') });
 
 const searchFilters: Handler = () => ok({ success: true, ...filterVocabulary() });
 
@@ -2649,6 +2658,10 @@ const ROUTES: [RegExp, Record<string, Handler>][] = [
 	[/^\/search\/filters$/, { GET: searchFilters }],
 	[/^\/search\/users$/, { GET: searchUsers }],
 	[/^\/search$/, { GET: searchHandler }],
+	[
+		/^\/search\/facets\/(characters|staff|studios)$/,
+		{ GET: (ctx) => facetList(ctx.params.slug as 'characters' | 'staff' | 'studios')(ctx) }
+	],
 	[/^\/schedule$/, { GET: scheduleHandler }],
 	[/^\/watch\/continue$/, { GET: continueWatching }],
 	[/^\/watchlist$/, { GET: watchlistList, POST: watchlistUpsert, DELETE: watchlistRemove }],

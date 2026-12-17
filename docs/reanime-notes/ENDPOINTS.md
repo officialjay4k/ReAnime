@@ -53,7 +53,10 @@ with our account (role `User`), so its contract is reconstructed from call sites
 | GET | `/api/v1/anime/{slug}` | anime detail | optional | – | full AniList-shaped media object + `episodes[]`, `servers[]`, `related[]` | OBSERVED |
 | GET | `/api/v1/anime/{slug}/recommendations` | detail rail | – | – | `[{id,title,cover,score}]` | OBSERVED |
 | GET/POST | `/api/v1/anime/{slug}/rating` | detail stars | cookie | `{score:1..10}` | `{success,average,count,mine}` | OBSERVED |
-| GET | `/api/v1/search` | header search + `/search` | – | `?q&page&per_page&genre[]&year&season&format&status&sort` | `{items,page,has_next}` | OBSERVED |
+| GET | `/api/v1/search` | header search + `/search` | – (session for some filters) | `?q&limit&offset&genre&tag&character&staff&studio&year&season&format&status&country&audio&rating&sort&facets=true` | `{limit,offset,processing_ms,query,results[],total,success}`; rows are `{anime_id,anilist_id,title{english,native,romaji},cover_image{color,extra_large,large,medium},format,status,genres,season,season_year,episodes,duration,subbed,dubbed,average_score,popularity,rating,can_watch,can_request}`. `limit` caps at 100 and a non-positive limit falls back to 20; multi-values are comma-joined; `facets=true` adds `facets{format,genres,season,status,tags}` count maps | OBSERVED |
+| GET | `/api/v1/search/facets/characters` | character picker open | – | `?q=` | `{values: string[]}` (max 20, popularity order, substring match on `q`) | OBSERVED |
+| GET | `/api/v1/search/facets/staff` | staff picker open | – | `?q=` | `{values: string[]}` | OBSERVED |
+| GET | `/api/v1/search/facets/studios` | studio picker open | – | `?q=` | `{values: string[]}` | OBSERVED |
 | GET | `/api/v1/search/trending` | search palette empty state | – | – | `["title", ...]` | OBSERVED |
 | GET | `/api/v1/schedule` | `/schedule` | – | `?tz=UTC&week=0` | `{days:[{date,items:[{id,title,cover,airingAt,episode}]}]}` | OBSERVED |
 | GET | `/api/v1/site/config` | layout boot | – | – | `{domain,backup_domains,features,i18n,season}` | OBSERVED |

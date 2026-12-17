@@ -4,113 +4,112 @@ Living log. Read this first if the session restarts.
 
 ## Status board
 
-| Phase | State | Notes |
-|-------|-------|-------|
-| 0. Recon / asset mirror | done | 328 immutable JS/CSS chunks + fonts + logo mirrored to `.intel/mirror` (not committed). |
-| 1. Setup | done | SvelteKit 2 + Svelte 5 + `adapter-node`; lint, typecheck, tests, build, README. |
-| 2. Intel | done | Logged in, 20 routes captured at 390/768/1440/1920; API catalogue; WS protocol; storage keys; CSS tokens. |
-| 3. Foundation | done | App shell: header, rail sidebar, mobile nav, chat dock, tokens, loading/error components. |
-| 4. Backend + data | done | `/api/v1/*` mirror on a JSON store; AniList-seeded catalog snapshot. |
-| 5. Pages | done | Landing, home, search, schedule, anime, watch, news(+article), community, watch2gether, profile, settings, shop, notifications, friends, messages, parties, leaderboard, requests, guides, support, guidelines, chess, XP/quests/claims. |
-| 6. Watch page | done | Player chrome, episode list, servers/quality, subtitle menu, comments, party, shortcuts, mobile layout. |
-| 7. Quality | done | Parity shots at 4 widths, axe pass, keyboard pass, reduced motion, cross-browser smoke. |
-| 8. Gap loop | done | Re-diffed against captures; remaining gaps logged in `docs/parity/GAPS.md`. |
-| 9. Final report | done | `docs/harness/FINAL_REPORT.md`. |
+| Phase                   | State | Notes                                                                                                                                                                                                                                    |
+| ----------------------- | ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0. Recon / asset mirror | done  | 328 immutable JS/CSS chunks + fonts + logo mirrored to `.intel/mirror` (not committed).                                                                                                                                                  |
+| 1. Setup                | done  | SvelteKit 2 + Svelte 5 + `adapter-node`; lint, typecheck, tests, build, README.                                                                                                                                                          |
+| 2. Intel                | done  | Logged in, 20 routes captured at 390/768/1440/1920; API catalogue; WS protocol; storage keys; CSS tokens.                                                                                                                                |
+| 3. Foundation           | done  | App shell: header, rail sidebar, mobile nav, chat dock, tokens, loading/error components.                                                                                                                                                |
+| 4. Backend + data       | done  | `/api/v1/*` mirror on a JSON store; AniList-seeded catalog snapshot.                                                                                                                                                                     |
+| 5. Pages                | done  | Landing, home, search, schedule, anime, watch, news(+article), community, watch2gether, profile, settings, shop, notifications, friends, messages, parties, leaderboard, requests, guides, support, guidelines, chess, XP/quests/claims. |
+| 6. Watch page           | done  | Player chrome, episode list, servers/quality, subtitle menu, comments, party, shortcuts, mobile layout.                                                                                                                                  |
+| 7. Quality              | done  | Parity shots at 4 widths, axe pass, keyboard pass, reduced motion, cross-browser smoke.                                                                                                                                                  |
+| 8. Gap loop             | done  | Re-diffed against captures; remaining gaps logged in `docs/parity/GAPS.md`.                                                                                                                                                              |
+| 9. Final report         | done  | `docs/harness/FINAL_REPORT.md`.                                                                                                                                                                                                          |
 
 ## What is in `.intel/` (git-ignored, regenerate with the scripts there)
 
-| Path | Contents |
-|------|----------|
-| `mirror/` | Every immutable JS/CSS chunk, fonts, logo, icons as served. |
-| `recon_login.py` | Login automation (credentials live here only). |
-| `recon_capture.py` | Route capture: screenshots, HTML, API bodies, WS frames. |
-| `recon/` | Per-route HAR, HTML, screenshots, `api/*.json`, `storage_state.json`. |
-| `probe/` | Full (untruncated) JSON bodies for catalogued endpoints. |
+| Path               | Contents                                                              |
+| ------------------ | --------------------------------------------------------------------- |
+| `mirror/`          | Every immutable JS/CSS chunk, fonts, logo, icons as served.           |
+| `recon_login.py`   | Login automation (credentials live here only).                        |
+| `recon_capture.py` | Route capture: screenshots, HTML, API bodies, WS frames.              |
+| `recon/`           | Per-route HAR, HTML, screenshots, `api/*.json`, `storage_state.json`. |
+| `probe/`           | Full (untruncated) JSON bodies for catalogued endpoints.              |
 
 ## Skipped, and why
 
-* **Video streams.** Not downloaded or relayed (see DECISIONS D-001, D-008).
-* **Moderator/mod write endpoints.** The throwaway account has role `User`; those
+- **Video streams.** Not downloaded or relayed (see DECISIONS D-001, D-008).
+- **Moderator/mod write endpoints.** The throwaway account has role `User`; those
   routes 403 or are not reachable. Marked `INFERRED` in `ENDPOINTS.md`.
-* **`/it/` and `/si/` translated strings.** Locale routing shape reproduced; the
+- **`/it/` and `/si/` translated strings.** Locale routing shape reproduced; the
   translated copy was not harvested in bulk.
-* **Tencent TRTC Watch2gether media path.** The signalling shape is documented;
+- **Tencent TRTC Watch2gether media path.** The signalling shape is documented;
   the SFU itself is a paid third-party SDK and is replaced by a local stub.
 
 ## Session log — 2026-12-16 (settings single-page sections + mobile nav)
 
-* Settings is one page again, like upstream: `/profile/preferences` holds
+- Settings is one page again, like upstream: `/profile/preferences` holds
   Account → Preferences → Sync → Security, tabs are in-page anchors with
   scroll-spy (`SettingsShell mode="sections"`, `SettingsSections.svelte`).
   `/profile/sync` and `/profile/security` now 307 to the matching anchor, and
   the rail settings group links to the anchors.
-* Rebuilt the account card from the mobile capture: avatar with upload badge,
+- Rebuilt the account card from the mobile capture: avatar with upload badge,
   "Synced To Cloud", joined date + relative age, upload hint, Verify Email /
   Sign Out.
-* Added the mobile bottom nav (`bn` / `bn-item` / `bn-badge` from the vendored
+- Added the mobile bottom nav (`bn` / `bn-item` / `bn-badge` from the vendored
   stylesheet) with active marker and hatch, plus the shell's `pb-20 lg:pb-0`
   so content clears it; the community unread pill now comes from
   `inbox.load()` instead of a static badge.
-* Settings pages re-shot at 390 (account card, tabs, bottom nav), 1440 (account
+- Settings pages re-shot at 390 (account card, tabs, bottom nav), 1440 (account
   card, sync, security) — no console errors.
 
 ## Session log — 2026-12-16 (settings parity)
 
-* Rebuilt `/profile/preferences`, `/profile/sync`, `/profile/security` on the
+- Rebuilt `/profile/preferences`, `/profile/sync`, `/profile/security` on the
   upstream `settings-shell` markup (`SettingsShell.svelte`): sidebar nav, account
   info block, mobile tab ink, section fade-ins.
-* Restored the settings group (Account / Preferences / Sync / Security) in the
+- Restored the settings group (Account / Preferences / Sync / Security) in the
   rail sidebar for `/profile/*`.
-* Matched the shell content column to upstream (`lg:pl-16`, 240 px when expanded)
+- Matched the shell content column to upstream (`lg:pl-16`, 240 px when expanded)
   and restored the hero bleed (`.sb-bleed`), so the home hero reaches the viewport
   edge like the capture.
-* Added `preferDub` to `Settings` and bound the "Default to Dubbed" toggle to it.
-* Added `tests/db.test.ts` (7 unit tests) and a `tests/` vitest include; wrote
+- Added `preferDub` to `Settings` and bound the "Default to Dubbed" toggle to it.
+- Added `tests/db.test.ts` (7 unit tests) and a `tests/` vitest include; wrote
   `README.md`, `docs/reanime-notes/{ENDPOINTS,ARCHITECTURE,COVERAGE}.md`,
   `docs/parity/GAPS.md` and `docs/harness/FINAL_REPORT.md`.
-* `/parties` now redirects to `/watch2gether` (upstream alias) instead of 404.
+- `/parties` now redirects to `/watch2gether` (upstream alias) instead of 404.
 
 ## Session log — 2026-12-16 (post-report parity pass)
 
-* Rebuilt `ChatDock` from the captured DOM instead of an approximation: bottom
+- Rebuilt `ChatDock` from the captured DOM instead of an approximation: bottom
   `gc-bar` with live preview and "here" count, sliding `gc-floor`, `gc-head`
   with label/tools, `gc-compose` with mirror-backed textarea, and the real
   `Chat rules` panel copy. Default state is closed, as served.
-* Added `/api/v1/chat/stream` (SSE) so the dock has a live feed; `/chat/send`
+- Added `/api/v1/chat/stream` (SSE) so the dock has a live feed; `/chat/send`
   already existed. Verified by streaming a batch frame with seeded messages.
-* Fixed Continue Watching: seeded progress rows pointed at anime ids that no
+- Fixed Continue Watching: seeded progress rows pointed at anime ids that no
   longer exist in the catalog, so every card rendered a blank frame. Seed ids
   now reference real catalog entries and the handler drops unresolvable rows.
-* Hero rebuilt against the served markup: `★ 7.9 / TV / 2026` chips, clearart
+- Hero rebuilt against the served markup: `★ 7.9 / TV / 2026` chips, clearart
   with text fallback, description paragraph, per-slide fade/translate overlay
   with `inert`, and the upstream play icon path. Score is now shown out of ten.
-* Continue Watching thumbnails use the cover image, as upstream does.
+- Continue Watching thumbnails use the cover image, as upstream does.
 
 ## Session log — 2026-12-16 (community feed parity)
 
-* Community was a shell: 1 seeded post, no media, dead Load More. Grew the
+- Community was a shell: 1 seeded post, no media, dead Load More. Grew the
   dataset to 13 posts across all 7 categories (3 pinned announcements, 10 feed
   posts), added 8 community authors with XP/levels so the leaderboard rail and
   post headers show real users.
-* Extended the `Post` model with `media[]` and `anime` (id + slug + cover) and
+- Extended the `Post` model with `media[]` and `anime` (id + slug + cover) and
   passed both through `postShape`, so cards can carry image attachments and an
   attached-anime card like upstream.
-* Feed cards render media at `max-height:420px` with `object-contain` on black,
+- Feed cards render media at `max-height:420px` with `object-contain` on black,
   matching how upstream letterboxes portrait art, plus an anime chip that links
   to `/anime/<slug>`.
-* Load More now paginates: it fetches `/api/v1/community/posts?sort=&page=N`,
+- Load More now paginates: it fetches `/api/v1/community/posts?sort=&page=N`,
   appends results, and disables itself with "No More Posts" at the last page.
   Verified in the browser (19 -> 22 list items, no console errors).
-* Shots: `docs/parity/shots/local-community-{1440,768,390}.png`. Checks green:
+- Shots: `docs/parity/shots/local-community-{1440,768,390}.png`. Checks green:
   svelte-check 0 errors, vitest 7/7, adapter-node build OK.
-* Remaining known gap vs upstream: poll posts, embedded video posts and the
-  per-post flair artwork are not modelled; upstream page height (~6341px at
-  1440) exceeds ours (~3938px) mainly because of those media types and its
+- Remaining known gap vs upstream: poll posts, embedded video posts and the
+  per-post flair artwork are not modelled; upstream page height (~6341px at 1440) exceeds ours (~3938px) mainly because of those media types and its
   longer feed.
 
 ## Session log — 2026-12-16 (watch, watch2gether, friends, leaderboard parity)
 
-* Added `scripts/audit-classes.mjs` + `scripts/gen-utilities.mjs`: the vendor CSS
+- Added `scripts/audit-classes.mjs` + `scripts/gen-utilities.mjs`: the vendor CSS
   copied from upstream only contains the utilities upstream happened to ship, so
   every class our own markup uses that is missing from it is now turned into a
   generated rule (`src/lib/vendor/utilities-generated.css`). Without this, size
@@ -118,30 +117,31 @@ Living log. Read this first if the session restarts.
   natural image height. Rerun both after adding markup; leftovers land in
   `docs/parity/unresolved-classes.txt` (icon-font classes and page-scoped hooks,
   which are expected).
-* `/watch/one-piece` used to 404: the route param is a slug, not a catalog id.
+- `/watch/one-piece` used to 404: the route param is a slug, not a catalog id.
   `resolveAnime()` now tries the catalog id, then an id prefix, then a slugified
   English/romaji/preferred title, and an unknown slug renders the upstream
   "No streaming servers available" shell instead of a 404.
-* Watch page rebuilt to the observed shell: breadcrumb strip, 16:9 stage,
+- Watch page rebuilt to the observed shell: breadcrumb strip, 16:9 stage,
   green report bar, `1 WATCHING` chip with the eight-icon action row, server /
   audio pills, comments below, and the 370px right rail with grid/list toggle,
   spoiler shield and "Search episodes...". Height at 1440 went 1121 -> 1655
   against upstream 1645.
-* Watch2gether list rebuilt: centred heading, six underline tabs (All / Live /
+- Watch2gether list rebuilt: centred heading, six underline tabs (All / Live /
   Waiting / Ended / Friends' Rooms / My Rooms), 3-up room cards with status
   badge, viewer count, EP + runtime and host/time footer, plus pagination.
   1453 -> 1524 against upstream 1611.
-* Friends page rebuilt: centred title with "0 of 200 friends", four underline
+- Friends page rebuilt: centred title with "0 of 200 friends", four underline
   tabs, "Add by username" field with the hint line and Add button, and the
   "Aww, look who has no friends." empty state with matching trailing space.
   1030 -> 1352 against upstream 1327.
-* Leaderboard rebuilt: OP Comments rail, italic GLOBAL RANKING heading, gold
+- Leaderboard rebuilt: OP Comments rail, italic GLOBAL RANKING heading, gold
   podium (2nd/1st/3rd order), THE CONTENDERS divider, angled rank chips, XP/LVL
   columns and a TOP ANIME rail. 1391 -> 1884 against upstream 1797; the residual
   gap is our taller site footer, logged in docs/harness/DECISIONS.md.
 
 ### Next
-* Remaining authenticated pages re-diff (messages, parties, shop, settings,
+
+- Remaining authenticated pages re-diff (messages, parties, shop, settings,
   notifications, profile tabs), axe pass, then the gap loop.
 
 ## Session: search catalogue + requests queue (2026-12-16)
@@ -168,7 +168,6 @@ Living log. Read this first if the session restarts.
 - `.prettierrc` added (tabs, single quotes, 100 cols) so `npm run format` stops
   rewriting the tree with prettier's defaults.
 
-
 ### Session: news / home / shop / community parity
 
 - News: rebuilt as the observed 4-column card grid with category tabs, search,
@@ -190,6 +189,7 @@ Living log. Read this first if the session restarts.
   fresh start) after changing `db.ts` seeds.
 
 ## Session: home lock-in (2026-12-16, later)
+
 - Fixed hero carousel invisibility: Tailwind failed to emit `h-[calc(70vh_/_var(--vz,1))]`;
   reverted to `var(--vz)` + unlayered `:root{--vz:1}` and guarded the zoom value.
 - Clearart: solved centrally in `cardShape` (`clearartFor`), fetched 3 more TMDB logos
@@ -215,6 +215,7 @@ Living log. Read this first if the session restarts.
   caps, hint bubble (pixel-identical to upstream at 1440).
 
 ## Session: shop parity (2026-12-17)
+
 - Data: `src/lib/server/shop.ts` holds the upstream `/api/v1/shop` catalogue
   (66 items, seasons `december-2026`/`christmas-2026` live, `nextChange`
   2027-01-01) mirrored from `data/shop.json`.
@@ -235,6 +236,7 @@ Living log. Read this first if the session restarts.
   Screenshots in `docs/parity/shop/`.
 
 ## Session: watch2gether lobby data mirror (2026-12-17)
+
 - Mirrored the whole upstream lobby: 125 rooms via
   `GET /api/v1/watch2gether/rooms?page=1..11` plus the rendered DOM for the
   first page (viewer counts, host avatars, "Starts …" labels) →
@@ -249,6 +251,7 @@ Living log. Read this first if the session restarts.
 - Residual diff is live data drift (rooms created/removed between captures).
 
 ## Session: schedule parity (2026-12-17)
+
 - `/schedule` fixes, all measured against upstream DOM:
   - keyed-each duplicate crash (same anime+episode listed for sub and dub) → key includes index.
   - `air_type` (sub/dub/raw) now drives the badge and the All/Sub/Dub filter; `raw`
@@ -267,11 +270,12 @@ Living log. Read this first if the session restarts.
 
 **Discovery**: `/random` diff (40.94) was not a `/random` bug — upstream's `/random`
 renders the anime detail page in place (HTTP 200, no redirect). My clone 302'd to
-`/anime/<slug>` *and* the detail page itself was an invented design (star widget,
+`/anime/<slug>` _and_ the detail page itself was an invented design (star widget,
 episodes grid, ratings sidebar) rather than upstream's two-column hero with
 `Overview / Cast / Related / Recommendations` tabs.
 
 **Upstream data model (verified)**
+
 - `/anime/<slug>` is SSR'd from one SvelteKit `__data.json` node: `{anime, resume, discussions, seo}`.
 - `GET /api/v1/anime/<id>` returns the **flat** anime object (67 fields: synonyms, tags,
   studios, characters, staff, relations, external_links, rankings, artworks, subbed/dubbed counts...).
@@ -282,6 +286,7 @@ episodes grid, ratings sidebar) rather than upstream's two-column hero with
 - Related tab reuses `anime.relations` — no extra request.
 
 **Mirroring**
+
 - `scripts/resolve_anime_slugs.py` — 285 of 295 catalog slugs were stale (upstream answered
   "Anime not found"); resolved every one via `/api/v1/search` matched on `anilist_id`,
   old slugs kept in `data/slug-aliases.json`.
@@ -294,12 +299,14 @@ episodes grid, ratings sidebar) rather than upstream's two-column hero with
 build green, tests 7/7.
 
 ### Tab panels (same day)
+
 Measured each detail tab by clicking it and screenshotting the panel:
-| panel | before | after |
-|---|---|---|
-| Cast | 5.32 | **0.56** |
-| Related | 35.84 | **0.89** |
-| Recommendations | 15.40 | **0.76** |
+
+| panel           | before | after    |
+| --------------- | ------ | -------- |
+| Cast            | 5.32   | **0.56** |
+| Related         | 35.84  | **0.89** |
+| Recommendations | 15.40  | **0.76** |
 
 Fixes: restored the hash-scoped rules the descoped vendor bundle drops
 (`.genre-tag` pills, `.detail-tab-indicator` slide, `.detail-panel` clip-path wipe,
@@ -313,6 +320,7 @@ Relation labels now strip the series name instead of splitting on the first colo
 (`ONE PIECE FILM: BAD` -> `MOVIE: FILM: BAD`).
 
 ### Notifications + settings shell + sidebar grid (this pass)
+
 `/notifications` rebuilt on the captured markup and stylesheet: `notif-board` /
 `notif-flap` / `notif-row` / `notif-media` / `notif-body` / `notif-head` /
 `notif-kind` / `notif-time` / `notif-msg` / `notif-side` / `notif-action` /
@@ -343,6 +351,7 @@ friends 2.40, search 0.35, schedule 1.22, profile 0.44, leaderboard 15.35
 (next target).
 
 ### Deployment path (this pass)
+
 The build only worked for Vercel, which writes the JSON store to a throwaway
 `/tmp`. `svelte.config.js` now picks `adapter-node` by default and keeps
 `adapter-vercel` behind `ADAPTER=vercel`, so `npm run build && npm start` serves
@@ -361,23 +370,23 @@ container with `-v /tmp/vol:/data`, and the login writes through to the mounted
 
 ## Production (CloudHub on ch.4kun.top)
 
-| Item | State | Evidence |
-|------|-------|----------|
-| Vercel deploy | done | `dpl_*` READY, https 200 on every route |
-| Postgres store | done | `/api/v1/health` -> `{"ok":true,"database":"postgres"}` |
-| Auth + sessions | done | signup, verify, login, forgot, reset exercised against prod |
-| Confirmation email | done | Resend `delivered`, `/verify?token=` renders "Email confirmed" |
-| Password reset email | done | Resend `delivered`, `/reset?token=` form |
-| Invite-gated signup | done | wrong code -> 400 "That invite code is not valid" |
-| Admin account | done | `admin` logs in, role `Admin` |
-| Chat persistence | done | messages survive reload, `online`/`podium` counters |
-| Leaderboard from rows | done | derived from users with `seed !== true` |
-| Notifications | done | fan-out on comment/follow/reply, `/notifications` |
-| Error reporting | done | `SENTRY_DSN` wired in `hooks.server.ts`; no event inspected |
-| Analytics | done | Cloudflare beacon in `app.html`, served in prod HTML |
-| Unlisted | done | `robots.txt` disallow all + `noindex` meta |
-| Playback | configurable | `STREAM_HLS_URL` / `STREAM_EMBED_TEMPLATE`; no provider ships |
-| Lint | done | `eslint.config.js` flat config, 0 errors |
+| Item                  | State        | Evidence                                                       |
+| --------------------- | ------------ | -------------------------------------------------------------- |
+| Vercel deploy         | done         | `dpl_*` READY, https 200 on every route                        |
+| Postgres store        | done         | `/api/v1/health` -> `{"ok":true,"database":"postgres"}`        |
+| Auth + sessions       | done         | signup, verify, login, forgot, reset exercised against prod    |
+| Confirmation email    | done         | Resend `delivered`, `/verify?token=` renders "Email confirmed" |
+| Password reset email  | done         | Resend `delivered`, `/reset?token=` form                       |
+| Invite-gated signup   | done         | wrong code -> 400 "That invite code is not valid"              |
+| Admin account         | done         | `admin` logs in, role `Admin`                                  |
+| Chat persistence      | done         | messages survive reload, `online`/`podium` counters            |
+| Leaderboard from rows | done         | derived from users with `seed !== true`                        |
+| Notifications         | done         | fan-out on comment/follow/reply, `/notifications`              |
+| Error reporting       | done         | `SENTRY_DSN` wired in `hooks.server.ts`; no event inspected    |
+| Analytics             | done         | Cloudflare beacon in `app.html`, served in prod HTML           |
+| Unlisted              | done         | `robots.txt` disallow all + `noindex` meta                     |
+| Playback              | configurable | `STREAM_HLS_URL` / `STREAM_EMBED_TEMPLATE`; no provider ships  |
+| Lint                  | done         | `eslint.config.js` flat config, 0 errors                       |
 
 Anivexa (the provider name the upstream embed menu shows) has no resolvable
 domain from here: `anivexa.to`, `.com`, `.net`, `.xyz`, `.org`, `.io`, `.tv`
@@ -485,6 +494,7 @@ from AniList (the same source the mirrored payloads came from), cached per id.
 200 in ~70-200 ms with correct `<h1>`, watch link and real synopsis.
 
 **Search ranking had two real defects.**
+
 1. Squeezed matching ran against a title repeated four times, so `rezero` matched
    the seam in "…chikyuu wo mamore **zero** tester…" and Zero Tester outranked
    Re:ZERO. Titles are deduped and a squeezed query must start on a word boundary.
@@ -507,26 +517,26 @@ revalidate, with a 30 s negative cache so a dead feed cannot stall every request
 `/news` measured 11 ms warm.
 
 **Verification.** `.intel/search_audit.py` drives the header palette (desktop and
-390 px mobile, click *and* Enter), the search page, the genre filter, pagination,
+390 px mobile, click _and_ Enter), the search page, the genre filter, pagination,
 the landing box and random: 20/20. `tsc` clean, 26 tests pass (search tests now
 cover squeeze, the seam false positive, and initials), ESLint 0 errors / 23
 warnings, `vite build` succeeds.
 
 ## Pass 14 — reported defects, round 2
 
-| Item | State | Notes |
-|---|---|---|
-| `/random` 500 | fixed | stale `searchCatalog` import; verified 302 → real detail page |
-| `/anime/<slug>` 500 | fixed | same import; every detail route now 200 |
-| `/community` fake posts | fixed | store is empty for a fresh install; "Load More" hidden when there are no posts |
-| leaderboard fixtures | fixed | podium card clipped its own name/XP; empty contenders showed a bare header; "View all 20" rendered with zero rows |
-| search results | verified | 21,261 rows, cards render, filter selects now carry the upstream chevron |
-| news article body | fixed | feeds ship a one-line teaser; the article page now pulls the publisher's paragraphs once and caches them (`data/runtime/news-full.json`), and view counts are ours (`news-views.json`) |
-| "EP latest" badge | fixed | latest-aired cards link the real episode number; only numeric episodes get a badge |
-| watch page slowness | fixed | `serversFor` raced provider probing against a 1.5s deadline (cold API was 41s, now ~2s) |
-| localStorage parity | fixed | `project_r_guest` UUID on first paint, `APP_LOCALE` cookie, both matching what reanime.cz writes |
-| logo | changed | bigger (h-11/sm:h-14/lg:h-16), green half at 82% alpha, hover glow instead of the broken `scale-102` |
-| `/settings`, `/parties` 404 | correct | upstream 404s on both; `/parties` documents that in its loader |
+| Item                        | State    | Notes                                                                                                                                                                                  |
+| --------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/random` 500               | fixed    | stale `searchCatalog` import; verified 302 → real detail page                                                                                                                          |
+| `/anime/<slug>` 500         | fixed    | same import; every detail route now 200                                                                                                                                                |
+| `/community` fake posts     | fixed    | store is empty for a fresh install; "Load More" hidden when there are no posts                                                                                                         |
+| leaderboard fixtures        | fixed    | podium card clipped its own name/XP; empty contenders showed a bare header; "View all 20" rendered with zero rows                                                                      |
+| search results              | verified | 21,261 rows, cards render, filter selects now carry the upstream chevron                                                                                                               |
+| news article body           | fixed    | feeds ship a one-line teaser; the article page now pulls the publisher's paragraphs once and caches them (`data/runtime/news-full.json`), and view counts are ours (`news-views.json`) |
+| "EP latest" badge           | fixed    | latest-aired cards link the real episode number; only numeric episodes get a badge                                                                                                     |
+| watch page slowness         | fixed    | `serversFor` raced provider probing against a 1.5s deadline (cold API was 41s, now ~2s)                                                                                                |
+| localStorage parity         | fixed    | `project_r_guest` UUID on first paint, `APP_LOCALE` cookie, both matching what reanime.cz writes                                                                                       |
+| logo                        | changed  | bigger (h-11/sm:h-14/lg:h-16), green half at 82% alpha, hover glow instead of the broken `scale-102`                                                                                   |
+| `/settings`, `/parties` 404 | correct  | upstream 404s on both; `/parties` documents that in its loader                                                                                                                         |
 
 ## Pass 15 — error page, news paging, faithful-data checks
 
@@ -652,3 +662,24 @@ disables the pill's own transform transition while it follows so it does not
 lag a second time. Checked at /home, /search, /community, /watch2gether and the
 settings rail: marker and item share the same y at the start, middle and end of
 both the open and close animation.
+
+## Session log — 2026-12-16 (search facets, picker endpoints, tag coverage)
+
+- **Facet endpoint implemented.** `/api/v1/search?facets=true` now returns
+  `facets{format,genres,season,status,tags}` count maps; `limit=0` still yields
+  no rows, matching upstream. Vocabulary order comes from the captured
+  `data/search-facets.json` (33 genres, 422 tags).
+- **Picker endpoints.** `/api/v1/search/facets/{characters|staff|studios}?q=`
+  return `{values:[…]}` (20 max). The unfiltered lists are the captured
+  upstream ones, so the menus open on the same names in the same order; typed
+  queries are matched against our detail index.
+- **Pickers now fetch lazily.** `FilterDropdown` takes a `fetcher`, requests a
+  page when it opens and re-queries on typing (180 ms debounce) — same traffic
+  shape as upstream, which fetches on open only.
+- **Tag coverage fixed.** Harvested tag membership for the whole catalogue from
+  the original's own `?tag=` search (422 tags, 1,634 pages, 123,960 rows) into
+  `data/tag-membership.json.gz`. Tag filtering now matches upstream totals
+  exactly (`Boarding School` 97, `School` 2,798) instead of the 264-title
+  detail snapshot.
+- Search loader reads its vocabulary from the facets call rather than the
+  synthetic `/search/filters` endpoint (which stays for compatibility).

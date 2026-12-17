@@ -4,7 +4,12 @@ import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 
 const root = new URL('../data/', import.meta.url);
-const files = ['anime-detail.json.gz', 'anime-related.json.gz', 'episodes-full.json.gz'];
+const files = [
+	'anime-detail.json.gz',
+	'anime-related.json.gz',
+	'episodes-full.json.gz',
+	'tag-membership.json.gz'
+];
 
 for (const name of files) {
 const src = new URL(name, root);

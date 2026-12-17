@@ -6,7 +6,10 @@
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { dataPath } from './data-path';
+import { readGz } from './data-blobs';
+import { searchCatalog } from './search-catalog';
 import indexText from '../../../data/filter-index.json?raw';
+import facetText from '../../../data/search-facets.json?raw';
 
 interface FilterIndex {
 	tags: string[];
@@ -38,11 +41,131 @@ function top(key: 't' | 'c' | 's' | 'st', limit = 20): string[] {
 		.map(([name]) => name);
 }
 
+/** One page of a people/studio picker, filtered the way the original filters. */
+export function facetValues(
+	kind: 'characters' | 'staff' | 'studios',
+	query: string,
+	limit = 20
+): string[] {
+	const q = query.trim().toLowerCase();
+	// The unfiltered picker is whatever the original listed when we looked.
+	const captured = facetData().lists?.[kind];
+	if (!q && captured?.length) return captured.slice(0, limit);
+	const key = kind === 'characters' ? 'c' : kind === 'staff' ? 's' : 'st';
+	const counts = new Map<string, number>();
+	for (const row of Object.values(filterIndex().byAnime)) {
+		for (const name of row[key] ?? []) counts.set(name, (counts.get(name) ?? 0) + 1);
+	}
+	return [...counts.entries()]
+		.filter(([name]) => !q || name.toLowerCase().includes(q))
+		.sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+		.slice(0, limit)
+		.map(([name]) => name);
+}
+
+/**
+ * Counts per facet value, shaped like the original's `facets=true` payload.
+ * The genre and tag keys follow the original's vocabulary order so pickers
+ * built from this object list values exactly as the original does.
+ */
+export function facetCounts() {
+	const vocab = facetVocabulary();
+	const genres: Record<string, number> = {};
+	const tags: Record<string, number> = {};
+	for (const g of vocab.genres) genres[g] = 0;
+	for (const t of vocab.tags) tags[t] = 0;
+
+	const format: Record<string, number> = {};
+	const season: Record<string, number> = {};
+	const status: Record<string, number> = {};
+
+	for (const anime of searchCatalog().anime) {
+		for (const g of anime.genres ?? []) if (g in genres) genres[g] += 1;
+		if (anime.format) format[anime.format] = (format[anime.format] ?? 0) + 1;
+		if (anime.season) season[anime.season] = (season[anime.season] ?? 0) + 1;
+		if (anime.status) status[anime.status] = (status[anime.status] ?? 0) + 1;
+	}
+	const harvested = tagCounts();
+	for (const tag of Object.keys(tags)) tags[tag] = harvested[tag] ?? 0;
+
+	const sortKeys = (o: Record<string, number>) =>
+		Object.fromEntries(
+			Object.keys(o)
+				.sort()
+				.map((k) => [k, o[k]])
+		);
+	return {
+		format: sortKeys(format),
+		genres,
+		season: sortKeys(season),
+		status: sortKeys(status),
+		tags
+	};
+}
+
+interface FacetData {
+	facets: {
+		genres: Record<string, number>;
+		tags: Record<string, number>;
+		format: Record<string, number>;
+		season: Record<string, number>;
+		status: Record<string, number>;
+	};
+	lists?: Partial<Record<'characters' | 'staff' | 'studios', string[]>>;
+}
+
+let facetCache: FacetData | null = null;
+
+/** The original's facet snapshot: its vocabulary and picker lists. */
+function facetData(): FacetData {
+	if (!facetCache) {
+		const path = dataPath('search-facets.json');
+		facetCache = JSON.parse(existsSync(path) ? readFileSync(path, 'utf8') : facetText) as FacetData;
+	}
+	return facetCache;
+}
+
+function facetVocabulary() {
+	const { genres, tags } = facetData().facets;
+	return { genres: Object.keys(genres), tags: Object.keys(tags) };
+}
+
+interface TagMembership {
+	tags: Record<string, string[]>;
+	counts: Record<string, number>;
+}
+
+let tagCache: { members: Map<string, Set<string>>; counts: Record<string, number> } | null = null;
+
+/**
+ * Tag membership for the whole catalogue, harvested per tag from the original's
+ * own search endpoint. Covers every title, unlike the detail snapshot.
+ */
+function tagMembership() {
+	if (!tagCache) {
+		const data = JSON.parse(readGz('tag-membership.json.gz')) as TagMembership;
+		const members = new Map<string, Set<string>>();
+		for (const [tag, ids] of Object.entries(data.tags))
+			members.set(tag.toLowerCase(), new Set(ids));
+		tagCache = { members, counts: data.counts };
+	}
+	return tagCache;
+}
+
+export function tagCounts(): Record<string, number> {
+	return tagMembership().counts;
+}
+
+export function hasTags(animeId: string, values: string[]): boolean {
+	const { members } = tagMembership();
+	return values.every((value) => members.get(value.toLowerCase())?.has(animeId));
+}
+
 export function filterVocabulary() {
 	const idx = filterIndex();
 	return {
 		genres: GENRES,
-		tags: idx.tags,
+		tags: facetVocabulary().tags,
 		characters: top('c'),
 		staff: top('s'),
 		studios: top('st')

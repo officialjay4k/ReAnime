@@ -135,6 +135,16 @@
 		setSingle(key, !picked || picked === ANY_LABELS[key] ? null : map(picked));
 	};
 
+	// Entity pickers ask the API for one page at a time, as the original does.
+	const facetFetch =
+		(kind: 'characters' | 'staff' | 'studios') =>
+		async (query: string): Promise<string[]> => {
+			const res = await fetch(`/api/v1/search/facets/${kind}?q=${encodeURIComponent(query)}`);
+			if (!res.ok) return [];
+			const body = (await res.json()) as { values?: string[] };
+			return body.values ?? [];
+		};
+
 	const applyQuery = () => {
 		const next = new URLSearchParams(params);
 		if (q) next.set('q', q);
@@ -433,6 +443,7 @@
 										placeholder="Any"
 										searchPlaceholder="Search characters..."
 										options={vocabulary.characters ?? []}
+										fetcher={facetFetch('characters')}
 										selected={values('character')}
 										onchange={(list) => setValues('character', list)}
 									/>
@@ -447,6 +458,7 @@
 										placeholder="Any"
 										searchPlaceholder="Search staff..."
 										options={vocabulary.staff ?? []}
+										fetcher={facetFetch('staff')}
 										selected={values('staff')}
 										onchange={(list) => setValues('staff', list)}
 									/>
@@ -461,6 +473,7 @@
 										placeholder="Any"
 										searchPlaceholder="Search studios..."
 										options={vocabulary.studios ?? []}
+										fetcher={facetFetch('studios')}
 										selected={values('studio')}
 										onchange={(list) => setValues('studio', list)}
 									/>
@@ -549,6 +562,7 @@
 							placeholder="Any"
 							searchPlaceholder="Search characters..."
 							options={vocabulary.characters ?? []}
+							fetcher={facetFetch('characters')}
 							selected={values('character')}
 							onchange={(list) => setValues('character', list)}
 						/>
@@ -561,6 +575,7 @@
 							placeholder="Any"
 							searchPlaceholder="Search staff..."
 							options={vocabulary.staff ?? []}
+							fetcher={facetFetch('staff')}
 							selected={values('staff')}
 							onchange={(list) => setValues('staff', list)}
 						/>
@@ -573,6 +588,7 @@
 							placeholder="Any"
 							searchPlaceholder="Search studios..."
 							options={vocabulary.studios ?? []}
+							fetcher={facetFetch('studios')}
 							selected={values('studio')}
 							onchange={(list) => setValues('studio', list)}
 						/>

@@ -9,24 +9,33 @@ export const load: PageLoad = async ({ fetch, url }) => {
 		const page = Math.max(1, Number(q.get('page') ?? 1) || 1);
 		q.set('offset', String((page - 1) * Number(q.get('limit'))));
 	}
-	const [res, config, filters] = await Promise.all([
+	const [res, config, facets] = await Promise.all([
 		fetch(`/api/v1/search?${q.toString()}`).catch(() => null),
 		fetch('/api/v1/site/config')
 			.then((r) => r.json())
 			.catch(() => null),
-		fetch('/api/v1/search/filters')
+		// The original's pickers read their vocabulary from the facets call.
+		fetch('/api/v1/search?facets=true&limit=0')
 			.then((r) => r.json())
 			.catch(() => null)
 	]);
 	const payload =
 		res && res.ok ? await res.json() : { results: [], total: 0, limit: 20, offset: 0 };
 	const limit = payload.limit || 20;
+	const counts = facets?.facets ?? {};
 	return {
 		...payload,
 		data: payload.results ?? [],
 		page: Math.floor((payload.offset ?? 0) / limit) + 1,
 		totalPages: Math.max(1, Math.ceil((payload.total ?? 0) / limit)),
 		config,
-		filters: filters ?? {}
+		facets: counts,
+		filters: {
+			genres: Object.keys(counts.genres ?? {}),
+			tags: Object.keys(counts.tags ?? {}),
+			characters: [],
+			staff: [],
+			studios: []
+		}
 	};
 };

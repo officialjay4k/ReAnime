@@ -7,7 +7,7 @@ import catalogData from '../../../data/catalog.json';
 import slugAliases from '../../../data/slug-aliases.json';
 import { db, save, uid, levelFromXp, type User } from './db';
 import { searchCatalog } from './search-catalog';
-import { animeHas } from './filters';
+import { animeHas, hasTags } from './filters';
 
 export interface Anime {
 	anime_id: string;
@@ -288,7 +288,7 @@ export function search(query: string, opts: SearchOpts = {}): Anime[] {
 			hits = hits.filter((a) => wanted.every((g) => a.genres.some((x) => x.toLowerCase() === g)));
 	}
 	const tagList = splitList(opts.tag ?? '');
-	if (tagList.length) hits = hits.filter((a) => animeHas(a.anime_id, 'tag', tagList));
+	if (tagList.length) hits = hits.filter((a) => hasTags(a.anime_id, tagList));
 	const characterList = splitList(opts.character ?? '');
 	if (characterList.length)
 		hits = hits.filter((a) => animeHas(a.anime_id, 'character', characterList));
