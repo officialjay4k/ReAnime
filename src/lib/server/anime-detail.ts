@@ -1,5 +1,7 @@
 import { readFileSync } from 'node:fs';
-import { gunzipSync } from 'node:zlib';
+import { readGz } from './data-blobs';
+import { dataPath } from './data-path';
+
 import { searchCatalog } from './search-catalog';
 
 /**
@@ -15,15 +17,15 @@ let related: Record<string, any> | null = null;
 
 function load(): Record<string, Detail> {
 	if (!store) {
-		const raw = gunzipSync(readFileSync('data/anime-detail.json.gz'));
-		store = JSON.parse(raw.toString('utf8')) as Record<string, Detail>;
+		const raw = readGz('anime-detail.json.gz');
+		store = JSON.parse(raw) as Record<string, Detail>;
 	}
 	return store;
 }
 
 function aliasMap(): Record<string, string> {
 	if (!aliases) {
-		aliases = JSON.parse(readFileSync('data/slug-aliases.json', 'utf8')) as Record<string, string>;
+		aliases = JSON.parse(readFileSync(dataPath('slug-aliases.json'), 'utf8')) as Record<string, string>;
 	}
 	return aliases;
 }
@@ -174,8 +176,8 @@ export function animeFor(id: string): any | null {
 /** Cast + recommendations payloads, fetched lazily by the detail tabs. */
 export function relatedFor(id: string): { characters: any; recommendations: any } | null {
 	if (!related) {
-		const raw = gunzipSync(readFileSync('data/anime-related.json.gz'));
-		related = JSON.parse(raw.toString('utf8'));
+		const raw = readGz('anime-related.json.gz');
+		related = JSON.parse(raw);
 	}
 	return related![id] ?? related![aliasMap()[id]] ?? null;
 }

@@ -3,8 +3,7 @@
  * returns, in its own popularity order. Loaded from disk at runtime because the
  * snapshot is far too large to inline into the server bundle.
  */
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { readSearchCatalog } from './data-blobs';
 import type { Anime } from './store';
 
 interface RawRow {
@@ -74,9 +73,7 @@ const normalize = (row: RawRow): Anime => {
 
 export function searchCatalog(): { total: number; anime: Anime[] } {
 	if (!cache) {
-		const raw = JSON.parse(
-			readFileSync(join(process.cwd(), 'data/search-catalog.json'), 'utf8')
-		) as {
+		const raw = JSON.parse(readSearchCatalog()) as {
 			total: number;
 			anime: RawRow[];
 		};

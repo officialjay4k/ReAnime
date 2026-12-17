@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
+import { readGz } from './data-blobs';
 import { join } from 'node:path';
-import { gunzipSync } from 'node:zlib';
+
 import type { Cookies } from '@sveltejs/kit';
 import catalogData from '../../../data/catalog.json';
 import slugAliases from '../../../data/slug-aliases.json';
@@ -324,8 +325,8 @@ let mirrored: Record<string, any[]> | null = null;
 function mirroredEpisodes(): Record<string, any[]> {
         if (mirrored === null) {
                 try {
-                        const raw = gunzipSync(readFileSync(join(process.cwd(), 'data/episodes-full.json.gz')));
-                        mirrored = JSON.parse(raw.toString()) as Record<string, any[]>;
+                        const raw = readGz('episodes-full.json.gz');
+                        mirrored = JSON.parse(raw) as Record<string, any[]>;
                 } catch {
                         mirrored = {};
                 }

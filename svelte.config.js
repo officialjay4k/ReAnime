@@ -4,7 +4,14 @@ import vercel from '@sveltejs/adapter-vercel';
 // Vercel is the deployment target; `ADAPTER=node` builds the standalone
 // server for a VPS (`node build`).
 const adapter =
-	process.env.ADAPTER === 'node' ? node({ out: 'build' }) : vercel({ runtime: 'nodejs22.x' });
+	process.env.ADAPTER === 'node'
+		? node({ out: 'build' })
+		: vercel({
+				runtime: 'nodejs22.x',
+				// The catalog snapshots are read at runtime, so they have to ship
+				// inside the function bundle as well.
+				includeFiles: ['data/**']
+			});
 
 /** @type {import('@sveltejs/kit').Config} */
 const config = {

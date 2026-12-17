@@ -5,6 +5,8 @@
  */
 
 import { readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { dataPath } from './data-path';
 
 export interface FeedArticle {
 	slug: string;
@@ -238,13 +240,26 @@ export const feedArticles = async (): Promise<FeedArticle[]> => {
  * paragraphs out of the publisher's page once and keep them on disk.
  */
 const FULL_TTL_MS = 7 * 24 * 60 * 60 * 1000;
-const fullPath = 'data/runtime/news-full.json';
+// Serverless filesystems are read-only apart from /tmp, so writes go there and
+// reads fall back to the snapshot shipped in the bundle.
+const runtimeDir = process.env.VERCEL ? '/tmp/reanime' : 'data/runtime';
+const runtimeFile = (name: string) => join(runtimeDir, name);
+const readRuntime = (name: string): string => {
+	for (const candidate of [runtimeFile(name), dataPath(`runtime/${name}`)]) {
+		try {
+			return readFileSync(candidate, 'utf8');
+		} catch {
+			/* try the next location */
+		}
+	}
+	throw new Error(`missing ${name}`);
+};
 
 type FullCache = Record<string, { at: number; body: string[] }>;
 
 const readFull = (): FullCache => {
 	try {
-		return JSON.parse(readFileSync(fullPath, 'utf8')) as FullCache;
+		return JSON.parse(readRuntime('news-full.json')) as FullCache;
 	} catch {
 		return {};
 	}
@@ -259,7 +274,7 @@ const saveFull = (cache: FullCache) => {
 	if (Date.now() - fullWrite < 1000) return;
 	fullWrite = Date.now();
 	try {
-		writeFileSync(fullPath, JSON.stringify(cache));
+		writeFileSync(runtimeFile('news-full.json'), JSON.stringify(cache));
 	} catch {
 		/* read-only filesystem: serve from memory */
 	}
@@ -324,14 +339,14 @@ export const feedArticle = async (slug: string): Promise<FeedArticle | undefined
  * Read counts are ours, not the publisher's: they start at zero and only move
  * when someone actually opens the article.
  */
-const viewsPath = 'data/runtime/news-views.json';
+
 let views: Record<string, number> | null = null;
 let viewsWrite = 0;
 
 export const bumpViews = (slug: string): number => {
 	if (!views) {
 		try {
-			views = JSON.parse(readFileSync(viewsPath, 'utf8')) as Record<string, number>;
+			views = JSON.parse(readRuntime('news-views.json')) as Record<string, number>;
 		} catch {
 			views = {};
 		}
@@ -340,7 +355,7 @@ export const bumpViews = (slug: string): number => {
 	if (Date.now() - viewsWrite > 2000) {
 		viewsWrite = Date.now();
 		try {
-			writeFileSync(viewsPath, JSON.stringify(views));
+			writeFileSync(runtimeFile('news-views.json'), JSON.stringify(views));
 		} catch {
 			/* read-only filesystem: keep counting in memory */
 		}
