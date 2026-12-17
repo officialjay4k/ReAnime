@@ -91,7 +91,8 @@ const synthesise = (id: string, row: any): Detail => {
 		end_date: null,
 		season: row.season ?? null,
 		season_year: row.season_year ?? null,
-		episodes_total: row.episodes ?? null,
+		// AniList leaves `episodes` null for long-runners; the aired count is the honest number.
+		episodes_total: row.episodes || (row as any).last_episode || null,
 		chapters: null,
 		volumes: null,
 		duration: minutes,

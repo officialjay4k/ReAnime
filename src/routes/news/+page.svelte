@@ -12,6 +12,7 @@
 	let query = $state('');
 	let sort = $state<(typeof SORTS)[number]>('Newest first');
 	let sortOpen = $state(false);
+	let shown = $state(12);
 
 	const visible = $derived(
 		articles
@@ -28,6 +29,7 @@
 			)
 	);
 
+	const page_ = $derived(visible.slice(0, shown));
 	const heroOf = (a: any) => a?.hero ?? articles[0]?.hero ?? '';
 
 	function shortDate(iso: string) {
@@ -154,7 +156,7 @@
 
 		<h2 class="sr-only">Articles</h2>
 		<ul class="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 2xl:grid-cols-5">
-			{#each visible as article (article.slug)}
+			{#each page_ as article (article.slug)}
 				<li class="news-card-item">
 					<a href={`/news/${article.slug}`} class="news-card" data-appkit-preload-data="hover">
 						<div class="news-thumb">
@@ -215,5 +217,16 @@
 				</li>
 			{/each}
 		</ul>
+		{#if shown < visible.length}
+			<div class="flex justify-center py-8">
+				<button
+					type="button"
+					class="rounded-full border border-white/15 bg-white/5 px-6 py-2.5 text-xs font-black tracking-[0.18em] text-white uppercase transition hover:border-white/35 hover:bg-white/10"
+					onclick={() => (shown += 12)}
+				>
+					Show more
+				</button>
+			</div>
+		{/if}
 	</div>
 </div>

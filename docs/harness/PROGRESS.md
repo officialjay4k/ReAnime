@@ -527,3 +527,17 @@ warnings, `vite build` succeeds.
 | localStorage parity | fixed | `project_r_guest` UUID on first paint, `APP_LOCALE` cookie, both matching what reanime.cz writes |
 | logo | changed | bigger (h-11/sm:h-14/lg:h-16), green half at 82% alpha, hover glow instead of the broken `scale-102` |
 | `/settings`, `/parties` 404 | correct | upstream 404s on both; `/parties` documents that in its loader |
+
+## Pass 15 — error page, news paging, faithful-data checks
+
+- `+error.svelte` rewritten to upstream's shape: `404` · divider · bold
+  "We couldn't find the page you're looking for, please try again later.",
+  centred, and the layout now drops sidebar/chat/footer/bottom-nav on any
+  4xx-5xx render (upstream's error page has header only).
+- `/news` gained the "Show more" control upstream has (12 at a time).
+- Checked a suspected data bug: One Piece shows `Episodes N/A` and
+  `Stats → Episodes 0`. That is upstream's own payload (`episodes_total: 0`,
+  `last_episode: 1164`), so the display is faithful; left as-is.
+- Route sweep in a real browser: all 26 routes 200 except `/settings` and
+  `/parties`, which 404 upstream as well.
+- Gate: `tsc` clean, `svelte-check` 0 errors, 26 tests pass, build clean.
