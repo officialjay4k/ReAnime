@@ -6,7 +6,7 @@
  * Route table and evidence for each entry: docs/reanime-notes/ENDPOINTS.md.
  */
 import { json, error, type Cookies } from '@sveltejs/kit';
-import { hlsUrl, embedSource } from '$lib/server/streams';
+import { hlsUrl, embedSource, serversFor, placeholderLadder } from '$lib/server/streams';
 import { clearartFor } from '$lib/hero-art';
 import logos from '../../../data/logos.json';
 import topOrder from '../../../data/top-anime.json';
@@ -558,9 +558,12 @@ const animeDetail: Handler = (ctx) => {
 		episodes: episodesFor(anime),
 		recommendations: related,
 		stats: {
-			watching: Math.max(12, Math.round(anime.popularity / 900)),
-			completed: Math.max(4, Math.round(anime.popularity / 2100)),
-			ratings: Math.max(8, Math.round(anime.popularity / 1400)),
+			watching: store.watchlist.filter(
+				(w) => w.anime_id === anime.anime_id && (w.status === 'Watching' || w.status === 'Rewatching')
+			).length,
+			completed: store.watchlist.filter((w) => w.anime_id === anime.anime_id && w.status === 'Completed')
+				.length,
+			ratings: store.watchlist.filter((w) => w.anime_id === anime.anime_id && w.score > 0).length,
 			average: anime.average_score
 		},
 		watchlist:
@@ -772,6 +775,113 @@ const postProgress: Handler = async (ctx) => {
 	return ok({ success: true, progress: row });
 };
 
+/* ------------------------------------------------------- watchlist + lists -- */
+
+const WATCH_STATUSES = ['Watching', 'Rewatching', 'Completed', 'Planning', 'Paused', 'Dropped'] as const;
+type WatchStatus = (typeof WATCH_STATUSES)[number];
+
+const asStatus = (value: unknown): WatchStatus => {
+const raw = String(value ?? '').trim();
+const label = raw.charAt(0).toUpperCase() + raw.slice(1).toLowerCase();
+return WATCH_STATUSES.includes(label as WatchStatus) ? (label as WatchStatus) : 'Planning';
+};
+
+const watchlistEntry = (row: { anime_id: string; status: string; score: number; added_at: string }) => {
+	const anime = resolveAnime(row.anime_id) ?? catalog().anime.find((a) => a.anime_id === row.anime_id);
+	return {
+		anime_id: row.anime_id,
+		status: row.status,
+		score: row.score,
+		added_at: row.added_at,
+		anime: anime ? cardShape(anime) : null
+	};
+};
+
+const watchlistList: Handler = (ctx) => {
+	const user = authed(ctx);
+	const rows = db()
+		.watchlist.filter((w) => w.user_id === user.id)
+		.sort((a, b) => b.added_at.localeCompare(a.added_at));
+	return ok({ success: true, watchlist: rows.map(watchlistEntry), statuses: WATCH_STATUSES });
+};
+
+const watchlistUpsert: Handler = async (ctx) => {
+	const user = authed(ctx);
+	const body = await ctx.request.json().catch(() => ({}));
+	const animeId = String(body.anime_id ?? body.animeId ?? '');
+	if (!animeId) return json({ success: false, message: 'anime_id required' }, { status: 400 });
+	const store = db();
+	const status = asStatus(body.status);
+	const score = Math.max(0, Math.min(10, Number(body.score ?? 0)));
+	const existing = store.watchlist.find((w) => w.user_id === user.id && w.anime_id === animeId);
+	const row = existing ?? { user_id: user.id, anime_id: animeId, status, score, added_at: new Date().toISOString() };
+	row.status = status;
+	row.score = score;
+	if (!existing) store.watchlist.push(row);
+	save();
+	return ok({ success: true, entry: watchlistEntry(row) });
+};
+
+const watchlistRemove: Handler = (ctx) => {
+	const user = authed(ctx);
+	const animeId = ctx.url.searchParams.get('anime_id') ?? ctx.params.anime_id ?? ctx.params.slug ?? '';
+	db().watchlist = db().watchlist.filter((w) => !(w.user_id === user.id && w.anime_id === animeId));
+	save();
+	return ok({ success: true });
+};
+
+const listsIndex: Handler = (ctx) => {
+	const user = authed(ctx);
+	const animeId = ctx.url.searchParams.get('anime_id');
+	return ok({
+		success: true,
+		lists: db()
+			.lists.filter((l) => l.user_id === user.id)
+			.map((l) => ({
+				listId: l.id,
+				name: l.name,
+				isPublic: l.is_public,
+				itemCount: l.anime_ids.length,
+				contains: animeId ? l.anime_ids.includes(animeId) : false
+			}))
+	});
+};
+
+const listCreate: Handler = async (ctx) => {
+	const user = authed(ctx);
+	const body = await ctx.request.json().catch(() => ({}));
+	const name = String(body.name ?? '').trim().slice(0, 60);
+	if (!name) return json({ success: false, message: 'Name required' }, { status: 400 });
+	const store = db();
+	if (store.lists.some((l) => l.user_id === user.id && l.name.toLowerCase() === name.toLowerCase()))
+		return json({ success: false, message: 'You already have a folder with that name' }, { status: 409 });
+	const list = {
+		id: uid(),
+		user_id: user.id,
+		name,
+		is_public: body.isPublic !== false,
+		anime_ids: [] as string[],
+		created_at: new Date().toISOString()
+	};
+	store.lists.push(list);
+	save();
+	return ok({ success: true, listId: list.id, name: list.name, isPublic: list.is_public, itemCount: 0, contains: false });
+};
+
+const listItems: Handler = async (ctx) => {
+	const user = authed(ctx);
+	const listId = ctx.params.listId ?? ctx.params.slug ?? '';
+	const list = db().lists.find((l) => l.id === listId && l.user_id === user.id);
+	if (!list) return json({ success: false, message: 'Folder not found' }, { status: 404 });
+	const body = await ctx.request.json().catch(() => ({}));
+	const animeId = String(body.anime_id ?? body.animeId ?? '');
+	if (!animeId) return json({ success: false, message: 'anime_id required' }, { status: 400 });
+	if (ctx.request.method === 'DELETE') list.anime_ids = list.anime_ids.filter((id) => id !== animeId);
+	else if (!list.anime_ids.includes(animeId)) list.anime_ids.push(animeId);
+	save();
+	return ok({ success: true, itemCount: list.anime_ids.length, contains: list.anime_ids.includes(animeId) });
+};
+
 const deleteContinue: Handler = (ctx) => {
 	const user = authed(ctx);
 	const id = ctx.url.searchParams.get('id');
@@ -784,28 +894,42 @@ const watchData: Handler = (ctx) => {
 	const anime = resolveAnime(ctx.params.slug);
 	if (!anime) return ok({ success: true, anime: null, episodes: [], servers: [], subtitles: [] });
 	const eps = episodesFor(anime);
-	const ep = String(ctx.params.episode ?? ctx.url.searchParams.get('ep') ?? '1');
+	const user = currentUser(ctx.cookies)?.user;
 	const lang = ctx.url.searchParams.get('lang') === 'dub' ? 'dub' : 'sub';
-	const settings = currentUser(ctx.cookies)?.user.settings;
+	const requested = ctx.params.episode ?? ctx.url.searchParams.get('ep');
+	// No episode in the URL means "resume": the newest progress row wins, and a
+	// viewer with no history starts at the first episode. `ep=latest` follows the
+	// airing order, which is what the "latest episode" cards link to.
+	const resume = user
+		? db()
+				.progress.filter((p) => p.user_id === user.id && p.anime_id === anime.anime_id)
+				.sort((a, b) => b.updated_at.localeCompare(a.updated_at))[0]
+		: undefined;
+	const ep =
+		requested === 'latest'
+			? String(eps.at(-1)?.episode_id ?? '1')
+			: (requested ?? resume?.episode_id ?? String(eps[0]?.episode_id ?? '1'));
+	const settings = user?.settings;
 	const card = cardShape(anime);
+	const episode =
+		eps.find((e) => String(e.episode_id) === String(ep)) ??
+		eps.find((e) => Number(e.number) === Number(ep)) ??
+		eps[0];
+	const episodeNumber = episode?.number ?? Number(ep);
 	return ok({
 		success: true,
 		anime: card,
-		episode: eps.find((e) => e.episode_id === ep) ?? eps[0],
+		episode,
 		episodes: eps,
-		hls: hlsUrl(),
+		hls: hlsUrl(card.anime_id, episodeNumber, lang),
+		hlsFallback: placeholderLadder,
 		embed: embedSource(
 			{ id: card.anime_id, title: card.title.user_preferred || card.title.romaji },
 			ep,
 			lang
 		),
-        watching: Math.max(1, Math.round((anime.popularity ?? 0) / 900)),
-        servers: [
-        	{ id: 'HD-2', label: 'HD-2', quality: '1080p', language: 'sub' },
-        	{ id: 'HD-1', label: 'HD-1', quality: '1080p', language: 'sub' },
-        	{ id: 'HD-2', label: 'HD-2', quality: '1080p', language: 'dub' },
-        	{ id: 'HD-1', label: 'HD-1', quality: '1080p', language: 'dub' }
-        ],
+		watching: db().progress.filter((p) => p.anime_id === anime.anime_id).length,
+		servers: serversFor(card.anime_id, episodeNumber, lang),
 		subtitles: [
 			{ lang: 'en', label: 'English', default: true, font: 'Inter' },
 			{ lang: 'ja', label: '日本語', default: false, font: 'Noto Sans JP' }
@@ -1758,6 +1882,10 @@ const ROUTES: [RegExp, Record<string, Handler>][] = [
 	[/^\/search$/, { GET: searchHandler }],
 	[/^\/schedule$/, { GET: scheduleHandler }],
 	[/^\/watch\/continue$/, { GET: continueWatching }],
+	[/^\/watchlist$/, { GET: watchlistList, POST: watchlistUpsert, DELETE: watchlistRemove }],
+	[/^\/watchlist\/([^/]+)$/, { DELETE: watchlistRemove }],
+	[/^\/lists$/, { GET: listsIndex, POST: listCreate }],
+	[/^\/lists\/([^/]+)\/items$/, { POST: listItems, DELETE: listItems }],
 	[/^\/watch\/progress$/, { POST: postProgress, DELETE: deleteContinue }],
 	[/^\/watch\/([^/]+)\/([^/]+)$/, { GET: watchData }],
 	[/^\/watch\/([^/]+)$/, { GET: watchData }],

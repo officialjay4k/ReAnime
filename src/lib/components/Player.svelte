@@ -5,6 +5,7 @@
 
 	let {
 		src,
+		fallback = '',
 		poster = '',
 		title = '',
 		startAt = 0,
@@ -12,6 +13,7 @@
 		onended
 	}: {
 		src: string;
+		fallback?: string;
 		poster?: string;
 		title?: string;
 		startAt?: number;
@@ -44,21 +46,58 @@
 	// through the provider bridge, and the player code is the same either way.
 	const SUBTITLES = [{ id: 'en', label: 'English', srclang: 'en' }];
 
+	const startPlayback = async () => {
+		if (!video) return;
+		try {
+			await video.play();
+		} catch {
+			// Browsers only allow an unmuted start after a gesture; fall back to a
+			// muted start and let the viewer unmute, as the site does.
+			video.muted = true;
+			muted = true;
+			try {
+				await video.play();
+			} catch {
+				playing = false;
+			}
+		}
+	};
+
+	let usedFallback = false;
+
+	function attach(url: string) {
+		if (!video) return;
+		hls?.destroy();
+		hls = new Hls({ enableWorker: true, lowLatencyMode: false, backBufferLength: 90 });
+		hls.loadSource(url);
+		hls.attachMedia(video);
+		hls.on(Hls.Events.MANIFEST_PARSED, (_e, data) => {
+			levels = data.levels.map((l, i) => ({
+				index: i,
+				label: l.height ? `${l.height}p` : `${Math.round((l.bitrate ?? 0) / 1000)}k`
+			}));
+			waiting = false;
+			void startPlayback();
+		});
+		hls.on(Hls.Events.ERROR, (_e, data) => {
+			if (!data.fatal) return;
+			// A configured edge that is down must not kill playback: fall back to the
+			// ladder that ships with the app, once.
+			if (fallback && !usedFallback) {
+				usedFallback = true;
+				attach(fallback);
+				return;
+			}
+			error = 'This stream could not be loaded.';
+		});
+		hls.on(Hls.Events.LEVEL_SWITCHED, (_e, data) => (level = data.level));
+	}
+
 	onMount(() => {
 		if (!video) return;
 		subs = SUBTITLES;
 		if (Hls.isSupported()) {
-			hls = new Hls({ enableWorker: true, lowLatencyMode: false, backBufferLength: 90 });
-			hls.loadSource(src);
-			hls.attachMedia(video);
-			hls.on(Hls.Events.MANIFEST_PARSED, (_e, data) => {
-				levels = data.levels.map((l, i) => ({ index: i, label: l.height ? `${l.height}p` : `${Math.round((l.bitrate ?? 0) / 1000)}k` }));
-				waiting = false;
-			});
-			hls.on(Hls.Events.ERROR, (_e, data) => {
-				if (data.fatal) error = 'This stream could not be loaded.';
-			});
-			hls.on(Hls.Events.LEVEL_SWITCHED, (_e, data) => (level = data.level));
+			attach(src);
 		} else if (video.canPlayType('application/vnd.apple.mpegurl')) {
 			video.src = src;
 		}

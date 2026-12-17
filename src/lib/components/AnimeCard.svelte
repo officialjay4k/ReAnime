@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { titleOf, hrefFor, type AnimeCardData } from '$lib/api';
+	import { titleOf, hrefFor, post, get, type AnimeCardData } from '$lib/api';
 	import { ui, toasts } from '$lib/stores/app.svelte';
-	import { post } from '$lib/api';
+	import { session } from '$lib/stores/session.svelte';
 
 	let {
 		anime,
@@ -21,6 +21,47 @@
 		onremove?: () => void;
 	} = $props();
 
+	const STATUSES = [
+		['WATCHING', 'Watching'],
+		['REWATCHING', 'Rewatching'],
+		['PLANNING', 'Planning'],
+		['COMPLETED', 'Completed'],
+		['PAUSED', 'Paused'],
+		['DROPPED', 'Dropped']
+	] as const;
+	const TEXT_COLOR: Record<string, string> = {
+		WATCHING: 'text-primary',
+		REWATCHING: 'text-sky-400',
+		PLANNING: 'text-amber-500',
+		COMPLETED: 'text-green-500',
+		PAUSED: 'text-purple-500',
+		DROPPED: 'text-red-500'
+	};
+	const BAR_COLOR: Record<string, string> = {
+		WATCHING: 'bg-primary',
+		REWATCHING: 'bg-sky-400',
+		PLANNING: 'bg-amber-400',
+		COMPLETED: 'bg-green-400',
+		PAUSED: 'bg-purple-400',
+		DROPPED: 'bg-red-500'
+	};
+	const AIR_DOT: Record<string, string> = {
+		releasing: 'bg-green-500',
+		ongoing: 'bg-green-500',
+		completed: 'bg-blue-500',
+		not_yet_released: 'bg-amber-500',
+		upcoming: 'bg-amber-500',
+		cancelled: 'bg-red-500'
+	};
+	const ICONS: Record<string, string> = {
+		WATCHING: '#pr-icon-play',
+		REWATCHING: '#pr-icon-repeat',
+		PLANNING: '#pr-icon-clock',
+		COMPLETED: '#pr-icon-check',
+		PAUSED: '#pr-icon-pause',
+		DROPPED: '#pr-icon-x'
+	};
+
 	const title = $derived(titleOf(anime, ui.romajiTitles));
 	const rating = $derived((anime.average_score / 10).toFixed(1));
 	const rated = $derived(anime.average_score > 0);
@@ -33,93 +74,215 @@
 	const href = $derived(
 		episode ? `${hrefFor(anime).replace('/anime/', '/watch/')}?ep=${episode}` : hrefFor(anime)
 	);
+	const duration = $derived(formatDuration(anime.duration));
+	const airDot = $derived(AIR_DOT[(anime.status ?? '').toLowerCase()] ?? 'bg-zinc-500');
 
-	async function toggleWatchlist(e: MouseEvent) {
-		e.preventDefault();
-		e.stopPropagation();
-		try {
-			await post('/api/v1/community/posts', {}).catch(() => null);
-			await fetch('/api/v1/watch/progress', { method: 'DELETE' }).catch(() => null);
-			toasts.push('Watchlist', `${title} saved.`, 'success');
-		} catch {
-			toasts.push('Watchlist', 'Could not save that.', 'error');
+	let flipped = $state(false);
+	let animating = $state(false);
+	let closeTimer: ReturnType<typeof setTimeout> | null = null;
+	let status = $state<string | null>(null);
+	let pending = $state<string | null>(null);
+	let busy = $state(false);
+
+	let titleEl = $state<HTMLElement | null>(null);
+	let marquee = $state(false);
+	let overflowPx = $state(0);
+
+	function formatDuration(value: unknown): string {
+		const text = String(value ?? '').trim();
+		if (!text) return '';
+		if (/[a-z]/i.test(text)) return text;
+		const minutes = parseInt(text, 10);
+		if (!Number.isFinite(minutes) || minutes <= 0) return '';
+		const hours = Math.floor(minutes / 60);
+		const rest = minutes % 60;
+		if (hours === 0) return `${rest}m`;
+		if (rest === 0) return `${hours}h`;
+		return `${hours}h ${rest}m`;
+	}
+
+	function measure() {
+		if (!titleEl) return;
+		const over = titleEl.scrollWidth - titleEl.clientWidth;
+		if (over > 0) {
+			overflowPx = over;
+			marquee = true;
 		}
 	}
+
+	function openFlip(e: MouseEvent) {
+		e.preventDefault();
+		e.stopPropagation();
+		if (!session.user) {
+			ui.authTab = 'login';
+			ui.authOpen = true;
+			return;
+		}
+		animating = true;
+		flipped = true;
+	}
+
+	function closeFlip() {
+		flipped = false;
+		closeTimer = setTimeout(() => {
+			animating = false;
+			closeTimer = null;
+		}, 500);
+	}
+
+	async function choose(next: string) {
+		if (status === next) return;
+		const previous = status;
+		pending = next;
+		busy = true;
+		status = next;
+		try {
+			await post('/api/v1/watchlist', { anime_id: anime.anime_id, status: next });
+			toasts.push('Watchlist', `Added to ${STATUSES.find(([key]) => key === next)?.[1] ?? next}`, 'success');
+			closeFlip();
+		} catch (err) {
+			status = previous;
+			toasts.push('Watchlist', err instanceof Error ? err.message : 'Failed to update watchlist', 'error');
+		} finally {
+			busy = false;
+			pending = null;
+		}
+	}
+
+	$effect(() => {
+		if (variant !== 'poster' || !session.user) return;
+		let live = true;
+		get<{ watchlist: { anime_id: string; status: string }[] }>('/api/v1/watchlist')
+			.then((res) => {
+				if (!live) return;
+				const row = res.watchlist?.find((w) => w.anime_id === anime.anime_id);
+				if (row) status = row.status.toUpperCase();
+			})
+			.catch(() => null);
+		return () => {
+			live = false;
+			if (closeTimer) clearTimeout(closeTimer);
+		};
+	});
 </script>
 
 {#if variant === 'poster'}
 	<a
 		{href}
-		class="group block hover:-translate-y-1 transition-transform duration-200 c-yufc76"
+		class="group block {flipped ? '' : 'hover:-translate-y-1'} transition-transform duration-200"
+		style={animating ? 'perspective: 1000px;' : undefined}
 		aria-label={title}
+		onmouseenter={measure}
+		onmouseleave={() => (marquee = false)}
+		onclick={(e) => {
+			if (flipped) {
+				e.preventDefault();
+				e.stopPropagation();
+			}
+		}}
 	>
-		<div class="relative mb-3 aspect-[3/4] w-full c-yufc76">
-			<div class="absolute inset-0 overflow-hidden rounded-lg bg-zinc-900 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.05)] c-yufc76">
+		<div
+			class="relative mb-3 aspect-[3/4] w-full {animating
+				? 'preserve-3d transition-transform duration-500'
+				: ''} {flipped ? 'rotate-y-180' : ''}"
+		>
+			<div
+				class="absolute inset-0 overflow-hidden rounded-lg bg-zinc-900 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.05)] {animating
+					? 'backface-hidden'
+					: ''}"
+			>
 				<img
 					src={anime.cover_image.large}
 					alt={title}
-					class="h-full w-full object-cover transition-opacity duration-300 opacity-100 c-yufc76"
+					class="h-full w-full object-cover"
 					loading="eager"
-     fetchpriority="high"
+					fetchpriority="high"
 					decoding="async"
 				/>
 
-				<div class="absolute top-1.5 right-1.5 z-30 opacity-100 transition-opacity duration-150 sm:opacity-0 sm:group-hover:opacity-100 c-yufc76">
-					<button
-						class="flex size-7 items-center justify-center rounded-full bg-black/70 text-white transition-colors hover:bg-black/90 c-yufc76"
-						aria-label="Manage Watchlist"
-						onclick={toggleWatchlist}
+				{#if !showRemove}
+					<div
+						class="absolute top-1.5 right-1.5 z-30 opacity-100 transition-opacity duration-150 sm:opacity-0 sm:group-hover:opacity-100"
 					>
-						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4 c-yufc76" aria-hidden="true"><use href="#pr-icon-plus" class="c-yufc76"></use></svg>
-					</button>
-				</div>
-
-				<span
-					data-slot="badge"
-					class="group/badge w-fit shrink-0 justify-center overflow-hidden whitespace-nowrap transition-colors absolute top-2 left-2 flex h-5 items-center gap-1.5 rounded-4xl border border-white/10 bg-black/80 px-1.5 text-[10px] font-medium text-white"
-				>
-					<div class="flex items-center gap-1 {rated ? 'border-r border-white/10 pr-1.5' : ''} c-yufc76">
-						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-2.5 fill-amber-400 text-amber-400 c-yufc76" aria-hidden="true"><use href="#pr-icon-star" class="c-yufc76"></use></svg>
-						<span class="translate-y-[0.5px] leading-none tabular-nums c-yufc76">{rating}</span>
+						<button
+							class="flex size-7 items-center justify-center rounded-full bg-black/70 text-white transition-colors hover:bg-black/90"
+							aria-label="Manage Watchlist"
+							onclick={openFlip}
+						>
+							{#if status}
+								<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><use href="#pr-icon-pencil"></use></svg>
+							{:else}
+								<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4" aria-hidden="true"><use href="#pr-icon-plus"></use></svg>
+							{/if}
+						</button>
 					</div>
-					{#if rated}
-						<span class="translate-y-[0.5px] leading-none text-zinc-300 uppercase c-yufc76">{cert}</span>
-					{/if}
-				</span>
+				{/if}
 
-{#if genres}
-<div class="absolute bottom-1.5 left-1.5 flex flex-wrap gap-1">
-{#each (anime.genres ?? []).slice(0, 2) as genre}
-<span class="rounded border border-white/15 bg-black/85 px-1.5 py-0.5 text-[9px] font-bold tracking-wide text-white uppercase">{genre}</span>
-{/each}
-</div>
-{:else}
-<div class="absolute bottom-1.5 left-1.5 flex transition-[bottom] c-yufc76">
+				{#if status}
+					<span
+						class="absolute top-2 left-2 flex h-auto items-center gap-0.5 rounded border border-white/10 bg-black/80 px-1.5 py-0.5 text-[10px] font-bold tracking-wide uppercase {TEXT_COLOR[
+							status
+						] ?? 'text-white'}"
+					>
+						{STATUSES.find(([key]) => key === status)?.[1] ?? status}
+					</span>
+				{:else}
 					<span
 						data-slot="badge"
-						class="group/badge w-fit shrink-0 justify-center overflow-hidden whitespace-nowrap flex h-5 items-center gap-1.5 rounded border border-white/20 bg-black/90 px-1.5 text-[9px] font-medium text-white"
+						class="absolute top-2 left-2 flex h-5 items-center gap-1.5 rounded-4xl border border-white/10 bg-black/80 px-1.5 text-[10px] font-medium text-white"
 					>
-						<div class="flex items-center gap-1 c-yufc76" title="Subbed Episodes">
-							<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-2.5 text-zinc-300 c-yufc76" aria-hidden="true"><use href="#pr-icon-subtitles" class="c-yufc76"></use></svg>
-							<span class="translate-y-[1px] leading-none tabular-nums c-yufc76">{subEps}</span>
+						<div class="flex items-center gap-1 {rated ? 'border-r border-white/10 pr-1.5' : ''}">
+							<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-2.5 fill-amber-400 text-amber-400" aria-hidden="true"><use href="#pr-icon-star"></use></svg>
+							<span class="translate-y-[0.5px] leading-none tabular-nums">{rating}</span>
 						</div>
-						<span class="text-white/20 c-yufc76">/</span>
-						<div class="flex items-center gap-1 c-yufc76" title="Dubbed Episodes">
-							<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-2.5 text-zinc-300 c-yufc76" aria-hidden="true"><use href="#pr-icon-mic" class="c-yufc76"></use></svg>
-							<span class="translate-y-[1px] leading-none tabular-nums c-yufc76">{dubEps}</span>
-						</div>
-						<span class="text-white/20 c-yufc76">/</span>
-						<div class="flex items-center gap-1 c-yufc76" title="Total Episodes">
-							<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-2.5 text-zinc-300 c-yufc76" aria-hidden="true"><use href="#pr-icon-list-video" class="c-yufc76"></use></svg>
-							<span class="translate-y-[1px] leading-none tabular-nums c-yufc76">{totalEps || '?'}</span>
-						</div>
+						{#if rated}
+							<span class="translate-y-[0.5px] leading-none text-zinc-300 uppercase">{cert}</span>
+						{/if}
 					</span>
-				</div>
+				{/if}
+
+				{#if genres}
+					<div class="absolute bottom-1.5 left-1.5 flex flex-wrap gap-1">
+						{#each (anime.genres ?? []).slice(0, 2) as genre}
+							<span class="rounded border border-white/15 bg-black/85 px-1.5 py-0.5 text-[9px] font-bold tracking-wide text-white uppercase">{genre}</span>
+						{/each}
+					</div>
+				{:else}
+					<div class="absolute bottom-1.5 left-1.5 flex transition-[bottom]">
+						<span
+							data-slot="badge"
+							class="flex h-5 items-center gap-1.5 rounded border border-white/20 bg-black/90 px-1.5 text-[9px] font-medium text-white"
+						>
+							<div class="flex items-center gap-1" title="Subbed Episodes">
+								<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-2.5 text-zinc-300" aria-hidden="true"><use href="#pr-icon-subtitles"></use></svg>
+								<span class="translate-y-[1px] leading-none tabular-nums">{subEps}</span>
+							</div>
+							<span class="text-white/20">/</span>
+							<div class="flex items-center gap-1" title="Dubbed Episodes">
+								<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-2.5 text-zinc-300" aria-hidden="true"><use href="#pr-icon-mic"></use></svg>
+								<span class="translate-y-[1px] leading-none tabular-nums">{dubEps}</span>
+							</div>
+							<span class="text-white/20">/</span>
+							<div class="flex items-center gap-1" title="Total Episodes">
+								<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-2.5 text-zinc-300" aria-hidden="true"><use href="#pr-icon-list-video"></use></svg>
+								<span class="translate-y-[1px] leading-none tabular-nums">{totalEps || '?'}</span>
+							</div>
+						</span>
+					</div>
+				{/if}
+
+				{#if episode !== undefined && episode !== null}
+					<div
+						class="absolute right-2 bottom-2 z-10 flex h-5 items-center rounded border border-white/10 bg-black/80 px-1.5 text-[10px] font-bold tracking-wider text-white uppercase"
+					>
+						<span class="leading-none">EP</span>
+						<span class="ml-0.5 translate-y-[0.5px] leading-none tabular-nums">{episode}</span>
+					</div>
 				{/if}
 
 				{#if progress !== null && progress > 0}
-					<div class="absolute inset-x-0 bottom-0 h-[3px] bg-black/60 c-yufc76">
-						<div class="h-full bg-primary" style="width:{Math.min(100, progress)}%"></div>
+					<div class="absolute inset-x-0 bottom-0 h-[3px] bg-white/10">
+						<div class="h-full bg-red-600 transition-[width] duration-500" style="width:{Math.min(100, progress)}%"></div>
 					</div>
 				{/if}
 
@@ -135,30 +298,103 @@
 					>
 						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4" aria-hidden="true"><use href="#pr-icon-x"></use></svg>
 					</button>
-				{:else}
-					<div class="c-yufc76 absolute inset-0 flex items-center justify-center bg-black/60 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
-						<div class="c-yufc76 flex size-12 scale-80 items-center justify-center rounded-full bg-white/90 text-black transition-transform duration-200 group-hover:scale-100">
-							<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-5 fill-current c-yufc76" aria-hidden="true"><use href="#pr-icon-play" class="c-yufc76"></use></svg>
+				{:else if !flipped}
+					<div
+						class="absolute inset-0 flex items-center justify-center bg-black/60 opacity-0 transition-opacity duration-200 group-hover:opacity-100"
+					>
+						<div
+							class="flex size-12 scale-80 items-center justify-center rounded-full bg-white/90 text-black transition-transform duration-200 group-hover:scale-100"
+						>
+							<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-5 fill-current" aria-hidden="true"><use href="#pr-icon-play"></use></svg>
 						</div>
 					</div>
 				{/if}
 			</div>
+
+			{#if animating}
+				<div
+					class="pointer-events-auto absolute inset-0 rotate-y-180 overflow-hidden rounded-lg bg-[#0d0d0d] backface-hidden"
+				>
+					{#if flipped}
+						<div class="absolute inset-0 overflow-hidden rounded-lg">
+							<img src={anime.cover_image.large} alt="" class="h-full w-full scale-125 object-cover blur-2xl" aria-hidden="true" />
+							<div class="absolute inset-0 bg-black/80"></div>
+						</div>
+					{/if}
+					<div class="relative flex h-full flex-col">
+						<div class="flex items-center justify-between px-3 pt-3 pb-2">
+							<span class="text-[9px] font-bold tracking-[0.15em] text-white/40 uppercase">Add to list</span>
+							<button
+								class="flex size-5 items-center justify-center rounded-full bg-white/8 text-white/50 transition-colors hover:bg-white/15 hover:text-white"
+								aria-label="Close"
+								onclick={(e) => {
+									e.preventDefault();
+									e.stopPropagation();
+									closeFlip();
+								}}
+							>
+								<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="size-2.5" aria-hidden="true"><use href="#pr-icon-x"></use></svg>
+							</button>
+						</div>
+						<div class="flex flex-1 flex-col gap-0.5 px-2 pb-3">
+							{#each STATUSES as [key, label]}
+								{@const active = status === key}
+								{@const loading = pending === key}
+								<button
+									class="relative flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left transition-colors {loading ||
+									active
+										? 'bg-white/10 text-white'
+										: 'text-white/50 hover:bg-white/5 hover:text-white/80'} {busy && !loading
+										? 'pointer-events-none'
+										: ''}"
+									disabled={busy}
+									onclick={(e) => {
+										e.preventDefault();
+										e.stopPropagation();
+										choose(key);
+									}}
+								>
+									{#if active && !loading}
+										<span class="absolute top-1/2 left-0 h-3 w-0.5 -translate-y-1/2 rounded-full {BAR_COLOR[key]}"></span>
+									{/if}
+									{#if loading}
+										<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="size-3 shrink-0 animate-spin {TEXT_COLOR[key] ?? 'text-white/70'}" aria-hidden="true"><use href="#pr-icon-loader"></use></svg>
+									{:else}
+										<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3 shrink-0 {active ? TEXT_COLOR[key] : 'text-white/30'}" aria-hidden="true"><use href={ICONS[key]}></use></svg>
+									{/if}
+									<span class="flex-1 text-[11px] font-medium">{label}</span>
+									{#if active && !loading}
+										<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="size-3 text-white/70" aria-hidden="true"><use href="#pr-icon-check"></use></svg>
+									{/if}
+								</button>
+							{/each}
+						</div>
+					</div>
+				</div>
+			{/if}
 		</div>
 
-		<div class="px-0.5 c-yufc76">
-<div class="flex items-center gap-2 c-yufc76">
-<span class="size-1.5 shrink-0 rounded-full {/releas|airing/i.test(anime.status ?? '') ? 'bg-green-500' : 'bg-zinc-500'} c-yufc76"></span>
-<div class="min-w-0 flex-1 overflow-hidden c-yufc76">
-<h3 data-anime-title="" class="py-1 text-[13px] font-medium whitespace-nowrap text-white truncate c-yufc76">{title}</h3>
-</div>
-</div>
-<div class="mt-0.5 flex items-center justify-between gap-2 c-yufc76">
-<p class="min-w-0 truncate text-[12px] text-muted-foreground c-yufc76">
-{`${anime.format} · ${anime.duration || '24m'}`}
-</p>
-</div>
-</div>
-</a>
+		<div class="px-0.5">
+			<div class="flex items-center gap-2">
+				<span class="size-1.5 shrink-0 rounded-full {airDot}"></span>
+				<div class="min-w-0 flex-1 overflow-hidden">
+					<h3
+						bind:this={titleEl}
+						data-anime-title=""
+						class="py-1 text-[13px] font-medium whitespace-nowrap text-white {marquee ? 'marquee' : 'truncate'}"
+						style="--overflow: -{overflowPx}px"
+					>
+						{title}
+					</h3>
+				</div>
+			</div>
+			<div class="mt-0.5 flex items-center justify-between gap-2">
+				<p class="min-w-0 truncate text-[12px] text-muted-foreground">
+					{anime.format}{duration ? ` · ${duration}` : ''}
+				</p>
+			</div>
+		</div>
+	</a>
 {:else}
 	<a {href} class="group flex gap-3 rounded-lg p-1.5 transition-colors hover:bg-white/5" aria-label={title}>
 		<div class="relative aspect-[3/4] w-16 shrink-0 overflow-hidden rounded-md bg-zinc-900">

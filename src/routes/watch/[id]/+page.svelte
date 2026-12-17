@@ -16,8 +16,13 @@
 	const lang = $derived<string>(data.lang ?? 'sub');
 	const server = $derived<string>(data.server ?? 'HD-2');
 
-	// Operator-supplied manifest; upstream embeds a third-party player we do not relay.
-	const STREAM = data.hls ?? 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8';
+	// The manifest comes from the server: an operator-configured edge (the Cloudflare
+	// worker in workers/stream/) with the in-repo ladder as the fallback.
+	const selectedServer = $derived(
+		(data.servers ?? []).find((s: any) => s.id === server && s.language === lang) ?? null
+	);
+	const STREAM = $derived(selectedServer?.hls ?? data.hls ?? data.hlsFallback ?? '');
+	const STREAM_FALLBACK = $derived(data.hlsFallback ?? '');
 	const embed = data.embed ?? null;
 	const onEmbed = $derived(Boolean(embed) && server === embed.label);
 
@@ -279,6 +284,7 @@
 					{:else}
 						<Player
 							src={STREAM}
+							fallback={STREAM_FALLBACK !== STREAM ? STREAM_FALLBACK : ''}
 							poster={episode?.thumbnail || anime.banner_image || anime.cover_image?.large}
 							title="{title} episode {epNumber}"
 							onprogress={save}

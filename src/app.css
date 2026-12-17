@@ -82,3 +82,41 @@ box-shadow: inset 0 0 0 3px #0a0a0a;
 :root {
 --vz: 1;
 }
+
+/* Card flip and the long-title marquee. Values come from the site's own
+   AnimeCard stylesheet: a 4s ease-in-out pass across --overflow, and a 500ms
+   rotateY flip on a 1000px perspective. */
+@keyframes card-marquee {
+0%,
+10% {
+transform: translate(0);
+}
+45%,
+55% {
+transform: translate(var(--overflow));
+}
+90%,
+to {
+transform: translate(0);
+}
+}
+.marquee {
+animation: card-marquee 4s ease-in-out infinite;
+}
+.preserve-3d {
+transform-style: preserve-3d;
+}
+.backface-hidden {
+backface-visibility: hidden;
+}
+.rotate-y-180 {
+transform: rotateY(180deg);
+}
+@media (prefers-reduced-motion: reduce) {
+.marquee {
+animation: none;
+}
+.preserve-3d {
+transition: none !important;
+}
+}

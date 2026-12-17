@@ -95,7 +95,7 @@ export interface Progress {
 export interface WatchlistEntry {
 	user_id: string;
 	anime_id: string;
-	status: 'Watching' | 'Completed' | 'Planning' | 'Paused' | 'Dropped';
+	status: 'Watching' | 'Rewatching' | 'Completed' | 'Planning' | 'Paused' | 'Dropped';
 	score: number;
 	added_at: string;
 }
@@ -201,6 +201,15 @@ export interface ChatEntry {
 	at: number;
 }
 
+export interface AnimeList {
+id: string;
+user_id: string;
+name: string;
+is_public: boolean;
+anime_ids: string[];
+created_at: string;
+}
+
 export interface DB {
 	users: User[];
 	sessions: Session[];
@@ -230,6 +239,7 @@ requested_by?: string;
 }[];
 	shop_claims: { user_id: string; item_id: string; at: string }[];
 	level_events: { user_id: string; level: number; title: string; at: string }[];
+	lists: AnimeList[];
 }
 
 const DATA_DIR =
@@ -332,7 +342,8 @@ function seed(): DB {
 		tickets: [],
 		requests: [],
 		shop_claims: [],
-		level_events: []
+		level_events: [],
+		lists: []
 	};
 }
 
@@ -427,7 +438,8 @@ const COLLECTIONS = [
 	'requests',
 	'chat',
 	'level_events',
-	'shop_claims'
+	'shop_claims',
+	'lists'
 ] as const;
 
 /** Additive merge: remote wins for known ids, our new rows are appended. */

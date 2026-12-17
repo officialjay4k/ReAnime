@@ -1,0 +1,16 @@
+name = "reanime-stream"
+main = "src/index.js"
+compatibility_date = "2025-01-01"
+
+# The ladder produced by `node scripts/make-stream.mjs` is uploaded under the
+# `hls/` prefix; any operator-supplied ladder can live beside it.
+[[r2_buckets]]
+binding = "STREAMS"
+bucket_name = "reanime-streams"
+
+[vars]
+# Comma separated origins allowed to fetch playlists and segments.
+ALLOWED_ORIGINS = "https://ch.4kun.top,https://4kun.top,http://localhost:12000"
+
+# Uncomment after `wrangler r2 bucket create reanime-streams` and a first deploy:
+# routes = [{ pattern = "stream.4kun.top/*", custom_domain = true }]
