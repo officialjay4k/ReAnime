@@ -1,5 +1,465 @@
 <script lang="ts">
-import ProfileView from '$lib/components/ProfileView.svelte';
+	import { page } from '$app/state';
+	import AnimeCard from '$lib/components/AnimeCard.svelte';
+	import { toasts } from '$lib/stores/app.svelte';
+
+	const data = $derived(page.data as any);
+	const user = $derived(data.user);
+	const xp = $derived(data.xpPublic ?? { level: 1, xpIntoLevel: 0, xpLevelCost: 22 });
+	const counts = $derived(data.counts ?? { completed: 0, watching: 0, planning: 0 });
+	const joined = $derived(
+		user?.joinDate
+			? new Date(user.joinDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+			: ''
+	);
+	const into = $derived(Math.max(0, xp.xpIntoLevel ?? 0));
+	const need = $derived(Math.max(1, xp.xpLevelCost ?? 1));
+	const intoLabel = $derived((into * 100).toLocaleString('en-US'));
+	const needLabel = $derived((need * 100).toLocaleString('en-US'));
+	const pct = $derived(Math.min(100, (into / need) * 100));
+	const items = $derived<any[]>((data.watchlist?.data ?? []).map((row: any) => row.anime ?? row).filter(Boolean));
+	const stats = $derived([
+		{ label: 'Completed', value: counts.completed ?? 0 },
+		{ label: 'Watching', value: counts.watching ?? 0 },
+		{ label: 'Planning', value: counts.planning ?? 0 }
+	]);
+
+	async function copyLink() {
+		try {
+			await navigator.clipboard.writeText(location.href);
+			toasts.push('Profile', 'Link copied', 'success');
+		} catch {
+			toasts.push('Profile', 'Could not copy link', 'error');
+		}
+	}
 </script>
 
-<ProfileView />
+<svelte:head>
+	<title>{user?.username ?? 'User'} (@{user?.username ?? 'user'}) — ReAnime</title>
+</svelte:head>
+
+<div class="pf">
+	<div class="pf-banner"></div>
+
+	<div class="pf-wrap">
+		<div class="pf-head">
+			<div class="pf-id">
+				<div class="pf-avatar">
+					<img src={user?.pfp || '/placeholder.svg'} alt="" />
+					<span class="pf-lv" aria-label="Level {xp.level}">{xp.level}</span>
+				</div>
+
+				<div class="pf-meta">
+					<div class="pf-name-row">
+						<h1 class="pf-name">{user?.username}</h1>
+						<div class="pf-icons">
+							<a href="/support" aria-label="About this profile">
+								<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"
+									><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></svg
+								>
+							</a>
+							<button type="button" aria-label="Copy profile link" onclick={copyLink}>
+								<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"
+									><circle cx="12" cy="8" r="3.5" /><path d="M5 20c0-3.5 3-6 7-6s7 2.5 7 6" /></svg
+								>
+							</button>
+							<a href="/leaderboard" aria-label="Activity">
+								<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"
+									><path d="M3 12h4l2.5-6 4 12 2.5-6h5" /></svg
+								>
+							</a>
+						</div>
+					</div>
+					<p class="pf-handle">@{user?.username}</p>
+
+					<div class="pf-facts">
+						<span>
+							<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"
+								><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M8 3v4M16 3v4M3 11h18" /></svg
+							>
+							Joined {joined}
+						</span>
+						<span>
+							<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"
+								><circle cx="9" cy="8" r="3" /><path d="M2 20c0-3 2.5-5 5-5s5 2 5 5" /><circle cx="17" cy="9" r="2.5" /><path
+									d="M14 20c0-2 1.5-3.5 3.5-3.5S22 18 22 20"
+								/></svg
+							>
+							{data.friends ?? 0} friends
+						</span>
+					</div>
+
+					<div class="pf-xp">
+						<div class="pf-xp-row">
+							<span class="pf-xp-level">Level {xp.level}</span>
+							<span class="pf-xp-value">{intoLabel} / {needLabel} XP</span>
+						</div>
+						<div class="pf-bar"><div class="pf-bar-fill" style="width:{pct}%"></div></div>
+					</div>
+				</div>
+			</div>
+
+			<dl class="pf-stats">
+				{#each stats as stat}
+					<div>
+						<dd>{stat.value}</dd>
+						<dt>{stat.label}</dt>
+					</div>
+				{/each}
+			</dl>
+		</div>
+
+		<section class="pf-panel" aria-labelledby="watchlist-heading">
+			<header class="pf-panel-head">
+				<h2 id="watchlist-heading">
+					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"
+						><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M8 9h8M8 13h5" /></svg
+					>
+					Watchlist
+				</h2>
+				<span>{data.private ? 'Private' : `${items.length} titles`}</span>
+			</header>
+
+			{#if data.watchlistPrivate}
+				<div class="pf-empty">
+					<div class="pf-empty-icon is-private">
+						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"
+							><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z" /></svg
+						>
+					</div>
+					<h3>Private Watchlist</h3>
+					<p>This user has set their watchlist to private.</p>
+				</div>
+			{:else if items.length}
+				<div class="pf-grid">
+					{#each items as anime (anime.anime_id)}
+						<AnimeCard {anime} />
+					{/each}
+				</div>
+			{:else}
+				<div class="pf-empty">
+					<div class="pf-empty-icon">
+						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"
+							><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M8 9h8M8 13h5" /></svg
+						>
+					</div>
+					<h3>Nothing here yet</h3>
+					<p>This user has not added anything to their watchlist.</p>
+				</div>
+			{/if}
+		</section>
+	</div>
+</div>
+
+<style>
+	.pf {
+		position: relative;
+		padding-bottom: 2.5rem;
+	}
+	.pf-banner {
+		height: 330px;
+		background:
+			radial-gradient(42% 90% at 10% 0%, color-mix(in oklab, var(--primary) 8%, transparent), transparent 72%),
+			linear-gradient(to bottom, #0a0f06 0%, #000 72%);
+	}
+	.pf-wrap {
+		position: relative;
+		max-width: 1240px;
+		margin: -250px auto 0;
+		padding: 0 1.5rem;
+	}
+	.pf-head {
+		display: flex;
+		align-items: flex-start;
+		justify-content: space-between;
+		gap: 2rem;
+	}
+	.pf-id {
+		display: flex;
+		gap: 1.25rem;
+		min-width: 0;
+	}
+	.pf-avatar {
+		position: relative;
+		flex: none;
+		width: 112px;
+		height: 112px;
+		border-radius: 50%;
+		background: #18181b;
+		box-shadow: 0 0 0 1px rgb(255 255 255 / 0.08);
+	}
+	.pf-avatar img {
+		width: 100%;
+		height: 100%;
+		border-radius: 50%;
+		object-fit: cover;
+		display: block;
+	}
+	.pf-lv {
+		position: absolute;
+		bottom: -6px;
+		left: 50%;
+		transform: translateX(-50%);
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 28px;
+		height: 28px;
+		border-radius: 8px;
+		border: 1px solid color-mix(in oklab, var(--primary) 60%, transparent);
+		background: #000;
+		color: var(--primary);
+		font-size: 11px;
+		font-weight: 700;
+	}
+	.pf-meta {
+		min-width: 0;
+		padding-top: 2.25rem;
+	}
+	.pf-name-row {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+	}
+	.pf-name {
+		margin: 0;
+		font-size: 22px;
+		line-height: 1.15;
+		font-weight: 900;
+		color: var(--primary);
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.pf-icons {
+		display: flex;
+		align-items: center;
+		gap: 2px;
+		color: #71717a;
+	}
+	.pf-icons a,
+	.pf-icons button {
+		display: grid;
+		place-items: center;
+		padding: 4px;
+		border: 0;
+		background: none;
+		color: inherit;
+		cursor: pointer;
+		border-radius: 4px;
+	}
+	.pf-icons svg {
+		width: 14px;
+		height: 14px;
+	}
+	.pf-icons a:hover,
+	.pf-icons button:hover {
+		color: #e4e4e7;
+	}
+	.pf-handle {
+		margin: 2px 0 0;
+		font-size: 13px;
+		color: #a1a1aa;
+	}
+	.pf-facts {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 4px 1rem;
+		margin-top: 0.5rem;
+		font-size: 11px;
+		color: #71717a;
+	}
+	.pf-facts span {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+	}
+	.pf-facts svg {
+		width: 12px;
+		height: 12px;
+	}
+	.pf-xp {
+		margin-top: 0.75rem;
+		width: 220px;
+		max-width: 100%;
+	}
+	.pf-xp-row {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 0.5rem;
+		font-size: 10px;
+	}
+	.pf-xp-level {
+		font-weight: 700;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: #d4d4d8;
+	}
+	.pf-xp-value {
+		color: #71717a;
+		font-variant-numeric: tabular-nums;
+	}
+	.pf-bar {
+		margin-top: 6px;
+		height: 3px;
+		border-radius: 999px;
+		background: rgb(255 255 255 / 0.1);
+		overflow: hidden;
+	}
+	.pf-bar-fill {
+		height: 100%;
+		border-radius: 999px;
+		background: var(--primary);
+		transition: width 0.5s cubic-bezier(0.2, 0.9, 0.24, 1);
+	}
+	.pf-stats {
+		display: flex;
+		flex: none;
+		gap: 4rem;
+		margin: 0;
+		padding-top: 3.5rem;
+	}
+	.pf-stats div {
+		min-width: 76px;
+		text-align: center;
+	}
+	.pf-stats dd {
+		margin: 0;
+		font-size: 26px;
+		line-height: 1;
+		font-weight: 700;
+		color: #fff;
+	}
+	.pf-stats dt {
+		margin-top: 8px;
+		font-size: 10px;
+		font-weight: 600;
+		letter-spacing: 0.12em;
+		text-transform: uppercase;
+		color: #71717a;
+	}
+	.pf-panel {
+		margin-top: 2.5rem;
+		border: 1px solid rgb(255 255 255 / 0.06);
+		border-radius: 12px;
+		background: #070707;
+		padding-bottom: 2.5rem;
+	}
+	.pf-panel-head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		padding: 1rem 1.25rem;
+	}
+	.pf-panel-head h2 {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		margin: 0;
+		font-size: 15px;
+		font-weight: 700;
+		color: #fff;
+	}
+	.pf-panel-head h2 svg {
+		width: 16px;
+		height: 16px;
+		color: var(--primary);
+	}
+	.pf-panel-head > span {
+		font-size: 13px;
+		color: #71717a;
+	}
+	.pf-empty {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		padding: 6rem 1.5rem 1rem;
+		text-align: center;
+	}
+	.pf-empty-icon {
+		display: grid;
+		place-items: center;
+		width: 68px;
+		height: 68px;
+		border-radius: 16px;
+		border: 1px solid rgb(255 255 255 / 0.1);
+		background: rgb(255 255 255 / 0.02);
+		color: #52525b;
+	}
+	.pf-empty-icon.is-private {
+		border-color: color-mix(in oklab, var(--primary) 40%, transparent);
+		background: color-mix(in oklab, var(--primary) 5%, transparent);
+		color: var(--primary);
+	}
+	.pf-empty-icon svg {
+		width: 28px;
+		height: 28px;
+	}
+	.pf-empty h3 {
+		margin: 1rem 0 0;
+		font-size: 16px;
+		font-weight: 700;
+		color: #fff;
+	}
+	.pf-empty p {
+		margin: 0.5rem 0 0;
+		max-width: 210px;
+		font-size: 13px;
+		line-height: 1.6;
+		color: #71717a;
+	}
+	.pf-grid {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 1rem;
+		padding: 0.5rem 1.25rem 0;
+	}
+	@media (min-width: 640px) {
+		.pf-wrap {
+			padding: 0 2rem;
+		}
+		.pf-grid {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+		.pf-stats {
+			gap: 5rem;
+		}
+	}
+	@media (min-width: 1024px) {
+		.pf-wrap {
+			padding: 0 1.5rem;
+		}
+		.pf-grid {
+			grid-template-columns: repeat(6, minmax(0, 1fr));
+		}
+	}
+	@media (max-width: 767px) {
+		.pf-head {
+			flex-direction: column;
+			align-items: stretch;
+			gap: 1.5rem;
+		}
+		.pf-stats {
+			justify-content: center;
+			padding-top: 0;
+			gap: 2.5rem;
+		}
+		.pf-avatar {
+			width: 88px;
+			height: 88px;
+		}
+		.pf-meta {
+			padding-top: 1rem;
+		}
+		.pf-empty {
+			padding-top: 3.5rem;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.pf-bar-fill {
+			transition: none;
+		}
+	}
+</style>
