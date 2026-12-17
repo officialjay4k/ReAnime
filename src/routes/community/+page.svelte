@@ -339,7 +339,7 @@
 </div>
 
 <div
-	class="container mx-auto animate-in px-4 pb-20 transition-none delay-150 duration-700 fill-mode-both fade-in slide-in-from-bottom-8"
+	class="container mx-auto animate-in px-4 pb-32 transition-none delay-150 duration-700 fill-mode-both fade-in slide-in-from-bottom-8"
 >
 	<div class="grid grid-cols-1 gap-8 lg:grid-cols-12">
 		<div class="scroll-mt-24 space-y-6 lg:col-span-8">
@@ -849,7 +849,10 @@
 						</div>
 					</div>
 				{:else}
-					<div class="py-16 text-center text-sm text-muted-foreground">No posts yet.</div>
+					<div class="flex flex-col items-center gap-2 py-20 text-center md:py-16">
+                                            <p class="text-sm font-medium text-zinc-300">No posts yet.</p>
+                                            <p class="text-xs text-zinc-500">Be the first to start a discussion.</p>
+                                    </div>
 				{/each}
 				{#if filtered.length}
 				<div class="flex justify-center py-12">

@@ -620,3 +620,15 @@ warnings, `vite build` succeeds.
   "No posts yet.", and the ranking drops members with 0 XP so nobody is ranked
   for doing nothing.
 - Ran the reset locally: posts 32 → 0, seed users 28 → 0, one account left.
+
+## Pass 22 — empty-state polish after looking at the live site
+
+- Community: the sidebar "Top This Week" panel is hidden while nobody has XP,
+  and the feed empty state now reads "No posts yet. / Be the first to start a
+  discussion." with contrast that survives mobile (it was lost behind the tab
+  bar at 390px).
+- Watch2Gether: the empty lobby explains itself and links to search; the link
+  had been losing its colour to the global anchor style.
+- Live checks after deploy: `top-posts` returns `{"posts":[]}`,
+  `watch2gether/rooms` returns 0 rooms, the leaderboard returns empty arrays,
+  and the old pinned post URL 404s.
