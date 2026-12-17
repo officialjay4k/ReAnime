@@ -15,6 +15,7 @@ import {
 	uid,
 	publicUser,
 	timeAgo,
+	timeAgoLong,
 	verifyPassword,
 	hashPassword,
 	levelFromXp,
@@ -908,9 +909,9 @@ const notificationList: Handler = (ctx) => {
 			const anime = slug ? catalog().anime.find((a) => a.anime_id === slug) : undefined;
 			return {
 				...n,
-				time: timeAgo(n.created_at),
+				time: timeAgoLong(n.created_at),
 				kind: n.folder === 'anime' ? 'episode' : n.folder === 'community' ? 'reply' : 'system',
-				cover_image: anime?.cover_image?.large ?? null,
+				cover_image: (n as any).image ?? anime?.cover_image?.large ?? null,
 				label: n.folder === 'anime' ? 'Episode' : n.folder === 'community' ? 'Reply' : 'System'
 			};
 		})

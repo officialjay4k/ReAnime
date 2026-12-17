@@ -284,13 +284,7 @@
 						onclick={() => (userMenu = !userMenu)}
 					>
 						<span class="relative block size-7 shrink-0 c-1xr3cp0">
-							{#if user.pfp}
-								<img src={user.pfp} alt={user.username} class="size-7 rounded-full object-cover ring-1 ring-white/15 c-1xr3cp0" />
-							{:else}
-								<span class="grid size-7 place-items-center rounded-full bg-primary/15 text-[11px] font-bold text-primary ring-1 ring-white/15">
-									{user.username.slice(0, 2).toUpperCase()}
-								</span>
-							{/if}
+														<img src={user.pfp || '/rover.jpg'} alt={user.username} class="size-7 rounded-full object-cover ring-1 ring-white/15 c-1xr3cp0" />
 						</span>
 					</button>
 					{#if userMenu}

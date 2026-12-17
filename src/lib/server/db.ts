@@ -137,6 +137,7 @@ export interface Notification {
 	href: string;
 	created_at: string;
 	read: boolean;
+        image?: string | null;
 }
 
 export interface Friendship {
@@ -403,54 +404,72 @@ function seed(): DB {
 	}));
 
 	const notifications: Notification[] = [
-
-            ...([
-                    ['jujutsu-kaisen-1iybib', 'JUJUTSU KAISEN — Episode 47 [SUB]', 'New episode is live in HD-1.', 3],
-                    ['kimetsu-no-yaiba-160zjq', 'Demon Slayer — Episode 8 [DUB]', 'Dub track uploaded for episode 8.', 26],
-                    ['one-piece-133vx0', 'ONE PIECE — Episode 1139 [SUB]', 'Yesterday\'s simulcast is available again.', 49],
-                    ['shingeki-no-kyojin-1cb0ll', 'Attack on Titan — Episode 87 added', 'The final season batch is complete.', 96],
-                    ['hunterhunter-2011-13nzfd', 'Hunter x Hunter — Episode 148 restored', 'The finale is back in the catalogue.', 220]
-            ] as const).map(([id, title, body, hours]) => ({
-                    id: uid(),
-                    user_id: demo.id,
-                    folder: 'anime' as const,
-                    title,
-                    body,
-                    href: `/watch/${id}`,
-                    created_at: new Date(Date.now() - 3600_000 * hours).toISOString(),
-                    read: false
-            })),
-
-		{
-			id: uid(),
-			user_id: demo.id,
-			folder: 'anime',
-			title: 'ONE PIECE — Episode 1140 is out',
-			body: 'The newest episode is available in sub and dub.',
-			href: '/watch/one-piece-133vx0',
-			created_at: new Date(Date.now() - 1000 * 60 * 42).toISOString(),
-			read: false
-		},
-		{
-			id: uid(),
-			user_id: demo.id,
-			folder: 'anime',
-			title: 'Black Clover Season 2 — Episode 2 added',
-			body: 'Continuing from where you left off.',
-			href: '/watch/black-clover-2nd-season-19wqvc',
-			created_at: new Date(Date.now() - 1000 * 60 * 60 * 9).toISOString(),
-			read: false
-		},
-		{
-			id: uid(),
-			user_id: demo.id,
-			folder: 'system',
-			title: 'Winter 2026 line-up is live',
-			body: 'Browse the new season on the schedule page.',
-			href: '/schedule',
-			created_at: new Date(Date.now() - 1000 * 60 * 60 * 30).toISOString(),
-			read: true
-		}
+                {
+                        id: uid(),
+                        user_id: demo.id,
+                        folder: 'anime',
+                        title: 'The Iceblade Sorcerer Shall Rule the World II - [DUB] Now available NOW!',
+                        body: '',
+                        href: '/watch/the-iceblade-sorcerer-shall-rule-the-world-ii-zk4trr?nid=6b1ade1f666e9bfdc0bb&type=anime',
+                        image: 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx212503-sXBpRZr96c4e.jpg',
+                        created_at: new Date(Date.now() - 3600_000 * 144).toISOString(),
+                        read: false
+                },
+                {
+                        id: uid(),
+                        user_id: demo.id,
+                        folder: 'anime',
+                        title: 'The Iceblade Sorcerer Shall Rule the World II - Episode 10 [SUB] Now available NOW!',
+                        body: '',
+                        href: '/watch/the-iceblade-sorcerer-shall-rule-the-world-ii-zk4trr?ep=10&lang=sub&nid=6b1adc7d08752b4b50ca&type=anime',
+                        image: 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx212503-sXBpRZr96c4e.jpg',
+                        created_at: new Date(Date.now() - 3600_000 * 144).toISOString(),
+                        read: false
+                },
+                {
+                        id: uid(),
+                        user_id: demo.id,
+                        folder: 'anime',
+                        title: 'The Iceblade Sorcerer Shall Rule the World II - Episode 9 [SUB] Now available NOW!',
+                        body: '',
+                        href: '/watch/the-iceblade-sorcerer-shall-rule-the-world-ii-zk4trr?ep=9&lang=sub&nid=6b11a1b42548fbc4da93&type=anime',
+                        image: 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx212503-sXBpRZr96c4e.jpg',
+                        created_at: new Date(Date.now() - 3600_000 * 168).toISOString(),
+                        read: false
+                },
+                {
+                        id: uid(),
+                        user_id: demo.id,
+                        folder: 'anime',
+                        title: 'HELL MODE: The Hardcore Gamer Dominates in Another World with Garbage Balancing Season 2 - Episode 13 [DUB] Now available NOW!',
+                        body: '',
+                        href: '/watch/hell-mode-the-hardcore-gamer-dominates-in-another-world-with-garbage-balancing-season-2-f383t6?ep=13&lang=dub&nid=6ae22d3453f95baccd7c&type=anime',
+                        image: 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx209983-sFOcKyqMufxb.jpg',
+                        created_at: new Date(Date.now() - 3600_000 * 720).toISOString(),
+                        read: false
+                },
+                {
+                        id: uid(),
+                        user_id: demo.id,
+                        folder: 'anime',
+                        title: 'HELL MODE: The Hardcore Gamer Dominates in Another World with Garbage Balancing Season 2 - Episode 12 [DUB] Now available NOW!',
+                        body: '',
+                        href: '/watch/hell-mode-the-hardcore-gamer-dominates-in-another-world-with-garbage-balancing-season-2-f383t6?ep=12&lang=dub&nid=6ad8f88973b2f9ac66c5&type=anime',
+                        image: 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx209983-sFOcKyqMufxb.jpg',
+                        created_at: new Date(Date.now() - 3600_000 * 720).toISOString(),
+                        read: false
+                },
+                {
+                        id: uid(),
+                        user_id: demo.id,
+                        folder: 'anime',
+                        title: 'HELL MODE: The Hardcore Gamer Dominates in Another World with Garbage Balancing Season 2 - Episode 11 [DUB] Now available NOW!',
+                        body: '',
+                        href: '/watch/hell-mode-the-hardcore-gamer-dominates-in-another-world-with-garbage-balancing-season-2-f383t6?ep=11&lang=dub&nid=6ab3f4b0c9f0d9d0c1e2&type=anime',
+                        image: 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx209983-sFOcKyqMufxb.jpg',
+                        created_at: new Date(Date.now() - 3600_000 * 1440).toISOString(),
+                        read: false
+                }
 	];
 
 	const posts: Post[] = seedPosts.map((p) => ({
@@ -1127,6 +1146,26 @@ export function timeAgo(iso: string): string {
 		if (seconds >= secs) return `${Math.floor(seconds / secs)}${label} ago`;
 	}
 	return `${seconds}s ago`;
+}
+
+/** Notifications use the long form ("6 days ago", "1 week ago", "2 months ago"). */
+export function timeAgoLong(iso: string): string {
+        const seconds = Math.max(1, Math.round((Date.now() - new Date(iso).getTime()) / 1000));
+        const units: [number, string][] = [
+                [31536000, 'year'],
+                [2592000, 'month'],
+                [604800, 'week'],
+                [86400, 'day'],
+                [3600, 'hour'],
+                [60, 'minute']
+        ];
+        for (const [secs, label] of units) {
+                if (seconds >= secs) {
+                        const n = Math.floor(seconds / secs);
+                        return `${n} ${label}${n === 1 ? '' : 's'} ago`;
+                }
+        }
+        return 'just now';
 }
 
 export const publicUser = (u: User) => ({
