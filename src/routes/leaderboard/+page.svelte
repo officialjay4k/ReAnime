@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import RankedName from '$lib/components/RankedName.svelte';
+	import { decorUrl } from '$lib/decor';
 	import Avatar from '$lib/components/Avatar.svelte';
 	import '$lib/vendor/leaderboard.css';
 	import '$lib/vendor/ranked-name.css';
@@ -180,7 +181,7 @@
 								{#if c.frame}
 									<img
 										class="avatar-frame-overlay"
-										src={c.frame}
+										src={decorUrl(c.frame)}
 										alt=""
 										style="z-index: 0;"
 										loading="lazy"
@@ -377,7 +378,7 @@
 										{#if p.frame}
 											<img
 												class="avatar-frame-overlay"
-												src={p.frame}
+												src={decorUrl(p.frame)}
 												alt=""
 												style="z-index: 0;"
 												loading="lazy"
@@ -463,7 +464,7 @@
 										{#if c.frame}
 											<img
 												class="avatar-frame-overlay"
-												src={c.frame}
+												src={decorUrl(c.frame)}
 												alt=""
 												style="z-index: 0;"
 												loading="lazy"

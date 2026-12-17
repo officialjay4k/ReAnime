@@ -2,6 +2,7 @@
 	import { page } from '$app/state';
 	import { post } from '$lib/api';
 	import RankedName from '$lib/components/RankedName.svelte';
+	import { decorUrl } from '$lib/decor';
 	import { session } from '$lib/stores/session.svelte';
 	import { toasts } from '$lib/stores/app.svelte';
 
@@ -696,7 +697,7 @@
 											class="avatar-frame-overlay"
 											draggable="false"
 											loading="lazy"
-											src={item.author_frame}
+											src={decorUrl(item.author_frame)}
 											style="z-index: 0;"
 										/>
 									{/if}
@@ -1093,7 +1094,7 @@
 											class="avatar-frame-overlay"
 											draggable="false"
 											loading="lazy"
-											src={person.frame}
+											src={decorUrl(person.frame)}
 											style="z-index: 0;"
 										/>
 									{/if}

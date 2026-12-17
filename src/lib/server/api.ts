@@ -59,6 +59,7 @@ import { searchCatalog } from './search-catalog';
 import { animeFor, relatedFor } from './anime-detail';
 import requestQueue from '../../../data/requests.json';
 import RANKINGS from '../../../data/leaderboard.json';
+import COMMUNITY_FEED from '../../../data/community-feed.json';
 import { QUESTS, claimDaily, dailyState } from './economy';
 import { lobbyPage } from './w2g';
 import { SHOP, SHOP_ITEMS, SLOT_OF, findItem } from './shop';
@@ -1240,23 +1241,28 @@ const postShape = (
 const topPosts: Handler = (ctx) => {
 	const limit = Number(ctx.url.searchParams.get('limit') ?? 5);
 	const rank = (p: any) => (typeof p.top_order === 'number' ? p.top_order : 1e6);
-	const sorted = [...db().posts].sort((a: any, b: any) => rank(a) - rank(b) || b.votes - a.votes);
+	const live = [...db().posts].sort((a: any, b: any) => rank(a) - rank(b) || b.votes - a.votes);
+	const mirrored = (COMMUNITY_FEED as any).top?.posts ?? [];
 	return ok({
-		posts: sorted.slice(0, limit).map(postShape),
+		posts: [...live.map(postShape), ...mirrored].slice(0, limit),
 		window: ctx.url.searchParams.get('window') ?? '48h'
 	});
 };
 
+const mirrorPosts = (COMMUNITY_FEED as any).posts?.posts ?? [];
+
 const listPosts: Handler = (ctx) => {
 	const page = Number(ctx.url.searchParams.get('page') ?? 1);
-	const perPage = 16;
-	const all = [...db().posts].sort(
+	const perPage = Number(ctx.url.searchParams.get('limit') ?? 16);
+	const live = [...db().posts].sort(
 		(a, b) =>
 			Number(b.pinned) - Number(a.pinned) || +new Date(b.created_at) - +new Date(a.created_at)
 	);
+	const all = [...live.map(postShape), ...mirrorPosts];
+	const slice = all.slice((page - 1) * perPage, page * perPage);
 	return ok({
-		success: true,
-		posts: all.slice((page - 1) * perPage, page * perPage).map(postShape),
+		hasMore: page * perPage < all.length,
+		posts: slice,
 		total: all.length,
 		page,
 		totalPages: Math.max(1, Math.ceil(all.length / perPage))
