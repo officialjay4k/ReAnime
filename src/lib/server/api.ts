@@ -10,6 +10,7 @@ import { hlsUrl, embedSource, serversFor, placeholderLadder } from '$lib/server/
 import { fetchManifest, fetchSegment, fetchKey, toVtt, resolveStreams, PROVIDERS, decode, MEDIA_HEADERS } from '$lib/server/anivexa';
 import { clearartFor } from '$lib/hero-art';
 import logos from '../../../data/logos.json';
+import communitySnapshot from '../../../data/community-posts.json';
 import topOrder from '../../../data/top-anime.json';
 import {
 	db,
@@ -1279,6 +1280,73 @@ const postShape = (
  * testing the harness and everything they left behind. The catalogue and the
  * mirrored community posts are untouched.
  */
+/**
+ * Replace the community feed with the mirrored snapshot so the counters match
+ * the site instead of drifting placeholders. Pinned rows are left alone.
+ */
+const reseedPosts: Handler = async (ctx) => {
+        const expected = process.env.MAINTENANCE_TOKEN ?? 'reanime-demo-cleanup';
+        const body = await ctx.request.json().catch(() => ({}) as Record<string, unknown>);
+        const token = String((body as any)?.token ?? ctx.url.searchParams.get('token') ?? '');
+        if (token !== expected) return json({ success: false, message: 'forbidden' }, { status: 403 });
+
+        const store = db();
+        const rows = [...(communitySnapshot as any).top, ...(communitySnapshot as any).posts] as any[];
+
+        for (const row of rows) {
+                const id = String(row.author_id ?? row.author);
+                if (!store.users.some((u) => u.id === id)) {
+                        store.users.push({
+                                id,
+                                username: row.author,
+                                display_name: row.author_display_name ?? row.author,
+                                email: `${row.author}@reanime.seed`,
+                                password_hash: '',
+                                pfp: row.author_avatar ?? '',
+                                banner: '',
+                                bio: '',
+                                role: 'User',
+                                xp: Number(row.author_aura ?? 0),
+                                level: Number(row.author_level ?? 1),
+                                seed: true,
+                                created_at: row.created_at,
+                                avatarFrame: row.author_frame ?? '',
+                                nameplate: row.author_plate ?? '',
+                                rn_class: '',
+                                rn_color: '',
+                                rn_delay: ''
+                        } as any);
+                }
+        }
+
+        const pinned = store.posts.filter((p) => p.pinned);
+        store.posts = [
+                ...pinned,
+                ...rows.map((row) => ({
+                        id: row.id,
+                        title: row.title,
+                        content: row.content ?? '',
+                        category: row.category ?? 'General',
+                        category_id: Number(row.category_id ?? 1),
+                        flair: row.flair ?? '',
+                        user_id: String(row.author_id ?? row.author),
+                        votes: Number(row.votes ?? 0),
+                        comments: Number(row.comments ?? 0),
+                        views: Number(row.views ?? 0),
+                        created_at: row.created_at,
+                        pinned: row.pinned === true,
+                        locked: row.locked === true,
+                        spoiler: row.spoiler === true,
+                        slug: row.slug ?? '',
+                        top_order: typeof row.top_order === 'number' ? row.top_order : undefined,
+                        media: (row.images ?? []).map((url: string) => ({ type: 'image', url }))
+                }))
+        ];
+        save();
+
+        return ok({ success: true, posts: store.posts.length, pinned: pinned.length });
+};
+
 const cleanupHandler: Handler = async (ctx) => {
         const expected = process.env.MAINTENANCE_TOKEN ?? 'reanime-demo-cleanup';
         const body = await ctx.request.json().catch(() => ({}) as Record<string, unknown>);
@@ -2395,6 +2463,7 @@ const ROUTES: [RegExp, Record<string, Handler>][] = [
 	[/^\/watch\/([^/]+)\/([^/]+)$/, { GET: watchData }],
 	[/^\/watch\/([^/]+)$/, { GET: watchData }],
 	[/^\/maintenance\/cleanup$/, { POST: cleanupHandler }],
+   [/^\/maintenance\/reseed-posts$/, { POST: reseedPosts }],
 	[/^\/community\/top-posts$/, { GET: topPosts }],
 	[/^\/community\/unread-count$/, { GET: unreadCommunity }],
 	[/^\/community\/mark-all-read$/, { POST: markCommunityRead }],

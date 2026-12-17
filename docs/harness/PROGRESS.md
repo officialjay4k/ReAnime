@@ -567,3 +567,15 @@ warnings, `vite build` succeeds.
   chat lines "e"/"wsp"). Added `POST /api/v1/maintenance/cleanup`, token from
   `MAINTENANCE_TOKEN` or the documented default, which drops test accounts and
   everything they own while leaving the catalogue and mirrored posts alone.
+
+## Pass 18 — community data was placeholder, not mirrored
+
+- The deployed feed carried invented counters (10/7, 6/3, 5/5…) and a home
+  "Top Posts" order that did not match the site. `scripts/mirror-community.mjs`
+  now pulls the public feed (`sort=new|top|hot`, three pages) plus
+  `top-posts?limit=6` with full bodies and writes `data/community-posts.json`.
+- `POST /api/v1/maintenance/reseed-posts` replaces the feed from that snapshot,
+  creating the author accounts it references (`seed: true`, so they stay off the
+  leaderboard) and leaving the pinned rows alone.
+- Snapshot reproduces the site's home order exactly: 122/514, 13/118, 26/95,
+  13/90, 10/92, 10/87.
