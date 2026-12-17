@@ -553,3 +553,17 @@ warnings, `vite build` succeeds.
 - Node adapter build boots and serves `/`, `/home`, `/search`, `/news`,
   `/leaderboard`, `/anime/:slug`, `/api/v1/health` with 200 and 404s unknown
   paths.
+
+## Pass 17 — production was broken in ways dev hid
+
+- Root cause of the live 500s: every snapshot was read from disk at runtime and
+  a Vercel function only contains what the build imported. `/random`,
+  `/anime/:slug` and `/api/v1/search` therefore failed only in production.
+  `data-blobs.ts` now inlines the gzipped snapshots (base64) and the 21k-row
+  catalogue (raw text); `data-path.ts` resolves `data/` for the repo case.
+- Verified by building and running with `data/` moved away: all routes 200,
+  `/random` 302, search pages differ. Live domain re-checked: same results.
+- Live database still carried harness leftovers (an `admin` account with 8 XP,
+  chat lines "e"/"wsp"). Added `POST /api/v1/maintenance/cleanup`, token from
+  `MAINTENANCE_TOKEN` or the documented default, which drops test accounts and
+  everything they own while leaving the catalogue and mirrored posts alone.

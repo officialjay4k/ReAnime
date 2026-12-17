@@ -1274,6 +1274,65 @@ const postShape = (
 	};
 };
 
+/**
+ * One-off housekeeping for the demo deployment: drops accounts created while
+ * testing the harness and everything they left behind. The catalogue and the
+ * mirrored community posts are untouched.
+ */
+const cleanupHandler: Handler = async (ctx) => {
+        const expected = process.env.MAINTENANCE_TOKEN ?? 'reanime-demo-cleanup';
+        const body = await ctx.request.json().catch(() => ({}) as Record<string, unknown>);
+        const token = String((body as any)?.token ?? ctx.url.searchParams.get('token') ?? '');
+        if (token !== expected) return json({ success: false, message: 'forbidden' }, { status: 403 });
+
+        const store = db();
+        const junk = new Set(['admin', 'test', 'tester', 'admin test']);
+        const ids = new Set(
+                store.users
+                        .filter((u) => junk.has(String(u.username ?? '').toLowerCase()))
+                        .map((u) => u.id)
+        );
+
+        const removed = { users: ids.size, chat: 0, sessions: 0, posts: 0, comments: 0, messages: 0 };
+        if (!ids.size) return ok({ success: true, removed });
+
+        store.chat = (store.chat ?? []).filter((m: any) => {
+                const hit = ids.has(m.user_id) || junk.has(String(m.username ?? '').toLowerCase());
+                if (hit) removed.chat++;
+                return !hit;
+        });
+        store.sessions = store.sessions.filter((s: any) => {
+                const hit = ids.has(s.user_id);
+                if (hit) removed.sessions++;
+                return !hit;
+        });
+        store.posts = store.posts.filter((p: any) => {
+                const hit = ids.has(p.user_id);
+                if (hit) removed.posts++;
+                return !hit;
+        });
+        store.comments = store.comments.filter((c: any) => {
+                const hit = ids.has(c.user_id);
+                if (hit) removed.comments++;
+                return !hit;
+        });
+        store.messages = store.messages.filter((m: any) => {
+                const hit = ids.has(m.from_id) || ids.has(m.to_id);
+                if (hit) removed.messages++;
+                return !hit;
+        });
+        store.notifications = store.notifications.filter((n: any) => !ids.has(n.user_id));
+        store.friendships = store.friendships.filter(
+                (f: any) => !ids.has(f.user_id) && !ids.has(f.friend_id)
+        );
+        store.progress = store.progress.filter((r: any) => !ids.has(r.user_id));
+        store.watchlist = store.watchlist.filter((r: any) => !ids.has(r.user_id));
+        store.users = store.users.filter((u) => !ids.has(u.id));
+        save();
+
+        return ok({ success: true, removed });
+};
+
 const topPosts: Handler = (ctx) => {
 	const limit = Number(ctx.url.searchParams.get('limit') ?? 5);
 	const rank = (p: any) => (typeof p.top_order === 'number' ? p.top_order : 1e6);
@@ -2335,6 +2394,7 @@ const ROUTES: [RegExp, Record<string, Handler>][] = [
 	[/^\/watch\/progress$/, { POST: postProgress, DELETE: deleteContinue }],
 	[/^\/watch\/([^/]+)\/([^/]+)$/, { GET: watchData }],
 	[/^\/watch\/([^/]+)$/, { GET: watchData }],
+	[/^\/maintenance\/cleanup$/, { POST: cleanupHandler }],
 	[/^\/community\/top-posts$/, { GET: topPosts }],
 	[/^\/community\/unread-count$/, { GET: unreadCommunity }],
 	[/^\/community\/mark-all-read$/, { POST: markCommunityRead }],
