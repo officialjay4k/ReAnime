@@ -83,6 +83,8 @@ export function embedSource(
  * operator-configured ladder (or the in-repo placeholder) is used. Upstream
  * labels the first two rows HD-1/HD-2, which is why the first id stays `HD-2`.
  */
+const PROBE_DEADLINE_MS = Number(process.env.STREAM_PROBE_DEADLINE_MS ?? 1500);
+
 export async function serversFor(
 	animeId: string,
 	episode: number | string,
@@ -90,7 +92,15 @@ export async function serversFor(
 	anilistId?: number | string | null
 ): Promise<ServerOption[]> {
 	const provider = process.env.STREAM_PROVIDER_LABEL?.trim() || 'Anivexa';
-	const live = anilistId ? await resolveStreams(anilistId, episode, lang).catch(() => null) : null;
+	// Provider probing can take tens of seconds cold; the watch page must not wait
+	// on it, so a slow answer falls back to the configured ladder and warms for
+	// the next visit.
+	const live = anilistId
+		? await Promise.race([
+				resolveStreams(anilistId, episode, lang).catch(() => null),
+				new Promise<null>((resolve) => setTimeout(() => resolve(null), PROBE_DEADLINE_MS))
+			])
+		: null;
 	if (live?.sources.length) {
 		return live.sources.map((source, index) => ({
 			id: index === 0 ? 'HD-2' : `s${index + 1}`,

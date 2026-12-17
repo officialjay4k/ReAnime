@@ -71,8 +71,12 @@
 	const totalEps = $derived(Number(anime.episodes) || 0);
 	const subEps = $derived(Number(anime.subbed) || 0);
 	const dubEps = $derived(Number(anime.dubbed) || 0);
+	// "latest" comes from the latest-aired rail: link the real episode number, no badge.
+	const epNumber = $derived(
+		typeof episode === 'number' ? episode : Number((anime as any).episode?.episode_number) || null
+	);
 	const href = $derived(
-		episode ? `${hrefFor(anime).replace('/anime/', '/watch/')}?ep=${episode}` : hrefFor(anime)
+		epNumber ? `${hrefFor(anime).replace('/anime/', '/watch/')}?ep=${epNumber}` : hrefFor(anime)
 	);
 	const duration = $derived(formatDuration(anime.duration));
 	const airDot = $derived(AIR_DOT[(anime.status ?? '').toLowerCase()] ?? 'bg-zinc-500');
@@ -302,7 +306,7 @@
 					</div>
 				{/if}
 
-				{#if episode !== undefined && episode !== null}
+				{#if typeof episode === 'number'}
 					<div
 						class="absolute right-2 bottom-2 z-10 flex h-5 items-center rounded border border-white/10 bg-black/80 px-1.5 text-[10px] font-bold tracking-wider text-white uppercase"
 					>

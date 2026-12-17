@@ -254,7 +254,9 @@
 					</article>
 				{/each}
 			</div>
-			<button
+			{#if comments.length}
+{#if topAnime.length}
+<button
 				type="button"
 				class="dg-more mt-3 flex w-full items-center justify-center gap-2 py-2.5 text-[.62rem] font-bold uppercase tracking-[0.25em] text-white/50 hover:text-white/85 animate-in fade-in-0 slide-in-from-top-2 duration-300 ease-out fill-mode-backwards"
 				style="--tw-animation-delay: 175ms"
@@ -273,6 +275,8 @@
 					/>
 				</svg>
 			</button>
+{/if}
+{/if}
 		</div>
 
 		<div class="flex flex-1 flex-col items-center w-full min-w-0 max-w-[620px] lb-panel">
@@ -355,7 +359,7 @@
 							class="flex flex-col justify-end h-full transform origin-bottom {wrapScale[p.rank]}"
 						>
 							<div
-								class="relative group rounded-xl md:rounded-2xl overflow-hidden flex flex-col items-center justify-between py-3 md:py-8 px-1 md:px-6 transition duration-500 hover:scale-[1.03] hover:-translate-y-2 aspect-[3/4] border-[1.5px] md:border-[3px] {tone[
+								class="relative group rounded-xl md:rounded-2xl overflow-hidden flex flex-col items-center justify-between gap-1.5 py-2.5 md:py-4 px-1 md:px-4 transition duration-500 hover:scale-[1.03] hover:-translate-y-2 aspect-[3/4] border-[1.5px] md:border-[3px] {tone[
 									p.rank
 								].border} bg-gradient-to-b from-[#151515] {tone[p.rank].bg} {tone[p.rank].shadow}"
 							>
@@ -365,9 +369,9 @@
 									{p.rank}
 								</div>
 								<div
-									class="relative z-10 w-full h-full flex flex-col items-center justify-between md:justify-start md:pt-4"
+									class="relative z-10 flex w-full flex-1 min-h-0 flex-col items-center justify-start gap-1 md:gap-2"
 								>
-									<div class="relative size-11 md:size-24 shrink-0 mt-1 md:mt-0 md:mb-6">
+									<div class="relative size-11 md:size-16 shrink-0">
 										<div
 											class="size-full rounded-full overflow-hidden border md:border-4 bg-black {avatarBorder[
 												p.rank
@@ -385,7 +389,7 @@
 											/>
 										{/if}
 									</div>
-									<div class="flex flex-col items-center justify-end w-full min-w-0 mt-auto h-full">
+									<div class="flex w-full min-w-0 flex-1 items-center justify-center overflow-hidden px-0.5">
 										<RankedName
 											name={p.name}
 											color={p.rn_color}
@@ -431,7 +435,12 @@
 				>
 					THE CONTENDERS
 				</div>
-				<div class="flex items-center gap-1 w-full h-8 md:h-10 mb-2 pr-1 md:pr-2">
+				{#if !contenders.length}
+					<p class="py-6 text-center text-xs uppercase tracking-[0.25em] text-white/35">
+						Ranks 4–10 are open. Watch and comment to claim one.
+					</p>
+				{/if}
+				<div class="flex items-center gap-1 w-full h-8 md:h-10 mb-2 pr-1 md:pr-2 {contenders.length ? '' : 'hidden'}">
 					<div class="w-8 md:w-16"></div>
 					<div class="flex-1"></div>
 					<div class="w-24 md:w-36 text-center">

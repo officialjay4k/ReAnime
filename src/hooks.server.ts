@@ -2,6 +2,9 @@ import type { Handle, HandleServerError } from '@sveltejs/kit';
 import { initStore, refreshStore, flush } from '$lib/server/db';
 import { initSentry, captureError } from '$lib/server/sentry';
 import { feedArticles } from '$lib/server/news-feed';
+import { episodesFor, search } from '$lib/server/store';
+import { searchCatalog } from '$lib/server/search-catalog';
+import { detailFor, detailIds } from '$lib/server/anime-detail';
 
 let warmed = false;
 
@@ -18,6 +21,15 @@ if (!warmed) {
 	warmed = true;
 	// The newsroom feeds take seconds to answer; warm them off the request path.
 	void feedArticles();
+	// The catalogue indexes build lazily and a cold build costs seconds, which the
+	// first visitor would otherwise pay on /watch or /anime.
+	const first = searchCatalog().anime[0];
+	if (first) {
+		search('a');
+		episodesFor(first);
+		const [id] = detailIds();
+		if (id) void detailFor(id);
+	}
 }
 const response = await resolve(event);
 await flush();
