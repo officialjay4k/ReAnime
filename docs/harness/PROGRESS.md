@@ -739,3 +739,33 @@ Verified on a restarted server: `/api/v1/community/posts` returns
 `{"posts":[],"total":0}`, `/api/v1/stats/online` returns `0 / 0 / 1`,
 `/community` renders "No posts yet." with no console errors, `svelte-check`
 0 errors, `vitest` 26/26.
+
+## Intel run — 2026-12-17 (information gathering only)
+
+Done this run, all written up under `docs/reanime-notes/`:
+
+- Walked the whole client bundle: 314 JS chunks (5.3 MB) from the SvelteKit
+  entry graph, giving the complete route dictionary (44 routes), 157 distinct
+  API paths and every storage key.
+- Logged in and swept all 48 route URLs at 1440 px, recording status, title and
+  the API calls each page makes → `ROUTES.md`.
+- Reverse-engineered the level curve exactly: `xpForLevel(L) = 120L² + 1880L − 2000`,
+  verified against every published tier anchor and against the live
+  `/api/v1/public/{u}/xp` payload → `LEVELS-AND-XP.md`.
+- Documented XP sources and daily caps, the streak curve, Selenite earning and
+  spending rules, aura vs Selenite, the 5-axis profile card → same file.
+- Captured the realtime protocol end to end (ticket flow, `subscribe_chat`,
+  `watch_friends`, `chat_batch`, `chat_presence`, full message shape) → `REALTIME.md`.
+- Captured the stream resolver (`/api/flix`), episode thumbnails, the comment API
+  including the real `spoiller` typo in the POST body, and the player's subtitle
+  menu behaviour → `WATCH-AND-PLAYER.md`.
+- Captured the shop payload, 65 live items, 47 frame categories, drop/season
+  rules, wallet model → `SHOP-AND-CURRENCY.md`.
+- Captured community, comments, notifications (including the email-verification
+  gate), friends, profiles, leaderboard, watchlist, requests, support → `SOCIAL.md`.
+- Captured hosts, headers, cookies, localStorage, service worker caches, PWA
+  manifest, SEO files, analytics and rate-limit behaviour → `INFRA.md`.
+
+Next: fold these into the build — the level curve, Selenite ledger and the
+notification gate are the three things our backend still lacks.
+

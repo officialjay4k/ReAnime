@@ -204,3 +204,8 @@ with a "report" link.
 * Toasts stack bottom-right with a green primary for success, red for errors.
 * The domain banner ("Pssst! backup domains…") is dismissible and remembers it in
   `localStorage` (`rma_notice_v1`).
+
+## Infra
+
+Hosts, cookies, storage, service worker, PWA manifest, SEO, analytics, rate
+limits and build fingerprints: see `INFRA.md`.

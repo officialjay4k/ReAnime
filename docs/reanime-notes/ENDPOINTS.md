@@ -173,3 +173,182 @@ the same credentials; fonts are the site's variable Inter, drawn by the native
   instance, `data-domain="reanime.cz"`, no cookies).
 * **Tencent TRTC** for watch2gether audio/video rooms.
 * **Cloudflare** in front of everything (`server: cloudflare`, `cf-cache-status`).
+
+## Appendix: every endpoint string in the client bundle
+
+Extracted by walking the 314 JS chunks the site ships and collecting every
+`api/v1/...` literal. `${...}` interpolations are normalised to `{id}`.
+Query strings are dropped; the query shapes are in the sections above.
+
+157 distinct paths.
+
+- `/api/v1`  ×4
+- `/api/v1${e`  ×1
+- `/api/v1/anime/${J.params.slug`  ×1
+- `/api/v1/anime/${encodeURIComponent(a`  ×1
+- `/api/v1/anime/${encodeURIComponent(t`  ×4
+- `/api/v1/anime/${i`  ×2
+- `/api/v1/anime/comment`  ×2
+- `/api/v1/anime/comment/${t`  ×2
+- `/api/v1/anime/comment/hide`  ×1
+- `/api/v1/anime/comment/like`  ×2
+- `/api/v1/anime/comment/pin`  ×1
+- `/api/v1/anime/comments/${rr(`  ×2
+- `/api/v1/auth/forgot-password`  ×1
+- `/api/v1/auth/login`  ×1
+- `/api/v1/auth/logout`  ×2
+- `/api/v1/auth/reset-password`  ×1
+- `/api/v1/auth/signup`  ×1
+- `/api/v1/auth/verify-email/confirm`  ×1
+- `/api/v1/auth/verify-email/request`  ×1
+- `/api/v1/card/claim`  ×1
+- `/api/v1/chat/${r`  ×1
+- `/api/v1/chat/ipunban`  ×1
+- `/api/v1/chat/poll/${i.id`  ×1
+- `/api/v1/chat/poll/vote`  ×1
+- `/api/v1/chat/react`  ×1
+- `/api/v1/chat/send`  ×1
+- `/api/v1/chat/standing`  ×1
+- `/api/v1/chess/queue/leave`  ×1
+- `/api/v1/community/mark-all-read`  ×1
+- `/api/v1/community/posts/${Qr(`  ×1
+- `/api/v1/community/posts/${a.post_id`  ×1
+- `/api/v1/community/posts/${t.postId`  ×1
+- `/api/v1/community/posts/${z`  ×1
+- `/api/v1/config`  ×1
+- `/api/v1/contact`  ×1
+- `/api/v1/frames`  ×1
+- `/api/v1/guidelines`  ×1
+- `/api/v1/home/latest-aired`  ×4
+- `/api/v1/home/new-on-site`  ×1
+- `/api/v1/home/upcoming`  ×1
+- `/api/v1/leaderboard`  ×1
+- `/api/v1/mod/anime/${e(s`  ×2
+- `/api/v1/mod/anime/${l`  ×2
+- `/api/v1/mod/automod/scan`  ×2
+- `/api/v1/mod/automod/scan/act`  ×1
+- `/api/v1/mod/chat/evidence/${e(x`  ×1
+- `/api/v1/mod/chat/history`  ×1
+- `/api/v1/mod/chat/lift`  ×1
+- `/api/v1/mod/chat/log`  ×1
+- `/api/v1/mod/chat/overview`  ×1
+- `/api/v1/mod/chat/restore`  ×1
+- `/api/v1/mod/chat/state`  ×1
+- `/api/v1/mod/chat/strikes`  ×1
+- `/api/v1/mod/chat/users/${encodeURIComponent(ve`  ×2
+- `/api/v1/mod/comments/${a`  ×1
+- `/api/v1/mod/content/restore`  ×1
+- `/api/v1/mod/episode-reports`  ×1
+- `/api/v1/mod/episode-reports/${a.report_id`  ×1
+- `/api/v1/mod/global/anime-comments`  ×1
+- `/api/v1/mod/global/community-comments`  ×1
+- `/api/v1/mod/global/posts`  ×1
+- `/api/v1/mod/guidelines`  ×1
+- `/api/v1/mod/guidelines/revert`  ×1
+- `/api/v1/mod/guidelines/version`  ×1
+- `/api/v1/mod/guidelines/versions`  ×1
+- `/api/v1/mod/moderation/recensor`  ×1
+- `/api/v1/mod/moderation/rules`  ×3
+- `/api/v1/mod/moderation/rules/test`  ×1
+- `/api/v1/mod/purges/${a`  ×1
+- `/api/v1/mod/purges/${n`  ×1
+- `/api/v1/mod/radio/skips`  ×1
+- `/api/v1/mod/reports`  ×1
+- `/api/v1/mod/reports/${a.report_id`  ×1
+- `/api/v1/mod/risk/shadow`  ×1
+- `/api/v1/mod/sanctions`  ×1
+- `/api/v1/mod/settings`  ×13
+- `/api/v1/mod/support/tickets`  ×1
+- `/api/v1/mod/support/tickets/${a`  ×1
+- `/api/v1/mod/users/${a.user_id`  ×1
+- `/api/v1/mod/users/${dr`  ×1
+- `/api/v1/mod/users/${e(ft`  ×14
+- `/api/v1/nameplates`  ×1
+- `/api/v1/news`  ×1
+- `/api/v1/news/${Qr(`  ×1
+- `/api/v1/news/${e(t`  ×1
+- `/api/v1/notifications/${K`  ×1
+- `/api/v1/notifications/${K.id`  ×1
+- `/api/v1/notifications/${d`  ×1
+- `/api/v1/notifications/${encodeURIComponent(r`  ×1
+- `/api/v1/notifications/${ne`  ×1
+- `/api/v1/notifications/${t`  ×1
+- `/api/v1/notifications/count`  ×1
+- `/api/v1/notifications/delete`  ×1
+- `/api/v1/notifications/friends`  ×1
+- `/api/v1/notifications/mark-all-read`  ×3
+- `/api/v1/profile-effects`  ×1
+- `/api/v1/public/${e(g`  ×1
+- `/api/v1/public/${encodeURIComponent(G`  ×2
+- `/api/v1/public/${encodeURIComponent(_`  ×1
+- `/api/v1/public/${encodeURIComponent(c`  ×1
+- `/api/v1/public/${i.username.replace(/^@/`  ×1
+- `/api/v1/public/${o`  ×2
+- `/api/v1/public/${r`  ×1
+- `/api/v1/public/${t(Rt`  ×1
+- `/api/v1/public/${this.currentUserId`  ×1
+- `/api/v1/public/${v`  ×1
+- `/api/v1/public/lists/${encodeURIComponent(t`  ×1
+- `/api/v1/radio/catalog`  ×1
+- `/api/v1/radio/request`  ×2
+- `/api/v1/radio/skip`  ×1
+- `/api/v1/radio/voteskip`  ×1
+- `/api/v1/report`  ×2
+- `/api/v1/schedule`  ×1
+- `/api/v1/search`  ×7
+- `/api/v1/search/facets/${l`  ×1
+- `/api/v1/search/trending`  ×1
+- `/api/v1/search/users`  ×3
+- `/api/v1/shop`  ×5
+- `/api/v1/site/config`  ×1
+- `/api/v1/support/admin/tickets/${P`  ×1
+- `/api/v1/support/admin/tickets/${a`  ×1
+- `/api/v1/support/tickets`  ×2
+- `/api/v1/support/tickets/${P`  ×2
+- `/api/v1/top/anime`  ×1
+- `/api/v1/user`  ×14
+- `/api/v1/user/anilist/info`  ×2
+- `/api/v1/user/anilist/login`  ×1
+- `/api/v1/user/anilist/sync`  ×1
+- `/api/v1/user/anilist/unlink`  ×1
+- `/api/v1/user/email`  ×1
+- `/api/v1/user/export`  ×1
+- `/api/v1/user/import`  ×1
+- `/api/v1/user/import/${t`  ×2
+- `/api/v1/user/level-ups`  ×1
+- `/api/v1/user/mal/${x`  ×1
+- `/api/v1/user/mal/info`  ×3
+- `/api/v1/user/mal/login`  ×1
+- `/api/v1/user/mal/refresh`  ×1
+- `/api/v1/user/mal/sync`  ×1
+- `/api/v1/user/mal/unlink`  ×1
+- `/api/v1/user/password`  ×1
+- `/api/v1/user/pfp-token`  ×2
+- `/api/v1/user/settings`  ×8
+- `/api/v1/user/shop/claim`  ×1
+- `/api/v1/user/trtc-sig`  ×1
+- `/api/v1/user/ws-ticket`  ×5
+- `/api/v1/user/xp/history`  ×1
+- `/api/v1/watch/${J.params.slug`  ×2
+- `/api/v1/watch/continue`  ×6
+- `/api/v1/watch/continue/${encodeURIComponent(n`  ×2
+- `/api/v1/watch/continue/${encodeURIComponent(r`  ×1
+- `/api/v1/watch/progress`  ×4
+- `/api/v1/watch2gether/${Y`  ×5
+- `/api/v1/watch2gether/${encodeURIComponent(e`  ×1
+- `/api/v1/watch2gether/create`  ×1
+- `/api/v1/watch2gether/rooms`  ×1
+- `/api/v1/watchlist`  ×2
+
+### Notes on the shape of the API
+
+- Everything is JSON over HTTPS, no version negotiation, no pagination envelope
+  standard: some lists use `{results,total,totalPages}`, others `{data:{…}}`,
+  others bare arrays (`/api/v1/requests/`).
+- Moderator surfaces are namespaced under `/api/v1/mod/*` and simply 403 for a
+  normal account, so the client ships the whole mod panel in the same bundle.
+- Support has two parallel trees, `/api/v1/support/*` for members and
+  `/api/v1/mod/support/*` (plus a legacy `/api/v1/support/admin/*`) for staff.
+- The site is multi-tenant-ish in the client: every fetch helper is written as
+  `r(Se) ? <alt base> : <'/api/v1' base>`, so the same components can talk to a
+  second backend. That is the cleanest place to point our build at our own API.
