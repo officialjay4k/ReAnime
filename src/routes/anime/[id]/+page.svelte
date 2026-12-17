@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
+	import { cleanText } from '$lib/utils/text';
 	import AnimeCard from '$lib/components/AnimeCard.svelte';
 	import { titleOf, post } from '$lib/api';
 	import { ui, toasts } from '$lib/stores/app.svelte';
@@ -32,18 +33,8 @@
 			: 'N/A'
 	);
 
-	/** Upstream renders the description's `<br>` as line breaks. */
-	const description = $derived(
-		String(anime?.description ?? '')
-			.replace(/<br\s*\/?>/gi, '\n')
-			.replace(/<[^>]+>/g, '')
-			.replace(/&amp;/g, '&')
-			.replace(/&lt;/g, '<')
-			.replace(/&gt;/g, '>')
-			.replace(/&quot;/g, '"')
-			.replace(/&#039;/g, "'")
-			.trim()
-	);
+	/** Upstream renders the description's `<br>` as paragraph breaks. */
+	const description = $derived(cleanText(anime?.description));
 
 	const tags = $derived(
 		[...(anime?.tags ?? [])]
@@ -392,7 +383,7 @@
 							>
 								<div class="pb-1">
 									<p
-										class="mx-2 text-center text-sm leading-6 font-light text-white md:mx-0 md:text-start md:text-base"
+										class="mx-2 text-center text-sm leading-6 font-light whitespace-pre-line text-white md:mx-0 md:text-start md:text-base"
 									>
 										{description}
 									</p>

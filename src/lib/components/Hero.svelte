@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { plainText } from '$lib/utils/text';
 	import { titleOf, type AnimeCardData } from '$lib/api';
 	import { ui } from '$lib/stores/app.svelte';
 
@@ -87,7 +88,7 @@
 
 						{#if slide.description}
 							<p class="mx-auto mb-4 line-clamp-3 max-w-xl text-sm text-gray-300 sm:mx-0 sm:text-base">
-								{String(slide.description).replace(/\s+/g, ' ')}
+								{plainText(slide.description)}
 							</p>
 						{/if}
 

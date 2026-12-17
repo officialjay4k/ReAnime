@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
+	import { cleanText } from '$lib/utils/text';
 	import AnimeCard from '$lib/components/AnimeCard.svelte';
 	import CommentsSection from '$lib/components/CommentsSection.svelte';
 	import Player from '$lib/components/Player.svelte';
@@ -201,7 +202,7 @@
 							class="no-scrollbar relative z-10 max-h-16 shrink-0 overflow-y-auto text-[13px] leading-relaxed font-medium tracking-wide text-zinc-200/90"
 						>
 							<div class="pb-2">
-								{@html String(anime.description ?? '').replace(/<br\s*\/?>/gi, '<br>')}
+								{cleanText(anime.description)}
 							</div>
 						</div>
 

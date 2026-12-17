@@ -1638,8 +1638,15 @@ const chatReact: Handler = (ctx) => {
 	return ok({ success: true });
 };
 
-const onlineStats: Handler = () =>
-	ok({ success: true, online: 116180 + Math.floor(Math.random() * 300), watching: 4211 });
+const onlineStats: Handler = () => {
+        const data = db();
+        const cutoff = Date.now() - 10 * 60 * 1000;
+        const recent = (row: any) =>
+                new Date(row.updated_at ?? row.created_at ?? row.at ?? 0).getTime() > cutoff;
+        const live = new Set(data.sessions.filter(recent).map((s: any) => s.user_id ?? s.userId));
+        const watching = new Set(data.progress.filter(recent).map((p: any) => p.user_id ?? p.userId));
+        return ok({ success: true, online: live.size, watching: watching.size, members: data.users.length });
+};
 
 /* ----------------------------------------------------------------- table -- */
 

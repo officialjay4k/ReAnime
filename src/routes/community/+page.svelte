@@ -6,6 +6,8 @@
 	import { toasts } from '$lib/stores/app.svelte';
 
 	const data = page.data as any;
+	const formatCount = (n: number) =>
+		n >= 1_000_000 ? `${(n / 1_000_000).toFixed(1)}M` : n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n);
 	let more = $state<any[]>([]);
 	let pageNo = $state(1);
 	let loadingMore = $state(false);
@@ -24,29 +26,30 @@
 	let query = $state('');
 	let slide = $state(0);
 
-	const categories = [
-		{ name: 'All', count: '' },
-		{ name: 'General', count: '15.1k' },
-		{ name: 'News', count: '113' },
-		{ name: 'Recommendations', count: '865' },
-		{ name: 'Art & Media', count: '165' },
-		{ name: 'Discussion', count: '1.2k' },
-		{ name: 'Help & Support', count: '600' },
-		{ name: 'Feedback', count: '419' }
+	const categoryNames = [
+		'General',
+		'News',
+		'Recommendations',
+		'Art & Media',
+		'Discussion',
+		'Help & Support',
+		'Feedback'
 	];
+
+	const countFor = (name: string) =>
+		name === 'All' ? '' : formatCount(posts.filter((p) => p.category === name).length);
+
+	const categories = $derived([
+		{ name: 'All', count: '' },
+		...categoryNames.map((name) => ({ name, count: countFor(name) }))
+	]);
 
 	const sorts = ['hot', 'new', 'top', 'old'] as const;
 
-	const topics = [
+	const topics = $derived([
 		{ name: 'All Posts', count: '', icon: 'sparkles' },
-		{ name: 'General', count: '15.1k', icon: 'hash' },
-		{ name: 'News', count: '113', icon: 'hash' },
-		{ name: 'Recommendations', count: '865', icon: 'hash' },
-		{ name: 'Art & Media', count: '165', icon: 'hash' },
-		{ name: 'Discussion', count: '1.2k', icon: 'hash' },
-		{ name: 'Help & Support', count: '600', icon: 'hash' },
-		{ name: 'Feedback', count: '419', icon: 'hash' }
-	];
+		...categoryNames.map((name) => ({ name, count: countFor(name), icon: 'hash' }))
+	]);
 
 	const topWeek = $derived((data.topWeek ?? []) as any[]);
 
@@ -903,7 +906,7 @@
 							>
 						</div>
 						<h2 class="mb-2 text-2xl font-black tracking-tight uppercase italic">
-							Anime<span class="text-primary">Hub</span>
+							Community Hub
 						</h2>
 						<p class="mb-6 text-sm font-medium text-muted-foreground">
 							The best place to discuss your favorite series, share art, and connect with fans.
@@ -911,7 +914,7 @@
 						<div class="mb-6 grid grid-cols-2 gap-4">
 							<div>
 								<span class="block text-2xl font-black text-foreground"
-									>{data.stats?.online ?? '131.3k'}</span
+									>{formatCount(data.stats?.online ?? 0)}</span
 								>
 								<span class="text-[10px] font-bold tracking-widest text-muted-foreground uppercase"
 									>Online Now</span
@@ -919,7 +922,7 @@
 							</div>
 							<div>
 								<span class="block text-2xl font-black text-foreground"
-									>{data.stats?.members ?? '483.2k'}</span
+									>{formatCount(data.stats?.members ?? 0)}</span
 								>
 								<span class="text-[10px] font-bold tracking-widest text-muted-foreground uppercase"
 									>Members</span
