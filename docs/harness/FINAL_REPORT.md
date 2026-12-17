@@ -118,3 +118,33 @@ All nine phases are done: setup, exhaustive intel, foundation, backend and data,
 pages, watch page, quality, gap loop, and this report. The build runs, the pages
 match the captures, the API surface is mirrored, and the documentation explains
 how the original works under the hood. Work is committed and pushed to `main`.
+
+## Starting from zero
+
+The site must begin empty and fill up only from real members, so the mirrored
+activity is gone: no imported community snapshot, no mirroring script, no
+reseed route, and no accounts standing in for other people.
+
+`POST /api/v1/maintenance/reset-content` (token `reanime-demo-cleanup`, or
+`MAINTENANCE_TOKEN`) empties posts, comments, chat, notifications,
+friendships, messages, rooms, watchlist, progress, tickets, requests, shop
+claims, level events, lists and sessions; deletes accounts flagged `seed`; and
+zeroes XP, level, Selenite, streak and claims for everyone else. The demo
+account is kept by email and username so the published login keeps working,
+and `POST /api/v1/maintenance/ensure-demo` re-provisions it if it is missing.
+
+What a visitor sees now: the community hub reads "No posts yet. / Be the first
+to start a discussion." with every category at 0 and the sidebar ranking panel
+hidden until somebody earns XP; Watch2Gether says the lobby is empty and links
+to search; the leaderboard draws open slots with "Invite a friend"; the watch
+page reads "Comments 0 / No comments yet. Be the first."; the chat dock reads
+"0 here"; notifications say "You are all caught up."; the watchlist, lists,
+friends and messages pages all show their empty states. The catalogue (anime,
+episodes, schedule, news from feeds, shop items) is untouched because none of
+it is user-generated.
+
+Verified live on `ch.4kun.top` after the reset: `top-posts` returns
+`{"posts":[]}`, `watch2gether/rooms` returns `total: 0`, the leaderboard
+returns empty arrays, `notifications/count` is 0 across all buckets,
+`watchlist`/`friends`/`messages` return empty arrays, the old pinned post URL
+404s, and `demo@reanime.local` signs in with a fresh 0 XP account.
