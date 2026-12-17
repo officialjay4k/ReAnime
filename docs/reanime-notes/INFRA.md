@@ -31,17 +31,33 @@ string `"httpOnly"` in the `token` slot plus the display fields
 
 ## localStorage
 
-| Key | Value |
+The browser showed six keys; the bundle writes 38. Full inventory, grouped:
+
+| Key | Purpose |
 |---|---|
 | `project_r_auth` | `{token:"httpOnly", userId, username, pfp, frame, plate, role}` |
-| `project_r_guest` | uuid used for the signed-out socket (`?guest=`) |
-| `project_r_prefs` | client preferences |
-| `project_r_xmas_hint` | one-shot Christmas overlay flag |
-| `project_r_xmas_theme` | seasonal theme toggle |
-| `kuudere_theater_mode` | theatre/wide player mode |
-| `disable_ads` | ad toggle (persisted, default off) |
-| `hide_ad_chnage_announcement` | dismisses the ad-change notice |
-| `sync_service`, `syncId`, `syncDate`, `syncFsa`, `syncOrigin` | cross-device sync bookkeeping (`syncOrigin: "gidrator"`) |
+| `project_r_guest` | uuid for the signed-out socket (`?guest=`) |
+| `project_r_prefs`, `project_r_settings` | client preference mirrors |
+| `project_r_sidebar`, `project_r_sidebar_hidden`, `project_r_sidebar_more`, `project_r_side_dock` | nav layout, dock side, "more" disclosure |
+| `project_r_theater_mode`, `kuudere_theater_mode` | wide player mode |
+| `project_r_romaji_titles` | EN/JP toggle (romaji titles) |
+| `project_r_ep_lang_filter` | sub/dub filter on episode lists |
+| `project_r_dim_watched` | dims watched episodes |
+| `project_r_recent_searches` | search history |
+| `project_r_meta_cache`, `project_r_ts` | anime metadata cache + timestamp |
+| `project_r_pending_levelups` | queue of level-ups not yet shown, so the overlay survives a reload |
+| `project_r_decree_seen` | "title decree" announcement seen |
+| `project_r_notif_dialog_dismissed` | notification opt-in prompt |
+| `project_r_friends_toast` | friend-activity toast state |
+| `project_r_chat`, `project_r_chat_rules`, `project_r_chat_reacted`, `project_r_chat_quick_reactions` | chat panel, accepted rules, reacted ids, custom reaction slots |
+| `project_r_global_chat`, `project_r_global_chat_leader` | global chat open state, cross-tab leader election |
+| `project_r_ws_host` | last websocket host that worked |
+| `project_r_radio_delay` | radio sync offset |
+| `project_r_news_draft` | unsent news editor draft |
+| `project_r_xmas_theme`, `project_r_xmas_hint`, `project_r_xmas_snow`, `project_r_xmas_snow_grade`, `project_r_xmas_clip` | Christmas skin state |
+| `disable_ads`, `hide_ad_chnage_announcement` | ad toggle and its notice (the key really is spelled `chnage`) |
+| `sync_service` | preferred tracker for import/sync, value `mal` or `anilist` |
+| `syncId`, `syncDate`, `syncFsa`, `syncOrigin` | sync bookkeeping seen in the capture profile; not referenced by any site bundle, so treat the origin as environmental |
 
 `sessionStorage` was empty and `indexedDB.databases()` returned nothing, so the app
 keeps no structured client store.
