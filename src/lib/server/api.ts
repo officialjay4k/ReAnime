@@ -664,7 +664,10 @@ const searchHandler: Handler = (ctx) => {
 	const started = Date.now();
 	const q = ctx.url.searchParams.get('q') ?? '';
 	const limit = Number(ctx.url.searchParams.get('limit') ?? 20);
-	const offset = Number(ctx.url.searchParams.get('offset') ?? 0);
+	// The app paginates with `?page=`, the endpoint also takes an explicit offset.
+	const page = Math.max(1, Number(ctx.url.searchParams.get('page') ?? 1) || 1);
+	const explicit = ctx.url.searchParams.get('offset');
+	const offset = explicit !== null ? Math.max(0, Number(explicit) || 0) : (page - 1) * limit;
 	const results = search(q, {
 		genre: ctx.url.searchParams.get('genre') ?? undefined,
 		year: ctx.url.searchParams.get('year') ?? undefined,

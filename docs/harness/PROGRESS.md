@@ -541,3 +541,15 @@ warnings, `vite build` succeeds.
 - Route sweep in a real browser: all 26 routes 200 except `/settings` and
   `/parties`, which 404 upstream as well.
 - Gate: `tsc` clean, `svelte-check` 0 errors, 26 tests pass, build clean.
+
+## Pass 16 — search pagination was the "search doesn't work" bug
+
+- `/api/v1/search` accepted `offset` but the SPA links use `?page=N`, and the
+  page loader pinned `offset=0`, so every page rendered page 1. The handler
+  now derives the offset from `page`, the loader maps `page → offset`, and
+  page 1/2/3 return different titles in the browser.
+- Filters verified against the mirrored index: `genre=Action` → 5,766,
+  `q=naruto` → 30, `genre=Romance&year=2023` → 94.
+- Node adapter build boots and serves `/`, `/home`, `/search`, `/news`,
+  `/leaderboard`, `/anime/:slug`, `/api/v1/health` with 200 and 404s unknown
+  paths.

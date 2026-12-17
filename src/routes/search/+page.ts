@@ -4,7 +4,11 @@ export const load: PageLoad = async ({ fetch, url }) => {
 	const qs = url.searchParams.toString();
 	const q = new URLSearchParams(qs);
 	if (!q.has('limit')) q.set('limit', '36');
-	if (!q.has('offset')) q.set('offset', '0');
+	if (!q.has('offset')) {
+		// Links carry `?page=N`; the endpoint pages by offset.
+		const page = Math.max(1, Number(q.get('page') ?? 1) || 1);
+		q.set('offset', String((page - 1) * Number(q.get('limit'))));
+	}
 	const [res, config] = await Promise.all([
 		fetch(`/api/v1/search?${q.toString()}`).catch(() => null),
 		fetch('/api/v1/site/config').then((r) => r.json()).catch(() => null)
