@@ -295,17 +295,66 @@ export const defaultSettings = (): Settings => ({
 	xmasTheme: false
 });
 
-/** XP needed to go from `level` to `level + 1`. */
-export const xpForLevel = (level: number): number => 100 + (level - 1) * 45;
+/**
+ * XP curve lifted from the upstream XP module: cost(level) = 20 + round(2.4*level),
+ * 100k for the final stretch and 0 once the level cap is behind you. Displayed
+ * XP is scaled x100, which is why a level-1 bar reads "0 / 2,200 XP".
+ */
+export const MAX_LEVEL = 100;
+export const XP_DISPLAY_SCALE = 100;
+
+export const xpForLevel = (level: number): number =>
+	level > 80 ? 0 : level === 80 ? 100_000 : 20 + Math.round(2.4 * level);
 
 export const levelFromXp = (xp: number): { level: number; into: number; need: number } => {
 	let level = 1;
-	let remaining = xp;
-	while (remaining >= xpForLevel(level) && level < 200) {
-		remaining -= xpForLevel(level);
+	let remaining = Math.max(0, xp);
+	while (level < MAX_LEVEL) {
+		const cost = xpForLevel(level);
+		if (remaining < cost) break;
+		remaining -= cost;
 		level += 1;
 	}
 	return { level, into: remaining, need: xpForLevel(level) };
+};
+
+export const xpIntoLevel = (xp: number): number => {
+	const { into } = levelFromXp(xp);
+	return into;
+};
+
+export const xpDisplay = (xp: number): number => Math.round(xp * XP_DISPLAY_SCALE);
+
+export type Tier = {
+	id: string;
+	label: string;
+	colorHex: string;
+};
+
+export const TIERS: Tier[] = [
+	{ id: 'basic', label: 'Basic', colorHex: '#a3e635' },
+	{ id: 'bronze', label: 'Bronze', colorHex: '#f97316' },
+	{ id: 'silver', label: 'Silver', colorHex: '#06b6d4' },
+	{ id: 'gold', label: 'Gold', colorHex: '#eab308' },
+	{ id: 'platinum', label: 'Platinum', colorHex: '#14b8a6' },
+	{ id: 'emerald', label: 'Emerald', colorHex: '#10b981' },
+	{ id: 'ruby', label: 'Ruby', colorHex: '#ef4444' },
+	{ id: 'diamond', label: 'Diamond', colorHex: '#d946ef' },
+	{ id: 'radiant', label: 'Radiant', colorHex: '#fbbf24' },
+	{ id: 'eternal', label: 'Eternal', colorHex: '#dbeafe' }
+];
+
+export const tierFor = (level: number): Tier => {
+	if (level >= 100) return TIERS[9];
+	if (level >= 80) return TIERS[8];
+	if (level >= 70) return TIERS[7];
+	if (level >= 60) return TIERS[6];
+	if (level >= 50) return TIERS[5];
+	if (level >= 40) return TIERS[4];
+	if (level >= 30) return TIERS[3];
+	if (level >= 20) return TIERS[2];
+	if (level >= 10) return TIERS[1];
+	return TIERS[0];
 };
 
 function seed(): DB {

@@ -21,6 +21,8 @@ import {
 	hashPassword,
 	levelFromXp,
 	xpForLevel,
+	tierFor,
+	MAX_LEVEL,
 	defaultSettings,
 	type User,
 	type WatchlistEntry
@@ -929,13 +931,70 @@ const watchlistRemove: Handler = (ctx) => {
 };
 
 /** Public view used by /@username; 403 when the owner keeps the list private. */
+const publicOwner = (ctx: { params: Record<string, string> }) => {
+	const username = (ctx.params.slug ?? ctx.params.username ?? '').replace(/^@/, '');
+	return db().users.find((u) => u.username.toLowerCase() === username.toLowerCase());
+};
+
 const publicWatchlist: Handler = (ctx) => {
-	const username = (ctx.params.username ?? '').replace(/^@/, '');
-	const owner = db().users.find((u) => u.username.toLowerCase() === username.toLowerCase());
-	if (!owner) return json({ success: false, message: 'User not found' }, { status: 404 });
-	if (owner.isPrivate) return json({ success: false, message: 'This list is private' }, { status: 403 });
+	const owner = publicOwner(ctx);
+	if (!owner) return json({ error: 'User not found' }, { status: 404 });
+	if (owner.isPrivate) return json({ error: "This user's watchlist is private" }, { status: 403 });
 	const rows = db().watchlist.filter((w) => w.user_id === owner.id && !w.is_private);
 	return ok(watchlistPayload(rows, ctx.url));
+};
+
+const publicXp: Handler = (ctx) => {
+	const owner = publicOwner(ctx);
+	if (!owner) return json({ error: 'User not found' }, { status: 404 });
+	const { level, into } = levelFromXp(owner.xp);
+	return ok({
+		bestStreak: owner.streak ?? 0,
+		level,
+		maxLevel: MAX_LEVEL,
+		streakDays: owner.streak ?? 0,
+		xp: owner.xp,
+		xpIntoLevel: into,
+		xpLevelCost: xpForLevel(level)
+	});
+};
+
+const publicCard: Handler = (ctx) => {
+	const owner = publicOwner(ctx);
+	if (!owner) return json({ error: 'User not found' }, { status: 404 });
+	const level = levelFromXp(owner.xp).level;
+	return ok({
+		status: 'issued',
+		username: owner.username,
+		level,
+		tier: tierFor(level).id,
+		issuedAt: owner.created_at
+	});
+};
+
+const publicProfile: Handler = (ctx) => {
+	const owner = publicOwner(ctx);
+	if (!owner) return json({ error: 'User not found' }, { status: 404 });
+	const rows = db().watchlist.filter((w) => w.user_id === owner.id);
+	const counts = {
+		completed: rows.filter((r) => r.status === 'Completed').length,
+		watching: rows.filter((r) => r.status === 'Watching' || r.status === 'Rewatching').length,
+		planning: rows.filter((r) => r.status === 'Planning').length
+	};
+	const { level, into } = levelFromXp(owner.xp);
+	return ok({
+		success: true,
+		user: publicUser(owner),
+		rank: rankFor(level),
+		title: titleFor(level),
+		tier: tierFor(level),
+		xp: { level, into, need: xpForLevel(level), maxLevel: MAX_LEVEL },
+		counts,
+		friends: db().friendships.filter(
+			(f) => (f.from_id === owner.id || f.to_id === owner.id) && f.status === 'accepted'
+		).length,
+		private: owner.isPrivate
+	});
 };
 
 const listsIndex: Handler = (ctx) => {
@@ -2039,6 +2098,9 @@ const ROUTES: [RegExp, Record<string, Handler>][] = [
 	[/^\/watchlist$/, { GET: watchlistList, POST: watchlistUpsert, DELETE: watchlistRemove }],
 	[/^\/watchlist\/([^/]+)$/, { DELETE: watchlistRemove, PATCH: watchlistPatch, POST: watchlistPatch }],
 	[/^\/public\/([^/]+)\/watchlist$/, { GET: publicWatchlist }],
+	[/^\/public\/([^/]+)\/xp$/, { GET: publicXp }],
+	[/^\/public\/([^/]+)\/card$/, { GET: publicCard }],
+	[/^\/public\/([^/]+)\/profile$/, { GET: publicProfile }],
 	[/^\/lists$/, { GET: listsIndex, POST: listCreate }],
 	[/^\/lists\/([^/]+)\/items$/, { POST: listItems, DELETE: listItems }],
 	[/^\/lists\/([^/]+)$/, { GET: listDetail, PATCH: listUpdate, DELETE: listUpdate }],
