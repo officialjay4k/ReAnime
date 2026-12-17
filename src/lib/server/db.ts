@@ -3,6 +3,7 @@ import { dirname, join } from 'node:path';
 import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 
 import { seedAuthors, seedPosts } from './community-seed';
+import { pgEnabled, ensureSchema, loadDoc, writeDoc, insertDoc, currentVersion } from './pg';
 
 export type Role = 'User' | 'Mod' | 'Admin';
 
@@ -58,6 +59,11 @@ export interface User {
 	seleniteSpent?: number;
 	last_claim: string | null;
 	claimed_quests: string[];
+	email_verified?: boolean;
+	verify_token?: string | null;
+	verify_expires?: string | null;
+	reset_token?: string | null;
+	reset_expires?: string | null;
 	rn_class?: string;
 	rn_color?: string;
 	rn_delay?: string;
@@ -1109,27 +1115,103 @@ function seed(): DB {
 
 let cache: DB | null = null;
 let cacheStamp = 0;
+let pgVersion = 0;
+let pending: Promise<void> | null = null;
+let dirty = false;
+let initialised = false;
 
 // Sync scripts rewrite the db file out of process; reload when the file is newer.
 export function db(): DB {
-        mkdirSync(DATA_DIR, { recursive: true });
-        const stamp = existsSync(DB_FILE) ? statSync(DB_FILE).mtimeMs : 0;
-        if (cache && stamp <= cacheStamp) return cache;
-        if (existsSync(DB_FILE)) {
-                cache = JSON.parse(readFileSync(DB_FILE, 'utf8')) as DB;
-        } else {
-                cache = seed();
-                writeFileSync(DB_FILE, JSON.stringify(cache, null, 1));
-        }
-        cacheStamp = existsSync(DB_FILE) ? statSync(DB_FILE).mtimeMs : Date.now();
-        return cache;
+	if (cache && pgEnabled()) return cache;
+	mkdirSync(DATA_DIR, { recursive: true });
+	const stamp = existsSync(DB_FILE) ? statSync(DB_FILE).mtimeMs : 0;
+	if (cache && stamp <= cacheStamp) return cache;
+	if (existsSync(DB_FILE)) {
+		cache = JSON.parse(readFileSync(DB_FILE, 'utf8')) as DB;
+	} else {
+		cache = seed();
+		writeFileSync(DB_FILE, JSON.stringify(cache, null, 1));
+	}
+	cacheStamp = existsSync(DB_FILE) ? statSync(DB_FILE).mtimeMs : Date.now();
+	return cache;
+}
+
+/**
+ * Load the document from Postgres once per process, seeding the row from
+ * db.json (or the built-in seed) the first time. No-op without DATABASE_URL.
+ */
+export async function initStore(): Promise<void> {
+	if (initialised) return;
+	initialised = true;
+	if (!pgEnabled()) return;
+	await ensureSchema();
+	const row = await loadDoc<DB>();
+	if (row) {
+		cache = row.doc;
+		pgVersion = row.version;
+		return;
+	}
+	cache = existsSync(DB_FILE) ? (JSON.parse(readFileSync(DB_FILE, 'utf8')) as DB) : seed();
+	await insertDoc(cache);
+	const after = await loadDoc<DB>();
+	if (after) {
+		cache = after.doc;
+		pgVersion = after.version;
+	}
 }
 
 export function save(): void {
 	if (!cache) return;
-	mkdirSync(dirname(DB_FILE), { recursive: true });
-	writeFileSync(DB_FILE, JSON.stringify(cache, null, 1));
-	cacheStamp = statSync(DB_FILE).mtimeMs;
+	if (!pgEnabled()) {
+		mkdirSync(dirname(DB_FILE), { recursive: true });
+		writeFileSync(DB_FILE, JSON.stringify(cache, null, 1));
+		cacheStamp = statSync(DB_FILE).mtimeMs;
+		return;
+	}
+	dirty = true;
+	schedule();
+}
+
+function schedule(): void {
+	if (pending) return;
+	pending = (async () => {
+		let failed = false;
+		try {
+			while (dirty) {
+				dirty = false;
+				const snapshot = cache!;
+				let next = await writeDoc(snapshot, pgVersion);
+				if (next === null) {
+					// Another instance committed first; adopt its version and retry ours.
+					pgVersion = await currentVersion();
+					next = await writeDoc(snapshot, pgVersion);
+					if (next === null) {
+						console.warn('[db] write conflict: another writer is active');
+						dirty = true;
+						break;
+					}
+				}
+				pgVersion = next;
+			}
+		} catch (err) {
+			failed = true;
+			dirty = true;
+			console.error('[db] persist failed:', (err as Error).message);
+		} finally {
+			pending = null;
+		}
+		if (dirty && failed) {
+			await new Promise((r) => setTimeout(r, 250));
+			schedule();
+		} else if (dirty) {
+			schedule();
+		}
+	})();
+}
+
+/** Await any scheduled write. Called before a response leaves the server. */
+export async function flush(): Promise<void> {
+	if (pending) await pending;
 }
 
 export function timeAgo(iso: string): string {

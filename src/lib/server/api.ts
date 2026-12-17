@@ -60,6 +60,9 @@ import { QUESTS, claimDaily, dailyState } from './economy';
 import { lobbyPage } from './w2g';
 import { SHOP, SHOP_ITEMS, SLOT_OF, findItem } from './shop';
 import { chat } from './chat';
+import { sendMail, mailEnabled, verificationEmail, resetEmail } from './mail';
+import { rateLimit, clientKey } from './ratelimit';
+import { pgEnabled, currentVersion } from './pg';
 
 type Ctx = { cookies: Cookies; url: URL; request: Request; params: Record<string, string> };
 type Handler = (ctx: Ctx) => Response | Promise<Response>;
@@ -174,47 +177,184 @@ const login: Handler = async (ctx) => {
 	});
 };
 
+const HOUR = 60 * 60 * 1000;
+const DAY = 24 * HOUR;
+
 const signup: Handler = async (ctx) => {
-	const body = await ctx.request.json().catch(() => ({}));
-	const email = String(body.email ?? '').trim();
-	const username = String(body.username ?? '').trim();
-	const password = String(body.password ?? '');
-	if (!email.includes('@') || username.length < 3 || password.length < 6) {
-		return json({ message: 'Check the form and try again', success: false }, { status: 400 });
-	}
-	if (db().users.some((u) => u.email.toLowerCase() === email.toLowerCase())) {
-		return json({ message: 'That email is already registered', success: false }, { status: 409 });
-	}
-	const user: User = {
-		id: uid(10),
-		username,
-		email,
-		password: hashPassword(password),
-		role: 'User',
-		created_at: new Date().toISOString(),
-		xp: 0,
-		level: 1,
-		selenite: 250,
-		pfp: '',
-		banner: '',
-		bio: '',
-		avatarFrame: '',
-		nameplate: '',
-		profileEffect: '',
-		title: '',
-		isPrivate: false,
-		showOnlineStatus: false,
-		settings: defaultSettings(),
-		badges: ['newcomer'],
-		streak: 0,
-		last_claim: null,
-		claimed_quests: []
-	};
-	db().users.push(user);
-	const token = createSession(user.id);
-	save();
-	setSessionCookie(ctx, token);
-	return ok({ message: 'Account created', token, user_id: user.id, role: 'User', success: true });
+        const body = await ctx.request.json().catch(() => ({}));
+        const email = String(body.email ?? '')
+                .trim()
+                .toLowerCase();
+        const username = String(body.username ?? '').trim();
+        const password = String(body.password ?? '');
+        const code = String(body.code ?? '').trim();
+
+        if (!rateLimit(clientKey(ctx.request, 'signup'), 5, HOUR)) {
+                return json({ message: 'Too many signups, try again later', success: false }, { status: 429 });
+        }
+        const invite = process.env.SIGNUP_CODE;
+        if (invite && code !== invite) {
+                return json({ message: 'That invite code is not valid', success: false }, { status: 403 });
+        }
+        if (!email.includes('@') || username.length < 3 || password.length < 6) {
+                return json({ message: 'Check the form and try again', success: false }, { status: 400 });
+        }
+        if (db().users.some((u) => u.email.toLowerCase() === email)) {
+                return json({ message: 'That email is already registered', success: false }, { status: 409 });
+        }
+        if (db().users.some((u) => u.username.toLowerCase() === username.toLowerCase())) {
+                return json({ message: 'That username is taken', success: false }, { status: 409 });
+        }
+
+        const verifyToken = uid(24);
+        const user: User = {
+                id: uid(10),
+                username,
+                email,
+                password: hashPassword(password),
+                role: 'User',
+                created_at: new Date().toISOString(),
+                xp: 0,
+                level: 1,
+                selenite: 250,
+                pfp: '',
+                banner: '',
+                bio: '',
+                avatarFrame: '',
+                nameplate: '',
+                profileEffect: '',
+                title: '',
+                isPrivate: false,
+                showOnlineStatus: false,
+                settings: defaultSettings(),
+                badges: ['newcomer'],
+                streak: 0,
+                last_claim: null,
+                claimed_quests: [],
+                email_verified: false,
+                verify_token: verifyToken,
+                verify_expires: new Date(Date.now() + DAY).toISOString()
+        };
+        db().users.push(user);
+
+        const mail = verificationEmail(username, verifyToken);
+        const sent = process.env.MAIL_DISABLED === '1' ? false : await sendMail(email, mail.subject, mail.html, mail.text);
+        if (!sent) {
+                // No mail transport: confirm immediately so local/dev signups still work.
+                user.email_verified = true;
+                user.verify_token = null;
+                user.verify_expires = null;
+                console.info('[auth] verification link for', email, '->', `${process.env.PUBLIC_SITE_URL ?? ''}/verify?token=${verifyToken}`);
+        }
+        save();
+
+        if (!sent) {
+                const token = createSession(user.id);
+                setSessionCookie(ctx, token);
+                return ok({ message: 'Account created', token, user_id: user.id, role: 'User', success: true });
+        }
+        return ok({
+                message: 'Check your email to confirm your account',
+                success: true,
+                verification_required: true,
+                user_id: user.id
+        });
+};
+
+const verifyEmail: Handler = async (ctx) => {
+        const body = await ctx.request.json().catch(() => ({}));
+        const token = String(body.token ?? ctx.url.searchParams.get('token') ?? '').trim();
+        if (!token) return json({ message: 'Missing token', success: false }, { status: 400 });
+        const user = db().users.find((u) => u.verify_token === token);
+        if (!user) return json({ message: 'That confirmation link is not valid', success: false }, { status: 400 });
+        if (user.verify_expires && Date.parse(user.verify_expires) < Date.now()) {
+                return json({ message: 'That link has expired, request a new one', success: false }, { status: 410 });
+        }
+        user.email_verified = true;
+        user.verify_token = null;
+        user.verify_expires = null;
+        save();
+        const session = createSession(user.id);
+        setSessionCookie(ctx, session);
+        return ok({ message: 'Email confirmed', success: true, token: session, user_id: user.id, role: user.role });
+};
+
+const resendVerification: Handler = async (ctx) => {
+        const body = await ctx.request.json().catch(() => ({}));
+        const email = String(body.email ?? '')
+                .trim()
+                .toLowerCase();
+        if (!rateLimit(clientKey(ctx.request, 'resend'), 3, HOUR)) {
+                return json({ message: 'Too many requests, try again later', success: false }, { status: 429 });
+        }
+        const user = db().users.find((u) => u.email.toLowerCase() === email);
+        if (user && user.email_verified === false) {
+                user.verify_token = uid(24);
+                user.verify_expires = new Date(Date.now() + DAY).toISOString();
+                save();
+                const mail = verificationEmail(user.username, user.verify_token);
+                const sent = await sendMail(user.email, mail.subject, mail.html, mail.text);
+                if (!sent) console.info('[auth] verification link ->', user.verify_token);
+        }
+        return ok({ message: 'If that address needs confirming, an email is on its way', success: true });
+};
+
+const forgotPassword: Handler = async (ctx) => {
+        const body = await ctx.request.json().catch(() => ({}));
+        const email = String(body.email ?? '')
+                .trim()
+                .toLowerCase();
+        if (!rateLimit(clientKey(ctx.request, 'forgot'), 5, HOUR)) {
+                return json({ message: 'Too many requests, try again later', success: false }, { status: 429 });
+        }
+        const user = db().users.find((u) => u.email.toLowerCase() === email);
+        if (user) {
+                user.reset_token = uid(24);
+                user.reset_expires = new Date(Date.now() + HOUR).toISOString();
+                save();
+                const mail = resetEmail(user.username, user.reset_token);
+                const sent = await sendMail(user.email, mail.subject, mail.html, mail.text);
+                if (!sent) console.info('[auth] reset link ->', user.reset_token);
+        }
+        return ok({ message: 'If that address has an account, a reset link is on its way', success: true });
+};
+
+const resetPassword: Handler = async (ctx) => {
+        const body = await ctx.request.json().catch(() => ({}));
+        const token = String(body.token ?? '').trim();
+        const password = String(body.password ?? '');
+        if (password.length < 6) {
+                return json({ message: 'Use at least 6 characters', success: false }, { status: 400 });
+        }
+        const user = db().users.find((u) => u.reset_token === token);
+        if (!user) return json({ message: 'That reset link is not valid', success: false }, { status: 400 });
+        if (user.reset_expires && Date.parse(user.reset_expires) < Date.now()) {
+                return json({ message: 'That link has expired, request a new one', success: false }, { status: 410 });
+        }
+        user.password = hashPassword(password);
+        user.reset_token = null;
+        user.reset_expires = null;
+        user.email_verified = true;
+        db().sessions = db().sessions.filter((s) => s.user_id !== user.id);
+        save();
+        return ok({ message: 'Password updated, you can sign in', success: true });
+};
+
+const health: Handler = async () => {
+        const started = Date.now();
+        let dbOk = true;
+        try {
+                await currentVersion();
+        } catch {
+                dbOk = false;
+        }
+        return json({
+                ok: dbOk,
+                database: pgEnabled() ? 'postgres' : 'json',
+                latency_ms: Date.now() - started,
+                uptime_s: Math.round(process.uptime()),
+                users: db().users.length
+        });
 };
 
 const logout: Handler = (ctx) => {
@@ -1500,7 +1640,12 @@ const ROUTES: [RegExp, Record<string, Handler>][] = [
 	[/^\/chat\/react$/, { POST: chatReact }],
 	[/^\/stats\/online$/, { GET: onlineStats }],
 	[/^\/contact$/, { POST: () => ok({ success: true }) }],
-	[/^\/report$/, { POST: () => ok({ success: true }) }]
+	[/^\/report$/, { POST: () => ok({ success: true }) }],
+	[/^\/auth\/verify$/, { POST: verifyEmail, GET: verifyEmail }],
+	[/^\/auth\/resend-verification$/, { POST: resendVerification }],
+	[/^\/auth\/forgot$/, { POST: forgotPassword }],
+	[/^\/auth\/reset$/, { POST: resetPassword }],
+	[/^\/health$/, { GET: health }]
 ];
 
 export async function dispatch(request: Request, url: URL, cookies: Cookies): Promise<Response> {
