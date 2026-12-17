@@ -292,3 +292,22 @@ episodes grid, ratings sidebar) rather than upstream's two-column hero with
 
 **Result**: `/anime/one-piece-xamk74` pixel diff 38.9 → **1.87**. svelte-check 0 errors,
 build green, tests 7/7.
+
+### Tab panels (same day)
+Measured each detail tab by clicking it and screenshotting the panel:
+| panel | before | after |
+|---|---|---|
+| Cast | 5.32 | **0.56** |
+| Related | 35.84 | **0.89** |
+| Recommendations | 15.40 | **0.76** |
+
+Fixes: restored the hash-scoped rules the descoped vendor bundle drops
+(`.genre-tag` pills, `.detail-tab-indicator` slide, `.detail-panel` clip-path wipe,
+`.season-deal` 3D stagger) in `utilities-vendor/utilities-supplement.css`; rebuilt
+Related with upstream's `season-segments` filter bar (All/TV/Movies/OVA & Specials +
+counts + sliding thumb) and 24-per-page "Load 24 more (24 of 52)"; cast now uses
+upstream's custom language dropdown and "View more (18 of 25)" paging; recommendations
+render through the shared `AnimeCard` (`{id, title, cover_image, format, year,
+episodeCount, genres, average_score, duration, subbed, dubbed}` -> card shape).
+Relation labels now strip the series name instead of splitting on the first colon
+(`ONE PIECE FILM: BAD` -> `MOVIE: FILM: BAD`).

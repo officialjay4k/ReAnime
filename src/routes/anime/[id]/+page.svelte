@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
+	import AnimeCard from '$lib/components/AnimeCard.svelte';
 	import { titleOf, post } from '$lib/api';
 	import { ui, toasts } from '$lib/stores/app.svelte';
 
@@ -69,11 +70,71 @@
 				).length;
 			return `SEASON ${seasons}`;
 		}
-		const suffix = String(rel.title?.romaji ?? '').split(': ')[1];
-		if (suffix && suffix.length <= 20) {
-			return rel.format === 'TV' ? suffix.toUpperCase() : `${rel.format}: ${suffix.toUpperCase()}`;
-		}
+		const base = String(anime?.title?.romaji ?? '').toLowerCase();
+		const full = String(rel.title?.romaji ?? '');
+		const suffix =
+			base && full.toLowerCase().startsWith(base)
+				? full.slice(base.length).replace(/^[\s:–-]+/, '')
+				: '';
+		if (suffix && suffix.length <= 20) return `${rel.format}: ${suffix.toUpperCase()}`;
 		return rel.format;
+	}
+
+	const RELATED_SEGMENTS = [
+		{ id: 'all', label: 'All', match: (_r: any) => true },
+		{ id: 'tv', label: 'TV', match: (r: any) => r.format === 'TV' },
+		{ id: 'movies', label: 'Movies', match: (r: any) => r.format === 'MOVIE' },
+		{
+			id: 'ova',
+			label: 'OVA & Specials',
+			match: (r: any) => ['OVA', 'SPECIAL', 'ONA', 'TV_SHORT'].includes(r.format)
+		}
+	];
+
+	let relatedSegment = $state('all');
+	let relatedLimit = $state(24);
+	let segmentThumb = $state<HTMLDivElement | null>(null);
+	let segmentBar = $state<HTMLDivElement | null>(null);
+
+	const relatedCounts = $derived(
+		Object.fromEntries(
+			RELATED_SEGMENTS.map((seg) => [seg.id, relations.filter((r: any) => seg.match(r)).length])
+		) as Record<string, number>
+	);
+
+	const relatedFiltered = $derived(
+		relatedSegment === 'all'
+			? relations
+			: relations.filter((rel: any) =>
+					RELATED_SEGMENTS.find((seg) => seg.id === relatedSegment)?.match(rel)
+				)
+	);
+
+	function moveSegmentThumb() {
+		if (!segmentBar || !segmentThumb) return;
+		const buttons = segmentBar.querySelectorAll<HTMLButtonElement>('button[role="tab"]');
+		const button = buttons[RELATED_SEGMENTS.findIndex((seg) => seg.id === relatedSegment)];
+		if (!button) return;
+		segmentThumb.style.width = `${button.offsetWidth}px`;
+		segmentThumb.style.transform = `translateX(${button.offsetLeft}px)`;
+		segmentThumb.classList.add('is-ready');
+	}
+
+	$effect(() => {
+		relatedSegment;
+		tab;
+		requestAnimationFrame(moveSegmentThumb);
+	});
+
+	/** Recommendations arrive card-shaped under different key names. */
+	function asCard(rec: any) {
+		return {
+			...rec,
+			anime_id: rec.id,
+			episodes: rec.episodeCount ?? rec.episodes ?? 0,
+			rating: rec.rating ?? '',
+			duration: parseInt(String(rec.duration ?? '0'), 10) || 0
+		};
 	}
 
 	const externalLinks = $derived(
@@ -110,7 +171,9 @@
 	let characters = $state<any[]>([]);
 	let languages = $state<string[]>([]);
 	let language = $state('Japanese');
+	let languageMenu = $state(false);
 	let castLoaded = $state(false);
+	let castLimit = $state(18);
 	let recommendations = $state<any[]>([]);
 	let recsLoaded = $state(false);
 	let watchlistMenu = $state(false);
@@ -761,19 +824,51 @@
 											</h3>
 											{#if languages.length}
 												<div class="relative inline-block">
-													<select
-														bind:value={language}
+													<button
+														type="button"
 														class="flex h-8 items-center gap-2 rounded-md border border-zinc-800 bg-zinc-900 px-2.5 text-xs font-semibold text-zinc-200 transition-colors hover:border-zinc-700 focus:border-primary focus:outline-none"
+														aria-haspopup="listbox"
+														aria-expanded={languageMenu}
+														onclick={() => (languageMenu = !languageMenu)}
 													>
-														{#each languages as option (option)}
-															<option value={option}>{option}</option>
-														{/each}
-													</select>
+														<span>{language}</span>
+														<svg
+															viewBox="0 0 24 24"
+															fill="none"
+															stroke="currentColor"
+															stroke-width="2"
+															class="h-3 w-3 text-zinc-500"
+															aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg
+														>
+													</button>
+													{#if languageMenu}
+														<div
+															role="listbox"
+															class="absolute top-full right-0 z-50 mt-1 max-h-64 w-40 overflow-y-auto rounded-md border border-zinc-700 bg-zinc-900 py-1 shadow-xl"
+														>
+															{#each languages as option (option)}
+																<button
+																	role="option"
+																	aria-selected={language === option}
+																	class="block w-full px-3 py-1.5 text-left text-xs {language ===
+																	option
+																		? 'text-primary'
+																		: 'text-zinc-300 hover:bg-zinc-800'}"
+																	onclick={() => {
+																		language = option;
+																		languageMenu = false;
+																		castLimit = 18;
+																	}}
+																	>{option}</button
+																	>
+															{/each}
+														</div>
+													{/if}
 												</div>
 											{/if}
 										</div>
 										<div class="season-deck grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-3">
-											{#each castRows as character, index (character.id)}
+											{#each castRows.slice(0, castLimit) as character, index (character.id)}
 												{@const actor = (character.voice_actors ?? []).find(
 													(v: any) => v.language === language
 												)}
@@ -821,6 +916,16 @@
 												</div>
 											{/each}
 										</div>
+										{#if castRows.length > castLimit}
+											<div class="mt-4 flex justify-center">
+												<button
+													class="flex w-full items-center justify-center gap-1.5 rounded-lg border border-zinc-800/80 bg-zinc-900/30 py-2 text-xs font-semibold tracking-wide text-zinc-400 transition-colors hover:bg-zinc-800 hover:text-white"
+													onclick={() => (castLimit += 18)}
+												>
+													View more ({Math.min(castLimit, castRows.length)} of {castRows.length})
+												</button>
+											</div>
+										{/if}
 										{#if !castLoaded}
 											<p class="py-6 text-center text-sm text-zinc-500">Loading cast…</p>
 										{/if}
@@ -829,12 +934,50 @@
 									<div class="detail-panel">
 										<div class="mb-4 flex flex-wrap items-center justify-between gap-3">
 											<h3 class="text-sm font-semibold tracking-wider text-white uppercase">
-												Related Anime
+												Related Seasons &amp; Series
 											</h3>
-											<span class="text-xs font-semibold text-zinc-500">{relations.length} ENTRIES</span>
+											<span class="text-xs font-semibold text-zinc-500"
+												>{relations.length}
+												ENTRIES</span
+											>
 										</div>
-										<div class="season-deck grid grid-cols-[repeat(auto-fill,minmax(170px,1fr))] gap-3">
-											{#each relations as rel, index (rel.anime_id)}
+										<div
+											bind:this={segmentBar}
+											class="season-segments no-scrollbar relative mb-4 flex w-full touch-pan-y overflow-x-auto rounded-lg border border-zinc-800/80 bg-zinc-950/60 p-1 select-none sm:inline-flex sm:w-auto sm:max-w-full"
+											role="tablist"
+											aria-label="Filter related by type"
+										>
+											<div
+												bind:this={segmentThumb}
+												class="season-segment-thumb pointer-events-none absolute top-1 bottom-1 rounded-md bg-primary"
+											></div>
+											{#each RELATED_SEGMENTS as seg (seg.id)}
+												<button
+													type="button"
+													role="tab"
+													aria-selected={relatedSegment === seg.id}
+													class="relative z-10 flex shrink-0 items-center gap-1.5 rounded-md px-3 py-1.5 text-[11px] font-semibold whitespace-nowrap transition-colors duration-200 {relatedSegment ===
+													seg.id
+														? 'text-zinc-950'
+														: 'text-zinc-400 hover:text-zinc-100'}"
+													onclick={() => {
+														relatedSegment = seg.id;
+														relatedLimit = 24;
+													}}
+												>
+													{seg.label}
+													<span
+														class="rounded px-1 py-px text-[10px] leading-none font-bold tabular-nums transition-colors duration-200 {relatedSegment ===
+														seg.id
+															? 'bg-zinc-950/20 text-zinc-950'
+															: 'bg-zinc-800/80 text-zinc-500'}"
+														>{relatedCounts[seg.id]}</span
+													>
+												</button>
+											{/each}
+										</div>
+										<div class="season-deck grid scroll-mt-24 grid-cols-[repeat(auto-fill,minmax(170px,1fr))] gap-3">
+											{#each relatedFiltered.slice(0, relatedLimit) as rel, index (rel.anime_id)}
 												<div class="season-deal" style="--i: {index}">
 													<a
 														href="/anime/{rel.anime_id}"
@@ -863,7 +1006,8 @@
 														>
 															<span
 																class="block truncate text-[9px] font-bold tracking-widest text-primary drop-shadow-lg"
-																style="text-shadow: 0 1px 3px rgba(0,0,0,0.9);">{relationLabel(rel, index)}</span
+																style="text-shadow: 0 1px 3px rgba(0,0,0,0.9);"
+																>{relationLabel(rel, index)}</span
 															>
 															<h4
 																data-anime-title=""
@@ -885,54 +1029,28 @@
 												</div>
 											{/each}
 										</div>
+										{#if relatedFiltered.length > relatedLimit}
+											<div class="mt-4 flex justify-center">
+												<button
+													class="flex w-full items-center justify-center gap-1.5 rounded-lg border border-zinc-800/80 bg-zinc-900/30 py-2 text-xs font-semibold tracking-wide text-zinc-400 transition-colors hover:bg-zinc-800 hover:text-white"
+													onclick={() => (relatedLimit += 24)}
+												>
+													Load {Math.min(24, relatedFiltered.length - relatedLimit)} more ({Math.min(
+														relatedLimit,
+														relatedFiltered.length
+													)} of {relatedFiltered.length})
+												</button>
+											</div>
+										{/if}
 									</div>
 								{:else}
 									<div class="detail-panel">
 										<div
-											class="grid grid-cols-2 gap-4 sm:grid-cols-[repeat(auto-fill,minmax(130px,1fr))] md:grid-cols-[repeat(auto-fill,minmax(150px,1fr))]"
+											class="grid grid-cols-2 gap-4 sm:grid-cols-[repeat(auto-fill,minmax(130px,1fr))] md:grid-cols-[repeat(auto-fill,minmax(150px,1fr))] xl:grid-cols-[repeat(auto-fill,minmax(165px,1fr))]"
 										>
 											{#each recommendations as rec (rec.id)}
 												<div class="mb-6">
-													<a
-														href="/anime/{rec.anime_id ?? rec.id}"
-														class="group block transition-transform duration-200 hover:-translate-y-1"
-													>
-														<div class="relative mb-3 aspect-[3/4] w-full">
-															<div
-																class="absolute inset-0 overflow-hidden rounded-lg bg-zinc-900 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.06)]"
-															>
-																<img
-																	src={rec.cover_image?.extra_large ?? rec.cover_image?.large}
-																	alt={titleOf(rec, ui.romajiTitles)}
-																	class="h-full w-full object-cover"
-																	loading="lazy"
-																/>
-																{#if rec.average_score}
-																	<div class="absolute top-1.5 right-1.5 z-30">
-																		<span
-																			class="rounded-4xl border border-zinc-700 bg-black/70 px-1.5 py-0.5 text-[10px] font-bold text-white"
-																			>{(rec.average_score / 10).toFixed(1)}</span
-																		>
-																	</div>
-																{/if}
-															</div>
-														</div>
-														<div class="px-0.5">
-															<div class="flex items-center gap-2">
-																<span class="size-1.5 shrink-0 rounded-full bg-zinc-500"></span>
-																<div class="min-w-0 flex-1 overflow-hidden">
-																	<p class="truncate text-[13px] font-medium text-zinc-100">
-																		{titleOf(rec, ui.romajiTitles)}
-																	</p>
-																</div>
-															</div>
-															<div class="mt-0.5 flex items-center justify-between gap-2">
-																<p class="min-w-0 truncate text-[12px] text-muted-foreground">
-																	{rec.format ?? ''}
-																</p>
-															</div>
-														</div>
-													</a>
+													<AnimeCard anime={asCard(rec)} />
 												</div>
 											{/each}
 										</div>

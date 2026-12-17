@@ -437,3 +437,104 @@
 		width: 15.2%;
 	}
 }
+
+/* --- Anime detail -------------------------------------------------------
+   Upstream scopes these rules to its component hash (.c-ri4s1l), which the
+   descoped vendor bundle drops. Restored here so the detail page keeps its
+   genre pills, tab wipe and season-deal stagger. */
+.genre-tag {
+background: color-mix(in oklch, var(--primary) 10%, transparent);
+color: var(--primary);
+}
+.genre-tag:hover {
+background: color-mix(in oklch, var(--primary) 20%, transparent);
+}
+.detail-tabs {
+scrollbar-width: none;
+}
+.detail-tab-indicator {
+left: 0;
+transition:
+transform 0.45s cubic-bezier(0.34, 1.4, 0.64, 1),
+width 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+box-shadow: 0 0 10px color-mix(in oklch, var(--primary) 60%, transparent);
+}
+.detail-tab-indicator:not(.is-ready) {
+transition: none;
+opacity: 0;
+}
+.detail-panel-frame {
+transition: height 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+overflow: clip;
+}
+.detail-panel {
+position: relative;
+overflow-x: clip;
+animation: detail-wipe-right 0.55s cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+.detail-panel[data-dir='left'] {
+animation-name: detail-wipe-left;
+}
+.season-deck {
+perspective: 900px;
+}
+.disc-deck {
+perspective: 900px;
+}
+.season-deal {
+content-visibility: auto;
+contain-intrinsic-size: auto 80px;
+transform-origin: 50% 100%;
+animation: season-deal 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+animation-delay: calc(var(--i, 0) * 45ms);
+}
+.disc-tag {
+display: inline-flex;
+align-items: center;
+max-width: 10rem;
+overflow: hidden;
+padding: 0.2rem 0.55rem;
+border-radius: 0.375rem;
+font-size: 12px;
+font-weight: 500;
+line-height: 1.25;
+white-space: nowrap;
+text-overflow: ellipsis;
+}
+@keyframes detail-wipe-right {
+0% {
+clip-path: inset(0 100% 0 0);
+}
+to {
+clip-path: inset(0 0 0 0);
+}
+}
+@keyframes detail-wipe-left {
+0% {
+clip-path: inset(0 0 0 100%);
+}
+to {
+clip-path: inset(0 0 0 0);
+}
+}
+@keyframes season-deal {
+0% {
+opacity: 0;
+transform: translateY(22px) rotateX(-32deg) scale(0.94);
+filter: brightness(1.6);
+}
+40% {
+opacity: 1;
+}
+to {
+opacity: 1;
+transform: none;
+filter: none;
+}
+}
+@media (prefers-reduced-motion: reduce) {
+.detail-panel,
+.season-deal {
+animation: none;
+}
+}
