@@ -386,10 +386,10 @@ function seed(): DB {
 	const users = [demo, ...staff, ...community, ...postAuthors];
 
 	const progress: Progress[] = [
-		['black-clover-2nd-season-19wqvc', '1', 145.3, 1430, 'HD-2', 'dub'],
-		['one-piece-133vx0', '4', 612.7, 1420, 'HD-1', 'sub'],
-		['bleach-1civti', '7', 88.2, 1410, 'HD-1', 'sub'],
-		['black-clover-1cgr8g', '2', 402.4, 1440, 'HD-2', 'sub']
+		['black-clover-season-2-pj578y', '1', 145.3, 1430.0, 'HD-2', 'dub'],
+		['overgeared-vc4j78', '1', 56.6, 1420.0, 'HD-2', 'dub'],
+		['your-lie-in-april-g7ced7', '1', 1147.1, 1373.1, 'HD-2', 'dub'],
+		['classroom-of-the-elite-t28eaf', '12', 1436.3, 1437.1, 'HD-2', 'dub']
 	].map((row) => ({
 		id: uid(),
 		user_id: demo.id,

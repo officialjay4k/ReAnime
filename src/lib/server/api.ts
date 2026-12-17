@@ -7,6 +7,8 @@
  */
 import { json, error, type Cookies } from '@sveltejs/kit';
 import { clearartFor } from '$lib/hero-art';
+import logos from '../../../data/logos.json';
+import topOrder from '../../../data/top-anime.json';
 import {
 	db,
 	save,
@@ -330,7 +332,10 @@ const topAnime: Handler = (ctx) => {
 	const period = ctx.url.searchParams.get('period') ?? 'today';
 	const limit = Number(ctx.url.searchParams.get('limit') ?? 10);
 	const key = period === 'week' ? 'week' : period === 'month' ? 'month' : 'day';
-	const pin = trendingOrder[key as keyof typeof trendingOrder] ?? [];
+	const mirroredTop = (topOrder as Record<string, string[]>)[`${period}:${limit}`] ?? [];
+	const pin = mirroredTop.length
+		? mirroredTop
+		: ((trendingOrder[key as keyof typeof trendingOrder] ?? []) as string[]);
 	const byId = new Map(catalog().anime.map((a) => [a.anime_id, a]));
 	const head = pin.map((id) => byId.get(id)).filter(Boolean) as Anime[];
 	const headIds = new Set(head.map((a) => a.anime_id));

@@ -416,7 +416,7 @@
 											href={link(epNumber, { lang: audio, server: option })}
 											class="server-btn-enhanced cursor-pointer rounded-md border px-5 py-1.5 text-xs font-semibold tracking-wide transition duration-200 {lang ===
 											audio && server === option
-												? 'border-primary bg-primary/15 text-primary'
+												? 'border-primary bg-primary text-black'
 												: 'border-white/10 text-zinc-300 hover:border-white/30 hover:text-white'}">{option}</a
 										>
 									{/each}

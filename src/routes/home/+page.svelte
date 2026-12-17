@@ -121,7 +121,7 @@
 		<div class="space-y-8 lg:col-span-8 xl:col-span-9">
 			<NoticeBanner />
 
-			{#if page.data.progress && page.data.progress.length}
+			{#if data.watching && data.watching.length}
 			<section>
 				<div class="mb-5 flex items-center justify-between">
 					<div class="flex items-center gap-3">
@@ -139,44 +139,43 @@
 									href="/watch/{row.animeId}?ep={row.episodeId}&lang={row.language}&server={row.server}"
 									class="group/cw relative block select-none"
 								>
-									<div class="relative aspect-video overflow-hidden rounded-md">
-										<img
-											loading="lazy"
-											decoding="async"
-											src={row.anime?.cover_image?.large || row.anime?.banner_image || ''}
-											class="h-full w-full transform object-cover transition-transform duration-300 group-hover/cw:scale-105"
-											alt={row.anime ? titleOf(row.anime, ui.romajiTitles) : ''}
-										/>
-										<div class="absolute inset-0 flex items-center justify-center bg-black/50 opacity-0 transition-opacity duration-300 group-hover/cw:opacity-100">
-											<span class="rounded-full bg-white p-2 shadow-md" aria-hidden="true">
-												<svg class="h-6 w-6 text-gray-800" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"></path></svg>
-											</span>
+									<div class="relative cursor-pointer">
+										<div class="relative aspect-video overflow-hidden rounded-md">
+											<img
+												loading="lazy"
+												decoding="async"
+												src={row.anime?.cover_image?.large || row.anime?.banner_image || ''}
+												class="h-full w-full transform object-cover transition-transform duration-300 group-hover/cw:scale-105"
+												alt={row.anime ? titleOf(row.anime, ui.romajiTitles) : ''}
+											/>
+											<div class="absolute inset-0 flex items-center justify-center bg-black/50 opacity-0 transition-opacity duration-300 group-hover/cw:opacity-100">
+												<span class="rounded-full bg-white p-2 shadow-md" aria-hidden="true">
+													<svg class="h-6 w-6 text-gray-800" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"></path></svg>
+												</span>
+											</div>
+											<div class="absolute top-2 left-2 rounded bg-black/70 px-2 py-1 text-sm text-white">EP {row.episodeId}</div>
+											<button
+												type="button"
+												class="absolute top-2 right-2 rounded-md bg-black/70 p-1.5 text-white transition-[background-color,color,opacity] duration-300 hover:bg-white hover:text-black md:opacity-0 md:group-hover/cw:opacity-100"
+												aria-label="Remove from continue watching"
+												onclick={(e) => {
+													e.preventDefault();
+													e.stopPropagation();
+													removeContinue(row.continueId);
+												}}
+											>
+												<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="size-3.5" aria-hidden="true"><use href="#pr-icon-x"></use></svg>
+											</button>
+											<div class="absolute right-0 bottom-0 left-0 h-1 bg-gray-600">
+												<div class="h-full bg-red-600" style="width:{Math.min(100, row.progress ?? 0)}%"></div>
+											</div>
+											<div class="absolute right-2 bottom-2 rounded bg-black/70 px-2 py-1 text-sm text-white">
+												{clock(row.currentTime)}/{clock(row.duration)}
+											</div>
 										</div>
-										<div class="absolute top-2 left-2 rounded bg-black/70 px-2 py-1 text-sm text-white">EP {row.episodeId}</div>
-										<button
-											type="button"
-											class="absolute top-2 right-2 rounded-full bg-black/70 p-1.5 text-white opacity-0 transition-opacity group-hover/cw:opacity-100"
-											aria-label="Remove from continue watching"
-											onclick={(e) => {
-												e.preventDefault();
-												e.stopPropagation();
-												removeContinue(row.continueId);
-											}}
-										>
-											<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="size-3.5" aria-hidden="true"><use href="#pr-icon-x"></use></svg>
-										</button>
-										<div class="absolute inset-x-0 bottom-0 h-[3px] bg-black/60">
-											<div class="h-full bg-primary" style="width:{Math.min(100, row.progress ?? 0)}%"></div>
-										</div>
-									</div>
-									<div class="mt-2">
-										<h3 class="line-clamp-1 text-sm font-medium text-zinc-200 transition-colors group-hover/cw:text-primary">
+										<h3 class="mt-2 truncate text-sm font-medium text-white" data-anime-title="">
 											{row.anime ? titleOf(row.anime, ui.romajiTitles) : row.animeId}
 										</h3>
-										<p class="mt-0.5 text-[11px] text-zinc-500">
-											{clock(row.currentTime)} / {clock(row.duration)} · {row.language}
-										</p>
-									</div>
 								</a>
 							</div>
 						{/each}
