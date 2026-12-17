@@ -340,7 +340,9 @@ export function search(query: string, opts: SearchOpts = {}): Anime[] {
 		// The site sends `<field>_desc`; bare names stay for older links.
 		case 'score':
 		case 'score_desc':
-			return [...hits].sort((a, b) => b.average_score - a.average_score);
+			// "Score" ranks by the catalogue's composite score, which follows
+			// popularity — upstream returns the same order for both options.
+			return [...hits].sort((a, b) => b.popularity - a.popularity || b.average_score - a.average_score);
 		case 'newest':
 		case 'year_desc':
 			return [...hits].sort((a, b) => b.season_year - a.season_year);

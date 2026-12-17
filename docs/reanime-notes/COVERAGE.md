@@ -68,3 +68,18 @@ verbs and payload shapes.
 * **Email flows.** Password reset and email verification links never arrive for
   the throwaway mailbox; the request/response shapes are known, the token format
   is not.
+
+## Search (`/search`, `/api/v1/search`)
+
+Covered: page structure, all 13 filter controls, pagination to page 591,
+catalogue totals per status, `sort=popularity|score|year|title`, and the
+`q=` typeahead path.
+
+Unknown: free-text recall. `q=demon` gives 1,091 upstream against 79 here
+because the original also matches synopsis and synonym text, which the
+snapshot does not carry. Approaches tried: (1) confirmed title-only matching
+explains our 79 exactly; (2) confirmed the extra upstream hits (Shiki,
+Maou Gakuin) have no "demon" in any title field; (3) confirmed `q=` is
+matched server-side with no separate synonym endpoint in the bundle. The fix
+is a synopsis/synonym backfill from AniList, not a matcher change.
+

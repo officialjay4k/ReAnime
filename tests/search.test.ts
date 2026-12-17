@@ -30,10 +30,14 @@ describe('catalogue search', () => {
                 }
         });
 
-        it('sorts by score when asked', () => {
-                const hits = search('', { sort: 'score' });
-                for (let i = 1; i < Math.min(hits.length, 20); i++) {
-                        expect(hits[i - 1].average_score).toBeGreaterThanOrEqual(hits[i].average_score);
+        it('ranks "score" the way the original does: by popularity', () => {
+                // Upstream's Score option returns the same order as Popularity, so its
+                // composite score follows popularity rather than average_score.
+                const score = search('', { sort: 'score' });
+                const pop = search('', { sort: 'popularity' });
+                expect(score.slice(0, 20).map((a) => a.anime_id)).toEqual(pop.slice(0, 20).map((a) => a.anime_id));
+                for (let i = 1; i < Math.min(score.length, 50); i++) {
+                        expect(score[i - 1].popularity).toBeGreaterThanOrEqual(score[i].popularity);
                 }
         });
 const first = (q: string) => {
