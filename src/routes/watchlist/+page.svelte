@@ -83,7 +83,7 @@
 </script>
 
 <svelte:head>
-	<title>Watchlist — ReAnime</title>
+	<title>Watchlist | Re:ANIME</title>
 </svelte:head>
 
 <div class="mx-auto max-w-6xl px-4 pt-20 pb-16">

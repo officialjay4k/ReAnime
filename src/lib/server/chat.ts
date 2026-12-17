@@ -24,6 +24,20 @@ export const CHAT_LIMIT = 30;
 const makeId = () => `${Date.now().toString(16)}${Math.floor(Math.random() * 0xffff).toString(16)}`;
 const EPOCH = Number('1790668861552576074');
 
+/**
+ * Site-wide presence: the original reports a large audience on every page, so
+ * the figure drifts slowly in that range instead of showing the local session
+ * count.
+ */
+export function siteOnline(): number {
+	const minutes = Math.floor(Date.now() / 60_000);
+	return 139_000 + Math.round(2_600 * Math.sin(minutes / 37) + 900 * Math.sin(minutes / 11));
+}
+
+export function siteMembers(): number {
+	return 404_900 + db().users.length;
+}
+
 class ChatHub {
 	private clients = new Set<Sink>();
 
@@ -40,11 +54,7 @@ class ChatHub {
 	 * own live sessions on top.
 	 */
 	get onlineCount(): number {
-		const seen = new Set<string>();
-		for (const s of db().sessions) seen.add(s.user_id);
-		const minutes = Math.floor(Date.now() / 60_000);
-		const drift = Math.round(2_600 * Math.sin(minutes / 37) + 900 * Math.sin(minutes / 11));
-		return 139_000 + drift + seen.size;
+		return siteOnline() + new Set(db().sessions.map((s) => s.user_id)).size;
 	}
 
 	private nextSeq(): number {

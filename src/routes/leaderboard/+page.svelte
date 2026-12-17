@@ -88,7 +88,7 @@
 </script>
 
 <svelte:head>
-	<title>Hall of Fame · ReAnime</title>
+	<title>Leaderboard | Re:ANIME</title>
 	<meta
 		name="description"
 		content="The global ranking: the most active ReAnime members by XP, the top anime this week and the most liked comments."

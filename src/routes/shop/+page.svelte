@@ -237,7 +237,7 @@
 </script>
 
 <svelte:head>
-	<title>Shop - ReAnime</title>
+	<title>Shop | Re:ANIME</title>
 </svelte:head>
 
 <div class="relative sb-bleed-bg min-h-screen bg-[#070707] text-white">

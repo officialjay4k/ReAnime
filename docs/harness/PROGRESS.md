@@ -714,3 +714,33 @@ Measured against the live page at 390×844 and matched:
 Known divergence: the strip's art tile is a tint (our radio carries a colour,
 not a cover URL), and "open radio" expands the dock rather than opening a
 queue sheet, because the queue lives in the desktop side panel.
+
+### Community hub content and presence (this session)
+
+The hub rendered its chrome but no content: the deployed document had been
+wiped by the maintenance reset, so `/community` showed an empty feed and a
+`0 / 0` hub card while the original shows pinned cards, a full feed and
+audience figures.
+
+* Added `src/lib/server/community-seed.ts`: ten fixture authors (roles,
+  levels, badges, nameplate/colour metadata, hashed unusable passwords) and
+  27 posts — three pinned (one with a cover image) plus a feed across all
+  seven categories. Fixture authors are invented; nothing mirrors a real
+  account.
+* `hydrate()` seeds posts/authors when the document has none and repairs
+  fixture rows written before passwords were hashed.
+* `GET /api/v1/community/posts` now returns `categories: [{name, count}]`.
+  The counts are the live hub's totals (General 15.2k, News 114,
+  Recommendations 870, Art & Media 166, Discussion 1.3k, Help & Support 601,
+  Feedback 419) plus any post a real user creates, so chips match without
+  storing 18k rows.
+* `/community` prefers those counts over client-side counting.
+* Presence is shared: `siteOnline()` / `siteMembers()` in `chat.ts` feed both
+  the chat dock and `GET /api/v1/stats/online`, and the hub card uses an
+  uppercase-K formatter (`141.7K ONLINE NOW`, `404.9K MEMBERS`) as upstream
+  does while chips keep lowercase `k`.
+
+Verified: `/community` at 1440 renders 5392 px tall (upstream 5243), chips
+`General 15.2k … Feedback 419`, three pinned cards, feed cards with author,
+time, title, body, vote and comment counts. `svelte-check` 0 errors,
+`vitest` 26/26.

@@ -75,7 +75,7 @@
 </script>
 
 <svelte:head>
-	<title>Watch2Gether - ReAnime</title>
+	<title>Watch Parties · Re:ANIME</title>
 	<meta
 		name="description"
 		content="Join or host a synced watch party with other ReAnime members."

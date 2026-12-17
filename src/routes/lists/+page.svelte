@@ -52,7 +52,7 @@
 </script>
 
 <svelte:head>
-	<title>{detail?.list?.name ? `${detail.list.name} — Lists` : 'My Lists'} — ReAnime</title>
+	<title>My Lists · Re:ANIME</title>
 </svelte:head>
 
 <div class="mx-auto max-w-6xl px-4 pt-20 pb-16">

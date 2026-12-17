@@ -8,7 +8,12 @@
 
 	const data = page.data as any;
 	const formatCount = (n: number) =>
-		n >= 1_000_000 ? `${(n / 1_000_000).toFixed(1)}M` : n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n);
+		n >= 1_000_000
+			? `${(n / 1_000_000).toFixed(1)}M`
+			: n >= 1000
+				? `${(n / 1000).toFixed(1)}k`
+				: String(n);
+	const formatUpper = (n: number) => formatCount(n).replace(/k$/, 'K');
 	let more = $state<any[]>([]);
 	let pageNo = $state(1);
 	let loadingMore = $state(false);
@@ -37,8 +42,13 @@
 		'Feedback'
 	];
 
+	const totals: Record<string, number> = Object.fromEntries(
+		((data.categories ?? []) as { name: string; count: number }[]).map((c) => [c.name, c.count])
+	);
 	const countFor = (name: string) =>
-		name === 'All' ? '' : formatCount(posts.filter((p) => p.category === name).length);
+		name === 'All'
+			? ''
+			: formatCount(totals[name] ?? posts.filter((p) => p.category === name).length);
 
 	const categories = $derived([
 		{ name: 'All', count: '' },
@@ -109,7 +119,7 @@
 </script>
 
 <svelte:head>
-	<title>Community - ReAnime</title>
+	<title>Community - Re:ANIME</title>
 </svelte:head>
 
 {#snippet rankTag(item: any)}
@@ -850,33 +860,33 @@
 					</div>
 				{:else}
 					<div class="flex flex-col items-center gap-2 py-20 text-center md:py-16">
-                                            <p class="text-sm font-medium text-zinc-300">No posts yet.</p>
-                                            <p class="text-xs text-zinc-500">Be the first to start a discussion.</p>
-                                    </div>
+						<p class="text-sm font-medium text-zinc-300">No posts yet.</p>
+						<p class="text-xs text-zinc-500">Be the first to start a discussion.</p>
+					</div>
 				{/each}
 				{#if filtered.length}
-				<div class="flex justify-center py-12">
-					<div class="flex flex-col items-center gap-3">
-						<svg
-							aria-hidden="true"
-							class="lucide-icon lucide lucide-loader-circle h-6 w-6 text-primary"
-							fill="none"
-							stroke="currentColor"
-							stroke-linecap="round"
-							stroke-linejoin="round"
-							stroke-width="2"
-							viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-6.219-8.56" /></svg
-						>
-						<button
-							class="text-[10px] font-black tracking-[0.2em] text-muted-foreground uppercase disabled:opacity-50"
-							type="button"
-							disabled={loadingMore || exhausted}
-							onclick={loadMore}
-						>
-							{exhausted ? 'No More Posts' : loadingMore ? 'Loading More...' : 'Load More'}
-						</button>
+					<div class="flex justify-center py-12">
+						<div class="flex flex-col items-center gap-3">
+							<svg
+								aria-hidden="true"
+								class="lucide-icon lucide lucide-loader-circle h-6 w-6 text-primary"
+								fill="none"
+								stroke="currentColor"
+								stroke-linecap="round"
+								stroke-linejoin="round"
+								stroke-width="2"
+								viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-6.219-8.56" /></svg
+							>
+							<button
+								class="text-[10px] font-black tracking-[0.2em] text-muted-foreground uppercase disabled:opacity-50"
+								type="button"
+								disabled={loadingMore || exhausted}
+								onclick={loadMore}
+							>
+								{exhausted ? 'No More Posts' : loadingMore ? 'Loading More...' : 'Load More'}
+							</button>
+						</div>
 					</div>
-				</div>
 				{/if}
 			</div>
 		</div>
@@ -911,16 +921,14 @@
 								<span class="mr-1">●</span> Online</span
 							>
 						</div>
-						<h2 class="mb-2 text-2xl font-black tracking-tight uppercase italic">
-							Community Hub
-						</h2>
+						<h2 class="mb-2 text-2xl font-black tracking-tight uppercase italic">Community Hub</h2>
 						<p class="mb-6 text-sm font-medium text-muted-foreground">
 							The best place to discuss your favorite series, share art, and connect with fans.
 						</p>
 						<div class="mb-6 grid grid-cols-2 gap-4">
 							<div>
 								<span class="block text-2xl font-black text-foreground"
-									>{formatCount(data.stats?.online ?? 0)}</span
+									>{formatUpper(data.stats?.online ?? 0)}</span
 								>
 								<span class="text-[10px] font-bold tracking-widest text-muted-foreground uppercase"
 									>Online Now</span
@@ -928,7 +936,7 @@
 							</div>
 							<div>
 								<span class="block text-2xl font-black text-foreground"
-									>{formatCount(data.stats?.members ?? 0)}</span
+									>{formatUpper(data.stats?.members ?? 0)}</span
 								>
 								<span class="text-[10px] font-bold tracking-widest text-muted-foreground uppercase"
 									>Members</span
@@ -1034,141 +1042,141 @@
 				</div>
 
 				{#if topWeek.length}
-				<div
-					class="overflow-hidden rounded-xl border border-border bg-card shadow-sm transition-shadow duration-300 hover:shadow-md lg:sticky lg:top-24"
-				>
 					<div
-						class="flex h-14 items-center justify-between border-b border-border/40 bg-gradient-to-r from-amber-500/10 via-transparent to-transparent px-5"
+						class="overflow-hidden rounded-xl border border-border bg-card shadow-sm transition-shadow duration-300 hover:shadow-md lg:sticky lg:top-24"
 					>
-						<span
-							class="flex items-center gap-2 text-xs font-black tracking-widest text-amber-600 uppercase dark:text-amber-400"
+						<div
+							class="flex h-14 items-center justify-between border-b border-border/40 bg-gradient-to-r from-amber-500/10 via-transparent to-transparent px-5"
 						>
-							<svg
-								aria-hidden="true"
-								class="lucide-icon lucide lucide-trophy h-4 w-4"
-								fill="none"
-								stroke="currentColor"
-								stroke-linecap="round"
-								stroke-linejoin="round"
-								stroke-width="2"
-								viewBox="0 0 24 24"
-								><path d="M10 14.66v1.626a2 2 0 0 1-.976 1.696A5 5 0 0 0 7 21.978" /><path
-									d="M14 14.66v1.626a2 2 0 0 0 .976 1.696A5 5 0 0 1 17 21.978"
-								/><path d="M18 9h1.5a1 1 0 0 0 0-5H18" /><path d="M4 22h16" /><path
-									d="M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z"
-								/><path d="M6 9H4.5a1 1 0 0 1 0-5H6" /></svg
+							<span
+								class="flex items-center gap-2 text-xs font-black tracking-widest text-amber-600 uppercase dark:text-amber-400"
 							>
-							Top This Week
-						</span>
-						<a
-							class="text-[10px] font-black tracking-widest text-muted-foreground uppercase hover:text-foreground"
-							href="/leaderboard">View All</a
-						>
-					</div>
-					<div class="p-2">
-						{#each topWeek as person (person.rank)}
-							<a
-								class="group relative flex cursor-pointer items-center gap-3 overflow-hidden rounded-lg p-3 transition-colors hover:bg-muted/50"
-								href="/@{person.username}"
-							>
-								<span
-									class="z-10 w-5 shrink-0 text-center text-xl font-black italic select-none {person.rank ===
-									1
-										? 'text-amber-400 drop-shadow-[0_0_10px_rgba(251,191,36,0.45)]'
-										: person.rank === 2
-											? 'text-zinc-300'
-											: person.rank === 3
-												? 'text-orange-400'
-												: 'text-muted-foreground'}">{person.rank}</span
+								<svg
+									aria-hidden="true"
+									class="lucide-icon lucide lucide-trophy h-4 w-4"
+									fill="none"
+									stroke="currentColor"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+									stroke-width="2"
+									viewBox="0 0 24 24"
+									><path d="M10 14.66v1.626a2 2 0 0 1-.976 1.696A5 5 0 0 0 7 21.978" /><path
+										d="M14 14.66v1.626a2 2 0 0 0 .976 1.696A5 5 0 0 1 17 21.978"
+									/><path d="M18 9h1.5a1 1 0 0 0 0-5H18" /><path d="M4 22h16" /><path
+										d="M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z"
+									/><path d="M6 9H4.5a1 1 0 0 1 0-5H6" /></svg
 								>
-								<div class="relative z-10 transition-transform group-hover:scale-110">
-									<img
-										alt={person.username}
-										class="h-10 w-10 rounded-full border-2 object-cover {person.rank === 1
-											? 'border-amber-400'
+								Top This Week
+							</span>
+							<a
+								class="text-[10px] font-black tracking-widest text-muted-foreground uppercase hover:text-foreground"
+								href="/leaderboard">View All</a
+							>
+						</div>
+						<div class="p-2">
+							{#each topWeek as person (person.rank)}
+								<a
+									class="group relative flex cursor-pointer items-center gap-3 overflow-hidden rounded-lg p-3 transition-colors hover:bg-muted/50"
+									href="/@{person.username}"
+								>
+									<span
+										class="z-10 w-5 shrink-0 text-center text-xl font-black italic select-none {person.rank ===
+										1
+											? 'text-amber-400 drop-shadow-[0_0_10px_rgba(251,191,36,0.45)]'
 											: person.rank === 2
-												? 'border-zinc-300'
+												? 'text-zinc-300'
 												: person.rank === 3
-													? 'border-orange-400'
-													: 'border-border'}"
-										src={person.avatar}
-										loading="lazy"
-									/>
-									{#if person.frame}
+													? 'text-orange-400'
+													: 'text-muted-foreground'}">{person.rank}</span
+									>
+									<div class="relative z-10 transition-transform group-hover:scale-110">
 										<img
-											alt=""
-											class="avatar-frame-overlay"
-											draggable="false"
+											alt={person.username}
+											class="h-10 w-10 rounded-full border-2 object-cover {person.rank === 1
+												? 'border-amber-400'
+												: person.rank === 2
+													? 'border-zinc-300'
+													: person.rank === 3
+														? 'border-orange-400'
+														: 'border-border'}"
+											src={person.avatar}
 											loading="lazy"
-											src={decorUrl(person.frame)}
-											style="z-index: 0;"
 										/>
-									{/if}
-									{#if person.rank === 1}
-										<div class="absolute -top-2 -right-1 rotate-12 drop-shadow-sm">
+										{#if person.frame}
+											<img
+												alt=""
+												class="avatar-frame-overlay"
+												draggable="false"
+												loading="lazy"
+												src={decorUrl(person.frame)}
+												style="z-index: 0;"
+											/>
+										{/if}
+										{#if person.rank === 1}
+											<div class="absolute -top-2 -right-1 rotate-12 drop-shadow-sm">
+												<svg
+													aria-hidden="true"
+													class="h-4 w-4 fill-amber-400 text-amber-400"
+													fill="none"
+													stroke="currentColor"
+													stroke-linecap="round"
+													stroke-linejoin="round"
+													stroke-width="2"
+													viewBox="0 0 24 24"
+													><path d="M10 14.66v1.626a2 2 0 0 1-.976 1.696A5 5 0 0 0 7 21.978" /><path
+														d="M14 14.66v1.626a2 2 0 0 0 .976 1.696A5 5 0 0 1 17 21.978"
+													/><path d="M18 9h1.5a1 1 0 0 0 0-5H18" /><path d="M4 22h16" /><path
+														d="M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z"
+													/><path d="M6 9H4.5a1 1 0 0 1 0-5H6" /></svg
+												>
+											</div>
+										{/if}
+									</div>
+									<div class="z-10 flex min-w-0 flex-1 flex-col">
+										<span class="truncate text-sm font-black tracking-tight">
+											<RankedName
+												name={person.display}
+												color={person.color}
+												cls={person.rn_class}
+												delay={person.delay}
+											/>
+										</span>
+										<span class="text-[10px] leading-none font-bold text-muted-foreground/75"
+											>u/{person.username}</span
+										>
+										<div class="mt-0.5 flex items-center gap-1.5">
 											<svg
 												aria-hidden="true"
-												class="h-4 w-4 fill-amber-400 text-amber-400"
+												class="xp-mark h-3 w-3 shrink-0 text-primary"
 												fill="none"
-												stroke="currentColor"
-												stroke-linecap="round"
-												stroke-linejoin="round"
-												stroke-width="2"
-												viewBox="0 0 24 24"
-												><path d="M10 14.66v1.626a2 2 0 0 1-.976 1.696A5 5 0 0 0 7 21.978" /><path
-													d="M14 14.66v1.626a2 2 0 0 0 .976 1.696A5 5 0 0 1 17 21.978"
-												/><path d="M18 9h1.5a1 1 0 0 0 0-5H18" /><path d="M4 22h16" /><path
-													d="M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z"
-												/><path d="M6 9H4.5a1 1 0 0 1 0-5H6" /></svg
+												viewBox="0 0 12 12"
+											>
+												<path
+													d="M1.4 5.9 L6 1.6 L10.6 5.9 L8.7 5.9 L6 3.4 L3.3 5.9 Z"
+													fill="currentColor"
+												/>
+												<path
+													d="M1.4 10.2 L6 5.9 L10.6 10.2 L8.7 10.2 L6 7.7 L3.3 10.2 Z"
+													fill="currentColor"
+													opacity="0.45"
+												/>
+											</svg>
+											<span class="text-[10px] font-black tracking-widest text-foreground uppercase"
+												>{person.xp}</span
+											>
+											<span
+												class="text-[10px] font-bold tracking-widest text-muted-foreground/75 uppercase"
+												>XP</span
 											>
 										</div>
-									{/if}
-								</div>
-								<div class="z-10 flex min-w-0 flex-1 flex-col">
-									<span class="truncate text-sm font-black tracking-tight">
-										<RankedName
-											name={person.display}
-											color={person.color}
-											cls={person.rn_class}
-											delay={person.delay}
-										/>
-									</span>
-									<span class="text-[10px] leading-none font-bold text-muted-foreground/75"
-										>u/{person.username}</span
-									>
-									<div class="mt-0.5 flex items-center gap-1.5">
-										<svg
-											aria-hidden="true"
-											class="xp-mark h-3 w-3 shrink-0 text-primary"
-											fill="none"
-											viewBox="0 0 12 12"
-										>
-											<path
-												d="M1.4 5.9 L6 1.6 L10.6 5.9 L8.7 5.9 L6 3.4 L3.3 5.9 Z"
-												fill="currentColor"
-											/>
-											<path
-												d="M1.4 10.2 L6 5.9 L10.6 10.2 L8.7 10.2 L6 7.7 L3.3 10.2 Z"
-												fill="currentColor"
-												opacity="0.45"
-											/>
-										</svg>
-										<span class="text-[10px] font-black tracking-widest text-foreground uppercase"
-											>{person.xp}</span
-										>
-										<span
-											class="text-[10px] font-bold tracking-widest text-muted-foreground/75 uppercase"
-											>XP</span
-										>
 									</div>
-								</div>
-								<div
-									class="absolute inset-0 bg-gradient-to-r from-amber-500/5 to-transparent opacity-0 transition-opacity group-hover:opacity-100"
-								></div>
-							</a>
-						{/each}
+									<div
+										class="absolute inset-0 bg-gradient-to-r from-amber-500/5 to-transparent opacity-0 transition-opacity group-hover:opacity-100"
+									></div>
+								</a>
+							{/each}
+						</div>
 					</div>
-				</div>
 				{/if}
 			</div>
 		</div>

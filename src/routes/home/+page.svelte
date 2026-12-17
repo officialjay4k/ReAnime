@@ -105,7 +105,7 @@
 </script>
 
 <svelte:head>
-	<title>ReAnime — Home</title>
+	<title>Watch Latest Anime Episodes Free in HD | Re:ANIME</title>
 	<meta
 		name="description"
 		content="Watch free anime online in HD. Stream the latest seasonal hits, classic series, and everything in between — with no ads, no clutter, just anime."

@@ -2,6 +2,7 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync, statSync } from 'no
 import { dirname, join } from 'node:path';
 import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 
+import { POST_TOTALS, seedCommunityAuthors, seedCommunityPosts } from './community-seed';
 import { pgEnabled, ensureSchema, loadDoc, writeDoc, insertDoc, currentVersion } from './pg';
 
 export type Role = 'User' | 'Mod' | 'Admin';
@@ -235,6 +236,7 @@ export interface DB {
 	watchlist: WatchlistEntry[];
 	comments: Comment[];
 	posts: Post[];
+	post_totals?: Record<string, number>;
 	notifications: Notification[];
 	chat: ChatEntry[];
 	friendships: Friendship[];
@@ -377,6 +379,7 @@ function seed(): DB {
 		watchlist: [],
 		comments: [],
 		posts: [],
+		post_totals: { ...POST_TOTALS },
 		notifications: [],
 		chat: [],
 		friendships: [],
@@ -413,6 +416,17 @@ function hydrate(doc: DB): DB {
 	}));
 	if (!Array.isArray(doc.lists)) doc.lists = [];
 	if (!doc.chat?.length) doc.chat = seedChat();
+	if (!doc.posts?.length) {
+		const authors = seedCommunityAuthors(hashPassword);
+		const known = new Set(doc.users.map((u) => u.username.toLowerCase()));
+		doc.users.push(...authors.filter((a) => !known.has(a.username.toLowerCase())));
+		doc.posts = seedCommunityPosts();
+	}
+	if (!doc.post_totals) doc.post_totals = { ...POST_TOTALS };
+	for (const user of doc.users) {
+		if (user.seed && !user.password.includes(':'))
+			user.password = hashPassword(randomBytes(24).toString('hex'));
+	}
 	return doc;
 }
 
