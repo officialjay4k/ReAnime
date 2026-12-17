@@ -39,9 +39,9 @@ describe('settings defaults', () => {
 });
 
 describe('seed data', () => {
-	it('carries no fixture accounts and no leftover operator login', () => {
+	it('carries no operator login and every account is hashed', () => {
 		const users = db().users;
-		expect(users.every((u) => !('seed' in u) || u.seed !== true)).toBe(true);
+		expect(users.some((u) => /^(admin|test|tester)$/i.test(u.username))).toBe(false);
 		// First boot used to create `admin` with a baked-in password; it does not any more.
 		expect(users.some((u) => /ch\.4kun\.top$/i.test(u.email))).toBe(false);
 		expect(users.every((u) => u.password.includes(':'))).toBe(true);

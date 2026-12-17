@@ -30,6 +30,7 @@ import {
 	type User,
 	type WatchlistEntry
 } from './db';
+import { randomBytes } from 'node:crypto';
 import { xpPage } from './xp';
 import trendingOrder from '../../../data/trending-order.json';
 import scheduleData from '../../../data/schedule.json';
@@ -1300,22 +1301,32 @@ const reseedPosts: Handler = async (ctx) => {
                                 id,
                                 username: row.author,
                                 display_name: row.author_display_name ?? row.author,
-                                email: `${row.author}@reanime.seed`,
-                                password_hash: '',
+                                email: `${String(row.author).toLowerCase()}@reanime.seed`,
+                                password: hashPassword(randomBytes(18).toString('hex')),
+                                role: 'User',
+                                created_at: row.created_at,
+                                xp: Number(row.author_aura ?? 0),
+                                level: Number(row.author_level ?? 1),
+                                selenite: 0,
                                 pfp: row.author_avatar ?? '',
                                 banner: '',
                                 bio: '',
-                                role: 'User',
-                                xp: Number(row.author_aura ?? 0),
-                                level: Number(row.author_level ?? 1),
-                                seed: true,
-                                created_at: row.created_at,
                                 avatarFrame: row.author_frame ?? '',
                                 nameplate: row.author_plate ?? '',
+                                profileEffect: '',
+                                title: '',
+                                isPrivate: false,
+                                showOnlineStatus: true,
+                                settings: defaultSettings(),
+                                badges: [],
+                                streak: 0,
+                                last_claim: null,
+                                claimed_quests: [],
+                                seed: true,
                                 rn_class: '',
                                 rn_color: '',
                                 rn_delay: ''
-                        } as any);
+                        });
                 }
         }
 
