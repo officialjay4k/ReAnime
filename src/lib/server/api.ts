@@ -57,7 +57,7 @@ import {
 	newOnSitePayload,
 	upcomingPayload
 } from './home';
-import { feedArticle, feedArticles } from './news-feed';
+import { bumpViews, feedArticle, feedArticles } from './news-feed';
 import { searchCatalog } from './search-catalog';
 import { animeFor, relatedFor } from './anime-detail';
 import { QUESTS, claimDaily, dailyState } from './economy';
@@ -1480,7 +1480,7 @@ const newsList: Handler = async (ctx) => {
 const newsDetail: Handler = async (ctx) => {
 	const article = await feedArticle(ctx.params.slug);
 	if (!article) return json({ success: false }, { status: 404 });
-	return ok({ success: true, article });
+	return ok({ success: true, article: { ...article, views: bumpViews(article.slug) } });
 };
 
 const newsComments: Handler = (ctx) =>

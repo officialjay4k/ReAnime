@@ -31,6 +31,10 @@ if (!warmed) {
 		if (id) void detailFor(id);
 	}
 }
+// The site marks the interface locale in a cookie; match the name it uses.
+if (!event.cookies.get('APP_LOCALE')) {
+	event.cookies.set('APP_LOCALE', 'en', { path: '/', maxAge: 60 * 60 * 24 * 365, sameSite: 'lax', httpOnly: false });
+}
 const response = await resolve(event);
 await flush();
 return response;

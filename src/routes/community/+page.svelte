@@ -851,6 +851,7 @@
 				{:else}
 					<div class="py-16 text-center text-sm text-muted-foreground">No posts yet.</div>
 				{/each}
+				{#if filtered.length}
 				<div class="flex justify-center py-12">
 					<div class="flex flex-col items-center gap-3">
 						<svg
@@ -873,6 +874,7 @@
 						</button>
 					</div>
 				</div>
+				{/if}
 			</div>
 		</div>
 

@@ -36,13 +36,17 @@
 			<span>{article.views} views</span>
 		</div>
 
-		<div class="mt-5 overflow-hidden rounded-xl border border-white/5">
-			<img src={article.image} alt="" class="w-full object-cover" />
-		</div>
+		{#if article.image}
+			<div class="mt-5 overflow-hidden rounded-xl border border-white/5">
+				<img src={article.image} alt="" class="w-full object-cover" />
+			</div>
+		{/if}
 
 		<div class="prose-invert mt-6 space-y-4 text-[15px] leading-relaxed text-zinc-300">
 			{#each article.body ?? [] as block}
-				{#if block.type === 'h2'}
+				{#if typeof block === 'string'}
+					<p>{block}</p>
+				{:else if block.type === 'h2'}
 					<h2 class="mt-6 text-lg font-bold text-white">{block.text}</h2>
 				{:else if block.type === 'quote'}
 					<blockquote class="border-l-2 border-primary pl-4 text-zinc-400 italic">{block.text}</blockquote>

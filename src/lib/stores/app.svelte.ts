@@ -31,7 +31,25 @@ const write = (key: string, value: unknown) => {
 	}
 };
 
+/**
+ * The site gives every browser an anonymous id on first paint and keeps it in
+ * `project_r_guest`; it is what guest-side state is keyed on.
+ */
+const guestId = (): string => {
+	if (!browser) return '';
+	const existing = localStorage.getItem('project_r_guest');
+	if (existing) return existing;
+	const id = crypto.randomUUID();
+	try {
+		localStorage.setItem('project_r_guest', id);
+	} catch {
+		/* private mode: the id just will not persist */
+	}
+	return id;
+};
+
 class UiState {
+	guest = $state(guestId());
 	sidebarHidden = $state(read('sidebar_hidden', false));
 	sidebarMore = $state(read('sidebar_more', false));
 	romajiTitles = $state(read('romaji_titles', false));

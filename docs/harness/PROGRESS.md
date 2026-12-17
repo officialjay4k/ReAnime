@@ -511,3 +511,19 @@ revalidate, with a 30 s negative cache so a dead feed cannot stall every request
 the landing box and random: 20/20. `tsc` clean, 26 tests pass (search tests now
 cover squeeze, the seam false positive, and initials), ESLint 0 errors / 23
 warnings, `vite build` succeeds.
+
+## Pass 14 — reported defects, round 2
+
+| Item | State | Notes |
+|---|---|---|
+| `/random` 500 | fixed | stale `searchCatalog` import; verified 302 → real detail page |
+| `/anime/<slug>` 500 | fixed | same import; every detail route now 200 |
+| `/community` fake posts | fixed | store is empty for a fresh install; "Load More" hidden when there are no posts |
+| leaderboard fixtures | fixed | podium card clipped its own name/XP; empty contenders showed a bare header; "View all 20" rendered with zero rows |
+| search results | verified | 21,261 rows, cards render, filter selects now carry the upstream chevron |
+| news article body | fixed | feeds ship a one-line teaser; the article page now pulls the publisher's paragraphs once and caches them (`data/runtime/news-full.json`), and view counts are ours (`news-views.json`) |
+| "EP latest" badge | fixed | latest-aired cards link the real episode number; only numeric episodes get a badge |
+| watch page slowness | fixed | `serversFor` raced provider probing against a 1.5s deadline (cold API was 41s, now ~2s) |
+| localStorage parity | fixed | `project_r_guest` UUID on first paint, `APP_LOCALE` cookie, both matching what reanime.cz writes |
+| logo | changed | bigger (h-11/sm:h-14/lg:h-16), green half at 82% alpha, hover glow instead of the broken `scale-102` |
+| `/settings`, `/parties` 404 | correct | upstream 404s on both; `/parties` documents that in its loader |

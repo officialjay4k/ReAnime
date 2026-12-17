@@ -4,6 +4,8 @@
  * of placeholder articles.
  */
 
+import { readFileSync, writeFileSync } from 'node:fs';
+
 export interface FeedArticle {
 	slug: string;
 	title: string;
@@ -32,9 +34,33 @@ const EMPTY_TTL_MS = 30 * 1000;
 let cache: { at: number; items: FeedArticle[] } = { at: 0, items: [] };
 let inflight: Promise<FeedArticle[]> | null = null;
 
+const ENTITIES: Record<string, string> = {
+	amp: '&',
+	apos: "'",
+	quot: '"',
+	lt: '<',
+	gt: '>',
+	nbsp: ' ',
+	hellip: '\u2026',
+	mdash: '\u2014',
+	ndash: '\u2013',
+	rsquo: '\u2019',
+	lsquo: '\u2018',
+	rdquo: '\u201d',
+	ldquo: '\u201c',
+	laquo: '\u00ab',
+	raquo: '\u00bb',
+	middot: '\u00b7',
+	aacute: '\u00e1',
+	eacute: '\u00e9',
+	ouml: '\u00f6',
+	uuml: '\u00fc',
+};
+
 const decode = (s: string) =>
 	s
 		.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
+		.replace(/&([a-z][a-z0-9]{1,8});/gi, (match, name: string) => ENTITIES[name.toLowerCase()] ?? match)
 		.replace(/&lt;/g, '<')
 		.replace(/&gt;/g, '>')
 		.replace(/&quot;/g, '"')
@@ -207,5 +233,117 @@ export const feedArticles = async (): Promise<FeedArticle[]> => {
         return refresh();
 };
 
-export const feedArticle = async (slug: string): Promise<FeedArticle | undefined> =>
-	(await feedArticles()).find((a) => a.slug === slug);
+/**
+ * Feeds ship a one-line teaser. The article page needs the story, so pull the
+ * paragraphs out of the publisher's page once and keep them on disk.
+ */
+const FULL_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const fullPath = 'data/runtime/news-full.json';
+
+type FullCache = Record<string, { at: number; body: string[] }>;
+
+const readFull = (): FullCache => {
+	try {
+		return JSON.parse(readFileSync(fullPath, 'utf8')) as FullCache;
+	} catch {
+		return {};
+	}
+};
+
+let fullCache: FullCache | null = null;
+let fullWrite = 0;
+
+const saveFull = (cache: FullCache) => {
+	fullCache = cache;
+	// Batched: one article view should not rewrite the file per paragraph.
+	if (Date.now() - fullWrite < 1000) return;
+	fullWrite = Date.now();
+	try {
+		writeFileSync(fullPath, JSON.stringify(cache));
+	} catch {
+		/* read-only filesystem: serve from memory */
+	}
+};
+
+const JUNK = /^(share|tweet|follow us|read more|advertisement|subscribe|sign up|related|source:|tags?:|image:|photo:)/i;
+
+const paragraphsFrom = (html: string): string[] => {
+	const scope =
+		html.match(/<article[^>]*>([\s\S]*?)<\/article>/i)?.[1] ??
+		html.match(/<div[^>]+class="[^"]*(?:entry-content|post-content|article-body)[^"]*"[^>]*>([\s\S]*?)<\/div>\s*<\/(?:article|div)>/i)?.[1] ??
+		html;
+	const blocks = [...scope.matchAll(/<(p|h2|h3|li)[^>]*>([\s\S]*?)<\/\1>/gi)]
+		.map((m) => stripTags(m[2]).replace(/\s+/g, ' ').trim())
+		// Publisher chrome ("Anime News", "Written by …") sits inside <article>.
+		.map((text) => text.replace(/^(?:Anime News\s*)+/i, '').trim())
+		// The masthead block repeats the title and byline the page already shows.
+		.filter((text) => text.length > 40 && !JUNK.test(text) && !/\bWritten by\b/i.test(text));
+	const seen = new Set<string>();
+	return blocks.filter((text) => (seen.has(text) ? false : (seen.add(text), true))).slice(0, 80);
+};
+
+const fullBody = async (article: FeedArticle): Promise<string[]> => {
+	const cache = (fullCache ??= readFull());
+	const hit = cache[article.slug];
+	if (hit && Date.now() - hit.at < FULL_TTL_MS) return hit.body;
+	if (!article.link) return [];
+	try {
+		const res = await fetch(article.link, {
+			headers: { 'user-agent': 'Mozilla/5.0 (compatible; ReAnimeBot/1.0)', accept: 'text/html' },
+			signal: AbortSignal.timeout(8000)
+		});
+		if (!res.ok) return hit?.body ?? [];
+		const body = paragraphsFrom(await res.text());
+		if (body.length) {
+			cache[article.slug] = { at: Date.now(), body };
+			saveFull(cache);
+		}
+		return body.length ? body : (hit?.body ?? []);
+	} catch {
+		return hit?.body ?? [];
+	}
+};
+
+export const feedArticle = async (slug: string): Promise<FeedArticle | undefined> => {
+	const article = (await feedArticles()).find((a) => a.slug === slug);
+	if (!article) return undefined;
+	const words = article.body.join(' ').split(/\s+/).length;
+	if (words > 60) return article;
+	const body = await fullBody(article);
+	if (!body.length) return article;
+	return {
+		...article,
+		body,
+		desc: body[0].slice(0, 240),
+		excerpt: body[0].slice(0, 240),
+		read_minutes: Math.max(1, Math.round(body.join(' ').split(/\s+/).length / 220))
+	};
+};
+
+/**
+ * Read counts are ours, not the publisher's: they start at zero and only move
+ * when someone actually opens the article.
+ */
+const viewsPath = 'data/runtime/news-views.json';
+let views: Record<string, number> | null = null;
+let viewsWrite = 0;
+
+export const bumpViews = (slug: string): number => {
+	if (!views) {
+		try {
+			views = JSON.parse(readFileSync(viewsPath, 'utf8')) as Record<string, number>;
+		} catch {
+			views = {};
+		}
+	}
+	views[slug] = (views[slug] ?? 0) + 1;
+	if (Date.now() - viewsWrite > 2000) {
+		viewsWrite = Date.now();
+		try {
+			writeFileSync(viewsPath, JSON.stringify(views));
+		} catch {
+			/* read-only filesystem: keep counting in memory */
+		}
+	}
+	return views[slug];
+};
