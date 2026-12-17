@@ -632,3 +632,11 @@ warnings, `vite build` succeeds.
 - Live checks after deploy: `top-posts` returns `{"posts":[]}`,
   `watch2gether/rooms` returns 0 rooms, the leaderboard returns empty arrays,
   and the old pinned post URL 404s.
+
+## Pass 23 — the reset must not delete our own demo account
+
+The reset-content handler removed every account flagged `seed`, which also
+caught the demo login and left the site with a 401 on `demo@reanime.local`.
+The filter now keeps the demo account (by email or username) and only strips
+its activity, and `/maintenance/ensure-demo` re-provisions it if it is ever
+missing.

@@ -1323,8 +1323,10 @@ const resetContent: Handler = async (ctx) => {
         store.lists = [];
         store.sessions = [];
 
-        const seeds = store.users.filter((u) => u.seed === true).length;
-        store.users = store.users.filter((u) => u.seed !== true);
+        // The demo account is ours, not mirrored content: never delete it.
+        const keepDemo = (u: User) => u.email.toLowerCase() === 'demo@reanime.local' || u.username === 'demo';
+        const seeds = store.users.filter((u) => u.seed === true && !keepDemo(u)).length;
+        store.users = store.users.filter((u) => u.seed !== true || keepDemo(u));
 
         for (const user of store.users) {
                 user.xp = 0;
