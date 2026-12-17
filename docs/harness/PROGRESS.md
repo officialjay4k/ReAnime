@@ -590,3 +590,18 @@ warnings, `vite build` succeeds.
   `/community`, `/schedule`, `/news`, `/leaderboard`, `/random`,
   `/anime/<alias slug>`, `/anime/<snapshot slug>`, `/watch/<slug>?ep=1` and the
   API routes: all 200, `/random` 302, zero ENOENT.
+
+## Pass 20 — deployment verified on ch.4kun.top
+
+- Live sweep (logged out): `/`, `/home`, `/search` (+`?page=2`, `?q=naruto`),
+  `/community`, `/schedule`, `/news`, `/leaderboard`, `/watch2gether`, `/shop`,
+  `/quests`, `/xp`, `/watchlist`, `/continue-watching` (302 to sign-in) and the
+  API routes all return 200; eight consecutive `/random` hits follow to a 200.
+- Alias-only detail pages (`/anime/my-little-monster-2dugjp`, …) returned 500
+  until this deploy landed, which is what `/random` was hitting.
+- Leaderboard and chat dock are empty of harness accounts; community shows the
+  five pinned posts and the mirrored feed with real authors and counts.
+- Incident: a local simulation moved `data/` aside and the restore nested it as
+  `data/data_bak`, which was committed by mistake and broke the build imports.
+  Fixed in the next commit (data back at `data/`), and the deploy was re-checked
+  afterwards.
