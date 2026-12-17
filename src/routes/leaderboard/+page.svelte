@@ -274,7 +274,7 @@
 			</button>
 		</div>
 
-		<div class="flex flex-1 flex-col items-center w-full max-w-[1000px] lb-panel">
+		<div class="flex flex-1 flex-col items-center w-full min-w-0 max-w-[620px] lb-panel">
 			<div class="mb-16 text-center">
 				<div
 					class="relative flex min-h-14 items-center justify-center px-12 select-none xl:min-h-0 xl:px-0"

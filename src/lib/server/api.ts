@@ -1925,28 +1925,40 @@ const chessTables: Handler = () =>
 const chessQueue: Handler = () => ok({ success: true, queued: false, position: 0, waiting: 3 });
 
 const leaderboard: Handler = () => {
+	const mirrored = RANKINGS as unknown as {
+		podium: unknown[];
+		contenders: unknown[];
+		comments: unknown[];
+		anime: unknown[];
+	};
 	const rankedUsers = db()
 		.users.filter((u) => !u.seed)
 		.sort((a, b) => b.xp - a.xp);
 	const nameOf = (u: User) => u.display_name || u.username;
-	const podium = rankedUsers.slice(0, 3).map((u, i) => ({
-		order: i + 1,
-		rank: i + 1,
-		name: nameOf(u),
-		xp: u.xp.toLocaleString('en-US'),
-		avatar: u.pfp || '',
-		rn_class: u.rn_class ?? '',
-		rn_color: u.rn_color ?? '',
-		rn_delay: u.rn_delay ?? ''
-	}));
-	const contenders = rankedUsers.slice(3, 10).map((u, i) => ({
+
+	// The mirrored snapshot is the real upstream board; live users are appended
+	// behind it so newly created accounts still show up.
+	const podium = mirrored.podium.length
+		? mirrored.podium
+		: rankedUsers.slice(0, 3).map((u, i) => ({
+				order: i + 1,
+				rank: i + 1,
+				name: nameOf(u),
+				xp: u.xp.toLocaleString('en-US'),
+				avatar: u.pfp || ''
+			}));
+
+	const liveContenders = rankedUsers.slice(0, 7).map((u, i) => ({
 		href: `/@${u.username}`,
-		rank: i + 4,
+		rank: mirrored.contenders.length + i + 4,
 		name: nameOf(u),
 		xp: u.xp.toLocaleString('en-US'),
+		lvl: String(u.level),
 		avatar: u.pfp || ''
 	}));
-	const topComments = [...db().comments]
+	const contenders = [...mirrored.contenders, ...liveContenders].slice(0, 7);
+
+	const liveComments = [...db().comments]
 		.filter((c) => !c.hidden)
 		.sort((a, b) => b.likes - a.likes)
 		.slice(0, 5)
@@ -1958,15 +1970,17 @@ const leaderboard: Handler = () => {
 				avatar: author?.pfp || '',
 				ago: timeAgo(c.created_at),
 				body: c.body.slice(0, 160),
-				href:
-					c.target_type === 'post'
-						? `/community/${c.target_id}`
-						: `/watch/${c.target_id}`
+				likes: String(c.likes),
+				dislikes: '0',
+				replies: String(db().comments.filter((r) => r.parent_id === c.id).length),
+				href: c.target_type === 'post' ? `/community/${c.target_id}` : `/watch/${c.target_id}`
 			};
 		});
+	const topComments = [...(mirrored.comments as any[]), ...liveComments].slice(0, 5);
+
 	const counts = new Map<string, number>();
 	for (const p of db().progress) counts.set(p.anime_id, (counts.get(p.anime_id) ?? 0) + 1);
-	const topAnime = [...counts.entries()]
+	const liveAnime = [...counts.entries()]
 		.sort((a, b) => b[1] - a[1])
 		.slice(0, 5)
 		.map(([animeId], i) => {
@@ -1980,6 +1994,8 @@ const leaderboard: Handler = () => {
 				desc: (a?.description ?? '').slice(0, 180)
 			};
 		});
+	const topAnime = mirrored.anime.length ? mirrored.anime : liveAnime;
+
 	return ok({
 		success: true,
 		leaderboard: rankedUsers.slice(0, 25).map((u, i) => ({
