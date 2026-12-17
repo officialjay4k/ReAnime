@@ -7,6 +7,7 @@ import catalogData from '../../../data/catalog.json';
 import slugAliases from '../../../data/slug-aliases.json';
 import { db, save, uid, levelFromXp, type User } from './db';
 import { searchCatalog } from './search-catalog';
+import { animeHas } from './filters';
 
 export interface Anime {
 	anime_id: string;
@@ -104,10 +105,14 @@ const derive = (name: string, limit: number): Anime[] => {
 			break;
 		case 'latest':
 		case 'seasonal':
-			sorted.sort((a, b) => startYear(b) - startYear(a) || (b.popularity ?? 0) - (a.popularity ?? 0));
+			sorted.sort(
+				(a, b) => startYear(b) - startYear(a) || (b.popularity ?? 0) - (a.popularity ?? 0)
+			);
 			break;
 		case 'upcoming':
-			sorted.sort((a, b) => startYear(a) - startYear(b) || (a.popularity ?? 0) - (b.popularity ?? 0));
+			sorted.sort(
+				(a, b) => startYear(a) - startYear(b) || (a.popularity ?? 0) - (b.popularity ?? 0)
+			);
 			break;
 		default:
 			sorted.sort((a, b) => (b.popularity ?? 0) - (a.popularity ?? 0));
@@ -130,8 +135,17 @@ export const bucket = (name: string, limit = 12): Anime[] => {
 export const ranked = (name: string, limit = 10) =>
 	bucket(name, limit).map((a, i) => ({ ...a, rank: i + 1 }));
 
+const splitList = (value: string): string[] =>
+	value
+		.split(',')
+		.map((v) => v.trim())
+		.filter(Boolean);
+
 export interface SearchOpts {
 	genre?: string;
+	tag?: string;
+	character?: string;
+	staff?: string;
 	year?: string;
 	format?: string;
 	status?: string;
@@ -144,17 +158,22 @@ export interface SearchOpts {
 }
 
 function relevance(a: Anime, q: string): number {
-	const titles = [...new Set(
-		[a.title.english, a.title.romaji, a.title.user_preferred, a.title.native]
-			.filter(Boolean)
-			.map((t) => fold(String(t)))
-			.filter(Boolean)
-	)];
+	const titles = [
+		...new Set(
+			[a.title.english, a.title.romaji, a.title.user_preferred, a.title.native]
+				.filter(Boolean)
+				.map((t) => fold(String(t)))
+				.filter(Boolean)
+		)
+	];
 	const squeezed = squeeze(q);
 	const qCollapsed = collapse(squeezed);
 	let best = 0;
 	for (const t of titles) {
-		const initials = t.split(' ').map((w) => w[0] ?? '').join('');
+		const initials = t
+			.split(' ')
+			.map((w) => w[0] ?? '')
+			.join('');
 		if (t === q) best = Math.max(best, 6);
 		else if (squeeze(t) === squeezed) best = Math.max(best, 5);
 		else if (initials && collapse(initials) === qCollapsed) best = Math.max(best, 5);
@@ -244,10 +263,17 @@ export function search(query: string, opts: SearchOpts = {}): Anime[] {
 			// "rezero", "onepiece": the query with its spaces squeezed out.
 			if (words.length === 1 && compacts.some((c) => squeezeHits(c, squeezed))) return true;
 			if (words.length > 1 && compacts.some((c) => c.includes(squeezed))) return true;
-			// "aot", "hxh", "jjk": the initials of the title.
+			// "aot", "hxh", "jjk": the initials of the title. Collapsing letter
+			// runs is loose, so only short queries get this path.
 			const initials = acronym.split(' ');
-			if (words.length === 1 && initials.some((a) => a && collapse(a) === collapse(squeezed))) return true;
-			return words.every((w) => initials.some((a) => a.startsWith(w)));
+			const short = squeezed.length <= 5;
+			if (
+				words.length === 1 &&
+				short &&
+				initials.some((a) => a && collapse(a) === collapse(squeezed))
+			)
+				return true;
+			return short && words.every((w) => w.length <= 4 && initials.some((a) => a.startsWith(w)));
 		})
 		.map((r) => r.anime);
 	if (!hits.length && q) {
@@ -256,9 +282,18 @@ export function search(query: string, opts: SearchOpts = {}): Anime[] {
 			.map((r) => r.anime);
 	}
 	if (opts.genre) {
-		const g = opts.genre.toLowerCase();
-		hits = hits.filter((a) => a.genres.some((x) => x.toLowerCase() === g));
+		// Multi-select arrives comma-joined, the way the original sends it.
+		const wanted = splitList(opts.genre).map((g) => g.toLowerCase());
+		if (wanted.length)
+			hits = hits.filter((a) => wanted.every((g) => a.genres.some((x) => x.toLowerCase() === g)));
 	}
+	const tagList = splitList(opts.tag ?? '');
+	if (tagList.length) hits = hits.filter((a) => animeHas(a.anime_id, 'tag', tagList));
+	const characterList = splitList(opts.character ?? '');
+	if (characterList.length)
+		hits = hits.filter((a) => animeHas(a.anime_id, 'character', characterList));
+	const staffList = splitList(opts.staff ?? '');
+	if (staffList.length) hits = hits.filter((a) => animeHas(a.anime_id, 'staff', staffList));
 	if (opts.year) hits = hits.filter((a) => String(a.season_year) === opts.year);
 	if (opts.season) {
 		const s = opts.season.toUpperCase();
@@ -273,8 +308,13 @@ export function search(query: string, opts: SearchOpts = {}): Anime[] {
 		hits = hits.filter((a) => a.raw_status.toUpperCase() === s);
 	}
 	if (opts.studio) {
-		const s = opts.studio.toLowerCase();
-		hits = hits.filter((a) => (a.studios ?? []).some((x) => x.toLowerCase() === s));
+		const wanted = splitList(opts.studio).map((v) => v.toLowerCase());
+		// Catalogue rows carry no studio list; the detail index does.
+		hits = hits.filter(
+			(a) =>
+				animeHas(a.anime_id, 'studio', wanted) ||
+				(a.studios ?? []).some((x) => wanted.includes(x.toLowerCase()))
+		);
 	}
 	if (opts.audio) {
 		const mode = opts.audio.toLowerCase();
@@ -323,51 +363,51 @@ let mirrored: Record<string, any[]> | null = null;
 
 /** Episode lists mirrored from the original watch route, keyed by anime id. */
 function mirroredEpisodes(): Record<string, any[]> {
-        if (mirrored === null) {
-                try {
-                        const raw = readGz('episodes-full.json.gz');
-                        mirrored = JSON.parse(raw) as Record<string, any[]>;
-                } catch {
-                        mirrored = {};
-                }
-        }
-        return mirrored;
+	if (mirrored === null) {
+		try {
+			const raw = readGz('episodes-full.json.gz');
+			mirrored = JSON.parse(raw) as Record<string, any[]>;
+		} catch {
+			mirrored = {};
+		}
+	}
+	return mirrored;
 }
 
 /** Episodes come from the mirrored list, else synthesised in the same shape. */
 export function episodesFor(anime: Anime) {
-        const thumbnail = anime.banner_image || anime.cover_image.large;
-        const source = mirroredEpisodes()[anime.anime_id];
-        if (source?.length) {
-                return source.map((ep) => ({
-                        episode_id: ep.episodeId ?? String(ep.number),
-                        number: ep.number,
-                        title: ep.title ?? `Episode ${ep.number}`,
-                        thumbnail,
-                        duration: 24 * 60,
-                        aired_at: ep.aired ?? null,
-                        filler: Boolean(ep.filler),
-                        recap: Boolean(ep.recap),
-                        sub: ep.subbed !== false,
-                        dub: Boolean(ep.dubbed)
-                }));
-        }
-        const total = anime.episodes || 12;
-        return Array.from({ length: total }, (_, i) => {
-                const number = i + 1;
-                return {
-                        episode_id: String(number),
-                        number,
-                        title: `Episode ${number}`,
-                        thumbnail,
-                        duration: 24 * 60,
-                        aired_at: new Date(Date.now() - (total - number) * 7 * 86400000).toISOString(),
-                        filler: false,
-                        recap: false,
-                        sub: true,
-                        dub: number <= Math.max(1, Math.floor(total * 0.6))
-                };
-        });
+	const thumbnail = anime.banner_image || anime.cover_image.large;
+	const source = mirroredEpisodes()[anime.anime_id];
+	if (source?.length) {
+		return source.map((ep) => ({
+			episode_id: ep.episodeId ?? String(ep.number),
+			number: ep.number,
+			title: ep.title ?? `Episode ${ep.number}`,
+			thumbnail,
+			duration: 24 * 60,
+			aired_at: ep.aired ?? null,
+			filler: Boolean(ep.filler),
+			recap: Boolean(ep.recap),
+			sub: ep.subbed !== false,
+			dub: Boolean(ep.dubbed)
+		}));
+	}
+	const total = anime.episodes || 12;
+	return Array.from({ length: total }, (_, i) => {
+		const number = i + 1;
+		return {
+			episode_id: String(number),
+			number,
+			title: `Episode ${number}`,
+			thumbnail,
+			duration: 24 * 60,
+			aired_at: new Date(Date.now() - (total - number) * 7 * 86400000).toISOString(),
+			filler: false,
+			recap: false,
+			sub: true,
+			dub: number <= Math.max(1, Math.floor(total * 0.6))
+		};
+	});
 }
 
 export const TOKEN_COOKIE = 'project_r_token';

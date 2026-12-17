@@ -66,7 +66,11 @@
 	const rating = $derived((anime.average_score / 10).toFixed(1));
 	const rated = $derived(anime.average_score > 0);
 	const cert = $derived(
-		anime.rating.startsWith('PG-13') ? 'PG-13' : anime.rating.startsWith('R') ? 'R-17+' : anime.rating.split(' ')[0]
+		anime.rating.startsWith('PG-13')
+			? 'PG-13'
+			: anime.rating.startsWith('R')
+				? 'R-17+'
+				: anime.rating.split(' ')[0]
 	);
 	const totalEps = $derived(Number(anime.episodes) || 0);
 	const subEps = $derived(Number(anime.subbed) || 0);
@@ -158,7 +162,10 @@
 		const query = `anime_id=${encodeURIComponent(anime.anime_id)}`;
 		try {
 			if (contains) await del(`/api/v1/lists/${encodeURIComponent(listId)}/items?${query}`);
-			else await post(`/api/v1/lists/${encodeURIComponent(listId)}/items`, { anime_id: anime.anime_id });
+			else
+				await post(`/api/v1/lists/${encodeURIComponent(listId)}/items`, {
+					anime_id: anime.anime_id
+				});
 			myLists = myLists.map((l) => (l.listId === listId ? { ...l, contains: !contains } : l));
 		} catch {
 			toasts.push('Lists', 'Could not update that list', 'error');
@@ -173,11 +180,19 @@
 		status = next;
 		try {
 			await post('/api/v1/watchlist', { anime_id: anime.anime_id, status: next });
-			toasts.push('Watchlist', `Added to ${STATUSES.find(([key]) => key === next)?.[1] ?? next}`, 'success');
+			toasts.push(
+				'Watchlist',
+				`Added to ${STATUSES.find(([key]) => key === next)?.[1] ?? next}`,
+				'success'
+			);
 			closeFlip();
 		} catch (err) {
 			status = previous;
-			toasts.push('Watchlist', err instanceof Error ? err.message : 'Failed to update watchlist', 'error');
+			toasts.push(
+				'Watchlist',
+				err instanceof Error ? err.message : 'Failed to update watchlist',
+				'error'
+			);
 		} finally {
 			busy = false;
 			pending = null;
@@ -229,7 +244,7 @@
 				<img
 					src={anime.cover_image.large}
 					alt={title}
-					class="h-full w-full object-cover"
+					class="h-full w-full object-cover transition-opacity duration-300 opacity-100"
 					loading="eager"
 					fetchpriority="high"
 					decoding="async"
@@ -245,9 +260,27 @@
 							onclick={openFlip}
 						>
 							{#if status}
-								<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><use href="#pr-icon-pencil"></use></svg>
+								<svg
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="2"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+									class="size-3.5"
+									aria-hidden="true"><use href="#pr-icon-pencil"></use></svg
+								>
 							{:else}
-								<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4" aria-hidden="true"><use href="#pr-icon-plus"></use></svg>
+								<svg
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="2"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+									class="size-4"
+									aria-hidden="true"><use href="#pr-icon-plus"></use></svg
+								>
 							{/if}
 						</button>
 					</div>
@@ -264,10 +297,19 @@
 				{:else}
 					<span
 						data-slot="badge"
-						class="absolute top-2 left-2 flex h-5 items-center gap-1.5 rounded-4xl border border-white/10 bg-black/80 px-1.5 text-[10px] font-medium text-white"
+						class="rounded-4xl border py-0.5 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&>svg]:size-3! focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive group/badge w-fit shrink-0 justify-center overflow-hidden whitespace-nowrap transition-colors focus-visible:ring-[3px] [&>svg]:pointer-events-none [a]:hover:bg-primary/80 absolute top-2 left-2 flex h-5 items-center gap-1.5 border-white/10 bg-black/80 px-1.5 text-[10px] font-medium text-white"
 					>
 						<div class="flex items-center gap-1 {rated ? 'border-r border-white/10 pr-1.5' : ''}">
-							<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-2.5 fill-amber-400 text-amber-400" aria-hidden="true"><use href="#pr-icon-star"></use></svg>
+							<svg
+								viewBox="0 0 24 24"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="2"
+								stroke-linecap="round"
+								stroke-linejoin="round"
+								class="size-2.5 fill-amber-400 text-amber-400"
+								aria-hidden="true"><use href="#pr-icon-star"></use></svg
+							>
 							<span class="translate-y-[0.5px] leading-none tabular-nums">{rating}</span>
 						</div>
 						{#if rated}
@@ -279,27 +321,57 @@
 				{#if genres}
 					<div class="absolute bottom-1.5 left-1.5 flex flex-wrap gap-1">
 						{#each (anime.genres ?? []).slice(0, 2) as genre}
-							<span class="rounded border border-white/15 bg-black/85 px-1.5 py-0.5 text-[9px] font-bold tracking-wide text-white uppercase">{genre}</span>
+							<span
+								class="rounded border border-white/15 bg-black/85 px-1.5 py-0.5 text-[9px] font-bold tracking-wide text-white uppercase"
+								>{genre}</span
+							>
 						{/each}
 					</div>
 				{:else}
 					<div class="absolute bottom-1.5 left-1.5 flex transition-[bottom]">
 						<span
 							data-slot="badge"
-							class="flex h-5 items-center gap-1.5 rounded border border-white/20 bg-black/90 px-1.5 text-[9px] font-medium text-white"
+							class="border py-0.5 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&>svg]:size-3! focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive group/badge w-fit shrink-0 justify-center overflow-hidden whitespace-nowrap transition-colors focus-visible:ring-[3px] [&>svg]:pointer-events-none [a]:hover:bg-primary/80 flex h-5 items-center gap-1.5 rounded border-white/20 bg-black/90 px-1.5 text-[9px] font-medium text-white"
 						>
 							<div class="flex items-center gap-1" title="Subbed Episodes">
-								<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-2.5 text-zinc-300" aria-hidden="true"><use href="#pr-icon-subtitles"></use></svg>
+								<svg
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="2"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+									class="size-2.5 text-zinc-300"
+									aria-hidden="true"><use href="#pr-icon-subtitles"></use></svg
+								>
 								<span class="translate-y-[1px] leading-none tabular-nums">{subEps}</span>
 							</div>
 							<span class="text-white/20">/</span>
 							<div class="flex items-center gap-1" title="Dubbed Episodes">
-								<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-2.5 text-zinc-300" aria-hidden="true"><use href="#pr-icon-mic"></use></svg>
+								<svg
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="2"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+									class="size-2.5 text-zinc-300"
+									aria-hidden="true"><use href="#pr-icon-mic"></use></svg
+								>
 								<span class="translate-y-[1px] leading-none tabular-nums">{dubEps}</span>
 							</div>
 							<span class="text-white/20">/</span>
 							<div class="flex items-center gap-1" title="Total Episodes">
-								<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-2.5 text-zinc-300" aria-hidden="true"><use href="#pr-icon-list-video"></use></svg>
+								<svg
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="2"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+									class="size-2.5 text-zinc-300"
+									aria-hidden="true"><use href="#pr-icon-list-video"></use></svg
+								>
 								<span class="translate-y-[1px] leading-none tabular-nums">{totalEps || '?'}</span>
 							</div>
 						</span>
@@ -317,7 +389,10 @@
 
 				{#if progress !== null && progress > 0}
 					<div class="absolute inset-x-0 bottom-0 h-[3px] bg-white/10">
-						<div class="h-full bg-red-600 transition-[width] duration-500" style="width:{Math.min(100, progress)}%"></div>
+						<div
+							class="h-full bg-red-600 transition-[width] duration-500"
+							style="width:{Math.min(100, progress)}%"
+						></div>
 					</div>
 				{/if}
 
@@ -331,7 +406,16 @@
 							onremove?.();
 						}}
 					>
-						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4" aria-hidden="true"><use href="#pr-icon-x"></use></svg>
+						<svg
+							viewBox="0 0 24 24"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="2"
+							stroke-linecap="round"
+							stroke-linejoin="round"
+							class="size-4"
+							aria-hidden="true"><use href="#pr-icon-x"></use></svg
+						>
 					</button>
 				{:else if !flipped}
 					<div
@@ -340,7 +424,16 @@
 						<div
 							class="flex size-12 scale-80 items-center justify-center rounded-full bg-white/90 text-black transition-transform duration-200 group-hover:scale-100"
 						>
-							<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-5 fill-current" aria-hidden="true"><use href="#pr-icon-play"></use></svg>
+							<svg
+								viewBox="0 0 24 24"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="2"
+								stroke-linecap="round"
+								stroke-linejoin="round"
+								class="size-5 fill-current"
+								aria-hidden="true"><use href="#pr-icon-play"></use></svg
+							>
 						</div>
 					</div>
 				{/if}
@@ -352,13 +445,20 @@
 				>
 					{#if flipped}
 						<div class="absolute inset-0 overflow-hidden rounded-lg">
-							<img src={anime.cover_image.large} alt="" class="h-full w-full scale-125 object-cover blur-2xl" aria-hidden="true" />
+							<img
+								src={anime.cover_image.large}
+								alt=""
+								class="h-full w-full scale-125 object-cover blur-2xl"
+								aria-hidden="true"
+							/>
 							<div class="absolute inset-0 bg-black/80"></div>
 						</div>
 					{/if}
 					<div class="relative flex h-full flex-col">
 						<div class="flex items-center justify-between px-3 pt-3 pb-2">
-							<span class="text-[9px] font-bold tracking-[0.15em] text-white/40 uppercase">Add to list</span>
+							<span class="text-[9px] font-bold tracking-[0.15em] text-white/40 uppercase"
+								>Add to list</span
+							>
 							<button
 								class="flex size-5 items-center justify-center rounded-full bg-white/8 text-white/50 transition-colors hover:bg-white/15 hover:text-white"
 								aria-label="Close"
@@ -368,63 +468,118 @@
 									closeFlip();
 								}}
 							>
-								<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="size-2.5" aria-hidden="true"><use href="#pr-icon-x"></use></svg>
+								<svg
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="2.5"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+									class="size-2.5"
+									aria-hidden="true"><use href="#pr-icon-x"></use></svg
+								>
 							</button>
 						</div>
 						<div class="flex flex-1 flex-col gap-0.5 overflow-y-auto px-2 pb-3">
 							{#if !listMode}
-							{#each STATUSES as [key, label]}
-								{@const active = status === key}
-								{@const loading = pending === key}
-								<button
-									class="relative flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left transition-colors {loading ||
-									active
-										? 'bg-white/10 text-white'
-										: 'text-white/50 hover:bg-white/5 hover:text-white/80'} {busy && !loading
-										? 'pointer-events-none'
-										: ''}"
-									disabled={busy}
-									onclick={(e) => {
-										e.preventDefault();
-										e.stopPropagation();
-										choose(key);
-									}}
-								>
-									{#if active && !loading}
-										<span class="absolute top-1/2 left-0 h-3 w-0.5 -translate-y-1/2 rounded-full {BAR_COLOR[key]}"></span>
-									{/if}
-									{#if loading}
-										<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="size-3 shrink-0 animate-spin {TEXT_COLOR[key] ?? 'text-white/70'}" aria-hidden="true"><use href="#pr-icon-loader"></use></svg>
-									{:else}
-										<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3 shrink-0 {active ? TEXT_COLOR[key] : 'text-white/30'}" aria-hidden="true"><use href={ICONS[key]}></use></svg>
-									{/if}
-									<span class="flex-1 text-[11px] font-medium">{label}</span>
-									{#if active && !loading}
-										<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="size-3 text-white/70" aria-hidden="true"><use href="#pr-icon-check"></use></svg>
-									{/if}
-								</button>
-							{/each}
+								{#each STATUSES as [key, label]}
+									{@const active = status === key}
+									{@const loading = pending === key}
+									<button
+										class="relative flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left transition-colors {loading ||
+										active
+											? 'bg-white/10 text-white'
+											: 'text-white/50 hover:bg-white/5 hover:text-white/80'} {busy && !loading
+											? 'pointer-events-none'
+											: ''}"
+										disabled={busy}
+										onclick={(e) => {
+											e.preventDefault();
+											e.stopPropagation();
+											choose(key);
+										}}
+									>
+										{#if active && !loading}
+											<span
+												class="absolute top-1/2 left-0 h-3 w-0.5 -translate-y-1/2 rounded-full {BAR_COLOR[
+													key
+												]}"
+											></span>
+										{/if}
+										{#if loading}
+											<svg
+												viewBox="0 0 24 24"
+												fill="none"
+												stroke="currentColor"
+												stroke-width="2.5"
+												stroke-linecap="round"
+												stroke-linejoin="round"
+												class="size-3 shrink-0 animate-spin {TEXT_COLOR[key] ?? 'text-white/70'}"
+												aria-hidden="true"><use href="#pr-icon-loader"></use></svg
+											>
+										{:else}
+											<svg
+												viewBox="0 0 24 24"
+												fill="none"
+												stroke="currentColor"
+												stroke-width="2"
+												stroke-linecap="round"
+												stroke-linejoin="round"
+												class="size-3 shrink-0 {active ? TEXT_COLOR[key] : 'text-white/30'}"
+												aria-hidden="true"><use href={ICONS[key]}></use></svg
+											>
+										{/if}
+										<span class="flex-1 text-[11px] font-medium">{label}</span>
+										{#if active && !loading}
+											<svg
+												viewBox="0 0 24 24"
+												fill="none"
+												stroke="currentColor"
+												stroke-width="2.5"
+												stroke-linecap="round"
+												stroke-linejoin="round"
+												class="size-3 text-white/70"
+												aria-hidden="true"><use href="#pr-icon-check"></use></svg
+											>
+										{/if}
+									</button>
+								{/each}
 							{/if}
 							<div class="mt-1 border-t border-white/10 pt-1">
 								<button
 									class="flex w-full items-center justify-center gap-1.5 rounded-md border border-white/10 py-1 text-[10px] font-semibold text-white/60 transition-colors hover:border-white/25 hover:text-white"
 									onclick={openLists}
 								>
-									<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-2.5" aria-hidden="true"><use href="#pr-icon-list-video"></use></svg>
+									<svg
+										viewBox="0 0 24 24"
+										fill="none"
+										stroke="currentColor"
+										stroke-width="2"
+										stroke-linecap="round"
+										stroke-linejoin="round"
+										class="size-2.5"
+										aria-hidden="true"><use href="#pr-icon-list-video"></use></svg
+									>
 									{listMode ? 'Back to statuses' : 'Lists'}
 								</button>
 								{#if listMode}
 									<div class="mt-1 rounded-md bg-black/40">
 										{#each myLists as list (list.listId)}
 											<button
-												class="flex w-full items-center gap-1.5 px-2 py-1 text-left text-[10px] {list.contains ? 'text-primary' : 'text-white/60 hover:text-white'}"
+												class="flex w-full items-center gap-1.5 px-2 py-1 text-left text-[10px] {list.contains
+													? 'text-primary'
+													: 'text-white/60 hover:text-white'}"
 												onclick={(e) => {
 													e.preventDefault();
 													e.stopPropagation();
 													toggleList(list.listId, list.contains);
 												}}
 											>
-												<span class="size-2.5 shrink-0 rounded-sm border border-current {list.contains ? 'bg-primary' : ''}"></span>
+												<span
+													class="size-2.5 shrink-0 rounded-sm border border-current {list.contains
+														? 'bg-primary'
+														: ''}"
+												></span>
 												<span class="truncate">{list.name}</span>
 											</button>
 										{:else}
@@ -446,7 +601,9 @@
 					<h3
 						bind:this={titleEl}
 						data-anime-title=""
-						class="py-1 text-[13px] font-medium whitespace-nowrap text-white {marquee ? 'marquee' : 'truncate'}"
+						class="py-1 text-[13px] font-medium whitespace-nowrap text-white {marquee
+							? 'marquee'
+							: 'truncate'}"
 						style="--overflow: -{overflowPx}px"
 					>
 						{title}
@@ -461,13 +618,26 @@
 		</div>
 	</a>
 {:else}
-	<a {href} class="group flex gap-3 rounded-lg p-1.5 transition-colors hover:bg-white/5" aria-label={title}>
+	<a
+		{href}
+		class="group flex gap-3 rounded-lg p-1.5 transition-colors hover:bg-white/5"
+		aria-label={title}
+	>
 		<div class="relative aspect-[3/4] w-16 shrink-0 overflow-hidden rounded-md bg-zinc-900">
-			<img src={anime.cover_image.large} alt={title} class="h-full w-full object-cover" loading="lazy" />
+			<img
+				src={anime.cover_image.large}
+				alt={title}
+				class="h-full w-full object-cover"
+				loading="lazy"
+			/>
 		</div>
 		<div class="min-w-0 flex-1">
-			<h3 class="line-clamp-2 text-sm font-medium text-zinc-200 group-hover:text-primary">{title}</h3>
-			<p class="mt-1 text-[11px] text-zinc-500">{anime.format} · {anime.average_score}% · {anime.season_year}</p>
+			<h3 class="line-clamp-2 text-sm font-medium text-zinc-200 group-hover:text-primary">
+				{title}
+			</h3>
+			<p class="mt-1 text-[11px] text-zinc-500">
+				{anime.format} · {anime.average_score}% · {anime.season_year}
+			</p>
 		</div>
 	</a>
 {/if}

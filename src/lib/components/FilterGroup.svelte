@@ -1,14 +1,19 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 
-	let { title, children, open: startOpen = true }: { title: string; children: Snippet; open?: boolean } =
-		$props();
+	let {
+		title,
+		children,
+		open: startOpen = true
+	}: { title: string; children: Snippet; open?: boolean } = $props();
 
 	let open = $state(startOpen);
 </script>
 
 <div
-	class="sidebar-section c-1lw77zl rounded-xl border border-white/[0.08] bg-white/[0.03] px-4 py-2 text-white backdrop-blur-sm transition duration-200 hover:border-white/[0.15] hover:bg-white/[0.06]"
+	class="sidebar-section c-1lw77zl rounded-xl border border-white/[0.08] bg-white/[0.03] px-4 py-2 text-white backdrop-blur-sm transition duration-200 hover:border-white/[0.15] hover:bg-white/[0.06] {open
+		? 'sidebar-expanded'
+		: ''}"
 >
 	<button
 		class="c-1lw77zl flex w-full items-center justify-between text-lg font-semibold transition-colors duration-200 focus:outline-none"

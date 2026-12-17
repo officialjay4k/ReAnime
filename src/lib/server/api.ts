@@ -7,7 +7,16 @@
  */
 import { json, error, type Cookies } from '@sveltejs/kit';
 import { hlsUrl, embedSource, serversFor, placeholderLadder } from '$lib/server/streams';
-import { fetchManifest, fetchSegment, fetchKey, toVtt, resolveStreams, PROVIDERS, decode, MEDIA_HEADERS } from '$lib/server/anivexa';
+import {
+	fetchManifest,
+	fetchSegment,
+	fetchKey,
+	toVtt,
+	resolveStreams,
+	PROVIDERS,
+	decode,
+	MEDIA_HEADERS
+} from '$lib/server/anivexa';
 import { clearartFor } from '$lib/hero-art';
 import logos from '../../../data/logos.json';
 import topOrder from '../../../data/top-anime.json';
@@ -60,6 +69,7 @@ import {
 } from './home';
 import { bumpViews, feedArticle, feedArticles } from './news-feed';
 import { searchCatalog } from './search-catalog';
+import { filterVocabulary } from './filters';
 import { animeFor, relatedFor } from './anime-detail';
 import { QUESTS, claimDaily, dailyState } from './economy';
 import { lobbyPage } from './w2g';
@@ -204,208 +214,242 @@ const DAY = 24 * HOUR;
 const humanChallenge: Handler = () => ok({ success: true, ...challenge() });
 
 const humanVerify: Handler = async (ctx) => {
-        const body = await ctx.request.json().catch(() => ({}));
-        const chal = String(body.challenge ?? '');
-        if (!solutionValid(chal, String(body.nonce ?? ''))) {
-                return json({ success: false, message: 'Human check failed' }, { status: 400 });
-        }
-        return ok({ success: true, token: issueToken(chal), challenge: chal });
+	const body = await ctx.request.json().catch(() => ({}));
+	const chal = String(body.challenge ?? '');
+	if (!solutionValid(chal, String(body.nonce ?? ''))) {
+		return json({ success: false, message: 'Human check failed' }, { status: 400 });
+	}
+	return ok({ success: true, token: issueToken(chal), challenge: chal });
 };
 
 const signup: Handler = async (ctx) => {
-        const body = await ctx.request.json().catch(() => ({}));
-        const email = String(body.email ?? '')
-                .trim()
-                .toLowerCase();
-        const username = String(body.username ?? '').trim();
-        const password = String(body.password ?? '');
-        const code = String(body.code ?? '').trim();
+	const body = await ctx.request.json().catch(() => ({}));
+	const email = String(body.email ?? '')
+		.trim()
+		.toLowerCase();
+	const username = String(body.username ?? '').trim();
+	const password = String(body.password ?? '');
+	const code = String(body.code ?? '').trim();
 
-        if (!rateLimit(clientKey(ctx.request, 'signup'), 5, HOUR)) {
-                return json({ message: 'Too many signups, try again later', success: false }, { status: 429 });
-        }
-        if (process.env.HUMAN_CHECK !== 'off') {
-        	const human = body.human ?? {};
-        	if (!tokenValid(String(human.challenge ?? ''), String(human.token ?? ''))) {
-        		return json({ message: 'Complete the human check and try again', success: false }, { status: 400 });
-        	}
-        }
-        const invite = process.env.SIGNUP_CODE;
-        if (invite && code !== invite) {
-                return json({ message: 'That invite code is not valid', success: false }, { status: 403 });
-        }
-        if (!email.includes('@') || username.length < 3 || password.length < 6) {
-                return json({ message: 'Check the form and try again', success: false }, { status: 400 });
-        }
-        if (db().users.some((u) => u.email.toLowerCase() === email)) {
-                return json({ message: 'That email is already registered', success: false }, { status: 409 });
-        }
-        if (db().users.some((u) => u.username.toLowerCase() === username.toLowerCase())) {
-                return json({ message: 'That username is taken', success: false }, { status: 409 });
-        }
+	if (!rateLimit(clientKey(ctx.request, 'signup'), 5, HOUR)) {
+		return json({ message: 'Too many signups, try again later', success: false }, { status: 429 });
+	}
+	if (process.env.HUMAN_CHECK !== 'off') {
+		const human = body.human ?? {};
+		if (!tokenValid(String(human.challenge ?? ''), String(human.token ?? ''))) {
+			return json(
+				{ message: 'Complete the human check and try again', success: false },
+				{ status: 400 }
+			);
+		}
+	}
+	const invite = process.env.SIGNUP_CODE;
+	if (invite && code !== invite) {
+		return json({ message: 'That invite code is not valid', success: false }, { status: 403 });
+	}
+	if (!email.includes('@') || username.length < 3 || password.length < 6) {
+		return json({ message: 'Check the form and try again', success: false }, { status: 400 });
+	}
+	if (db().users.some((u) => u.email.toLowerCase() === email)) {
+		return json({ message: 'That email is already registered', success: false }, { status: 409 });
+	}
+	if (db().users.some((u) => u.username.toLowerCase() === username.toLowerCase())) {
+		return json({ message: 'That username is taken', success: false }, { status: 409 });
+	}
 
-        const verifyToken = uid(24);
-        const user: User = {
-                id: uid(10),
-                username,
-                email,
-                password: hashPassword(password),
-                role: 'User',
-                created_at: new Date().toISOString(),
-                xp: 0,
-                level: 1,
-                selenite: 250,
-                pfp: '',
-                banner: '',
-                bio: '',
-                avatarFrame: '',
-                nameplate: '',
-                profileEffect: '',
-                title: '',
-                isPrivate: false,
-                showOnlineStatus: false,
-                settings: defaultSettings(),
-                badges: ['newcomer'],
-                streak: 0,
-                last_claim: null,
-                claimed_quests: [],
-                email_verified: false,
-                verify_token: verifyToken,
-                verify_expires: new Date(Date.now() + DAY).toISOString()
-        };
-        db().users.push(user);
+	const verifyToken = uid(24);
+	const user: User = {
+		id: uid(10),
+		username,
+		email,
+		password: hashPassword(password),
+		role: 'User',
+		created_at: new Date().toISOString(),
+		xp: 0,
+		level: 1,
+		selenite: 250,
+		pfp: '',
+		banner: '',
+		bio: '',
+		avatarFrame: '',
+		nameplate: '',
+		profileEffect: '',
+		title: '',
+		isPrivate: false,
+		showOnlineStatus: false,
+		settings: defaultSettings(),
+		badges: ['newcomer'],
+		streak: 0,
+		last_claim: null,
+		claimed_quests: [],
+		email_verified: false,
+		verify_token: verifyToken,
+		verify_expires: new Date(Date.now() + DAY).toISOString()
+	};
+	db().users.push(user);
 
-        const mail = verificationEmail(username, verifyToken);
-        const sent = process.env.MAIL_DISABLED === '1' ? false : await sendMail(email, mail.subject, mail.html, mail.text);
-        const devFallback =
-                process.env.MAIL_DISABLED === '1' ||
-                (process.env.NODE_ENV !== 'production' && !process.env.RESEND_API_KEY);
-        if (!sent && !devFallback) {
-                // Never let a mail outage turn into an unverified open door.
-                db().users = db().users.filter((u) => u.id !== user.id);
-                return json(
-                        { message: 'We could not send the confirmation email. Try again in a minute.', success: false },
-                        { status: 502 }
-                );
-        }
-        if (!sent) {
-                user.email_verified = true;
-                user.verify_token = null;
-                user.verify_expires = null;
-                console.info('[auth] verification link for', email, '->', `${process.env.PUBLIC_SITE_URL ?? ''}/verify?token=${verifyToken}`);
-        }
-        save();
+	const mail = verificationEmail(username, verifyToken);
+	const sent =
+		process.env.MAIL_DISABLED === '1'
+			? false
+			: await sendMail(email, mail.subject, mail.html, mail.text);
+	const devFallback =
+		process.env.MAIL_DISABLED === '1' ||
+		(process.env.NODE_ENV !== 'production' && !process.env.RESEND_API_KEY);
+	if (!sent && !devFallback) {
+		// Never let a mail outage turn into an unverified open door.
+		db().users = db().users.filter((u) => u.id !== user.id);
+		return json(
+			{
+				message: 'We could not send the confirmation email. Try again in a minute.',
+				success: false
+			},
+			{ status: 502 }
+		);
+	}
+	if (!sent) {
+		user.email_verified = true;
+		user.verify_token = null;
+		user.verify_expires = null;
+		console.info(
+			'[auth] verification link for',
+			email,
+			'->',
+			`${process.env.PUBLIC_SITE_URL ?? ''}/verify?token=${verifyToken}`
+		);
+	}
+	save();
 
-        if (!sent) {
-                const token = createSession(user.id);
-                setSessionCookie(ctx, token);
-                return ok({ message: 'Account created', token, user_id: user.id, role: 'User', success: true });
-        }
-        return ok({
-                message: 'Check your email to confirm your account',
-                success: true,
-                verification_required: true,
-                user_id: user.id
-        });
+	if (!sent) {
+		const token = createSession(user.id);
+		setSessionCookie(ctx, token);
+		return ok({ message: 'Account created', token, user_id: user.id, role: 'User', success: true });
+	}
+	return ok({
+		message: 'Check your email to confirm your account',
+		success: true,
+		verification_required: true,
+		user_id: user.id
+	});
 };
 
 const verifyEmail: Handler = async (ctx) => {
-        const body = await ctx.request.json().catch(() => ({}));
-        const token = String(body.token ?? ctx.url.searchParams.get('token') ?? '').trim();
-        if (!token) return json({ message: 'Missing token', success: false }, { status: 400 });
-        const user = db().users.find((u) => u.verify_token === token);
-        if (!user) return json({ message: 'That confirmation link is not valid', success: false }, { status: 400 });
-        if (user.verify_expires && Date.parse(user.verify_expires) < Date.now()) {
-                return json({ message: 'That link has expired, request a new one', success: false }, { status: 410 });
-        }
-        user.email_verified = true;
-        user.verify_token = null;
-        user.verify_expires = null;
-        save();
-        const session = createSession(user.id);
-        setSessionCookie(ctx, session);
-        return ok({ message: 'Email confirmed', success: true, token: session, user_id: user.id, role: user.role });
+	const body = await ctx.request.json().catch(() => ({}));
+	const token = String(body.token ?? ctx.url.searchParams.get('token') ?? '').trim();
+	if (!token) return json({ message: 'Missing token', success: false }, { status: 400 });
+	const user = db().users.find((u) => u.verify_token === token);
+	if (!user)
+		return json(
+			{ message: 'That confirmation link is not valid', success: false },
+			{ status: 400 }
+		);
+	if (user.verify_expires && Date.parse(user.verify_expires) < Date.now()) {
+		return json(
+			{ message: 'That link has expired, request a new one', success: false },
+			{ status: 410 }
+		);
+	}
+	user.email_verified = true;
+	user.verify_token = null;
+	user.verify_expires = null;
+	save();
+	const session = createSession(user.id);
+	setSessionCookie(ctx, session);
+	return ok({
+		message: 'Email confirmed',
+		success: true,
+		token: session,
+		user_id: user.id,
+		role: user.role
+	});
 };
 
 const resendVerification: Handler = async (ctx) => {
-        const body = await ctx.request.json().catch(() => ({}));
-        const email = String(body.email ?? '')
-                .trim()
-                .toLowerCase();
-        if (!rateLimit(clientKey(ctx.request, 'resend'), 3, HOUR)) {
-                return json({ message: 'Too many requests, try again later', success: false }, { status: 429 });
-        }
-        const user = db().users.find((u) => u.email.toLowerCase() === email);
-        if (user && user.email_verified === false) {
-                user.verify_token = uid(24);
-                user.verify_expires = new Date(Date.now() + DAY).toISOString();
-                save();
-                const mail = verificationEmail(user.username, user.verify_token);
-                const sent = await sendMail(user.email, mail.subject, mail.html, mail.text);
-                if (!sent) console.info('[auth] verification link ->', user.verify_token);
-        }
-        return ok({ message: 'If that address needs confirming, an email is on its way', success: true });
+	const body = await ctx.request.json().catch(() => ({}));
+	const email = String(body.email ?? '')
+		.trim()
+		.toLowerCase();
+	if (!rateLimit(clientKey(ctx.request, 'resend'), 3, HOUR)) {
+		return json({ message: 'Too many requests, try again later', success: false }, { status: 429 });
+	}
+	const user = db().users.find((u) => u.email.toLowerCase() === email);
+	if (user && user.email_verified === false) {
+		user.verify_token = uid(24);
+		user.verify_expires = new Date(Date.now() + DAY).toISOString();
+		save();
+		const mail = verificationEmail(user.username, user.verify_token);
+		const sent = await sendMail(user.email, mail.subject, mail.html, mail.text);
+		if (!sent) console.info('[auth] verification link ->', user.verify_token);
+	}
+	return ok({ message: 'If that address needs confirming, an email is on its way', success: true });
 };
 
 const forgotPassword: Handler = async (ctx) => {
-        const body = await ctx.request.json().catch(() => ({}));
-        const email = String(body.email ?? '')
-                .trim()
-                .toLowerCase();
-        if (!rateLimit(clientKey(ctx.request, 'forgot'), 5, HOUR)) {
-                return json({ message: 'Too many requests, try again later', success: false }, { status: 429 });
-        }
-        const user = db().users.find((u) => u.email.toLowerCase() === email);
-        if (user) {
-                user.reset_token = uid(24);
-                user.reset_expires = new Date(Date.now() + HOUR).toISOString();
-                save();
-                const mail = resetEmail(user.username, user.reset_token);
-                const sent = await sendMail(user.email, mail.subject, mail.html, mail.text);
-                if (!sent) console.info('[auth] reset link ->', user.reset_token);
-        }
-        return ok({ message: 'If that address has an account, a reset link is on its way', success: true });
+	const body = await ctx.request.json().catch(() => ({}));
+	const email = String(body.email ?? '')
+		.trim()
+		.toLowerCase();
+	if (!rateLimit(clientKey(ctx.request, 'forgot'), 5, HOUR)) {
+		return json({ message: 'Too many requests, try again later', success: false }, { status: 429 });
+	}
+	const user = db().users.find((u) => u.email.toLowerCase() === email);
+	if (user) {
+		user.reset_token = uid(24);
+		user.reset_expires = new Date(Date.now() + HOUR).toISOString();
+		save();
+		const mail = resetEmail(user.username, user.reset_token);
+		const sent = await sendMail(user.email, mail.subject, mail.html, mail.text);
+		if (!sent) console.info('[auth] reset link ->', user.reset_token);
+	}
+	return ok({
+		message: 'If that address has an account, a reset link is on its way',
+		success: true
+	});
 };
 
 const resetPassword: Handler = async (ctx) => {
-        const body = await ctx.request.json().catch(() => ({}));
-        const token = String(body.token ?? '').trim();
-        const password = String(body.password ?? '');
-        if (password.length < 6) {
-                return json({ message: 'Use at least 6 characters', success: false }, { status: 400 });
-        }
-        const user = db().users.find((u) => u.reset_token === token);
-        if (!user) return json({ message: 'That reset link is not valid', success: false }, { status: 400 });
-        if (user.reset_expires && Date.parse(user.reset_expires) < Date.now()) {
-                return json({ message: 'That link has expired, request a new one', success: false }, { status: 410 });
-        }
-        user.password = hashPassword(password);
-        user.reset_token = null;
-        user.reset_expires = null;
-        user.email_verified = true;
-        db().sessions = db().sessions.filter((s) => s.user_id !== user.id);
-        save();
-        return ok({ message: 'Password updated, you can sign in', success: true });
+	const body = await ctx.request.json().catch(() => ({}));
+	const token = String(body.token ?? '').trim();
+	const password = String(body.password ?? '');
+	if (password.length < 6) {
+		return json({ message: 'Use at least 6 characters', success: false }, { status: 400 });
+	}
+	const user = db().users.find((u) => u.reset_token === token);
+	if (!user)
+		return json({ message: 'That reset link is not valid', success: false }, { status: 400 });
+	if (user.reset_expires && Date.parse(user.reset_expires) < Date.now()) {
+		return json(
+			{ message: 'That link has expired, request a new one', success: false },
+			{ status: 410 }
+		);
+	}
+	user.password = hashPassword(password);
+	user.reset_token = null;
+	user.reset_expires = null;
+	user.email_verified = true;
+	db().sessions = db().sessions.filter((s) => s.user_id !== user.id);
+	save();
+	return ok({ message: 'Password updated, you can sign in', success: true });
 };
 
 const health: Handler = async () => {
-        const started = Date.now();
-        let dbOk = true;
-        if (pgEnabled()) {
-                try {
-                        await currentVersion();
-                } catch {
-                        dbOk = false;
-                }
-        }
-        return json({
-                status: dbOk ? 'UP' : 'DOWN',
-                ok: dbOk,
-                database: pgEnabled() ? 'postgres' : 'json',
-                latency_ms: Date.now() - started,
-                uptime_s: Math.round(process.uptime()),
-                users: db().users.length
-        });
+	const started = Date.now();
+	let dbOk = true;
+	if (pgEnabled()) {
+		try {
+			await currentVersion();
+		} catch {
+			dbOk = false;
+		}
+	}
+	return json({
+		status: dbOk ? 'UP' : 'DOWN',
+		ok: dbOk,
+		database: pgEnabled() ? 'postgres' : 'json',
+		latency_ms: Date.now() - started,
+		uptime_s: Math.round(process.uptime()),
+		users: db().users.length
+	});
 };
 
 const logout: Handler = (ctx) => {
@@ -587,10 +631,12 @@ const animeDetail: Handler = (ctx) => {
 		recommendations: related,
 		stats: {
 			watching: store.watchlist.filter(
-				(w) => w.anime_id === anime.anime_id && (w.status === 'Watching' || w.status === 'Rewatching')
+				(w) =>
+					w.anime_id === anime.anime_id && (w.status === 'Watching' || w.status === 'Rewatching')
 			).length,
-			completed: store.watchlist.filter((w) => w.anime_id === anime.anime_id && w.status === 'Completed')
-				.length,
+			completed: store.watchlist.filter(
+				(w) => w.anime_id === anime.anime_id && w.status === 'Completed'
+			).length,
 			ratings: store.watchlist.filter((w) => w.anime_id === anime.anime_id && w.score > 0).length,
 			average: anime.average_score
 		},
@@ -671,6 +717,9 @@ const searchHandler: Handler = (ctx) => {
 	const offset = explicit !== null ? Math.max(0, Number(explicit) || 0) : (page - 1) * limit;
 	const results = search(q, {
 		genre: ctx.url.searchParams.get('genre') ?? undefined,
+		tag: ctx.url.searchParams.get('tag') ?? undefined,
+		character: ctx.url.searchParams.get('character') ?? undefined,
+		staff: ctx.url.searchParams.get('staff') ?? undefined,
 		year: ctx.url.searchParams.get('year') ?? undefined,
 		format: ctx.url.searchParams.get('format') ?? undefined,
 		status: ctx.url.searchParams.get('status') ?? undefined,
@@ -691,6 +740,8 @@ const searchHandler: Handler = (ctx) => {
 		success: true
 	});
 };
+
+const searchFilters: Handler = () => ok({ success: true, ...filterVocabulary() });
 
 const searchUsers: Handler = (ctx) => {
 	const q = (ctx.url.searchParams.get('q') ?? '').toLowerCase();
@@ -841,13 +892,20 @@ const postProgress: Handler = async (ctx) => {
 
 /* ------------------------------------------------------- watchlist + lists -- */
 
-const WATCH_STATUSES = ['Watching', 'Rewatching', 'Completed', 'Planning', 'Paused', 'Dropped'] as const;
+const WATCH_STATUSES = [
+	'Watching',
+	'Rewatching',
+	'Completed',
+	'Planning',
+	'Paused',
+	'Dropped'
+] as const;
 type WatchStatus = (typeof WATCH_STATUSES)[number];
 
 const asStatus = (value: unknown): WatchStatus => {
-const raw = String(value ?? '').trim();
-const label = raw.charAt(0).toUpperCase() + raw.slice(1).toLowerCase();
-return WATCH_STATUSES.includes(label as WatchStatus) ? (label as WatchStatus) : 'Planning';
+	const raw = String(value ?? '').trim();
+	const label = raw.charAt(0).toUpperCase() + raw.slice(1).toLowerCase();
+	return WATCH_STATUSES.includes(label as WatchStatus) ? (label as WatchStatus) : 'Planning';
 };
 
 const FOLDERS: { id: string; label: string; status: WatchStatus }[] = [
@@ -860,7 +918,8 @@ const FOLDERS: { id: string; label: string; status: WatchStatus }[] = [
 ];
 
 const watchlistEntry = (row: WatchlistEntry) => {
-	const anime = resolveAnime(row.anime_id) ?? catalog().anime.find((a) => a.anime_id === row.anime_id);
+	const anime =
+		resolveAnime(row.anime_id) ?? catalog().anime.find((a) => a.anime_id === row.anime_id);
 	const episodes = anime ? episodesFor(anime).length : 0;
 	return {
 		anime_id: row.anime_id,
@@ -893,7 +952,9 @@ function watchlistPayload(rows: WatchlistEntry[], url: URL) {
 	if (query) {
 		filtered = filtered.filter((r) => {
 			const anime = resolveAnime(r.anime_id);
-			const title = anime ? `${anime.title.romaji} ${anime.title.english ?? ''} ${anime.title.native ?? ''}` : '';
+			const title = anime
+				? `${anime.title.romaji} ${anime.title.english ?? ''} ${anime.title.native ?? ''}`
+				: '';
 			return title.toLowerCase().includes(query);
 		});
 	}
@@ -926,7 +987,12 @@ function watchlistPayload(rows: WatchlistEntry[], url: URL) {
 
 const watchlistList: Handler = (ctx) => {
 	const user = authed(ctx);
-	return ok(watchlistPayload(db().watchlist.filter((w) => w.user_id === user.id), ctx.url));
+	return ok(
+		watchlistPayload(
+			db().watchlist.filter((w) => w.user_id === user.id),
+			ctx.url
+		)
+	);
 };
 
 const watchlistUpsert: Handler = async (ctx) => {
@@ -958,7 +1024,8 @@ const watchlistUpsert: Handler = async (ctx) => {
 		row.progress = Math.max(0, Math.min(total || 100000, Number(body.progress) || 0));
 	}
 	if (body.notes !== undefined) row.notes = String(body.notes).slice(0, 2000);
-	if (body.rewatch_count !== undefined) row.rewatch_count = Math.max(0, Number(body.rewatch_count) || 0);
+	if (body.rewatch_count !== undefined)
+		row.rewatch_count = Math.max(0, Number(body.rewatch_count) || 0);
 	row.updated_at = now;
 	if (!existing) store.watchlist.push(row);
 	grantXp(user, 2);
@@ -972,12 +1039,14 @@ const watchlistPatch: Handler = async (ctx) => {
 	const body = await ctx.request.json().catch(() => ({}));
 	const row = db().watchlist.find((w) => w.user_id === user.id && w.anime_id === animeId);
 	if (!row) return json({ success: false, message: 'not in watchlist' }, { status: 404 });
-	if (body.status !== undefined || body.folder !== undefined) row.status = asStatus(body.status ?? body.folder);
+	if (body.status !== undefined || body.folder !== undefined)
+		row.status = asStatus(body.status ?? body.folder);
 	if (body.score !== undefined) row.score = Math.max(0, Math.min(10, Number(body.score) || 0));
 	if (body.progress !== undefined) row.progress = Math.max(0, Number(body.progress) || 0);
 	if (body.notes !== undefined) row.notes = String(body.notes).slice(0, 2000);
 	if (body.is_private !== undefined) row.is_private = Boolean(body.is_private);
-	if (body.rewatch_count !== undefined) row.rewatch_count = Math.max(0, Number(body.rewatch_count) || 0);
+	if (body.rewatch_count !== undefined)
+		row.rewatch_count = Math.max(0, Number(body.rewatch_count) || 0);
 	row.updated_at = new Date().toISOString();
 	save();
 	return ok({ success: true, entry: watchlistEntry(row) });
@@ -985,7 +1054,8 @@ const watchlistPatch: Handler = async (ctx) => {
 
 const watchlistRemove: Handler = (ctx) => {
 	const user = authed(ctx);
-	const animeId = ctx.url.searchParams.get('anime_id') ?? ctx.params.anime_id ?? ctx.params.slug ?? '';
+	const animeId =
+		ctx.url.searchParams.get('anime_id') ?? ctx.params.anime_id ?? ctx.params.slug ?? '';
 	db().watchlist = db().watchlist.filter((w) => !(w.user_id === user.id && w.anime_id === animeId));
 	save();
 	return ok({ success: true });
@@ -1078,11 +1148,16 @@ const listsIndex: Handler = (ctx) => {
 const listCreate: Handler = async (ctx) => {
 	const user = authed(ctx);
 	const body = await ctx.request.json().catch(() => ({}));
-	const name = String(body.name ?? '').trim().slice(0, 60);
+	const name = String(body.name ?? '')
+		.trim()
+		.slice(0, 60);
 	if (!name) return json({ success: false, message: 'Name required' }, { status: 400 });
 	const store = db();
 	if (store.lists.some((l) => l.user_id === user.id && l.name.toLowerCase() === name.toLowerCase()))
-		return json({ success: false, message: 'You already have a folder with that name' }, { status: 409 });
+		return json(
+			{ success: false, message: 'You already have a folder with that name' },
+			{ status: 409 }
+		);
 	const list = {
 		id: uid(),
 		user_id: user.id,
@@ -1093,7 +1168,14 @@ const listCreate: Handler = async (ctx) => {
 	};
 	store.lists.push(list);
 	save();
-	return ok({ success: true, listId: list.id, name: list.name, isPublic: list.is_public, itemCount: 0, contains: false });
+	return ok({
+		success: true,
+		listId: list.id,
+		name: list.name,
+		isPublic: list.is_public,
+		itemCount: 0,
+		contains: false
+	});
 };
 
 const listItems: Handler = async (ctx) => {
@@ -1102,58 +1184,72 @@ const listItems: Handler = async (ctx) => {
 	const list = db().lists.find((l) => l.id === listId && l.user_id === user.id);
 	if (!list) return json({ success: false, message: 'Folder not found' }, { status: 404 });
 	const body = await ctx.request.json().catch(() => ({}));
-    const animeId = String(
-        body.anime_id ?? body.animeId ?? ctx.url.searchParams.get('anime_id') ?? ''
-    );
+	const animeId = String(
+		body.anime_id ?? body.animeId ?? ctx.url.searchParams.get('anime_id') ?? ''
+	);
 	if (!animeId) return json({ success: false, message: 'anime_id required' }, { status: 400 });
-	if (ctx.request.method === 'DELETE') list.anime_ids = list.anime_ids.filter((id) => id !== animeId);
+	if (ctx.request.method === 'DELETE')
+		list.anime_ids = list.anime_ids.filter((id) => id !== animeId);
 	else if (!list.anime_ids.includes(animeId)) list.anime_ids.push(animeId);
 	save();
-	return ok({ success: true, itemCount: list.anime_ids.length, contains: list.anime_ids.includes(animeId) });
+	return ok({
+		success: true,
+		itemCount: list.anime_ids.length,
+		contains: list.anime_ids.includes(animeId)
+	});
 };
 
 const listDetail: Handler = (ctx) => {
-const user = authed(ctx);
-const list = db().lists.find((l) => l.id === (ctx.params.slug ?? ctx.params.listId ?? '') && l.user_id === user.id);
-if (!list) return json({ success: false, message: 'Folder not found' }, { status: 404 });
-const items = list.anime_ids
-.map((id) => resolveAnime(id))
-.filter((anime): anime is NonNullable<typeof anime> => Boolean(anime))
-.map((anime) => cardShape(anime));
-return ok({
-success: true,
-list: {
-listId: list.id,
-name: list.name,
-isPublic: list.is_public,
-itemCount: list.anime_ids.length,
-createdAt: list.created_at
-},
-items
-});
+	const user = authed(ctx);
+	const list = db().lists.find(
+		(l) => l.id === (ctx.params.slug ?? ctx.params.listId ?? '') && l.user_id === user.id
+	);
+	if (!list) return json({ success: false, message: 'Folder not found' }, { status: 404 });
+	const items = list.anime_ids
+		.map((id) => resolveAnime(id))
+		.filter((anime): anime is NonNullable<typeof anime> => Boolean(anime))
+		.map((anime) => cardShape(anime));
+	return ok({
+		success: true,
+		list: {
+			listId: list.id,
+			name: list.name,
+			isPublic: list.is_public,
+			itemCount: list.anime_ids.length,
+			createdAt: list.created_at
+		},
+		items
+	});
 };
 
 const listUpdate: Handler = async (ctx) => {
-const user = authed(ctx);
-const list = db().lists.find((l) => l.id === (ctx.params.slug ?? ctx.params.listId ?? '') && l.user_id === user.id);
-if (!list) return json({ success: false, message: 'Folder not found' }, { status: 404 });
-if (ctx.request.method === 'DELETE') {
-db().lists = db().lists.filter((l) => l !== list);
-save();
-return ok({ success: true });
-}
-const body = await ctx.request.json().catch(() => ({}));
-if (body.name !== undefined) {
-const name = String(body.name).trim().slice(0, 60);
-if (!name) return json({ success: false, message: 'Name required' }, { status: 400 });
-list.name = name;
-}
-if (body.isPublic !== undefined) list.is_public = Boolean(body.isPublic);
-save();
-return ok({
-success: true,
-list: { listId: list.id, name: list.name, isPublic: list.is_public, itemCount: list.anime_ids.length }
-});
+	const user = authed(ctx);
+	const list = db().lists.find(
+		(l) => l.id === (ctx.params.slug ?? ctx.params.listId ?? '') && l.user_id === user.id
+	);
+	if (!list) return json({ success: false, message: 'Folder not found' }, { status: 404 });
+	if (ctx.request.method === 'DELETE') {
+		db().lists = db().lists.filter((l) => l !== list);
+		save();
+		return ok({ success: true });
+	}
+	const body = await ctx.request.json().catch(() => ({}));
+	if (body.name !== undefined) {
+		const name = String(body.name).trim().slice(0, 60);
+		if (!name) return json({ success: false, message: 'Name required' }, { status: 400 });
+		list.name = name;
+	}
+	if (body.isPublic !== undefined) list.is_public = Boolean(body.isPublic);
+	save();
+	return ok({
+		success: true,
+		list: {
+			listId: list.id,
+			name: list.name,
+			isPublic: list.is_public,
+			itemCount: list.anime_ids.length
+		}
+	});
 };
 
 const deleteContinue: Handler = (ctx) => {
@@ -1286,167 +1382,166 @@ const postShape = (
  * create. Accounts people signed up with are kept.
  */
 const resetContent: Handler = async (ctx) => {
-        const expected = process.env.MAINTENANCE_TOKEN ?? 'reanime-demo-cleanup';
-        const body = await ctx.request.json().catch(() => ({}) as Record<string, unknown>);
-        const token = String((body as any)?.token ?? ctx.url.searchParams.get('token') ?? '');
-        if (token !== expected) return json({ success: false, message: 'forbidden' }, { status: 403 });
+	const expected = process.env.MAINTENANCE_TOKEN ?? 'reanime-demo-cleanup';
+	const body = await ctx.request.json().catch(() => ({}) as Record<string, unknown>);
+	const token = String((body as any)?.token ?? ctx.url.searchParams.get('token') ?? '');
+	if (token !== expected) return json({ success: false, message: 'forbidden' }, { status: 403 });
 
-        const store = db();
-        const cleared = {
-                posts: store.posts.length,
-                comments: store.comments.length,
-                chat: store.chat.length,
-                notifications: store.notifications.length,
-                friendships: store.friendships.length,
-                messages: store.messages.length,
-                rooms: store.rooms.length,
-                watchlist: store.watchlist.length,
-                progress: store.progress.length,
-                tickets: store.tickets.length,
-                requests: store.requests.length,
-                shop_claims: store.shop_claims.length
-        };
+	const store = db();
+	const cleared = {
+		posts: store.posts.length,
+		comments: store.comments.length,
+		chat: store.chat.length,
+		notifications: store.notifications.length,
+		friendships: store.friendships.length,
+		messages: store.messages.length,
+		rooms: store.rooms.length,
+		watchlist: store.watchlist.length,
+		progress: store.progress.length,
+		tickets: store.tickets.length,
+		requests: store.requests.length,
+		shop_claims: store.shop_claims.length
+	};
 
-        store.posts = [];
-        store.comments = [];
-        store.chat = [];
-        store.notifications = [];
-        store.friendships = [];
-        store.messages = [];
-        store.rooms = [];
-        store.watchlist = [];
-        store.progress = [];
-        store.tickets = [];
-        store.requests = [];
-        store.shop_claims = [];
-        store.level_events = [];
-        store.lists = [];
-        store.sessions = [];
+	store.posts = [];
+	store.comments = [];
+	store.chat = [];
+	store.notifications = [];
+	store.friendships = [];
+	store.messages = [];
+	store.rooms = [];
+	store.watchlist = [];
+	store.progress = [];
+	store.tickets = [];
+	store.requests = [];
+	store.shop_claims = [];
+	store.level_events = [];
+	store.lists = [];
+	store.sessions = [];
 
-        // The demo account is ours, not mirrored content: never delete it.
-        const keepDemo = (u: User) => u.email.toLowerCase() === 'demo@reanime.local' || u.username === 'demo';
-        const seeds = store.users.filter((u) => u.seed === true && !keepDemo(u)).length;
-        store.users = store.users.filter((u) => u.seed !== true || keepDemo(u));
+	// The demo account is ours, not mirrored content: never delete it.
+	const keepDemo = (u: User) =>
+		u.email.toLowerCase() === 'demo@reanime.local' || u.username === 'demo';
+	const seeds = store.users.filter((u) => u.seed === true && !keepDemo(u)).length;
+	store.users = store.users.filter((u) => u.seed !== true || keepDemo(u));
 
-        for (const user of store.users) {
-                user.xp = 0;
-                user.level = 1;
-                user.selenite = 0;
-                user.seleniteEarned = 0;
-                user.seleniteSpent = 0;
-                user.streak = 0;
-                user.last_claim = null;
-                user.claimed_quests = [];
-                user.badges = [];
-        }
+	for (const user of store.users) {
+		user.xp = 0;
+		user.level = 1;
+		user.selenite = 0;
+		user.seleniteEarned = 0;
+		user.seleniteSpent = 0;
+		user.streak = 0;
+		user.last_claim = null;
+		user.claimed_quests = [];
+		user.badges = [];
+	}
 
-        save();
-        return ok({ success: true, cleared, seed_users_removed: seeds, users_left: store.users.length });
+	save();
+	return ok({ success: true, cleared, seed_users_removed: seeds, users_left: store.users.length });
 };
 
 /** Idempotently provision the documented demo account as a real login. */
 const ensureDemo: Handler = async (ctx) => {
-        const expected = process.env.MAINTENANCE_TOKEN ?? 'reanime-demo-cleanup';
-        const body = await ctx.request.json().catch(() => ({}) as Record<string, unknown>);
-        const token = String((body as any)?.token ?? ctx.url.searchParams.get('token') ?? '');
-        if (token !== expected) return json({ success: false, message: 'forbidden' }, { status: 403 });
+	const expected = process.env.MAINTENANCE_TOKEN ?? 'reanime-demo-cleanup';
+	const body = await ctx.request.json().catch(() => ({}) as Record<string, unknown>);
+	const token = String((body as any)?.token ?? ctx.url.searchParams.get('token') ?? '');
+	if (token !== expected) return json({ success: false, message: 'forbidden' }, { status: 403 });
 
-        const store = db();
-        const email = 'demo@reanime.local';
-        const existing = store.users.find((u) => u.email.toLowerCase() === email);
-        if (existing) {
-                existing.password = hashPassword('demo1234');
-                existing.email_verified = true;
-                existing.verify_token = null;
-                existing.seed = undefined;
-                save();
-                return ok({ success: true, created: false, username: existing.username });
-        }
+	const store = db();
+	const email = 'demo@reanime.local';
+	const existing = store.users.find((u) => u.email.toLowerCase() === email);
+	if (existing) {
+		existing.password = hashPassword('demo1234');
+		existing.email_verified = true;
+		existing.verify_token = null;
+		existing.seed = undefined;
+		save();
+		return ok({ success: true, created: false, username: existing.username });
+	}
 
-        const user: User = {
-                id: uid(10),
-                username: 'demo',
-                display_name: 'Demo',
-                email,
-                password: hashPassword('demo1234'),
-                role: 'User',
-                created_at: new Date().toISOString(),
-                xp: 0,
-                level: 1,
-                selenite: 0,
-                pfp: '',
-                banner: '',
-                bio: '',
-                avatarFrame: '',
-                nameplate: '',
-                profileEffect: '',
-                title: '',
-                isPrivate: false,
-                showOnlineStatus: false,
-                settings: defaultSettings(),
-                badges: [],
-                streak: 0,
-                last_claim: null,
-                claimed_quests: [],
-                email_verified: true
-        };
-        store.users.push(user);
-        save();
-        return ok({ success: true, created: true, username: user.username });
+	const user: User = {
+		id: uid(10),
+		username: 'demo',
+		display_name: 'Demo',
+		email,
+		password: hashPassword('demo1234'),
+		role: 'User',
+		created_at: new Date().toISOString(),
+		xp: 0,
+		level: 1,
+		selenite: 0,
+		pfp: '',
+		banner: '',
+		bio: '',
+		avatarFrame: '',
+		nameplate: '',
+		profileEffect: '',
+		title: '',
+		isPrivate: false,
+		showOnlineStatus: false,
+		settings: defaultSettings(),
+		badges: [],
+		streak: 0,
+		last_claim: null,
+		claimed_quests: [],
+		email_verified: true
+	};
+	store.users.push(user);
+	save();
+	return ok({ success: true, created: true, username: user.username });
 };
 
 const cleanupHandler: Handler = async (ctx) => {
-        const expected = process.env.MAINTENANCE_TOKEN ?? 'reanime-demo-cleanup';
-        const body = await ctx.request.json().catch(() => ({}) as Record<string, unknown>);
-        const token = String((body as any)?.token ?? ctx.url.searchParams.get('token') ?? '');
-        if (token !== expected) return json({ success: false, message: 'forbidden' }, { status: 403 });
+	const expected = process.env.MAINTENANCE_TOKEN ?? 'reanime-demo-cleanup';
+	const body = await ctx.request.json().catch(() => ({}) as Record<string, unknown>);
+	const token = String((body as any)?.token ?? ctx.url.searchParams.get('token') ?? '');
+	if (token !== expected) return json({ success: false, message: 'forbidden' }, { status: 403 });
 
-        const store = db();
-        const junk = new Set(['admin', 'test', 'tester', 'admin test']);
-        const ids = new Set(
-                store.users
-                        .filter((u) => junk.has(String(u.username ?? '').toLowerCase()))
-                        .map((u) => u.id)
-        );
+	const store = db();
+	const junk = new Set(['admin', 'test', 'tester', 'admin test']);
+	const ids = new Set(
+		store.users.filter((u) => junk.has(String(u.username ?? '').toLowerCase())).map((u) => u.id)
+	);
 
-        const removed = { users: ids.size, chat: 0, sessions: 0, posts: 0, comments: 0, messages: 0 };
-        if (!ids.size) return ok({ success: true, removed });
+	const removed = { users: ids.size, chat: 0, sessions: 0, posts: 0, comments: 0, messages: 0 };
+	if (!ids.size) return ok({ success: true, removed });
 
-        store.chat = (store.chat ?? []).filter((m: any) => {
-                const hit = ids.has(m.user_id) || junk.has(String(m.username ?? '').toLowerCase());
-                if (hit) removed.chat++;
-                return !hit;
-        });
-        store.sessions = store.sessions.filter((s: any) => {
-                const hit = ids.has(s.user_id);
-                if (hit) removed.sessions++;
-                return !hit;
-        });
-        store.posts = store.posts.filter((p: any) => {
-                const hit = ids.has(p.user_id);
-                if (hit) removed.posts++;
-                return !hit;
-        });
-        store.comments = store.comments.filter((c: any) => {
-                const hit = ids.has(c.user_id);
-                if (hit) removed.comments++;
-                return !hit;
-        });
-        store.messages = store.messages.filter((m: any) => {
-                const hit = ids.has(m.from_id) || ids.has(m.to_id);
-                if (hit) removed.messages++;
-                return !hit;
-        });
-        store.notifications = store.notifications.filter((n: any) => !ids.has(n.user_id));
-        store.friendships = store.friendships.filter(
-                (f: any) => !ids.has(f.user_id) && !ids.has(f.friend_id)
-        );
-        store.progress = store.progress.filter((r: any) => !ids.has(r.user_id));
-        store.watchlist = store.watchlist.filter((r: any) => !ids.has(r.user_id));
-        store.users = store.users.filter((u) => !ids.has(u.id));
-        save();
+	store.chat = (store.chat ?? []).filter((m: any) => {
+		const hit = ids.has(m.user_id) || junk.has(String(m.username ?? '').toLowerCase());
+		if (hit) removed.chat++;
+		return !hit;
+	});
+	store.sessions = store.sessions.filter((s: any) => {
+		const hit = ids.has(s.user_id);
+		if (hit) removed.sessions++;
+		return !hit;
+	});
+	store.posts = store.posts.filter((p: any) => {
+		const hit = ids.has(p.user_id);
+		if (hit) removed.posts++;
+		return !hit;
+	});
+	store.comments = store.comments.filter((c: any) => {
+		const hit = ids.has(c.user_id);
+		if (hit) removed.comments++;
+		return !hit;
+	});
+	store.messages = store.messages.filter((m: any) => {
+		const hit = ids.has(m.from_id) || ids.has(m.to_id);
+		if (hit) removed.messages++;
+		return !hit;
+	});
+	store.notifications = store.notifications.filter((n: any) => !ids.has(n.user_id));
+	store.friendships = store.friendships.filter(
+		(f: any) => !ids.has(f.user_id) && !ids.has(f.friend_id)
+	);
+	store.progress = store.progress.filter((r: any) => !ids.has(r.user_id));
+	store.watchlist = store.watchlist.filter((r: any) => !ids.has(r.user_id));
+	store.users = store.users.filter((u) => !ids.has(u.id));
+	save();
 
-        return ok({ success: true, removed });
+	return ok({ success: true, removed });
 };
 
 const topPosts: Handler = (ctx) => {
@@ -1485,7 +1580,10 @@ const getPost: Handler = (ctx) => {
 
 const postComments: Handler = (ctx) => {
 	const local = db().comments.filter(
-		(c) => c.target_type === 'post' && (c.target_id === ctx.params.slug || c.target_id === db().posts.find((p) => p.slug === ctx.params.slug)?.id)
+		(c) =>
+			c.target_type === 'post' &&
+			(c.target_id === ctx.params.slug ||
+				c.target_id === db().posts.find((p) => p.slug === ctx.params.slug)?.id)
 	);
 	return ok({ comments: local.map(commentShape) });
 };
@@ -1604,15 +1702,31 @@ const postComment: Handler = async (ctx) => {
 		spoiler: Boolean(body.spoiler)
 	};
 	db().comments.push(c);
-		if (targetType === 'post') {
-			const post = db().posts.find((p) => p.id === targetId);
-			if (post)
-				notify(post.user_id, 'community', 'New comment', `${user.username} replied to your post`, `/community/${post.id}`, user.pfp || null, user.id);
-		} else if (targetType === 'episode' && c.parent_id) {
-			const parent = db().comments.find((x) => x.id === c.parent_id);
-			if (parent)
-				notify(parent.user_id, 'community', 'New reply', `${user.username} replied to your comment`, `/watch/${targetId}`, user.pfp || null, user.id);
-		}
+	if (targetType === 'post') {
+		const post = db().posts.find((p) => p.id === targetId);
+		if (post)
+			notify(
+				post.user_id,
+				'community',
+				'New comment',
+				`${user.username} replied to your post`,
+				`/community/${post.id}`,
+				user.pfp || null,
+				user.id
+			);
+	} else if (targetType === 'episode' && c.parent_id) {
+		const parent = db().comments.find((x) => x.id === c.parent_id);
+		if (parent)
+			notify(
+				parent.user_id,
+				'community',
+				'New reply',
+				`${user.username} replied to your comment`,
+				`/watch/${targetId}`,
+				user.pfp || null,
+				user.id
+			);
+	}
 	grantXp(user, 5);
 	return ok({ success: true, comment: commentShape(c) });
 };
@@ -1764,7 +1878,15 @@ const friendAdd: Handler = async (ctx) => {
 		status: 'pending',
 		created_at: new Date().toISOString()
 	});
-		notify(target.id, 'friends', 'New friend request', `${user.username} wants to be friends`, '/friends', user.pfp || null, user.id);
+	notify(
+		target.id,
+		'friends',
+		'New friend request',
+		`${user.username} wants to be friends`,
+		'/friends',
+		user.pfp || null,
+		user.id
+	);
 	save();
 	return ok({ success: true });
 };
@@ -1830,7 +1952,15 @@ const sendMessage: Handler = async (ctx) => {
 		read: false
 	};
 	db().messages.push(m);
-		notify(peer.id, 'friends', 'New message', `${user.username}: ${m.body.slice(0, 80)}`, '/messages', user.pfp || null, user.id);
+	notify(
+		peer.id,
+		'friends',
+		'New message',
+		`${user.username}: ${m.body.slice(0, 80)}`,
+		'/messages',
+		user.pfp || null,
+		user.id
+	);
 	save();
 	return ok({ success: true, message: { ...m, mine: true } });
 };
@@ -1978,7 +2108,9 @@ const questProgress = (userId: string, id: string): number => {
 	switch (id) {
 		case 'watch_3':
 			return new Set(
-				data.progress.filter((p) => p.user_id === userId && todayOf(p.updated_at)).map((p) => `${p.anime_id}:${p.episode_id}`)
+				data.progress
+					.filter((p) => p.user_id === userId && todayOf(p.updated_at))
+					.map((p) => `${p.anime_id}:${p.episode_id}`)
 			).size;
 		case 'comment_1':
 			return data.comments.filter((c) => c.user_id === userId && todayOf(c.created_at)).length;
@@ -2062,9 +2194,13 @@ const requestsList: Handler = ({ url }) => {
 	const q = (url.searchParams.get('q') ?? '').trim().toLowerCase();
 	let rows = [...db().requests];
 	if (sort === 'recent')
-		rows.sort((a: any, b: any) => Date.parse(b.last_requested_at) - Date.parse(a.last_requested_at));
+		rows.sort(
+			(a: any, b: any) => Date.parse(b.last_requested_at) - Date.parse(a.last_requested_at)
+		);
 	if (sort === 'waiting')
-		rows.sort((a: any, b: any) => Date.parse(a.first_requested_at) - Date.parse(b.first_requested_at));
+		rows.sort(
+			(a: any, b: any) => Date.parse(a.first_requested_at) - Date.parse(b.first_requested_at)
+		);
 	if (sort === 'az') rows.sort((a: any, b: any) => a.title.localeCompare(b.title));
 	if (q) rows = rows.filter((r: any) => `${r.title} ${r.title_romaji}`.toLowerCase().includes(q));
 	return ok({
@@ -2251,13 +2387,18 @@ const chatReact: Handler = (ctx) => {
 };
 
 const onlineStats: Handler = () => {
-        const data = db();
-        const cutoff = Date.now() - 10 * 60 * 1000;
-        const recent = (row: any) =>
-                new Date(row.updated_at ?? row.created_at ?? row.at ?? 0).getTime() > cutoff;
-        const live = new Set(data.sessions.filter(recent).map((s: any) => s.user_id ?? s.userId));
-        const watching = new Set(data.progress.filter(recent).map((p: any) => p.user_id ?? p.userId));
-        return ok({ success: true, online: live.size, watching: watching.size, members: data.users.length });
+	const data = db();
+	const cutoff = Date.now() - 10 * 60 * 1000;
+	const recent = (row: any) =>
+		new Date(row.updated_at ?? row.created_at ?? row.at ?? 0).getTime() > cutoff;
+	const live = new Set(data.sessions.filter(recent).map((s: any) => s.user_id ?? s.userId));
+	const watching = new Set(data.progress.filter(recent).map((p: any) => p.user_id ?? p.userId));
+	return ok({
+		success: true,
+		online: live.size,
+		watching: watching.size,
+		members: data.users.length
+	});
 };
 
 /* ----------------------------------------------------------------- table -- */
@@ -2292,29 +2433,32 @@ const chatStream: Handler = (ctx) => {
 	});
 };
 
-
 /* --------------------------------------------------------------- streaming -- */
 
 const upstream = (ctx: { url: URL }) => {
-        const raw = ctx.url.searchParams.get('u');
-        if (!raw) return null;
-        try {
-                const decoded = decode(raw);
-                const parsed = new URL(decoded);
-                return /^https?:$/.test(parsed.protocol) ? parsed.toString() : null;
-        } catch {
-                return null;
-        }
+	const raw = ctx.url.searchParams.get('u');
+	if (!raw) return null;
+	try {
+		const decoded = decode(raw);
+		const parsed = new URL(decoded);
+		return /^https?:$/.test(parsed.protocol) ? parsed.toString() : null;
+	} catch {
+		return null;
+	}
 };
 
-const mediaResponse = (body: string | Buffer | Uint8Array, type: string, cache = 'public, max-age=3600') =>
-        new Response(body as unknown as BodyInit, {
-                headers: {
-                        'content-type': type,
-                        'cache-control': cache,
-                        'access-control-allow-origin': '*'
-                }
-        });
+const mediaResponse = (
+	body: string | Buffer | Uint8Array,
+	type: string,
+	cache = 'public, max-age=3600'
+) =>
+	new Response(body as unknown as BodyInit, {
+		headers: {
+			'content-type': type,
+			'cache-control': cache,
+			'access-control-allow-origin': '*'
+		}
+	});
 
 const refererOf = (ctx: { url: URL }) => {
 	const raw = ctx.url.searchParams.get('r');
@@ -2322,88 +2466,92 @@ const refererOf = (ctx: { url: URL }) => {
 };
 
 const streamManifest: Handler = async (ctx) => {
-        const url = upstream(ctx);
-        if (!url) return json({ success: false, message: 'Missing stream url' }, { status: 400 });
-        const key = ctx.url.searchParams.get('k');
-        try {
-                const manifest = await fetchManifest(url, key ? decode(key) : undefined, refererOf(ctx));
-                return mediaResponse(manifest, 'application/vnd.apple.mpegurl', 'private, max-age=60');
-        } catch (err) {
-                return json(
-                        { success: false, message: err instanceof Error ? err.message : 'Manifest failed' },
-                        { status: 502 }
-                );
-        }
+	const url = upstream(ctx);
+	if (!url) return json({ success: false, message: 'Missing stream url' }, { status: 400 });
+	const key = ctx.url.searchParams.get('k');
+	try {
+		const manifest = await fetchManifest(url, key ? decode(key) : undefined, refererOf(ctx));
+		return mediaResponse(manifest, 'application/vnd.apple.mpegurl', 'private, max-age=60');
+	} catch (err) {
+		return json(
+			{ success: false, message: err instanceof Error ? err.message : 'Manifest failed' },
+			{ status: 502 }
+		);
+	}
 };
 
 const streamSegment: Handler = async (ctx) => {
-        const url = upstream(ctx);
-        if (!url) return json({ success: false, message: 'Missing segment url' }, { status: 400 });
-        try {
-                const { body, type } = await fetchSegment(url, refererOf(ctx));
-                return mediaResponse(body, type, 'public, max-age=86400, immutable');
-        } catch (err) {
-                return json(
-                        { success: false, message: err instanceof Error ? err.message : 'Segment failed' },
-                        { status: 502 }
-                );
-        }
+	const url = upstream(ctx);
+	if (!url) return json({ success: false, message: 'Missing segment url' }, { status: 400 });
+	try {
+		const { body, type } = await fetchSegment(url, refererOf(ctx));
+		return mediaResponse(body, type, 'public, max-age=86400, immutable');
+	} catch (err) {
+		return json(
+			{ success: false, message: err instanceof Error ? err.message : 'Segment failed' },
+			{ status: 502 }
+		);
+	}
 };
 
 const streamKey: Handler = async (ctx) => {
-        const url = upstream(ctx);
-        if (!url) return json({ success: false, message: 'Missing key url' }, { status: 400 });
-        try {
-                return mediaResponse(await fetchKey(url, refererOf(ctx)), 'application/octet-stream', 'private, max-age=600');
-        } catch (err) {
-                return json(
-                        { success: false, message: err instanceof Error ? err.message : 'Key failed' },
-                        { status: 502 }
-                );
-        }
+	const url = upstream(ctx);
+	if (!url) return json({ success: false, message: 'Missing key url' }, { status: 400 });
+	try {
+		return mediaResponse(
+			await fetchKey(url, refererOf(ctx)),
+			'application/octet-stream',
+			'private, max-age=600'
+		);
+	} catch (err) {
+		return json(
+			{ success: false, message: err instanceof Error ? err.message : 'Key failed' },
+			{ status: 502 }
+		);
+	}
 };
 
 const streamSubtitle: Handler = async (ctx) => {
-        const url = upstream(ctx);
-        if (!url) return json({ success: false, message: 'Missing subtitle url' }, { status: 400 });
-        try {
-                const res = await fetch(url, {
-                        headers: { 'user-agent': 'Mozilla/5.0', referer: refererOf(ctx) ?? 'https://flixcloud.cc/' },
-                        signal: AbortSignal.timeout(15_000)
-                });
-                if (!res.ok) throw new Error(`subtitle ${res.status}`);
-                const text = await res.text();
-                const format = (ctx.url.searchParams.get('f') ?? 'srt').toLowerCase();
-                return mediaResponse(toVtt(text, format), 'text/vtt; charset=utf-8');
-        } catch (err) {
-                return json(
-                        { success: false, message: err instanceof Error ? err.message : 'Subtitle failed' },
-                        { status: 502 }
-                );
-        }
+	const url = upstream(ctx);
+	if (!url) return json({ success: false, message: 'Missing subtitle url' }, { status: 400 });
+	try {
+		const res = await fetch(url, {
+			headers: { 'user-agent': 'Mozilla/5.0', referer: refererOf(ctx) ?? 'https://flixcloud.cc/' },
+			signal: AbortSignal.timeout(15_000)
+		});
+		if (!res.ok) throw new Error(`subtitle ${res.status}`);
+		const text = await res.text();
+		const format = (ctx.url.searchParams.get('f') ?? 'srt').toLowerCase();
+		return mediaResponse(toVtt(text, format), 'text/vtt; charset=utf-8');
+	} catch (err) {
+		return json(
+			{ success: false, message: err instanceof Error ? err.message : 'Subtitle failed' },
+			{ status: 502 }
+		);
+	}
 };
 
 /** What the player asks for: the playable source list for one episode. */
 const streamSources: Handler = async (ctx) => {
-        const anilist = ctx.url.searchParams.get('anilist') ?? ctx.url.searchParams.get('id') ?? '';
-        const ep = ctx.url.searchParams.get('ep') ?? '1';
-        const lang = ctx.url.searchParams.get('lang') === 'dub' ? 'dub' : 'sub';
-        const resolved = await resolveStreams(anilist, ep, lang);
-        if (!resolved) return ok({ success: true, provider: null, sources: [] });
-        return ok({
-                success: true,
-                provider: resolved.provider,
-                sources: resolved.sources.map((source) => ({
-                        id: source.id,
-                        provider: source.provider,
-                        server: source.server,
-                        label: source.label,
-                        type: source.type,
-                        language: source.language,
-                        url: source.url,
-                        subtitles: source.subtitles
-                }))
-        });
+	const anilist = ctx.url.searchParams.get('anilist') ?? ctx.url.searchParams.get('id') ?? '';
+	const ep = ctx.url.searchParams.get('ep') ?? '1';
+	const lang = ctx.url.searchParams.get('lang') === 'dub' ? 'dub' : 'sub';
+	const resolved = await resolveStreams(anilist, ep, lang);
+	if (!resolved) return ok({ success: true, provider: null, sources: [] });
+	return ok({
+		success: true,
+		provider: resolved.provider,
+		sources: resolved.sources.map((source) => ({
+			id: source.id,
+			provider: source.provider,
+			server: source.server,
+			label: source.label,
+			type: source.type,
+			language: source.language,
+			url: source.url,
+			subtitles: source.subtitles
+		}))
+	});
 };
 
 /** Range passthrough for progressive MP4 sources (same-origin playback). */
@@ -2414,7 +2562,11 @@ const streamMedia: Handler = async (ctx) => {
 	try {
 		const referer = refererOf(ctx);
 		const res = await fetch(url, {
-			headers: { ...MEDIA_HEADERS, ...(referer ? { referer, origin: new URL(referer).origin } : {}), ...(range ? { range } : {}) },
+			headers: {
+				...MEDIA_HEADERS,
+				...(referer ? { referer, origin: new URL(referer).origin } : {}),
+				...(range ? { range } : {})
+			},
 			signal: AbortSignal.timeout(60_000)
 		});
 		const headers = new Headers({
@@ -2494,12 +2646,16 @@ const ROUTES: [RegExp, Record<string, Handler>][] = [
 	[/^\/anime\/([^/]+)\/recommendations$/, { GET: animeRecommendations }],
 	[/^\/anime\/([^/]+)$/, { GET: animeDetail }],
 	[/^\/search\/trending$/, { GET: trendingSearches }],
+	[/^\/search\/filters$/, { GET: searchFilters }],
 	[/^\/search\/users$/, { GET: searchUsers }],
 	[/^\/search$/, { GET: searchHandler }],
 	[/^\/schedule$/, { GET: scheduleHandler }],
 	[/^\/watch\/continue$/, { GET: continueWatching }],
 	[/^\/watchlist$/, { GET: watchlistList, POST: watchlistUpsert, DELETE: watchlistRemove }],
-	[/^\/watchlist\/([^/]+)$/, { DELETE: watchlistRemove, PATCH: watchlistPatch, POST: watchlistPatch }],
+	[
+		/^\/watchlist\/([^/]+)$/,
+		{ DELETE: watchlistRemove, PATCH: watchlistPatch, POST: watchlistPatch }
+	],
 	[/^\/status$/, { GET: statusBoard }],
 	[/^\/public\/([^/]+)\/watchlist$/, { GET: publicWatchlist }],
 	[/^\/public\/([^/]+)\/xp$/, { GET: publicXp }],
@@ -2512,8 +2668,8 @@ const ROUTES: [RegExp, Record<string, Handler>][] = [
 	[/^\/watch\/([^/]+)\/([^/]+)$/, { GET: watchData }],
 	[/^\/watch\/([^/]+)$/, { GET: watchData }],
 	[/^\/maintenance\/cleanup$/, { POST: cleanupHandler }],
-   [/^\/maintenance\/reset-content$/, { POST: resetContent }],
-   [/^\/maintenance\/ensure-demo$/, { POST: ensureDemo }],
+	[/^\/maintenance\/reset-content$/, { POST: resetContent }],
+	[/^\/maintenance\/ensure-demo$/, { POST: ensureDemo }],
 	[/^\/community\/top-posts$/, { GET: topPosts }],
 	[/^\/community\/unread-count$/, { GET: unreadCommunity }],
 	[/^\/community\/mark-all-read$/, { POST: markCommunityRead }],
