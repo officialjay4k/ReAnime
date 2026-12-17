@@ -93,7 +93,7 @@
 								{/if}
 							</div>
 							<div class="min-w-0 flex-1">
-								<a href="/profile/{friend.username}" class="block truncate text-sm font-semibold text-zinc-200 hover:text-primary">{friend.username}</a>
+								<a href="/@{friend.username}" class="block truncate text-sm font-semibold text-zinc-200 hover:text-primary">{friend.username}</a>
 								<p class="truncate text-[11px] text-zinc-500">{friend.online ? friend.activity ?? 'Online' : 'Offline'}</p>
 							</div>
 							<a href="/messages?to={friend.username}" class="rounded border border-white/10 px-2 py-1 text-[11px] font-semibold text-zinc-400 hover:text-white">Message</a>

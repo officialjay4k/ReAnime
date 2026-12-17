@@ -197,3 +197,27 @@ we never saw upstream accept a bare number.
 `app.html` carried their `beacon.min.js` with their account token, which would
 report our visitors to them. It is replaced by a comment; set your own token if
 you want analytics.
+
+## /xp route and XP API
+
+`/api/v1/user/xp` is ours: upstream's page is server-rendered from
+`/xp/__data.json`, which we captured and decoded, so the payload keys are the
+upstream ones. The values come from our own store (`users.xp`, `watchlist`,
+`progress`, `comments`) with upstream's rule table.
+
+## `/quests` kept alongside `/xp`
+
+Upstream 404s `/quests`; its quest UI lives inside `/shop` and `/xp`. We already
+ship a `/quests` page (linked from the old header), so it stays as an extra
+route rather than a redirect, and `/xp` is the faithful one.
+
+## `/profile/*` catch-all
+
+Upstream renders the settings shell for every unknown `/profile/*` segment. We
+redirect to `/profile/preferences` instead of rendering in place at the same
+URL — same view, one extra hop.
+
+## `/messages` and `/status`
+
+Upstream 404s both. They are ours; no nav or footer entry points at them (footer
+`Status` is a dead `<button>` upstream, and our footer matches that shape).

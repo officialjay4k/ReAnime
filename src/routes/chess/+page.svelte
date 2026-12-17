@@ -136,7 +136,7 @@
 				<li class="flex items-center gap-2 border-b border-white/5 py-1.5">
 					<span class="w-5 text-[11px] font-bold text-zinc-500">{player.rank}</span>
 					<img src={player.pfp || '/placeholder.svg'} alt="" class="size-6 rounded bg-zinc-800 object-cover" />
-					<a href="/profile/{player.username}" class="min-w-0 flex-1 truncate text-xs font-semibold text-zinc-200 hover:text-primary">{player.username}</a>
+					<a href="/@{player.username}" class="min-w-0 flex-1 truncate text-xs font-semibold text-zinc-200 hover:text-primary">{player.username}</a>
 					<span class="text-[10px] text-zinc-600">32/6/1</span>
 					<span class="w-12 text-right text-xs font-black text-white tabular-nums">{1408 - (player.rank - 1) * 12}</span>
 				</li>

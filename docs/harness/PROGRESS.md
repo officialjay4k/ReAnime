@@ -382,3 +382,39 @@ container with `-v /tmp/vol:/data`, and the login writes through to the mounted
 Anivexa (the provider name the upstream embed menu shows) has no resolvable
 domain from here: `anivexa.to`, `.com`, `.net`, `.xyz`, `.org`, `.io`, `.tv`
 all fail DNS. Nothing is relayed; the operator sets `STREAM_EMBED_TEMPLATE`.
+
+## Pass: /xp (aura) page
+
+Upstream serves an XP page at `/xp` (the locale-switcher dump in the captured
+HTML shows `/xp`, `/it/xp`, `/si/xp`; the profile XP bar has no link, so the
+route is reached from the shop's "Selenite" card and the profile bar we linked
+in this pass).
+
+Built from the captured `xp.html` + `xp.png` and the decoded `/xp/__data.json`:
+
+- `GET /api/v1/user/xp` → `{ level, tier, rules, today, totals, selenite, days[30], history[] }`.
+  `level` mirrors `{level, maxLevel, xp, xpIntoLevel, xpLevelCost, bestStreak, streakDays}`.
+- `src/routes/xp` renders the hero (tier-tinted radial), level card, the six
+  quota meters, the 30-day stacked chart (episodes / finished series / streak /
+  social, 1k + 500 gridlines, hover tooltips, `is-dim` on the other bars), the
+  grouped history with Selenite marks, and the "How XP works" rules table.
+- Stylesheet: `src/lib/vendor/XpPage.css`, verbatim from upstream, with the
+  scoped `c-to1ht1` class stripped so it applies to the same class names.
+- Level→tier table already matched upstream (`silver` = `#06b6d4`, the colour
+  the captured page sets on `--tier` for level 23).
+
+Verified: `/xp` 200 on 1440 and 390 with no console errors; `svelte-check` 0
+errors; `npm test` 23/23; `npm run build` clean.
+
+### Route parity fixes in the same pass
+
+- `/profile/<anything>` upstream always renders the settings shell. Ours fell
+  through to a profile page for a user named `quests` / `shop` / `frames`.
+  Replaced `src/routes/profile/[username]` with `profile/[...rest]` → 307
+  `/profile/preferences`; the invented per-user links in chess, friends and the
+  search palette now point at `/@username`, which is upstream's profile URL.
+- Footer copy is `© 2026 Re:ANIME` and `Re:ANIME does not store any files…`
+  upstream (we had `ReAnime`). Fixed.
+- Confirmed upstream 404s `/messages`, `/status`, `/chat`, `/dms`, `/inbox`,
+  `/conversations`. Our `/messages` and `/status` are inventions with no nav
+  entry; kept, logged in DECISIONS.md.
