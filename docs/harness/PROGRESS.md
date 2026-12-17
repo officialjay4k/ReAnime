@@ -341,3 +341,20 @@ by `lg:pl-60` on settings routes. Header avatar falls back to the site default
 Route diffs at 1440 after this pass: home 4.00, notifications 0.29,
 friends 2.40, search 0.35, schedule 1.22, profile 0.44, leaderboard 15.35
 (next target).
+
+### Deployment path (this pass)
+The build only worked for Vercel, which writes the JSON store to a throwaway
+`/tmp`. `svelte.config.js` now picks `adapter-node` by default and keeps
+`adapter-vercel` behind `ADAPTER=vercel`, so `npm run build && npm start` serves
+a real instance from `build/` with `data/runtime` next to the process.
+
+Added: `Dockerfile` (multi-stage, ships `build/` plus the mirrored `data/*.json`,
+`/data` volume), `.dockerignore`, `docker-compose.yml`, `.env.example`,
+`scripts/create-user.ts` (`npm run user`, `--list`, `--admin`),
+`scripts/backup.sh`, and a README section covering all of it.
+
+Verified: node build serves `/home`, `/`, `/api/v1/site/config` (200); login
+succeeds and `/profile`, `/notifications` (6 rows) and `/watch/<slug>` render
+from the production build; the image builds and the same checks pass inside the
+container with `-v /tmp/vol:/data`, and the login writes through to the mounted
+`db.json`. `npm run check` 0 errors, `npm test` 7/7.

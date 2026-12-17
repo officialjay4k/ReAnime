@@ -1,0 +1,10 @@
+node_modules
+build
+.svelte-kit
+.git
+.intel
+docs
+tests
+data/runtime
+.vercel
+*.log

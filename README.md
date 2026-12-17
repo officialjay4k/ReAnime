@@ -4,13 +4,13 @@ A faithful rebuild of [reanime.cz](https://reanime.cz) — an anime streaming si
 as a SvelteKit 2 / Svelte 5 application, with a local mirror of the site's JSON
 API so every page has real data.
 
-* Same stack as the original: SvelteKit (SSR) + Svelte 5 runes + Tailwind v4,
+- Same stack as the original: SvelteKit (SSR) + Svelte 5 runes + Tailwind v4,
   built with `adapter-node`.
-* Same routes, layout, spacing, type scale, motion and interactions.
-* Same API surface (`/api/v1/*`): accounts, XP/levels, quests, daily claims,
+- Same routes, layout, spacing, type scale, motion and interactions.
+- Same API surface (`/api/v1/*`): accounts, XP/levels, quests, daily claims,
   shop and cosmetics, comments, community, notifications, friends, messages,
   watch2gether, schedule, search, watch progress.
-* Vendor stylesheets and brand assets are the originals served by the site
+- Vendor stylesheets and brand assets are the originals served by the site
   (mirrored under `src/lib/vendor` and `static/`).
 
 ## Run it
@@ -32,6 +32,47 @@ npm test                               # vitest
 
 Set `PORT`/`HOST` for `adapter-node`, and `REANIME_DATA_DIR` to move the JSON
 store (defaults to `data/runtime`).
+
+### Run it with Docker
+
+```bash
+cp .env.example .env      # set ORIGIN to the URL people will visit
+docker compose up -d --build
+```
+
+`./data/runtime` is bind-mounted to `/data` in the container, so accounts and
+everything else survive rebuilds. `ORIGIN` must match the public URL or the
+session cookie and form actions will be rejected behind a proxy.
+
+### Accounts without the signup form
+
+```bash
+npm run user -- --list
+npm run user -- ana ana@example.com 'correct horse'
+npm run user -- mod mod@example.com 'correct horse' --admin
+```
+
+### Backups
+
+```bash
+scripts/backup.sh          # writes backups/db-<utc>.json, keeps the last 30
+```
+
+The store is one JSON file, so a copy is a consistent snapshot. Restore by
+putting the file back as `data/runtime/db.json`.
+
+### Before real users
+
+- Run **one** process. The store rewrites the whole file on every save; a second
+  instance, or a crash mid-write, will lose or corrupt data.
+- Keep `data/runtime` on a persistent disk. Do not deploy the Vercel build for
+  anything you care about (`ADAPTER=vercel` writes to `/tmp`).
+- There is no rate limiting on `/api/v1/auth/*` yet — put the site behind a
+  proxy with a limit, or keep registration closed and create accounts with
+  `npm run user`.
+- Episode playback points at one public test HLS stream. Wiring real episodes
+  means supplying your own HLS URLs and WebVTT subtitles; this build does not
+  proxy anyone else's streams.
 
 ## Layout of the repo
 

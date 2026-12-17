@@ -1,0 +1,12 @@
+services:
+  reanime:
+    build: .
+    ports:
+      - '3000:3000'
+    environment:
+      ORIGIN: ${ORIGIN:-http://localhost:3000}
+      REANIME_DATA_DIR: /data
+      TMDB_API_KEY: ${TMDB_API_KEY:-}
+    volumes:
+      - ./data/runtime:/data
+    restart: unless-stopped
