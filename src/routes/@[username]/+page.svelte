@@ -159,8 +159,8 @@
 	.pf-banner {
 		height: 330px;
 		background:
-			radial-gradient(42% 90% at 10% 0%, color-mix(in oklab, var(--primary) 8%, transparent), transparent 72%),
-			linear-gradient(to bottom, #0a0f06 0%, #000 72%);
+			radial-gradient(58% 78% at 18% -6%, color-mix(in oklab, var(--primary) 10%, transparent), transparent 68%),
+			#000;
 	}
 	.pf-wrap {
 		position: relative;
