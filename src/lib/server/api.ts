@@ -27,6 +27,7 @@ import {
 	type User,
 	type WatchlistEntry
 } from './db';
+import { xpPage } from './xp';
 import trendingOrder from '../../../data/trending-order.json';
 import scheduleData from '../../../data/schedule.json';
 import {
@@ -1803,6 +1804,8 @@ const quests: Handler = (ctx) => {
 	});
 };
 
+const xpOverview: Handler = (ctx) => ok(xpPage(authed(ctx)));
+
 const claimQuest: Handler = async (ctx) => {
 	const user = authed(ctx);
 	const body = await ctx.request.json().catch(() => ({}));
@@ -2193,6 +2196,7 @@ const ROUTES: [RegExp, Record<string, Handler>][] = [
 	[/^\/profile-effects$/, { GET: effects }],
 	[/^\/card\/claim$/, { GET: daily, POST: dailyClaim }],
 	[/^\/quests$/, { GET: quests }],
+	[/^\/user\/xp$/, { GET: xpOverview }],
 	[/^\/quests\/claim$/, { POST: claimQuest }],
 	[/^\/support\/tickets$/, { GET: tickets, POST: createTicket }],
 	[/^\/requests\/$/, { GET: requestsList }],

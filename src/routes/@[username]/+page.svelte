@@ -89,13 +89,13 @@
 						</span>
 					</div>
 
-					<div class="pf-xp">
+					<a class="pf-xp" href="/xp" aria-label="Your XP">
 						<div class="pf-xp-row">
 							<span class="pf-xp-level">Level {xp.level}</span>
 							<span class="pf-xp-value">{intoLabel} / {needLabel} XP</span>
 						</div>
 						<div class="pf-bar"><div class="pf-bar-fill" style="width:{pct}%"></div></div>
-					</div>
+					</a>
 				</div>
 			</div>
 
