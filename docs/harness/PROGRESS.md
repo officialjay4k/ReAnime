@@ -262,3 +262,33 @@ Living log. Read this first if the session restarts.
     item tops are 494 / 762 / 1029 — identical to upstream.
 - Diff: /schedule 3.67% → 1.55% (desktop), 2.22% (390 px). Remaining delta is
   the live airing list drifting between captures.
+
+## Anime detail rebuild (2026-12-17)
+
+**Discovery**: `/random` diff (40.94) was not a `/random` bug — upstream's `/random`
+renders the anime detail page in place (HTTP 200, no redirect). My clone 302'd to
+`/anime/<slug>` *and* the detail page itself was an invented design (star widget,
+episodes grid, ratings sidebar) rather than upstream's two-column hero with
+`Overview / Cast / Related / Recommendations` tabs.
+
+**Upstream data model (verified)**
+- `/anime/<slug>` is SSR'd from one SvelteKit `__data.json` node: `{anime, resume, discussions, seo}`.
+- `GET /api/v1/anime/<id>` returns the **flat** anime object (67 fields: synonyms, tags,
+  studios, characters, staff, relations, external_links, rankings, artworks, subbed/dubbed counts...).
+  No `{success, anime}` envelope.
+- `GET /api/v1/anime/<id>/characters` → `{success, characters[{id,name,native_name,image,role,voice_actors[]}], languages[]}`
+  (fetched lazily on Cast tab click).
+- `GET /api/v1/anime/<id>/recommendations` → `{success, recommendations[]}` (lazy, Recommendations tab).
+- Related tab reuses `anime.relations` — no extra request.
+
+**Mirroring**
+- `scripts/resolve_anime_slugs.py` — 285 of 295 catalog slugs were stale (upstream answered
+  "Anime not found"); resolved every one via `/api/v1/search` matched on `anilist_id`,
+  old slugs kept in `data/slug-aliases.json`.
+- `scripts/scrape_anime_detail.py` → `data/anime-detail.json.gz` (273 entries, 947 KB gz).
+- `scripts/scrape_anime_related.py` → `data/anime-related.json.gz` (270 entries, 1.1 MB gz).
+- `src/lib/server/anime-detail.ts` serves both stores (gz + alias resolution).
+- `/anime/[id]` now uses `+page.server.ts` returning the same four keys upstream renders.
+
+**Result**: `/anime/one-piece-xamk74` pixel diff 38.9 → **1.87**. svelte-check 0 errors,
+build green, tests 7/7.

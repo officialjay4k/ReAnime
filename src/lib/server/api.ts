@@ -50,6 +50,7 @@ import {
 import { news, newsBySlug } from './news';
 import { NEWS_INDEX } from './news-index';
 import { searchCatalog } from './search-catalog';
+import { animeFor, relatedFor } from './anime-detail';
 import requestQueue from '../../../data/requests.json';
 import RANKINGS from '../../../data/leaderboard.json';
 import { QUESTS, claimDaily, dailyState } from './economy';
@@ -346,10 +347,13 @@ const listAnime: Handler = (ctx) => {
 };
 
 const animeDetail: Handler = (ctx) => {
+	// Upstream answers with the flat anime object itself, not an envelope.
+	const mirrored = animeFor(ctx.params.slug);
+	if (mirrored) return json(mirrored);
 	const anime =
 		resolveAnime(ctx.params.slug) ??
 		searchCatalog().anime.find((a) => a.anime_id === ctx.params.slug);
-	if (!anime) return json({ success: false, message: 'Anime not found' }, { status: 404 });
+	if (!anime) return json({ error: 'Anime not found' }, { status: 404 });
 	const store = db();
 	const genres = anime.genres ?? [];
 	const related = catalog()
@@ -395,7 +399,15 @@ const animeRating: Handler = (ctx) => {
 	});
 };
 
+const animeCharacters: Handler = (ctx) => {
+	const mirrored = relatedFor(ctx.params.slug)?.characters;
+	if (!mirrored) return json({ success: false }, { status: 404 });
+	return json(mirrored);
+};
+
 const animeRecommendations: Handler = (ctx) => {
+	const mirrored = relatedFor(ctx.params.slug)?.recommendations;
+	if (mirrored) return json(mirrored);
 	const anime = byId(ctx.params.slug);
 	if (!anime) return json({ success: false }, { status: 404 });
 	const data = catalog()
@@ -1428,6 +1440,7 @@ const ROUTES: [RegExp, Record<string, Handler>][] = [
 	[/^\/anime\/comment\/like$/, { POST: likeComment }],
 	[/^\/anime\/([^/]+)\/comments$/, { GET: animeComments }],
 	[/^\/anime\/([^/]+)\/rating$/, { GET: animeRating }],
+	[/^\/anime\/([^/]+)\/characters$/, { GET: animeCharacters }],
 	[/^\/anime\/([^/]+)\/recommendations$/, { GET: animeRecommendations }],
 	[/^\/anime\/([^/]+)$/, { GET: animeDetail }],
 	[/^\/search\/trending$/, { GET: trendingSearches }],
