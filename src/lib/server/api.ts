@@ -1299,6 +1299,9 @@ const ensureDemo: Handler = async (ctx) => {
                 existing.password = hashPassword('demo1234');
                 existing.email_verified = true;
                 existing.verify_token = null;
+                // A seed row is content-only and login refuses those; the demo
+                // account has to be a real login.
+                existing.seed = undefined;
                 save();
                 return ok({
                         success: true,
