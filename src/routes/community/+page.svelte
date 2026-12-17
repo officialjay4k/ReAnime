@@ -1030,6 +1030,7 @@
 					</div>
 				</div>
 
+				{#if topWeek.length}
 				<div
 					class="overflow-hidden rounded-xl border border-border bg-card shadow-sm transition-shadow duration-300 hover:shadow-md lg:sticky lg:top-24"
 				>
@@ -1165,6 +1166,7 @@
 						{/each}
 					</div>
 				</div>
+				{/if}
 			</div>
 		</div>
 	</div>
