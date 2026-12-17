@@ -1,22 +1,19 @@
 import node from '@sveltejs/adapter-node';
 import vercel from '@sveltejs/adapter-vercel';
 
-/**
- * Vercel gives every request a throwaway /tmp, so the JSON store only survives
- * there by accident. The node build is the one to deploy for a real instance:
- * it keeps `data/runtime` on disk next to the process.
- */
+// Vercel is the deployment target; `ADAPTER=node` builds the standalone
+// server for a VPS (`node build`).
 const adapter =
-process.env.ADAPTER === 'vercel' ? vercel({ runtime: 'nodejs22.x' }) : node({ out: 'build' });
+	process.env.ADAPTER === 'node' ? node({ out: 'build' }) : vercel({ runtime: 'nodejs22.x' });
 
 /** @type {import('@sveltejs/kit').Config} */
 const config = {
-kit: {
-adapter,
-alias: {
-$lib: './src/lib'
-}
-}
+	kit: {
+		adapter,
+		alias: {
+			$lib: './src/lib'
+		}
+	}
 };
 
 export default config;
