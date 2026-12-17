@@ -22,7 +22,7 @@ type Sink = (event: string, data: unknown) => void;
 export const CHAT_LIMIT = 30;
 
 const makeId = () => `${Date.now().toString(16)}${Math.floor(Math.random() * 0xffff).toString(16)}`;
-const EPOCH = 1790668861552576074;
+const EPOCH = Number('1790668861552576074');
 
 class ChatHub {
 private clients = new Set<Sink>();
