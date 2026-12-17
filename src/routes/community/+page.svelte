@@ -13,7 +13,6 @@
 			: n >= 1000
 				? `${(n / 1000).toFixed(1)}k`
 				: String(n);
-	const formatUpper = (n: number) => formatCount(n).replace(/k$/, 'K');
 	let more = $state<any[]>([]);
 	let pageNo = $state(1);
 	let loadingMore = $state(false);
@@ -42,13 +41,8 @@
 		'Feedback'
 	];
 
-	const totals: Record<string, number> = Object.fromEntries(
-		((data.categories ?? []) as { name: string; count: number }[]).map((c) => [c.name, c.count])
-	);
 	const countFor = (name: string) =>
-		name === 'All'
-			? ''
-			: formatCount(totals[name] ?? posts.filter((p) => p.category === name).length);
+		name === 'All' ? '' : formatCount(posts.filter((p) => p.category === name).length);
 
 	const categories = $derived([
 		{ name: 'All', count: '' },
@@ -928,7 +922,7 @@
 						<div class="mb-6 grid grid-cols-2 gap-4">
 							<div>
 								<span class="block text-2xl font-black text-foreground"
-									>{formatUpper(data.stats?.online ?? 0)}</span
+									>{formatCount(data.stats?.online ?? 0)}</span
 								>
 								<span class="text-[10px] font-bold tracking-widest text-muted-foreground uppercase"
 									>Online Now</span
@@ -936,7 +930,7 @@
 							</div>
 							<div>
 								<span class="block text-2xl font-black text-foreground"
-									>{formatUpper(data.stats?.members ?? 0)}</span
+									>{formatCount(data.stats?.members ?? 0)}</span
 								>
 								<span class="text-[10px] font-bold tracking-widest text-muted-foreground uppercase"
 									>Members</span

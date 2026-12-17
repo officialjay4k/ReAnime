@@ -2,19 +2,16 @@ import type { PageLoad } from './$types';
 
 export const load: PageLoad = async ({ fetch, url }) => {
 	const sort = url.searchParams.get('sort') ?? 'new';
-	const [postsRes, boardRes, statsRes] = await Promise.all([
+	const [postsRes, boardRes] = await Promise.all([
 		fetch(`/api/v1/community/posts?sort=${sort}`).catch(() => null),
-		fetch('/api/v1/leaderboard').catch(() => null),
-		fetch('/api/v1/stats/online').catch(() => null)
+		fetch('/api/v1/leaderboard').catch(() => null)
 	]);
 	const data = postsRes && postsRes.ok ? await postsRes.json() : { posts: [], total: 0 };
 	const board = boardRes && boardRes.ok ? await boardRes.json() : { leaderboard: [] };
-	const stats = statsRes && statsRes.ok ? await statsRes.json() : { online: 0, members: 0 };
 	const top = (board.leaderboard ?? []).slice(0, 5);
 	return {
 		...data,
 		sort,
-		stats,
 		topWeek: top.map((u: any, i: number) => ({
 			rank: i + 1,
 			username: u.username,

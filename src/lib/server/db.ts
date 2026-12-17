@@ -2,7 +2,6 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync, statSync } from 'no
 import { dirname, join } from 'node:path';
 import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 
-import { POST_TOTALS, seedCommunityAuthors, seedCommunityPosts } from './community-seed';
 import { pgEnabled, ensureSchema, loadDoc, writeDoc, insertDoc, currentVersion } from './pg';
 
 export type Role = 'User' | 'Mod' | 'Admin';
@@ -236,7 +235,6 @@ export interface DB {
 	watchlist: WatchlistEntry[];
 	comments: Comment[];
 	posts: Post[];
-	post_totals?: Record<string, number>;
 	notifications: Notification[];
 	chat: ChatEntry[];
 	friendships: Friendship[];
@@ -379,7 +377,6 @@ function seed(): DB {
 		watchlist: [],
 		comments: [],
 		posts: [],
-		post_totals: { ...POST_TOTALS },
 		notifications: [],
 		chat: [],
 		friendships: [],
@@ -415,43 +412,7 @@ function hydrate(doc: DB): DB {
 		updated_at: row.updated_at ?? row.added_at
 	}));
 	if (!Array.isArray(doc.lists)) doc.lists = [];
-	if (!doc.chat?.length) doc.chat = seedChat();
-	if (!doc.posts?.length) {
-		const authors = seedCommunityAuthors(hashPassword);
-		const known = new Set(doc.users.map((u) => u.username.toLowerCase()));
-		doc.users.push(...authors.filter((a) => !known.has(a.username.toLowerCase())));
-		doc.posts = seedCommunityPosts();
-	}
-	if (!doc.post_totals) doc.post_totals = { ...POST_TOTALS };
-	for (const user of doc.users) {
-		if (user.seed && !user.password.includes(':'))
-			user.password = hashPassword(randomBytes(24).toString('hex'));
-	}
 	return doc;
-}
-
-/**
- * A quiet global chat still shows a last line in the dock, so a fresh install
- * starts with a short backlog instead of an empty bar.
- */
-function seedChat(): DB['chat'] {
-	const lines: [string, string, string][] = [
-		['KuroNeko', 'Just finished the new episode, that animation was unreal.', '#63d886'],
-		['sakura_dev', 'anyone else watching the simulcast tonight?', '#7dd3fc'],
-		['Mika', 'the OP this season goes so hard', '#f0abfc'],
-		['Rin', 'subs or dub for the rewatch?', '#fcd34d'],
-		['tetsuya', 'subs, always', '#a3e635']
-	];
-	const now = Date.now();
-	return lines.map(([name, text, color], i) => ({
-		id: `seed-${i + 1}`,
-		seq: i + 1,
-		name,
-		username: name.toLowerCase(),
-		color,
-		text,
-		at: now - (lines.length - i) * 47_000
-	})) as DB['chat'];
 }
 
 // Sync scripts rewrite the db file out of process; reload when the file is newer.

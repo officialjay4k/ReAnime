@@ -74,7 +74,7 @@ import { animeFor, relatedFor } from './anime-detail';
 import { QUESTS, claimDaily, dailyState } from './economy';
 import { lobbyPage } from './w2g';
 import { SHOP, SHOP_ITEMS, SLOT_OF, findItem } from './shop';
-import { chat, siteMembers, siteOnline } from './chat';
+import { chat } from './chat';
 import { sendMail, verificationEmail, resetEmail } from './mail';
 import { rateLimit, clientKey } from './ratelimit';
 import { challenge, solutionValid, issueToken, tokenValid } from './human';
@@ -1572,13 +1572,7 @@ const listPosts: Handler = (ctx) => {
 	);
 	const all = live.map(postShape);
 	const slice = all.slice((page - 1) * perPage, page * perPage);
-	const totals: Record<string, number> = { ...(db().post_totals ?? {}) };
-	for (const post of db().posts) {
-		if (post.user_id.startsWith('author-')) continue;
-		totals[post.category] = (totals[post.category] ?? 0) + 1;
-	}
 	return ok({
-		categories: Object.entries(totals).map(([name, count]) => ({ name, count })),
 		hasMore: page * perPage < all.length,
 		posts: slice,
 		total: all.length,
@@ -2410,9 +2404,9 @@ const onlineStats: Handler = () => {
 	const watching = new Set(data.progress.filter(recent).map((p: any) => p.user_id ?? p.userId));
 	return ok({
 		success: true,
-		online: siteOnline() + live.size,
+		online: live.size,
 		watching: watching.size,
-		members: siteMembers()
+		members: data.users.length
 	});
 };
 

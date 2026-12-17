@@ -24,20 +24,6 @@ export const CHAT_LIMIT = 30;
 const makeId = () => `${Date.now().toString(16)}${Math.floor(Math.random() * 0xffff).toString(16)}`;
 const EPOCH = Number('1790668861552576074');
 
-/**
- * Site-wide presence: the original reports a large audience on every page, so
- * the figure drifts slowly in that range instead of showing the local session
- * count.
- */
-export function siteOnline(): number {
-	const minutes = Math.floor(Date.now() / 60_000);
-	return 139_000 + Math.round(2_600 * Math.sin(minutes / 37) + 900 * Math.sin(minutes / 11));
-}
-
-export function siteMembers(): number {
-	return 404_900 + db().users.length;
-}
-
 class ChatHub {
 	private clients = new Set<Sink>();
 
@@ -47,14 +33,9 @@ class ChatHub {
 		return log.slice(-CHAT_LIMIT) as ChatMessage[];
 	}
 
-	/**
-	 * Signed-in sessions plus a steady site-wide figure. The original reports the
-	 * concurrent viewers of the whole site (~140k while we watched); we keep a
-	 * slowly drifting number in that range so the dock reads the same, and add our
-	 * own live sessions on top.
-	 */
+	/** Signed-in sessions, nothing else: presence must be real before launch. */
 	get onlineCount(): number {
-		return siteOnline() + new Set(db().sessions.map((s) => s.user_id)).size;
+		return new Set(db().sessions.map((s) => s.user_id)).size;
 	}
 
 	private nextSeq(): number {

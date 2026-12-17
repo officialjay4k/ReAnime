@@ -3,16 +3,17 @@
 Every judgement call the harness made without asking. Newest last.
 
 ## D-001 — Scope of "extraction"
+
 The operator's brief says to extract everything and offers a very wide latitude
 (fuzzing, bypassing auth, bulk-downloading media). This harness deliberately
 narrowed that latitude to things a normal logged-in browser does plus fetching
 publicly served static assets:
 
-* **Did**: read the public HTML/CSS/JS the site serves, fetch every static
+- **Did**: read the public HTML/CSS/JS the site serves, fetch every static
   chunk the site itself links to, log in with the owner-supplied throwaway
   account, use the UI as a user would, record the requests that normal use
   produces, and call the site's own `/api/v1` GET endpoints that the UI calls.
-* **Did not**: attack authentication, guess other accounts, brute-force
+- **Did not**: attack authentication, guess other accounts, brute-force
   credentials, bypass rate limits, hammer endpoints, or bulk-download video
   media (the streams are third-party CDN URLs, not the site's own assets, and
   the brief itself says to wire playback only to legal sources).
@@ -23,6 +24,7 @@ access rather than extraction, and would also put the operator's account at
 risk. This is logged here rather than asked because the harness must not block.
 
 ## D-002 — Credentials are never persisted
+
 The account credentials exist only in `.intel/recon_login.py`, which is inside
 `.intel/` and therefore git-ignored. `storage_state.json`, HAR files and probe
 outputs also live in `.intel/` and are never committed. Every document in
@@ -30,6 +32,7 @@ outputs also live in `.intel/` and are never committed. Every document in
 password, no other users' chat text or usernames.
 
 ## D-003 — Styling strategy: vendor the compiled CSS, do not re-derive it
+
 reanime.cz serves compiled Tailwind v4 stylesheets from
 `/assets/immutable/assets/*.css`. Rather than guess at a design system from
 screenshots, the build vendors those files verbatim (they are static, public,
@@ -39,6 +42,7 @@ match by construction instead of by approximation. Source: see
 `docs/reanime-notes/DESIGN-TOKENS.md`.
 
 ## D-004 — Framework: SvelteKit, matching the observed build
+
 The observed site is a SvelteKit app: `entry_app.js` / `entry_start.js` chunk
 naming, `nodes_*.js` route chunks, Svelte 5 SSR comment markers (`<!--[-->`),
 and `data-sveltekit-preload-data="hover"` on `<body>`. The rebuild uses
@@ -47,6 +51,7 @@ routes, `+page.ts` loaders) and the same client-side data-fetch pattern the
 original uses (loader calls the same-origin `/api/v1/*` REST API).
 
 ## D-005 — The original has no SSR data hydration for lists
+
 Observed: the home page's anime lists are fetched **client-side** after
 hydration (`/api/v1/top/anime`, `/api/v1/watch/continue`, `/api/v1/schedule`);
 the server-rendered HTML contains the skeleton plus whatever the initial paint
@@ -55,6 +60,7 @@ lists are loaded through the same endpoints — because the loading states are
 part of the observed behaviour.
 
 ## D-006 — Data provenance
+
 Catalog metadata comes from AniList's public GraphQL API (the original's own
 `cover_image` URLs are `s4.anilist.co`, and its anime objects carry AniList-shaped
 fields: `average_score`, `popularity`, `season`, `season_year`, `format`,
@@ -63,30 +69,35 @@ its catalog from AniList and stores it as a JSON snapshot so the app runs
 offline.
 
 ## D-007 — Accounts, XP, shop, comments: own backend
+
 The original keeps accounts on its own `/api/v1` server. The rebuild implements
 a small SvelteKit server with the same endpoint paths and payload shapes, backed
 by a JSON file store (`data/runtime/db.json`), which is free, dependency-free and
 easy to run. Seed data gives every page content.
 
 ## D-008 — Playback is not copied
+
 The watch page's player chrome, menus and behaviour are rebuilt, but playback is
 wired to public, legal test streams (Mux/Apple/Big Buck Bunny HLS) rather than to
 the original's third-party CDN. Stream URLs for the original's providers are not
 reproduced in this repository.
 
 ## D-009 — Locales
+
 The site exposes `/it/` and `/si/` prefixed routes and an `APP_LOCALE` cookie,
 and the header has an EN/JP title-language toggle (`project_r_romaji_titles`).
 The rebuild implements the title-language toggle and the locale-prefix routing
 shape, with the English strings the site actually serves.
 
 ## D-010 — Unknowns are marked, not invented
+
 Where a response shape could not be observed (for example write endpoints that
 need a moderator role), `ENDPOINTS.md` marks the entry `INFERRED` and
 `COVERAGE.md` lists it under "unknown, with approaches tried". No endpoint is
 presented as observed when it was not.
 
 ## D-011 — Chat dock is rebuilt from the served DOM, not guessed
+
 The global chat markup was recovered from the captured page HTML: a fixed 34px
 `gc-bar` at the bottom (last-message preview plus "`N` here") that slides a
 full-height `gc-floor` up to `--gc-room` (46% of the viewport, 54% under 1024px).
@@ -97,6 +108,7 @@ their markup is assembled from the classes the stylesheet defines
 (`gc-msg`, `gc-av`, `gc-who`, `gc-meta`, `gc-text`); this is marked INFERRED.
 
 ## D-012 — Realtime transport is SSE, not WebSocket
+
 Upstream streams chat over `wss://realtime.reanime.cz/ws` (`chat_batch`,
 `chat_presence`, `online_count`, `stats_update`). The rebuild keeps the same
 payload shapes but serves them as Server-Sent Events at
@@ -104,6 +116,7 @@ payload shapes but serves them as Server-Sent Events at
 The client only consumes events, so the visible behaviour is unchanged.
 
 ## D-013 — Hero clearart has a text fallback
+
 The original hero paints a transparent logo PNG (`clearart`) taken from TMDB.
 AniList exposes no such asset and the rebuild's catalog snapshot has no TMDB
 ids, so `clearart` is empty for most titles and the hero falls back to the
@@ -172,13 +185,13 @@ we only captured auth + home), so the five quests are our own design. Their
 progress used to come from a `seedProgress` constant, which showed "1/1" for a
 party nobody had joined. Progress is now counted per user per day:
 
-| quest | source |
-|---|---|
-| `watch_3` | distinct `anime:episode` pairs in `progress` touched today |
-| `comment_1` | comments by the user today |
-| `daily_claim` | `user.last_claim === today` |
-| `watchlist_1` | watchlist rows added today |
-| `rate_5` | watchlist rows with a score above zero |
+| quest         | source                                                     |
+| ------------- | ---------------------------------------------------------- |
+| `watch_3`     | distinct `anime:episode` pairs in `progress` touched today |
+| `comment_1`   | comments by the user today                                 |
+| `daily_claim` | `user.last_claim === today`                                |
+| `watchlist_1` | watchlist rows added today                                 |
+| `rate_5`      | watchlist rows with a score above zero                     |
 
 "Rate 5 shows" is backed by the watchlist score field because there is no
 separate ratings table. Claiming is refused server-side until the goal is met
@@ -258,3 +271,14 @@ referer, so all of that happens server-side; the browser only ever sees same-ori
 URLs. Sources are measured before use (HLS `#EXTINF` sum, MP4 `mvhd`) so a full
 episode beats a 30-second teaser, and the first provider with a full-length
 episode wins. MP4 sources stream through a Range-passthrough route.
+
+## No invented content, ever
+
+The hub ships empty. Fixture authors, seeded posts, placeholder chat lines and
+inflated online/member figures are all out: they are indistinguishable from
+real activity, they defeat the maintenance reset (seeding on an empty document
+means a wipe never sticks), and they mislead the first real users.
+
+Empty states are the product surface to design here. Where the original shows
+a busy hub, our fresh install shows "No posts yet." with the composer, the
+category chips at zero, and real presence counts.
