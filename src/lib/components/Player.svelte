@@ -8,6 +8,8 @@
 		fallback = '',
 		poster = '',
 		title = '',
+		kind = 'hls',
+		tracks = [],
 		startAt = 0,
 		onprogress,
 		onended
@@ -16,6 +18,9 @@
 		fallback?: string;
 		poster?: string;
 		title?: string;
+		/** 'mp4' plays natively; 'hls' goes through hls.js. */
+		kind?: 'hls' | 'mp4';
+		tracks?: { label: string; lang: string; url: string; default?: boolean }[];
 		startAt?: number;
 		onprogress?: (time: number, duration: number, pct: number) => void;
 		onended?: () => void;
@@ -38,13 +43,13 @@
 	let menu = $state<'none' | 'quality' | 'speed' | 'subs'>('none');
 	let controlsShown = $state(true);
 	let hideTimer: ReturnType<typeof setTimeout> | null = null;
-	let subs = $state<{ id: string; label: string; srclang: string }[]>([]);
+	let subs = $state<{ id: string; label: string; srclang: string; src: string }[]>([]);
 	let subActive = $state(false);
 	let error = $state('');
 
 	// The demo stream is a public test asset; the original pipes its own HLS
 	// through the provider bridge, and the player code is the same either way.
-	const SUBTITLES = [{ id: 'en', label: 'English', srclang: 'en' }];
+	const SUBTITLES = [{ id: 'en', label: 'English', srclang: 'en', src: '/subtitles/en.vtt' }];
 
 	const startPlayback = async () => {
 		if (!video) return;
@@ -65,9 +70,15 @@
 
 	let usedFallback = false;
 
-	function attach(url: string) {
+	function attach(url: string, mode: 'hls' | 'mp4' = kind) {
 		if (!video) return;
 		hls?.destroy();
+		hls = null;
+		if (mode === 'mp4') {
+			video.src = url;
+			video.addEventListener('loadedmetadata', () => void startPlayback(), { once: true });
+			return;
+		}
 		hls = new Hls({ enableWorker: true, lowLatencyMode: false, backBufferLength: 90 });
 		hls.loadSource(url);
 		hls.attachMedia(video);
@@ -95,8 +106,17 @@
 
 	onMount(() => {
 		if (!video) return;
-		subs = SUBTITLES;
-		if (Hls.isSupported()) {
+		subs = tracks.length
+			? tracks.map((track, index) => ({
+					id: `t${index}`,
+					label: track.label,
+					srclang: track.lang,
+					src: track.url
+				}))
+			: SUBTITLES;
+		if (kind === 'mp4') {
+			attach(src, 'mp4');
+		} else if (Hls.isSupported()) {
 			attach(src);
 		} else if (video.canPlayType('application/vnd.apple.mpegurl')) {
 			video.src = src;
@@ -138,12 +158,18 @@
 		menu = 'none';
 	};
 
-	const toggleSubs = () => {
+	let subIndex = $state(0);
+
+	const toggleSubs = () => pickSub(subActive ? -1 : subIndex);
+
+	const pickSub = (index: number) => {
 		if (!video) return;
-		const track = video.textTracks[0];
-		if (!track) return;
-		subActive = !subActive;
-		track.mode = subActive ? 'showing' : 'hidden';
+		subActive = index >= 0;
+		if (index >= 0) subIndex = index;
+		for (let i = 0; i < video.textTracks.length; i++) {
+			video.textTracks[i].mode = subActive && i === index ? 'showing' : 'disabled';
+		}
+		menu = 'none';
 	};
 
 	async function fullscreen() {
@@ -226,7 +252,6 @@
 		class="h-full w-full bg-black object-contain"
 		preload="metadata"
 		playsinline
-		crossorigin="anonymous"
 		onplay={() => (playing = true)}
 		onpause={() => (playing = false)}
 		onwaiting={() => (waiting = true)}
@@ -245,8 +270,8 @@
 		}}
 		onended={() => onended?.()}
 	>
-		{#each subs as sub}
-			<track kind="subtitles" srclang={sub.srclang} label={sub.label} src="/subtitles/{sub.id}.vtt" default={sub.id === 'en'} />
+		{#each subs as sub, index}
+			<track kind="subtitles" srclang={sub.srclang} label={sub.label} src={sub.src} default={index === 0 && subActive} />
 		{/each}
 	</video>
 
@@ -347,11 +372,16 @@
 					</button>
 					{#if menu === 'subs'}
 						<div class="absolute right-0 bottom-10 w-40 overflow-hidden rounded-lg border border-white/10 bg-black/95 py-1 text-xs shadow-2xl">
-							<button class="flex w-full items-center justify-between px-3 py-1.5 text-left hover:bg-white/10" onclick={toggleSubs}>
-								<span>English</span>
-								{#if subActive}<span class="text-primary">✓</span>{/if}
-							</button>
-							<button class="flex w-full items-center justify-between px-3 py-1.5 text-left hover:bg-white/10" onclick={() => { subActive = false; if (video) video.textTracks[0].mode = 'hidden'; menu = 'none'; }}>
+							{#each subs.slice(0, 8) as sub, index}
+								<button
+									class="flex w-full items-center justify-between gap-2 px-3 py-1.5 text-left hover:bg-white/10"
+									onclick={() => pickSub(index)}
+								>
+									<span class="truncate">{sub.label}</span>
+									{#if subActive && subIndex === index}<span class="text-primary">✓</span>{/if}
+								</button>
+							{/each}
+							<button class="flex w-full items-center justify-between px-3 py-1.5 text-left hover:bg-white/10" onclick={() => pickSub(-1)}>
 								<span>Off</span>
 								{#if !subActive}<span class="text-primary">✓</span>{/if}
 							</button>

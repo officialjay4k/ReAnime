@@ -7,6 +7,7 @@
  */
 import { json, error, type Cookies } from '@sveltejs/kit';
 import { hlsUrl, embedSource, serversFor, placeholderLadder } from '$lib/server/streams';
+import { fetchManifest, fetchSegment, fetchKey, toVtt, resolveStreams, PROVIDERS, decode, MEDIA_HEADERS } from '$lib/server/anivexa';
 import { clearartFor } from '$lib/hero-art';
 import logos from '../../../data/logos.json';
 import topOrder from '../../../data/top-anime.json';
@@ -1129,7 +1130,7 @@ const deleteContinue: Handler = (ctx) => {
 	return ok({ success: true });
 };
 
-const watchData: Handler = (ctx) => {
+const watchData: Handler = async (ctx) => {
 	const anime = resolveAnime(ctx.params.slug);
 	if (!anime) return ok({ success: true, anime: null, episodes: [], servers: [], subtitles: [] });
 	const eps = episodesFor(anime);
@@ -1168,7 +1169,7 @@ const watchData: Handler = (ctx) => {
 			lang
 		),
 		watching: db().progress.filter((p) => p.anime_id === anime.anime_id).length,
-		servers: serversFor(card.anime_id, episodeNumber, lang),
+		servers: await serversFor(card.anime_id, episodeNumber, lang, anime.anilist_id),
 		subtitles: [
 			{ lang: 'en', label: 'English', default: true, font: 'Inter' },
 			{ lang: 'ja', label: '日本語', default: false, font: 'Noto Sans JP' }
@@ -2100,7 +2101,159 @@ const chatStream: Handler = (ctx) => {
 	});
 };
 
+
+/* --------------------------------------------------------------- streaming -- */
+
+const upstream = (ctx: { url: URL }) => {
+        const raw = ctx.url.searchParams.get('u');
+        if (!raw) return null;
+        try {
+                const decoded = decode(raw);
+                const parsed = new URL(decoded);
+                return /^https?:$/.test(parsed.protocol) ? parsed.toString() : null;
+        } catch {
+                return null;
+        }
+};
+
+const mediaResponse = (body: string | Buffer | Uint8Array, type: string, cache = 'public, max-age=3600') =>
+        new Response(body as unknown as BodyInit, {
+                headers: {
+                        'content-type': type,
+                        'cache-control': cache,
+                        'access-control-allow-origin': '*'
+                }
+        });
+
+const refererOf = (ctx: { url: URL }) => {
+	const raw = ctx.url.searchParams.get('r');
+	return raw ? decode(raw) : undefined;
+};
+
+const streamManifest: Handler = async (ctx) => {
+        const url = upstream(ctx);
+        if (!url) return json({ success: false, message: 'Missing stream url' }, { status: 400 });
+        const key = ctx.url.searchParams.get('k');
+        try {
+                const manifest = await fetchManifest(url, key ? decode(key) : undefined, refererOf(ctx));
+                return mediaResponse(manifest, 'application/vnd.apple.mpegurl', 'private, max-age=60');
+        } catch (err) {
+                return json(
+                        { success: false, message: err instanceof Error ? err.message : 'Manifest failed' },
+                        { status: 502 }
+                );
+        }
+};
+
+const streamSegment: Handler = async (ctx) => {
+        const url = upstream(ctx);
+        if (!url) return json({ success: false, message: 'Missing segment url' }, { status: 400 });
+        try {
+                const { body, type } = await fetchSegment(url, refererOf(ctx));
+                return mediaResponse(body, type, 'public, max-age=86400, immutable');
+        } catch (err) {
+                return json(
+                        { success: false, message: err instanceof Error ? err.message : 'Segment failed' },
+                        { status: 502 }
+                );
+        }
+};
+
+const streamKey: Handler = async (ctx) => {
+        const url = upstream(ctx);
+        if (!url) return json({ success: false, message: 'Missing key url' }, { status: 400 });
+        try {
+                return mediaResponse(await fetchKey(url, refererOf(ctx)), 'application/octet-stream', 'private, max-age=600');
+        } catch (err) {
+                return json(
+                        { success: false, message: err instanceof Error ? err.message : 'Key failed' },
+                        { status: 502 }
+                );
+        }
+};
+
+const streamSubtitle: Handler = async (ctx) => {
+        const url = upstream(ctx);
+        if (!url) return json({ success: false, message: 'Missing subtitle url' }, { status: 400 });
+        try {
+                const res = await fetch(url, {
+                        headers: { 'user-agent': 'Mozilla/5.0', referer: refererOf(ctx) ?? 'https://flixcloud.cc/' },
+                        signal: AbortSignal.timeout(15_000)
+                });
+                if (!res.ok) throw new Error(`subtitle ${res.status}`);
+                const text = await res.text();
+                const format = (ctx.url.searchParams.get('f') ?? 'srt').toLowerCase();
+                return mediaResponse(toVtt(text, format), 'text/vtt; charset=utf-8');
+        } catch (err) {
+                return json(
+                        { success: false, message: err instanceof Error ? err.message : 'Subtitle failed' },
+                        { status: 502 }
+                );
+        }
+};
+
+/** What the player asks for: the playable source list for one episode. */
+const streamSources: Handler = async (ctx) => {
+        const anilist = ctx.url.searchParams.get('anilist') ?? ctx.url.searchParams.get('id') ?? '';
+        const ep = ctx.url.searchParams.get('ep') ?? '1';
+        const lang = ctx.url.searchParams.get('lang') === 'dub' ? 'dub' : 'sub';
+        const resolved = await resolveStreams(anilist, ep, lang);
+        if (!resolved) return ok({ success: true, provider: null, sources: [] });
+        return ok({
+                success: true,
+                provider: resolved.provider,
+                sources: resolved.sources.map((source) => ({
+                        id: source.id,
+                        provider: source.provider,
+                        server: source.server,
+                        label: source.label,
+                        type: source.type,
+                        language: source.language,
+                        url: source.url,
+                        subtitles: source.subtitles
+                }))
+        });
+};
+
+/** Range passthrough for progressive MP4 sources (same-origin playback). */
+const streamMedia: Handler = async (ctx) => {
+	const url = upstream(ctx);
+	if (!url) return json({ success: false, message: 'Missing media url' }, { status: 400 });
+	const range = ctx.request.headers.get('range');
+	try {
+		const referer = refererOf(ctx);
+		const res = await fetch(url, {
+			headers: { ...MEDIA_HEADERS, ...(referer ? { referer, origin: new URL(referer).origin } : {}), ...(range ? { range } : {}) },
+			signal: AbortSignal.timeout(60_000)
+		});
+		const headers = new Headers({
+			'content-type': res.headers.get('content-type') ?? 'video/mp4',
+			'accept-ranges': 'bytes',
+			'cache-control': 'private, max-age=600'
+		});
+		for (const name of ['content-range', 'content-length']) {
+			const value = res.headers.get(name);
+			if (value) headers.set(name, value);
+		}
+		return new Response(res.body, { status: res.status, headers });
+	} catch (err) {
+		return json(
+			{ success: false, message: err instanceof Error ? err.message : 'Media failed' },
+			{ status: 502 }
+		);
+	}
+};
+
+const streamProviders: Handler = () => ok({ success: true, providers: PROVIDERS });
+
 const ROUTES: [RegExp, Record<string, Handler>][] = [
+	[/^\/stream\/sources$/, { GET: streamSources }],
+	[/^\/stream\/manifest$/, { GET: streamManifest }],
+	[/^\/stream\/segment$/, { GET: streamSegment }],
+	[/^\/stream\/media$/, { GET: streamMedia }],
+	[/^\/stream\/key$/, { GET: streamKey }],
+	[/^\/stream\/subtitle$/, { GET: streamSubtitle }],
+	[/^\/stream\/providers$/, { GET: streamProviders }],
 	[/^\/user$/, { GET: getUser }],
 	[/^\/user\/settings$/, { GET: getSettings, PATCH: patchSettings, POST: patchSettings }],
 	[/^\/user\/profile$/, { PATCH: updateProfile, POST: updateProfile }],

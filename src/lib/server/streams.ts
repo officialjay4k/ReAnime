@@ -13,6 +13,8 @@
  * ladder out of the R2 bucket.
  */
 
+import { resolveStreams } from './anivexa';
+
 const DEFAULT_HLS = '/streams/placeholder/master.m3u8';
 
 /** The ladder shipped in `static/streams`, used when no worker is configured. */
@@ -30,6 +32,9 @@ export interface ServerOption {
 	language: 'sub' | 'dub';
 	provider: string;
 	hls: string;
+	/** 'mp4' plays natively, 'hls' needs hls.js. */
+	kind?: 'hls' | 'mp4';
+	subtitles?: { label: string; lang: string; url: string; default: boolean }[];
 	embed: EmbedSource | null;
 }
 
@@ -73,12 +78,32 @@ export function embedSource(
 }
 
 /**
- * The two source rows the watch page lists. Upstream labels them HD-1 and HD-2
- * and both resolve to the same provider; `STREAM_HLS_URL_HD1` /
- * `STREAM_HLS_URL_HD2` let an operator split them across two origins.
+ * Servers listed in the watch page's menu. With the Anivexa sidecar running the
+ * list is whatever providers actually answered for this episode; otherwise the
+ * operator-configured ladder (or the in-repo placeholder) is used. Upstream
+ * labels the first two rows HD-1/HD-2, which is why the first id stays `HD-2`.
  */
-export function serversFor(animeId: string, episode: number | string, lang: 'sub' | 'dub'): ServerOption[] {
+export async function serversFor(
+	animeId: string,
+	episode: number | string,
+	lang: 'sub' | 'dub',
+	anilistId?: number | string | null
+): Promise<ServerOption[]> {
 	const provider = process.env.STREAM_PROVIDER_LABEL?.trim() || 'Anivexa';
+	const live = anilistId ? await resolveStreams(anilistId, episode, lang).catch(() => null) : null;
+	if (live?.sources.length) {
+		return live.sources.map((source, index) => ({
+			id: index === 0 ? 'HD-2' : `s${index + 1}`,
+			label: source.label,
+			quality: source.type === 'mp4' ? '720p' : '1080p',
+			language: lang,
+			provider: source.provider,
+			hls: source.url,
+			kind: source.type,
+			subtitles: source.subtitles,
+			embed: null
+		}));
+	}
 	const embed = embedSource({ id: animeId }, episode, lang);
 	const build = (id: 'HD-1' | 'HD-2', quality: string, language: 'sub' | 'dub'): ServerOption => {
 		const override = process.env[`STREAM_HLS_URL_${id.replace('-', '')}`]?.trim();

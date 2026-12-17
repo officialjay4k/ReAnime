@@ -284,6 +284,8 @@
 					{:else}
 						<Player
 							src={STREAM}
+							kind={selectedServer?.kind ?? 'hls'}
+							tracks={selectedServer?.subtitles ?? []}
 							fallback={STREAM_FALLBACK !== STREAM ? STREAM_FALLBACK : ''}
 							poster={episode?.thumbnail || anime.banner_image || anime.cover_image?.large}
 							title="{title} episode {epNumber}"
