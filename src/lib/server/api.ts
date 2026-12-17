@@ -16,6 +16,7 @@ import {
 	save,
 	uid,
 	publicUser,
+	selfUser,
 	timeAgo,
 	timeAgoLong,
 	verifyPassword,
@@ -59,10 +60,6 @@ import {
 import { feedArticle, feedArticles } from './news-feed';
 import { searchCatalog } from './search-catalog';
 import { animeFor, relatedFor } from './anime-detail';
-import requestQueue from '../../../data/requests.json';
-import RANKINGS from '../../../data/leaderboard.json';
-import COMMUNITY_FEED from '../../../data/community-feed.json';
-import COMMUNITY_THREADS from '../../../data/community-threads.json';
 import { QUESTS, claimDaily, dailyState } from './economy';
 import { lobbyPage } from './w2g';
 import { SHOP, SHOP_ITEMS, SLOT_OF, findItem } from './shop';
@@ -425,7 +422,7 @@ const getUser: Handler = (ctx) => {
 	return ok({
 		success: true,
 		session: { sessionId: uid(10), userId: session.user.id },
-		user: publicUser(session.user)
+		user: selfUser(session.user)
 	});
 };
 
@@ -458,7 +455,7 @@ const updateProfile: Handler = async (ctx) => {
 	if (typeof body.bio === 'string') user.bio = body.bio.slice(0, 500);
 	if (typeof body.website === 'string') user.website = body.website;
 	save();
-	return ok({ success: true, user: publicUser(user) });
+	return ok({ success: true, user: selfUser(user) });
 };
 
 const updatePassword: Handler = async (ctx) => {
@@ -1245,14 +1242,11 @@ const topPosts: Handler = (ctx) => {
 	const limit = Number(ctx.url.searchParams.get('limit') ?? 5);
 	const rank = (p: any) => (typeof p.top_order === 'number' ? p.top_order : 1e6);
 	const live = [...db().posts].sort((a: any, b: any) => rank(a) - rank(b) || b.votes - a.votes);
-	const mirrored = (COMMUNITY_FEED as any).top?.posts ?? [];
 	return ok({
-		posts: [...live.map(postShape), ...mirrored].slice(0, limit),
+		posts: live.map(postShape).slice(0, limit),
 		window: ctx.url.searchParams.get('window') ?? '48h'
 	});
 };
-
-const mirrorPosts = (COMMUNITY_FEED as any).posts?.posts ?? [];
 
 const listPosts: Handler = (ctx) => {
 	const page = Number(ctx.url.searchParams.get('page') ?? 1);
@@ -1261,7 +1255,7 @@ const listPosts: Handler = (ctx) => {
 		(a, b) =>
 			Number(b.pinned) - Number(a.pinned) || +new Date(b.created_at) - +new Date(a.created_at)
 	);
-	const all = [...live.map(postShape), ...mirrorPosts];
+	const all = live.map(postShape);
 	const slice = all.slice((page - 1) * perPage, page * perPage);
 	return ok({
 		hasMore: page * perPage < all.length,
@@ -1274,18 +1268,15 @@ const listPosts: Handler = (ctx) => {
 
 const getPost: Handler = (ctx) => {
 	const post = db().posts.find((p) => p.slug === ctx.params.slug || p.id === ctx.params.slug);
-	if (post) return ok({ success: true, post: postShape(post) });
-	const mirrored = (COMMUNITY_THREADS as any).posts?.[ctx.params.slug];
-	if (!mirrored) return json({ success: false }, { status: 404 });
-	return ok({ ...mirrored, success: true });
+	if (!post) return json({ success: false }, { status: 404 });
+	return ok({ success: true, post: postShape(post) });
 };
 
 const postComments: Handler = (ctx) => {
 	const local = db().comments.filter(
 		(c) => c.target_type === 'post' && (c.target_id === ctx.params.slug || c.target_id === db().posts.find((p) => p.slug === ctx.params.slug)?.id)
 	);
-	const mirrored = (COMMUNITY_THREADS as any).comments?.[ctx.params.slug]?.comments ?? [];
-	return ok({ comments: [...local.map(commentShape), ...mirrored] });
+	return ok({ comments: local.map(commentShape) });
 };
 
 const createPost: Handler = async (ctx) => {
@@ -1858,18 +1849,17 @@ const createTicket: Handler = async (ctx) => {
 const requestsList: Handler = ({ url }) => {
 	const sort = url.searchParams.get('sort') ?? 'most';
 	const q = (url.searchParams.get('q') ?? '').trim().toLowerCase();
-	const queue = requestQueue;
-	let rows = sort === 'az' ? [...queue.az] : [...queue.requests];
+	let rows = [...db().requests];
 	if (sort === 'recent')
-		rows.sort((a, b) => Date.parse(b.last_requested_at) - Date.parse(a.last_requested_at));
+		rows.sort((a: any, b: any) => Date.parse(b.last_requested_at) - Date.parse(a.last_requested_at));
 	if (sort === 'waiting')
-		rows.sort((a, b) => Date.parse(a.first_requested_at) - Date.parse(b.first_requested_at));
-	if (sort === 'az') rows.sort((a, b) => a.title.localeCompare(b.title));
-	if (q) rows = rows.filter((r) => `${r.title} ${r.title_romaji}`.toLowerCase().includes(q));
+		rows.sort((a: any, b: any) => Date.parse(a.first_requested_at) - Date.parse(b.first_requested_at));
+	if (sort === 'az') rows.sort((a: any, b: any) => a.title.localeCompare(b.title));
+	if (q) rows = rows.filter((r: any) => `${r.title} ${r.title_romaji}`.toLowerCase().includes(q));
 	return ok({
 		success: true,
-		anime_count: queue.anime_count,
-		pending_total: queue.pending_total,
+		anime_count: db().requests.length,
+		pending_total: rows.filter((r: any) => r.status !== 'added').length,
 		page: 1,
 		has_more: false,
 		requests: rows
@@ -1946,38 +1936,27 @@ const chessTables: Handler = () =>
 const chessQueue: Handler = () => ok({ success: true, queued: false, position: 0, waiting: 3 });
 
 const leaderboard: Handler = () => {
-	const mirrored = RANKINGS as unknown as {
-		podium: unknown[];
-		contenders: unknown[];
-		comments: unknown[];
-		anime: unknown[];
-	};
 	const rankedUsers = db()
 		.users.filter((u) => !u.seed)
 		.sort((a, b) => b.xp - a.xp);
 	const nameOf = (u: User) => u.display_name || u.username;
 
-	// The mirrored snapshot is the real upstream board; live users are appended
-	// behind it so newly created accounts still show up.
-	const podium = mirrored.podium.length
-		? mirrored.podium
-		: rankedUsers.slice(0, 3).map((u, i) => ({
-				order: i + 1,
-				rank: i + 1,
-				name: nameOf(u),
-				xp: u.xp.toLocaleString('en-US'),
-				avatar: u.pfp || ''
-			}));
+	const podium = rankedUsers.slice(0, 3).map((u, i) => ({
+		order: i + 1,
+		rank: i + 1,
+		name: nameOf(u),
+		xp: u.xp.toLocaleString('en-US'),
+		avatar: u.pfp || ''
+	}));
 
-	const liveContenders = rankedUsers.slice(0, 7).map((u, i) => ({
+	const contenders = rankedUsers.slice(3, 10).map((u, i) => ({
 		href: `/@${u.username}`,
-		rank: mirrored.contenders.length + i + 4,
+		rank: i + 4,
 		name: nameOf(u),
 		xp: u.xp.toLocaleString('en-US'),
 		lvl: String(u.level),
 		avatar: u.pfp || ''
 	}));
-	const contenders = [...mirrored.contenders, ...liveContenders].slice(0, 7);
 
 	const liveComments = [...db().comments]
 		.filter((c) => !c.hidden)
@@ -1997,7 +1976,7 @@ const leaderboard: Handler = () => {
 				href: c.target_type === 'post' ? `/community/${c.target_id}` : `/watch/${c.target_id}`
 			};
 		});
-	const topComments = [...(mirrored.comments as any[]), ...liveComments].slice(0, 5);
+	const topComments = liveComments.slice(0, 5);
 
 	const counts = new Map<string, number>();
 	for (const p of db().progress) counts.set(p.anime_id, (counts.get(p.anime_id) ?? 0) + 1);
@@ -2015,7 +1994,7 @@ const leaderboard: Handler = () => {
 				desc: (a?.description ?? '').slice(0, 180)
 			};
 		});
-	const topAnime = mirrored.anime.length ? mirrored.anime : liveAnime;
+	const topAnime = liveAnime;
 
 	return ok({
 		success: true,

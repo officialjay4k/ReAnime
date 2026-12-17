@@ -418,3 +418,29 @@ errors; `npm test` 23/23; `npm run build` clean.
 - Confirmed upstream 404s `/messages`, `/status`, `/chat`, `/dms`, `/inbox`,
   `/conversations`. Our `/messages` and `/status` are inventions with no nav
   entry; kept, logged in DECISIONS.md.
+
+## 2026-12-17 — fresh-install reset and real episode playback
+
+**Done**
+
+- Playback resolves real episodes through the Anivexa sidecar and proxies
+  manifests/segments/keys/subtitles same-origin. Verified on
+  `/watch/attack-on-titan-p9y2p9?ep=1`: 1920×1080 HLS, `duration` 1556 s, time
+  advancing, no console errors.
+- Source selection measures each candidate (HLS `#EXTINF` sum, MP4 `mvhd`) so a
+  full episode beats a 30-second teaser; provider referers are carried per source
+  because several CDNs 301 without them.
+- Removed seeded content: `community-seed.ts` deleted, captured snapshots moved
+  to `docs/reanime-notes/samples/` and unimported, first boot seeds no accounts.
+- Removed CloudHub residue (`CloudHub_DATA_DIR`, `cloudhub` schema, `ch.4kun.top`
+  links/mail defaults) and stopped leaking `email` in public user payloads.
+- Runtime store reset: one account (`demo@reanime.local`), no sessions, no posts,
+  comments, history, reports.
+
+**Verified**: `svelte-check` 0 errors; `/`, `/community`, `/leaderboard`,
+`/requests`, `/watch/...` all 200 on a fresh store; `/api/v1/community/posts`
+returns `{posts: [], total: 0}`; leaderboard shows only the demo account.
+
+**Next**: parity sweep of the pages that lost their snapshot data (community
+empty state, leaderboard with one user, requests queue), then the watch page
+polish pass (subtitle menu, server menu, episode list) against upstream.

@@ -1,6 +1,6 @@
 const key = process.env.RESEND_API_KEY;
-const from = process.env.MAIL_FROM ?? 'ReAnime <noreply@ch.4kun.top>';
-const site = process.env.PUBLIC_SITE_URL ?? 'https://ch.4kun.top';
+const from = process.env.MAIL_FROM ?? 'ReAnime <no-reply@reanime.local>';
+const site = process.env.PUBLIC_SITE_URL ?? 'http://localhost:12000';
 
 export const mailEnabled = (): boolean => Boolean(key);
 

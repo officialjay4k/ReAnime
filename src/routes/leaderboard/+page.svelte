@@ -72,11 +72,11 @@
 	let invited = $state(false);
 	async function invite() {
 		try {
-			await navigator.clipboard.writeText('https://ch.4kun.top');
+			await navigator.clipboard.writeText(location.origin);
 			invited = true;
 			setTimeout(() => (invited = false), 2000);
 		} catch {
-			window.open('https://ch.4kun.top', '_blank');
+			window.open(location.origin, '_blank');
 		}
 	}
 

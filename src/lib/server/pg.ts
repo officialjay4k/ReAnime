@@ -11,7 +11,7 @@
 import { Pool } from 'pg';
 
 const url = process.env.DATABASE_URL;
-const SCHEMA = process.env.PG_SCHEMA ?? 'cloudhub';
+const SCHEMA = process.env.PG_SCHEMA ?? 'reanime';
 
 let pool: Pool | null = null;
 

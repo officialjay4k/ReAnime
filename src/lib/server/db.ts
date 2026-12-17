@@ -253,7 +253,8 @@ requested_by?: string;
 }
 
 const DATA_DIR =
-	process.env.CloudHub_DATA_DIR ?? join(process.env.VERCEL ? '/tmp' : process.cwd(), process.env.VERCEL ? 'reanime' : 'data/runtime');
+	process.env.REANIME_DATA_DIR ??
+	join(process.env.VERCEL ? '/tmp' : process.cwd(), process.env.VERCEL ? 'reanime' : 'data/runtime');
 const DB_FILE = join(DATA_DIR, 'db.json');
 
 export const hashPassword = (password: string): string => {
@@ -358,36 +359,8 @@ export const tierFor = (level: number): Tier => {
 };
 
 function seed(): DB {
-	const created_at = new Date('2026-07-28T21:27:03.710Z').toISOString();
-	const admin: User = {
-		id: 'admin',
-		username: 'admin',
-		display_name: 'Admin',
-		email: 'admin@ch.4kun.top',
-		password: hashPassword(process.env.ADMIN_PASSWORD ?? 'kRBx2bk-Pyh2R0N9Jgk-'),
-		role: 'Admin',
-		created_at,
-		xp: 0,
-		level: 1,
-		selenite: 0,
-		pfp: '',
-		banner: '',
-		bio: '',
-		avatarFrame: '',
-		nameplate: '',
-		profileEffect: '',
-		title: '',
-		isPrivate: false,
-		showOnlineStatus: true,
-		settings: defaultSettings(),
-		badges: [],
-		streak: 0,
-		last_claim: null,
-		claimed_quests: [],
-		email_verified: true
-	};
 	return {
-		users: [admin],
+		users: [],
 		sessions: [],
 		progress: [],
 		watchlist: [],
@@ -627,13 +600,19 @@ export function timeAgoLong(iso: string): string {
         return 'just now';
 }
 
+/** The signed-in account's own profile, which does include the email. */
+export const selfUser = (u: User) => ({
+	...publicUser(u),
+	email: u.email,
+	emailVerified: u.email_verified
+});
+
+/** A profile as other people see it; the email stays out of this shape. */
 export const publicUser = (u: User) => ({
 	id: u.id,
 	username: u.username,
 	name: u.username,
 	displayName: u.username,
-	email: u.email,
-	emailVerified: true,
 	bio: u.bio,
 	pfp: u.pfp,
 	banner: u.banner,

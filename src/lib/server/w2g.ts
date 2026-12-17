@@ -1,5 +1,5 @@
 /**
- * Watch2Gether lobby, mirrored from `GET https://ch.4kun.top/api/v1/watch2gether/rooms`
+ * Watch2Gether lobby, mirroring the upstream `GET /api/v1/watch2gether/rooms` payload.
  * plus the rendered lobby DOM (viewer counts, host avatars, "Starts" labels).
  */
 import catalogue from '../../../data/w2g-rooms.json';

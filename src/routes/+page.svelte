@@ -105,7 +105,6 @@ onMount(() => {
 <svelte:head>
 <title>ReAnime — Stream Anime Free Online</title>
 <meta name="description" content="Watch free anime online in HD. Stream the latest seasonal hits, classic series, and everything in between — with no ads, no clutter, just anime." />
-<link rel="canonical" href="https://ch.4kun.top/" />
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="ReAnime" />
 <meta property="og:title" content="ReAnime — Stream Anime Free Online" />

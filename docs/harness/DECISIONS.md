@@ -221,3 +221,40 @@ URL — same view, one extra hop.
 
 Upstream 404s both. They are ours; no nav or footer entry points at them (footer
 `Status` is a dead `<button>` upstream, and our footer matches that shape).
+
+## Fresh-install reset (2026-12-17)
+
+The build carried three kinds of content that were not the site's own:
+
+1. **Seeded community content.** `src/lib/server/community-seed.ts` held scraped
+   authors and posts from a previous deployment, and `api.ts` merged captured
+   snapshots (`data/community-feed.json`, `community-threads.json`,
+   `leaderboard.json`, `requests.json`) into the live feed, leaderboard, comment
+   lists and request queue. Those files are now evidence only: they moved to
+   `docs/reanime-notes/samples/` and nothing imports them. Community, leaderboard,
+   requests and comments read the store, so a fresh install renders empty states.
+2. **Seeded accounts.** `db.ts` created an `admin` account on first boot with a
+   password baked into the source. First boot now creates an empty document; the
+   demo account is made with `npm run user`, and an admin with `--admin`.
+3. **CloudHub residue.** `CloudHub_DATA_DIR`, the `cloudhub` Postgres schema,
+   `ch.4kun.top` mail defaults, canonical/share links and contact addresses are
+   now `REANIME_DATA_DIR`, `reanime`, `reanime.local`/`localhost:12000` and
+   `reanime.cz`.
+
+`publicUser()` no longer carries `email`; the signed-in account's own payload
+uses `selfUser()` which adds it back. Public leaderboard and profile payloads were
+leaking every user's address.
+
+Demo account: `demo@reanime.local` / `demo1234`, level 1, no history, no posts.
+
+## Playback runs through Anivexa, not a placeholder
+
+`src/lib/server/anivexa.ts` asks the Anivexa sidecar
+(`ANIVEXA_API_URL`, default `http://127.0.0.1:4100`, started with
+`npm run anivexa`) for an episode's sources, then proxies manifests, segments,
+keys and subtitles through `/api/v1/stream/*` on our own origin. Providers ship
+base64+XOR playlists and image-wrapped transport streams, and several check the
+referer, so all of that happens server-side; the browser only ever sees same-origin
+URLs. Sources are measured before use (HLS `#EXTINF` sum, MP4 `mvhd`) so a full
+episode beats a 30-second teaser, and the first provider with a full-length
+episode wins. MP4 sources stream through a Range-passthrough route.
