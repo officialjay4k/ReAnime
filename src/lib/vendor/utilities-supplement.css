@@ -355,9 +355,7 @@
 	background: var(--border);
 }
 .schedule-page {
-	display: flex;
-	flex-direction: column;
-	gap: 1.5rem;
+	display: block;
 }
 .notice-cta-text {
 	font-weight: 700;

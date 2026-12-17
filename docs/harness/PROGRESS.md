@@ -247,3 +247,18 @@ Living log. Read this first if the session restarts.
   `mt-8` pager. Card geometry now matches upstream exactly
   (405x176, poster 64x96, host row 51).
 - Residual diff is live data drift (rooms created/removed between captures).
+
+## Session: schedule parity (2026-12-17)
+- `/schedule` fixes, all measured against upstream DOM:
+  - keyed-each duplicate crash (same anime+episode listed for sub and dub) → key includes index.
+  - `air_type` (sub/dub/raw) now drives the badge and the All/Sub/Dub filter; `raw`
+    entries are hidden in `All` exactly like upstream (22 → 16 items).
+  - descriptions are stripped of `<br>`/`<i>` markup and collapsed.
+  - `AIRING NEXT` badge + green node: the upcoming row is found via
+    `episode_date` (was reading a non-existent `airing_at`).
+  - `.schedule-page` was `display:flex; gap:1.5rem` from the vendor CSS; upstream
+    is block, which pushed the whole timeline down 24 px.
+  - timeline rhythm restored to `gap-12` with `mt-2` only on the first row, so
+    item tops are 494 / 762 / 1029 — identical to upstream.
+- Diff: /schedule 3.67% → 1.55% (desktop), 2.22% (390 px). Remaining delta is
+  the live airing list drifting between captures.

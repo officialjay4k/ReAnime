@@ -13,8 +13,20 @@
 	const labels = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
 	const days = $derived(data.schedule ?? []);
 	const day = $derived(days[selected]);
+	const audioOf = (row: any) => row.audio ?? row.air_type ?? 'sub';
+	const descText = (row: any) =>
+		String(row.description ?? '')
+			.replace(/<[^>]*>/g, ' ')
+			.replace(/&nbsp;/g, ' ')
+			.replace(/&amp;/g, '&')
+			.replace(/&quot;/g, '"')
+			.replace(/&#39;/g, "'")
+			.replace(/\s+/g, ' ')
+			.trim();
 	const rows = $derived(
-		(day?.episodes ?? []).filter((row: any) => audio === 'all' || (row.audio ?? 'sub') === audio)
+		(day?.episodes ?? []).filter((row: any) =>
+			audio === 'all' ? audioOf(row) !== 'raw' : audioOf(row) === audio
+		)
 	);
 
 	const at = (offset: number) => {
@@ -34,13 +46,13 @@
 	};
 
 	const nextIndex = $derived(
-		rows.length
-			? rows.reduce(
-					(best: number, row: any, i: number) =>
-						new Date(row.airing_at ?? 0) > now && (best === -1 || i < best) ? i : best,
-					-1
-				)
-			: -1
+		rows.reduce(
+			(best: number, row: any, i: number) =>
+				new Date(row.airing_at ?? row.episode_date ?? 0) > now && (best === -1 || i < best)
+					? i
+					: best,
+			-1
+		)
 	);
 </script>
 
@@ -48,13 +60,14 @@
 	<title>Weekly Schedule - Re:ANIME</title>
 </svelte:head>
 
-<div class="schedule-page min-h-screen w-full">
-	<div class="relative -mt-16 h-56 w-full overflow-visible pt-16 sm:h-64">
+<div class="schedule-page -mt-16 min-h-screen w-full">
+	<div class="relative h-56 w-full overflow-visible pt-16 sm:h-64">
 		<div class="sb-bleed-layer pointer-events-none absolute inset-0 -bottom-32 z-0 overflow-hidden">
 			{#if rows[0]?.cover_image}
 				<div
 					class="hero-blur-layer c-slfsf absolute"
-					style="background-image: url({rows[0].cover_image.medium ?? rows[0].cover_image.large}); opacity: 0.15;"
+					style="background-image: url({rows[0].cover_image.medium ??
+						rows[0].cover_image.large}); opacity: 0.15;"
 				></div>
 			{/if}
 			<div class="absolute inset-0 bg-gradient-to-t from-black via-black/60 to-transparent"></div>
@@ -63,9 +76,14 @@
 			<div class="text-center">
 				<h1
 					class="animate-fade-in-up mb-2 text-4xl font-extrabold tracking-tight text-white drop-shadow-md md:text-5xl"
-					style="animation-delay: 0ms;">Weekly Schedule</h1
+					style="animation-delay: 0ms;"
 				>
-				<p class="animate-fade-in-up text-sm font-medium text-gray-400" style="animation-delay: 80ms;">
+					Weekly Schedule
+				</h1>
+				<p
+					class="animate-fade-in-up text-sm font-medium text-gray-400"
+					style="animation-delay: 80ms;"
+				>
 					Keep track of your favorite anime airing times
 				</p>
 			</div>
@@ -93,10 +111,16 @@
 			{/each}
 		</div>
 
-		<div class="mb-12 flex items-center justify-center gap-1 text-sm font-medium" role="group" aria-label="Show releases">
+		<div
+			class="mb-12 flex items-center justify-center gap-1 text-sm font-medium"
+			role="group"
+			aria-label="Show releases"
+		>
 			{#each ['all', 'sub', 'dub'] as name}
 				<button
-					class="rounded px-2 py-0.5 capitalize transition-colors {audio === name ? 'text-primary' : 'text-gray-400 hover:text-white'}"
+					class="rounded px-2 py-0.5 capitalize transition-colors {audio === name
+						? 'text-primary'
+						: 'text-gray-400 hover:text-white'}"
 					aria-pressed={audio === name}
 					onclick={() => (audio = name as any)}>{name}</button
 				>
@@ -105,15 +129,25 @@
 
 		<h2 class="sr-only">Releases on {day?.date ?? ''}</h2>
 
-		<div class="timeline-container animate-fade-in relative mx-auto w-full max-w-7xl md:px-10" style="animation-delay: 100ms;">
+		<div
+			class="timeline-container animate-fade-in relative mx-auto w-full max-w-7xl md:px-10"
+			style="animation-delay: 100ms;"
+		>
 			<div class="relative flex flex-col gap-12 pb-20">
-				<div class="timeline-line absolute top-4 bottom-0 left-[28px] z-0 w-[1px] bg-white/[0.08] md:left-[50%] md:-translate-x-1/2"></div>
+				<div
+					class="timeline-line absolute top-4 bottom-0 left-[28px] z-0 w-[1px] bg-white/[0.08] md:left-[50%] md:-translate-x-1/2"
+				></div>
 
-				{#each rows as row, i (row.anime_id + '-' + row.episode_number)}
+				{#each rows as row, i (row.anime_id + '-' + row.episode_number + '-' + i)}
 					{@const right = i % 2 === 0}
 					{@const delayed = row.airing_status === 'delayed' || row.status === 'delayed'}
-					<div class="animate-fade-in-up relative z-10 mt-10 w-full md:mt-2" style="animation-delay: {i * 60}ms;">
-						<div class="absolute top-[34px] left-[20px] z-20 flex flex-col items-center md:top-1/2 md:left-[50%] md:-translate-x-1/2 md:-translate-y-1/2">
+					<div
+						class="animate-fade-in-up relative z-10 mt-10 w-full {i === 0 ? 'md:mt-2' : 'md:mt-0'}"
+						style="animation-delay: {i * 60}ms;"
+					>
+						<div
+							class="absolute top-[34px] left-[20px] z-20 flex flex-col items-center md:top-1/2 md:left-[50%] md:-translate-x-1/2 md:-translate-y-1/2"
+						>
 							{#if i === nextIndex}
 								<div class="absolute bottom-full left-1/2 z-30 mb-1 -translate-x-1/2">
 									<div class="next-badge c-slfsf">Airing Next</div>
@@ -121,11 +155,17 @@
 								</div>
 							{/if}
 							<div class="relative z-10 py-1">
-								<div class="node c-slfsf {i === nextIndex ? 'node-next' : ''}"><span class="node-core c-slfsf"></span></div>
+								<div class="node c-slfsf {i === nextIndex ? 'node-next' : ''}">
+									<span class="node-core c-slfsf"></span>
+								</div>
 							</div>
 						</div>
 
-						<div class="timeline-item c-15rkmn1 {right ? 'align-right' : 'align-left'} {delayed ? 'is-delayed' : ''} {i === nextIndex ? 'is-airing-next' : ''}">
+						<div
+							class="timeline-item c-15rkmn1 {right ? 'align-right' : 'align-left'} {delayed
+								? 'is-delayed'
+								: ''} {i === nextIndex ? 'is-airing-next' : ''}"
+						>
 							<div class="time-section c-15rkmn1">
 								<div class="time-desktop c-15rkmn1 {right ? 'text-start' : 'text-end'}">
 									<span class="time-value c-15rkmn1">{timeLabel(row)}</span>
@@ -134,7 +174,7 @@
 											Episode {row.episode_number}
 											{#if row.episodes_total}&nbsp;of {row.episodes_total}{/if}
 										</span>
-										{#if row.audio === 'dub'}<span class="dub-badge c-15rkmn1">Dub</span>{/if}
+										{#if audioOf(row) === 'dub'}<span class="dub-badge c-15rkmn1">Dub</span>{/if}
 										{#if delayed}<span class="delayed-badge-pill c-15rkmn1">Delayed</span>{/if}
 									</div>
 								</div>
@@ -143,7 +183,7 @@
 									<span class="time-episode-pill c-15rkmn1">
 										EP {row.episode_number}{#if row.episodes_total}/{row.episodes_total}{/if}
 									</span>
-									{#if row.audio === 'dub'}<span class="dub-badge c-15rkmn1">Dub</span>{/if}
+									{#if audioOf(row) === 'dub'}<span class="dub-badge c-15rkmn1">Dub</span>{/if}
 									{#if delayed}<span class="delayed-badge-pill-mobile c-15rkmn1">Delayed</span>{/if}
 								</div>
 							</div>
@@ -162,17 +202,26 @@
 											/>
 										</div>
 										<div class="card-details c-15rkmn1">
-											<h3 class="card-title c-15rkmn1" data-anime-title>{titleOf(row, ui.romajiTitles)}</h3>
+											<h3 class="card-title c-15rkmn1" data-anime-title>
+												{titleOf(row, ui.romajiTitles)}
+											</h3>
 											{#if row.description}
-												<div class="card-description c-15rkmn1">{row.description}</div>
+												<div class="card-description c-15rkmn1">{descText(row)}</div>
 											{/if}
 											<div class="genres-wrap c-15rkmn1">
 												{#each (row.genres ?? []).slice(0, 3) as genre}
-													<span class="genre-tag c-15rkmn1" role="button" tabindex="0">{genre}</span>
+													<span class="genre-tag c-15rkmn1" role="button" tabindex="0">{genre}</span
+													>
 												{/each}
 											</div>
 											<div class="status-mobile c-15rkmn1">
-												<span>{delayed ? 'Delayed' : i === nextIndex ? 'Airing Next' : 'Upcoming'}</span>
+												<span
+													>{delayed
+														? 'Delayed'
+														: i === nextIndex
+															? 'Airing Next'
+															: 'Upcoming'}</span
+												>
 											</div>
 										</div>
 									</div>
