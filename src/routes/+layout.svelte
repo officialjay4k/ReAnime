@@ -79,6 +79,8 @@
 	});
 
 	const landing = $derived(page.url.pathname === '/');
+// Settings owns the whole viewport: it ships its own sidebar and the global rail is hidden.
+const settingsView = $derived(page.url.pathname === '/profile' || page.url.pathname.startsWith('/profile/'));
 </script>
 
 <svelte:head>
@@ -97,7 +99,9 @@
 	<div
                 class="flex min-h-[calc(100dvh_/_var(--vz))] flex-col c-1fpe2v8 {ui.sidebarHidden && !shifting ? '' : 'has-sb'} {ui.sidebarHidden
                         ? ''
-                        : 'sb-open lg:pl-16'} sb-shift"
+                        : settingsView
+                                ? 'sb-open lg:pl-60'
+                                : 'sb-open lg:pl-16'} sb-shift"
         >
 		<Header {user} {unread} onsearch={() => (paletteOpen = true)} />
 		<Sidebar />

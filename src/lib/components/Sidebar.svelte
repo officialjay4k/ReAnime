@@ -148,7 +148,7 @@ let markerOn = $state(false);
 		<span class="sb-marker c-1ivvt36" class:is-on={mounted && markerOn} style="transform: translateY({markerY}px)"></span>
 
 		{#if page.url.pathname.startsWith('/profile')}
-			<nav class="sb-list sb-nav c-1ivvt36" aria-label="Settings navigation">
+			<nav class="sb-list sb-nav sb-top c-1ivvt36" aria-label="Settings sections" style="grid-row: 1; grid-column: 1">
 				<span class="sb-group-label c-1ivvt36">Settings</span>
 				{#each settingsNav as item}
 					<a class="sb-item c-1ivvt36" class:is-active={sectionOf === item.id} href={item.href} aria-current={sectionOf === item.id ? 'page' : undefined} aria-label={item.label} data-tip={item.label}>
@@ -160,7 +160,7 @@ let markerOn = $state(false);
 		{/if}
 
 
-		<nav class="sb-list sb-nav c-1ivvt36" aria-label="Main navigation">
+		<nav class="sb-list sb-nav c-1ivvt36" aria-label="Main navigation" style="grid-row: 2; grid-column: 1">
 			{#each primary as item}
 				<a
 					class="sb-item c-1ivvt36"
@@ -229,7 +229,7 @@ let markerOn = $state(false);
 		</nav>
 
 		{#if onSettings && session.user}
-			<div class="sb-list sb-foot sb-acct c-1ivvt36" aria-label="Account info">
+			<div class="sb-list sb-foot sb-acct c-1ivvt36" aria-label="Account info" style="grid-row: 3; grid-column: 1">
 				<span class="sb-rule c-1ivvt36" aria-hidden="true"></span>
 				<h3 class="sb-group-label c-1ivvt36">Account info</h3>
 				<button type="button" class="sb-acct-row c-1ivvt36" onclick={() => copy('User ID', String(session.user?.id ?? ''))}>

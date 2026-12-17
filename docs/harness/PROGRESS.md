@@ -311,3 +311,33 @@ render through the shared `AnimeCard` (`{id, title, cover_image, format, year,
 episodeCount, genres, average_score, duration, subbed, dubbed}` -> card shape).
 Relation labels now strip the series name instead of splitting on the first colon
 (`ONE PIECE FILM: BAD` -> `MOVIE: FILM: BAD`).
+
+### Notifications + settings shell + sidebar grid (this pass)
+`/notifications` rebuilt on the captured markup and stylesheet: `notif-board` /
+`notif-flap` / `notif-row` / `notif-media` / `notif-body` / `notif-head` /
+`notif-kind` / `notif-time` / `notif-msg` / `notif-side` / `notif-action` /
+`notif-row-dots` plus the `notifFlap`, `notifFlapOut`, `checkPop` and
+`fadeInUp` keyframes and the `tab-rail` / `tab-line` indicator. Rows render the
+notification's own cover art, the primary unread chip, side time and Watch
+action; select mode, mark-all-read and the folder tabs are wired. Seeds are the
+account's six real anime notifications (message, link, cover, relative time).
+The API now prefers a stored `image` and formats notification times in the long
+form ("6 days ago"). Diff **12.76 → 0.29**.
+
+`/profile` turned out to be the settings shell, not a public profile: one page
+holding `account`, `preferences`, `sync` and `security` sections with the
+scroll-snap rail. The page is now generated from the captured markup
+(`settings-shell rail-nav`, `settings-sidebar`, `mobile-tabs`, `user-card`,
+`pref-grid`, `toggle-switch`, `tier-seg`, `format-card` …) with the extracted
+stylesheet, and `/profile/preferences|sync|security` render the same shell
+scrolled to their section. Diff **8.07 → 0.44**.
+
+Sidebar: the settings group is `sb-top` (grid row 1), the main nav row 2 and the
+account block row 3 — without explicit placement the three lists landed in
+separate grid columns and overlapped the page. Wide sidebar now pads the shell
+by `lg:pl-60` on settings routes. Header avatar falls back to the site default
+`/rover.jpg`.
+
+Route diffs at 1440 after this pass: home 4.00, notifications 0.29,
+friends 2.40, search 0.35, schedule 1.22, profile 0.44, leaderboard 15.35
+(next target).

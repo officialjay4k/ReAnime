@@ -1189,7 +1189,7 @@ export const publicUser = (u: User) => ({
 	timezone: '',
 	website: '',
 	joinDate: u.created_at,
-	ago: timeAgo(u.created_at),
+	ago: timeAgoLong(u.created_at),
 	xp: u.xp,
 	level: u.level,
 	selenite: u.selenite,
