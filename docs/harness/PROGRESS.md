@@ -358,3 +358,27 @@ succeeds and `/profile`, `/notifications` (6 rows) and `/watch/<slug>` render
 from the production build; the image builds and the same checks pass inside the
 container with `-v /tmp/vol:/data`, and the login writes through to the mounted
 `db.json`. `npm run check` 0 errors, `npm test` 7/7.
+
+## Production (CloudHub on ch.4kun.top)
+
+| Item | State | Evidence |
+|------|-------|----------|
+| Vercel deploy | done | `dpl_*` READY, https 200 on every route |
+| Postgres store | done | `/api/v1/health` -> `{"ok":true,"database":"postgres"}` |
+| Auth + sessions | done | signup, verify, login, forgot, reset exercised against prod |
+| Confirmation email | done | Resend `delivered`, `/verify?token=` renders "Email confirmed" |
+| Password reset email | done | Resend `delivered`, `/reset?token=` form |
+| Invite-gated signup | done | wrong code -> 400 "That invite code is not valid" |
+| Admin account | done | `admin` logs in, role `Admin` |
+| Chat persistence | done | messages survive reload, `online`/`podium` counters |
+| Leaderboard from rows | done | derived from users with `seed !== true` |
+| Notifications | done | fan-out on comment/follow/reply, `/notifications` |
+| Error reporting | done | `SENTRY_DSN` wired in `hooks.server.ts`; no event inspected |
+| Analytics | done | Cloudflare beacon in `app.html`, served in prod HTML |
+| Unlisted | done | `robots.txt` disallow all + `noindex` meta |
+| Playback | configurable | `STREAM_HLS_URL` / `STREAM_EMBED_TEMPLATE`; no provider ships |
+| Lint | done | `eslint.config.js` flat config, 0 errors |
+
+Anivexa (the provider name the upstream embed menu shows) has no resolvable
+domain from here: `anivexa.to`, `.com`, `.net`, `.xyz`, `.org`, `.io`, `.tv`
+all fail DNS. Nothing is relayed; the operator sets `STREAM_EMBED_TEMPLATE`.
