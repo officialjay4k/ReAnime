@@ -60,8 +60,9 @@ import { QUESTS, claimDaily, dailyState } from './economy';
 import { lobbyPage } from './w2g';
 import { SHOP, SHOP_ITEMS, SLOT_OF, findItem } from './shop';
 import { chat } from './chat';
-import { sendMail, mailEnabled, verificationEmail, resetEmail } from './mail';
+import { sendMail, verificationEmail, resetEmail } from './mail';
 import { rateLimit, clientKey } from './ratelimit';
+import { notify } from './notify';
 import { pgEnabled, currentVersion } from './pg';
 
 type Ctx = { cookies: Cookies; url: URL; request: Request; params: Record<string, string> };
@@ -972,6 +973,15 @@ const postComment: Handler = async (ctx) => {
 		spoiler: Boolean(body.spoiler)
 	};
 	db().comments.push(c);
+		if (targetType === 'post') {
+			const post = db().posts.find((p) => p.id === targetId);
+			if (post)
+				notify(post.user_id, 'community', 'New comment', `${user.username} replied to your post`, `/community/${post.id}`, user.pfp || null, user.id);
+		} else if (targetType === 'episode' && c.parent_id) {
+			const parent = db().comments.find((x) => x.id === c.parent_id);
+			if (parent)
+				notify(parent.user_id, 'community', 'New reply', `${user.username} replied to your comment`, `/watch/${targetId}`, user.pfp || null, user.id);
+		}
 	grantXp(user, 5);
 	return ok({ success: true, comment: commentShape(c) });
 };
@@ -1120,6 +1130,7 @@ const friendAdd: Handler = async (ctx) => {
 		status: 'pending',
 		created_at: new Date().toISOString()
 	});
+		notify(target.id, 'friends', 'New friend request', `${user.username} wants to be friends`, '/friends', user.pfp || null, user.id);
 	save();
 	return ok({ success: true });
 };
@@ -1185,6 +1196,7 @@ const sendMessage: Handler = async (ctx) => {
 		read: false
 	};
 	db().messages.push(m);
+		notify(peer.id, 'friends', 'New message', `${user.username}: ${m.body.slice(0, 80)}`, '/messages', user.pfp || null, user.id);
 	save();
 	return ok({ success: true, message: { ...m, mine: true } });
 };
@@ -1476,21 +1488,87 @@ const chessTables: Handler = () =>
 const chessQueue: Handler = () => ok({ success: true, queued: false, position: 0, waiting: 3 });
 
 const leaderboard: Handler = () => {
-	const top = [...db().users].sort((a, b) => b.xp - a.xp).slice(0, 25);
+	const rankedUsers = db()
+		.users.filter((u) => !u.seed)
+		.sort((a, b) => b.xp - a.xp);
+	const nameOf = (u: User) => u.display_name || u.username;
+	const podium = rankedUsers.slice(0, 3).map((u, i) => ({
+		order: i + 1,
+		rank: i + 1,
+		name: nameOf(u),
+		xp: u.xp.toLocaleString('en-US'),
+		avatar: u.pfp || '',
+		rn_class: u.rn_class ?? '',
+		rn_color: u.rn_color ?? '',
+		rn_delay: u.rn_delay ?? ''
+	}));
+	const contenders = rankedUsers.slice(3, 10).map((u, i) => ({
+		href: `/@${u.username}`,
+		rank: i + 4,
+		name: nameOf(u),
+		xp: u.xp.toLocaleString('en-US'),
+		avatar: u.pfp || ''
+	}));
+	const topComments = [...db().comments]
+		.filter((c) => !c.hidden)
+		.sort((a, b) => b.likes - a.likes)
+		.slice(0, 5)
+		.map((c, i) => {
+			const author = db().users.find((u) => u.id === c.user_id);
+			return {
+				rank: i + 1,
+				author: author?.username ?? 'deleted',
+				avatar: author?.pfp || '',
+				ago: timeAgo(c.created_at),
+				body: c.body.slice(0, 160),
+				href:
+					c.target_type === 'post'
+						? `/community/${c.target_id}`
+						: `/watch/${c.target_id}`
+			};
+		});
+	const counts = new Map<string, number>();
+	for (const p of db().progress) counts.set(p.anime_id, (counts.get(p.anime_id) ?? 0) + 1);
+	const topAnime = [...counts.entries()]
+		.sort((a, b) => b[1] - a[1])
+		.slice(0, 5)
+		.map(([animeId], i) => {
+			const a = byId(animeId);
+			return {
+				href: `/anime/${animeId}`,
+				cover: a?.cover_image.large ?? '',
+				rank: String(i + 1),
+				score: (a?.average_score ?? 0).toFixed(1),
+				title: a?.title.english ?? animeId,
+				desc: (a?.description ?? '').slice(0, 180)
+			};
+		});
 	return ok({
 		success: true,
-		leaderboard: top.map((u, i) => ({
+		leaderboard: rankedUsers.slice(0, 25).map((u, i) => ({
 			rank: i + 1,
 			...publicUser(u),
 			rank_tag: rankFor(u.level).name,
 			title: titleFor(u.level)
 		})),
-		podium: RANKINGS.podium,
-		contenders: RANKINGS.contenders,
-		top_comments: RANKINGS.comments,
-		top_anime: RANKINGS.anime,
+		podium,
+		contenders,
+		top_comments: topComments,
+		top_anime: topAnime,
 		period: 'week',
 		limit: 10
+	});
+};
+
+const chatMessages: Handler = (ctx) => {
+	const since = Number(ctx.url.searchParams.get('since') ?? 0);
+	const all = chat.history();
+	const messages = since > 0 ? all.filter((m) => m.seq > since) : all;
+	return ok({
+		success: true,
+		messages,
+		online: chat.onlineCount,
+		seq: all.length ? all[all.length - 1].seq : 0
 	});
 };
 
@@ -1636,6 +1714,7 @@ const ROUTES: [RegExp, Record<string, Handler>][] = [
 	[/^\/chess\/tables$/, { GET: chessTables }],
 	[/^\/chess\/queue$/, { GET: chessQueue }],
 	[/^\/leaderboard$/, { GET: leaderboard }],
+	[/^\/chat\/messages$/, { GET: chatMessages }],
 	[/^\/chat\/send$/, { POST: chatSend }],
 	[/^\/chat\/react$/, { POST: chatReact }],
 	[/^\/stats\/online$/, { GET: onlineStats }],

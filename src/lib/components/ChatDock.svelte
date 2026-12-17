@@ -40,17 +40,26 @@
 	const last = $derived(messages[messages.length - 1]);
 
 	$effect(() => {
-		const es = new EventSource('/api/v1/chat/stream');
-		es.addEventListener('batch', (event) => {
-			const data = JSON.parse((event as MessageEvent).data);
-			if (Array.isArray(data.messages)) messages = [...messages, ...data.messages].slice(-200);
-			if (typeof data.online === 'number') online = data.online;
-		});
-		es.addEventListener('online', (event) => {
-			online = Number((event as MessageEvent).data);
-		});
-		es.onerror = () => es.close();
-		return () => es.close();
+		let stopped = false;
+		let timer: ReturnType<typeof setTimeout>;
+		const tick = async () => {
+			try {
+				const res = await fetch('/api/v1/chat/messages', { headers: { accept: 'application/json' } });
+				if (res.ok) {
+					const data = await res.json();
+					if (Array.isArray(data.messages)) messages = data.messages.slice(-200);
+					if (typeof data.online === 'number') online = data.online;
+				}
+			} catch {
+				/* offline, retry on the next tick */
+			}
+			if (!stopped) timer = setTimeout(tick, 4000);
+		};
+		tick();
+		return () => {
+			stopped = true;
+			clearTimeout(timer);
+		};
 	});
 
 	$effect(() => {

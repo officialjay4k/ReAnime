@@ -294,6 +294,17 @@ export function grantXp(user: User, amount: number): void {
 			title: TITLE_LADDER[Math.min(TITLE_LADDER.length - 1, Math.floor(level / 10))],
 			at: new Date().toISOString()
 		});
+		db().notifications.unshift({
+			id: uid(8),
+			user_id: user.id,
+			folder: 'system',
+			title: `Level ${level}`,
+			body: `You reached level ${level}.`,
+			href: '/quests',
+			created_at: new Date().toISOString(),
+			read: false,
+			image: null
+		});
 	}
 	save();
 }

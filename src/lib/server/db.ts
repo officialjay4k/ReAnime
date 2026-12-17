@@ -59,6 +59,8 @@ export interface User {
 	seleniteSpent?: number;
 	last_claim: string | null;
 	claimed_quests: string[];
+	/** Content fixture from the original site, hidden from leaderboards and presence. */
+	seed?: boolean;
 	email_verified?: boolean;
 	verify_token?: string | null;
 	verify_expires?: string | null;
@@ -190,6 +192,16 @@ export interface Ticket {
 	messages: { from: 'user' | 'staff'; body: string; at: string }[];
 }
 
+export interface ChatEntry {
+	id: string;
+	seq: number;
+	name: string;
+	username: string;
+	color: string;
+	text: string;
+	at: number;
+}
+
 export interface DB {
 	users: User[];
 	sessions: Session[];
@@ -198,6 +210,7 @@ export interface DB {
 	comments: Comment[];
 	posts: Post[];
 	notifications: Notification[];
+	chat: ChatEntry[];
 	friendships: Friendship[];
 	messages: Message[];
 	rooms: Room[];
@@ -391,6 +404,7 @@ function seed(): DB {
 	}));
 
 	const users = [demo, ...staff, ...community, ...postAuthors];
+	for (const u of users) u.seed = true;
 
 	const progress: Progress[] = [
 		['black-clover-season-2-pj578y', '1', 145.3, 1430.0, 'HD-2', 'dub'],
@@ -731,6 +745,7 @@ function seed(): DB {
 		comments: [],
 		posts,
 		notifications,
+		chat: [],
 		friendships: [],
 		messages: [],
 		rooms,
@@ -1122,7 +1137,10 @@ let initialised = false;
 
 // Sync scripts rewrite the db file out of process; reload when the file is newer.
 export function db(): DB {
-	if (cache && pgEnabled()) return cache;
+	if (cache && pgEnabled()) {
+		if (!cache.chat) cache.chat = [];
+		return cache;
+	}
 	mkdirSync(DATA_DIR, { recursive: true });
 	const stamp = existsSync(DB_FILE) ? statSync(DB_FILE).mtimeMs : 0;
 	if (cache && stamp <= cacheStamp) return cache;
@@ -1151,7 +1169,9 @@ export async function initStore(): Promise<void> {
 		pgVersion = row.version;
 		return;
 	}
-	cache = existsSync(DB_FILE) ? (JSON.parse(readFileSync(DB_FILE, 'utf8')) as DB) : seed();
+	// Postgres is authoritative: a local runtime file is stale state, not a fixture.
+	cache = seed();
+	if (!cache.chat) cache.chat = [];
 	await insertDoc(cache);
 	const after = await loadDoc<DB>();
 	if (after) {
