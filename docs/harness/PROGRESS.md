@@ -640,3 +640,15 @@ caught the demo login and left the site with a 401 on `demo@reanime.local`.
 The filter now keeps the demo account (by email or username) and only strips
 its activity, and `/maintenance/ensure-demo` re-provisions it if it is ever
 missing.
+
+## Pass 24 — the rail highlight follows the rail
+
+The active-item pill was measured once, on mount and on route change, so
+opening "More" re-centred the whole rail (it is vertically centred) and left
+the pill behind: items slid up, the highlight stayed put. The pill now follows
+the layout for the 620 ms of that transition, the observer also watches the two
+nav lists (their height changes are what move everything), and `.is-tracking`
+disables the pill's own transform transition while it follows so it does not
+lag a second time. Checked at /home, /search, /community, /watch2gether and the
+settings rail: marker and item share the same y at the start, middle and end of
+both the open and close animation.

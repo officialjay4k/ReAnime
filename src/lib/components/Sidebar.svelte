@@ -113,24 +113,55 @@ let markerOn = $state(false);
 		const header = document.querySelector('header');
 		if (header) sbTop = header.offsetHeight || 81;
 	});
+	let markerTracking = $state(false);
+	let measureMarker: (() => void) | null = null;
+
+	/**
+	 * The rail is vertically centred, so opening "More" re-centres the whole list
+	 * and every item slides. Follow the layout for the length of that transition
+	 * instead of measuring once.
+	 */
+	function followMarker() {
+		if (!measureMarker) return;
+		markerTracking = true;
+		const start = performance.now();
+		const step = () => {
+			measureMarker?.();
+			if (performance.now() - start < 620) requestAnimationFrame(step);
+			else markerTracking = false;
+		};
+		requestAnimationFrame(step);
+	}
+
 	function trackMarker(node: HTMLElement, _path: string) {
 		const measure = () => {
 			const active = node.querySelector<HTMLElement>('.sb-item.is-active');
 			markerY = active ? active.offsetTop : 0;
 			markerOn = Boolean(active);
 		};
+		measureMarker = measure;
 		measure();
 		requestAnimationFrame(measure);
 		const observer = new ResizeObserver(measure);
 		observer.observe(node);
+		node.querySelectorAll('.sb-nav').forEach((list) => observer.observe(list));
 		return {
 			update: (next: string) => {
 				void next;
 				measure();
 			},
-			destroy: () => observer.disconnect()
+			destroy: () => {
+				observer.disconnect();
+				measureMarker = null;
+			}
 		};
 	}
+
+	$effect(() => {
+		void moreOpen;
+		void onSettings;
+		if (mounted) followMarker();
+	});
 </script>
 
 {#if sbVisible}
@@ -145,7 +176,7 @@ let markerOn = $state(false);
 		use:trackMarker={page.url.pathname}
 	>
 		<div class="sb-bg c-1ivvt36" style="opacity: {bgOpacity}"></div>
-		<span class="sb-marker c-1ivvt36" class:is-on={mounted && markerOn} style="transform: translateY({markerY}px)"></span>
+		<span class="sb-marker c-1ivvt36" class:is-on={mounted && markerOn} class:is-tracking={markerTracking} style="transform: translateY({markerY}px)"></span>
 
 		{#if page.url.pathname.startsWith('/profile')}
 			<nav class="sb-list sb-nav sb-top c-1ivvt36" aria-label="Settings sections" style="grid-row: 1; grid-column: 1">
