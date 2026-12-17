@@ -602,12 +602,13 @@ const watchData: Handler = (ctx) => {
 		anime: cardShape(anime),
 		episode: eps.find((e) => e.episode_id === ep) ?? eps[0],
 		episodes: eps,
-		servers: [
-			{ id: 'HD-1', label: 'HD-1', quality: '1080p', language: 'sub' },
-			{ id: 'HD-2', label: 'HD-2', quality: '1080p', language: 'dub' },
-			{ id: 'HD-3', label: 'HD-3', quality: '720p', language: 'sub' },
-			{ id: 'HD-4', label: 'HD-4', quality: '480p', language: 'sub' }
-		],
+        watching: Math.max(1, Math.round((anime.popularity ?? 0) / 900)),
+        servers: [
+        	{ id: 'HD-2', label: 'HD-2', quality: '1080p', language: 'sub' },
+        	{ id: 'HD-1', label: 'HD-1', quality: '1080p', language: 'sub' },
+        	{ id: 'HD-2', label: 'HD-2', quality: '1080p', language: 'dub' },
+        	{ id: 'HD-1', label: 'HD-1', quality: '1080p', language: 'dub' }
+        ],
 		subtitles: [
 			{ lang: 'en', label: 'English', default: true, font: 'Inter' },
 			{ lang: 'ja', label: '日本語', default: false, font: 'Noto Sans JP' }

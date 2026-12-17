@@ -538,3 +538,34 @@ filter: none;
 animation: none;
 }
 }
+
+/* Episode number grid: upstream sizes it 5..10 columns by breakpoint. */
+.episode-grid {
+display: grid;
+grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+@media (min-width: 640px) {
+.episode-grid {
+grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+}
+@media (min-width: 768px) {
+.episode-grid {
+grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+}
+@media (min-width: 1024px) {
+.episode-grid {
+grid-template-columns: repeat(8, minmax(0, 1fr));
+}
+}
+@media (min-width: 1280px) {
+.episode-grid {
+grid-template-columns: repeat(9, minmax(0, 1fr));
+}
+}
+@media (min-width: 1536px) {
+.episode-grid {
+grid-template-columns: repeat(10, minmax(0, 1fr));
+}
+}

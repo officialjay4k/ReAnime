@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { gunzipSync } from 'node:zlib';
 import type { Cookies } from '@sveltejs/kit';
 import catalogData from '../../../data/catalog.json';
 import slugAliases from '../../../data/slug-aliases.json';
@@ -198,24 +201,55 @@ export function search(query: string, opts: SearchOpts = {}): Anime[] {
 	}
 }
 
-/** Episodes are synthesised per catalog entry, in the original's shape. */
+let mirrored: Record<string, any[]> | null = null;
+
+/** Episode lists mirrored from the original watch route, keyed by anime id. */
+function mirroredEpisodes(): Record<string, any[]> {
+        if (mirrored === null) {
+                try {
+                        const raw = gunzipSync(readFileSync(join(process.cwd(), 'data/episodes-full.json.gz')));
+                        mirrored = JSON.parse(raw.toString()) as Record<string, any[]>;
+                } catch {
+                        mirrored = {};
+                }
+        }
+        return mirrored;
+}
+
+/** Episodes come from the mirrored list, else synthesised in the same shape. */
 export function episodesFor(anime: Anime) {
-	const total = anime.episodes || 12;
-	return Array.from({ length: total }, (_, i) => {
-		const number = i + 1;
-		return {
-			episode_id: String(number),
-			number,
-			title: `Episode ${number}`,
-			thumbnail: anime.banner_image || anime.cover_image.large,
-			duration: 24 * 60,
-			aired_at: new Date(Date.now() - (total - number) * 7 * 86400000).toISOString(),
-			filler: false,
-			recap: false,
-			sub: true,
-			dub: number <= Math.max(1, Math.floor(total * 0.6))
-		};
-	});
+        const thumbnail = anime.banner_image || anime.cover_image.large;
+        const source = mirroredEpisodes()[anime.anime_id];
+        if (source?.length) {
+                return source.map((ep) => ({
+                        episode_id: ep.episodeId ?? String(ep.number),
+                        number: ep.number,
+                        title: ep.title ?? `Episode ${ep.number}`,
+                        thumbnail,
+                        duration: 24 * 60,
+                        aired_at: ep.aired ?? null,
+                        filler: Boolean(ep.filler),
+                        recap: Boolean(ep.recap),
+                        sub: ep.subbed !== false,
+                        dub: Boolean(ep.dubbed)
+                }));
+        }
+        const total = anime.episodes || 12;
+        return Array.from({ length: total }, (_, i) => {
+                const number = i + 1;
+                return {
+                        episode_id: String(number),
+                        number,
+                        title: `Episode ${number}`,
+                        thumbnail,
+                        duration: 24 * 60,
+                        aired_at: new Date(Date.now() - (total - number) * 7 * 86400000).toISOString(),
+                        filler: false,
+                        recap: false,
+                        sub: true,
+                        dub: number <= Math.max(1, Math.floor(total * 0.6))
+                };
+        });
 }
 
 export const TOKEN_COOKIE = 'project_r_token';

@@ -9,6 +9,6 @@ export const load: PageLoad = async ({ params, fetch, url }) => {
 		...data,
 		ep: url.searchParams.get('ep') ?? '1',
 		lang: url.searchParams.get('lang') ?? 'sub',
-		server: url.searchParams.get('server') ?? 'HD-1'
+		server: url.searchParams.get('server') ?? 'HD-2'
 	};
 };
