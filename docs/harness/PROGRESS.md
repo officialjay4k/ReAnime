@@ -579,3 +579,14 @@ warnings, `vite build` succeeds.
   leaderboard) and leaving the pinned rows alone.
 - Snapshot reproduces the site's home order exactly: 122/514, 13/118, 26/95,
   13/90, 10/92, 10/87.
+
+## Pass 19 — one more disk read broke `/random` in production
+
+- `/random` redirected to a detail page that 500'd live with
+  `ENOENT data/slug-aliases.json`: the alias map was still read at runtime, so
+  any slug that is not a direct key of the mirrored snapshot crashed only in
+  the serverless bundle. It is now a static JSON import.
+- Re-ran the no-data simulation across `/`, `/home`, `/search` (+ page 2),
+  `/community`, `/schedule`, `/news`, `/leaderboard`, `/random`,
+  `/anime/<alias slug>`, `/anime/<snapshot slug>`, `/watch/<slug>?ep=1` and the
+  API routes: all 200, `/random` 302, zero ENOENT.

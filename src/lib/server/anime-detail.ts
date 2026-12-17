@@ -1,6 +1,5 @@
-import { readFileSync } from 'node:fs';
 import { readGz } from './data-blobs';
-import { dataPath } from './data-path';
+import slugAliases from '../../../data/slug-aliases.json';
 
 import { searchCatalog } from './search-catalog';
 
@@ -24,9 +23,7 @@ function load(): Record<string, Detail> {
 }
 
 function aliasMap(): Record<string, string> {
-	if (!aliases) {
-		aliases = JSON.parse(readFileSync(dataPath('slug-aliases.json'), 'utf8')) as Record<string, string>;
-	}
+        if (!aliases) aliases = slugAliases as Record<string, string>;
 	return aliases;
 }
 
