@@ -17,10 +17,19 @@ let pool: Pool | null = null;
 
 export const pgEnabled = (): boolean => Boolean(url);
 
+// pg-connection-string reads sslmode=require as verify-full, which rejects the
+// pooler's chain; drop it and set ssl explicitly below.
+function connectionString(): string {
+if (!url) return '';
+const parsed = new URL(url);
+parsed.searchParams.delete('sslmode');
+return parsed.toString();
+}
+
 function getPool(): Pool {
 if (!pool) {
 pool = new Pool({
-connectionString: url,
+connectionString: connectionString(),
 max: Number(process.env.PG_POOL_MAX ?? 5),
 idleTimeoutMillis: 10_000,
 ssl: url?.includes('sslmode=disable') ? false : { rejectUnauthorized: false }
