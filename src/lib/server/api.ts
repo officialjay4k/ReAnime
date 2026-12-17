@@ -22,7 +22,8 @@ import {
 	levelFromXp,
 	xpForLevel,
 	defaultSettings,
-	type User
+	type User,
+	type WatchlistEntry
 } from './db';
 import trendingOrder from '../../../data/trending-order.json';
 import scheduleData from '../../../data/schedule.json';
@@ -786,23 +787,83 @@ const label = raw.charAt(0).toUpperCase() + raw.slice(1).toLowerCase();
 return WATCH_STATUSES.includes(label as WatchStatus) ? (label as WatchStatus) : 'Planning';
 };
 
-const watchlistEntry = (row: { anime_id: string; status: string; score: number; added_at: string }) => {
+const FOLDERS: { id: string; label: string; status: WatchStatus }[] = [
+	{ id: 'Watching', label: 'Watching', status: 'Watching' },
+	{ id: 'Rewatching', label: 'Rewatching', status: 'Rewatching' },
+	{ id: 'Planning', label: 'Planning', status: 'Planning' },
+	{ id: 'Completed', label: 'Completed', status: 'Completed' },
+	{ id: 'Paused', label: 'Paused', status: 'Paused' },
+	{ id: 'Dropped', label: 'Dropped', status: 'Dropped' }
+];
+
+const watchlistEntry = (row: WatchlistEntry) => {
 	const anime = resolveAnime(row.anime_id) ?? catalog().anime.find((a) => a.anime_id === row.anime_id);
+	const episodes = anime ? episodesFor(anime).length : 0;
 	return {
 		anime_id: row.anime_id,
 		status: row.status,
+		folder: row.status,
 		score: row.score,
+		progress: row.progress,
+		episodes,
+		rewatch_count: row.rewatch_count,
+		notes: row.notes,
+		is_private: row.is_private,
 		added_at: row.added_at,
+		updated_at: row.updated_at,
 		anime: anime ? cardShape(anime) : null
 	};
 };
 
+/** The list a viewer sees: their own rows, optionally narrowed to one folder. */
+function watchlistPayload(rows: WatchlistEntry[], url: URL) {
+	const folder = url.searchParams.get('folder') ?? url.searchParams.get('status') ?? 'All';
+	const sort = url.searchParams.get('sort') ?? 'updated';
+	const query = (url.searchParams.get('q') ?? '').trim().toLowerCase();
+	const limit = Math.max(1, Math.min(500, Number(url.searchParams.get('limit') ?? 100) || 100));
+	const offset = Math.max(0, Number(url.searchParams.get('offset') ?? 0) || 0);
+
+	const counts: Record<string, number> = { All: rows.length };
+	for (const f of FOLDERS) counts[f.id] = rows.filter((r) => r.status === f.status).length;
+
+	let filtered = folder === 'All' ? rows.slice() : rows.filter((r) => r.status === folder);
+	if (query) {
+		filtered = filtered.filter((r) => {
+			const anime = resolveAnime(r.anime_id);
+			const title = anime ? `${anime.title.romaji} ${anime.title.english ?? ''} ${anime.title.native ?? ''}` : '';
+			return title.toLowerCase().includes(query);
+		});
+	}
+	const byTitle = (a: WatchlistEntry, b: WatchlistEntry) => {
+		const left = resolveAnime(a.anime_id)?.title.romaji ?? '';
+		const right = resolveAnime(b.anime_id)?.title.romaji ?? '';
+		return left.localeCompare(right);
+	};
+	filtered.sort((a, b) => {
+		if (sort === 'title') return byTitle(a, b);
+		if (sort === 'score') return b.score - a.score || byTitle(a, b);
+		if (sort === 'added') return b.added_at.localeCompare(a.added_at);
+		return b.updated_at.localeCompare(a.updated_at);
+	});
+
+	return {
+		success: true,
+		data: filtered.slice(offset, offset + limit).map(watchlistEntry),
+		watchlist: filtered.map(watchlistEntry),
+		total: filtered.length,
+		folderCounts: counts,
+		folders: FOLDERS.map((f) => ({ ...f, count: counts[f.id] })),
+		statuses: WATCH_STATUSES,
+		folder,
+		sort,
+		limit,
+		offset
+	};
+}
+
 const watchlistList: Handler = (ctx) => {
 	const user = authed(ctx);
-	const rows = db()
-		.watchlist.filter((w) => w.user_id === user.id)
-		.sort((a, b) => b.added_at.localeCompare(a.added_at));
-	return ok({ success: true, watchlist: rows.map(watchlistEntry), statuses: WATCH_STATUSES });
+	return ok(watchlistPayload(db().watchlist.filter((w) => w.user_id === user.id), ctx.url));
 };
 
 const watchlistUpsert: Handler = async (ctx) => {
@@ -811,13 +872,50 @@ const watchlistUpsert: Handler = async (ctx) => {
 	const animeId = String(body.anime_id ?? body.animeId ?? '');
 	if (!animeId) return json({ success: false, message: 'anime_id required' }, { status: 400 });
 	const store = db();
-	const status = asStatus(body.status);
-	const score = Math.max(0, Math.min(10, Number(body.score ?? 0)));
+	const status = asStatus(body.status ?? body.folder);
+	const score = Math.max(0, Math.min(10, Number(body.score ?? 0) || 0));
+	const now = new Date().toISOString();
 	const existing = store.watchlist.find((w) => w.user_id === user.id && w.anime_id === animeId);
-	const row = existing ?? { user_id: user.id, anime_id: animeId, status, score, added_at: new Date().toISOString() };
+	const row: WatchlistEntry = existing ?? {
+		user_id: user.id,
+		anime_id: animeId,
+		status,
+		score,
+		progress: 0,
+		rewatch_count: 0,
+		notes: '',
+		is_private: false,
+		added_at: now,
+		updated_at: now
+	};
 	row.status = status;
-	row.score = score;
+	if (body.score !== undefined) row.score = score;
+	if (body.progress !== undefined) {
+		const total = episodesFor(resolveAnime(animeId) ?? ({ episodes: [] } as never)).length;
+		row.progress = Math.max(0, Math.min(total || 100000, Number(body.progress) || 0));
+	}
+	if (body.notes !== undefined) row.notes = String(body.notes).slice(0, 2000);
+	if (body.rewatch_count !== undefined) row.rewatch_count = Math.max(0, Number(body.rewatch_count) || 0);
+	row.updated_at = now;
 	if (!existing) store.watchlist.push(row);
+	grantXp(user, 2);
+	save();
+	return ok({ success: true, entry: watchlistEntry(row), rewatchCount: row.rewatch_count });
+};
+
+const watchlistPatch: Handler = async (ctx) => {
+	const user = authed(ctx);
+	const animeId = ctx.params.anime_id ?? ctx.params.slug ?? '';
+	const body = await ctx.request.json().catch(() => ({}));
+	const row = db().watchlist.find((w) => w.user_id === user.id && w.anime_id === animeId);
+	if (!row) return json({ success: false, message: 'not in watchlist' }, { status: 404 });
+	if (body.status !== undefined || body.folder !== undefined) row.status = asStatus(body.status ?? body.folder);
+	if (body.score !== undefined) row.score = Math.max(0, Math.min(10, Number(body.score) || 0));
+	if (body.progress !== undefined) row.progress = Math.max(0, Number(body.progress) || 0);
+	if (body.notes !== undefined) row.notes = String(body.notes).slice(0, 2000);
+	if (body.is_private !== undefined) row.is_private = Boolean(body.is_private);
+	if (body.rewatch_count !== undefined) row.rewatch_count = Math.max(0, Number(body.rewatch_count) || 0);
+	row.updated_at = new Date().toISOString();
 	save();
 	return ok({ success: true, entry: watchlistEntry(row) });
 };
@@ -828,6 +926,16 @@ const watchlistRemove: Handler = (ctx) => {
 	db().watchlist = db().watchlist.filter((w) => !(w.user_id === user.id && w.anime_id === animeId));
 	save();
 	return ok({ success: true });
+};
+
+/** Public view used by /@username; 403 when the owner keeps the list private. */
+const publicWatchlist: Handler = (ctx) => {
+	const username = (ctx.params.username ?? '').replace(/^@/, '');
+	const owner = db().users.find((u) => u.username.toLowerCase() === username.toLowerCase());
+	if (!owner) return json({ success: false, message: 'User not found' }, { status: 404 });
+	if (owner.isPrivate) return json({ success: false, message: 'This list is private' }, { status: 403 });
+	const rows = db().watchlist.filter((w) => w.user_id === owner.id && !w.is_private);
+	return ok(watchlistPayload(rows, ctx.url));
 };
 
 const listsIndex: Handler = (ctx) => {
@@ -874,12 +982,58 @@ const listItems: Handler = async (ctx) => {
 	const list = db().lists.find((l) => l.id === listId && l.user_id === user.id);
 	if (!list) return json({ success: false, message: 'Folder not found' }, { status: 404 });
 	const body = await ctx.request.json().catch(() => ({}));
-	const animeId = String(body.anime_id ?? body.animeId ?? '');
+    const animeId = String(
+        body.anime_id ?? body.animeId ?? ctx.url.searchParams.get('anime_id') ?? ''
+    );
 	if (!animeId) return json({ success: false, message: 'anime_id required' }, { status: 400 });
 	if (ctx.request.method === 'DELETE') list.anime_ids = list.anime_ids.filter((id) => id !== animeId);
 	else if (!list.anime_ids.includes(animeId)) list.anime_ids.push(animeId);
 	save();
 	return ok({ success: true, itemCount: list.anime_ids.length, contains: list.anime_ids.includes(animeId) });
+};
+
+const listDetail: Handler = (ctx) => {
+const user = authed(ctx);
+const list = db().lists.find((l) => l.id === (ctx.params.slug ?? ctx.params.listId ?? '') && l.user_id === user.id);
+if (!list) return json({ success: false, message: 'Folder not found' }, { status: 404 });
+const items = list.anime_ids
+.map((id) => resolveAnime(id))
+.filter((anime): anime is NonNullable<typeof anime> => Boolean(anime))
+.map((anime) => cardShape(anime));
+return ok({
+success: true,
+list: {
+listId: list.id,
+name: list.name,
+isPublic: list.is_public,
+itemCount: list.anime_ids.length,
+createdAt: list.created_at
+},
+items
+});
+};
+
+const listUpdate: Handler = async (ctx) => {
+const user = authed(ctx);
+const list = db().lists.find((l) => l.id === (ctx.params.slug ?? ctx.params.listId ?? '') && l.user_id === user.id);
+if (!list) return json({ success: false, message: 'Folder not found' }, { status: 404 });
+if (ctx.request.method === 'DELETE') {
+db().lists = db().lists.filter((l) => l !== list);
+save();
+return ok({ success: true });
+}
+const body = await ctx.request.json().catch(() => ({}));
+if (body.name !== undefined) {
+const name = String(body.name).trim().slice(0, 60);
+if (!name) return json({ success: false, message: 'Name required' }, { status: 400 });
+list.name = name;
+}
+if (body.isPublic !== undefined) list.is_public = Boolean(body.isPublic);
+save();
+return ok({
+success: true,
+list: { listId: list.id, name: list.name, isPublic: list.is_public, itemCount: list.anime_ids.length }
+});
 };
 
 const deleteContinue: Handler = (ctx) => {
@@ -1883,9 +2037,11 @@ const ROUTES: [RegExp, Record<string, Handler>][] = [
 	[/^\/schedule$/, { GET: scheduleHandler }],
 	[/^\/watch\/continue$/, { GET: continueWatching }],
 	[/^\/watchlist$/, { GET: watchlistList, POST: watchlistUpsert, DELETE: watchlistRemove }],
-	[/^\/watchlist\/([^/]+)$/, { DELETE: watchlistRemove }],
+	[/^\/watchlist\/([^/]+)$/, { DELETE: watchlistRemove, PATCH: watchlistPatch, POST: watchlistPatch }],
+	[/^\/public\/([^/]+)\/watchlist$/, { GET: publicWatchlist }],
 	[/^\/lists$/, { GET: listsIndex, POST: listCreate }],
 	[/^\/lists\/([^/]+)\/items$/, { POST: listItems, DELETE: listItems }],
+	[/^\/lists\/([^/]+)$/, { GET: listDetail, PATCH: listUpdate, DELETE: listUpdate }],
 	[/^\/watch\/progress$/, { POST: postProgress, DELETE: deleteContinue }],
 	[/^\/watch\/([^/]+)\/([^/]+)$/, { GET: watchData }],
 	[/^\/watch\/([^/]+)$/, { GET: watchData }],

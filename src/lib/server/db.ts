@@ -92,12 +92,22 @@ export interface Progress {
 	updated_at: string;
 }
 
+export type WatchStatus = 'Watching' | 'Rewatching' | 'Completed' | 'Planning' | 'Paused' | 'Dropped';
+
 export interface WatchlistEntry {
 	user_id: string;
 	anime_id: string;
-	status: 'Watching' | 'Rewatching' | 'Completed' | 'Planning' | 'Paused' | 'Dropped';
+	status: WatchStatus;
+	/** 0 means unrated; 1-10 otherwise. */
 	score: number;
+	/** Episodes watched, which the card shows as "12 / 24". */
+	progress: number;
+	rewatch_count: number;
+	notes: string;
+	/** Hidden from /@username and the public watchlist endpoint. */
+	is_private: boolean;
 	added_at: string;
+	updated_at: string;
 }
 
 export interface Comment {
@@ -355,17 +365,34 @@ let dirty = false;
 let initialised = false;
 let lastRefresh = 0;
 
+/**
+ * Rows written before the watchlist grew notes/progress/visibility only carry
+ * status and score; fill the rest so every reader can rely on the full shape.
+ */
+function hydrate(doc: DB): DB {
+	doc.watchlist = (doc.watchlist ?? []).map((row) => ({
+		...row,
+		progress: row.progress ?? 0,
+		rewatch_count: row.rewatch_count ?? 0,
+		notes: row.notes ?? '',
+		is_private: row.is_private ?? false,
+		updated_at: row.updated_at ?? row.added_at
+	}));
+	if (!Array.isArray(doc.lists)) doc.lists = [];
+	return doc;
+}
+
 // Sync scripts rewrite the db file out of process; reload when the file is newer.
 export function db(): DB {
 	if (cache && pgEnabled()) {
 		if (!cache.chat) cache.chat = [];
-		return cache;
+		return hydrate(cache);
 	}
 	mkdirSync(DATA_DIR, { recursive: true });
 	const stamp = existsSync(DB_FILE) ? statSync(DB_FILE).mtimeMs : 0;
 	if (cache && stamp <= cacheStamp) return cache;
 	if (existsSync(DB_FILE)) {
-		cache = JSON.parse(readFileSync(DB_FILE, 'utf8')) as DB;
+		cache = hydrate(JSON.parse(readFileSync(DB_FILE, 'utf8')) as DB);
 	} else {
 		cache = seed();
 		writeFileSync(DB_FILE, JSON.stringify(cache, null, 1));

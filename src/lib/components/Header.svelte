@@ -294,9 +294,13 @@
 								<div class="text-[11px] text-gray-500">Level {user.level} · {user.selenite} Selenite</div>
 							</div>
 							<a class="user-menu-item" href="/profile">Profile</a>
-							<a class="user-menu-item" href="/profile/preferences">Settings</a>
+							<a class="user-menu-item" href="/@{user.username}">Public Profile</a>
+							<a class="user-menu-item" href="/watchlist">Watchlist</a>
+							<a class="user-menu-item" href="/lists">My Lists</a>
+							<a class="user-menu-item" href="/shop">Shop</a>
 							<a class="user-menu-item" href="/friends">Friends</a>
-							<a class="user-menu-item" href="/messages">Messages</a>
+							<a class="user-menu-item" href="/continue-watching">Continue Watching</a>
+							<a class="user-menu-item" href="/notifications">Notifications</a>
 							<form method="POST" action="/logout"><button class="user-menu-item w-full text-left" type="submit">Sign out</button></form>
 						</div>
 					{/if}

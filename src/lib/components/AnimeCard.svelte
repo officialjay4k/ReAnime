@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { titleOf, hrefFor, post, get, type AnimeCardData } from '$lib/api';
+	import { titleOf, hrefFor, post, get, del, type AnimeCardData } from '$lib/api';
 	import { ui, toasts } from '$lib/stores/app.svelte';
 	import { session } from '$lib/stores/session.svelte';
 
@@ -130,6 +130,37 @@
 		}, 500);
 	}
 
+	let listMode = $state(false);
+	let myLists = $state<{ listId: string; name: string; contains: boolean }[]>([]);
+	let listsLoaded = $state(false);
+
+	async function openLists(e: MouseEvent) {
+		e.preventDefault();
+		e.stopPropagation();
+		listMode = !listMode;
+		if (!listMode || listsLoaded) return;
+		try {
+			const res = await get<{ lists: typeof myLists }>(
+				`/api/v1/lists?anime_id=${encodeURIComponent(anime.anime_id)}`
+			);
+			myLists = res.lists ?? [];
+			listsLoaded = true;
+		} catch {
+			myLists = [];
+		}
+	}
+
+	async function toggleList(listId: string, contains: boolean) {
+		const query = `anime_id=${encodeURIComponent(anime.anime_id)}`;
+		try {
+			if (contains) await del(`/api/v1/lists/${encodeURIComponent(listId)}/items?${query}`);
+			else await post(`/api/v1/lists/${encodeURIComponent(listId)}/items`, { anime_id: anime.anime_id });
+			myLists = myLists.map((l) => (l.listId === listId ? { ...l, contains: !contains } : l));
+		} catch {
+			toasts.push('Lists', 'Could not update that list', 'error');
+		}
+	}
+
 	async function choose(next: string) {
 		if (status === next) return;
 		const previous = status;
@@ -189,7 +220,7 @@
 			<div
 				class="absolute inset-0 overflow-hidden rounded-lg bg-zinc-900 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.05)] {animating
 					? 'backface-hidden'
-					: ''}"
+					: ''} {flipped ? 'pointer-events-none' : ''}"
 			>
 				<img
 					src={anime.cover_image.large}
@@ -288,8 +319,8 @@
 
 				{#if showRemove}
 					<button
-						class="absolute top-1.5 left-1.5 z-30 flex size-7 items-center justify-center rounded-full bg-black/70 text-white transition-colors hover:bg-black/90"
-						aria-label="Remove from continue watching"
+						class="absolute top-1.5 right-1.5 z-30 flex size-7 items-center justify-center rounded-full bg-black/70 text-white opacity-100 transition-all hover:bg-black/90 sm:opacity-0 sm:group-hover:opacity-100"
+						aria-label="Remove from list"
 						onclick={(e) => {
 							e.preventDefault();
 							e.stopPropagation();
@@ -336,7 +367,8 @@
 								<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="size-2.5" aria-hidden="true"><use href="#pr-icon-x"></use></svg>
 							</button>
 						</div>
-						<div class="flex flex-1 flex-col gap-0.5 px-2 pb-3">
+						<div class="flex flex-1 flex-col gap-0.5 overflow-y-auto px-2 pb-3">
+							{#if !listMode}
 							{#each STATUSES as [key, label]}
 								{@const active = status === key}
 								{@const loading = pending === key}
@@ -368,6 +400,35 @@
 									{/if}
 								</button>
 							{/each}
+							{/if}
+							<div class="mt-1 border-t border-white/10 pt-1">
+								<button
+									class="flex w-full items-center justify-center gap-1.5 rounded-md border border-white/10 py-1 text-[10px] font-semibold text-white/60 transition-colors hover:border-white/25 hover:text-white"
+									onclick={openLists}
+								>
+									<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-2.5" aria-hidden="true"><use href="#pr-icon-list-video"></use></svg>
+									{listMode ? 'Back to statuses' : 'Lists'}
+								</button>
+								{#if listMode}
+									<div class="mt-1 rounded-md bg-black/40">
+										{#each myLists as list (list.listId)}
+											<button
+												class="flex w-full items-center gap-1.5 px-2 py-1 text-left text-[10px] {list.contains ? 'text-primary' : 'text-white/60 hover:text-white'}"
+												onclick={(e) => {
+													e.preventDefault();
+													e.stopPropagation();
+													toggleList(list.listId, list.contains);
+												}}
+											>
+												<span class="size-2.5 shrink-0 rounded-sm border border-current {list.contains ? 'bg-primary' : ''}"></span>
+												<span class="truncate">{list.name}</span>
+											</button>
+										{:else}
+											<p class="px-2 py-1 text-[10px] text-white/40">No lists yet</p>
+										{/each}
+									</div>
+								{/if}
+							</div>
 						</div>
 					</div>
 				</div>
