@@ -606,6 +606,20 @@ const watchData: Handler = (ctx) => {
 
 /* ------------------------------------------------------------- community -- */
 
+const postCover = (p: { title: string; media?: { url: string }[] }) => {
+	const image = p.media?.find((m) => m.url);
+	if (image) return image.url;
+	const label = p.title.length > 52 ? `${p.title.slice(0, 51)}…` : p.title;
+	const svg =
+		'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400">' +
+		'<rect width="600" height="400" fill="#1a1a1a"/>' +
+		'<text x="300" y="200" fill="#666" font-family="Arial,Helvetica,sans-serif" ' +
+		`font-size="${p.title.length <= 24 ? 44 : 20}" font-weight="700" ` +
+		'text-anchor="middle" dominant-baseline="middle">' +
+		`${label.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</text></svg>`;
+	return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+};
+
 const postShape = (
 	p: (typeof db)['prototype'] extends never ? never : ReturnType<typeof db>['posts'][number]
 ) => {
@@ -622,6 +636,15 @@ const postShape = (
 		author_plate: author?.nameplate ?? '',
 		author_aura: author?.level ?? 1,
 		author_level: author?.level ?? 1,
+		author_rn_class: author?.rn_class ?? '',
+		author_rn_color: author?.rn_color ?? '',
+		author_rn_delay: author?.rn_delay ?? '',
+		author_rt_class: author?.rt_class ?? '',
+		author_rt_color: author?.rt_color ?? '',
+		author_rt_delay: author?.rt_delay ?? '',
+		author_rt_title: author?.rt_title ?? '',
+		content_html: p.content_html ?? '',
+		cover: postCover(p),
 		author_role: author?.role ?? 'User',
 		category: p.category,
 		category_id: p.category_id,

@@ -66,7 +66,7 @@
 			toasts.push('Sign in to claim', 'error');
 			return;
 		}
-		const res = await post('/api/v1/user/shop/claim', { item_id: item.id }).catch(() => null);
+		const res = await post<{ success?: boolean; error?: string }>('/api/v1/user/shop/claim', { item_id: item.id }).catch(() => null);
 		if (res?.success) {
 			toasts.push(`${item.name} claimed`, 'success');
 			await session.refresh();

@@ -2,6 +2,8 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync, statSync } from 'no
 import { dirname, join } from 'node:path';
 import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 
+import { seedAuthors, seedPosts } from './community-seed';
+
 export type Role = 'User' | 'Mod' | 'Admin';
 
 export interface Settings {
@@ -54,6 +56,13 @@ export interface User {
 	streak: number;
 	last_claim: string | null;
 	claimed_quests: string[];
+	rn_class?: string;
+	rn_color?: string;
+	rn_delay?: string;
+	rt_class?: string;
+	rt_color?: string;
+	rt_delay?: string;
+	rt_title?: string;
 }
 
 export interface Session {
@@ -112,6 +121,7 @@ export interface Post {
 	locked: boolean;
 	spoiler: boolean;
 	slug: string;
+	content_html?: string;
 	media?: { type: 'image' | 'video'; url: string; alt?: string }[];
 	anime?: { id: number; slug: string; title: string; cover: string; year?: number; genres?: string[] } | null;
 }
@@ -346,7 +356,32 @@ function seed(): DB {
 		badges: []
 	}));
 
-	const users = [demo, ...staff, ...community];
+	const postAuthors: User[] = seedAuthors.map((a) => ({
+		...demo,
+		id: `seed-${a.username.toLowerCase()}`,
+		username: a.username,
+		display_name: a.display_name,
+		email: `${a.username.toLowerCase()}@example.invalid`,
+		password: hashPassword(uid(12)),
+		role: 'User' as Role,
+		xp: a.level * 2600,
+		level: a.level,
+		selenite: 400 + a.level * 12,
+		pfp: a.pfp,
+		avatarFrame: a.avatarFrame,
+		nameplate: '',
+		title: '',
+		badges: [],
+		rn_class: a.rn_class,
+		rn_color: a.rn_color,
+		rn_delay: a.rn_delay,
+		rt_class: a.rt_class,
+		rt_color: a.rt_color,
+		rt_delay: a.rt_delay,
+		rt_title: a.rt_title
+	}));
+
+	const users = [demo, ...staff, ...community, ...postAuthors];
 
 	const progress: Progress[] = [
 		['black-clover-2nd-season-19wqvc', '1', 145.3, 1430, 'HD-2', 'dub'],
@@ -416,434 +451,22 @@ function seed(): DB {
 		}
 	];
 
-	const posts: Post[] = [
-		{
-			id: uid(),
-			title: "Reanime Art Event!",
-			content:
-				"Post your fan art in #art-media this month. The three most upvoted pieces get a profile frame and 1,000 Selenite.",
-			category: "News",
-			category_id: 2,
-			flair: "Announcement",
-			user_id: "6a6a1fea81665bfc1d8e",
-			votes: 312,
-			comments: 41,
-			views: 2307,
-			created_at: new Date(Date.now() - 1000 * 60 * 60 * 6).toISOString(),
-			pinned: true,
-			locked: false,
-			spoiler: false,
-			slug: "reanime-art-event-91c4a0"
-		},
-		{
-			id: uid(),
-			title: "USA users only: reading issues",
-			content:
-				"A few of you reported chapters not loading and the chatroom dropping connections. Reply with your browser and region so we can pin it down.",
-			category: "News",
-			category_id: 2,
-			flair: "Announcement",
-			user_id: "6a6a1fea81665bfc1d91",
-			votes: 188,
-			comments: 27,
-			views: 1397,
-			created_at: new Date(Date.now() - 1000 * 60 * 60 * 11).toISOString(),
-			pinned: true,
-			locked: false,
-			spoiler: false,
-			slug: "reading-issues-contest-chatroom-2f81b7"
-		},
-		{
-			id: uid(),
-			title: "Giveaway 650+ Selenite",
-			content:
-				"This giveaway is mainly to test out the new tool and to encourage others to use it. Drop a comment with your favourite seasonal and a winner is picked at random on Friday.",
-			category: "General",
-			category_id: 1,
-			flair: "Discussion",
-			user_id: "6a6a1fea81665bfc1d8e",
-			votes: 22,
-			comments: 18,
-			views: 208,
-			created_at: new Date(Date.now() - 1000 * 60 * 60 * 26).toISOString(),
-			pinned: true,
-			locked: false,
-			spoiler: false,
-			slug: "giveaway-650-selenite-c15b6e"
-		},
-		{
-			id: uid(),
-			title: "Sword Snobbery",
-			content:
-				"Hot take: a blade with a back story beats a beam weapon every time. The shows that made swords feel heavy \u2014 and the ones where it felt like a prop.",
-			category: "Discussion",
-			category_id: 5,
-			flair: "Discussion",
-			user_id: "6a6a1fea81665bfc1da1",
-			votes: 3,
-			comments: 3,
-			views: 30,
-			created_at: new Date(Date.now() - 1000 * 60 * 60 * 4).toISOString(),
-			pinned: false,
-			locked: false,
-			spoiler: false,
-			slug: "sword-snobbery-77aa10"
-		},
-		{
-			id: uid(),
-			title: "Pooch from ost is a bum fr",
-			content:
-				"Tell me why this man wanted to fight for his country and then disappeared for half the arc. A whole episode of monologue and no sword swings.",
-			category: "General",
-			category_id: 1,
-			flair: "Discussion",
-			user_id: "6a6a1fea81665bfc1da7",
-			votes: 3,
-			comments: 1,
-			views: 24,
-			created_at: new Date(Date.now() - 1000 * 60 * 60 * 8).toISOString(),
-			pinned: false,
-			locked: false,
-			spoiler: false,
-			slug: "pooch-from-ost-is-a-bum-fr-1cb993"
-		},
-		{
-			id: uid(),
-			title: "Pokellion Day 9",
-			content:
-				"Daily challenge: name the season that gave us the worst popularity answers. Answer in the replies, no looking it up.",
-			category: "General",
-			category_id: 1,
-			flair: "Discussion",
-			user_id: "6a6a1fea81665bfc1da8",
-			votes: 4,
-			comments: 4,
-			views: 40,
-			created_at: new Date(Date.now() - 1000 * 60 * 60 * 12).toISOString(),
-			pinned: false,
-			locked: false,
-			spoiler: false,
-			slug: "pokellion-day-9-4d2e6f",
-			media: [{ type: "image", url: "https://image.tmdb.org/t/p/w780/94GLmulA9qVGsuo9kLpVKi01E2Z.jpg", alt: "Pokellion day 9"}]
-		},
-		{
-			id: uid(),
-			title: "\"Loved ones will always watch over you.\" \u2014 Violet Evergarden (Ep. 10)",
-			content:
-				"I saw the twist coming from a mile away and it still broke me. Easily one of the best single episodes of anything I have watched.",
-			category: "Discussion",
-			category_id: 5,
-			flair: "Discussion",
-			user_id: "6a6a1fea81665bfc1da5",
-			votes: 4,
-			comments: 2,
-			views: 34,
-			created_at: new Date(Date.now() - 1000 * 60 * 60 * 16).toISOString(),
-			pinned: false,
-			locked: false,
-			spoiler: false,
-			slug: "loved-ones-will-always-watch-over-you-aa31c5",
-			media: [{ type: "image", url: "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx21827-ubzq619ZA2E9.png", alt: "Violet Evergarden"}],
-			anime: { id: 21827, slug: 'violet-evergarden-2ugozr', title: "Violet Evergarden", cover: "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx21827-ubzq619ZA2E9.png", year: 2018, genres: ["Drama", "Fantasy", "Slice of Life"] }
-		},
-		{
-			id: uid(),
-			title: "IDK",
-			content:
-				"So unfortunate that the site removed the chat. You can talk in the episode comments and the player opens its own sidebar now, people just have to scroll.",
-			category: "Feedback",
-			category_id: 7,
-			flair: "Discussion",
-			user_id: "6a6a1fea81665bfc1da3",
-			votes: 4,
-			comments: 2,
-			views: 34,
-			created_at: new Date(Date.now() - 1000 * 60 * 60 * 20).toISOString(),
-			pinned: false,
-			locked: false,
-			spoiler: false,
-			slug: "idk-6b0d21"
-		},
-		{
-			id: uid(),
-			title: "go for it Nakanura \ud83d\udd25\ud83d\udd25",
-			content:
-				"With the manga wrapping up, is there another season coming? I am mildly curious but the last episodes felt like a cliffhanger for a film.",
-			category: "Discussion",
-			category_id: 5,
-			flair: "Discussion",
-			user_id: "6a6a1fea81665bfc1da2",
-			votes: 3,
-			comments: 2,
-			views: 27,
-			created_at: new Date(Date.now() - 1000 * 60 * 60 * 24).toISOString(),
-			pinned: false,
-			locked: false,
-			spoiler: false,
-			slug: "go-for-it-nakanura-8f15aa"
-		},
-		{
-			id: uid(),
-			title: "Your opinion on the anime 'Overgeared':",
-			content:
-				"I binged the whole thing in two nights and I still cannot tell whether I liked it. The crafting scenes carry it for me.",
-			category: "Recommendations",
-			category_id: 3,
-			flair: "Discussion",
-			user_id: "6a6a1fea81665bfc1da6",
-			votes: 5,
-			comments: 5,
-			views: 50,
-			created_at: new Date(Date.now() - 1000 * 60 * 60 * 28).toISOString(),
-			pinned: false,
-			locked: false,
-			spoiler: false,
-			slug: "your-opinion-on-overgeared-3c9df2"
-		},
-		{
-			id: uid(),
-			title: "Hello",
-			content:
-				"May I take your time? I would love some recommendations for action and school anime. I tried the seasonal page but the list is huge.",
-			category: "Recommendations",
-			category_id: 3,
-			flair: "Question",
-			user_id: "6a6a1fea81665bfc1da4",
-			votes: 1,
-			comments: 1,
-			views: 10,
-			created_at: new Date(Date.now() - 1000 * 60 * 60 * 33).toISOString(),
-			pinned: false,
-			locked: false,
-			spoiler: false,
-			slug: "hello-5d70be"
-		},
-		{
-			id: uid(),
-			title: "Jujutsu Kaisen: goto didn't leave gojo and yuji didn't eat the finger",
-			content:
-				"No spoilers past the anime please. Just me laughing at how fast this week escalated compared to the last arc.",
-			category: "Discussion",
-			category_id: 5,
-			flair: "Spoiler",
-			user_id: "6a6a1fea81665bfc1da7",
-			votes: 7,
-			comments: 8,
-			views: 73,
-			created_at: new Date(Date.now() - 1000 * 60 * 60 * 38).toISOString(),
-			pinned: false,
-			locked: false,
-			spoiler: true,
-			slug: "jujutsu-kaisen-goto-didnt-leave-gojo-9f2c14",
-			media: [{ type: "image", url: "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx113415-LHBAeoZDIsnF.jpg", alt: "Jujutsu Kaisen"}],
-			anime: { id: 113415, slug: 'jujutsu-kaisen-1iybib', title: "JUJUTSU KAISEN", cover: "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx113415-LHBAeoZDIsnF.jpg", year: 2020, genres: ["Action", "Supernatural"] }
-		},
-		{
-			id: uid(),
-			title: "DEC 16: CRAZY ANIME FACTS & MYSTERIES. DAY: 9 / 365",
-			content:
-				"Today: the hunter licence exam numbers are real world exam trivia. Swipe for the panel that started the theory.",
-			category: "Art & Media",
-			category_id: 4,
-			flair: "Discussion",
-			user_id: "6a6a1fea81665bfc1da5",
-			votes: 8,
-			comments: 4,
-			views: 68,
-			created_at: new Date(Date.now() - 1000 * 60 * 60 * 44).toISOString(),
-			pinned: false,
-			locked: false,
-			spoiler: false,
-			slug: "dec-16-crazy-anime-facts-day-9-2ab6e8",
-			media: [{ type: "image", url: "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx11061-y5gsT1hoHuHw.png", alt: "Hunter x Hunter"}],
-			anime: { id: 11061, slug: 'hunterhunter-2011-13nzfd', title: "Hunter x Hunter (2011)", cover: "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx11061-y5gsT1hoHuHw.png", year: 2011, genres: ["Action", "Adventure", "Fantasy"] }
-		},
-                {
-                        id: uid(),
-                        title: "The scene you always rewatch",
-                        content:
-                                "Not the whole episode, just the scene. Mine is the elevator ride in Violet Evergarden Ep. 10; the silence does more work than any monologue could.\n\nI keep a short list of scenes I put on when I have five minutes and no patience for anything new: the rooftop in A Silent Voice, the last two minutes of Your Name, and the training montage in Hajime no Ippo where he counts the leaves.\n\nCurious what everyone else has, and whether it is about the animation or the memory attached to it.",
-                        category: "Discussion",
-                        category_id: 5,
-                        flair: "Discussion",
-                        user_id: "6a6a1fea81665bfc1d9a",
-                        votes: 64,
-                        comments: 38,
-                        views: 812,
-                        created_at: new Date(Date.now() - 1000 * 60 * 60 * 44).toISOString(),
-                        pinned: false,
-                        locked: false,
-                        spoiler: false,
-                        slug: "the-one-scene-you-rewatch-3f81aa",
-                        media: [{ type: "image", url: "https://s4.anilist.co/file/anilistcdn/media/anime/banner/21827-4j8Fz0kvVJpD.jpg", alt: "Violet Evergarden" }]
-                },
-                {
-                        id: uid(),
-                        title: "Subtitles: which renderer do you actually use?",
-                        content:
-                                "I have been switching between the default and the bordered style depending on the show. Bordered wins for anything with a bright sky, default wins everywhere else.\n\nFont size at 100% on desktop is fine but on a tablet I end up at 120% and it covers half the frame in letterboxed shows.\n\nIf you have a setup that survives both a dark scene and a white-out flash, post it.",
-                        category: "Help & Support",
-                        category_id: 6,
-                        flair: "Question",
-                        user_id: "6a6a1fea81665bfc1d92",
-                        votes: 27,
-                        comments: 19,
-                        views: 431,
-                        created_at: new Date(Date.now() - 1000 * 60 * 60 * 52).toISOString(),
-                        pinned: false,
-                        locked: false,
-                        spoiler: false,
-                        slug: "subtitles-which-renderer-9c02be"
-                },
-                {
-                        id: uid(),
-                        title: "Fall 2026 mid-season check-in: what survived the three episode rule?",
-                        content:
-                                "Dropped two, kept six, and one I only kept because the opening is too good to skip.\n\nThe surprise for me is the quiet slice of life I started as background noise; it is now the thing I watch first on the day it airs. The one with the long title about a second lease on life has better pacing than anything else this season, and it is not close.\n\nWhat are you still watching, and what did you drop?",
-                        category: "Recommendations",
-                        category_id: 3,
-                        flair: "Discussion",
-                        user_id: "6a6a1fea81665bfc1d94",
-                        votes: 41,
-                        comments: 26,
-                        views: 588,
-                        created_at: new Date(Date.now() - 1000 * 60 * 60 * 60).toISOString(),
-                        pinned: false,
-                        locked: false,
-                        spoiler: false,
-                        slug: "fall-2026-mid-season-check-in-2d1e44",
-                        media: [{ type: "image", url: "https://s4.anilist.co/file/anilistcdn/media/anime/banner/21-wf37VakJmZqs.jpg", alt: "One Piece" }],
-                        anime: { id: 21, slug: 'one-piece-xamk74', title: "ONE PIECE", cover: "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx21-ELSYx3yMPcKM.jpg", year: 1999, genres: ["Action", "Adventure", "Comedy"] }
-                },
-                {
-                        id: uid(),
-                        title: "The weekly watch party was the best two hours of my week",
-                        content:
-                                "Twelve people in a room, one person pausing every time someone typed 'wait what', and a chat that moved faster than the subs could be read.\n\nThe sync held for the whole episode. One person joined twenty minutes late and the room dropped them straight to the current timestamp, which is a nicer touch than I expected.\n\nSame time next week, same show, bring snacks.",
-                        category: "General",
-                        category_id: 1,
-                        flair: "Discussion",
-                        user_id: "6a6a1fea81665bfc1d8f",
-                        votes: 33,
-                        comments: 14,
-                        views: 402,
-                        created_at: new Date(Date.now() - 1000 * 60 * 60 * 70).toISOString(),
-                        pinned: false,
-                        locked: false,
-                        spoiler: false,
-                        slug: "weekly-watch-party-best-two-hours-77b1c3"
-                },
-                {
-                        id: uid(),
-                        title: "Level 40 and the profile finally looks like something",
-                        content:
-                                "Took about six weeks of daily claims and the quests on the side. The frame at 40 is the first one that does not look like a sticker.\n\nThe XP curve is steep after 30 though; the daily claim is worth more than an hour of watching, which is either generous or a hint.\n\nAnyone past 60? Curious where the next cosmetic unlock lands.",
-                        category: "General",
-                        category_id: 1,
-                        flair: "Discussion",
-                        user_id: "6a6a1fea81665bfc1d95",
-                        votes: 19,
-                        comments: 11,
-                        views: 267,
-                        created_at: new Date(Date.now() - 1000 * 60 * 60 * 80).toISOString(),
-                        pinned: false,
-                        locked: false,
-                        spoiler: false,
-                        slug: "level-40-profile-looks-like-something-51fa09"
-                },
-                {
-                        id: uid(),
-                        title: "Bug: schedule shows yesterday as today when your timezone is ahead of UTC",
-                        content:
-                                "Reproduced on two devices. The day tabs are correct but the row for a late-night broadcast lands on the wrong day if your system timezone is ahead of the server.\n\nSteps: set the clock to JST, open the schedule, look at the Monday column at 01:00 JST. The episode appears under Sunday.\n\nEverything else is fine; the countdown in the corner is right, which makes me think the row grouping uses the raw timestamp.",
-                        category: "Help & Support",
-                        category_id: 6,
-                        flair: "Bug",
-                        user_id: "6a6a1fea81665bfc1d96",
-                        votes: 12,
-                        comments: 9,
-                        views: 198,
-                        created_at: new Date(Date.now() - 1000 * 60 * 60 * 92).toISOString(),
-                        pinned: false,
-                        locked: false,
-                        spoiler: false,
-                        slug: "schedule-timezone-bug-1c7d20"
-                },
-                {
-                        id: uid(),
-                        title: "Best arc that a single season could not contain",
-                        content:
-                                "Some arcs are too long for twelve episodes and you can feel the compression in the second half. Others get exactly the room they need.\n\nThe ones that suffer worst are the ones with a big cast: every character gets an introduction and nobody gets a conclusion. The ones that work are usually two-hander arcs where the camera never leaves the pair.\n\nName one that needed twice the runtime and one that was perfectly paced.",
-                        category: "Discussion",
-                        category_id: 5,
-                        flair: "Discussion",
-                        user_id: "6a6a1fea81665bfc1d97",
-                        votes: 29,
-                        comments: 22,
-                        views: 511,
-                        created_at: new Date(Date.now() - 1000 * 60 * 60 * 104).toISOString(),
-                        pinned: false,
-                        locked: false,
-                        spoiler: false,
-                        slug: "best-arc-single-season-could-not-contain-0ba9f2"
-                },
-                {
-                        id: uid(),
-                        title: "The shop rotation changed and my saved Selenite is gone in a week",
-                        content:
-                                "Christmas 2026 dropped and every frame in it is better than the ones I already own. I had 2,400 saved for a rainy day; that rainy day is now.\n\nThe nameplates are the surprise. I assumed they would be a flat text colour and they are actually animated, which is either good value or a warning sign.\n\nWhat did everyone pick up?",
-                        category: "General",
-                        category_id: 1,
-                        flair: "Discussion",
-                        user_id: "6a6a1fea81665bfc1d98",
-                        votes: 24,
-                        comments: 17,
-                        views: 356,
-                        created_at: new Date(Date.now() - 1000 * 60 * 60 * 116).toISOString(),
-                        pinned: false,
-                        locked: false,
-                        spoiler: false,
-                        slug: "shop-rotation-changed-selenite-gone-4e6c8d"
-                },
-                {
-                        id: uid(),
-                        title: "Watchers of the long-runners: how do you keep track?",
-                        content:
-                                "Three hundred episodes behind on one show and forty on another, and my watchlist has no idea what to do with either.\n\nThe progress bar is honest about where I am but not about how long it will take; one episode of a weekly is twenty minutes and one episode of a long-runner is a decision about the next month.\n\nI have started keeping a paper list. It is not faster. It is at least calmer.",
-                        category: "Help & Support",
-                        category_id: 6,
-                        flair: "Question",
-                        user_id: "6a6a1fea81665bfc1d9b",
-                        votes: 16,
-                        comments: 12,
-                        views: 221,
-                        created_at: new Date(Date.now() - 1000 * 60 * 60 * 128).toISOString(),
-                        pinned: false,
-                        locked: false,
-                        spoiler: false,
-                        slug: "watchers-of-long-runners-how-do-you-track-62a1c4",
-                        media: [{ type: "image", url: "https://s4.anilist.co/file/anilistcdn/media/anime/banner/11061-x4pZU0n6Urr1.jpg", alt: "Hunter x Hunter" }]
-                },
-                {
-                        id: uid(),
-                        title: "On the shape of an opening",
-                        content:
-                                "The good ones cut on the chorus and the great ones plant a character beat in the first four frames that you only notice on the fifth rewatch.\n\nThe ones that fail usually fail in the same way: too many characters, no motion, and a title card that lands a beat too late. You can tell within ten seconds whether the production had a plan.\n\nPost the opening you think is the best edited, not the catchiest song.",
-                        category: "Art & Media",
-                        category_id: 4,
-                        flair: "Discussion",
-                        user_id: "6a6a1fea81665bfc1d9c",
-                        votes: 52,
-                        comments: 31,
-                        views: 704,
-                        created_at: new Date(Date.now() - 1000 * 60 * 60 * 140).toISOString(),
-                        pinned: false,
-                        locked: false,
-                        spoiler: false,
-                        slug: "on-the-shape-of-an-opening-9d3f07",
-                        media: [{ type: "image", url: "https://s4.anilist.co/file/anilistcdn/media/anime/banner/16498-8jpAKnnG8dEI.jpg", alt: "Attack on Titan" }]
-                },
-	];
+	const posts: Post[] = seedPosts.map((p) => ({
+		...p,
+		content: p.content ?? '',
+		id: uid(),
+		user_id:
+			users.find((u) => u.username.toLowerCase() === p.author.toLowerCase())?.id ?? demo.id,
+		category_id:
+			({ General: 1, News: 2, Recommendations: 3, 'Art & Media': 4, Discussion: 5, 'Help & Support': 6, Feedback: 7 } as Record<string, number>)[
+				p.category
+			] ?? 1,
+		locked: false,
+		spoiler: false,
+		slug: `${p.title.toLowerCase().replace(/[^\w\s-]/g, '').trim().replace(/\s+/g, '-').slice(0, 48)}-${uid(3)}`,
+		media: p.cover ? [{ type: 'image' as const, url: p.cover }] : [],
+		anime: null
+	}));
 
 	const rooms: Room[] = [
 			{
