@@ -107,6 +107,7 @@
 	}
 	$effect(() => () => timers.forEach(clearTimeout));
 	let markerY = $state(0);
+let markerOn = $state(false);
 	$effect(() => {
 		mounted = true;
 		const header = document.querySelector('header');
@@ -116,6 +117,7 @@
 		const measure = () => {
 			const active = node.querySelector<HTMLElement>('.sb-item.is-active');
 			markerY = active ? active.offsetTop : 0;
+			markerOn = Boolean(active);
 		};
 		measure();
 		requestAnimationFrame(measure);
@@ -143,7 +145,7 @@
 		use:trackMarker={page.url.pathname}
 	>
 		<div class="sb-bg c-1ivvt36" style="opacity: {bgOpacity}"></div>
-		<span class="sb-marker c-1ivvt36" class:is-on={mounted} style="transform: translateY({markerY}px)"></span>
+		<span class="sb-marker c-1ivvt36" class:is-on={mounted && markerOn} style="transform: translateY({markerY}px)"></span>
 
 		{#if page.url.pathname.startsWith('/profile')}
 			<nav class="sb-list sb-nav c-1ivvt36" aria-label="Settings navigation">

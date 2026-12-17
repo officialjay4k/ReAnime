@@ -213,3 +213,23 @@ Living log. Read this first if the session restarts.
   copied into `static/`.
 - Verified: toggle on/off, persistence across reload, snow layers, frost
   caps, hint bubble (pixel-identical to upstream at 1440).
+
+## Session: shop parity (2026-12-17)
+- Data: `src/lib/server/shop.ts` holds the upstream `/api/v1/shop` catalogue
+  (66 items, seasons `december-2026`/`christmas-2026` live, `nextChange`
+  2027-01-01) mirrored from `data/shop.json`.
+- `/api/v1/shop` now returns the logged-in shape upstream returns: `wallet`
+  (`available`/`earned`/`spent`), `owned[{type,id}]`, `equipped{frame,nameplate,effect}`,
+  `claims[]`, `streak`, plus the public `categories/seasons/items`.
+- `POST /api/v1/user/shop/claim` takes `{type,id}` and answers
+  `{success,wallet,owned,claim,item,season}`, equipping the slot on purchase.
+- `/shop` rebuilt from the upstream DOM (`nodes_43`): hero blur, search, tab
+  pills, dual "Ends in" countdowns, 6/5/4-column card grid, rarity themes,
+  frame/nameplate/effect previews, claim-count pill, hover overlay action pill.
+- Added the upstream scoped classes (`c-1day7zy`, `c-1qlqogc`, `c-12yp1jc`,
+  `c-xiyvjy`, `c-s8xmg0`, `c-sp3d7k`) so the vendored CSS applies untouched.
+- Fixed nested `<a>` in the balance chip (now a button), duplicate each keys
+  (`type:id`) and the sidebar marker (`is-on` only with an active item).
+- Parity: 1440 = 0.93 %, 768 = 0.44 %, 1920 = 0.68 %, 390 = 4.0 % (mobile delta
+  is the animated frame overlays plus the upstream radio/chat ticker text).
+  Screenshots in `docs/parity/shop/`.

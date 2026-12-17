@@ -52,7 +52,8 @@ import { NEWS_INDEX } from './news-index';
 import { searchCatalog } from './search-catalog';
 import requestQueue from '../../../data/requests.json';
 import RANKINGS from '../../../data/leaderboard.json';
-import { SHOP_ITEMS, QUESTS, claimDaily, dailyState } from './economy';
+import { QUESTS, claimDaily, dailyState } from './economy';
+import { SHOP, SHOP_ITEMS, SLOT_OF, findItem } from './shop';
 import { chat } from './chat';
 
 type Ctx = { cookies: Cookies; url: URL; request: Request; params: Record<string, string> };
@@ -1113,30 +1114,77 @@ const roomBySlug: Handler = (ctx) => {
 
 /* ------------------------------------------------------------------ shop -- */
 
-const shop: Handler = () => ok({ success: true, items: SHOP_ITEMS });
+const shop: Handler = (ctx) => {
+	const session = currentUser(ctx.cookies);
+	const user = session?.user ?? null;
+	const claims = user ? db().shop_claims.filter((c) => c.user_id === user.id) : [];
+	const owned = claims.map((c) => {
+		const item = findItem(c.item_id);
+		return { type: item?.type ?? 'frame', id: c.item_id };
+	});
+	return ok({
+		...SHOP,
+		now: new Date().toISOString(),
+		success: true,
+		items: SHOP_ITEMS,
+		wallet: user
+			? {
+					available: user.selenite,
+					earned: user.seleniteEarned ?? 0,
+					spent: user.seleniteSpent ?? 0
+				}
+			: null,
+		owned,
+		equipped: user
+			? {
+					frame: user.avatarFrame ?? '',
+					nameplate: user.nameplate ?? '',
+					effect: user.profileEffect ?? ''
+				}
+			: {},
+		claims: claims.slice(-20).reverse(),
+		streak: user?.streak ?? 0
+	});
+};
 
 const claimShop: Handler = async (ctx) => {
 	const user = authed(ctx);
 	const body = await ctx.request.json().catch(() => ({}));
-	const item = SHOP_ITEMS.find((i) => i.id === body.item_id);
+	const item = findItem(String(body.id ?? body.item_id ?? ''));
 	if (!item) return json({ success: false, message: 'Unknown item' }, { status: 404 });
+	if (body.type && body.type !== item.type)
+		return json({ success: false, message: 'Type mismatch' }, { status: 400 });
 	if (user.selenite < item.price)
 		return json({ success: false, message: 'Not enough Selenite' }, { status: 402 });
 	user.selenite -= item.price;
-	db().shop_claims.push({ user_id: user.id, item_id: item.id, at: new Date().toISOString() });
-	if (item.slot === 'frame') user.avatarFrame = item.id;
-	if (item.slot === 'nameplate') user.nameplate = item.id;
-	if (item.slot === 'effect') user.profileEffect = item.id;
+	user.seleniteSpent = (user.seleniteSpent ?? 0) + item.price;
+	const at = new Date().toISOString();
+	db().shop_claims.push({ user_id: user.id, item_id: item.id, at });
+	const slot = SLOT_OF[item.type];
+	if (slot === 'frame') user.avatarFrame = item.id;
+	if (slot === 'nameplate') user.nameplate = item.id;
+	if (slot === 'effect') user.profileEffect = item.id;
 	save();
-	return ok({ success: true, selenite: user.selenite, item: item.id });
+	return ok({
+		success: true,
+		wallet: {
+			available: user.selenite,
+			earned: user.seleniteEarned ?? 0,
+			spent: user.seleniteSpent ?? 0
+		},
+		owned: { type: item.type, id: item.id },
+		claim: { type: item.type, id: item.id, at },
+		item: { type: item.type, id: item.id, stock: null },
+		season: null
+	});
 };
 
 const frames: Handler = () =>
-	ok({ success: true, frames: SHOP_ITEMS.filter((i) => i.slot === 'frame') });
+	ok({ success: true, frames: SHOP_ITEMS.filter((i) => i.type === 'frame') });
 const nameplates: Handler = () =>
-	ok({ success: true, nameplates: SHOP_ITEMS.filter((i) => i.slot === 'nameplate') });
+	ok({ success: true, nameplates: SHOP_ITEMS.filter((i) => i.type === 'nameplate') });
 const effects: Handler = () =>
-	ok({ success: true, effects: SHOP_ITEMS.filter((i) => i.slot === 'effect') });
+	ok({ success: true, effects: SHOP_ITEMS.filter((i) => i.type === 'profile_effect') });
 
 /* -------------------------------------------------- economy: dailies/xp -- */
 

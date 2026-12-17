@@ -54,6 +54,8 @@ export interface User {
 	settings: Settings;
 	badges: string[];
 	streak: number;
+	seleniteEarned?: number;
+	seleniteSpent?: number;
 	last_claim: string | null;
 	claimed_quests: string[];
 	rn_class?: string;
