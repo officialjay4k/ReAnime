@@ -254,8 +254,18 @@ const signup: Handler = async (ctx) => {
 
         const mail = verificationEmail(username, verifyToken);
         const sent = process.env.MAIL_DISABLED === '1' ? false : await sendMail(email, mail.subject, mail.html, mail.text);
+        const devFallback =
+                process.env.MAIL_DISABLED === '1' ||
+                (process.env.NODE_ENV !== 'production' && !process.env.RESEND_API_KEY);
+        if (!sent && !devFallback) {
+                // Never let a mail outage turn into an unverified open door.
+                db().users = db().users.filter((u) => u.id !== user.id);
+                return json(
+                        { message: 'We could not send the confirmation email. Try again in a minute.', success: false },
+                        { status: 502 }
+                );
+        }
         if (!sent) {
-                // No mail transport: confirm immediately so local/dev signups still work.
                 user.email_verified = true;
                 user.verify_token = null;
                 user.verify_expires = null;

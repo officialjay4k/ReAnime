@@ -26,7 +26,12 @@ const salt = randomBytes(16).toString('hex');
 return `${salt}:${scryptSync(pw, salt, 32).toString('hex')}`;
 };
 
-const pool = new Pool({ connectionString: url, ssl: url.includes('sslmode=disable') ? false : { rejectUnauthorized: false } });
+const cleanUrl = new URL(url);
+cleanUrl.searchParams.delete('sslmode');
+const pool = new Pool({
+connectionString: cleanUrl.toString(),
+ssl: url.includes('sslmode=disable') ? false : { rejectUnauthorized: false }
+});
 
 try {
 const { rows } = await pool.query(`select doc, version from ${SCHEMA}.state where id = 'main'`);
