@@ -17,11 +17,19 @@ API so every page has real data.
 
 ```bash
 npm install
+npm run anivexa      # streaming sidecar on :4100 (second terminal)
 npm run dev          # http://localhost:12000
 ```
 
 Demo account: **demo@reanime.local** / **demo1234**. Sign-up also works locally;
-data is persisted to `data/runtime/db.json`.
+data is persisted to `data/runtime/db.json`. A fresh store starts empty: one
+demo account, no posts, no history. Add accounts with
+`npm run user <name> <email> <password>` (add `--admin` for an admin).
+
+`npm run anivexa` starts [Anivexa](https://github.com/walterwhite-69/Anivexa-API)
+from `../vendor/Anivexa-API`; it resolves episode streams from public providers.
+Point `ANIVEXA_API_URL` elsewhere to use another instance. Without it the watch
+page still renders but falls back to the placeholder ladder.
 
 ```bash
 npm run build && node build            # production (PORT=3000 by default)

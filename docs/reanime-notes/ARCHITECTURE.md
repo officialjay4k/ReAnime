@@ -100,6 +100,39 @@ HLS sources, native playback otherwise):
 * PiP and cast buttons use the native APIs; download is only offered where the
   source is a plain MP4.
 
+### Where the bytes come from
+
+Upstream plays episodes through third-party file hosts, and its own API only
+returns URLs. Our build resolves the same way but keeps every hop on our origin:
+
+```
+browser ── /api/v1/stream/manifest?u=… ──▶ Anivexa ──▶ provider CDN
+        └─ /api/v1/stream/segment?u=…  ──▶ (base64 + XOR, PNG-wrapped TS)
+        └─ /api/v1/stream/key?u=…      ──▶ AES-128 key
+        └─ /api/v1/stream/media?u=…    ──▶ MP4 with Range passthrough
+```
+
+`src/lib/server/anivexa.ts` asks the Anivexa sidecar
+(`ANIVEXA_API_URL`, default `http://127.0.0.1:4100`) for
+`GET /watch/<provider>/<anilist>/<sub|dub>/<provider>-<ep>`, which answers with
+`streams[]` (server label, `type`, URL, playlist key) and `subtitles[]`. Providers
+are queried in batches of three and each candidate is measured before use — the
+`#EXTINF` sum for HLS, the `mvhd` box for MP4 — so a full episode beats the
+30-second teaser several providers return first. A provider's own referer travels
+with its source (`&r=` on our proxy URLs) because some CDNs 301 without it.
+
+Manifests are decoded server-side (base64 body XORed with the playlist key), their
+relative URIs absolutised, and every URI rewritten to point back at
+`/api/v1/stream/*`, so hls.js only ever sees same-origin URLs and no CORS or
+referer rules leak into the browser. Segments wrapped as PNG/WebP images have
+their payload re-extracted from the image chunk before they are served as
+`video/mp2t`. Subtitles are fetched from the provider and converted to WebVTT by
+`toVtt()`.
+
+When the sidecar is unreachable or no provider answers, `serversFor()` falls back
+to the operator ladder (`STREAM_HLS_URL`) and finally to a placeholder, so the
+watch page always renders.
+
 ## XP, levels, quests, claims
 
 XP accrues per watched minute (capped per episode) and from quests/claims. The

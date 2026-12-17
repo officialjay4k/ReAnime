@@ -68,6 +68,13 @@ with our account (role `User`), so its contract is reconstructed from call sites
 | GET | `/api/v1/watch/{slug}` | detail "resume" | optional | – | `{episode, position, duration}` | OBSERVED |
 | GET | `/api/v1/watch/continue` | home continue rail | cookie | `?limit=10` | `[{anime, episode, position, duration, updated_at}]` | OBSERVED |
 | POST | `/api/v1/watch/progress` | player heartbeat (~15 s, and on pause/seek/end) | cookie | `{anime_id,episode,position,duration,completed}` | `{success,xp_awarded,level_up}` | OBSERVED |
+| GET | `/api/v1/stream/sources` | watch page, before playback | optional | `?anilist=&ep=&lang=sub\|dub` | `{provider, sources:[{id,provider,server,label,type,language,url,subtitles:[{label,srclang,url,default}]}]}` | BUILT |
+| GET | `/api/v1/stream/manifest` | hls.js | – | `?u=<base64url>&k=&r=` | HLS playlist with every URI rewritten to `/api/v1/stream/*` | BUILT |
+| GET | `/api/v1/stream/segment` | hls.js | – | `?u=&r=` | `video/mp2t` (PNG/WebP-wrapped payloads unwrapped) | BUILT |
+| GET | `/api/v1/stream/key` | hls.js (AES-128) | – | `?u=&r=` | 16-byte key | BUILT |
+| GET | `/api/v1/stream/media` | `<video>` for MP4 sources | – | `?u=&r=`, `Range` | MP4 bytes, `206` for ranges | BUILT |
+| GET | `/api/v1/stream/subtitle` | subtitle menu | – | `?u=&f=srt\|ass\|vtt` | `text/vtt` | BUILT |
+| GET | `/api/v1/stream/providers` | diagnostics | – | – | `{up, providers:[…]}` | BUILT |
 
 Sources are returned as signed, short-lived URLs pointing at the CDN edge; the
 player picks the first `type:"hls"` entry for the requested quality and falls
