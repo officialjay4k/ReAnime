@@ -36,4 +36,26 @@ describe('catalogue search', () => {
                         expect(hits[i - 1].average_score).toBeGreaterThanOrEqual(hits[i].average_score);
                 }
         });
+const first = (q: string) => {
+const [hit] = search(q);
+return [hit?.title.english, hit?.title.romaji, hit?.title.user_preferred].filter(Boolean).join(' | ');
+};
+
+it('finds titles typed without punctuation or spaces', () => {
+expect(first('rezero')).toContain('Re:ZERO');
+expect(first('onepiece')).toContain('ONE PIECE');
+expect(first('solo leveling')).toContain('Solo Leveling');
+});
+
+it('does not match a squeezed query across a word seam', () => {
+expect(first('rezero')).not.toContain('Zero Tester');
+});
+
+it('finds titles by their initials, including doubled letters', () => {
+expect(first('aot')).toContain('Attack on Titan');
+expect(first('hxh')).toContain('Hunter');
+expect(first('jjk')).toContain('JUJUTSU KAISEN');
+expect(first('mha')).toContain('My Hero Academia');
+});
+
 });

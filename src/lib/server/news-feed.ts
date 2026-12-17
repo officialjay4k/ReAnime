@@ -27,6 +27,7 @@ const FEEDS = [
 ];
 
 const TTL_MS = 15 * 60 * 1000;
+const EMPTY_TTL_MS = 30 * 1000;
 
 let cache: { at: number; items: FeedArticle[] } = { at: 0, items: [] };
 let inflight: Promise<FeedArticle[]> | null = null;
@@ -179,18 +180,31 @@ const load = async (): Promise<FeedArticle[]> => {
 };
 
 export const feedArticles = async (): Promise<FeedArticle[]> => {
-	if (cache.items.length && Date.now() - cache.at < TTL_MS) return cache.items;
-	if (inflight) return inflight;
-	inflight = load()
-		.then((items) => {
-			if (items.length) cache = { at: Date.now(), items };
-			return items.length ? items : cache.items;
-		})
-		.catch(() => cache.items)
-		.finally(() => {
-			inflight = null;
-		});
-	return inflight;
+        const age = Date.now() - cache.at;
+        const refresh = () => {
+                if (inflight) return inflight;
+                inflight = load()
+                        .then((items) => {
+                                cache = { at: Date.now(), items: items.length ? items : cache.items };
+                                return cache.items;
+                        })
+                        .catch(() => {
+                                cache = { at: Date.now(), items: cache.items };
+                                return cache.items;
+                        })
+                        .finally(() => {
+                                inflight = null;
+                        });
+                return inflight;
+        };
+        if (cache.items.length) {
+                // Serve what we have and refresh behind the request once it ages out,
+                // so a slow feed never shows up as a slow page.
+                if (age > TTL_MS) void refresh();
+                return cache.items;
+        }
+        if (age < EMPTY_TTL_MS) return [];
+        return refresh();
 };
 
 export const feedArticle = async (slug: string): Promise<FeedArticle | undefined> =>

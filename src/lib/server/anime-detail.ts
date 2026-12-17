@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
+import { searchCatalog } from './search-catalog';
 
 /**
  * Mirrored `__data.json` node of every anime detail page, captured by
@@ -27,9 +28,137 @@ function aliasMap(): Record<string, string> {
 	return aliases;
 }
 
+/**
+ * Only the pages we captured carry a mirrored payload; every other catalogue
+ * row is described from its own fields so the title still opens. The synopsis
+ * comes from AniList, which is where the mirrored payloads come from.
+ */
+const STATUS: Record<string, string> = {
+	FINISHED: 'Finished',
+	RELEASING: 'Releasing',
+	'NOT YET RELEASED': 'Not Yet Released',
+	CANCELLED: 'Cancelled'
+};
+
+const catalogueRow = (id: string): any | null => {
+	const rows = searchCatalog().anime;
+	return rows.find((a: any) => a.anime_id === id) ?? rows.find((a: any) => a.anime_id === aliasMap()[id]) ?? null;
+};
+
+const synopsisCache = new Map<number, string>();
+
+const anilistSynopsis = async (anilistId: number): Promise<string> => {
+	const cached = synopsisCache.get(anilistId);
+	if (cached !== undefined) return cached;
+	try {
+		const res = await fetch('https://graphql.anilist.co', {
+			method: 'POST',
+			headers: { 'content-type': 'application/json', accept: 'application/json' },
+			body: JSON.stringify({
+				query: 'query($id:Int){Media(id:$id){description(asHtml:true)}}',
+				variables: { id: anilistId }
+			}),
+			signal: AbortSignal.timeout(2500)
+		});
+		if (!res.ok) return '';
+		const body = await res.json();
+		const text = String(body?.data?.Media?.description ?? '');
+		synopsisCache.set(anilistId, text);
+		return text;
+	} catch {
+		return '';
+	}
+};
+
+const synthesise = (id: string, row: any): Detail => {
+	const title = {
+		english: row.title?.english ?? null,
+		native: row.title?.native ?? null,
+		romaji: row.title?.romaji ?? null,
+		user_preferred: row.title?.english ?? row.title?.romaji ?? row.title?.native ?? id
+	};
+	const cover = row.cover_image ?? {};
+	const minutes = Number(String(row.duration ?? '').replace(/[^0-9]/g, '')) || null;
+	const anime = {
+		anime_id: row.anime_id,
+		anilist_id: row.anilist_id ?? null,
+		title,
+		type: 'ANIME',
+		format: row.format || 'TV',
+		status: STATUS[String(row.status ?? '').toUpperCase()] ?? row.status ?? 'Finished',
+		description: '',
+		start_date: null,
+		end_date: null,
+		season: row.season ?? null,
+		season_year: row.season_year ?? null,
+		episodes_total: row.episodes ?? null,
+		chapters: null,
+		volumes: null,
+		duration: minutes,
+		country_of_origin: 'JP',
+		is_licensed: false,
+		source: null,
+		hashtag: null,
+		trailer: null,
+		updated_at: null,
+		cover_image: {
+			color: cover.color ?? null,
+			extra_large: cover.extra_large ?? cover.large ?? null,
+			large: cover.large ?? cover.extra_large ?? null,
+			medium: cover.medium ?? cover.large ?? null
+		},
+		banner_image: null,
+		genres: row.genres ?? [],
+		synonyms: [],
+		average_score: row.average_score ?? 0,
+		mean_score: row.average_score ?? 0,
+		mal_score: null,
+		popularity: row.popularity ?? 0,
+		trending: 0,
+		favourites: 0,
+		is_adult: false,
+		is_locked: false,
+		subbed: row.subbed ?? 0,
+		dubbed: row.dubbed ?? 0,
+		rating: row.rating ?? null,
+		last_episode: null,
+		last_episode_aired_at: null,
+		last_updated: null,
+		tags: [],
+		external_links: [],
+		rankings: [],
+		next_airing_episode: null,
+		relations: [],
+		characters: [],
+		staff: [],
+		studios: (row.studios ?? []).map((name: string, i: number) => ({ id: i + 1, is_main: i === 0, name })),
+		recommendation_ids: [],
+		score_distribution: {},
+		status_distribution: {},
+		artworks: [],
+		can_watch: Boolean(row.can_watch),
+		can_request: Boolean(row.can_request),
+		requested: false
+	};
+	return { anime, resume: null, discussions: [], seo: { title: `${title.user_preferred} — ReAnime` } };
+};
+
 export function detailFor(id: string): Detail | null {
 	const rows = load();
-	return rows[id] ?? rows[aliasMap()[id]] ?? null;
+	const hit = rows[id] ?? rows[aliasMap()[id]];
+	if (hit) return hit;
+	const row = catalogueRow(id);
+	return row ? synthesise(id, row) : null;
+}
+
+/** Fill a synthesised page's synopsis from AniList, in place. */
+export async function withSynopsis(detail: Detail): Promise<Detail> {
+	if (detail.anime.description) return detail;
+	const anilistId = Number(detail.anime.anilist_id);
+	if (!anilistId) return detail;
+	const text = await anilistSynopsis(anilistId);
+	if (text) detail.anime.description = text;
+	return detail;
 }
 
 export function detailIds(): string[] {

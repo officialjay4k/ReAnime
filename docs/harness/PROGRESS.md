@@ -464,3 +464,50 @@ polish pass (subtitle menu, server menu, episode list) against upstream.
   response. `/home` went 1.7 MB → 505 KB of HTML in ~25 ms; `/home`'s schedule
   rail asks for `?slim=1`, which trims each episode to the nine fields the
   widget renders (357 KB → 83 KB).
+
+## Pass 13 — search, random, and every catalogue page
+
+Found while driving the site as a user rather than reading code.
+
+**Random was broken.** `/random` rendered the detail component against a payload
+that had no `anime` key, so every visit produced a blank page with an empty title.
+It is now a server redirect to a real `/anime/<id>` (302), picked from the top
+400 by popularity, so the URL, resume rail and share metadata behave like any
+other visit. Verified: five consecutive hits returned five different titles.
+
+**Only 270 of 21,261 catalogue entries had a detail payload.** Every other title
+reached from search, a home rail or random answered 404 — the "nothing loads"
+symptom. `detailFor` now falls back to the catalogue row and builds the mirrored
+shape from real fields (title, cover, format, status, season, episodes, duration,
+genres, score, popularity, studios, can_watch/can_request) and fills the synopsis
+from AniList (the same source the mirrored payloads came from), cached per id.
+`/anime/[id]` awaits `withSynopsis`. Verified: three formerly-404 pages now return
+200 in ~70-200 ms with correct `<h1>`, watch link and real synopsis.
+
+**Search ranking had two real defects.**
+1. Squeezed matching ran against a title repeated four times, so `rezero` matched
+   the seam in "…chikyuu wo mamore **zero** tester…" and Zero Tester outranked
+   Re:ZERO. Titles are deduped and a squeezed query must start on a word boundary.
+2. `relevance()` only knew exact/prefix/substring on the folded title, so
+   "re zero starting life…" scored 0 for `rezero` and the tie-break (shortest
+   title) picked the wrong show. Relevance now scores exact title 6, squeezed
+   equality 5, initials 5, prefix 4, word-boundary squeeze 3, initial-prefix and
+   word-prefix 2, substring 1; ties break on popularity.
+
+Also folded `×`/`✕` to `x` and `&` to `and`, and added doubled-letter initials so
+`jjk` finds JUJUTSU KAISEN and `hxh` finds Hunter × Hunter (`jk`/`hh` otherwise).
+
+Query results now: rezero→Re:ZERO, onepiece→ONE PIECE, aot→Attack on Titan,
+hxh→Hunter x Hunter, jjk→JUJUTSU KAISEN, mha→My Hero Academia, one punch→
+One-Punch Man, spy x family→SPY x FAMILY, solo leveling→Solo Leveling.
+
+**News cold load.** `/news` paid the live-RSS fetch on the first request (2.7 s).
+The feed now warms at boot from `hooks.server.ts` and serves stale-while-
+revalidate, with a 30 s negative cache so a dead feed cannot stall every request.
+`/news` measured 11 ms warm.
+
+**Verification.** `.intel/search_audit.py` drives the header palette (desktop and
+390 px mobile, click *and* Enter), the search page, the genre filter, pagination,
+the landing box and random: 20/20. `tsc` clean, 26 tests pass (search tests now
+cover squeeze, the seam false positive, and initials), ESLint 0 errors / 23
+warnings, `vite build` succeeds.

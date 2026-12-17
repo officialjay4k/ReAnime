@@ -143,13 +143,23 @@ export interface SearchOpts {
 }
 
 function relevance(a: Anime, q: string): number {
-	const titles = [a.title.english, a.title.romaji, a.title.user_preferred, a.title.native]
-		.filter(Boolean)
-		.map((t) => fold(String(t)));
+	const titles = [...new Set(
+		[a.title.english, a.title.romaji, a.title.user_preferred, a.title.native]
+			.filter(Boolean)
+			.map((t) => fold(String(t)))
+			.filter(Boolean)
+	)];
+	const squeezed = squeeze(q);
+	const qCollapsed = collapse(squeezed);
 	let best = 0;
 	for (const t of titles) {
-		if (t === q) best = Math.max(best, 4);
-		else if (t.startsWith(q)) best = Math.max(best, 3);
+		const initials = t.split(' ').map((w) => w[0] ?? '').join('');
+		if (t === q) best = Math.max(best, 6);
+		else if (squeeze(t) === squeezed) best = Math.max(best, 5);
+		else if (initials && collapse(initials) === qCollapsed) best = Math.max(best, 5);
+		else if (t.startsWith(q)) best = Math.max(best, 4);
+		else if (squeezeHits(t, squeezed)) best = Math.max(best, 3);
+		else if (initials.startsWith(qCollapsed)) best = Math.max(best, 2);
 		else if (t.split(/\s+/).some((w) => w.startsWith(q))) best = Math.max(best, 2);
 		else if (t.includes(q)) best = Math.max(best, 1);
 	}
@@ -161,24 +171,52 @@ const fold = (s: string) =>
 		.normalize('NFD')
 		.replace(/[\u0300-\u036f]/g, '')
 		.toLowerCase()
+		.replace(/[×✕⨯]/g, ' x ')
+		.replace(/&/g, ' and ')
 		.replace(/[^a-z0-9]+/g, ' ')
 		.trim();
+
+/** "jjk" is how people type "Jujutsu Kaisen": collapse doubled letters on both sides. */
+const collapse = (s: string) => s.replace(/(.)\1+/g, '$1');
 
 interface SearchRow {
 	anime: Anime;
 	hay: string;
-	compact: string;
+	/** Each title with its spaces squeezed out, so "rezero" finds "Re:ZERO". */
+	compacts: string[];
 	acronym: string;
+	titles: string[];
 }
 
 let searchIndex: SearchRow[] | null = null;
 
+const squeeze = (s: string) => s.replace(/ /g, '');
+
+/**
+ * A squeezed query only counts when it starts on a word boundary; without that
+ * "rezero" matches the "…mamore zero…" seam inside a single title.
+ */
+const squeezeHits = (title: string, q: string): boolean => {
+	const squeezed = squeeze(title);
+	let offset = 0;
+	for (const word of title.split(' ')) {
+		if (squeezed.startsWith(q, offset)) return true;
+		offset += word.length;
+	}
+	return false;
+};
+
 const index = (): SearchRow[] => {
 	if (!searchIndex) {
 		searchIndex = searchCatalog().anime.map((anime) => {
-			const titles = [anime.title.english, anime.title.romaji, anime.title.user_preferred, anime.title.native]
-				.filter(Boolean)
-				.map((t) => fold(String(t)));
+			const titles = [
+				...new Set(
+					[anime.title.english, anime.title.romaji, anime.title.user_preferred, anime.title.native]
+						.filter(Boolean)
+						.map((t) => fold(String(t)))
+						.filter(Boolean)
+				)
+			];
 			const hay = [...titles, ...(anime.studios ?? []).map(fold)].join(' ');
 			const acronym = titles
 				.map((t) =>
@@ -188,7 +226,7 @@ const index = (): SearchRow[] => {
 						.join('')
 				)
 				.join(' ');
-			return { anime, hay, compact: hay.replace(/ /g, ''), acronym };
+			return { anime, hay, compacts: titles.map(squeeze), acronym, titles };
 		});
 	}
 	return searchIndex;
@@ -196,15 +234,19 @@ const index = (): SearchRow[] => {
 
 export function search(query: string, opts: SearchOpts = {}): Anime[] {
 	const q = fold(query);
+	const squeezed = squeeze(q);
 	let hits = index()
-		.filter(({ hay, compact, acronym }) => {
+		.filter(({ hay, compacts, acronym }) => {
 			if (!q) return true;
 			const words = q.split(' ');
 			if (words.every((w) => hay.includes(w))) return true;
 			// "rezero", "onepiece": the query with its spaces squeezed out.
-			if (compact.includes(q.replace(/ /g, ''))) return true;
-			// "aot", "hxh": the initials of the title.
-			return words.every((w) => acronym.split(' ').some((a) => a.startsWith(w)));
+			if (words.length === 1 && compacts.some((c) => squeezeHits(c, squeezed))) return true;
+			if (words.length > 1 && compacts.some((c) => c.includes(squeezed))) return true;
+			// "aot", "hxh", "jjk": the initials of the title.
+			const initials = acronym.split(' ');
+			if (words.length === 1 && initials.some((a) => a && collapse(a) === collapse(squeezed))) return true;
+			return words.every((w) => initials.some((a) => a.startsWith(w)));
 		})
 		.map((r) => r.anime);
 	if (!hits.length && q) {
@@ -258,6 +300,8 @@ export function search(query: string, opts: SearchOpts = {}): Anime[] {
 			return [...hits].sort((a, b) => b.average_score - a.average_score);
 		case 'newest':
 			return [...hits].sort((a, b) => b.season_year - a.season_year);
+		case 'popularity':
+			return [...hits].sort((a, b) => b.popularity - a.popularity);
 		case 'title':
 			return [...hits].sort((a, b) => a.title.user_preferred.localeCompare(b.title.user_preferred));
 		default:
@@ -268,8 +312,8 @@ export function search(query: string, opts: SearchOpts = {}): Anime[] {
 			return [...hits].sort(
 				(a, b) =>
 					relevance(b, q) - relevance(a, q) ||
-					a.title.user_preferred.length - b.title.user_preferred.length ||
-					b.popularity - a.popularity
+					b.popularity - a.popularity ||
+					a.title.user_preferred.length - b.title.user_preferred.length
 			);
 	}
 }

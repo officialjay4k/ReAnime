@@ -1,13 +1,14 @@
 import { error } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
-import { detailFor } from '$lib/server/anime-detail';
+import { detailFor, withSynopsis } from '$lib/server/anime-detail';
 import { currentUser } from '$lib/server/store';
 import { db } from '$lib/server/db';
 
 /** Same data node upstream renders: `{anime, resume, discussions, seo}`. */
-export const load: PageServerLoad = ({ params, cookies }) => {
-const detail = detailFor(params.id);
-if (!detail) throw error(404, 'Anime not found');
+export const load: PageServerLoad = async ({ params, cookies }) => {
+const found = detailFor(params.id);
+if (!found) throw error(404, 'Anime not found');
+const detail = await withSynopsis(found);
 
 const session = currentUser(cookies);
 const progress = session
