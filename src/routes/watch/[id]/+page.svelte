@@ -15,8 +15,10 @@
 	const lang = $derived<string>(data.lang ?? 'sub');
 	const server = $derived<string>(data.server ?? 'HD-2');
 
-	// Public test stream; upstream embeds a third-party player we do not relay.
-	const STREAM = 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8';
+	// Operator-supplied manifest; upstream embeds a third-party player we do not relay.
+	const STREAM = data.hls ?? 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8';
+	const embed = data.embed ?? null;
+	const onEmbed = $derived(Boolean(embed) && server === embed.label);
 
 	const PAGE = 100;
 	let query = $state('');
@@ -127,8 +129,9 @@
 				((data.servers ?? []) as any[])
 					.map((entry) => (typeof entry === 'string' ? entry : (entry.label ?? entry.serverName ?? entry.id)))
 					.filter(Boolean)
+			.concat(embed ? [embed.label] : [])
 			)
-		).slice(0, 2)
+		).slice(0, 4)
 	);
 	const watchers = $derived(
 		(() => {
@@ -264,6 +267,15 @@
 			<div class="relative aspect-video w-full overflow-hidden rounded-lg bg-black">
 				<div id="player-wrapper" class="absolute inset-0 overflow-hidden rounded-lg bg-black">
 					{#if anime}
+					{#if onEmbed && embed}
+							<iframe
+								src={embed.url}
+								title="{title} episode {epNumber} on {embed.label}"
+								class="h-full w-full rounded-lg border-0 bg-black"
+								allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
+								allowfullscreen
+							></iframe>
+					{:else}
 						<Player
 							src={STREAM}
 							poster={episode?.thumbnail || anime.banner_image || anime.cover_image?.large}
@@ -273,6 +285,7 @@
 								if (autonext && epNumber < episodes.length) location.href = link(epNumber + 1);
 							}}
 						/>
+					{/if}
 					{:else}
 						<div class="grid h-full place-items-center">
 							<div class="text-center">

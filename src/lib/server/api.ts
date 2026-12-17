@@ -6,6 +6,7 @@
  * Route table and evidence for each entry: docs/reanime-notes/ENDPOINTS.md.
  */
 import { json, error, type Cookies } from '@sveltejs/kit';
+import { hlsUrl, embedSource } from '$lib/server/streams';
 import { clearartFor } from '$lib/hero-art';
 import logos from '../../../data/logos.json';
 import topOrder from '../../../data/top-anime.json';
@@ -767,12 +768,20 @@ const watchData: Handler = (ctx) => {
 	if (!anime) return ok({ success: true, anime: null, episodes: [], servers: [], subtitles: [] });
 	const eps = episodesFor(anime);
 	const ep = String(ctx.params.episode ?? ctx.url.searchParams.get('ep') ?? '1');
+	const lang = ctx.url.searchParams.get('lang') === 'dub' ? 'dub' : 'sub';
 	const settings = currentUser(ctx.cookies)?.user.settings;
+	const card = cardShape(anime);
 	return ok({
 		success: true,
-		anime: cardShape(anime),
+		anime: card,
 		episode: eps.find((e) => e.episode_id === ep) ?? eps[0],
 		episodes: eps,
+		hls: hlsUrl(),
+		embed: embedSource(
+			{ id: card.anime_id, title: card.title.user_preferred || card.title.romaji },
+			ep,
+			lang
+		),
         watching: Math.max(1, Math.round((anime.popularity ?? 0) / 900)),
         servers: [
         	{ id: 'HD-2', label: 'HD-2', quality: '1080p', language: 'sub' },
