@@ -75,10 +75,10 @@
 </script>
 
 <svelte:head>
-	<title>Watch2Gether - Re:ANIME</title>
+	<title>Watch2Gether - CloudHub</title>
 	<meta
 		name="description"
-		content="Join or host a synced watch party with other Re:ANIME members."
+		content="Join or host a synced watch party with other CloudHub members."
 	/>
 </svelte:head>
 

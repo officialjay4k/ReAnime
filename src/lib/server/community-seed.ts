@@ -1,4 +1,4 @@
-// Generated from reanime.cz/community (scrape at .intel/tmp/up_community_posts.json).
+// Generated from ch.4kun.top/community (scrape at .intel/tmp/up_community_posts.json).
 // Regenerate with .intel/tmp/gen_seed.py rather than editing by hand.
 import type { User } from './db';
 

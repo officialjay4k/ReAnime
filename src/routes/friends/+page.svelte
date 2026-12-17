@@ -42,8 +42,8 @@
 </script>
 
 <svelte:head>
-	<title>Friends - Re:ANIME</title>
-	<meta name="description" content="Manage your Re:ANIME friends, requests and blocked accounts." />
+	<title>Friends - CloudHub</title>
+	<meta name="description" content="Manage your CloudHub friends, requests and blocked accounts." />
 </svelte:head>
 
 <div class="mx-auto min-h-[80vh] max-w-[520px] px-4 pt-24 pb-[295px]">

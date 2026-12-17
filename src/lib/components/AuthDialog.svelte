@@ -178,7 +178,7 @@
 					inert={tab !== 'register'}
 				>
 					<div class="mb-5 c-1l8dgc0">
-						<div class="text-2xl font-black tracking-tight text-white">Join Re:ANIME</div>
+						<div class="text-2xl font-black tracking-tight text-white">Join CloudHub</div>
 						<p class="mt-1 text-sm text-gray-500 c-1l8dgc0">Start your anime journey today.</p>
 					</div>
 

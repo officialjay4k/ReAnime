@@ -1,5 +1,5 @@
 import type { Handle } from '@sveltejs/kit';
-import { initStore, flush } from '$lib/server/db';
+import { initStore, refreshStore, flush } from '$lib/server/db';
 
 /**
  * Load the store once per process and make sure writes are durable before the
@@ -7,6 +7,7 @@ import { initStore, flush } from '$lib/server/db';
  */
 export const handle: Handle = async ({ event, resolve }) => {
 await initStore();
+	await refreshStore();
 const response = await resolve(event);
 await flush();
 return response;

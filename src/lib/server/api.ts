@@ -166,6 +166,20 @@ const login: Handler = async (ctx) => {
 	if (!user || !verifyPassword(password, user.password)) {
 		return json({ message: 'Invalid email or password', success: false }, { status: 401 });
 	}
+	if (user.seed) {
+		// Fixture accounts exist for content only; they are not real logins.
+		return json({ message: 'Invalid email or password', success: false }, { status: 401 });
+	}
+	if (user.email_verified === false) {
+		return json(
+			{
+				message: 'Confirm your email address to sign in',
+				success: false,
+				verification_required: true
+			},
+			{ status: 403 }
+		);
+	}
 	const token = createSession(user.id);
 	setSessionCookie(ctx, token);
 	return ok({

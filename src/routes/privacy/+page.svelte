@@ -3,7 +3,7 @@
 </script>
 
 <LegalPage title="Privacy Policy" updated="May 2026">
-	<p>This policy explains what Re:ANIME stores when you use the site, why we store it, and how you can get rid of it.</p>
+	<p>This policy explains what CloudHub stores when you use the site, why we store it, and how you can get rid of it.</p>
 
 	<h2>What we collect</h2>
 	<ul>

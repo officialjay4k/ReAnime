@@ -1,5 +1,5 @@
 /**
- * Shop catalogue, captured verbatim from `GET https://reanime.cz/api/v1/shop`
+ * Shop catalogue, captured verbatim from `GET https://ch.4kun.top/api/v1/shop`
  * (see docs/reanime-notes/ENDPOINTS.md). Shapes and copy are the upstream ones.
  */
 import catalogue from '../../../data/shop.json';

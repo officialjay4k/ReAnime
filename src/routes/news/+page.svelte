@@ -36,7 +36,7 @@
 </script>
 
 <svelte:head>
-	<title>News - Re:ANIME</title>
+	<title>News - CloudHub</title>
 	<meta name="description" content="Announcements, updates and seasonal guides from the team." />
 </svelte:head>
 

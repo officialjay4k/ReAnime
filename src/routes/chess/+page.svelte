@@ -17,7 +17,7 @@
 </script>
 
 <svelte:head>
-	<title>Chess — Re:ANIME</title>
+	<title>Chess — CloudHub</title>
 </svelte:head>
 
 <div

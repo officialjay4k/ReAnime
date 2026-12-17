@@ -234,7 +234,7 @@ requested_by?: string;
 }
 
 const DATA_DIR =
-	process.env.REANIME_DATA_DIR ?? join(process.env.VERCEL ? '/tmp' : process.cwd(), process.env.VERCEL ? 'reanime' : 'data/runtime');
+	process.env.CloudHub_DATA_DIR ?? join(process.env.VERCEL ? '/tmp' : process.cwd(), process.env.VERCEL ? 'reanime' : 'data/runtime');
 const DB_FILE = join(DATA_DIR, 'db.json');
 
 export const hashPassword = (password: string): string => {
@@ -1134,6 +1134,7 @@ let pgVersion = 0;
 let pending: Promise<void> | null = null;
 let dirty = false;
 let initialised = false;
+let lastRefresh = 0;
 
 // Sync scripts rewrite the db file out of process; reload when the file is newer.
 export function db(): DB {
@@ -1180,6 +1181,61 @@ export async function initStore(): Promise<void> {
 	}
 }
 
+/**
+ * Serverless instances each hold a copy of the document, so a request must not
+ * act on a stale one. Refreshing per request keeps reads current; the write
+ * path merges when another instance committed first, so appends (signups, chat,
+ * comments) are never dropped by a lost update.
+ */
+export async function refreshStore(): Promise<void> {
+	if (!pgEnabled() || !cache || dirty || pending) return;
+	const now = Date.now();
+	if (now - lastRefresh < 200) return;
+	lastRefresh = now;
+	try {
+		const row = await loadDoc<DB>();
+		if (row && row.version > pgVersion) {
+			cache = row.doc;
+			if (!cache.chat) cache.chat = [];
+			pgVersion = row.version;
+		}
+	} catch (err) {
+		console.error('[db] refresh failed:', (err as Error).message);
+	}
+}
+
+const COLLECTIONS = [
+	'users',
+	'sessions',
+	'progress',
+	'watchlist',
+	'comments',
+	'posts',
+	'notifications',
+	'friendships',
+	'messages',
+	'rooms',
+	'tickets',
+	'requests',
+	'chat',
+	'level_events',
+	'shop_claims'
+] as const;
+
+/** Additive merge: remote wins for known ids, our new rows are appended. */
+function mergeDocs(remote: DB, local: DB): DB {
+	const merged = { ...remote } as DB;
+	for (const key of COLLECTIONS) {
+		const localRows = (local as unknown as Record<string, { id?: string }[]>)[key];
+		if (!Array.isArray(localRows)) continue;
+		const remoteRows = ((remote as unknown as Record<string, { id?: string }[]>)[key] ?? []).slice();
+		const seen = new Set(remoteRows.map((r) => r.id));
+		for (const row of localRows) if (row.id && !seen.has(row.id)) remoteRows.push(row);
+		(merged as unknown as Record<string, unknown>)[key] = remoteRows;
+	}
+	return merged;
+}
+
 export function save(): void {
 	if (!cache) return;
 	if (!pgEnabled()) {
@@ -1202,9 +1258,14 @@ function schedule(): void {
 				const snapshot = cache!;
 				let next = await writeDoc(snapshot, pgVersion);
 				if (next === null) {
-					// Another instance committed first; adopt its version and retry ours.
-					pgVersion = await currentVersion();
-					next = await writeDoc(snapshot, pgVersion);
+					// Another instance committed first: re-read, merge our new rows in,
+					// then retry so nothing we just created is lost.
+					const remote = await loadDoc<DB>();
+					if (remote) {
+						cache = mergeDocs(remote.doc, snapshot);
+						pgVersion = remote.version;
+						next = await writeDoc(cache, pgVersion);
+					}
 					if (next === null) {
 						console.warn('[db] write conflict: another writer is active');
 						dirty = true;

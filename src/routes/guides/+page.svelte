@@ -36,7 +36,7 @@
 </script>
 
 <svelte:head>
-	<title>Guides — Re:ANIME</title>
+	<title>Guides — CloudHub</title>
 </svelte:head>
 
 <div class="mx-auto max-w-3xl px-4 pt-20 pb-10">

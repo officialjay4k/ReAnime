@@ -57,7 +57,7 @@
 </script>
 
 <svelte:head>
-	<title>Weekly Schedule - Re:ANIME</title>
+	<title>Weekly Schedule - CloudHub</title>
 </svelte:head>
 
 <div class="schedule-page -mt-16 min-h-screen w-full">

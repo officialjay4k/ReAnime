@@ -154,7 +154,7 @@
 					<source srcset={xmas.enabled ? '/logo-xmas-480.webp' : '/logo-480.webp'} type="image/webp" class="c-1xr3cp0" />
 					<img
 						src={xmas.enabled ? '/logo-xmas-480.png' : '/logo-480.png'}
-						alt="Re:ANIME"
+						alt="CloudHub"
 						width="480"
 						height="174"
 						decoding="async"

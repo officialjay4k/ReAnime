@@ -5,7 +5,7 @@
 </script>
 
 <svelte:head>
-	<title>{title} — Re:ANIME</title>
+	<title>{title} — CloudHub</title>
 </svelte:head>
 
 <div class="mx-auto max-w-3xl px-4 pt-20 pb-10">

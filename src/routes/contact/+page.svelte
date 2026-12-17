@@ -23,7 +23,7 @@
 </script>
 
 <svelte:head>
-	<title>Contact — Re:ANIME</title>
+	<title>Contact — CloudHub</title>
 </svelte:head>
 
 <div class="mx-auto max-w-xl px-4 pt-20 pb-10">
@@ -31,7 +31,7 @@
 	<p class="mt-1 text-sm text-zinc-500">Business, takedown or press — pick a channel below.</p>
 
 	<div class="mt-6 grid gap-2 sm:grid-cols-3">
-		{#each [['Business', 'partners@reanime.cz'], ['Legal', 'legal@reanime.cz'], ['Press', 'press@reanime.cz']] as [label, mail]}
+		{#each [['Business', 'partners@ch.4kun.top'], ['Legal', 'legal@ch.4kun.top'], ['Press', 'press@ch.4kun.top']] as [label, mail]}
 			<a href="mailto:{mail}" class="rounded-lg border border-white/5 bg-white/[0.02] p-3 transition-colors hover:border-white/15">
 				<p class="text-xs font-bold text-white">{label}</p>
 				<p class="mt-0.5 truncate text-[11px] text-zinc-500">{mail}</p>

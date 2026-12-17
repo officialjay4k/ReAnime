@@ -105,7 +105,7 @@
 </script>
 
 <svelte:head>
-	<title>Re:ANIME — Home</title>
+	<title>CloudHub — Home</title>
 	<meta
 		name="description"
 		content="Watch free anime online in HD. Stream the latest seasonal hits, classic series, and everything in between — with no ads, no clutter, just anime."
@@ -113,7 +113,7 @@
 </svelte:head>
 
 <div class="-mt-16 pb-8 text-white">
-	<h1 class="sr-only">Watch the latest anime episodes free on Re:ANIME</h1>
+	<h1 class="sr-only">Watch the latest anime episodes free on CloudHub</h1>
 
 	<Hero slides={data.hero ?? []} />
 

@@ -31,7 +31,7 @@
 </script>
 
 <svelte:head>
-	<title>{thread?.title} — Re:ANIME Community</title>
+	<title>{thread?.title} — CloudHub Community</title>
 </svelte:head>
 
 <article class="mx-auto max-w-3xl px-4 pt-20 pb-10">

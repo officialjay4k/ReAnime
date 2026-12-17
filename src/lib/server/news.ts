@@ -68,7 +68,7 @@ const build = (
 		excerpt,
 		body,
 		category,
-		author: 'Re:ANIME Editorial',
+		author: 'CloudHub Editorial',
 		published_at,
 		read_minutes: Math.max(1, Math.round(body.join(' ').split(/\s+/).length / 200)),
 		hero: heroUrl,
@@ -291,7 +291,7 @@ const filler = (): Article[] => {
 	});
 
 	[
-		['The Re:ANIME winter theme is live', 'Snow, slower transitions and a colder palette; you can turn it off in settings.', 'Announcement'],
+		['The CloudHub winter theme is live', 'Snow, slower transitions and a colder palette; you can turn it off in settings.', 'Announcement'],
 		['Watch2Gether rooms now keep a chat history', 'Rooms remember the last 200 messages so a late joiner can catch up.', 'Announcement'],
 		['Comment sections get a spoiler shield', 'Spoiler text stays hidden until you tap it, per device.', 'Announcement'],
 		['New profile effects in the shop', 'Six effects rotate into the shop each season.', 'Announcement'],
