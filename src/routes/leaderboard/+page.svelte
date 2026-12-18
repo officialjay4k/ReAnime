@@ -98,8 +98,18 @@
 		shareOpen = true;
 	}
 
-	const visibleComments = $derived(showAllComments ? comments : comments.slice(0, 6));
+	const visibleComments = $derived(showAllComments ? comments : comments.slice(0, 4));
 	const visibleAnime = $derived(showAllAnime ? topAnime : topAnime.slice(0, 5));
+
+	/** View and save counts use the site's 1.9M / 21.1k shorthand. */
+	function short(value: unknown) {
+		const n = Number(value);
+		if (!Number.isFinite(n) || n <= 0) return '0';
+		if (n >= 1e9) return `${(n / 1e9).toFixed(1)}B`;
+		if (n >= 1e6) return `${(n / 1e6).toFixed(1)}M`;
+		if (n >= 1e3) return `${(n / 1e3).toFixed(1)}k`;
+		return String(n);
+	}
 
 	function compact(xp: string) {
 		const n = Number(String(xp).replace(/,/g, ''));
@@ -628,7 +638,7 @@
 											d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"
 										></path><circle cx="12" cy="12" r="3"></circle></svg
 									>
-									<span class="text-[.68rem] font-bold">{a.views}</span>
+									<span class="text-[.68rem] font-bold">{short(a.views)}</span>
 								</div>
 								<div class="flex items-center gap-1.5 text-[#9ca3af]">
 									<svg
@@ -638,10 +648,9 @@
 										stroke="currentColor"
 										stroke-width="2"
 										aria-hidden="true"
-										><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"
-										></path></svg
+										><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path></svg
 									>
-									<span class="text-[.68rem] font-bold">{a.comments}</span>
+									<span class="text-[.68rem] font-bold">{short(a.saves)}</span>
 								</div>
 								<div class="flex items-center gap-1 ml-auto">
 									<span

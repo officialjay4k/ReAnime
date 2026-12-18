@@ -5,6 +5,7 @@
 	import { decorUrl } from '$lib/decor';
 	import { session } from '$lib/stores/session.svelte';
 	import { toasts } from '$lib/stores/app.svelte';
+	import { renderMarkdown } from '$lib/markdown';
 
 	const data = page.data as any;
 	const formatCount = (n: number) =>
@@ -19,7 +20,9 @@
 	let exhausted = $state(false);
 
 	const posts = $derived([...(data.posts ?? []), ...more] as any[]);
-	const pinned = $derived(posts.filter((p) => p.pinned).slice(0, 5));
+	const pinned = $derived(
+		(data.trending?.length ? data.trending : posts.filter((p) => p.pinned)).slice(0, 5)
+	);
 	const feed = $derived(posts.filter((p) => !p.pinned));
 
 	let sort = $state(data.sort ?? 'new');
@@ -41,8 +44,16 @@
 		'Feedback'
 	];
 
-	const countFor = (name: string) =>
-		name === 'All' ? '' : formatCount(posts.filter((p) => p.category === name).length);
+	const realCounts = new Map<string, number>(
+		((data.categories ?? []) as any[]).map((c) => [c.name, Number(c.count ?? 0)])
+	);
+	const countFor = (name: string) => {
+		if (name === 'All') return '';
+		const real = realCounts.get(name);
+		if (real) return formatCount(real);
+		const local = posts.filter((p) => p.category === name).length;
+		return local ? formatCount(local) : '';
+	};
 
 	const categories = $derived([
 		{ name: 'All', count: '' },
@@ -227,13 +238,13 @@
 								>
 									<a
 										class="group relative block h-40 cursor-pointer overflow-hidden rounded-xl border border-border/40 shadow-sm transition duration-300 hover:border-primary/40 hover:shadow-md lg:h-48"
-										href="/community/{item.slug}"
+										href={item.href ?? `/community/${item.id}`}
 									>
 										<div class="absolute inset-0 bg-muted/50">
 											<img
 												alt={item.title}
 												class="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
-												src={item.cover}
+												src={item.cover ?? item.image}
 												loading="lazy"
 											/>
 											<div
@@ -283,7 +294,7 @@
 												<span>by</span>
 												<span class="hover:text-primary hover:underline">
 													<RankedName
-														name={item.author_display_name}
+														name={item.author_display_name ?? item.author}
 														color={item.author_rn_color}
 														cls={item.author_rn_class}
 														delay={item.author_rn_delay}
@@ -779,7 +790,7 @@
 								{#if item.content_html}
 									{@html item.content_html}
 								{:else}
-									<p>{item.content}</p>
+									{@html renderMarkdown(item.content ?? '')}
 								{/if}
 							</div>
 						</div>
@@ -1068,7 +1079,7 @@
 							</span>
 							<a
 								class="text-[10px] font-black tracking-widest text-muted-foreground uppercase hover:text-foreground"
-								href="/leaderboard">View All</a
+								href="/leaderboard">Hall of Fame</a
 							>
 						</div>
 						<div class="p-2">

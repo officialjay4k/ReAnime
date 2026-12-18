@@ -4,7 +4,7 @@ import { page } from '$app/state';
 const status = $derived(page.status);
 const message = $derived(
 status === 404
-? "We couldn't find the page you're looking for, please try again later."
+? "We couldn't find the page you're looking for., please try again later."
 : (page.error?.message ?? 'Something went wrong, please try again later.')
 );
 </script>

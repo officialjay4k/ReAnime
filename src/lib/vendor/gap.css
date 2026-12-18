@@ -2,6 +2,8 @@
    Utilities our markup needs that the vendored upstream sheet lacks. */
 @layer utilities{.-mb-px{margin-bottom: -1px;}
 .\!aspect-auto{aspect-ratio: auto !important;}
+.size-\[7px\]{width: 7px;
+    height: 7px;}
 .h-\[80vh\]{height: 80vh;}
 .h-\[124px\]{height: 124px;}
 .h-\[calc\(70vh_\/_var\(--vz\,1\)\)\]{height: calc(70vh / var(--vz,1));}
@@ -26,6 +28,7 @@
     scale: var(--tw-scale-x) var(--tw-scale-y);}
 .transform-gpu{transform: translateZ(0) var(--tw-rotate-x, ) var(--tw-rotate-y, ) var(--tw-rotate-z, ) var(--tw-skew-x, ) var(--tw-skew-y, );}
 .grid-cols-\[190px_minmax\(0\,1fr\)_190px\]{grid-template-columns: 190px minmax(0,1fr) 190px;}
+.gap-px{gap: 1px;}
 :where(.space-y-0 > :not(:last-child)){--tw-space-y-reverse: 0;
     margin-block-start: 0;
     margin-block-end: 0;}
@@ -77,6 +80,7 @@
     border-top-width: calc(1px * var(--tw-divide-y-reverse));
     border-bottom-width: calc(1px * calc(1 - var(--tw-divide-y-reverse)));}
 :where(.divide-y-reverse > :not(:last-child)){--tw-divide-y-reverse: 1;}
+.rounded-\[3px\]{border-radius: 3px;}
 .rounded-t-md{border-top-left-radius: var(--radius-md);
     border-top-right-radius: var(--radius-md);}
 .border-r-0{border-right-style: var(--tw-border-style);

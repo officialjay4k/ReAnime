@@ -44,6 +44,8 @@ import { DEFAULT_AVATAR } from '$lib/avatar';
 import { xpPage } from './xp';
 import trendingOrder from '../../../data/trending-order.json';
 import scheduleData from '../../../data/schedule.json';
+import leaderboardMirror from '../../../data/leaderboard.json';
+import communityMirror from '../../../data/community.json';
 import {
 	byId,
 	resolveAnime,
@@ -1574,6 +1576,20 @@ const topPosts: Handler = (ctx) => {
 	});
 };
 
+const communityCategories: Handler = () => ok({ categories: communityMirror.categories });
+
+const communityStats: Handler = () =>
+	ok({ online_count: communityMirror.stats.online_count, members: communityMirror.stats.members });
+
+const communityTrending: Handler = (ctx) => {
+	const limit = Number(ctx.url.searchParams.get('limit') ?? 5);
+	const rows = (communityMirror.trending ?? []).slice(0, limit).map((post: any) => ({
+		...post,
+		cover: post.image || postCover(post)
+	}));
+	return ok({ posts: rows });
+};
+
 const listPosts: Handler = (ctx) => {
 	const page = Number(ctx.url.searchParams.get('page') ?? 1);
 	const perPage = Number(ctx.url.searchParams.get('limit') ?? 16);
@@ -1582,6 +1598,19 @@ const listPosts: Handler = (ctx) => {
 			Number(b.pinned) - Number(a.pinned) || +new Date(b.created_at) - +new Date(a.created_at)
 	);
 	const all = live.map(postShape);
+	if (!all.length) {
+		const mirrored = communityMirror.posts as Record<string, Record<string, any>>;
+		const sort = ctx.url.searchParams.get('sort') ?? 'hot';
+		const pages = mirrored[sort] ?? mirrored.hot;
+		const batch = pages[String(page)];
+		if (batch) {
+			const rows = (batch.posts as any[]).map((post) => ({
+				...post,
+				cover: post.media?.[0]?.url ?? postCover(post)
+			}));
+			return ok({ hasMore: Boolean(batch.hasMore), posts: rows, total: rows.length, page });
+		}
+	}
 	const slice = all.slice((page - 1) * perPage, page * perPage);
 	return ok({
 		hasMore: page * perPage < all.length,
@@ -1594,11 +1623,18 @@ const listPosts: Handler = (ctx) => {
 
 const getPost: Handler = (ctx) => {
 	const post = db().posts.find((p) => p.slug === ctx.params.slug || p.id === ctx.params.slug);
-	if (!post) return json({ success: false }, { status: 404 });
-	return ok({ success: true, post: postShape(post) });
+	if (post) return ok({ success: true, post: postShape(post) });
+	const mirrored = (communityMirror.details as Record<string, any>)[ctx.params.slug];
+	if (!mirrored) return json({ success: false }, { status: 404 });
+	return ok({
+		success: true,
+		post: { ...mirrored.post, cover: mirrored.post.cover || postCover(mirrored.post) }
+	});
 };
 
 const postComments: Handler = (ctx) => {
+	const mirrored = (communityMirror.details as Record<string, any>)[ctx.params.slug];
+	if (!db().posts.length && mirrored) return ok({ comments: mirrored.comments });
 	const local = db().comments.filter(
 		(c) =>
 			c.target_type === 'post' &&
@@ -2633,6 +2669,106 @@ const leaderboard: Handler = (ctx) => {
 				.map((a, i) => cardFor(a.anime_id, i));
 	const topAnime = fallbackAnime;
 
+	// A fresh deploy has no members of its own, so the board falls back to the
+	// public snapshot of the same three sections.
+	const mirrored = (leaderboardMirror as Record<string, any>)[range];
+	// The board is global: members of this deployment rank alongside the public
+	// snapshot, so a fresh install still shows a full top ten.
+	const xpLabel = (n: number) => n.toLocaleString('en-US');
+	const snapshot = ((mirrored?.ranking?.entries ?? []) as any[]).map((u) => ({
+		username: u.username,
+		name: u.name || u.username,
+		avatar: u.avatar,
+		frame: u.frame,
+		plate: u.plate,
+		level: u.level,
+		xp: Number(u.xp ?? 0) * 100
+	}));
+	const members = rankedUsers.map((u) => ({
+		username: u.username,
+		name: nameOf(u),
+		avatar: u.pfp || '',
+		frame: u.avatarFrame ?? '',
+		plate: u.nameplate ?? '',
+		level: u.level,
+		xp: u.xp
+	}));
+	const seen = new Set(members.map((m) => m.username.toLowerCase()));
+	const combined = [
+		...members,
+		...snapshot.filter((s) => !seen.has(String(s.username).toLowerCase()))
+	]
+		.sort((a, b) => b.xp - a.xp)
+		.slice(0, 25)
+		.map((u, i) => ({ ...u, rank: i + 1 }));
+
+	const mirroredComments = ((mirrored?.comments?.entries ?? []) as any[]).map((c) => ({
+		rank: c.rank,
+		author: c.name || c.username,
+		handle: c.username,
+		avatar: c.avatar,
+		frame: c.frame,
+		plate: c.plate,
+		ago: timeAgo(c.postedAt),
+		body: c.text,
+		likes: String(c.upvotes ?? 0),
+		dislikes: String(c.dislikes ?? 0),
+		replies: String(c.replies ?? 0),
+		href: c.href
+	}));
+
+	if (mirrored) {
+		return ok({
+			success: true,
+			leaderboard: combined.map((u) => ({
+				rank: u.rank,
+				username: u.username,
+				display_name: u.name,
+				pfp: u.avatar,
+				level: u.level,
+				xp: xpLabel(u.xp),
+				frame: u.frame,
+				plate: u.plate
+			})),
+			podium: combined.slice(0, 3).map((u) => ({
+				order: u.rank,
+				rank: u.rank,
+				name: u.name,
+				xp: xpLabel(u.xp),
+				avatar: u.avatar,
+				frame: u.frame,
+				plate: u.plate
+			})),
+			contenders: combined.slice(3, 10).map((u) => ({
+				href: `/@${u.username}`,
+				rank: u.rank,
+				name: u.name,
+				xp: xpLabel(u.xp),
+				lvl: String(u.level),
+				avatar: u.avatar,
+				frame: u.frame,
+				plate: u.plate
+			})),
+			top_comments: topComments.length ? topComments : mirroredComments,
+			top_anime: topAnime.length
+				? topAnime
+				: ((mirrored.anime?.entries ?? []) as any[]).slice(0, 20).map((a) => ({
+						href: `/anime/${a.slug}`,
+						cover: a.cover,
+						rank: String(a.rank),
+						score: Number(a.rating ?? 0).toFixed(1),
+						title: a.title,
+						desc: a.description,
+						episodes: a.episodes || null,
+						views: a.views ?? 0,
+						saves: a.saves ?? 0,
+						comments: 0
+					})),
+			period: range,
+			limit: 10
+		});
+	}
+
 	return ok({
 		success: true,
 		leaderboard: rankedUsers.slice(0, 25).map((u, i) => ({
@@ -2964,6 +3100,9 @@ const ROUTES: [RegExp, Record<string, Handler>][] = [
 	[/^\/maintenance\/cleanup$/, { POST: cleanupHandler }],
 	[/^\/maintenance\/reset-content$/, { POST: resetContent }],
 	[/^\/maintenance\/ensure-demo$/, { POST: ensureDemo }],
+	[/^\/community\/categories$/, { GET: communityCategories }],
+	[/^\/community\/stats$/, { GET: communityStats }],
+	[/^\/community\/trending-posts$/, { GET: communityTrending }],
 	[/^\/community\/top-posts$/, { GET: topPosts }],
 	[/^\/community\/unread-count$/, { GET: unreadCommunity }],
 	[/^\/community\/mark-all-read$/, { POST: markCommunityRead }],
