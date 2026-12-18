@@ -10,7 +10,7 @@ status === 404
 </script>
 
 <svelte:head>
-<title>{status} — ReAnime</title>
+<title>{status} — Error | Re:ANIME</title>
 </svelte:head>
 
 <div class="flex min-h-[70vh] items-center justify-center px-6 text-white">

@@ -103,11 +103,11 @@ onMount(() => {
 </script>
 
 <svelte:head>
-<title>ReAnime — Stream Anime Free Online</title>
+<title>Re:ANIME — Stream Anime Free Online</title>
 <meta name="description" content="Watch free anime online in HD. Stream the latest seasonal hits, classic series, and everything in between — with no ads, no clutter, just anime." />
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="ReAnime" />
-<meta property="og:title" content="ReAnime — Stream Anime Free Online" />
+<meta property="og:title" content="Re:ANIME — Stream Anime Free Online" />
 <meta property="og:description" content="Watch free anime online in HD. Stream the latest seasonal hits, classic series, and everything in between — with no ads, no clutter, just anime." />
 <meta property="og:image" content="/og.png" />
 <meta name="twitter:card" content="summary_large_image" />
