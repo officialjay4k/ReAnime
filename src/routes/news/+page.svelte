@@ -5,7 +5,15 @@
 	const data = $derived(page.data as any);
 	const articles = $derived<any[]>(data.data ?? []);
 
-	const TABS = ['All', 'Announcements', 'Updates', 'Features', 'Seasonal', 'Community', 'Guides'] as const;
+	const TABS = [
+		'All',
+		'Announcements',
+		'Updates',
+		'Features',
+		'Seasonal',
+		'Community',
+		'Guides'
+	] as const;
 	const SORTS = ['Newest first', 'Oldest first'] as const;
 
 	let tab = $state<(typeof TABS)[number]>('All');
@@ -33,7 +41,11 @@
 	const heroOf = (a: any) => a?.hero ?? articles[0]?.hero ?? '';
 
 	function shortDate(iso: string) {
-		return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+		return new Date(iso).toLocaleDateString('en-US', {
+			month: 'short',
+			day: 'numeric',
+			year: 'numeric'
+		});
 	}
 </script>
 
@@ -42,7 +54,9 @@
 	<meta name="description" content="Announcements, updates and seasonal guides from the team." />
 </svelte:head>
 
-<div class="relative sb-bleed sb-bleed-bg -mt-16 h-52 w-full overflow-hidden bg-[#0a0b10] pt-16 sm:h-60">
+<div
+	class="relative sb-bleed sb-bleed-bg -mt-16 h-52 w-full overflow-hidden bg-[#0a0b10] pt-16 sm:h-60"
+>
 	<div class="sb-bleed-layer pointer-events-none absolute inset-0 z-0">
 		{#if heroOf(articles[0])}
 			<img
@@ -52,7 +66,9 @@
 				fetchpriority="high"
 			/>
 		{/if}
-		<div class="absolute inset-0 bg-gradient-to-t from-[#06070a] via-[#06070a]/70 to-[#06070a]/30"></div>
+		<div
+			class="absolute inset-0 bg-gradient-to-t from-[#06070a] via-[#06070a]/70 to-[#06070a]/30"
+		></div>
 	</div>
 	<div
 		class="absolute inset-x-0 bottom-0 z-10 mx-auto flex max-w-7xl items-end justify-center px-4 pb-6 sm:px-6 md:px-8"
@@ -75,7 +91,12 @@
 		<div class="news-controls">
 			<nav class="news-tabs" aria-label="Categories">
 				{#each TABS as t}
-					<button type="button" class="news-tab" class:is-active={tab === t} onclick={() => (tab = t)}>
+					<button
+						type="button"
+						class="news-tab"
+						class:is-active={tab === t}
+						onclick={() => (tab = t)}
+					>
 						{t}
 					</button>
 				{/each}
@@ -204,7 +225,9 @@
 								<p class="news-desc">{article.excerpt}</p>
 							{/if}
 							<div class="news-meta">
-								<span class="news-date">{article.date_display || shortDate(article.published_at)}</span>
+								<span class="news-date"
+									>{article.date_display || shortDate(article.published_at)}</span
+								>
 								<span class="news-author">
 									{#if article.author_avatar}
 										<img src={article.author_avatar} alt="" loading="lazy" />
@@ -214,6 +237,12 @@
 							</div>
 						</div>
 					</a>
+				</li>
+			{:else}
+				<li
+					class="col-span-full rounded-xl border border-white/10 bg-white/[0.02] px-6 py-10 text-center text-sm text-zinc-500"
+				>
+					{query.trim() ? `No articles match “${query.trim()}”.` : `No articles in ${tab} yet.`}
 				</li>
 			{/each}
 		</ul>

@@ -13,6 +13,7 @@
 	import XmasArrival from '$lib/components/XmasArrival.svelte';
 	import { xmas } from '$lib/stores/xmas.svelte';
 	import ToastHost from '$lib/components/ToastHost.svelte';
+	import RouteProgress from '$lib/components/RouteProgress.svelte';
 	import SearchPalette from '$lib/components/SearchPalette.svelte';
 	import AuthDialog from '$lib/components/AuthDialog.svelte';
 	import BottomNav from '$lib/components/BottomNav.svelte';
@@ -95,6 +96,8 @@ const settingsView = $derived(page.url.pathname === '/profile' || page.url.pathn
 <svelte:head>
 	<meta name="theme-color" content="#000000" />
 </svelte:head>
+
+<RouteProgress />
 
 <a class="skip-link" href="#main">Skip to content</a>
 
