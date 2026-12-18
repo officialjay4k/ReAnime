@@ -1,10 +1,10 @@
 /**
- * Creates or updates the admin account in the CloudHub store.
+ * Creates or updates the admin account in this deployment's store.
  *
  *   DATABASE_URL=... node scripts/create-admin.mjs
  *
  * Reads ADMIN_EMAIL / ADMIN_USERNAME / ADMIN_PASSWORD when set, otherwise uses
- * admin@cloudhub.local / admin and generates a password. The store must already
+ * admin@reanime.local / admin and generates a password. The store must already
  * exist: load the site once so the seed document is written.
  */
 import { randomBytes, scryptSync } from 'node:crypto';
@@ -16,8 +16,8 @@ console.error('DATABASE_URL is required');
 process.exit(1);
 }
 
-const SCHEMA = process.env.PG_SCHEMA ?? 'cloudhub';
-const email = (process.env.ADMIN_EMAIL ?? 'admin@cloudhub.local').trim().toLowerCase();
+const SCHEMA = process.env.PG_SCHEMA ?? 'reanime';
+const email = (process.env.ADMIN_EMAIL ?? 'admin@reanime.local').trim().toLowerCase();
 const username = (process.env.ADMIN_USERNAME ?? 'admin').trim();
 const password = process.env.ADMIN_PASSWORD ?? randomBytes(15).toString('base64url');
 
