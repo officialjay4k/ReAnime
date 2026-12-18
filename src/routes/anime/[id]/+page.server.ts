@@ -1,7 +1,8 @@
-import { error } from '@sveltejs/kit';
+import { error, redirect } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
 import { detailFor, withSynopsis } from '$lib/server/anime-detail';
 import { resolveAnime } from '$lib/server/anime-resolve';
+import { canonicalSlug } from '$lib/server/slugs';
 import { currentUser } from '$lib/server/store';
 import { db } from '$lib/server/db';
 import { availability } from '$lib/server/availability';
@@ -16,7 +17,12 @@ const sparse = (anime: any): boolean => !anime?.description || !(anime?.relation
  * reached is replaced by its AniList record, which carries the synopsis, cast,
  * relations and recommendation ids the preview page needs.
  */
-export const load: PageServerLoad = async ({ params, cookies }) => {
+export const load: PageServerLoad = async ({ params, cookies, url }) => {
+	const canonical = canonicalSlug(params.id);
+	if (!canonical) throw error(404, 'Anime not found');
+	// Legacy mirror ids move to the id the original site serves, keeping the query.
+	if (canonical !== params.id) throw redirect(308, `/anime/${canonical}${url.search}`);
+
 	const mirrored = detailFor(params.id);
 	let detail = mirrored ? await withSynopsis(mirrored) : null;
 
