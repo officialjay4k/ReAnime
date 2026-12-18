@@ -37,14 +37,20 @@ vercel --prod            # requires `vercel login` or VERCEL_TOKEN
 git push origin main     # only deploys if the project has a Git integration
 ```
 
-As of 2026-12-18 the project had **no Git integration producing deployments**:
-`GET /repos/officialjay4k/ReAnime/deployments` returned `[]`, and pushing to
-`main` did not change the live build. The live deployment corresponds to commit
-`d369250` — it serves `/anime/1030` (Pom Poko, from `c545e6d`) and the
-`/profile/preferences` → `/?auth=login&next=…` redirect, but not the
-`RouteProgress` bar added in `a1ddc90` or the row-default episode list from
-`b67ed95`. Deploying therefore requires an authenticated `vercel --prod` (or a
-`VERCEL_TOKEN` in the environment), not just a push.
+Pushes do not deploy this project. `GET
+/repos/officialjay4k/ReAnime/deployments` returns `[]`, and an empty commit
+pushed to `main` changed nothing, so the project has no working Git integration.
+Deploys are issued from the CLI with a project-scoped token:
+
+```
+npx vercel@latest deploy --prod --yes --token "$VERCEL_TOKEN" \
+  --scope team_v8U6h0qENZYX1eR0yQnDrNb8
+```
+
+That token cannot read the account (`vercel whoami` answers "This token can't
+read your account"), but it can create and alias production deployments. The
+2026-12-18 deploy produced `reanime0-8a0r4q7kz-realtos-projects-5a8e21c2` (build
+`8rxuufWKS49NW3zqDVXvmExEJKTT`) and aliased `https://ch.4kun.top` to it in 1m.
 
 ## Verify after a deploy
 
@@ -52,7 +58,8 @@ As of 2026-12-18 the project had **no Git integration producing deployments**:
 curl -s https://ch.4kun.top/api/v1/health
 curl -s -o /dev/null -w "%{http_code}\n" https://ch.4kun.top/anime/1030
 curl -s -o /dev/null -w "%{http_code} %{redirect_url}\n" https://ch.4kun.top/profile/preferences
-curl -s https://ch.4kun.top/home | grep -c route-progress   # >=1 after a1ddc90
+curl -s https://ch.4kun.top/watch/attack-on-titan-p9y2p9 | grep -o 'Switch to grid view'  # row default
+curl -s https://ch.4kun.top/_app/immutable/nodes/18.*.js | grep -c 'No articles in'          # news empty state
 ```
 
 `/anime/1030` must answer `200` with _Pom Poko_, `/profile/preferences` must

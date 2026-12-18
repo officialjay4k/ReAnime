@@ -394,7 +394,18 @@ container is logged out (`vercel whoami` → "Logged out"), `vercel deploy
 and no `VERCEL_TOKEN` exists in the environment, so a production deploy cannot be
 issued from here.
 
-Unblock: either run `vercel --prod` from a logged-in shell, or add a
-`VERCEL_TOKEN` secret and the deploy can be issued here. Verification after it
-lands is written in `docs/DEPLOYMENT.md` (`/anime/1030` → 200 Pom Poko,
-`/profile/preferences` → 307, `grep -c route-progress` on `/home` ≥ 1).
+**Resolved the same day.** A project-scoped `VERCEL_TOKEN` was available after
+all; `vercel deploy --prod --token "$VERCEL_TOKEN" --scope
+team_v8U6h0qENZYX1eR0yQnDrNb8` built `8rxuufWKS49NW3zqDVXvmExEJKTT` and aliased
+`ch.4kun.top` to it. `vercel whoami` still fails with that token ("can't read
+your account") — deploys work, account reads do not.
+
+Verified on the live domain afterwards: the watch page toggle reads "Switch to
+grid view" (row default, `b67ed95`), the news node chunk
+`nodes/18.Ba8gA1Ls.js` contains "No articles in" (`a1ddc90`), `/anime/1030`
+returns 200 with Pom Poko, `/profile/preferences` 307s to `/?auth=login&next=…`,
+and `/`, `/home`, `/search`, `/schedule`, `/news`, `/community`,
+`/watch2gether`, `/leaderboard`, `/guides`, `/shop`, `/quests`,
+`/anime/a-channel-354szx` and the watch page all answer 200. Note that
+`route-progress` is a poor probe: the element is behind `{#if show}` so it never
+appears in SSR HTML.
