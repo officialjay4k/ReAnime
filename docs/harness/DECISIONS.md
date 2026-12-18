@@ -612,3 +612,31 @@ Upstream answers `404` for `/messages` and `/quests` and redirects `/lists` to
 `/home` when no session is present, so this build does the same instead of
 rendering a sign-in card. `/friends` stays reachable but hides its tabs,
 counter and add box for guests, leaving the same sign-in panel upstream shows.
+
+## D-049 — Episode comment threads are mirrored from the rendered page
+
+`/api/v1/comments…` answers `401` for guests and for the owner's session, yet the
+watch page prints the thread server-side, so `scripts/sync-comments.mjs` reads
+the first page (15 rows) of each trending title's episode-1 thread: author,
+handle, avatar, rank, level, relative time, body, like count, plus the total the
+header states (`273 comments`). Keys are `<slug>:<episode>`, the same key
+`episodeComments` uses, and `data/comments.json` carries a `__totals` map so the
+header count matches upstream while only one page of rows is mirrored. A local
+comment always wins; the mirror only fills a thread nobody has written to.
+
+## D-050 — Recommendations share the row with the comments
+
+Upstream puts `Recommendations` in a 440 px right column level with `COMMENTS`,
+not below it. Ours stacked them full width, which added ~380 px and broke the
+comparison, so the watch page now uses `lg:grid-cols-[1fr_440px]` and the rows
+are the compact poster/title/format/score cards upstream shows. The desktop
+`Related Anime` column was removed with it: upstream's watch sidebar holds only
+the episode panel.
+
+## D-051 — New utility classes need `scripts/build-gap-css.mjs`
+
+The Tailwind sheet is vendored and `/vendor.css` is served as-is, so a class that
+the vendor build never emitted (here `lg:grid-cols-[1fr_440px]`) silently does
+nothing. `node scripts/build-gap-css.mjs` regenerates `src/lib/vendor/gap.css`
+from the current sources; run it after adding any utility the vendored sheet
+lacks, otherwise the layout quietly falls back to one column.
