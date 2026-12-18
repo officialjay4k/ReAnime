@@ -308,3 +308,12 @@ category chips at zero, and real presence counts.
   unreleased `Dandadan 3rd Season` zinc, across search and home). An earlier
   guess tied it to `can_watch`; live evidence disproved that, so the dot uses
   status with two colours only.
+- **A fresh deploy seeds community, a leaderboard and a request queue.** The live
+  site's boards are full of other people's activity; ours would render empty, so
+  `ensureContent()` writes eight members with XP, eight discussion posts and
+  fourteen queue titles the first time the store is empty. Seeded members have
+  no password and can never sign in.
+- **XP is member-only.** Signed-out `/xp` shows "Sign in to see your XP" like the
+  live page rather than a zeroed dashboard.
+- **Shop claims read `Claim · N Selenite`.** The live action label uses the
+  middot separator; ours said "Claim for N Selenite".

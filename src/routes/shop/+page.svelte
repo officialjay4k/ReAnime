@@ -191,7 +191,7 @@
 			: isOwned(item)
 				? equipLabel(item)
 				: session.user
-					? `Claim for ${compact(item.price)} Selenite`
+					? `Claim · ${compact(item.price)} Selenite`
 					: 'Sign in to claim';
 
 	const pillLabel = (item: Item) =>

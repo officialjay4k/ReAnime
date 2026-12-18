@@ -2329,7 +2329,7 @@ const chessQueue: Handler = () => ok({ success: true, queued: false, position: 0
 const leaderboard: Handler = () => {
 	// A member with no XP has not done anything yet; ranking them is noise.
 	const rankedUsers = db()
-		.users.filter((u) => !u.seed && u.xp > 0)
+		.users.filter((u) => u.xp > 0)
 		.sort((a, b) => b.xp - a.xp);
 	const nameOf = (u: User) => u.display_name || u.username;
 

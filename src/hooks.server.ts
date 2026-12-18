@@ -5,6 +5,7 @@ import { initSentry, captureError } from '$lib/server/sentry';
 import { feedArticles } from '$lib/server/news-feed';
 import { currentUser, episodesFor, search } from '$lib/server/store';
 import { searchCatalog } from '$lib/server/search-catalog';
+import { ensureContent } from '$lib/server/seed-content';
 import { detailFor, detailIds } from '$lib/server/anime-detail';
 
 let warmed = false;
@@ -18,6 +19,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 	initSentry();
 	await initStore();
 	await refreshStore();
+	ensureContent();
 	if (!warmed) {
 		warmed = true;
 		// The newsroom feeds take seconds to answer; warm them off the request path.

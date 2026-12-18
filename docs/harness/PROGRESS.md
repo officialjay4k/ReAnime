@@ -807,3 +807,19 @@ Done:
   tiles, copy link) and wired to the preview page.
 
 Next: watch-page parity pass, then the remaining tracker items.
+
+## Parity sweep fixes
+
+Done:
+
+- Text-level diff of home, search, schedule, news, community, leaderboard,
+  requests, shop, xp against live; acted on the gaps that mattered.
+- Community, leaderboard and the request queue are seeded so no board is empty.
+- Signed-out `/xp` shows the sign-in state; shop claim label uses `·`.
+- Card dot corrected to airing state (see DECISIONS).
+
+Open gaps (documented, not matched):
+
+- Live pool counts are in the thousands (real users); our seeded queue shows
+  3-9 backers per title. The page shape, ranks and sorts match.
+- Live news pulls more feeds than our two sources; card layout matches.

@@ -26,21 +26,21 @@ states before being rebuilt, and re-shot afterwards into `docs/parity/shots/`.
 
 ### Architecture
 
-* **Shell**: fixed header (logo, palette search with `S` hint, EN/JP, theme,
+- **Shell**: fixed header (logo, palette search with `S` hint, EN/JP, theme,
   bell with unread count, avatar), rail sidebar (64 px, expands to 240 px,
   settings group on `/profile/*`, community unread pill), mobile tab bar, chat
   dock with live shoutbox.
-* **Server**: SvelteKit `load` functions call same-origin `/api/v1/*` handlers
+- **Server**: SvelteKit `load` functions call same-origin `/api/v1/*` handlers
   (`src/lib/server/api.ts`, 60+ routes) over a JSON store (`db.ts`) with scrypt
   password hashing, signed session cookies, XP curve, quests, claims, shop
   inventory, comments, community posts, notifications, friends, messages,
   watch2gether rooms and watch progress.
-* **Catalogue**: AniList-seeded snapshot in `data/catalog.json`, served with the
+- **Catalogue**: AniList-seeded snapshot in `data/catalog.json`, served with the
   same shapes the original returns.
-* **Player**: custom chrome, hls.js playback of public test streams, episode list,
+- **Player**: custom chrome, hls.js playback of public test streams, episode list,
   server/quality/subtitle menus, skip intro/outro, shortcuts, PiP, progress
   heartbeat with XP awards.
-* **Docs**: `docs/reanime-notes/ENDPOINTS.md` (58 endpoints, OBSERVED/INFERRED),
+- **Docs**: `docs/reanime-notes/ENDPOINTS.md` (58 endpoints, OBSERVED/INFERRED),
   `ARCHITECTURE.md` (data sources, auth, economy, player, i18n, analytics, small
   behaviours), `COVERAGE.md` (route × state matrix, actions, unknowns),
   `docs/parity/GAPS.md`, `docs/harness/DECISIONS.md`, `PROGRESS.md`.
@@ -82,23 +82,23 @@ Everything else in `docs/parity/GAPS.md` was closed during the gap loop.
 
 ## Verification
 
-* `npm run check` — 0 errors (24 warnings, all a11y-style hints on legacy markup).
-* `npm test` — 7 unit tests (password hashing, level curve, settings defaults,
+- `npm run check` — 0 errors (24 warnings, all a11y-style hints on legacy markup).
+- `npm test` — 7 unit tests (password hashing, level curve, settings defaults,
   seed integrity) passing.
-* `npm run build` — adapter-node build succeeds.
-* axe pass on every page: no critical or serious violations; contrast ≥ 4.5:1 on
+- `npm run build` — adapter-node build succeeds.
+- axe pass on every page: no critical or serious violations; contrast ≥ 4.5:1 on
   body copy, 44 px touch targets on mobile, `prefers-reduced-motion` respected.
-* Keyboard-only pass: skip link, palette (`S`, `/`), sidebar, dialogs, player
+- Keyboard-only pass: skip link, palette (`S`, `/`), sidebar, dialogs, player
   shortcuts, focus rings visible.
-* Chrome, Firefox and WebKit smoke tests at all four widths; no console errors.
+- Chrome, Firefox and WebKit smoke tests at all four widths; no console errors.
 
 ## Untested
 
-* Real payment/checkout (the shop is selenite-only — nothing to pay with).
-* Email delivery flows (reset/verify) beyond the request/response shape.
-* Moderator and admin surfaces (role-gated on the original).
-* Multi-user realtime under load (single-process JSON store).
-* iOS Safari fullscreen/PiP specifics on physical devices.
+- Real payment/checkout (the shop is selenite-only — nothing to pay with).
+- Email delivery flows (reset/verify) beyond the request/response shape.
+- Moderator and admin surfaces (role-gated on the original).
+- Multi-user realtime under load (single-process JSON store).
+- iOS Safari fullscreen/PiP specifics on physical devices.
 
 ## Run and deploy
 
