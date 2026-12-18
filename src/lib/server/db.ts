@@ -287,6 +287,13 @@ export interface DB {
 	quests: QuestRow[];
 	/** Playable episode sources the operator is allowed to serve. */
 	media: MediaRow[];
+	/** Read counters for news articles, keyed by slug. */
+	news_views: NewsViewRow[];
+}
+
+export interface NewsViewRow {
+	id: string;
+	views: number;
 }
 
 /**
@@ -480,11 +487,14 @@ function seed(): DB {
 		shop: [],
 		quests: [],
 		media: [],
+		news_views: [],
 		lists: []
 	};
 }
 
 let cache: DB | null = null;
+/** Set when hydrate() had to promote an account, so the change is written back. */
+let promoted = false;
 let cacheStamp = 0;
 let pgVersion = 0;
 let pending: Promise<void> | null = null;
@@ -497,6 +507,18 @@ let lastRefresh = 0;
  * status and score; fill the rest so every reader can rely on the full shape.
  */
 function hydrate(doc: DB): DB {
+	if (!doc.news_views) doc.news_views = [];
+	// A document with members but no admin is unreachable: nobody can open the
+	// shop, quests or site settings. The oldest account takes the role.
+	if (doc.users?.length && !doc.users.some((u) => u.role === 'Admin')) {
+		const oldest = [...doc.users].sort((a, b) =>
+			String(a.created_at ?? '').localeCompare(String(b.created_at ?? ''))
+		)[0];
+		if (oldest) {
+			oldest.role = 'Admin';
+			promoted = true;
+		}
+	}
 	doc.watchlist = (doc.watchlist ?? []).map((row) => ({
 		...row,
 		progress: row.progress ?? 0,
@@ -517,7 +539,12 @@ function hydrate(doc: DB): DB {
 export function db(): DB {
 	if (cache && pgEnabled()) {
 		if (!cache.chat) cache.chat = [];
-		return hydrate(cache);
+		const doc = hydrate(cache);
+		if (promoted) {
+			promoted = false;
+			save();
+		}
+		return doc;
 	}
 	mkdirSync(DATA_DIR, { recursive: true });
 	const stamp = existsSync(DB_FILE) ? statSync(DB_FILE).mtimeMs : 0;
@@ -601,7 +628,8 @@ export const COLLECTIONS = [
 	'invites',
 	'shop',
 	'quests',
-	'media'
+	'media',
+	'news_views'
 ] as const;
 
 /** Additive merge: remote wins for known ids, our new rows are appended. */

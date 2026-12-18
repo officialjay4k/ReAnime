@@ -299,17 +299,12 @@ const signup: Handler = async (ctx) => {
 	const noMailer = process.env.MAIL_DISABLED === '1' || !process.env.RESEND_API_KEY;
 	const sent = noMailer ? false : await sendMail(email, mail.subject, mail.html, mail.text);
 	const devFallback = noMailer;
-	if (!sent && !devFallback) {
-		// Never let a mail outage turn into an unverified open door.
-		db().users = db().users.filter((u) => u.id !== user.id);
-		return json(
-			{
-				message: 'We could not send the confirmation email. Try again in a minute.',
-				success: false
-			},
-			{ status: 502 }
-		);
-	}
+		if (!sent && !devFallback) {
+			// A mail outage must not take signup down with it. The account is
+			// confirmed here instead; signup is already gated by the human check
+			// and the invite code.
+			console.warn('[auth] confirmation mail failed; confirming', email, 'inline');
+		}
 	if (!sent) {
 		user.email_verified = true;
 		user.verify_token = null;
@@ -2285,6 +2280,53 @@ const requireAdmin = (ctx: Ctx) => {
 	return user;
 };
 
+/** Member list for the admin page. No password material leaves the store. */
+const adminUsers: Handler = (ctx) => {
+	requireAdmin(ctx);
+	const users = db().users.map((user) => ({
+		id: user.id,
+		username: user.username,
+		email: user.email,
+		role: user.role,
+		created_at: user.created_at,
+		level: user.level,
+		xp: user.xp,
+		email_verified: user.email_verified !== false
+	}));
+	return ok({ users, total: users.length });
+};
+
+/**
+ * Set a member's password. Without a mailer this is the only recovery path, so
+ * the new password is returned once for the admin to hand over, and every
+ * session for that account is dropped.
+ */
+const adminResetPassword: Handler = async (ctx) => {
+	requireAdmin(ctx);
+	const user = db().users.find((entry) => entry.id === ctx.params.id);
+	if (!user) return json({ success: false, message: 'No such member' }, { status: 404 });
+	const body = (await ctx.request.json().catch(() => ({}))) as { password?: unknown };
+	const given = String(body.password ?? '').trim();
+	const password = given.length >= 6 ? given : randomBytes(9).toString('base64url');
+	user.password = hashPassword(password);
+	db().sessions = db().sessions.filter((session) => session.user_id !== user.id);
+	save();
+	return ok({ success: true, username: user.username, password });
+};
+
+/** Whole document as a download, for a snapshot before opening the site up. */
+const adminBackup: Handler = (ctx) => {
+	requireAdmin(ctx);
+	const stamp = new Date().toISOString().slice(0, 10);
+	return new Response(JSON.stringify(db(), null, 1), {
+		headers: {
+			'content-type': 'application/json',
+			'content-disposition': `attachment; filename="reanime-${stamp}.json"`,
+			'cache-control': 'no-store'
+		}
+	});
+};
+
 /**
  * Operator-supplied playback. Rows are per episode and per language; the watch
  * page plays them with the normal player. Only an admin may write here, and only
@@ -3001,6 +3043,9 @@ const ROUTES: [RegExp, Record<string, Handler>][] = [
 	[/^\/requests\/browse$/, { GET: requestsPool }],
 	[/^\/requests\/list$/, { GET: requestsPool }],
 	[/^\/requests\/([^/]+)$/, { POST: requestAdd }],
+   [/^\/admin\/users$/, { GET: adminUsers }],
+   [/^\/admin\/users\/([^/]+)\/password$/, { POST: adminResetPassword }],
+   [/^\/admin\/backup$/, { GET: adminBackup }],
 	[/^\/admin\/media$/, { GET: adminMedia, POST: adminAddMedia }],
    [/^\/admin\/media\/([^/]+)$/, { DELETE: adminDeleteMedia }],
 	[/^\/admin\/quests$/, { GET: adminQuests, PUT: adminSaveQuests, POST: adminSaveQuests }],

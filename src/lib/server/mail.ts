@@ -1,8 +1,9 @@
 const key = process.env.RESEND_API_KEY;
-const from = process.env.MAIL_FROM ?? 'ReAnime <no-reply@localhost>';
+const from = process.env.MAIL_FROM ?? '';
 const site = process.env.PUBLIC_SITE_URL ?? 'http://localhost:12000';
 
-export const mailEnabled = (): boolean => Boolean(key);
+/** Mail needs both a key and an explicit sender: Resend rejects placeholder domains. */
+export const mailEnabled = (): boolean => Boolean(key && from);
 
 const wrap = (heading: string, body: string, cta: string, href: string) => `<!doctype html>
 <html><body style="margin:0;background:#0b0b0f;font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#e8e8ee">
@@ -44,8 +45,8 @@ text: `Reset your password: ${href}`
 }
 
 export async function sendMail(to: string, subject: string, html: string, text: string): Promise<boolean> {
-if (!key) {
-console.warn('[mail] RESEND_API_KEY missing, skipped:', subject, '->', to);
+if (!mailEnabled()) {
+console.warn('[mail] mailer not configured (RESEND_API_KEY + MAIL_FROM), skipped:', subject, '->', to);
 return false;
 }
 try {

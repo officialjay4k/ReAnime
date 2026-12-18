@@ -35,6 +35,39 @@
 	let notice = $state<Notice>({ ...emptyNotice, ...(data.notice ?? {}) });
 	let savingNotice = $state(false);
 
+	type Member = { id: string; username: string; role: string; level: number };
+	let members = $state<Member[]>([]);
+	let resetting = $state('');
+	let lastPassword = $state('');
+	let lastUser = $state('');
+
+	async function loadMembers() {
+		const res = await fetch('/api/v1/admin/users');
+		if (res.ok) members = ((await res.json()).users ?? []) as Member[];
+	}
+	loadMembers();
+
+	async function resetPassword(member: Member) {
+		resetting = member.id;
+		try {
+			const res = await fetch(`/api/v1/admin/users/${member.id}/password`, { method: 'POST' });
+			const body = await res.json().catch(() => ({}));
+			if (!res.ok) {
+				toasts.push('Admin', body.message ?? 'Could not reset that password', 'error');
+				return;
+			}
+			lastUser = body.username ?? member.username;
+			lastPassword = body.password ?? '';
+			toasts.push('Admin', `Password reset for ${lastUser}`, 'success');
+		} finally {
+			resetting = '';
+		}
+	}
+
+	function downloadBackup() {
+		location.href = '/api/v1/admin/backup';
+	}
+
 	async function saveNotice() {
 		savingNotice = true;
 		const res = await fetch('/api/v1/admin/site', {
@@ -415,6 +448,51 @@
 				No stock yet. The shop page shows an empty state until you add an item.
 			</p>
 		{/if}
+	</div>
+
+	<div class="mt-8 rounded-xl border border-white/[0.08] bg-white/[0.02] p-4">
+		<h2 class="text-sm font-bold text-white">Members</h2>
+		<p class="mt-1 text-xs text-zinc-500">
+			There is no mailer here, so this is the only way back in for someone who forgets a password. A
+			reset signs them out everywhere and shows the new password once.
+		</p>
+		<ul class="mt-3 divide-y divide-white/[0.06]">
+			{#each members as member (member.id)}
+				<li class="flex items-center justify-between gap-3 py-2">
+					<span class="min-w-0 truncate text-xs text-zinc-300">
+						{member.username}
+						<span class="ml-1 text-[10px] tracking-wider text-zinc-600 uppercase">{member.role}</span>
+					</span>
+					<button
+						type="button"
+						class="shrink-0 rounded-md border border-white/10 px-2.5 py-1 text-[11px] font-semibold text-zinc-300 hover:bg-white/[0.06] disabled:opacity-50"
+						onclick={() => resetPassword(member)}
+						disabled={resetting === member.id}
+						>{resetting === member.id ? 'Resetting…' : 'Reset password'}</button
+					>
+				</li>
+			{:else}
+				<li class="py-2 text-xs text-zinc-500">No members yet.</li>
+			{/each}
+		</ul>
+		{#if lastPassword}
+			<p class="mt-3 rounded-md border border-emerald-500/20 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-200">
+				New password for {lastUser}: <code class="font-mono">{lastPassword}</code> — copy it now, it is
+				not shown again.
+			</p>
+		{/if}
+		<div class="mt-4 flex flex-wrap gap-2">
+			<button
+				type="button"
+				class="rounded-md border border-white/10 px-3 py-1.5 text-xs font-semibold text-zinc-300 hover:bg-white/[0.06]"
+				onclick={downloadBackup}>Download snapshot</button
+			>
+			<button
+				type="button"
+				class="rounded-md border border-white/10 px-3 py-1.5 text-xs font-semibold text-zinc-300 hover:bg-white/[0.06]"
+				onclick={loadMembers}>Refresh</button
+			>
+		</div>
 	</div>
 
 	<div class="mt-8 rounded-xl border border-white/[0.08] bg-white/[0.02] p-4">

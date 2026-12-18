@@ -106,6 +106,7 @@
 .text-\[0\.62rem\]{font-size: 0.62rem;}
 .text-\[3rem\]{font-size: 3rem;}
 .text-\[22px\]{font-size: 22px;}
+.text-emerald-200{color: var(--color-emerald-200);}
 .shadow-\[0_0_5px_rgba\(148\,163\,184\,0\.4\)\]{--tw-shadow: 0 0 5px var(--tw-shadow-color, rgba(148,163,184,0.4));
     box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);}
 .shadow-\[0_0_5px_rgba\(180\,83\,9\,0\.4\)\]{--tw-shadow: 0 0 5px var(--tw-shadow-color, rgba(180,83,9,0.4));

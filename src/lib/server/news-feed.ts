@@ -7,6 +7,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { dataPath } from './data-path';
+import { db, save } from './db';
 
 export interface FeedArticle {
 	slug: string;
@@ -337,28 +338,22 @@ export const feedArticle = async (slug: string): Promise<FeedArticle | undefined
 
 /**
  * Read counts are ours, not the publisher's: they start at zero and only move
- * when someone actually opens the article.
+ * when someone actually opens the article. They live in the document so every
+ * instance and every deploy sees the same number.
  */
-
-let views: Record<string, number> | null = null;
-let viewsWrite = 0;
-
 export const bumpViews = (slug: string): number => {
-	if (!views) {
-		try {
-			views = JSON.parse(readRuntime('news-views.json')) as Record<string, number>;
-		} catch {
-			views = {};
-		}
+	const store = db();
+	let row = store.news_views.find((entry) => entry.id === slug);
+	if (!row) {
+		row = { id: slug, views: 0 };
+		store.news_views.push(row);
 	}
-	views[slug] = (views[slug] ?? 0) + 1;
-	if (Date.now() - viewsWrite > 2000) {
-		viewsWrite = Date.now();
-		try {
-			writeFileSync(runtimeFile('news-views.json'), JSON.stringify(views));
-		} catch {
-			/* read-only filesystem: keep counting in memory */
-		}
-	}
-	return views[slug];
+	row.views += 1;
+	save();
+	return row.views;
 };
+
+/** Current read count for an article, without touching it. */
+export const viewsOf = (slug: string): number =>
+	db().news_views.find((entry) => entry.id === slug)?.views ?? 0;
+
