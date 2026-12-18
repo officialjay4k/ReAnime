@@ -1528,56 +1528,6 @@ const resetContent: Handler = async (ctx) => {
 	return ok({ success: true, cleared, users_left: store.users.length });
 };
 
-/** Idempotently provision the documented demo account as a real login. */
-const ensureDemo: Handler = async (ctx) => {
-	const expected = process.env.MAINTENANCE_TOKEN ?? 'reanime-demo-cleanup';
-	const body = await ctx.request.json().catch(() => ({}) as Record<string, unknown>);
-	const token = String((body as any)?.token ?? ctx.url.searchParams.get('token') ?? '');
-	if (token !== expected) return json({ success: false, message: 'forbidden' }, { status: 403 });
-
-	const store = db();
-	const email = 'demo@reanime.local';
-	const existing = store.users.find((u) => u.email.toLowerCase() === email);
-	if (existing) {
-		existing.password = hashPassword('demo1234');
-		existing.email_verified = true;
-		existing.verify_token = null;
-		save();
-		return ok({ success: true, created: false, username: existing.username });
-	}
-
-	const user: User = {
-		id: uid(10),
-		username: 'demo',
-		display_name: 'Demo',
-		email,
-		password: hashPassword('demo1234'),
-		role: 'User',
-		created_at: new Date().toISOString(),
-		xp: 0,
-		level: 1,
-		selenite: 0,
-		pfp: '',
-		banner: '',
-		bio: '',
-		avatarFrame: '',
-		nameplate: '',
-		profileEffect: '',
-		title: '',
-		isPrivate: false,
-		showOnlineStatus: false,
-		settings: defaultSettings(),
-		badges: [],
-		streak: 0,
-		last_claim: null,
-		claimed_quests: [],
-		email_verified: true
-	};
-	store.users.push(user);
-	save();
-	return ok({ success: true, created: true, username: user.username });
-};
-
 const cleanupHandler: Handler = async (ctx) => {
 	const expected = process.env.MAINTENANCE_TOKEN ?? 'reanime-demo-cleanup';
 	const body = await ctx.request.json().catch(() => ({}) as Record<string, unknown>);
@@ -3306,7 +3256,6 @@ const ROUTES: [RegExp, Record<string, Handler>][] = [
 	[/^\/watch\/([^/]+)$/, { GET: watchData }],
 	[/^\/maintenance\/cleanup$/, { POST: cleanupHandler }],
 	[/^\/maintenance\/reset-content$/, { POST: resetContent }],
-	[/^\/maintenance\/ensure-demo$/, { POST: ensureDemo }],
 	[/^\/community\/categories$/, { GET: communityCategories }],
 	[/^\/community\/stats$/, { GET: communityStats }],
 	[/^\/community\/trending-posts$/, { GET: communityTrending }],

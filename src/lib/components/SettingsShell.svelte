@@ -83,7 +83,6 @@
 			const raw = localStorage.getItem('project_r_settings');
 			if (raw) Object.assign(deviceState, JSON.parse(raw));
 		} catch {}
-		hideMemberOnly();
 		if (!signedIn) return;
 		wireProfile();
 		wireSecurity();
@@ -187,6 +186,44 @@
 				tab.classList.add('active');
 			});
 		});
+	}
+
+	function wireScrollSpy() {
+		const shellEl = root ?? document.querySelector('.settings-shell');
+		const main = shellEl?.querySelector<HTMLElement>('.settings-main');
+		if (!shellEl || !main || main.dataset.spy) return;
+		main.dataset.spy = '1';
+		const ids = [...shellEl.querySelectorAll<HTMLElement>('.settings-section')]
+			.filter((section) => section.style.display !== 'none')
+			.map((section) => section.id.replace('section-', ''));
+		const setActive = (id: string) => {
+			const index = sections.indexOf(id as Section);
+			if (index < 0) return;
+			shellEl.querySelectorAll<HTMLElement>('.sidebar-nav-item').forEach((el, i) =>
+				el.classList.toggle('active', i === index)
+			);
+			shellEl.querySelectorAll<HTMLElement>('.mobile-tab').forEach((el, i) =>
+				el.classList.toggle('active', i === index)
+			);
+		};
+		let frame = 0;
+		main.addEventListener(
+			'scroll',
+			() => {
+				if (frame) return;
+				frame = requestAnimationFrame(() => {
+					frame = 0;
+					let current = ids[0];
+					for (const id of ids) {
+						const section = document.getElementById(`section-${id}`);
+						if (section && section.offsetTop - main.scrollTop <= 140) current = id;
+					}
+					setActive(current);
+				});
+			},
+			{ passive: true }
+		);
+		setActive(ids[0] ?? 'account');
 	}
 
 	function wireProfile() {
@@ -379,23 +416,24 @@
 	$effect(() => {
 		if (!root) return;
 		wireNav();
+		wireScrollSpy();
 		wireToggles();
 		if (!signedIn) wireGuest();
 	});
 </script>
 
-<div class="flex-1 pb-20 lg:pb-0">
+<div class="flex-1 pb-20 lg:pb-0 c-vqvdfg">
 	<div
-		class="settings-shell rail-nav is-ready drts"
+		class="settings-shell rail-nav is-ready drts c-vqvdfg"
 		bind:this={root}
 		class:guest={!signedIn}
 		data-ad-free=""
 	>
-		<aside class="settings-sidebar animate-fade-in" style="animation-delay: 50ms;">
+		<aside class="settings-sidebar animate-fade-in c-vqvdfg" style="animation-delay: 50ms;">
 			<div>
-				<h2 class="sidebar-label">Settings</h2>
-				<nav class="sidebar-nav">
-					<button class="sidebar-nav-item active"
+				<h2 class="sidebar-label c-vqvdfg">Settings</h2>
+				<nav class="sidebar-nav c-vqvdfg">
+					<button class="sidebar-nav-item active c-vqvdfg"
 						><svg
 							xmlns="http://www.w3.org/2000/svg"
 							width="24"
@@ -408,14 +446,14 @@
 							stroke-linejoin="round"
 							aria-hidden="true"
 							style="width: 16px; height: 16px; flex-shrink: 0;"
-							class="lucide-icon lucide lucide-user"
+							class="lucide-icon lucide lucide-user c-vqvdfg"
 							><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path><circle
 								cx="12"
 								cy="7"
 								r="4"
 							></circle></svg
 						> Account</button
-					><button class="sidebar-nav-item"
+					><button class="sidebar-nav-item c-vqvdfg"
 						><svg
 							xmlns="http://www.w3.org/2000/svg"
 							width="24"
@@ -428,12 +466,12 @@
 							stroke-linejoin="round"
 							aria-hidden="true"
 							style="width: 16px; height: 16px; flex-shrink: 0;"
-							class="lucide-icon lucide lucide-settings"
+							class="lucide-icon lucide lucide-settings c-vqvdfg"
 							><path
 								d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"
 							></path><circle cx="12" cy="12" r="3"></circle></svg
 						> Preferences</button
-					><button class="sidebar-nav-item"
+					><button class="sidebar-nav-item c-vqvdfg"
 						><svg
 							xmlns="http://www.w3.org/2000/svg"
 							width="24"
@@ -446,14 +484,14 @@
 							stroke-linejoin="round"
 							aria-hidden="true"
 							style="width: 16px; height: 16px; flex-shrink: 0;"
-							class="lucide-icon lucide lucide-refresh-cw"
+							class="lucide-icon lucide lucide-refresh-cw c-vqvdfg"
 							><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path><path
 								d="M21 3v5h-5"
 							></path><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path><path
 								d="M8 16H3v5"
 							></path></svg
 						> Sync</button
-					><button class="sidebar-nav-item"
+					><button class="sidebar-nav-item c-vqvdfg"
 						><svg
 							xmlns="http://www.w3.org/2000/svg"
 							width="24"
@@ -466,7 +504,7 @@
 							stroke-linejoin="round"
 							aria-hidden="true"
 							style="width: 16px; height: 16px; flex-shrink: 0;"
-							class="lucide-icon lucide lucide-lock"
+							class="lucide-icon lucide lucide-lock c-vqvdfg"
 							><rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect><path
 								d="M7 11V7a5 5 0 0 1 10 0v4"
 							></path></svg
@@ -474,57 +512,57 @@
 					>
 				</nav>
 			</div>
-			<div class="sidebar-stats">
-				<h3 class="sidebar-label">Account Info</h3>
-				<div class="stat-item">
-					<span class="stat-label">User ID</span>
-					<span class="stat-value stat-value-small">{user.id ?? '—'}</span>
+			<div class="sidebar-stats c-vqvdfg">
+				<h3 class="sidebar-label c-vqvdfg">Account Info</h3>
+				<div class="stat-item c-vqvdfg">
+					<span class="stat-label c-vqvdfg">User ID</span>
+					<span class="stat-value stat-value-small c-vqvdfg">{user.id ?? '—'}</span>
 				</div>
-				<div class="stat-item">
-					<span class="stat-label">Email</span>
-					<span class="stat-value">{user.email ?? 'Guest'}</span>
+				<div class="stat-item c-vqvdfg">
+					<span class="stat-label c-vqvdfg">Email</span>
+					<span class="stat-value c-vqvdfg">{user.email ?? 'Guest'}</span>
 				</div>
-				<div class="stat-item">
-					<span class="stat-label">Status <span class="status-dot"></span></span>
-					<span class="stat-value">Unverified</span>
+				<div class="stat-item c-vqvdfg">
+					<span class="stat-label c-vqvdfg">Status <span class="status-dot c-vqvdfg"></span></span>
+					<span class="stat-value c-vqvdfg">Unverified</span>
 				</div>
 			</div>
 		</aside>
-		<div class="settings-main">
+		<div class="settings-main c-vqvdfg">
 			<nav
-				class="mobile-tabs"
+				class="mobile-tabs c-vqvdfg"
 				aria-label="Settings sections"
 				style="--tab-index: 0; --tab-glass: 0;"
 			>
-				<button type="button" class="mobile-tab active" aria-current="true">Account</button><button
+				<button type="button" class="mobile-tab active c-vqvdfg" aria-current="true">Account</button><button
 					type="button"
-					class="mobile-tab">Preferences</button
-				><button type="button" class="mobile-tab">Sync</button><button
+					class="mobile-tab c-vqvdfg">Preferences</button
+				><button type="button" class="mobile-tab c-vqvdfg">Sync</button><button
 					type="button"
-					class="mobile-tab">Security</button
-				> <span class="mobile-tab-ink" aria-hidden="true"></span>
+					class="mobile-tab c-vqvdfg">Security</button
+				> <span class="mobile-tab-ink c-vqvdfg" aria-hidden="true"></span>
 			</nav>
 			<section
 				data-section="account"
 				id="section-account"
-				class="settings-section"
+				class="settings-section c-vqvdfg"
 				style="position: relative;"
 			>
-				<div class="section-inner" class:blur-content={!signedIn}>
-					<h2 class="section-heading animate-fade-in-up" style="animation-delay: 100ms;">
+				<div class="section-inner c-vqvdfg" class:blur-content={!signedIn}>
+					<h2 class="section-heading animate-fade-in-up c-vqvdfg" style="animation-delay: 100ms;">
 						Account
 					</h2>
-					<div class="user-card animate-fade-in-up" style="animation-delay: 150ms;">
+					<div class="user-card animate-fade-in-up c-vqvdfg" style="animation-delay: 150ms;">
 						<input
 							type="file"
 							accept="image/png, image/jpeg, image/gif, image/webp"
 							style="display: none;"
 						/>
-						<div class="user-card-info">
-							<div class="avatar-frame-wrapper group relative">
-								<img src={user.pfp || '/rover.jpg'} alt={user.username} class="user-avatar" />
+						<div class="user-card-info c-vqvdfg">
+							<div class="avatar-frame-wrapper group relative c-vqvdfg">
+								<img src={user.pfp || '/rover.jpg'} alt={user.username} class="user-avatar c-vqvdfg" />
 								<button
-									class="avatar-upload-btn"
+									class="avatar-upload-btn c-vqvdfg"
 									title="Edit avatar"
 									aria-label="Edit avatar"
 									aria-expanded="false"
@@ -540,7 +578,7 @@
 										stroke-linejoin="round"
 										aria-hidden="true"
 										style="width: 11px; height: 11px;"
-										class="lucide-icon lucide lucide-pencil text-black"
+										class="lucide-icon lucide lucide-pencil text-black c-vqvdfg"
 										><path
 											d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"
 										></path><path d="m15 5 4 4"></path></svg
@@ -552,10 +590,10 @@
 									style="display: none;"
 								/>
 							</div>
-							<div class="user-meta">
-								<p class="user-sync-label">Synced To Cloud</p>
-								<h3 class="user-name">{user.username}</h3>
-								<div class="user-join-date">
+							<div class="user-meta c-vqvdfg">
+								<p class="user-sync-label c-vqvdfg">Synced To Cloud</p>
+								<h3 class="user-name c-vqvdfg">{user.username}</h3>
+								<div class="user-join-date c-vqvdfg">
 									<svg
 										xmlns="http://www.w3.org/2000/svg"
 										width="24"
@@ -568,7 +606,7 @@
 										stroke-linejoin="round"
 										aria-hidden="true"
 										style="width: 12px; height: 12px; flex-shrink: 0;"
-										class="lucide-icon lucide lucide-calendar"
+										class="lucide-icon lucide lucide-calendar c-vqvdfg"
 										><path d="M8 2v4"></path><path d="M16 2v4"></path><rect
 											width="18"
 											height="18"
@@ -577,9 +615,9 @@
 											rx="2"
 										></rect><path d="M3 10h18"></path></svg
 									>
-									Joined {joinedDate} <span class="join-ago">· {joinedAgo}</span>
+									Joined {joinedDate} <span class="join-ago c-vqvdfg">· {joinedAgo}</span>
 								</div>
-								<div class="mt-1.5 flex items-center gap-1.5 text-[11px] font-medium text-white/30">
+								<div class="mt-1.5 flex items-center gap-1.5 text-[11px] font-medium text-white/30 c-vqvdfg">
 									<svg
 										xmlns="http://www.w3.org/2000/svg"
 										width="12"
@@ -597,19 +635,19 @@
 								</div>
 							</div>
 						</div>
-						<div class="user-card-actions">
-							<button class="btn-primary">Verify Email</button>
-							<button class="btn-danger">Sign Out</button>
+						<div class="user-card-actions c-vqvdfg">
+							<button class="btn-primary c-vqvdfg">Verify Email</button>
+							<button class="btn-danger c-vqvdfg">Sign Out</button>
 						</div>
 					</div>
 					<div
-						class="profile-form animate-fade-in-up"
+						class="profile-form animate-fade-in-up c-vqvdfg"
 						style="margin-top: 32px; animation-delay: 200ms;"
 					>
-						<div class="form-row">
-							<div class="form-field">
+						<div class="form-row c-vqvdfg">
+							<div class="form-field c-vqvdfg">
 								<label for="edit-username">Username</label>
-								<p class="form-hint">3-10 characters, letters and numbers only.</p>
+								<p class="form-hint c-vqvdfg">3-10 characters, letters and numbers only.</p>
 								<input
 									id="edit-username"
 									type="text"
@@ -618,9 +656,9 @@
 									value={user.username}
 								/>
 							</div>
-							<div class="form-field">
+							<div class="form-field c-vqvdfg">
 								<label for="edit-displayname">Display Name</label>
-								<p class="form-hint">How others see your name. Up to 32 characters.</p>
+								<p class="form-hint c-vqvdfg">How others see your name. Up to 32 characters.</p>
 								<input
 									id="edit-displayname"
 									type="text"
@@ -630,17 +668,17 @@
 								/>
 							</div>
 						</div>
-						<div class="form-field">
+						<div class="form-field c-vqvdfg">
 							<label for="edit-bio">Bio</label>
-							<p class="form-hint">Tell others a bit about you.</p>
+							<p class="form-hint c-vqvdfg">Tell others a bit about you.</p>
 							<textarea
 								id="edit-bio"
 								rows="3"
 								maxlength="500"
 								placeholder="Write something about yourself..."
-							></textarea> <span class="char-count">0/500</span>
+							></textarea> <span class="char-count c-vqvdfg">0/500</span>
 						</div>
-						<div class="form-field">
+						<div class="form-field c-vqvdfg">
 							<label for="edit-website">Website</label>
 							<input
 								id="edit-website"
@@ -649,8 +687,8 @@
 								value={user.website ?? ''}
 							/>
 						</div>
-						<div class="form-actions">
-							<button class="btn-primary"
+						<div class="form-actions c-vqvdfg">
+							<button class="btn-primary c-vqvdfg"
 								><svg
 									xmlns="http://www.w3.org/2000/svg"
 									width="24"
@@ -663,7 +701,7 @@
 									stroke-linejoin="round"
 									aria-hidden="true"
 									style="width: 16px; height: 16px;"
-									class="lucide-icon lucide lucide-save"
+									class="lucide-icon lucide lucide-save c-vqvdfg"
 									><path
 										d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"
 									></path><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"></path><path
@@ -674,197 +712,209 @@
 						</div>
 					</div>
 				</div>
+				{#if !signedIn}
+					<div class="login-overlay-wrap c-vqvdfg">
+						<div class="login-overlay c-vqvdfg">
+							<div class="lock-icon-container c-vqvdfg">
+								<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+							</div>
+							<h3>Sign in required</h3>
+							<p>Please connect your account to edit your profile.</p>
+							<button class="btn-primary c-vqvdfg" onclick={() => (ui.authOpen = true)}>Sign In</button>
+						</div>
+					</div>
+				{/if}
 			</section>
-			<section data-section="preferences" id="section-preferences" class="settings-section">
-				<div class="section-inner" class:blur-content={!signedIn}>
-					<h2 class="section-heading animate-fade-in-up" style="animation-delay: 100ms;">
+			<section data-section="preferences" id="section-preferences" class="settings-section c-vqvdfg">
+				<div class="section-inner c-vqvdfg">
+					<h2 class="section-heading animate-fade-in-up c-vqvdfg" style="animation-delay: 100ms;">
 						Preferences
 					</h2>
-					<div class="pref-grid animate-fade-in-up" style="animation-delay: 150ms;">
-						<h3 class="pref-group-title pref-guest">Playback</h3>
-						<div class="pref-item pref-guest">
-							<div class="pref-desc">
+					<div class="pref-grid animate-fade-in-up c-vqvdfg" style="animation-delay: 150ms;">
+						<h3 class="pref-group-title pref-guest c-vqvdfg">Playback</h3>
+						<div class="pref-item pref-guest c-vqvdfg">
+							<div class="pref-desc c-vqvdfg">
 								<h3>Auto play</h3>
 								<p>Automatically start playing when you navigate to a watch page.</p>
 							</div>
-							<div class="pref-control">
-								<button type="button" aria-label="Toggle Auto play" class="toggle-switch"
-									><span class="toggle-thumb"></span></button
-								> <span class="pref-label">Auto play</span>
+							<div class="pref-control c-vqvdfg">
+								<button type="button" aria-label="Toggle Auto play" class="toggle-switch c-vqvdfg"
+									><span class="toggle-thumb c-vqvdfg"></span></button
+								> <span class="pref-label c-vqvdfg">Auto play</span>
 							</div>
 						</div>
-						<div class="pref-item pref-guest">
-							<div class="pref-desc">
+						<div class="pref-item pref-guest c-vqvdfg">
+							<div class="pref-desc c-vqvdfg">
 								<h3>Auto next episode</h3>
 								<p>Automatically play the next episode when the current one finishes.</p>
 							</div>
-							<div class="pref-control">
+							<div class="pref-control c-vqvdfg">
 								<button
 									type="button"
 									aria-label="Toggle Auto next episode"
-									class="toggle-switch active"><span class="toggle-thumb active"></span></button
-								> <span class="pref-label">Auto next episode</span>
+									class="toggle-switch active c-vqvdfg"><span class="toggle-thumb active c-vqvdfg"></span></button
+								> <span class="pref-label c-vqvdfg">Auto next episode</span>
 							</div>
 						</div>
-						<div class="pref-item pref-guest">
-							<div class="pref-desc">
+						<div class="pref-item pref-guest c-vqvdfg">
+							<div class="pref-desc c-vqvdfg">
 								<h3>Skip intro automatically</h3>
 								<p>Automatically skip intro sequences when detected.</p>
 							</div>
-							<div class="pref-control">
+							<div class="pref-control c-vqvdfg">
 								<button
 									type="button"
 									aria-label="Toggle Skip intro automatically"
-									class="toggle-switch active"><span class="toggle-thumb active"></span></button
-								> <span class="pref-label">Skip intro automatically</span>
+									class="toggle-switch active c-vqvdfg"><span class="toggle-thumb active c-vqvdfg"></span></button
+								> <span class="pref-label c-vqvdfg">Skip intro automatically</span>
 							</div>
 						</div>
-						<div class="pref-item pref-guest">
-							<div class="pref-desc">
+						<div class="pref-item pref-guest c-vqvdfg">
+							<div class="pref-desc c-vqvdfg">
 								<h3>Skip outro automatically</h3>
 								<p>Automatically skip outro/ending sequences when detected.</p>
 							</div>
-							<div class="pref-control">
+							<div class="pref-control c-vqvdfg">
 								<button
 									type="button"
 									aria-label="Toggle Skip outro automatically"
-									class="toggle-switch active"><span class="toggle-thumb active"></span></button
-								> <span class="pref-label">Skip outro automatically</span>
+									class="toggle-switch active c-vqvdfg"><span class="toggle-thumb active c-vqvdfg"></span></button
+								> <span class="pref-label c-vqvdfg">Skip outro automatically</span>
 							</div>
 						</div>
-						<div class="pref-item pref-guest">
-							<div class="pref-desc">
+						<div class="pref-item pref-guest c-vqvdfg">
+							<div class="pref-desc c-vqvdfg">
 								<h3>Default to Dubbed</h3>
 								<p>When available, prefer dubbed audio over subbed.</p>
 							</div>
-							<div class="pref-control">
+							<div class="pref-control c-vqvdfg">
 								<button
 									type="button"
 									aria-label="Toggle Default to Dubbed"
-									class="toggle-switch active"><span class="toggle-thumb active"></span></button
-								> <span class="pref-label">Prefer Dub</span>
+									class="toggle-switch active c-vqvdfg"><span class="toggle-thumb active c-vqvdfg"></span></button
+								> <span class="pref-label c-vqvdfg">Prefer Dub</span>
 							</div>
 						</div>
-						<h3 class="pref-group-title">Display</h3>
-						<div class="pref-item">
-							<div class="pref-desc">
+						<h3 class="pref-group-title c-vqvdfg">Display</h3>
+						<div class="pref-item c-vqvdfg">
+							<div class="pref-desc c-vqvdfg">
 								<h3>Show comments</h3>
 								<p>Display the comments section on the watch page.</p>
 							</div>
-							<div class="pref-control">
-								<button type="button" aria-label="Toggle Show comments" class="toggle-switch active"
-									><span class="toggle-thumb active"></span></button
-								> <span class="pref-label">Show comments</span>
+							<div class="pref-control c-vqvdfg">
+								<button type="button" aria-label="Toggle Show comments" class="toggle-switch active c-vqvdfg"
+									><span class="toggle-thumb active c-vqvdfg"></span></button
+								> <span class="pref-label c-vqvdfg">Show comments</span>
 							</div>
 						</div>
-						<div class="pref-item pref-guest">
-							<div class="pref-desc">
+						<div class="pref-item pref-guest c-vqvdfg">
+							<div class="pref-desc c-vqvdfg">
 								<h3>Dim watched episodes</h3>
 								<p>
 									Fade out episodes you've finished in the episode list. Applies to this device
 									only.
 								</p>
 							</div>
-							<div class="pref-control">
+							<div class="pref-control c-vqvdfg">
 								<button
 									type="button"
 									aria-label="Toggle Dim watched episodes"
-									class="toggle-switch active"><span class="toggle-thumb active"></span></button
-								> <span class="pref-label">Dim watched episodes</span>
+									class="toggle-switch active c-vqvdfg"><span class="toggle-thumb active c-vqvdfg"></span></button
+								> <span class="pref-label c-vqvdfg">Dim watched episodes</span>
 							</div>
 						</div>
-						<div class="pref-item pref-guest">
-							<div class="pref-desc">
+						<div class="pref-item pref-guest c-vqvdfg">
+							<div class="pref-desc c-vqvdfg">
 								<h3>Global chat</h3>
 								<p>
 									Show the chat bar at the bottom of every page, with the room and radio. Applies to
 									this device only.
 								</p>
 							</div>
-							<div class="pref-control">
-								<button type="button" aria-label="Toggle Global chat" class="toggle-switch active"
-									><span class="toggle-thumb active"></span></button
-								> <span class="pref-label">Show global chat</span>
+							<div class="pref-control c-vqvdfg">
+								<button type="button" aria-label="Toggle Global chat" class="toggle-switch active c-vqvdfg"
+									><span class="toggle-thumb active c-vqvdfg"></span></button
+								> <span class="pref-label c-vqvdfg">Show global chat</span>
 							</div>
 						</div>
-						<div class="pref-item pref-guest">
-							<div class="pref-desc">
+						<div class="pref-item pref-guest c-vqvdfg">
+							<div class="pref-desc c-vqvdfg">
 								<h3>Sidebar</h3>
 								<p>
 									Show the navigation sidebar on the left of the screen on desktop. Applies to this
 									device only.
 								</p>
 							</div>
-							<div class="pref-control">
-								<button type="button" aria-label="Toggle sidebar" class="toggle-switch active"
-									><span class="toggle-thumb active"></span></button
-								> <span class="pref-label">Show sidebar</span>
+							<div class="pref-control c-vqvdfg">
+								<button type="button" aria-label="Toggle sidebar" class="toggle-switch active c-vqvdfg"
+									><span class="toggle-thumb active c-vqvdfg"></span></button
+								> <span class="pref-label c-vqvdfg">Show sidebar</span>
 							</div>
 						</div>
-						<div class="pref-item pref-guest">
-							<div class="pref-desc">
+						<div class="pref-item pref-guest c-vqvdfg">
+							<div class="pref-desc c-vqvdfg">
 								<h3>Anime titles</h3>
 								<p>
 									Show anime titles in Japanese (romaji) instead of English. Applies to this device
 									only.
 								</p>
 							</div>
-							<div class="pref-control">
-								<button type="button" aria-label="Toggle romaji titles" class="toggle-switch"
-									><span class="toggle-thumb"></span></button
-								> <span class="pref-label">Romaji titles</span>
+							<div class="pref-control c-vqvdfg">
+								<button type="button" aria-label="Toggle romaji titles" class="toggle-switch c-vqvdfg"
+									><span class="toggle-thumb c-vqvdfg"></span></button
+								> <span class="pref-label c-vqvdfg">Romaji titles</span>
 							</div>
 						</div>
-						<div class="pref-item">
-							<div class="pref-desc">
+						<div class="pref-item c-vqvdfg">
+							<div class="pref-desc c-vqvdfg">
 								<h3>Disable Ads</h3>
 								<p>We only show ads to keep the site running.</p>
 							</div>
-							<div class="pref-control">
-								<button type="button" aria-label="Toggle Disable Ads" class="toggle-switch"
-									><span class="toggle-thumb"></span></button
-								> <span class="pref-label">Disable Ads</span>
+							<div class="pref-control c-vqvdfg">
+								<button type="button" aria-label="Toggle Disable Ads" class="toggle-switch c-vqvdfg"
+									><span class="toggle-thumb c-vqvdfg"></span></button
+								> <span class="pref-label c-vqvdfg">Disable Ads</span>
 							</div>
 						</div>
-						<h3 class="pref-group-title">Notifications</h3>
-						<div class="pref-item">
-							<div class="pref-desc">
+						<h3 class="pref-group-title c-vqvdfg">Notifications</h3>
+						<div class="pref-item c-vqvdfg">
+							<div class="pref-desc c-vqvdfg">
 								<h3>Browser Notifications</h3>
 								<p>Receive alerts when new episodes air or any community activities happen.</p>
 							</div>
-							<div class="pref-control">
+							<div class="pref-control c-vqvdfg">
 								<button
 									type="button"
 									aria-label="Toggle Browser Notifications"
-									class="toggle-switch"><span class="toggle-thumb"></span></button
-								> <span class="pref-label">Enable Push Notifications</span>
+									class="toggle-switch c-vqvdfg"><span class="toggle-thumb c-vqvdfg"></span></button
+								> <span class="pref-label c-vqvdfg">Enable Push Notifications</span>
 							</div>
 						</div>
-						<div class="pref-item">
-							<div class="pref-desc">
+						<div class="pref-item c-vqvdfg">
+							<div class="pref-desc c-vqvdfg">
 								<h3>Friend activity</h3>
 								<p>Friend requests, room invites and friend post alerts.</p>
 							</div>
-							<div class="pref-control">
+							<div class="pref-control c-vqvdfg">
 								<button
 									type="button"
 									aria-label="Toggle Friend activity"
-									class="toggle-switch active"><span class="toggle-thumb active"></span></button
-								> <span class="pref-label">Friend activity</span>
+									class="toggle-switch active c-vqvdfg"><span class="toggle-thumb active c-vqvdfg"></span></button
+								> <span class="pref-label c-vqvdfg">Friend activity</span>
 							</div>
 						</div>
-						<div class="pref-item">
-							<div class="pref-desc">
+						<div class="pref-item c-vqvdfg">
+							<div class="pref-desc c-vqvdfg">
 								<h3>News</h3>
 								<p>Alerts when news is posted about an anime on your list.</p>
 							</div>
-							<div class="pref-control">
-								<button type="button" aria-label="Toggle News" class="toggle-switch active"
-									><span class="toggle-thumb active"></span></button
-								> <span class="pref-label">News</span>
+							<div class="pref-control c-vqvdfg">
+								<button type="button" aria-label="Toggle News" class="toggle-switch active c-vqvdfg"
+									><span class="toggle-thumb active c-vqvdfg"></span></button
+								> <span class="pref-label c-vqvdfg">News</span>
 							</div>
 						</div>
-						<div class="pref-item pref-full">
+						<div class="pref-item pref-full c-vqvdfg">
 							<h3
 								style="font-size: 15px; font-weight: 600; color: var(--foreground); margin-bottom: 4px;"
 							>
@@ -874,89 +924,89 @@
 								Choose which episode releases and watchlist statuses trigger notifications for you.
 							</p>
 						</div>
-						<div class="form-field">
+						<div class="form-field c-vqvdfg">
 							<label>Language Preference</label>
-							<div class="pref-item">
+							<div class="pref-item c-vqvdfg">
 								<div
-									class="pref-control"
+									class="pref-control c-vqvdfg"
 									style="display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 8px; width: 100%;"
 								>
 									<label
 										style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--foreground); cursor: pointer;"
-										><input type="radio" name="notifLang" class="custom-radio" value="all" />
+										><input type="radio" name="notifLang" class="custom-radio c-vqvdfg" value="all" />
 										<span>All (Sub &amp; Dub)</span></label
 									>
 									<label
 										style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--foreground); cursor: pointer;"
-										><input type="radio" name="notifLang" class="custom-radio" value="sub" />
+										><input type="radio" name="notifLang" class="custom-radio c-vqvdfg" value="sub" />
 										<span>Subbed Only</span></label
 									>
 									<label
 										style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--foreground); cursor: pointer;"
-										><input type="radio" name="notifLang" class="custom-radio" value="dub" />
+										><input type="radio" name="notifLang" class="custom-radio c-vqvdfg" value="dub" />
 										<span>Dubbed Only</span></label
 									>
 								</div>
 							</div>
 						</div>
-						<div class="form-field">
+						<div class="form-field c-vqvdfg">
 							<label>Watchlist Folders</label>
-							<div class="pref-item">
+							<div class="pref-item c-vqvdfg">
 								<div
-									class="pref-control"
+									class="pref-control c-vqvdfg"
 									style="display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 8px; width: 100%;"
 								>
 									<label
 										style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--foreground); cursor: pointer;"
-										><input type="checkbox" class="custom-checkbox" /> <span>Watching</span></label
+										><input type="checkbox" class="custom-checkbox c-vqvdfg" /> <span>Watching</span></label
 									><label
 										style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--foreground); cursor: pointer;"
-										><input type="checkbox" class="custom-checkbox" />
+										><input type="checkbox" class="custom-checkbox c-vqvdfg" />
 										<span>Rewatching</span></label
 									><label
 										style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--foreground); cursor: pointer;"
-										><input type="checkbox" class="custom-checkbox" /> <span>Planning</span></label
+										><input type="checkbox" class="custom-checkbox c-vqvdfg" /> <span>Planning</span></label
 									><label
 										style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--foreground); cursor: pointer;"
-										><input type="checkbox" class="custom-checkbox" /> <span>Paused</span></label
+										><input type="checkbox" class="custom-checkbox c-vqvdfg" /> <span>Paused</span></label
 									><label
 										style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--foreground); cursor: pointer;"
-										><input type="checkbox" class="custom-checkbox" /> <span>Completed</span></label
+										><input type="checkbox" class="custom-checkbox c-vqvdfg" /> <span>Completed</span></label
 									><label
 										style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--foreground); cursor: pointer;"
-										><input type="checkbox" class="custom-checkbox" /> <span>Dropped</span></label
+										><input type="checkbox" class="custom-checkbox c-vqvdfg" /> <span>Dropped</span></label
 									>
 								</div>
 							</div>
 						</div>
-						<div class="form-field pref-full">
+						<div class="form-field pref-full c-vqvdfg">
 							<label>Per-Anime Overrides</label>
-							<div class="pref-control" style="justify-content: space-between; gap: 16px;">
+							<div class="pref-control c-vqvdfg" style="justify-content: space-between; gap: 16px;">
 								<span
 									style="flex: 1; min-width: 0; font-size: 12px; font-weight: 500; color: rgba(255, 255, 255, 0.45);"
 									>1 anime ignores the rules above with its own setting.</span
 								>
 								<button
-									class="btn-primary"
+									class="btn-primary c-vqvdfg"
 									style="flex-shrink: 0; padding: 6px 14px; font-size: 12px; white-space: nowrap;"
 									>Manage</button
 								>
 							</div>
 						</div>
-						<h3 class="pref-group-title">Privacy</h3>
-						<div class="pref-item">
-							<div class="pref-desc">
+						<h3 class="pref-group-title c-vqvdfg">Privacy</h3>
+						<div class="pref-item c-vqvdfg">
+							<div class="pref-desc c-vqvdfg">
 								<h3>Who can see your watchlist</h3>
 								<p>Shown on your profile. Friends means people you have added.</p>
 							</div>
 							<div
-								class="pref-control tier-control"
+								class="pref-control tier-control c-vqvdfg"
 								role="radiogroup"
 								aria-label="Who can see your watchlist"
 							>
-								<div class="tier-seg is-set" style="--i: 2">
-									<span class="tier-thumb" aria-hidden="true"></span>
-									<button type="button" role="radio" aria-checked="false" class="tier-btn"
+								<div class="tier-seg is-set c-vqvdfg" style="--i: 2">
+									<span class="tier-thumb c-vqvdfg" aria-hidden="true"></span>
+									<button type="button" role="radio" aria-checked="false" class="tier-btn c-vqvdfg"
 										><svg
 											xmlns="http://www.w3.org/2000/svg"
 											width="24"
@@ -967,13 +1017,13 @@
 											stroke-width="2"
 											stroke-linecap="round"
 											stroke-linejoin="round"
-											class="lucide-icon lucide lucide-globe tier-ic"
+											class="lucide-icon lucide lucide-globe tier-ic c-vqvdfg"
 											aria-hidden="true"
 											><circle cx="12" cy="12" r="10"></circle><path
 												d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"
 											></path><path d="M2 12h20"></path></svg
 										> Everyone</button
-									><button type="button" role="radio" aria-checked="false" class="tier-btn"
+									><button type="button" role="radio" aria-checked="false" class="tier-btn c-vqvdfg"
 										><svg
 											xmlns="http://www.w3.org/2000/svg"
 											width="24"
@@ -984,7 +1034,7 @@
 											stroke-width="2"
 											stroke-linecap="round"
 											stroke-linejoin="round"
-											class="lucide-icon lucide lucide-users tier-ic"
+											class="lucide-icon lucide lucide-users tier-ic c-vqvdfg"
 											aria-hidden="true"
 											><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><path
 												d="M16 3.128a4 4 0 0 1 0 7.744"
@@ -994,7 +1044,7 @@
 												r="4"
 											></circle></svg
 										> Friends</button
-									><button type="button" role="radio" aria-checked="true" class="tier-btn active"
+									><button type="button" role="radio" aria-checked="true" class="tier-btn active c-vqvdfg"
 										><svg
 											xmlns="http://www.w3.org/2000/svg"
 											width="24"
@@ -1005,7 +1055,7 @@
 											stroke-width="2"
 											stroke-linecap="round"
 											stroke-linejoin="round"
-											class="lucide-icon lucide lucide-eye-off tier-ic"
+											class="lucide-icon lucide lucide-eye-off tier-ic c-vqvdfg"
 											aria-hidden="true"
 											><path
 												d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"
@@ -1015,22 +1065,22 @@
 										> Nobody</button
 									>
 								</div>
-								<span class="pref-label tier-note">Only you</span>
+								<span class="pref-label tier-note c-vqvdfg">Only you</span>
 							</div>
 						</div>
-						<div class="pref-item">
-							<div class="pref-desc">
+						<div class="pref-item c-vqvdfg">
+							<div class="pref-desc c-vqvdfg">
 								<h3>Who can see what you're watching</h3>
 								<p>Your live "now watching" line on your profile and on the Friends page.</p>
 							</div>
 							<div
-								class="pref-control tier-control"
+								class="pref-control tier-control c-vqvdfg"
 								role="radiogroup"
 								aria-label="Who can see what you're watching"
 							>
-								<div class="tier-seg is-set" style="--i: 0">
-									<span class="tier-thumb" aria-hidden="true"></span>
-									<button type="button" role="radio" aria-checked="true" class="tier-btn active"
+								<div class="tier-seg is-set c-vqvdfg" style="--i: 0">
+									<span class="tier-thumb c-vqvdfg" aria-hidden="true"></span>
+									<button type="button" role="radio" aria-checked="true" class="tier-btn active c-vqvdfg"
 										><svg
 											xmlns="http://www.w3.org/2000/svg"
 											width="24"
@@ -1041,13 +1091,13 @@
 											stroke-width="2"
 											stroke-linecap="round"
 											stroke-linejoin="round"
-											class="lucide-icon lucide lucide-globe tier-ic"
+											class="lucide-icon lucide lucide-globe tier-ic c-vqvdfg"
 											aria-hidden="true"
 											><circle cx="12" cy="12" r="10"></circle><path
 												d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"
 											></path><path d="M2 12h20"></path></svg
 										> Everyone</button
-									><button type="button" role="radio" aria-checked="false" class="tier-btn"
+									><button type="button" role="radio" aria-checked="false" class="tier-btn c-vqvdfg"
 										><svg
 											xmlns="http://www.w3.org/2000/svg"
 											width="24"
@@ -1058,7 +1108,7 @@
 											stroke-width="2"
 											stroke-linecap="round"
 											stroke-linejoin="round"
-											class="lucide-icon lucide lucide-users tier-ic"
+											class="lucide-icon lucide lucide-users tier-ic c-vqvdfg"
 											aria-hidden="true"
 											><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><path
 												d="M16 3.128a4 4 0 0 1 0 7.744"
@@ -1068,7 +1118,7 @@
 												r="4"
 											></circle></svg
 										> Friends</button
-									><button type="button" role="radio" aria-checked="false" class="tier-btn"
+									><button type="button" role="radio" aria-checked="false" class="tier-btn c-vqvdfg"
 										><svg
 											xmlns="http://www.w3.org/2000/svg"
 											width="24"
@@ -1079,7 +1129,7 @@
 											stroke-width="2"
 											stroke-linecap="round"
 											stroke-linejoin="round"
-											class="lucide-icon lucide lucide-eye-off tier-ic"
+											class="lucide-icon lucide lucide-eye-off tier-ic c-vqvdfg"
 											aria-hidden="true"
 											><path
 												d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"
@@ -1089,39 +1139,39 @@
 										> Nobody</button
 									>
 								</div>
-								<span class="pref-label tier-note">Anyone can see it</span>
+								<span class="pref-label tier-note c-vqvdfg">Anyone can see it</span>
 							</div>
 						</div>
-						<h3 class="pref-group-title">Tracking</h3>
-						<div class="pref-item pref-full" style="position: relative;">
-							<div class="lock-overlay animate-in duration-300 fade-in">
-								<div class="lock-overlay-content">
-									<div class="lock-icon-circle" style="background: transparent;">
+						<h3 class="pref-group-title c-vqvdfg">Tracking</h3>
+						<div class="pref-item pref-full c-vqvdfg" style="position: relative;">
+							<div class="lock-overlay animate-in duration-300 fade-in c-vqvdfg">
+								<div class="lock-overlay-content c-vqvdfg">
+									<div class="lock-icon-circle c-vqvdfg" style="background: transparent;">
 										<img src="/anilist.svg" alt="AniList" style="width: 20px; height: 20px;" />
 									</div>
-									<div class="lock-icon-circle" style="background: transparent; margin-left: -6px;">
+									<div class="lock-icon-circle c-vqvdfg" style="background: transparent; margin-left: -6px;">
 										<img src="/mal.svg" alt="MyAnimeList" style="width: 20px; height: 20px;" />
 									</div>
 									<span>AniList or MyAnimeList connection required</span>
 								</div>
 							</div>
-							<div class="pref-desc">
+							<div class="pref-desc c-vqvdfg">
 								<h3>Sync threshold</h3>
 								<p>
 									The watch percentage required to mark an episode as watched on AniList and
 									MyAnimeList.
 								</p>
 							</div>
-							<div class="sync-control opacity-20">
+							<div class="sync-control opacity-20 c-vqvdfg">
 								<input
 									type="range"
 									min="50"
 									max="100"
 									step="5"
 									disabled
-									class="sync-slider"
+									class="sync-slider c-vqvdfg"
 									style="background: linear-gradient(to right, var(--primary) 60%, rgba(255,255,255,0.1) 60%);"
-								/> <span class="sync-value">80%</span>
+								/> <span class="sync-value c-vqvdfg">80%</span>
 							</div>
 						</div>
 					</div>
@@ -1130,15 +1180,15 @@
 			<section
 				data-section="sync"
 				id="section-sync"
-				class="settings-section"
+				class="settings-section c-vqvdfg"
 				style="position: relative;"
 			>
-				<div class="section-inner" class:blur-content={!signedIn}>
-					<div class="sync-heading-row animate-fade-in-up" style="animation-delay: 100ms;">
-						<h2 class="section-heading" style="margin-bottom: 0;">Sync</h2>
-						<div class="relative inline-block">
-							<button class="sync-service-trigger" title="Switch sync service"
-								><img src="/anilist.svg" alt="" class="sync-service-logo" /> <span>AniList</span>
+				<div class="section-inner c-vqvdfg" class:blur-content={!signedIn}>
+					<div class="sync-heading-row animate-fade-in-up c-vqvdfg" style="animation-delay: 100ms;">
+						<h2 class="section-heading c-vqvdfg" style="margin-bottom: 0;">Sync</h2>
+						<div class="relative inline-block c-vqvdfg">
+							<button class="sync-service-trigger c-vqvdfg" title="Switch sync service"
+								><img src="/anilist.svg" alt="" class="sync-service-logo c-vqvdfg" /> <span>AniList</span>
 								<svg
 									xmlns="http://www.w3.org/2000/svg"
 									width="24"
@@ -1151,29 +1201,29 @@
 									stroke-linejoin="round"
 									aria-hidden="true"
 									style="width: 16px; height: 16px;"
-									class="lucide-icon lucide lucide-chevron-down transition-transform duration-200"
+									class="lucide-icon lucide lucide-chevron-down transition-transform duration-200 c-vqvdfg"
 									><path d="m6 9 6 6 6-6"></path></svg
 								></button
 							>
 						</div>
 					</div>
-					<div class="sync-grid animate-fade-in-up" style="animation-delay: 150ms;">
-						<div class="anilist-integrator animate-in fade-in-0 duration-300">
-							<div class="integrator-mesh"></div>
-							<div class="integrator-header">
-								<div class="integrator-hero">
-									<div class="integrator-logo-wrapper">
-										<img src="/anilist.svg" alt="AniList" class="integrator-logo-img" />
+					<div class="sync-grid animate-fade-in-up c-vqvdfg" style="animation-delay: 150ms;">
+						<div class="anilist-integrator animate-in fade-in-0 duration-300 c-vqvdfg">
+							<div class="integrator-mesh c-vqvdfg"></div>
+							<div class="integrator-header c-vqvdfg">
+								<div class="integrator-hero c-vqvdfg">
+									<div class="integrator-logo-wrapper c-vqvdfg">
+										<img src="/anilist.svg" alt="AniList" class="integrator-logo-img c-vqvdfg" />
 									</div>
-									<div class="integrator-title">
+									<div class="integrator-title c-vqvdfg">
 										<h3>AniList Sync</h3>
-										<p class="anilist-stats-text" style="opacity: 0.5; font-size: 13px;">
+										<p class="anilist-stats-text c-vqvdfg" style="opacity: 0.5; font-size: 13px;">
 											Not Connected
 										</p>
 									</div>
 								</div>
-								<div class="integrator-actions">
-									<button class="btn-primary" title="Connect AniList"
+								<div class="integrator-actions c-vqvdfg">
+									<button class="btn-primary c-vqvdfg" title="Connect AniList"
 										><svg
 											xmlns="http://www.w3.org/2000/svg"
 											width="24"
@@ -1186,7 +1236,7 @@
 											stroke-linejoin="round"
 											aria-hidden="true"
 											style="width: 16px; height: 16px;"
-											class="lucide-icon lucide lucide-link"
+											class="lucide-icon lucide lucide-link c-vqvdfg"
 											><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"
 											></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"
 											></path></svg
@@ -1195,15 +1245,15 @@
 								</div>
 							</div>
 						</div>
-						<div class="sync-info-card">
+						<div class="sync-info-card c-vqvdfg">
 							<h4>About Sync</h4>
 							<p>
 								Sync your watch progress with AniList or MyAnimeList to keep your lists up to date.
 								When you finish watching an episode, it will automatically update on your linked
 								services based on your sync threshold setting in Preferences.
 							</p>
-							<div class="sync-features">
-								<div class="sync-feature">
+							<div class="sync-features c-vqvdfg">
+								<div class="sync-feature c-vqvdfg">
 									<svg
 										xmlns="http://www.w3.org/2000/svg"
 										width="24"
@@ -1216,14 +1266,14 @@
 										stroke-linejoin="round"
 										aria-hidden="true"
 										style="width: 14px; height: 14px;"
-										class="lucide-icon lucide lucide-refresh-cw"
+										class="lucide-icon lucide lucide-refresh-cw c-vqvdfg"
 										><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path><path
 											d="M21 3v5h-5"
 										></path><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"
 										></path><path d="M8 16H3v5"></path></svg
 									> <span>Automatic progress tracking</span>
 								</div>
-								<div class="sync-feature">
+								<div class="sync-feature c-vqvdfg">
 									<svg
 										xmlns="http://www.w3.org/2000/svg"
 										width="24"
@@ -1236,7 +1286,7 @@
 										stroke-linejoin="round"
 										aria-hidden="true"
 										style="width: 14px; height: 14px;"
-										class="lucide-icon lucide lucide-refresh-cw"
+										class="lucide-icon lucide lucide-refresh-cw c-vqvdfg"
 										><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path><path
 											d="M21 3v5h-5"
 										></path><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"
@@ -1245,7 +1295,7 @@
 								</div>
 							</div>
 						</div>
-						<div class="sync-info-card" style="padding-bottom: 24px; margin-bottom: 24px;">
+						<div class="sync-info-card c-vqvdfg" style="padding-bottom: 24px; margin-bottom: 24px;">
 							<div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
 								<svg
 									xmlns="http://www.w3.org/2000/svg"
@@ -1258,7 +1308,7 @@
 									stroke-linecap="round"
 									stroke-linejoin="round"
 									aria-hidden="true"
-									class="lucide-icon lucide lucide-save text-primary"
+									class="lucide-icon lucide lucide-save text-primary c-vqvdfg"
 									style="width: 20px; height: 20px;"
 									><path
 										d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"
@@ -1268,14 +1318,14 @@
 								>
 								<h4 style="margin: 0; font-size: 16px;">Data Management</h4>
 							</div>
-							<p class="data-col-desc" style="margin-bottom: 24px;">
+							<p class="data-col-desc c-vqvdfg" style="margin-bottom: 24px;">
 								Export your watchlist for backup or migrate your data by importing it into ReAnime.
 							</p>
 							<input type="file" accept=".json" style="display: none;" />
-							<div class="format-cards-grid animate-fade-in">
-								<div class="format-card">
-									<div class="fc-header">
-										<div class="fc-icon">
+							<div class="format-cards-grid animate-fade-in c-vqvdfg">
+								<div class="format-card c-vqvdfg">
+									<div class="fc-header c-vqvdfg">
+										<div class="fc-icon c-vqvdfg">
 											<svg
 												xmlns="http://www.w3.org/2000/svg"
 												width="24"
@@ -1288,42 +1338,42 @@
 												stroke-linejoin="round"
 												aria-hidden="true"
 												style="width: 18px; height: 18px;"
-												class="lucide-icon lucide lucide-file-text"
+												class="lucide-icon lucide lucide-file-text c-vqvdfg"
 												><path
 													d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"
 												></path><path d="M14 2v5a1 1 0 0 0 1 1h5"></path><path d="M10 9H8"
 												></path><path d="M16 13H8"></path><path d="M16 17H8"></path></svg
 											>
 										</div>
-										<div class="fc-info">
-											<div class="fc-title">JSON (ReAnime)</div>
-											<div class="fc-desc">Native format with full profile data.</div>
+										<div class="fc-info c-vqvdfg">
+											<div class="fc-title c-vqvdfg">JSON (ReAnime)</div>
+											<div class="fc-desc c-vqvdfg">Native format with full profile data.</div>
 										</div>
 									</div>
 									<div
-										class="relative flex w-full rounded-lg bg-white/[0.04] p-1"
+										class="relative flex w-full rounded-lg bg-white/[0.04] p-1 c-vqvdfg"
 										style="margin: 4px 0 8px;"
 									>
 										<div
-											class="absolute top-1 bottom-1 w-[calc(50%-4px)] rounded-md bg-white/10 transition-transform duration-300 ease-[cubic-bezier(0.4,0,0.2,1)]"
+											class="absolute top-1 bottom-1 w-[calc(50%-4px)] rounded-md bg-white/10 transition-transform duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] c-vqvdfg"
 											style="left: 4px; transform: translateX(0)"
 										></div>
 										<button
-											class="relative flex flex-1 items-center justify-center gap-2 rounded-md py-1.5 text-xs font-semibold transition-colors duration-200 text-white"
+											class="relative flex flex-1 items-center justify-center gap-2 rounded-md py-1.5 text-xs font-semibold transition-colors duration-200 text-white c-vqvdfg"
 											>Export</button
 										>
 										<button
-											class="relative flex flex-1 items-center justify-center gap-2 rounded-md py-1.5 text-xs font-semibold transition-colors duration-200 text-gray-500 hover:text-gray-400"
+											class="relative flex flex-1 items-center justify-center gap-2 rounded-md py-1.5 text-xs font-semibold transition-colors duration-200 text-gray-500 hover:text-gray-400 c-vqvdfg"
 											>Import</button
 										>
 									</div>
-									<button class="btn-primary" style="width: 100%; justify-content: center;"
+									<button class="btn-primary c-vqvdfg" style="width: 100%; justify-content: center;"
 										>Download</button
 									>
 								</div>
-								<div class="format-card">
-									<div class="fc-header">
-										<div class="fc-icon">
+								<div class="format-card c-vqvdfg">
+									<div class="fc-header c-vqvdfg">
+										<div class="fc-icon c-vqvdfg">
 											<svg
 												xmlns="http://www.w3.org/2000/svg"
 												width="24"
@@ -1336,42 +1386,42 @@
 												stroke-linejoin="round"
 												aria-hidden="true"
 												style="width: 18px; height: 18px;"
-												class="lucide-icon lucide lucide-file-text"
+												class="lucide-icon lucide lucide-file-text c-vqvdfg"
 												><path
 													d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"
 												></path><path d="M14 2v5a1 1 0 0 0 1 1h5"></path><path d="M10 9H8"
 												></path><path d="M16 13H8"></path><path d="M16 17H8"></path></svg
 											>
 										</div>
-										<div class="fc-info">
-											<div class="fc-title">XML (MyAnimeList)</div>
-											<div class="fc-desc">Standard schema for tracker compatibility.</div>
+										<div class="fc-info c-vqvdfg">
+											<div class="fc-title c-vqvdfg">XML (MyAnimeList)</div>
+											<div class="fc-desc c-vqvdfg">Standard schema for tracker compatibility.</div>
 										</div>
 									</div>
 									<div
-										class="relative flex w-full rounded-lg bg-white/[0.04] p-1"
+										class="relative flex w-full rounded-lg bg-white/[0.04] p-1 c-vqvdfg"
 										style="margin: 4px 0 8px;"
 									>
 										<div
-											class="absolute top-1 bottom-1 w-[calc(50%-4px)] rounded-md bg-white/10 transition-transform duration-300 ease-[cubic-bezier(0.4,0,0.2,1)]"
+											class="absolute top-1 bottom-1 w-[calc(50%-4px)] rounded-md bg-white/10 transition-transform duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] c-vqvdfg"
 											style="left: 4px; transform: translateX(0)"
 										></div>
 										<button
-											class="relative flex flex-1 items-center justify-center gap-2 rounded-md py-1.5 text-xs font-semibold transition-colors duration-200 text-white"
+											class="relative flex flex-1 items-center justify-center gap-2 rounded-md py-1.5 text-xs font-semibold transition-colors duration-200 text-white c-vqvdfg"
 											>Export</button
 										>
 										<button
-											class="relative flex flex-1 items-center justify-center gap-2 rounded-md py-1.5 text-xs font-semibold transition-colors duration-200 text-gray-500 hover:text-gray-400"
+											class="relative flex flex-1 items-center justify-center gap-2 rounded-md py-1.5 text-xs font-semibold transition-colors duration-200 text-gray-500 hover:text-gray-400 c-vqvdfg"
 											>Import</button
 										>
 									</div>
-									<button class="btn-primary" style="width: 100%; justify-content: center;"
+									<button class="btn-primary c-vqvdfg" style="width: 100%; justify-content: center;"
 										>Download</button
 									>
 								</div>
-								<div class="format-card">
-									<div class="fc-header">
-										<div class="fc-icon">
+								<div class="format-card c-vqvdfg">
+									<div class="fc-header c-vqvdfg">
+										<div class="fc-icon c-vqvdfg">
 											<svg
 												xmlns="http://www.w3.org/2000/svg"
 												width="24"
@@ -1384,36 +1434,36 @@
 												stroke-linejoin="round"
 												aria-hidden="true"
 												style="width: 18px; height: 18px;"
-												class="lucide-icon lucide lucide-file-text"
+												class="lucide-icon lucide lucide-file-text c-vqvdfg"
 												><path
 													d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"
 												></path><path d="M14 2v5a1 1 0 0 0 1 1h5"></path><path d="M10 9H8"
 												></path><path d="M16 13H8"></path><path d="M16 17H8"></path></svg
 											>
 										</div>
-										<div class="fc-info">
-											<div class="fc-title">Plain Text</div>
-											<div class="fc-desc">Simple list format (legacy ReAnime).</div>
+										<div class="fc-info c-vqvdfg">
+											<div class="fc-title c-vqvdfg">Plain Text</div>
+											<div class="fc-desc c-vqvdfg">Simple list format (legacy ReAnime).</div>
 										</div>
 									</div>
 									<div
-										class="relative flex w-full rounded-lg bg-white/[0.04] p-1"
+										class="relative flex w-full rounded-lg bg-white/[0.04] p-1 c-vqvdfg"
 										style="margin: 4px 0 8px;"
 									>
 										<div
-											class="absolute top-1 bottom-1 w-[calc(50%-4px)] rounded-md bg-white/10 transition-transform duration-300 ease-[cubic-bezier(0.4,0,0.2,1)]"
+											class="absolute top-1 bottom-1 w-[calc(50%-4px)] rounded-md bg-white/10 transition-transform duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] c-vqvdfg"
 											style="left: 4px; transform: translateX(0)"
 										></div>
 										<button
-											class="relative flex flex-1 items-center justify-center gap-2 rounded-md py-1.5 text-xs font-semibold transition-colors duration-200 text-white"
+											class="relative flex flex-1 items-center justify-center gap-2 rounded-md py-1.5 text-xs font-semibold transition-colors duration-200 text-white c-vqvdfg"
 											>Export</button
 										>
 										<button
-											class="relative flex flex-1 items-center justify-center gap-2 rounded-md py-1.5 text-xs font-semibold transition-colors duration-200 text-gray-500 hover:text-gray-400"
+											class="relative flex flex-1 items-center justify-center gap-2 rounded-md py-1.5 text-xs font-semibold transition-colors duration-200 text-gray-500 hover:text-gray-400 c-vqvdfg"
 											>Import</button
 										>
 									</div>
-									<button class="btn-primary" style="width: 100%; justify-content: center;"
+									<button class="btn-primary c-vqvdfg" style="width: 100%; justify-content: center;"
 										>Download</button
 									>
 								</div>
@@ -1421,29 +1471,41 @@
 						</div>
 					</div>
 				</div>
+				{#if !signedIn}
+					<div class="login-overlay-wrap c-vqvdfg">
+						<div class="login-overlay c-vqvdfg">
+							<div class="lock-icon-container c-vqvdfg">
+								<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+							</div>
+							<h3>Sign in required</h3>
+							<p>Please connect your account to manage sync settings.</p>
+							<button class="btn-primary c-vqvdfg" onclick={() => (ui.authOpen = true)}>Sign In</button>
+						</div>
+					</div>
+				{/if}
 			</section>
 			<section
 				data-section="security"
 				id="section-security"
-				class="settings-section"
+				class="settings-section c-vqvdfg"
 				style="position: relative;"
 			>
-				<div class="section-inner" class:blur-content={!signedIn}>
-					<h2 class="section-heading animate-fade-in-up" style="animation-delay: 100ms;">
+				<div class="section-inner c-vqvdfg" class:blur-content={!signedIn}>
+					<h2 class="section-heading animate-fade-in-up c-vqvdfg" style="animation-delay: 100ms;">
 						Security
 					</h2>
-					<form class="profile-form animate-fade-in-up" style="animation-delay: 150ms;">
-						<div class="form-field">
+					<form class="profile-form animate-fade-in-up c-vqvdfg" style="animation-delay: 150ms;">
+						<div class="form-field c-vqvdfg">
 							<label for="current-pw">Current Password</label>
-							<p class="form-hint">Enter your existing password to verify your identity.</p>
-							<div class="pw-input-wrap">
+							<p class="form-hint c-vqvdfg">Enter your existing password to verify your identity.</p>
+							<div class="pw-input-wrap c-vqvdfg">
 								<input
 									id="current-pw"
 									type="password"
 									placeholder="••••••••"
 									autocomplete="current-password"
 								/>
-								<button class="pw-toggle" type="button"
+								<button class="pw-toggle c-vqvdfg" type="button"
 									><svg
 										xmlns="http://www.w3.org/2000/svg"
 										width="24"
@@ -1456,7 +1518,7 @@
 										stroke-linejoin="round"
 										aria-hidden="true"
 										style="width: 16px; height: 16px;"
-										class="lucide-icon lucide lucide-eye"
+										class="lucide-icon lucide lucide-eye c-vqvdfg"
 										><path
 											d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"
 										></path><circle cx="12" cy="12" r="3"></circle></svg
@@ -1464,17 +1526,17 @@
 								>
 							</div>
 						</div>
-						<div class="form-field">
+						<div class="form-field c-vqvdfg">
 							<label for="new-pw">New Password</label>
-							<p class="form-hint">Must be at least 8 characters long.</p>
-							<div class="pw-input-wrap">
+							<p class="form-hint c-vqvdfg">Must be at least 8 characters long.</p>
+							<div class="pw-input-wrap c-vqvdfg">
 								<input
 									id="new-pw"
 									type="password"
 									placeholder="Min 8 characters"
 									autocomplete="new-password"
 								/>
-								<button class="pw-toggle" type="button"
+								<button class="pw-toggle c-vqvdfg" type="button"
 									><svg
 										xmlns="http://www.w3.org/2000/svg"
 										width="24"
@@ -1487,7 +1549,7 @@
 										stroke-linejoin="round"
 										aria-hidden="true"
 										style="width: 16px; height: 16px;"
-										class="lucide-icon lucide lucide-eye"
+										class="lucide-icon lucide lucide-eye c-vqvdfg"
 										><path
 											d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"
 										></path><circle cx="12" cy="12" r="3"></circle></svg
@@ -1495,9 +1557,9 @@
 								>
 							</div>
 						</div>
-						<div class="form-field">
+						<div class="form-field c-vqvdfg">
 							<label for="confirm-pw">Confirm New Password</label>
-							<p class="form-hint">Re-enter your new password to confirm.</p>
+							<p class="form-hint c-vqvdfg">Re-enter your new password to confirm.</p>
 							<input
 								id="confirm-pw"
 								type="password"
@@ -1505,8 +1567,8 @@
 								autocomplete="new-password"
 							/>
 						</div>
-						<div class="form-actions">
-							<button type="submit" disabled class="btn-primary" style="width: 100%;"
+						<div class="form-actions c-vqvdfg">
+							<button type="submit" disabled class="btn-primary c-vqvdfg" style="width: 100%;"
 								><svg
 									xmlns="http://www.w3.org/2000/svg"
 									width="24"
@@ -1519,7 +1581,7 @@
 									stroke-linejoin="round"
 									aria-hidden="true"
 									style="width: 16px; height: 16px;"
-									class="lucide-icon lucide lucide-shield"
+									class="lucide-icon lucide lucide-shield c-vqvdfg"
 									><path
 										d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"
 									></path></svg
@@ -1528,11 +1590,11 @@
 						</div>
 					</form>
 					<form
-						class="profile-form animate-fade-in-up email-change-section"
+						class="profile-form animate-fade-in-up email-change-section c-vqvdfg"
 						style="animation-delay: 150ms; margin-top: 40px; border-top: 1px solid rgba(255, 255, 255, 0.05); padding-top: 30px;"
 					>
 						<h3
-							class="section-subheading"
+							class="section-subheading c-vqvdfg"
 							style="font-size: 14px; font-weight: 700; color: #fff; margin-bottom: 8px; display: flex; align-items: center; gap: 8px;"
 						>
 							<svg
@@ -1547,7 +1609,7 @@
 								stroke-linejoin="round"
 								aria-hidden="true"
 								style="width: 16px; height: 16px; color: var(--primary);"
-								class="lucide-icon lucide lucide-mail"
+								class="lucide-icon lucide lucide-mail c-vqvdfg"
 								><path d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7"></path><rect
 									x="2"
 									y="4"
@@ -1557,11 +1619,11 @@
 								></rect></svg
 							> Change Email Address
 						</h3>
-						<p class="form-hint" style="margin-bottom: 16px;">
+						<p class="form-hint c-vqvdfg" style="margin-bottom: 16px;">
 							Update the email address associated with your account. You will need to verify the new
 							email address.
 						</p>
-						<div class="form-field">
+						<div class="form-field c-vqvdfg">
 							<label for="change-email-new">New Email Address</label>
 							<input
 								id="change-email-new"
@@ -1570,17 +1632,17 @@
 								autocomplete="email"
 							/>
 						</div>
-						<div class="form-field">
+						<div class="form-field c-vqvdfg">
 							<label for="change-email-pw">Verify Password</label>
-							<p class="form-hint">Enter your current password to authorize this email change.</p>
-							<div class="pw-input-wrap">
+							<p class="form-hint c-vqvdfg">Enter your current password to authorize this email change.</p>
+							<div class="pw-input-wrap c-vqvdfg">
 								<input
 									id="change-email-pw"
 									type="password"
 									placeholder="••••••••"
 									autocomplete="current-password"
 								/>
-								<button class="pw-toggle" type="button"
+								<button class="pw-toggle c-vqvdfg" type="button"
 									><svg
 										xmlns="http://www.w3.org/2000/svg"
 										width="24"
@@ -1593,7 +1655,7 @@
 										stroke-linejoin="round"
 										aria-hidden="true"
 										style="width: 16px; height: 16px;"
-										class="lucide-icon lucide lucide-eye"
+										class="lucide-icon lucide lucide-eye c-vqvdfg"
 										><path
 											d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"
 										></path><circle cx="12" cy="12" r="3"></circle></svg
@@ -1601,8 +1663,8 @@
 								>
 							</div>
 						</div>
-						<div class="form-actions">
-							<button type="submit" disabled class="btn-primary" style="width: 100%;"
+						<div class="form-actions c-vqvdfg">
+							<button type="submit" disabled class="btn-primary c-vqvdfg" style="width: 100%;"
 								><svg
 									xmlns="http://www.w3.org/2000/svg"
 									width="24"
@@ -1615,7 +1677,7 @@
 									stroke-linejoin="round"
 									aria-hidden="true"
 									style="width: 16px; height: 16px;"
-									class="lucide-icon lucide lucide-mail"
+									class="lucide-icon lucide lucide-mail c-vqvdfg"
 									><path d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7"></path><rect
 										x="2"
 										y="4"
@@ -1628,35 +1690,21 @@
 						</div>
 					</form>
 				</div>
+				{#if !signedIn}
+					<div class="login-overlay-wrap c-vqvdfg">
+						<div class="login-overlay c-vqvdfg">
+							<div class="lock-icon-container c-vqvdfg">
+								<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+							</div>
+							<h3>Sign in required</h3>
+							<p>Please connect your account to manage security.</p>
+							<button class="btn-primary c-vqvdfg" onclick={() => (ui.authOpen = true)}>Sign In</button>
+						</div>
+					</div>
+				{/if}
 			</section>
 			<div style="height: 80px;"></div>
 		</div>
-		{#if !signedIn}
-			<div class="login-overlay-wrap">
-				<div class="login-overlay">
-					<div class="lock-icon-container">
-						<svg
-							xmlns="http://www.w3.org/2000/svg"
-							width="18"
-							height="18"
-							viewBox="0 0 24 24"
-							fill="none"
-							stroke="currentColor"
-							stroke-width="2"
-							stroke-linecap="round"
-							stroke-linejoin="round"
-							aria-hidden="true"
-						>
-							<rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect>
-							<path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-						</svg>
-					</div>
-					<h3>Sign in required</h3>
-					<p>Please connect your account to edit your profile.</p>
-					<button class="btn-primary c-vqvdfg" onclick={() => (ui.authOpen = true)}>Sign In</button>
-				</div>
-			</div>
-		{/if}
 	</div>
 </div>
 
@@ -1855,12 +1903,6 @@
 	.status-dot.verified {
 		background: rgb(34, 197, 94);
 	}
-	.settings-shell.guest .settings-main {
-		pointer-events: none;
-		user-select: none;
-		filter: blur(7px) saturate(0.85);
-		opacity: 0.55;
-	}
 
 	.settings-gate {
 		position: absolute;
@@ -1911,7 +1953,7 @@
 	}
 
 	.settings-shell.is-ready .animate-fade-in-up {
-		animation: 1s cubic-bezier(0.19, 1, 0.22, 1) 0s 1 normal both running -fadeInUp;
+		animation: c-vqvdfg-fadeInUp 1s cubic-bezier(0.19, 1, 0.22, 1) both;
 	}
 	.settings-shell.is-ready .animate-fade-in {
 		animation: 1s cubic-bezier(0.19, 1, 0.22, 1) 0s 1 normal both running -fadeIn;
@@ -2462,5 +2504,76 @@
 			opacity: 1;
 			transform: translateY(0px);
 		}
+	}
+
+	.settings-shell .settings-main {
+		position: relative;
+		flex: 1;
+		overflow-y: auto;
+		overflow-x: hidden;
+		scrollbar-width: none;
+	}
+	.settings-shell .settings-main::-webkit-scrollbar {
+		display: none;
+	}
+	@media (max-width: 1023px) {
+		.settings-shell {
+			height: auto;
+			overflow: visible;
+		}
+		.settings-shell .settings-main {
+			overflow: visible;
+		}
+	}
+
+	.settings-section {
+		position: relative;
+	}
+
+	.pref-desc h3 {
+		font-size: 14px;
+		font-weight: 600;
+		color: var(--foreground);
+		margin-bottom: 4px;
+		line-height: 1.5;
+	}
+	.pref-desc p {
+		font-size: 13px;
+		font-weight: 500;
+		color: #ffffff80;
+		line-height: 1.5;
+	}
+
+	.settings-main input:not([type='file']):not([type='checkbox']):not([type='radio']),
+	.settings-main textarea,
+	.settings-main select {
+		background: rgba(255, 255, 255, 0.03);
+		border: 1px solid rgba(255, 255, 255, 0.08);
+		border-radius: 8px;
+		padding: 10px 14px;
+		font-size: 14px;
+		color: var(--foreground);
+		outline: none;
+		font-family: inherit;
+		transition:
+			border-color 0.2s ease,
+			box-shadow 0.2s ease;
+	}
+	.settings-main input:not([type='file']):not([type='checkbox']):not([type='radio']),
+	.settings-main select {
+		height: 46px;
+	}
+	.settings-main textarea {
+		resize: none;
+	}
+	.settings-main input:focus,
+	.settings-main textarea:focus,
+	.settings-main select:focus {
+		border-color: var(--primary);
+		box-shadow: 0 0 0 2px color-mix(in oklch, var(--primary) 15%, transparent);
+	}
+	.settings-main input::placeholder,
+	.settings-main textarea::placeholder {
+		color: #fff3;
 	}
 </style>

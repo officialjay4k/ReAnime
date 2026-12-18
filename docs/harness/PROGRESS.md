@@ -1162,3 +1162,15 @@ Next:
 ### Settings shell parity (2026-12-16)
 - `/profile`, `/profile/preferences`, `/profile/sync`, `/profile/security` now clip the document to the viewport like upstream: `body.has-settings-tabs` gets `height: 100dvh; overflow: hidden` on desktop (released under 1024px, where upstream scrolls the page), and `.settings-main` is the internal scroller with hidden scrollbar. This removes the 400px+ document-height delta measured earlier.
 - Verified section/label structure on `/profile` matches upstream 1:1 (Account, Preferences incl. Playback/Display/Notifications/Privacy/Tracking, Sync, Security). Remaining known delta: upstream sections are ~1.3k px taller overall (larger inter-group spacing); rows themselves are 45px vs our 48px. Logged, not blocking.
+
+### Settings page rebuilt as one long page (2026-12-16)
+- `/profile` is now exactly upstream's structure: a single scrolling `.settings-main` (clientHeight ~936, scrollHeight ~5265 vs upstream 5173) containing all four sections stacked: Account, Preferences, Sync, Security. No tab-switched panels.
+- Left rail (desktop) and mobile tab strip act as anchors *and* scroll-spy: `wireScrollSpy()` listens on `.settings-main` scroll, picks the last section whose `offsetTop - scrollTop <= 140`, and toggles `.active` on both navs. Verified Account -> Preferences -> Security while scrolling.
+- Gating is per section, matching upstream: Account / Sync / Security render `.section-inner.blur-content` (opacity .4) plus a `.login-overlay-wrap` (backdrop-filter blur 8px) with lock icon, "Sign in required", section-specific copy (`edit your profile` / `manage sync settings` / `manage security`) and a `Sign In` button that opens the auth dialog. Preferences is fully usable while signed out.
+- Added the upstream scope class `c-vqvdfg` (146 elements) so the vendored upstream stylesheet drives the settings markup: `.pref-grid` 2-column grid (456px + 456px, 48px gap), `.pref-group-title` rules, `.pref-item` 16px vertical padding, `.toggle-switch`/`.toggle-thumb` 32x18 with primary active state.
+- Typography fixes: `.pref-desc h3` 14px/600 with 4px offset, `.pref-desc p` 13px at 80% white; settings inputs/textarea/select now 46px tall, `rgba(255,255,255,.03)` fill, `.08` border, 8px radius, primary focus ring — upstream's white-on-white default is gone.
+- Fixed the reveal animation: our rule referenced a non-existent `-fadeInUp` keyframe, leaving every `animate-fade-in-up` element at `opacity: 0` (gated sections looked empty). Now uses the vendored `c-vqvdfg-fadeInUp` keyframe.
+- Removed `hideMemberOnly()` so Notifications / Privacy / Tracking groups stay visible for guests, as upstream does.
+- Removed the `POST /api/v1/maintenance/ensure-demo` endpoint — no demo account provisioning, no seeded users of any kind. `seed()` in `src/lib/server/db.ts` stays empty; community content is only what the mirror script copied from upstream.
+- Section heights vs upstream: Account 841/845, Preferences 2294/2246, Sync 930/930, Security 1076/1073.
+- Screenshots: `docs/parity/settings/{up,our}-1440.png`, `-1440-prefs.png`, `-390.png`.
