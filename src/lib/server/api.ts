@@ -1346,6 +1346,10 @@ const deleteContinue: Handler = (ctx) => {
 };
 
 const watchData: Handler = async (ctx) => {
+	// The watch route only addresses ids that carry the catalog suffix; anything
+	// else is reported by the page as an unknown title, exactly like upstream.
+	if (!/-[a-z0-9]{6}$/i.test(String(ctx.params.slug ?? '')))
+		return json({ error: 'could not extract anime ID from identifier' }, { status: 400 });
 	const anime = resolveAnime(ctx.params.slug);
 	if (!anime) return ok({ success: true, anime: null, episodes: [], servers: [], subtitles: [] });
 	const eps = episodesFor(anime);
