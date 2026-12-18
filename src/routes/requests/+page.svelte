@@ -62,7 +62,7 @@
 	}
 
 	async function reload() {
-		const res = await fetch(`/api/v1/requests?sort=${sort}&q=${encodeURIComponent(q)}`);
+		const res = await fetch(`/api/v1/requests/list?sort=${sort}&q=${encodeURIComponent(q)}`);
 		const json = await res.json();
 		rows = json.requests ?? [];
 	}
@@ -74,7 +74,7 @@
 		}
 		busy = { ...busy, [row.anime_id]: true };
 		try {
-			await post('/api/v1/requests', { title: row.title, anilist_id: row.anilist_id });
+			await post(`/api/v1/requests/${row.slug ?? row.anime_id}`, {});
 			done = { ...done, [row.anime_id]: true };
 		} catch {
 			toasts.push('Request', 'Could not submit that.', 'error');

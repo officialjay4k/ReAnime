@@ -2,7 +2,7 @@ import type { PageLoad } from './$types';
 
 export const load: PageLoad = async ({ fetch }) => {
 	const [requests, guidelines] = await Promise.all([
-		fetch('/api/v1/requests').catch(() => null),
+		fetch('/api/v1/requests/list').catch(() => null),
 		fetch('/api/v1/guidelines').catch(() => null)
 	]);
 	return {

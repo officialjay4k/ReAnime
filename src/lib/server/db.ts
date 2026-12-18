@@ -228,6 +228,21 @@ export interface AnimeList {
 	created_at: string;
 }
 
+export interface RequestRow {
+	id: string;
+	user_id: string;
+	/** Catalogue slug, which is what the preview page and the pool link to. */
+	anime_id?: string;
+	anilist_id: number;
+	title: string;
+	cover?: string;
+	format?: string;
+	year?: number;
+	status: 'PENDING' | 'SOLVED';
+	created_at: string;
+	solved_at?: string;
+}
+
 export interface DB {
 	users: User[];
 	sessions: Session[];
@@ -241,20 +256,7 @@ export interface DB {
 	messages: Message[];
 	rooms: Room[];
 	tickets: Ticket[];
-	requests: {
-		id: string;
-		user_id: string;
-		title: string;
-		anilist_id: number;
-		status: string;
-		created_at: string;
-		votes?: number;
-		cover?: string;
-		format?: string;
-		year?: number;
-		last_at?: string;
-		requested_by?: string;
-	}[];
+	requests: RequestRow[];
 	shop_claims: { user_id: string; item_id: string; at: string }[];
 	level_events: { user_id: string; level: number; title: string; at: string }[];
 	lists: AnimeList[];

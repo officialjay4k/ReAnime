@@ -68,6 +68,15 @@ import {
 	upcomingPayload
 } from './home';
 import { bumpViews, feedArticle, feedArticles } from './news-feed';
+import {
+	addRequest,
+	myRequests,
+	pool,
+	poolTotals,
+	requestState,
+	type RequestSort
+} from './requests';
+import { availability } from './availability';
 import { searchCatalog } from './search-catalog';
 import { filterVocabulary, facetCounts, facetValues } from './filters';
 import { animeFor, relatedFor } from './anime-detail';
@@ -2198,28 +2207,54 @@ const createTicket: Handler = async (ctx) => {
 	return ok({ success: true, ticket });
 };
 
-const requestsList: Handler = ({ url }) => {
-	const sort = url.searchParams.get('sort') ?? 'most';
-	const q = (url.searchParams.get('q') ?? '').trim().toLowerCase();
-	let rows = [...db().requests];
-	if (sort === 'recent')
-		rows.sort(
-			(a: any, b: any) => Date.parse(b.last_requested_at) - Date.parse(a.last_requested_at)
-		);
-	if (sort === 'waiting')
-		rows.sort(
-			(a: any, b: any) => Date.parse(a.first_requested_at) - Date.parse(b.first_requested_at)
-		);
-	if (sort === 'az') rows.sort((a: any, b: any) => a.title.localeCompare(b.title));
-	if (q) rows = rows.filter((r: any) => `${r.title} ${r.title_romaji}`.toLowerCase().includes(q));
+const requestsMine: Handler = (ctx) => {
+	const user = currentUser(ctx.cookies)?.user;
+	if (!user) return json({ error: 'Missing or invalid token' }, { status: 401 });
+	return json(myRequests(user.id));
+};
+
+const requestsPool: Handler = (ctx) => {
+	const sort = (ctx.url.searchParams.get('sort') ?? 'most') as RequestSort;
+	const q = (ctx.url.searchParams.get('q') ?? '').trim();
+	const user = currentUser(ctx.cookies)?.user;
+	const totals = poolTotals();
+	const mine = new Set(
+		user
+			? db()
+					.requests.filter((r) => r.user_id === user.id && r.status !== 'SOLVED')
+					.map((r) => r.anime_id)
+			: []
+	);
+	const rows = pool(sort, q).map((row) => ({
+		...row,
+		slug: row.anime_id,
+		pending: row.count,
+		requested: mine.has(row.anime_id)
+	}));
 	return ok({
 		success: true,
-		anime_count: db().requests.length,
-		pending_total: rows.filter((r: any) => r.status !== 'added').length,
+		anime_count: totals.titles,
+		pending_total: totals.pending,
 		page: 1,
 		has_more: false,
 		requests: rows
 	});
+};
+
+/** `POST /requests/{slug}` — no body, one row per member per title. */
+const requestAdd: Handler = (ctx) => {
+	const user = currentUser(ctx.cookies)?.user;
+	if (!user) return json({ error: 'Missing or invalid token' }, { status: 401 });
+	const slug = String(ctx.params.slug ?? '');
+	const anime =
+		searchCatalog().anime.find((a) => a.anime_id === slug) ??
+		searchCatalog().anime.find((a) => a.anime_id.endsWith(`-${slug}`));
+	if (!anime) return json({ error: 'could not extract anime ID from identifier' }, { status: 400 });
+	const flags = availability(anime);
+	if (flags.canWatch) return json({ error: 'This title is already available' }, { status: 400 });
+	if (flags.upcoming)
+		return json({ error: 'This title has not been released yet' }, { status: 400 });
+	return ok(addRequest({ id: user.id, username: user.username }, anime));
 };
 
 const guidelines: Handler = () =>
@@ -2715,8 +2750,10 @@ const ROUTES: [RegExp, Record<string, Handler>][] = [
 	[/^\/user\/xp$/, { GET: xpOverview }],
 	[/^\/quests\/claim$/, { POST: claimQuest }],
 	[/^\/support\/tickets$/, { GET: tickets, POST: createTicket }],
-	[/^\/requests\/$/, { GET: requestsList }],
-	[/^\/requests$/, { GET: requestsList }],
+	[/^\/requests\/$/, { GET: requestsMine }],
+	[/^\/requests$/, { GET: requestsMine }],
+	[/^\/requests\/list$/, { GET: requestsPool }],
+	[/^\/requests\/([^/]+)$/, { POST: requestAdd }],
 	[/^\/guidelines$/, { GET: guidelines }],
 	[/^\/site\/config$/, { GET: siteConfig }],
 	[/^\/chat\/stream$/, { GET: chatStream }],

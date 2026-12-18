@@ -12,6 +12,35 @@
 	const DESCRIPTION_LIMIT = 150;
 	const TABS = ['Overview', 'Cast', 'Related', 'Recommendations'];
 
+	const flags = $derived(data.flags ?? { canWatch: true, canRequest: false, upcoming: false });
+	const requests = $derived(
+		data.requests ?? { requested: false, request_rank: 0, request_count: 0 }
+	);
+	let requested = $state<{ done: boolean; rank: number }>({ done: false, rank: 0 });
+	let requestBusy = $state(false);
+	const requestDone = $derived(Boolean(requests.requested || requested.done));
+	const requestRank = $derived(requests.requested ? requests.request_rank : requested.rank);
+
+	async function askForTitle() {
+		if (requestBusy || requestDone) return;
+		requestBusy = true;
+		try {
+			const res = await post(`/api/v1/requests/${anime.anime_id}`, {});
+			if (!res.ok) throw new Error('request failed');
+			const body = await res.json();
+			requested = { done: true, rank: body.requestRank ?? 0 };
+			toasts.push(
+				'Requested',
+				`${title} is in the queue. You are #${body.requestRank ?? 0}.`,
+				'success'
+			);
+		} catch {
+			toasts.push('Request', 'Could not send your request. Try again.', 'error');
+		} finally {
+			requestBusy = false;
+		}
+	}
+
 	let readMore = $state(false);
 	let tab = $state(0);
 	let panelFrame = $state<HTMLDivElement | null>(null);
@@ -52,7 +81,10 @@
 
 	/** Season deck label: numbered seasons for TV entries, otherwise the format. */
 	function relationLabel(rel: any, index: number): string {
-		if (rel.format === 'TV' && (rel.relation_type === 'ALTERNATIVE' || rel.relation_type === 'SEQUEL')) {
+		if (
+			rel.format === 'TV' &&
+			(rel.relation_type === 'ALTERNATIVE' || rel.relation_type === 'SEQUEL')
+		) {
 			const seasons = relations
 				.slice(0, index + 1)
 				.filter(
@@ -130,8 +162,12 @@
 
 	const externalLinks = $derived(
 		[
-			anime?.anilist_id ? { label: 'AniList', url: `https://anilist.co/anime/${anime.anilist_id}` } : null,
-			anime?.mal_id ? { label: 'MyAnimeList', url: `https://myanimelist.net/anime/${anime.mal_id}` } : null
+			anime?.anilist_id
+				? { label: 'AniList', url: `https://anilist.co/anime/${anime.anilist_id}` }
+				: null,
+			anime?.mal_id
+				? { label: 'MyAnimeList', url: `https://myanimelist.net/anime/${anime.mal_id}` }
+				: null
 		].filter(Boolean) as { label: string; url: string }[]
 	);
 
@@ -152,9 +188,9 @@
 		anime
 			? [
 					anime.format,
-						anime.episodes_total
-							? `${anime.episodes_total} episode${anime.episodes_total === 1 ? '' : 's'}`
-							: null,
+					anime.episodes_total
+						? `${anime.episodes_total} episode${anime.episodes_total === 1 ? '' : 's'}`
+						: null,
 					anime.duration ? `${anime.duration} min` : null,
 					anime.status,
 					anime.season ? seasonLabel : null
@@ -278,7 +314,9 @@
 </svelte:head>
 
 {#if anime}
-	<div class="relative -mt-16 flex min-h-screen w-full flex-col items-center gap-5 px-4 pt-16 md:px-12">
+	<div
+		class="relative -mt-16 flex min-h-screen w-full flex-col items-center gap-5 px-4 pt-16 md:px-12"
+	>
 		<div class="sb-bleed-layer animate-fade-in absolute top-0 left-0 w-full">
 			<div
 				class="absolute inset-0 z-10 h-[280px] w-full bg-gradient-to-t from-black from-10% to-transparent"
@@ -293,7 +331,9 @@
 			{/if}
 		</div>
 
-		<div class="z-30 flex w-full flex-col gap-5 duration-700 lg:max-w-screen-xl lg:px-0 xl:max-w-screen-2xl">
+		<div
+			class="z-30 flex w-full flex-col gap-5 duration-700 lg:max-w-screen-xl lg:px-0 xl:max-w-screen-2xl"
+		>
 			<div class="mt-[60px] flex w-full flex-col gap-6 md:mt-[120px] md:flex-row md:items-stretch">
 				<div
 					class="animate-fade-in-up flex flex-col gap-6 md:w-[250px] md:flex-shrink-0"
@@ -326,7 +366,11 @@
 										rel="noopener noreferrer"
 										class="group flex items-center gap-2 text-sm text-gray-400 transition-colors hover:text-white"
 									>
-										<svg viewBox="0 0 24 24" fill="currentColor" class="h-3.5 w-3.5" aria-hidden="true"
+										<svg
+											viewBox="0 0 24 24"
+											fill="currentColor"
+											class="h-3.5 w-3.5"
+											aria-hidden="true"
 											><path
 												d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 2c1.2 0 2.4 1.3 3.1 3.3-.9.3-1.9.5-3.1.5s-2.2-.2-3.1-.5C9.6 5.3 10.8 4 12 4Zm-5.6 4.5c1 .3 2.2.5 3.6.5v3H5.2a8 8 0 0 1 1.2-3.5ZM6 14h4v3.7c-1.4-.4-2.7-1.6-4-3.7Zm6 3.7V14h4c-1.3 2.1-2.6 3.3-4 3.7Zm4.8-5.7h-4V9c1.4 0 2.6-.2 3.6-.5A8 8 0 0 1 16.8 12Z"
 											/></svg
@@ -340,8 +384,7 @@
 											stroke-linecap="round"
 											stroke-linejoin="round"
 											class="ml-auto h-3 w-3 text-gray-600 transition-colors group-hover:text-gray-300"
-											aria-hidden="true"
-											><path d="M7 7h10v10" /><path d="M7 17 17 7" /></svg
+											aria-hidden="true"><path d="M7 7h10v10" /><path d="M7 17 17 7" /></svg
 										>
 									</a>
 								{/each}
@@ -351,17 +394,25 @@
 				</div>
 
 				<div class="mt-4 flex min-w-0 flex-grow flex-col gap-6 md:mt-0">
-					<div class="animate-fade-in-up relative z-10 flex flex-col gap-4" style="animation-delay: 200ms;">
+					<div
+						class="animate-fade-in-up relative z-10 flex flex-col gap-4"
+						style="animation-delay: 200ms;"
+					>
 						<div class="flex flex-col gap-2">
-							<h1 data-anime-title="" class="text-center text-lg font-bold text-white md:text-left md:text-2xl">
+							<h1
+								data-anime-title=""
+								class="text-center text-lg font-bold text-white md:text-left md:text-2xl"
+							>
 								{title}
 							</h1>
 							{#if anime.title?.romaji && anime.title.romaji !== title}
 								<h2
 									data-anime-title=""
 									class="mx-auto w-3/4 text-center text-sm font-bold italic md:w-full md:text-left md:text-lg"
-									style="color: var(--primary);">{anime.title.romaji}</h2
+									style="color: var(--primary);"
 								>
+									{anime.title.romaji}
+								</h2>
 							{/if}
 						</div>
 
@@ -408,16 +459,78 @@
 						</div>
 
 						<div class="flex flex-wrap items-center justify-center gap-3 md:justify-start">
-							<a
-								href="/watch/{anime.anime_id}"
-								class="watch-now-btn inline-flex h-9 items-center gap-2 rounded-md px-4 py-2 text-sm font-medium shadow transition"
-								style="background: var(--primary); color: black;"
-							>
-								<svg viewBox="0 0 24 24" fill="currentColor" class="h-4 w-4" aria-hidden="true"
-									><path d="M8 5v14l11-7z" /></svg
+							{#if requestDone}
+								<button
+									type="button"
+									disabled
+									class="watch-now-btn inline-flex h-9 items-center gap-2 rounded-md px-4 py-2 text-sm font-medium shadow transition disabled:opacity-50"
+									style="background: var(--primary); color: black;"
+									title="You are in line for this title."
 								>
-								Watch Now</a
-							>
+									<svg
+										viewBox="0 0 24 24"
+										fill="none"
+										stroke="currentColor"
+										stroke-width="2"
+										class="h-4 w-4"
+										aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg
+									>
+									Requested{requestRank ? ` · #${requestRank}` : ''}
+								</button>
+							{:else if flags.upcoming}
+								<button
+									type="button"
+									disabled
+									class="watch-now-btn inline-flex h-9 cursor-not-allowed items-center gap-2 rounded-md px-4 py-2 text-sm font-medium opacity-50"
+									style="background: var(--primary); color: black;"
+								>
+									<svg
+										viewBox="0 0 24 24"
+										fill="none"
+										stroke="currentColor"
+										stroke-width="2"
+										class="h-4 w-4"
+										aria-hidden="true"
+										><circle cx="12" cy="12" r="10" /><polyline points="12,6 12,12 16,14" /></svg
+									>
+									Upcoming
+								</button>
+							{:else if flags.canWatch}
+								<a
+									href="/watch/{anime.anime_id}"
+									class="watch-now-btn inline-flex h-9 items-center gap-2 rounded-md px-4 py-2 text-sm font-medium shadow transition"
+									style="background: var(--primary); color: black;"
+								>
+									<svg viewBox="0 0 24 24" fill="currentColor" class="h-4 w-4" aria-hidden="true"
+										><path d="M8 5v14l11-7z" /></svg
+									>
+									Watch Now</a
+								>
+							{:else}
+								<button
+									type="button"
+									onclick={askForTitle}
+									disabled={requestBusy}
+									class="watch-now-btn inline-flex h-9 items-center gap-2 rounded-md px-4 py-2 text-sm font-medium shadow transition hover:shadow-lg disabled:opacity-50"
+									style="background: var(--primary); color: black;"
+								>
+									<svg
+										viewBox="0 0 24 24"
+										fill="none"
+										stroke="currentColor"
+										stroke-width="2"
+										class="h-4 w-4"
+										aria-hidden="true"
+										><circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="16" /><line
+											x1="8"
+											y1="12"
+											x2="16"
+											y2="12"
+										/></svg
+									>
+									Request to be Added
+								</button>
+							{/if}
 
 							<div class="inline-flex h-9 items-stretch rounded-md border border-zinc-700">
 								<div class="relative inline-block">
@@ -479,7 +592,8 @@
 									stroke="currentColor"
 									stroke-width="2"
 									class="h-4 w-4"
-									aria-hidden="true"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7" /><path
+									aria-hidden="true"
+									><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7" /><path
 										d="M16 6l-4-4-4 4"
 									/><path d="M12 2v13" /></svg
 								>
@@ -489,7 +603,9 @@
 
 						<div class="flex flex-wrap justify-center gap-2 md:justify-start">
 							{#each metaPills as pill (pill)}
-								<div class="rounded-md border border-zinc-700 bg-zinc-800/30 px-2 py-1 text-xs font-medium text-white">
+								<div
+									class="rounded-md border border-zinc-700 bg-zinc-800/30 px-2 py-1 text-xs font-medium text-white"
+								>
 									{pill}
 								</div>
 							{/each}
@@ -530,7 +646,9 @@
 						</div>
 					</div>
 
-					<div class="animate-fade-in-up w-full rounded-xl border border-zinc-800 bg-zinc-900/50 p-4 shadow">
+					<div
+						class="animate-fade-in-up w-full rounded-xl border border-zinc-800 bg-zinc-900/50 p-4 shadow"
+					>
 						<div
 							bind:this={tabsEl}
 							class="detail-tabs relative -mx-4 -mt-4 mb-6 flex overflow-clip rounded-t-[calc(0.75rem-1px)] border-b border-zinc-800/80"
@@ -564,7 +682,9 @@
 												<h2 class="mb-2 text-lg font-semibold text-white">Alternative Titles</h2>
 												<div class="flex flex-wrap gap-2">
 													{#each anime.synonyms as synonym (synonym)}
-														<span class="rounded bg-zinc-800/50 px-2 py-1 text-sm text-gray-400">{synonym}</span>
+														<span class="rounded bg-zinc-800/50 px-2 py-1 text-sm text-gray-400"
+															>{synonym}</span
+														>
 													{/each}
 												</div>
 											</div>
@@ -594,7 +714,8 @@
 															type="button"
 															class="text-xs font-semibold text-zinc-500 transition-colors hover:text-zinc-300"
 															onclick={() => (showSpoilers = !showSpoilers)}
-															>{showSpoilers ? 'Hide' : 'Show'} {spoilerTags.length} spoiler tags</button
+															>{showSpoilers ? 'Hide' : 'Show'}
+															{spoilerTags.length} spoiler tags</button
 														>
 													{/if}
 												</div>
@@ -605,7 +726,9 @@
 															title={tag.description}
 															class="flex items-center gap-1.5 rounded px-3 py-1.5 text-sm transition-colors bg-zinc-800/50 text-gray-300 hover:bg-zinc-700/50 hover:text-white"
 															>{tag.name}
-															<span class="text-[10px] font-semibold text-zinc-500 tabular-nums">{tag.rank}%</span></a
+															<span class="text-[10px] font-semibold text-zinc-500 tabular-nums"
+																>{tag.rank}%</span
+															></a
 														>
 													{/each}
 												</div>
@@ -651,7 +774,8 @@
 																class="flex h-full min-w-0 flex-col rounded-lg bg-zinc-800/40 p-4 transition-colors hover:bg-zinc-800/70"
 															>
 																<span class="flex items-start justify-between gap-4">
-																	<span class="line-clamp-3 min-w-0 flex-1 text-sm leading-normal text-zinc-200"
+																	<span
+																		class="line-clamp-3 min-w-0 flex-1 text-sm leading-normal text-zinc-200"
 																		>{post.title}</span
 																	>
 																	<span
@@ -664,7 +788,8 @@
 																				stroke="currentColor"
 																				stroke-width="2"
 																				class="h-3 w-3"
-																				aria-hidden="true"><path
+																				aria-hidden="true"
+																				><path
 																					d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"
 																				/></svg
 																			>{post.likes ?? 0}</span
@@ -676,14 +801,17 @@
 																				stroke="currentColor"
 																				stroke-width="2"
 																				class="h-3 w-3"
-																				aria-hidden="true"><path
+																				aria-hidden="true"
+																				><path
 																					d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"
 																				/></svg
 																			>{post.replies ?? 0}</span
 																		>
 																	</span>
 																</span>
-																<span class="mt-3.5 flex min-w-0 items-center gap-2.5 text-sm text-zinc-500">
+																<span
+																	class="mt-3.5 flex min-w-0 items-center gap-2.5 text-sm text-zinc-500"
+																>
 																	{#if post.author_avatar}
 																		<img
 																			src={post.author_avatar}
@@ -697,12 +825,16 @@
 																		>{post.author_display_name ?? post.author}</span
 																	>
 																	<span class="shrink-0"
-																		><span class="hidden sm:inline">posted</span>{timeAgo(post.created_at)}</span
+																		><span class="hidden sm:inline">posted</span>{timeAgo(
+																			post.created_at
+																		)}</span
 																	>
 																	{#if (post.tags ?? []).length}
 																		<span class="ml-auto flex shrink-0 items-center gap-1.5 pl-2">
 																			{#each post.tags as tag (tag)}
-																				<span class="disc-tag bg-zinc-700/70 text-zinc-200">{tag}</span>
+																				<span class="disc-tag bg-zinc-700/70 text-zinc-200"
+																					>{tag}</span
+																				>
 																			{/each}
 																		</span>
 																	{/if}
@@ -730,7 +862,8 @@
 															stroke="currentColor"
 															stroke-width="2"
 															class="mr-2 h-4 w-4 text-primary"
-															aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" /><path
+															aria-hidden="true"
+															><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" /><path
 																d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"
 															/></svg
 														>
@@ -738,9 +871,13 @@
 															Related Seasons &amp; Series
 														</h3>
 													</div>
-													<span class="text-xs font-semibold text-zinc-500">{relations.length} ENTRIES</span>
+													<span class="text-xs font-semibold text-zinc-500"
+														>{relations.length} ENTRIES</span
+													>
 												</div>
-												<div class="season-deck grid grid-cols-[repeat(auto-fill,minmax(170px,1fr))] gap-3">
+												<div
+													class="season-deck grid grid-cols-[repeat(auto-fill,minmax(170px,1fr))] gap-3"
+												>
 													{#each showAllRelations ? relations : relationCards as rel, index (rel.anime_id)}
 														<div class="season-deal" style="--i: {index}">
 															<a
@@ -770,7 +907,8 @@
 																>
 																	<span
 																		class="block truncate text-[9px] font-bold tracking-widest text-primary drop-shadow-lg"
-																		style="text-shadow: 0 1px 3px rgba(0,0,0,0.9);">{relationLabel(rel, index)}</span
+																		style="text-shadow: 0 1px 3px rgba(0,0,0,0.9);"
+																		>{relationLabel(rel, index)}</span
 																	>
 																	<h4
 																		data-anime-title=""
@@ -797,7 +935,9 @@
 														class="mt-3 flex w-full items-center justify-center gap-1.5 rounded-lg border border-zinc-800/80 bg-zinc-900/30 py-2 text-xs font-semibold tracking-wide text-zinc-400 transition-colors hover:bg-zinc-800 hover:text-white"
 														onclick={() => (showAllRelations = !showAllRelations)}
 													>
-														{showAllRelations ? 'Show less' : `Show all ${relations.length} seasons`}
+														{showAllRelations
+															? 'Show less'
+															: `Show all ${relations.length} seasons`}
 													</button>
 												{/if}
 											</div>
@@ -805,15 +945,20 @@
 									</div>
 								{:else if tab === 1}
 									<div class="detail-panel">
-										<div class="relative z-20 mb-4 flex flex-wrap items-center justify-between gap-3">
-											<h3 class="flex items-center gap-2 text-sm font-semibold tracking-wider text-white uppercase">
+										<div
+											class="relative z-20 mb-4 flex flex-wrap items-center justify-between gap-3"
+										>
+											<h3
+												class="flex items-center gap-2 text-sm font-semibold tracking-wider text-white uppercase"
+											>
 												<svg
 													viewBox="0 0 24 24"
 													fill="none"
 													stroke="currentColor"
 													stroke-width="2"
 													class="h-4 w-4"
-													aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle
+													aria-hidden="true"
+													><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle
 														cx="9"
 														cy="7"
 														r="4"
@@ -859,9 +1004,8 @@
 																		language = option;
 																		languageMenu = false;
 																		castLimit = 18;
-																	}}
-																	>{option}</button
-																	>
+																	}}>{option}</button
+																>
 															{/each}
 														</div>
 													{/if}
@@ -889,18 +1033,26 @@
 														<div class="flex min-w-0 flex-1 flex-col justify-center px-3">
 															<p
 																class="line-clamp-2 text-[13px] leading-tight font-semibold text-zinc-100"
-																title="{character.name} ({character.native_name})">{character.name}</p
+																title="{character.name} ({character.native_name})"
 															>
-															<p class="mt-1 text-[9px] font-bold tracking-widest uppercase text-primary">
+																{character.name}
+															</p>
+															<p
+																class="mt-1 text-[9px] font-bold tracking-widest uppercase text-primary"
+															>
 																{character.role.charAt(0) + character.role.slice(1).toLowerCase()}
 															</p>
 														</div>
 														{#if actor}
-															<div class="flex min-w-0 flex-1 flex-col items-end justify-center px-3 text-right">
+															<div
+																class="flex min-w-0 flex-1 flex-col items-end justify-center px-3 text-right"
+															>
 																<p
 																	class="line-clamp-2 text-[13px] leading-tight font-medium text-zinc-200"
-																	title="{actor.name} ({actor.native_name})">{actor.name}</p
+																	title="{actor.name} ({actor.native_name})"
 																>
+																	{actor.name}
+																</p>
 																<p class="mt-1 text-[10px] text-zinc-500">{actor.language}</p>
 															</div>
 															<div class="w-[52px] shrink-0 bg-zinc-800/60">
@@ -971,13 +1123,14 @@
 														class="rounded px-1 py-px text-[10px] leading-none font-bold tabular-nums transition-colors duration-200 {relatedSegment ===
 														seg.id
 															? 'bg-zinc-950/20 text-zinc-950'
-															: 'bg-zinc-800/80 text-zinc-500'}"
-														>{relatedCounts[seg.id]}</span
+															: 'bg-zinc-800/80 text-zinc-500'}">{relatedCounts[seg.id]}</span
 													>
 												</button>
 											{/each}
 										</div>
-										<div class="season-deck grid scroll-mt-24 grid-cols-[repeat(auto-fill,minmax(170px,1fr))] gap-3">
+										<div
+											class="season-deck grid scroll-mt-24 grid-cols-[repeat(auto-fill,minmax(170px,1fr))] gap-3"
+										>
 											{#each relatedFiltered.slice(0, relatedLimit) as rel, index (rel.anime_id)}
 												<div class="season-deal" style="--i: {index}">
 													<a

@@ -4,6 +4,7 @@
  * snapshot is far too large to inline into the server bundle.
  */
 import { readSearchCatalog } from './data-blobs';
+import { availability } from './availability';
 import type { Anime } from './store';
 
 interface RawRow {
@@ -36,6 +37,7 @@ const normalize = (row: RawRow): Anime => {
 	const native = row.title?.native || romaji;
 	const cover = row.cover_image?.large ?? '';
 	const status = row.status ?? 'Finished';
+	const flags = availability({ status, subbed: row.subbed, dubbed: row.dubbed });
 	return {
 		anime_id: row.anime_id,
 		anilist_id: row.anilist_id ?? 0,
@@ -64,8 +66,8 @@ const normalize = (row: RawRow): Anime => {
 		mal_score: 0,
 		popularity: row.popularity ?? 0,
 		rating: row.rating ?? '',
-		can_watch: row.can_watch ?? true,
-		can_request: row.can_request ?? false,
+		can_watch: flags.canWatch,
+		can_request: flags.canRequest,
 		studios: [],
 		next_airing: null
 	};

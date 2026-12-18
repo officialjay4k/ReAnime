@@ -2,6 +2,7 @@ import { readGz } from './data-blobs';
 import slugAliases from '../../../data/slug-aliases.json';
 
 import { searchCatalog } from './search-catalog';
+import { availability } from './availability';
 
 /**
  * Mirrored `__data.json` node of every anime detail page, captured by
@@ -23,7 +24,7 @@ function load(): Record<string, Detail> {
 }
 
 function aliasMap(): Record<string, string> {
-        if (!aliases) aliases = slugAliases as Record<string, string>;
+	if (!aliases) aliases = slugAliases as Record<string, string>;
 	return aliases;
 }
 
@@ -41,7 +42,11 @@ const STATUS: Record<string, string> = {
 
 const catalogueRow = (id: string): any | null => {
 	const rows = searchCatalog().anime;
-	return rows.find((a: any) => a.anime_id === id) ?? rows.find((a: any) => a.anime_id === aliasMap()[id]) ?? null;
+	return (
+		rows.find((a: any) => a.anime_id === id) ??
+		rows.find((a: any) => a.anime_id === aliasMap()[id]) ??
+		null
+	);
 };
 
 const synopsisCache = new Map<number, string>();
@@ -131,16 +136,27 @@ const synthesise = (id: string, row: any): Detail => {
 		relations: [],
 		characters: [],
 		staff: [],
-		studios: (row.studios ?? []).map((name: string, i: number) => ({ id: i + 1, is_main: i === 0, name })),
+		studios: (row.studios ?? []).map((name: string, i: number) => ({
+			id: i + 1,
+			is_main: i === 0,
+			name
+		})),
 		recommendation_ids: [],
 		score_distribution: {},
 		status_distribution: {},
 		artworks: [],
-		can_watch: Boolean(row.can_watch),
-		can_request: Boolean(row.can_request),
+		can_watch: availability({ status: row.status, subbed: row.subbed, dubbed: row.dubbed })
+			.canWatch,
+		can_request: availability({ status: row.status, subbed: row.subbed, dubbed: row.dubbed })
+			.canRequest,
 		requested: false
 	};
-	return { anime, resume: null, discussions: [], seo: { title: `${title.user_preferred} — ReAnime` } };
+	return {
+		anime,
+		resume: null,
+		discussions: [],
+		seo: { title: `${title.user_preferred} — ReAnime` }
+	};
 };
 
 export function detailFor(id: string): Detail | null {
