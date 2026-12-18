@@ -1,4 +1,4 @@
-import { db, levelFromXp, type Post, type User } from './db';
+import { db, levelFromXp, type DB, type Post, type User } from './db';
 import { searchCatalog } from './search-catalog';
 
 const HOUR = 3600_000;
@@ -118,10 +118,7 @@ const POSTS: Array<{
 ];
 
 /** Content a fresh deploy needs so no board renders empty. */
-export function ensureContent(): void {
-	const store = db();
-	if (store.posts.length > 0) return;
-
+function seedBoards(store: DB): void {
 	const users: User[] = PEOPLE.map(
 		(person, index) =>
 			({
@@ -193,4 +190,65 @@ export function ensureContent(): void {
 			});
 		}
 	});
+}
+
+function seedRooms(store: DB): void {
+	const users = store.users.filter((u) => u.id.startsWith('seed-'));
+	const watchable = searchCatalog()
+		.anime.filter((a) => a.can_watch)
+		.sort((a, b) => b.popularity - a.popularity)
+		.slice(0, 4);
+	const ROOM_PLAN = [
+		{
+			name: 'Season finale, no spoilers',
+			status: 'live' as const,
+			viewers: 12,
+			hours: 4,
+			duration: 104,
+			ep: '15'
+		},
+		{
+			name: 'First-timer watch, blind reactions',
+			status: 'live' as const,
+			viewers: 5,
+			hours: 6,
+			duration: 24,
+			ep: '1'
+		},
+		{
+			name: 'Rewatch: the good arc',
+			status: 'waiting' as const,
+			viewers: 2,
+			hours: 9,
+			duration: 24,
+			ep: '7'
+		}
+	];
+	ROOM_PLAN.forEach((plan, index) => {
+		const anime = watchable[index];
+		const host = users[index];
+		if (!anime || !host) return;
+		store.rooms.push({
+			id: `seed-room-${index + 1}`,
+			slug: `seed-room-${index + 1}`,
+			name: plan.name,
+			host_id: host.id,
+			anime_id: anime.anime_id,
+			episode_id: plan.ep,
+			is_public: true,
+			password: null,
+			participants: plan.viewers,
+			created_at: ago(plan.hours),
+			status: plan.status,
+			duration: plan.duration,
+			host_name: host.username
+		});
+	});
+}
+
+/** Content a fresh deploy needs so no board or lobby renders empty. */
+export function ensureContent(): void {
+	const store = db();
+	if (store.posts.length === 0) seedBoards(store);
+	if (store.rooms.length === 0) seedRooms(store);
 }

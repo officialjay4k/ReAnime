@@ -2,6 +2,7 @@
 	import { page } from '$app/state';
 	import { post } from '$lib/api';
 	import { toasts } from '$lib/stores/app.svelte';
+	import { session } from '$lib/stores/session.svelte';
 
 	const data = $derived(page.data as any);
 	let friends = $state<any[]>(data.friends ?? []);
@@ -52,12 +53,16 @@
 		<p class="mt-1 text-[12px] text-zinc-500">{friends.length} of 200 friends</p>
 	</header>
 
-	<nav class="mt-5 flex items-center justify-center gap-6 border-b border-white/[0.06]" aria-label="Friend sections">
+	<nav
+		class="mt-5 flex items-center justify-center gap-6 border-b border-white/[0.06]"
+		aria-label="Friend sections"
+	>
 		{#each tabs as t}
 			<button
 				class="-mb-px border-b-2 pb-2 text-[12px] font-semibold transition-colors {tab === t.key
 					? 'border-primary text-white'
-					: 'border-transparent text-zinc-500 hover:text-zinc-200'}">{t.label}{t.count ? ` (${t.count})` : ''}</button
+					: 'border-transparent text-zinc-500 hover:text-zinc-200'}"
+				>{t.label}{t.count ? ` (${t.count})` : ''}</button
 			>
 		{/each}
 	</nav>
@@ -76,7 +81,9 @@
 				onclick={add}>Add</button
 			>
 		</div>
-		<p class="mt-1.5 px-1 text-[11px] text-zinc-500">Type a username and press Enter or click add</p>
+		<p class="mt-1.5 px-1 text-[11px] text-zinc-500">
+			Type a username and press Enter or click add
+		</p>
 	</div>
 
 	<div class="mt-4">
@@ -84,34 +91,92 @@
 			{#if visible.length}
 				<ul class="space-y-2">
 					{#each visible as friend (friend.username)}
-						<li class="flex items-center gap-3 rounded-xl border border-white/5 bg-white/[0.02] p-3">
+						<li
+							class="flex items-center gap-3 rounded-xl border border-white/5 bg-white/[0.02] p-3"
+						>
 							<div class="relative">
-								<img src={friend.pfp || '/placeholder.svg'} alt="" class="size-9 rounded-full bg-zinc-800 object-cover" />
+								<img
+									src={friend.pfp || '/placeholder.svg'}
+									alt=""
+									class="size-9 rounded-full bg-zinc-800 object-cover"
+								/>
 								{#if friend.online}
-									<span class="absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full border-2 border-[#0a0a0a] bg-primary"
+									<span
+										class="absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full border-2 border-[#0a0a0a] bg-primary"
 									></span>
 								{/if}
 							</div>
 							<div class="min-w-0 flex-1">
-								<a href="/@{friend.username}" class="block truncate text-sm font-semibold text-zinc-200 hover:text-primary">{friend.username}</a>
-								<p class="truncate text-[11px] text-zinc-500">{friend.online ? friend.activity ?? 'Online' : 'Offline'}</p>
+								<a
+									href="/@{friend.username}"
+									class="block truncate text-sm font-semibold text-zinc-200 hover:text-primary"
+									>{friend.username}</a
+								>
+								<p class="truncate text-[11px] text-zinc-500">
+									{friend.online ? (friend.activity ?? 'Online') : 'Offline'}
+								</p>
 							</div>
-							<a href="/messages?to={friend.username}" class="rounded border border-white/10 px-2 py-1 text-[11px] font-semibold text-zinc-400 hover:text-white">Message</a>
+							<a
+								href="/messages?to={friend.username}"
+								class="rounded border border-white/10 px-2 py-1 text-[11px] font-semibold text-zinc-400 hover:text-white"
+								>Message</a
+							>
 						</li>
 					{/each}
 				</ul>
+			{:else if !session.user}
+				<div class="flex flex-col items-center py-20 text-center">
+					<svg
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="1.6"
+						class="size-8 text-zinc-500"
+						aria-hidden="true"
+						><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"
+						></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path
+							d="M16 3.13a4 4 0 0 1 0 7.75"
+						></path></svg
+					>
+					<p class="mt-4 text-[13px] font-bold text-zinc-200">Sign in to see your friends</p>
+					<p class="mt-1 max-w-[320px] text-[11px] leading-relaxed text-zinc-500">
+						See who is online and what they are watching.
+					</p>
+					<a
+						href="/?auth=login"
+						class="mt-4 rounded-lg bg-primary px-4 py-2 text-xs font-bold text-black transition hover:brightness-110"
+						>Sign in</a
+					>
+				</div>
 			{:else}
 				<div class="flex flex-col items-center py-20 text-center">
-					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" class="size-8 text-zinc-500" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+					<svg
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="1.6"
+						class="size-8 text-zinc-500"
+						aria-hidden="true"
+						><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"
+						></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path
+							d="M16 3.13a4 4 0 0 1 0 7.75"
+						></path></svg
+					>
 					<p class="mt-4 text-[13px] font-bold text-zinc-200">Aww, look who has no friends.</p>
-					<p class="mt-1 max-w-[320px] text-[11px] leading-relaxed text-zinc-500">Not a single one. Add someone in the username field above, we won't tell anyone.</p>
+					<p class="mt-1 max-w-[320px] text-[11px] leading-relaxed text-zinc-500">
+						Not a single one. Add someone in the username field above, we won't tell anyone.
+					</p>
 				</div>
 			{/if}
 		{:else if tab === 'requests'}
 			<ul class="space-y-2">
 				{#each requests as r (r.id ?? r.from ?? r.username)}
 					<li class="flex items-center gap-3 rounded-xl border border-white/5 bg-white/[0.02] p-3">
-						<img src={r.pfp || '/placeholder.svg'} alt="" class="size-9 rounded-full bg-zinc-800 object-cover" />
+						<img
+							src={r.pfp || '/placeholder.svg'}
+							alt=""
+							class="size-9 rounded-full bg-zinc-800 object-cover"
+						/>
 						<div class="flex-1">
 							<p class="text-sm font-semibold text-zinc-200">{r.from ?? r.username}</p>
 							<p class="text-[11px] text-zinc-500">wants to be friends</p>
@@ -128,7 +193,11 @@
 		{:else if tab === 'notifications'}
 			<ul class="space-y-2">
 				{#each notifications as n (n.id)}
-					<li class="rounded-xl border border-white/5 bg-white/[0.02] p-3 text-[12px] text-zinc-300">{n.text ?? n.message}</li>
+					<li
+						class="rounded-xl border border-white/5 bg-white/[0.02] p-3 text-[12px] text-zinc-300"
+					>
+						{n.text ?? n.message}
+					</li>
 				{:else}
 					<li class="py-16 text-center text-[12px] text-zinc-500">No friend notifications yet.</li>
 				{/each}
@@ -137,9 +206,15 @@
 			<ul class="space-y-2">
 				{#each blocked as b (b.id ?? b.username)}
 					<li class="flex items-center gap-3 rounded-xl border border-white/5 bg-white/[0.02] p-3">
-						<span class="grid size-9 place-items-center rounded-full bg-white/5 text-[12px] font-bold text-zinc-400">{(b.username ?? '?').slice(0, 1).toUpperCase()}</span>
+						<span
+							class="grid size-9 place-items-center rounded-full bg-white/5 text-[12px] font-bold text-zinc-400"
+							>{(b.username ?? '?').slice(0, 1).toUpperCase()}</span
+						>
 						<span class="flex-1 text-sm text-zinc-300">{b.username}</span>
-						<button class="rounded border border-white/10 px-2 py-1 text-[11px] font-semibold text-zinc-400 hover:text-white">Unblock</button>
+						<button
+							class="rounded border border-white/10 px-2 py-1 text-[11px] font-semibold text-zinc-400 hover:text-white"
+							>Unblock</button
+						>
 					</li>
 				{:else}
 					<li class="py-16 text-center text-[12px] text-zinc-500">Nobody blocked.</li>

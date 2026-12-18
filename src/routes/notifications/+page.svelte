@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { toasts } from '$lib/stores/app.svelte';
+	import { session } from '$lib/stores/session.svelte';
 
 	const data = $derived(page.data as any);
 	let items = $state<any[]>([]);
@@ -21,12 +22,16 @@
 	const visible = $derived(items.filter((n) => n.folder === folder));
 	const unread = $derived(visible.filter((n) => !n.read).length);
 	const heroImage = $derived(
-		visible.find((n) => n.cover_image)?.cover_image ?? items.find((n) => n.cover_image)?.cover_image ?? ''
+		visible.find((n) => n.cover_image)?.cover_image ??
+			items.find((n) => n.cover_image)?.cover_image ??
+			''
 	);
 	const selectedCount = $derived(Object.values(selected).filter(Boolean).length);
 
 	async function markAll() {
-		const res = await fetch('/api/v1/notifications/mark-all-read', { method: 'POST' }).catch(() => null);
+		const res = await fetch('/api/v1/notifications/mark-all-read', { method: 'POST' }).catch(
+			() => null
+		);
 		if (res?.ok) {
 			items = items.map((n) => ({ ...n, read: true }));
 			toasts.push('Notifications', 'All marked as read.', 'success');
@@ -51,20 +56,33 @@
 </svelte:head>
 
 <div class="flex flex-col bg-[#070707] text-white">
-	<div class="relative -mt-16 h-56 w-full overflow-hidden border-b border-white/5 bg-[#0a0a0a] pt-16 sm:h-68">
+	<div
+		class="relative -mt-16 h-56 w-full overflow-hidden border-b border-white/5 bg-[#0a0a0a] pt-16 sm:h-68"
+	>
 		<div class="pointer-events-none absolute inset-0 z-0">
 			{#if heroImage}
-				<div class="hero-blur-layer absolute" style="background-image: url('{heroImage}'); opacity: 0.2;"></div>
+				<div
+					class="hero-blur-layer absolute"
+					style="background-image: url('{heroImage}'); opacity: 0.2;"
+				></div>
 			{/if}
-			<div class="absolute inset-0 bg-gradient-to-t from-[#070707] via-[#070707]/60 to-transparent"></div>
+			<div
+				class="absolute inset-0 bg-gradient-to-t from-[#070707] via-[#070707]/60 to-transparent"
+			></div>
 		</div>
 		<div
 			class="animate-fade-in-up absolute inset-x-0 bottom-0 z-10 mx-auto flex max-w-7xl items-end justify-center p-4 sm:p-6 md:px-8"
 			style="animation-delay:100ms"
 		>
 			<div class="text-center">
-				<h1 class="mb-1 text-3xl font-extrabold tracking-tight text-white drop-shadow-md sm:text-4xl">Notifications</h1>
-				<p class="text-xs font-medium text-gray-400 sm:text-sm">Stay updated with your community and anime activity</p>
+				<h1
+					class="mb-1 text-3xl font-extrabold tracking-tight text-white drop-shadow-md sm:text-4xl"
+				>
+					Notifications
+				</h1>
+				<p class="text-xs font-medium text-gray-400 sm:text-sm">
+					Stay updated with your community and anime activity
+				</p>
 			</div>
 		</div>
 	</div>
@@ -72,7 +90,9 @@
 	<div class="mx-auto flex w-full max-w-7xl flex-col items-center px-4 pt-8 pb-12 sm:px-6 md:px-8">
 		<div class="flex w-full flex-col gap-6">
 			<div class="animate-fade-in-up w-full" style="animation-delay: 150ms">
-				<div class="no-scrollbar relative flex w-full items-center gap-1.5 overflow-x-auto rounded-xl border border-white/5 bg-[#0a0a0a] p-1.5">
+				<div
+					class="no-scrollbar relative flex w-full items-center gap-1.5 overflow-x-auto rounded-xl border border-white/5 bg-[#0a0a0a] p-1.5"
+				>
 					<div
 						class="tab-rail pointer-events-none absolute inset-x-1.5 bottom-1.5 h-0.5"
 						style="--n: 3; --from: 0; --to: {tabs.findIndex((t) => t.id === folder)}"
@@ -81,17 +101,61 @@
 					</div>
 					{#each tabs as tab}
 						<button
-							class="relative flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-center text-xs whitespace-nowrap transition-colors duration-200 sm:text-sm {folder === tab.id
+							class="relative flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-center text-xs whitespace-nowrap transition-colors duration-200 sm:text-sm {folder ===
+							tab.id
 								? 'font-bold text-primary'
 								: 'font-medium text-gray-400 hover:bg-white/[0.03] hover:text-white'}"
 							onclick={() => (folder = tab.id)}
 						>
 							{#if tab.id === 'community'}
-								<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="relative z-10 h-4 w-4 shrink-0 sm:h-4.5 sm:w-4.5"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><path d="M16 3.128a4 4 0 0 1 0 7.744" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><circle cx="9" cy="7" r="4" /></svg>
+								<svg
+									xmlns="http://www.w3.org/2000/svg"
+									width="24"
+									height="24"
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="2"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+									aria-hidden="true"
+									class="relative z-10 h-4 w-4 shrink-0 sm:h-4.5 sm:w-4.5"
+									><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><path
+										d="M16 3.128a4 4 0 0 1 0 7.744"
+									/><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><circle cx="9" cy="7" r="4" /></svg
+								>
 							{:else if tab.id === 'anime'}
-								<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="relative z-10 h-4 w-4 shrink-0 sm:h-4.5 sm:w-4.5"><path d="m17 2-5 5-5-5" /><rect width="20" height="15" x="2" y="7" rx="2" /></svg>
+								<svg
+									xmlns="http://www.w3.org/2000/svg"
+									width="24"
+									height="24"
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="2"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+									aria-hidden="true"
+									class="relative z-10 h-4 w-4 shrink-0 sm:h-4.5 sm:w-4.5"
+									><path d="m17 2-5 5-5-5" /><rect width="20" height="15" x="2" y="7" rx="2" /></svg
+								>
 							{:else}
-								<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="relative z-10 h-4 w-4 shrink-0 sm:h-4.5 sm:w-4.5"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" /><circle cx="12" cy="12" r="3" /></svg>
+								<svg
+									xmlns="http://www.w3.org/2000/svg"
+									width="24"
+									height="24"
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="2"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+									aria-hidden="true"
+									class="relative z-10 h-4 w-4 shrink-0 sm:h-4.5 sm:w-4.5"
+									><path
+										d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"
+									/><circle cx="12" cy="12" r="3" /></svg
+								>
 							{/if}
 							<span class="relative z-10">{tab.label}</span>
 						</button>
@@ -99,13 +163,23 @@
 				</div>
 			</div>
 
-			<div class="animate-fade-in-up flex w-full items-center justify-between gap-2" style="animation-delay: 200ms">
+			<div
+				class="animate-fade-in-up flex w-full items-center justify-between gap-2"
+				style="animation-delay: 200ms"
+			>
 				<div class="flex items-center gap-3">
-					<div class="flex min-w-0 shrink items-center gap-2 rounded-md border border-white/5 bg-white/5 px-3 py-1 whitespace-nowrap">
-						<span class="hidden text-[10px] font-bold tracking-wider text-gray-400 uppercase sm:inline sm:text-xs">{folder}</span>
+					<div
+						class="flex min-w-0 shrink items-center gap-2 rounded-md border border-white/5 bg-white/5 px-3 py-1 whitespace-nowrap"
+					>
+						<span
+							class="hidden text-[10px] font-bold tracking-wider text-gray-400 uppercase sm:inline sm:text-xs"
+							>{folder}</span
+						>
 						{#if unread}
 							<div class="hidden h-1 w-1 bg-primary sm:block"></div>
-							<span class="text-[10px] font-bold whitespace-nowrap text-primary sm:text-xs">{unread} New</span>
+							<span class="text-[10px] font-bold whitespace-nowrap text-primary sm:text-xs"
+								>{unread} New</span
+							>
 						{/if}
 					</div>
 				</div>
@@ -116,7 +190,19 @@
 						disabled={!unread}
 						onclick={markAll}
 					>
-						<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="h-3.5 w-3.5"><path d="M18 6 7 17l-5-5" /><path d="m22 10-7.5 7.5L13 16" /></svg>
+						<svg
+							xmlns="http://www.w3.org/2000/svg"
+							width="24"
+							height="24"
+							viewBox="0 0 24 24"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="2"
+							stroke-linecap="round"
+							stroke-linejoin="round"
+							aria-hidden="true"
+							class="h-3.5 w-3.5"><path d="M18 6 7 17l-5-5" /><path d="m22 10-7.5 7.5L13 16" /></svg
+						>
 						Mark all read
 					</button>
 					<button
@@ -128,17 +214,33 @@
 							selected = {};
 						}}
 					>
-						<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="h-3.5 w-3.5"><path d="M3 3h18v18H3z" /><path d="m9 12 2 2 4-4" /></svg>
+						<svg
+							xmlns="http://www.w3.org/2000/svg"
+							width="24"
+							height="24"
+							viewBox="0 0 24 24"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="2"
+							stroke-linecap="round"
+							stroke-linejoin="round"
+							aria-hidden="true"
+							class="h-3.5 w-3.5"><path d="M3 3h18v18H3z" /><path d="m9 12 2 2 4-4" /></svg
+						>
 						{selecting ? `Done (${selectedCount})` : 'Select'}
 					</button>
 				</div>
 			</div>
 
-			<div class="notif-board w-full overflow-hidden rounded-2xl border border-white/5 bg-[#0a0a0a] shadow-xl">
+			<div
+				class="notif-board w-full overflow-hidden rounded-2xl border border-white/5 bg-[#0a0a0a] shadow-xl"
+			>
 				{#each visible as n, i (n.id)}
 					<button
 						title=""
-						class="notif-flap notif-row group {n.read ? 'is-read' : 'is-unread'} {selected[n.id] ? 'is-selected' : ''}"
+						class="notif-flap notif-row group {n.read ? 'is-read' : 'is-unread'} {selected[n.id]
+							? 'is-selected'
+							: ''}"
 						style="--i: {i}"
 						onclick={() => open(n)}
 					>
@@ -146,7 +248,18 @@
 						{#if selecting}
 							<span class="notif-check {selected[n.id] ? 'is-on' : ''}" aria-hidden="true">
 								{#if selected[n.id]}
-									<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="h-3 w-3"><path d="M20 6 9 17l-5-5" /></svg>
+									<svg
+										xmlns="http://www.w3.org/2000/svg"
+										width="24"
+										height="24"
+										viewBox="0 0 24 24"
+										fill="none"
+										stroke="currentColor"
+										stroke-width="3"
+										stroke-linecap="round"
+										stroke-linejoin="round"
+										class="h-3 w-3"><path d="M20 6 9 17l-5-5" /></svg
+									>
 								{/if}
 							</span>
 						{/if}
@@ -154,29 +267,69 @@
 							{#if n.cover_image}
 								<img src={n.cover_image} alt="" loading="lazy" />
 							{:else}
-								<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-5 w-5"><circle cx="12" cy="12" r="10" /><path d="M12 8v4" /><path d="M12 16h.01" /></svg>
+								<svg
+									xmlns="http://www.w3.org/2000/svg"
+									width="24"
+									height="24"
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="2"
+									class="h-5 w-5"
+									><circle cx="12" cy="12" r="10" /><path d="M12 8v4" /><path d="M12 16h.01" /></svg
+								>
 							{/if}
 						</div>
 						<div class="notif-body">
 							<div class="notif-head">
-								<span class="notif-kind {n.folder === 'anime' ? 'is-primary' : ''}">{n.label ?? n.kind}</span>
+								<span class="notif-kind {n.folder === 'anime' ? 'is-primary' : ''}"
+									>{n.label ?? n.kind}</span
+								>
 								<span class="notif-time is-head">{n.time}</span>
 							</div>
 							<p class="notif-msg"><strong>{n.title}</strong></p>
 						</div>
 						<div class="notif-side">
 							<span class="notif-time is-side">{n.time}</span>
-							<span class="notif-action">{n.folder === 'anime' ? 'Watch' : 'View'} <span class="notif-action-arrow">→</span></span>
+							<span class="notif-action"
+								>{n.folder === 'anime' ? 'Watch' : 'View'}
+								<span class="notif-action-arrow">→</span></span
+							>
 						</div>
 					</button>
 				{:else}
-					<p class="py-16 text-center text-sm text-zinc-500">You are all caught up.</p>
+					{#if !session.user}
+						<div class="flex flex-col items-center py-16 text-center">
+							<p class="text-sm font-bold text-zinc-200">Sign in Required</p>
+							<p class="mt-1 text-[11px] text-zinc-500">
+								Notifications follow your account, so there is nothing to show yet.
+							</p>
+							<a
+								href="/?auth=login"
+								class="mt-4 rounded-lg bg-primary px-4 py-2 text-xs font-bold text-black transition hover:brightness-110"
+								>Sign In</a
+							>
+						</div>
+					{:else}
+						<p class="py-16 text-center text-sm text-zinc-500">You are all caught up.</p>
+					{/if}
 				{/each}
 			</div>
 
 			<div class="flex justify-center">
-				<button class="flex items-center gap-2 px-4 py-2 text-[10px] font-black tracking-widest text-zinc-500 uppercase transition-colors hover:text-white">
-					<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-3.5 w-3.5"><path d="m6 9 6 6 6-6" /></svg>
+				<button
+					class="flex items-center gap-2 px-4 py-2 text-[10px] font-black tracking-widest text-zinc-500 uppercase transition-colors hover:text-white"
+				>
+					<svg
+						xmlns="http://www.w3.org/2000/svg"
+						width="24"
+						height="24"
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2"
+						class="h-3.5 w-3.5"><path d="m6 9 6 6 6-6" /></svg
+					>
 					Load More Activity
 				</button>
 			</div>
@@ -371,7 +524,8 @@
 	.notif-flap {
 		transform-origin: center top;
 		backface-visibility: hidden;
-		animation: notifFlap 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.15) calc(60ms + var(--i, 0) * 45ms) both;
+		animation: notifFlap 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.15) calc(60ms + var(--i, 0) * 45ms)
+			both;
 	}
 	.tab-rail {
 		--gap: 0.375rem;
