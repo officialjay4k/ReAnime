@@ -18,6 +18,8 @@ export interface Anime {
 	cover_image: { color: string; extra_large: string; large: string; medium: string };
 	banner_image: string;
 	clearart: string;
+	external_links?: { id?: number; site?: string; url?: string; type?: string; language?: string }[];
+	trailer?: { id?: string; site?: string; thumbnail?: string } | null;
 	format: string;
 	status: string;
 	raw_status: string;

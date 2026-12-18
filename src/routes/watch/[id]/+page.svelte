@@ -24,6 +24,8 @@
 	const STREAM = $derived(selectedServer?.hls ?? data.hls ?? data.hlsFallback ?? '');
 	const STREAM_FALLBACK = $derived(data.hlsFallback ?? '');
 	const embed = data.embed ?? null;
+	const availability = $derived((data.availability ?? []) as { site: string; url: string; type: string }[]);
+	const streamLinks = $derived(availability.filter((entry) => entry.type === 'stream'));
 	const onEmbed = $derived(Boolean(embed) && server === embed.label);
 
 	let query = $state('');
@@ -440,7 +442,7 @@
 								allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
 								allowfullscreen
 							></iframe>
-						{:else}
+						{:else if STREAM}
 							<Player
 								src={STREAM}
 								forceSubs={lang === 'hsub'}
@@ -461,6 +463,33 @@
 								}}
 								ontheater={() => (theatre = !theatre)}
 							/>
+						{:else}
+							<div class="grid h-full place-items-center overflow-y-auto px-6 py-8">
+								<div class="max-w-md text-center">
+									<p class="text-base font-bold text-white">Not streamed here</p>
+									<p class="mt-1 text-xs leading-relaxed text-zinc-400">
+										This episode is not hosted on this site. Watch it on the official
+										service that carries it.
+									</p>
+									{#if streamLinks.length}
+										<div class="mt-4 flex flex-wrap justify-center gap-2">
+											{#each streamLinks as link}
+												<a
+													href={link.url}
+													target="_blank"
+													rel="noopener noreferrer"
+													class="rounded-md bg-white px-3 py-1.5 text-xs font-bold text-black transition hover:bg-zinc-200"
+													>{link.site}</a
+													>
+											{/each}
+										</div>
+									{:else}
+										<p class="mt-3 text-xs text-zinc-500">
+											No official listing recorded for this title yet.
+										</p>
+									{/if}
+								</div>
+							</div>
 						{/if}
 					{:else}
 						<div class="grid h-full place-items-center">

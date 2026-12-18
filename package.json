@@ -14,7 +14,6 @@
     "test:watch": "vitest",
     "start": "node build",
     "start:dev": "vite dev --port 12000",
-    "anivexa": "node ../vendor/Anivexa-API/server.js",
     "user": "tsx scripts/create-user.ts",
     "gap": "node scripts/build-gap-css.mjs",
     "prebuild": "node scripts/build-gap-css.mjs",

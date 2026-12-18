@@ -285,6 +285,26 @@ export interface DB {
 	shop: ShopRow[];
 	/** Editable quest board; seeded from the shipped defaults on first boot. */
 	quests: QuestRow[];
+	/** Playable episode sources the operator is allowed to serve. */
+	media: MediaRow[];
+}
+
+/**
+ * One episode source. `url` is an HLS manifest or an MP4 the operator controls;
+ * the watch page plays it directly, never through a third-party scraper.
+ */
+export interface MediaRow {
+	id: string;
+	anime_id: string;
+	episode: number;
+	lang: 'sub' | 'dub';
+	kind: 'hls' | 'mp4';
+	url: string;
+	label: string;
+	provider: string;
+	subtitles: { label: string; lang: string; url: string; default: boolean }[];
+	added_at: string;
+	added_by: string;
 }
 
 export interface ShopRow {
@@ -459,6 +479,7 @@ function seed(): DB {
 		invites: [],
 		shop: [],
 		quests: [],
+		media: [],
 		lists: []
 	};
 }
@@ -579,7 +600,8 @@ export const COLLECTIONS = [
 	'lists',
 	'invites',
 	'shop',
-	'quests'
+	'quests',
+	'media'
 ] as const;
 
 /** Additive merge: remote wins for known ids, our new rows are appended. */

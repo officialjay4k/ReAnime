@@ -1,28 +1,28 @@
 /**
- * Playback sources for the watch page.
+ * Playback sources.
  *
- * We never relay a third-party stream: the page either plays an HLS manifest
- * that the operator controls (`STREAM_HLS_URL`) or frames an embed provider
- * that the operator names in `STREAM_EMBED_TEMPLATE`. Both accept {id},
- * {episode} and {lang} placeholders, so a per-episode URL is configuration
- * rather than code.
+ * A stream is only ever served from a URL this deployment controls: a row in the
+ * `media` collection (operator-supplied HLS/MP4 plus subtitles), or the
+ * `STREAM_HLS_URL` template. Nothing is scraped, relayed or proxied from a
+ * third-party site — for titles we have no rights to serve, the watch page links
+ * out to the official provider instead (see `availabilityFor`).
  *
- * The in-repo placeholder ladder (`node scripts/make-stream.mjs`) is the
- * default so a fresh checkout plays something. In production the manifest is
- * served by the Cloudflare Worker in `workers/stream/`, which reads the same
- * ladder out of the R2 bucket.
+ * The in-repo ladder (`static/streams/placeholder/master.m3u8`) plays when
+ * `STREAM_DEMO=1`, so a fresh checkout can exercise the player without
+ * pretending the video is an episode.
  */
 
-import { resolveStreams } from './anivexa';
+import { db } from './db';
 
 const DEFAULT_HLS = '/streams/placeholder/master.m3u8';
 
-/** The ladder shipped in `static/streams`, used when no worker is configured. */
 export const placeholderLadder = DEFAULT_HLS;
 
-export interface EmbedSource {
+export interface SubtitleTrack {
 	label: string;
+	lang: string;
 	url: string;
+	default: boolean;
 }
 
 export interface ServerOption {
@@ -34,8 +34,23 @@ export interface ServerOption {
 	hls: string;
 	/** 'mp4' plays natively, 'hls' needs hls.js. */
 	kind?: 'hls' | 'mp4';
-	subtitles?: { label: string; lang: string; url: string; default: boolean }[];
+	subtitles?: SubtitleTrack[];
 	embed: EmbedSource | null;
+}
+
+export interface EmbedSource {
+	label: string;
+	url: string;
+}
+
+/** An official place to watch a title, taken from the catalogue's external links. */
+export interface Availability {
+	site: string;
+	url: string;
+	/** Streaming services first, then info pages. */
+	type: 'stream' | 'info';
+	/** YouTube playlist or video id, when the official link is on YouTube. */
+	youtube?: string;
 }
 
 function fill(template: string, values: Record<string, string>): string {
@@ -72,62 +87,136 @@ export function embedSource(
 		lang: lang === 'dub' ? 'dub' : 'sub'
 	};
 	return {
-		label: process.env.STREAM_EMBED_LABEL?.trim() || 'Anivexa',
+		label: process.env.STREAM_EMBED_LABEL?.trim() || 'Embed',
 		url: fill(template, values)
 	};
 }
 
-/**
- * Servers listed in the watch page's menu. With the Anivexa sidecar running the
- * list is whatever providers actually answered for this episode; otherwise the
- * operator-configured ladder (or the in-repo placeholder) is used. Upstream
- * labels the first two rows HD-1/HD-2, which is why the first id stays `HD-2`.
- */
-const PROBE_DEADLINE_MS = Number(process.env.STREAM_PROBE_DEADLINE_MS ?? 1500);
+/** Sources the operator uploaded for this episode, if any. */
+export function mediaSources(
+	animeId: string,
+	episode: number | string,
+	lang: 'sub' | 'dub'
+): ServerOption[] {
+	const rows = (db().media ?? []).filter(
+		(row) =>
+			row.anime_id === animeId &&
+			Number(row.episode) === Number(episode) &&
+			(row.lang ?? 'sub') === lang
+	);
+	return rows.map((row, index) => ({
+		id: index === 0 ? 'HD-2' : `s${index + 1}`,
+		label: row.label || (index === 0 ? 'HD-2' : `HD-${index + 1}`),
+		quality: '1080p',
+		language: lang,
+		provider: row.provider || 'local',
+		hls: row.url,
+		kind: row.kind ?? 'hls',
+		subtitles: row.subtitles ?? [],
+		embed: null
+	}));
+}
 
+/**
+ * Server menu for the watch page. Empty when we have nothing we are allowed to
+ * play — the page then shows the official availability panel instead of a
+ * placeholder video under an episode title.
+ */
 export async function serversFor(
 	animeId: string,
 	episode: number | string,
-	lang: 'sub' | 'dub',
-	anilistId?: number | string | null
+	lang: 'sub' | 'dub'
 ): Promise<ServerOption[]> {
-	const provider = process.env.STREAM_PROVIDER_LABEL?.trim() || 'Anivexa';
-	// Provider probing can take tens of seconds cold; the watch page must not wait
-	// on it, so a slow answer falls back to the configured ladder and warms for
-	// the next visit.
-	const live = anilistId
-		? await Promise.race([
-				resolveStreams(anilistId, episode, lang).catch(() => null),
-				new Promise<null>((resolve) => setTimeout(() => resolve(null), PROBE_DEADLINE_MS))
-			])
-		: null;
-	if (live?.sources.length) {
-		return live.sources.map((source, index) => ({
-			id: index === 0 ? 'HD-2' : `s${index + 1}`,
-			label: source.label,
-			quality: source.type === 'mp4' ? '720p' : '1080p',
-			language: lang,
-			provider: source.provider,
-			hls: source.url,
-			kind: source.type,
-			subtitles: source.subtitles,
-			embed: null
-		}));
-	}
-	const embed = embedSource({ id: animeId }, episode, lang);
-	const build = (id: 'HD-1' | 'HD-2', quality: string, language: 'sub' | 'dub'): ServerOption => {
+	const owned = mediaSources(animeId, episode, lang);
+	if (owned.length) return owned;
+
+	const demo = process.env.STREAM_DEMO === '1';
+	if (!demo && !process.env.STREAM_HLS_URL?.trim()) return [];
+
+	const build = (id: 'HD-1' | 'HD-2', quality: string): ServerOption => {
 		const override = process.env[`STREAM_HLS_URL_${id.replace('-', '')}`]?.trim();
 		return {
 			id,
 			label: id,
 			quality,
-			language,
-			provider,
+			language: lang,
+			provider: process.env.STREAM_PROVIDER_LABEL?.trim() || 'local',
 			hls: override
-				? fill(override, { id: animeId, episode: String(episode), lang: language })
-				: hlsUrl(animeId, episode, language),
-			embed
+				? fill(override, { id: animeId, episode: String(episode), lang })
+				: hlsUrl(animeId, episode, lang),
+			embed: embedSource({ id: animeId }, episode, lang)
 		};
 	};
-	return [build('HD-2', '1080p', lang), build('HD-1', '1080p', lang)];
+	return [build('HD-2', '1080p'), build('HD-1', '1080p')];
+}
+
+/** YouTube playlist or video id from an official link, if it is one. */
+export function youtubeId(url: string): string | null {
+	try {
+		const parsed = new URL(url);
+		if (!/(^|\.)youtube\.com$|(^|\.)youtu\.be$/.test(parsed.hostname)) return null;
+		const list = parsed.searchParams.get('list');
+		if (list) return `list=${list}`;
+		if (parsed.hostname.endsWith('youtu.be')) return parsed.pathname.slice(1) || null;
+		const v = parsed.searchParams.get('v');
+		if (v) return v;
+		const embed = parsed.pathname.match(/\/embed\/([\w-]+)/);
+		return embed ? embed[1] : null;
+	} catch {
+		return null;
+	}
+}
+
+/** Privacy-preserving YouTube embed URL for a playlist (`list=…`) or a video id. */
+export function youtubeEmbed(id: string): string {
+	const base = 'https://www.youtube-nocookie.com/embed/';
+	return id.startsWith('list=')
+		? `${base}videoseries?list=${encodeURIComponent(id.slice(5))}`
+		: `${base}${encodeURIComponent(id)}`;
+}
+
+/**
+ * Where a title can legally be watched, derived from the catalogue's
+ * `external_links`. Streaming rows come first, ordered by how likely they are to
+ * carry the series in English.
+ */
+export function availabilityFor(
+	links: { site?: string; url?: string; type?: string }[] | undefined | null
+): Availability[] {
+	const priority = [
+		'Crunchyroll',
+		'Netflix',
+		'YouTube',
+		'HIDIVE',
+		'Amazon Prime Video',
+		'Disney Plus',
+		'Hulu',
+		'Bilibili TV',
+		'iQ',
+		'Tubi TV'
+	];
+	const rows = (links ?? [])
+		.filter((link) => link?.url && /^https?:/i.test(link.url))
+		.map((link) => ({
+			site: link.site || 'Official',
+			url: link.url as string,
+			type: (link.type === 'STREAMING' ? 'stream' : 'info') as 'stream' | 'info',
+			youtube: link.type === 'STREAMING' ? (youtubeId(link.url as string) ?? undefined) : undefined
+		}))
+		.filter((row, index, all) => all.findIndex((other) => other.url === row.url) === index);
+
+	const rank = (row: Availability) => {
+		const index = priority.indexOf(row.site);
+		return (row.type === 'stream' ? 0 : 100) + (index === -1 ? 50 : index);
+	};
+	return rows.sort((a, b) => rank(a) - rank(b));
+}
+
+/** The first official YouTube stream for a title, ready to embed. */
+export function officialEmbed(
+	links: { site?: string; url?: string; type?: string }[] | undefined | null
+): EmbedSource | null {
+	const row = availabilityFor(links).find((entry) => entry.type === 'stream' && entry.youtube);
+	if (!row?.youtube) return null;
+	return { label: 'YouTube', url: youtubeEmbed(row.youtube) };
 }

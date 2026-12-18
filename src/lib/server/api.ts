@@ -6,17 +6,7 @@
  * Route table and evidence for each entry: docs/reanime-notes/ENDPOINTS.md.
  */
 import { json, error, type Cookies } from '@sveltejs/kit';
-import { hlsUrl, embedSource, serversFor, placeholderLadder } from '$lib/server/streams';
-import {
-	fetchManifest,
-	fetchSegment,
-	fetchKey,
-	toVtt,
-	resolveStreams,
-	PROVIDERS,
-	decode,
-	MEDIA_HEADERS
-} from '$lib/server/anivexa';
+import { serversFor, availabilityFor, officialEmbed, mediaSources } from '$lib/server/streams';
 import { clearartFor } from '$lib/hero-art';
 import logos from '../../../data/logos.json';
 import {
@@ -36,7 +26,8 @@ import {
 	defaultSettings,
 	COLLECTIONS,
 	type User,
-	type WatchlistEntry
+	type WatchlistEntry,
+	type MediaRow
 } from './db';
 import { randomBytes } from 'node:crypto';
 import { DEFAULT_AVATAR } from '$lib/avatar';
@@ -190,6 +181,9 @@ const login: Handler = async (ctx) => {
 		.trim()
 		.toLowerCase();
 	const password = String(body.password ?? '');
+	if (!rateLimit(clientKey(ctx.request, 'login'), 10, 15 * 60 * 1000)) {
+		return json({ message: 'Too many attempts, try again in a few minutes', success: false }, { status: 429 });
+	}
 	const user = db().users.find(
 		(u) => u.email.toLowerCase() === identifier || u.username.toLowerCase() === identifier
 	);
@@ -273,7 +267,8 @@ const signup: Handler = async (ctx) => {
 		username,
 		email,
 		password: hashPassword(password),
-		role: 'User',
+		// The first account to register runs the site.
+		role: db().users.length === 0 ? 'Admin' : 'User',
 		created_at: new Date().toISOString(),
 		xp: 0,
 		level: 1,
@@ -299,13 +294,11 @@ const signup: Handler = async (ctx) => {
 	db().users.push(user);
 
 	const mail = verificationEmail(username, verifyToken);
-	const sent =
-		process.env.MAIL_DISABLED === '1'
-			? false
-			: await sendMail(email, mail.subject, mail.html, mail.text);
-	const devFallback =
-		process.env.MAIL_DISABLED === '1' ||
-		(process.env.NODE_ENV !== 'production' && !process.env.RESEND_API_KEY);
+	// Without a mailer there is no link to click, so verification is skipped
+	// rather than locking every new account out.
+	const noMailer = process.env.MAIL_DISABLED === '1' || !process.env.RESEND_API_KEY;
+	const sent = noMailer ? false : await sendMail(email, mail.subject, mail.html, mail.text);
+	const devFallback = noMailer;
 	if (!sent && !devFallback) {
 		// Never let a mail outage turn into an unverified open door.
 		db().users = db().users.filter((u) => u.id !== user.id);
@@ -333,7 +326,7 @@ const signup: Handler = async (ctx) => {
 	if (!sent) {
 		const token = createSession(user.id);
 		setSessionCookie(ctx, token);
-		return ok({ message: 'Account created', token, user_id: user.id, role: 'User', success: true });
+		return ok({ message: 'Account created', token, user_id: user.id, role: user.role, success: true });
 	}
 	return ok({
 		message: 'Check your email to confirm your account',
@@ -578,12 +571,20 @@ const userProfile: Handler = (ctx) => {
 const statusBoard: Handler = (ctx) => {
 	authed(ctx);
 	const started = Date.now() - Math.round(process.uptime() * 1000);
+	// Only subsystems this process can vouch for. No invented percentages: a
+	// service is up because it answered, and uptime is the process lifetime.
+	const store = db();
 	const services = [
 		{ name: 'Web', status: 'up', uptime: 100 },
 		{ name: 'API', status: 'up', uptime: 100 },
-		{ name: 'Streaming', status: 'up', uptime: 99.98 },
-		{ name: 'Community', status: 'up', uptime: 99.99 },
-		{ name: 'Search', status: 'up', uptime: 100 }
+		{ name: 'Accounts', status: 'up', uptime: 100, detail: `${store.users.length} members` },
+		{ name: 'Catalogue', status: 'up', uptime: 100 },
+		{
+			name: 'Playback',
+			status: store.media.length ? 'up' : 'degraded',
+			uptime: 100,
+			detail: store.media.length ? `${store.media.length} sources` : 'no sources uploaded'
+		}
 	];
 	return ok({
 		status: 'UP',
@@ -1350,20 +1351,25 @@ const watchData: Handler = async (ctx) => {
 		eps.find((e) => Number(e.number) === Number(ep)) ??
 		eps[0];
 	const episodeNumber = episode?.number ?? Number(ep);
+	const servers = await serversFor(card.anime_id, episodeNumber, lang);
+	const links = (animeFor(card.anime_id)?.external_links ?? anime.external_links ?? []) as {
+		site?: string;
+		url?: string;
+		type?: string;
+	}[];
 	return ok({
 		success: true,
 		anime: card,
 		episode,
 		episodes: eps,
-		hls: hlsUrl(card.anime_id, episodeNumber, lang),
-		hlsFallback: placeholderLadder,
-		embed: embedSource(
-			{ id: card.anime_id, title: card.title.user_preferred || card.title.romaji },
-			ep,
-			lang
-		),
+		// Nothing plays unless the operator uploaded it (or STREAM_DEMO=1); the
+		// page offers the official provider links instead of a fake video.
+		hls: servers[0]?.hls ?? '',
+		hlsFallback: '',
+		embed: officialEmbed(links),
+		availability: availabilityFor(links),
 		watching: db().progress.filter((p) => p.anime_id === anime.anime_id).length,
-		servers: await serversFor(card.anime_id, episodeNumber, lang, anime.anilist_id),
+		servers,
 		subtitles: [
 			{ lang: 'en', label: 'English', default: true, font: 'Inter' },
 			{ lang: 'ja', label: '日本語', default: false, font: 'Noto Sans JP' }
@@ -1997,7 +2003,17 @@ const friendList: Handler = (ctx) => {
 		.filter((f) => f.status === 'accepted' && (f.from_id === user.id || f.to_id === user.id))
 		.map((f) => {
 			const other = store.users.find((u) => u.id === (f.from_id === user.id ? f.to_id : f.from_id));
-			return other ? { ...publicUser(other), online: true, activity: 'Watching ONE PIECE' } : null;
+			if (!other) return null;
+			const progress = store.progress
+				.filter((row) => row.user_id === other.id)
+				.sort((a, b) => String(b.updated_at ?? '').localeCompare(String(a.updated_at ?? '')))[0];
+			return {
+				...publicUser(other),
+				online: true,
+				activity: progress
+					? `Watching ${animeFor(progress.anime_id)?.title?.romaji ?? progress.anime_id}`
+					: null
+			};
 		})
 		.filter(Boolean);
 	return ok({ success: true, friends, total: friends.length });
@@ -2267,6 +2283,64 @@ const requireAdmin = (ctx: Ctx) => {
 	const user = authed(ctx);
 	if (user.role === 'User') throw error(403, 'Admins only');
 	return user;
+};
+
+/**
+ * Operator-supplied playback. Rows are per episode and per language; the watch
+ * page plays them with the normal player. Only an admin may write here, and only
+ * http(s) URLs are accepted.
+ */
+const adminMedia: Handler = (ctx) => {
+	requireAdmin(ctx);
+	const rows = [...(db().media ?? [])].sort((a, b) => a.anime_id.localeCompare(b.anime_id) || a.episode - b.episode);
+	return ok({ media: rows });
+};
+
+const adminAddMedia: Handler = async (ctx) => {
+	const user = requireAdmin(ctx);
+	const body = (await ctx.request.json().catch(() => ({}))) as Record<string, unknown>;
+	const animeId = String(body.anime_id ?? '').trim();
+	const url = String(body.url ?? '').trim();
+	if (!animeId || !/^https?:\/\//i.test(url)) {
+		return json({ success: false, message: 'anime_id and an http(s) url are required' }, { status: 400 });
+	}
+	const episode = Math.max(1, Math.round(Number(body.episode) || 1));
+	const lang = body.lang === 'dub' ? 'dub' : 'sub';
+	const row: MediaRow = {
+		id: uid(10),
+		anime_id: animeId,
+		episode,
+		lang,
+		kind: body.kind === 'mp4' ? 'mp4' : 'hls',
+		url,
+		label: String(body.label ?? 'HD-2').slice(0, 24),
+		provider: String(body.provider ?? 'local').slice(0, 24),
+		subtitles: Array.isArray(body.subtitles)
+			? (body.subtitles as Record<string, unknown>[])
+					.map((track) => ({
+						label: String(track.label ?? 'English').slice(0, 32),
+						lang: String(track.lang ?? 'en').slice(0, 12),
+						url: String(track.url ?? ''),
+						default: Boolean(track.default)
+					}))
+					.filter((track) => /^https?:\/\//i.test(track.url))
+			: [],
+		added_at: new Date().toISOString(),
+		added_by: user.id
+	};
+	db().media.push(row);
+	save();
+	return ok({ success: true, media: row });
+};
+
+const adminDeleteMedia: Handler = (ctx) => {
+	requireAdmin(ctx);
+	const id = ctx.params.id;
+	const before = db().media.length;
+	db().media = db().media.filter((row) => row.id !== id);
+	if (db().media.length === before) return json({ success: false, message: 'No such source' }, { status: 404 });
+	save();
+	return ok({ success: true });
 };
 
 const adminQuests: Handler = (ctx) => {
@@ -2597,33 +2671,6 @@ const siteConfig: Handler = () =>
 		require_verified_email_episode_comments: false
 	});
 
-const chessTables: Handler = () =>
-	ok({
-		success: true,
-		tables: [
-			{
-				id: uid(4),
-				host: 'ferrari',
-				rating: 1420,
-				time_control: '10+0',
-				seats: 1,
-				status: 'waiting',
-				created_at: new Date().toISOString()
-			},
-			{
-				id: uid(4),
-				host: 'nana',
-				rating: 1210,
-				time_control: '5+3',
-				seats: 0,
-				status: 'playing',
-				created_at: new Date().toISOString()
-			}
-		]
-	});
-
-const chessQueue: Handler = () => ok({ success: true, queued: false, position: 0, waiting: 3 });
-
 const leaderboard: Handler = (ctx) => {
 	// Range is the selector the board carries: day / week / month. Anything the
 	// store has no timestamp for (total XP, lifetime views) stays lifetime.
@@ -2811,167 +2858,27 @@ const chatStream: Handler = (ctx) => {
 
 /* --------------------------------------------------------------- streaming -- */
 
-const upstream = (ctx: { url: URL }) => {
-	const raw = ctx.url.searchParams.get('u');
-	if (!raw) return null;
-	try {
-		const decoded = decode(raw);
-		const parsed = new URL(decoded);
-		return /^https?:$/.test(parsed.protocol) ? parsed.toString() : null;
-	} catch {
-		return null;
-	}
-};
-
-const mediaResponse = (
-	body: string | Buffer | Uint8Array,
-	type: string,
-	cache = 'public, max-age=3600'
-) =>
-	new Response(body as unknown as BodyInit, {
-		headers: {
-			'content-type': type,
-			'cache-control': cache,
-			'access-control-allow-origin': '*'
-		}
-	});
-
-const refererOf = (ctx: { url: URL }) => {
-	const raw = ctx.url.searchParams.get('r');
-	return raw ? decode(raw) : undefined;
-};
-
-const streamManifest: Handler = async (ctx) => {
-	const url = upstream(ctx);
-	if (!url) return json({ success: false, message: 'Missing stream url' }, { status: 400 });
-	const key = ctx.url.searchParams.get('k');
-	try {
-		const manifest = await fetchManifest(url, key ? decode(key) : undefined, refererOf(ctx));
-		return mediaResponse(manifest, 'application/vnd.apple.mpegurl', 'private, max-age=60');
-	} catch (err) {
-		return json(
-			{ success: false, message: err instanceof Error ? err.message : 'Manifest failed' },
-			{ status: 502 }
-		);
-	}
-};
-
-const streamSegment: Handler = async (ctx) => {
-	const url = upstream(ctx);
-	if (!url) return json({ success: false, message: 'Missing segment url' }, { status: 400 });
-	try {
-		const { body, type } = await fetchSegment(url, refererOf(ctx));
-		return mediaResponse(body, type, 'public, max-age=86400, immutable');
-	} catch (err) {
-		return json(
-			{ success: false, message: err instanceof Error ? err.message : 'Segment failed' },
-			{ status: 502 }
-		);
-	}
-};
-
-const streamKey: Handler = async (ctx) => {
-	const url = upstream(ctx);
-	if (!url) return json({ success: false, message: 'Missing key url' }, { status: 400 });
-	try {
-		return mediaResponse(
-			await fetchKey(url, refererOf(ctx)),
-			'application/octet-stream',
-			'private, max-age=600'
-		);
-	} catch (err) {
-		return json(
-			{ success: false, message: err instanceof Error ? err.message : 'Key failed' },
-			{ status: 502 }
-		);
-	}
-};
-
-const streamSubtitle: Handler = async (ctx) => {
-	const url = upstream(ctx);
-	if (!url) return json({ success: false, message: 'Missing subtitle url' }, { status: 400 });
-	try {
-		const res = await fetch(url, {
-			headers: { 'user-agent': 'Mozilla/5.0', referer: refererOf(ctx) ?? 'https://flixcloud.cc/' },
-			signal: AbortSignal.timeout(15_000)
-		});
-		if (!res.ok) throw new Error(`subtitle ${res.status}`);
-		const text = await res.text();
-		const format = (ctx.url.searchParams.get('f') ?? 'srt').toLowerCase();
-		return mediaResponse(toVtt(text, format), 'text/vtt; charset=utf-8');
-	} catch (err) {
-		return json(
-			{ success: false, message: err instanceof Error ? err.message : 'Subtitle failed' },
-			{ status: 502 }
-		);
-	}
-};
-
-/** What the player asks for: the playable source list for one episode. */
+/**
+ * The playable sources for one episode: rows the operator uploaded, or the
+ * configured ladder. Empty means we have nothing we are allowed to serve, and
+ * the page offers the official provider instead.
+ */
 const streamSources: Handler = async (ctx) => {
-	const anilist = ctx.url.searchParams.get('anilist') ?? ctx.url.searchParams.get('id') ?? '';
+	const animeId = ctx.url.searchParams.get('anime') ?? ctx.url.searchParams.get('id') ?? '';
 	const ep = ctx.url.searchParams.get('ep') ?? '1';
 	const lang = ctx.url.searchParams.get('lang') === 'dub' ? 'dub' : 'sub';
-	const resolved = await resolveStreams(anilist, ep, lang);
-	if (!resolved) return ok({ success: true, provider: null, sources: [] });
-	return ok({
-		success: true,
-		provider: resolved.provider,
-		sources: resolved.sources.map((source) => ({
-			id: source.id,
-			provider: source.provider,
-			server: source.server,
-			label: source.label,
-			type: source.type,
-			language: source.language,
-			url: source.url,
-			subtitles: source.subtitles
-		}))
-	});
+	const sources = await serversFor(animeId, ep, lang);
+	return ok({ success: true, provider: sources[0]?.provider ?? null, sources });
 };
 
-/** Range passthrough for progressive MP4 sources (same-origin playback). */
-const streamMedia: Handler = async (ctx) => {
-	const url = upstream(ctx);
-	if (!url) return json({ success: false, message: 'Missing media url' }, { status: 400 });
-	const range = ctx.request.headers.get('range');
-	try {
-		const referer = refererOf(ctx);
-		const res = await fetch(url, {
-			headers: {
-				...MEDIA_HEADERS,
-				...(referer ? { referer, origin: new URL(referer).origin } : {}),
-				...(range ? { range } : {})
-			},
-			signal: AbortSignal.timeout(60_000)
-		});
-		const headers = new Headers({
-			'content-type': res.headers.get('content-type') ?? 'video/mp4',
-			'accept-ranges': 'bytes',
-			'cache-control': 'private, max-age=600'
-		});
-		for (const name of ['content-range', 'content-length']) {
-			const value = res.headers.get(name);
-			if (value) headers.set(name, value);
-		}
-		return new Response(res.body, { status: res.status, headers });
-	} catch (err) {
-		return json(
-			{ success: false, message: err instanceof Error ? err.message : 'Media failed' },
-			{ status: 502 }
-		);
-	}
+/** Providers that can appear in the server menu on this deployment. */
+const streamProviders: Handler = () => {
+	const providers = [...new Set((db().media ?? []).map((row) => row.provider || 'local'))];
+	return ok({ success: true, providers });
 };
-
-const streamProviders: Handler = () => ok({ success: true, providers: PROVIDERS });
 
 const ROUTES: [RegExp, Record<string, Handler>][] = [
 	[/^\/stream\/sources$/, { GET: streamSources }],
-	[/^\/stream\/manifest$/, { GET: streamManifest }],
-	[/^\/stream\/segment$/, { GET: streamSegment }],
-	[/^\/stream\/media$/, { GET: streamMedia }],
-	[/^\/stream\/key$/, { GET: streamKey }],
-	[/^\/stream\/subtitle$/, { GET: streamSubtitle }],
 	[/^\/stream\/providers$/, { GET: streamProviders }],
 	[/^\/user$/, { GET: getUser }],
 	[/^\/user\/settings$/, { GET: getSettings, PATCH: patchSettings, POST: patchSettings }],
@@ -3094,6 +3001,8 @@ const ROUTES: [RegExp, Record<string, Handler>][] = [
 	[/^\/requests\/browse$/, { GET: requestsPool }],
 	[/^\/requests\/list$/, { GET: requestsPool }],
 	[/^\/requests\/([^/]+)$/, { POST: requestAdd }],
+	[/^\/admin\/media$/, { GET: adminMedia, POST: adminAddMedia }],
+   [/^\/admin\/media\/([^/]+)$/, { DELETE: adminDeleteMedia }],
 	[/^\/admin\/quests$/, { GET: adminQuests, PUT: adminSaveQuests, POST: adminSaveQuests }],
 	[/^\/admin\/site$/, { GET: adminSite, PUT: adminSaveSite, POST: adminSaveSite }],
 	[/^\/admin\/shop$/, { GET: adminShop, PUT: adminSaveShop, POST: adminSaveShop }],
@@ -3103,8 +3012,6 @@ const ROUTES: [RegExp, Record<string, Handler>][] = [
 	[/^\/guidelines$/, { GET: guidelines }],
 	[/^\/site\/config$/, { GET: siteConfig }],
 	[/^\/chat\/stream$/, { GET: chatStream }],
-	[/^\/chess\/tables$/, { GET: chessTables }],
-	[/^\/chess\/queue$/, { GET: chessQueue }],
 	[/^\/leaderboard$/, { GET: leaderboard }],
 	[/^\/chat\/messages$/, { GET: chatMessages }],
 	[/^\/chat\/send$/, { POST: chatSend }],

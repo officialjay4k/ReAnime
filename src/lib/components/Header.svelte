@@ -70,7 +70,7 @@
 		const path = page.url.pathname;
 		clearTimeout(tipTimer);
 		if (xmas.enabled || xmas.hintSeen) return;
-		if (/^\/(?:watch|watch2gether|chess)(?:\/|$)/.test(path)) return;
+		if (/^\/(?:watch|watch2gether)(?:\/|$)/.test(path)) return;
 		tipTimer = setTimeout(() => {
 			if (!xmas.enabled && !xmas.hintSeen && neverChose() && xmasBtn?.getClientRects().length) {
 				xmas.markHintSeen();
