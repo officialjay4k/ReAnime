@@ -997,3 +997,35 @@ Next
   bar) and the rating widget's vote count (upstream ships CSS in a chunk that never loads
   for a fresh session; documented as a deviation).
 - Watch2gether interactions while signed in; Guides page.
+
+## Session log — 2026-12-16 (community hub, leaderboard, settings gate)
+
+Done
+- Community hub now renders real data end to end: the five pinned posts (captured
+  from the server-rendered carousel, each card followed to its post id), category
+  chips with the server's own counts (`General 15.2k`, `News 114`, …), the
+  online/member counters, and the post feed for all four sorts. Post bodies render
+  Markdown instead of literal asterisks.
+- Mirrored 39 post threads with their first comment page into `data/community.json`
+  and taught `/api/v1/community/posts/{id}` and `…/comments` to serve them, so
+  pinned cards and feed cards open real threads.
+- `/api/v1/leaderboard` merges this deployment's members with the public snapshot
+  (de-duplicated, re-ranked), so the board and the hub's "Top This Week" panel show
+  ten rows on a fresh install. Top comments fall back to the snapshot; top anime
+  still prefers live progress data.
+- Settings: the signed-out gate now uses the vendor `login-overlay` markup over a
+  blurred `.section-inner`, the primary button regains its filled style, and the
+  rail shows the guest "Account info" block (`---` / `guest@reanime.local` /
+  `Unverified`).
+- Shop re-measured at 1440: same 4351 px document height, identical chip labels
+  (`All Items (66)`, `Christmas 2026 (16)`, …), same card grid.
+
+Verified
+- `svelte-check`: 0 errors, 89 warnings. Hub height 4526 px with five pinned
+  slides; upstream 4533 px at the same width.
+- Watch page still renders 12 episodes, the notice bar, server rows and the
+  countdown; the mirrored episode stills differ from upstream's CDN copies.
+
+Next
+- Watch2gether signed-in interactions; Guides page; remaining `/@handle` profile
+  tabs.

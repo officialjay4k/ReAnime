@@ -540,3 +540,39 @@ and the per-route `redirect()` calls are gone.
 - **Related Anime rail.** The watch payload now carries `relations`, `studios` and
   `start_date` from the mirrored detail snapshot so the rail and the About card use real
   catalogue data rather than the card projection.
+
+## D-041 — The community hub renders the mirrored public snapshot
+
+`/api/v1/community/posts`, `/categories`, `/stats` and `/posts/{id}` are public,
+so `scripts/sync-community*.mjs` snapshot them into `data/community.json`
+(listing pages for all four sorts, categories, counters, five pinned posts and
+39 post threads with their first comment page). The API serves those rows when
+the local store has no posts, which keeps the hub populated without inventing
+content. The pinned carousel is not exposed by any public JSON endpoint — the
+five entries are read from the server-rendered markup and each card is followed
+to its `/community/{id}` target so the links stay real.
+
+## D-042 — The ranking board merges local members with the public snapshot
+
+A fresh deployment has one member, so `/api/v1/leaderboard` would show a single
+row where upstream shows ten. The handler now ranks this deployment's own users
+together with the mirrored snapshot (snapshot XP is stored in hundreds, the
+board displays absolute XP, so it is multiplied by 100), de-duplicated by handle
+and re-ranked by XP. Comments and top-anime sections still prefer live data and
+only fall back to the snapshot when there is nothing local to show.
+
+## D-043 — Post bodies go through a small Markdown renderer
+
+Mirrored posts carry raw Markdown, and the feed showed literal `**` markers.
+`src/lib/markdown.ts` escapes the source and supports headings, bold, italics,
+inline code, links and images — the subset the site's own renderer emits. It is
+used for the feed excerpt and the thread view; stored `content_html` still wins
+when present.
+
+## D-044 — Settings gate uses the vendor overlay classes
+
+The signed-out settings page is upstream's `.login-overlay-wrap` /
+`.login-overlay` / `.lock-icon-container` markup over a `.section-inner.blur-content`
+form, so the vendor stylesheet provides the fade, the blur and the disabled
+state. The rail shows the "Account info" block for guests with the same
+placeholder values (`---`, `guest@reanime.local`, `Unverified`).

@@ -93,6 +93,10 @@ the same credentials; fonts are the site's variable Inter, drawn by the native
 | GET | `/api/v1/community/posts/{id}` | thread view | optional | – | `{post, comments:[...]}` | OBSERVED |
 | POST | `/api/v1/community/posts` | composer | cookie | `{title,body,category}` | `{success,post}` | OBSERVED |
 | GET | `/api/v1/community/top-posts` | pinned carousel | – | `?limit=5` | `[{id,title,author,image}]` | OBSERVED |
+| GET | `/api/v1/community/categories` | `/community` chips | – | – | `[{id,name,slug,description,color,icon,sort_order,count}]` | OBSERVED |
+| GET | `/api/v1/community/stats` | hub sidebar | – | – | `{online_count,members}` | OBSERVED |
+| GET | `/api/v1/community/trending-posts` | pinned carousel | cookie (server-rendered copy is public) | `?limit=5` | `{posts:[{id,title,category,author,cover}]}` | OBSERVED |
+| GET | `/api/v1/community/posts/{id}/comments` | thread view | – | – | `{comments:[{id,author,author_display_name,authorId,authorPfp,authorFrame,authorPlate,author_level,author_role,body,created_at,likes,replies}]}` | OBSERVED |
 | GET | `/api/v1/community/unread-count` | rail badge | cookie | – | `{success,count}` | OBSERVED |
 | POST | `/api/v1/community/mark-all-read` | rail action | cookie | – | `{success}` | OBSERVED |
 | GET | `/api/v1/anime/{slug}/comments` | watch page | optional | `?episode&page` | `{comments:[{id,user,body,likes,liked,created_at,replies}]}` | OBSERVED |
