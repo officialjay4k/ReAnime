@@ -1,56 +1,69 @@
 <script lang="ts">
 import { navigating } from '$app/state';
 
-let width = $state(0);
-let show = $state(false);
-let timer: ReturnType<typeof setInterval> | undefined;
+let visible = $state(false);
 let hideTimer: ReturnType<typeof setTimeout> | undefined;
 
 $effect(() => {
 const active = Boolean(navigating.to);
-clearInterval(timer);
 if (active) {
 clearTimeout(hideTimer);
-show = true;
-width = Math.max(width, 10);
-timer = setInterval(() => {
-if (width < 90) width += Math.max(0.8, (90 - width) * 0.12);
-}, 110);
-} else if (show) {
-width = 100;
-hideTimer = setTimeout(() => {
-show = false;
-width = 0;
-}, 260);
+visible = true;
+} else if (visible) {
+hideTimer = setTimeout(() => (visible = false), 180);
 }
-return () => clearInterval(timer);
+return () => clearTimeout(hideTimer);
 });
 </script>
 
-{#if show}
-<div class="route-progress" role="presentation" aria-hidden="true">
-<span style="width: {width}%"></span>
+{#if visible}
+<div class="fixed top-0 right-0 left-0 z-[70] h-1 bg-gray-200/10" aria-hidden="true">
+<div class="loading-progress h-full bg-gradient-to-r from-primary to-primary/80 shadow-lg shadow-primary/30"></div>
 </div>
 {/if}
 
 <style>
-.route-progress {
-position: fixed;
-inset: 0 0 auto 0;
-height: 2px;
-z-index: 100;
-pointer-events: none;
+.loading-progress {
+width: 100%;
+transform: scaleX(0);
+transform-origin: left;
+animation: lp 2s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+position: relative;
+overflow: hidden;
 }
-.route-progress span {
-display: block;
-height: 100%;
-background: var(--primary);
-box-shadow: 0 0 8px color-mix(in oklch, var(--primary) 70%, transparent);
-transition: width 140ms ease-out;
+.loading-progress:after {
+content: '';
+position: absolute;
+inset: 0;
+background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.3) 50%, transparent 100%);
+transform: translate(-100%);
+animation: lps 1.5s ease-in-out infinite;
+}
+@keyframes lp {
+0% {
+transform: scaleX(0);
+}
+50% {
+transform: scaleX(0.7);
+}
+to {
+transform: scaleX(1);
+}
+}
+@keyframes lps {
+0% {
+transform: translate(-100%);
+}
+to {
+transform: translate(100%);
+}
 }
 @media (prefers-reduced-motion: reduce) {
-.route-progress span {
-transition: none;
+.loading-progress {
+animation-duration: 0.6s;
+}
+.loading-progress:after {
+animation: none;
 }
 }
 </style>

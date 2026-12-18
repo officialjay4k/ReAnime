@@ -1,9 +1,11 @@
 <script lang="ts">
 import { xmas } from '$lib/stores/xmas.svelte';
-
-let { origin }: { origin?: { x: number; y: number } } = $props();
+import { iceTexture, frostTexture } from '$lib/xmas-textures';
 
 let size = $state({ w: 1440, h: 900 });
+let ice = $state('');
+let frost = $state('');
+
 $effect(() => {
 const on = () => (size = { w: innerWidth, h: innerHeight });
 on();
@@ -11,23 +13,165 @@ addEventListener('resize', on);
 return () => removeEventListener('resize', on);
 });
 
-const ox = $derived(origin?.x ?? size.w - 80);
-const oy = $derived(origin?.y ?? 60);
+$effect(() => {
+if (!xmas.phase) return;
+ice = iceTexture(size.w, size.h);
+frost = frostTexture(size.w, size.h);
+});
+
+const rand = (seed: number) => {
+let s = seed >>> 0;
+return () => {
+s = (s * 1664525 + 1013904223) >>> 0;
+return s / 4294967296;
+};
+};
+
+const gusts = $derived.by(() => {
+const r = rand(61);
+return Array.from({ length: 24 }, () => {
+const width = 90 + r() * 420;
+return {
+top: (r() * 100).toFixed(1),
+left: (-width - r() * 120).toFixed(1),
+width: width.toFixed(1),
+height: (1 + r() * 8).toFixed(1),
+opacity: (0.5 + r() * 0.45).toFixed(2),
+d: Math.round(820 + r() * 480),
+t: Math.round(330 + r() * 300)
+};
+});
+});
+
+const shards = $derived.by(() => {
+const r = rand(97);
+const cols = 8;
+const rows = 6;
+const w = size.w;
+const h = size.h;
+const pts: { x: number; y: number }[][] = [];
+for (let y = 0; y <= rows; y++) {
+const row: { x: number; y: number }[] = [];
+for (let x = 0; x <= cols; x++) {
+const jx = x === 0 || x === cols ? 0 : (r() - 0.5) * (w / cols) * 0.8;
+const jy = y === 0 || y === rows ? 0 : (r() - 0.5) * (h / rows) * 0.8;
+row.push({ x: (x / cols) * w + jx, y: (y / rows) * h + jy });
+}
+pts.push(row);
+}
+const list: {
+left: number;
+top: number;
+width: number;
+height: number;
+poly: string;
+dx: number;
+dy: number;
+dz: number;
+rx: number;
+ry: number;
+rz: number;
+d: number;
+t: number;
+grad: string;
+}[] = [];
+for (let y = 0; y < rows; y++) {
+for (let x = 0; x < cols; x++) {
+const a = pts[y][x];
+const b = pts[y][x + 1];
+const c = pts[y + 1][x + 1];
+const d = pts[y + 1][x];
+const tris = r() > 0.5 ? [[a, b, c], [a, c, d]] : [[a, b, d], [b, c, d]];
+for (const tri of tris) {
+const minX = Math.min(...tri.map((p) => p.x));
+const minY = Math.min(...tri.map((p) => p.y));
+const maxX = Math.max(...tri.map((p) => p.x));
+const maxY = Math.max(...tri.map((p) => p.y));
+const local = tri.map((p) => `${(p.x - minX).toFixed(1)}px ${(p.y - minY).toFixed(1)}px`).join(', ');
+const ang = Math.round(r() * 360);
+list.push({
+left: minX,
+top: minY,
+width: maxX - minX,
+height: maxY - minY,
+poly: local,
+dx: (r() - 0.5) * 320,
+dy: (r() - 0.3) * 420,
+dz: 180 + r() * 320,
+rx: (r() - 0.5) * 220,
+ry: (r() - 0.5) * 220,
+rz: (r() - 0.5) * 90,
+d: Math.round(r() * 90),
+t: Math.round(780 + r() * 620),
+grad: `linear-gradient(${ang}deg, rgba(255,255,255,${(0.25 + r() * 0.3).toFixed(2)}), rgba(70,130,195,${(0.14 + r() * 0.2).toFixed(2)}))`
+});
+}
+}
+}
+return list;
+});
+
+const cracks = $derived.by(() => {
+const r = rand(23);
+return Array.from({ length: 7 }, () => {
+let x = 0;
+let y = 0;
+let a = r() * Math.PI * 2;
+const seg = [[0, 0]];
+for (let i = 0; i < 6; i++) {
+const len = 40 + r() * 70;
+x += Math.cos(a) * len;
+y += Math.sin(a) * len;
+seg.push([x, y]);
+a += (r() - 0.5) * 0.9;
+}
+return seg.map(([px, py]) => `${px.toFixed(0)},${py.toFixed(0)}`).join(' ');
+});
+});
+
 const letters = 'MERRY CHRISTMAS'.split('');
+const cx = $derived(size.w / 2);
+const cy = $derived(size.h / 2);
+const ox = $derived(xmas.origin?.x ?? size.w - 80);
+const oy = $derived(xmas.origin?.y ?? 60);
 </script>
 
-{#if xmas.arriving}
+{#if xmas.phase}
 <aside
 aria-hidden="true"
-class="xo c-7l82dr xo-run xo-clip-on"
+class="xo c-7l82dr xo-run"
+class:xo-clip-near={xmas.phase === 'freeze'}
+class:xo-clip-on={xmas.phase === 'freeze'}
 style="--xo-hold: 550ms; --xo-late: 530ms; --xo-slow: 1500ms; --xo-w: {size.w}px; --xo-h: {size
-.h}px; --xo-cx: {size.w / 2}px; --xo-cy: {size.h * 0.47}px; --xo-ox: {ox}px; --xo-oy: {oy}px; --xo-frost: url('/xmas/frost-card.webp');"
+.h}px; --xo-cx: {cx}px; --xo-cy: {cy}px; --xo-ox: {ox}px; --xo-oy: {oy}px; --xo-ice: url('{ice}'); --xo-frost:
+url('{frost}');"
 >
 <div class="xo-wash c-7l82dr"></div>
 <i class="xo-ring c-7l82dr"></i>
 <i class="xo-ring xo-ring-b c-7l82dr"></i>
-<div class="xo-creep c-7l82dr"><i class="xo-band c-7l82dr"></i></div>
-<div class="xo-cover c-7l82dr"></div>
+<div class="xo-creep c-7l82dr">
+<i class="xo-band c-7l82dr" style="mask-image: radial-gradient(72% 72%, transparent 73%, #000 87%); --k: 0;"></i>
+<i class="xo-band c-7l82dr" style="mask-image: radial-gradient(72% 72%, transparent 39%, #000 53%, #000 73%, transparent 87%); --k: 1;"></i>
+<i class="xo-band c-7l82dr" style="mask-image: radial-gradient(72% 72%, #000 0px, #000 39%, transparent 53%); --k: 2;"></i>
+</div>
+<div class="xo-gust c-7l82dr">
+{#each gusts as g}
+<i
+class="c-7l82dr"
+style="top: {g.top}%; left: {g.left}px; width: {g.width}px; height: {g.height}px; opacity: {g.opacity}; --d: {g.d}ms; --t: {g.t}ms;"
+></i>
+{/each}
+</div>
+<div class="xo-cracks c-7l82dr">
+<div class="xo-cracks-grow c-7l82dr">
+<svg width="100%" height="100%" viewBox="{-size.w / 2} {-size.h / 2} {size.w} {size.h}" aria-hidden="true">
+{#each cracks as pts}
+<polyline points={pts} fill="none" stroke="rgba(255,255,255,.85)" stroke-width="2"></polyline>
+{/each}
+</svg>
+</div>
+</div>
+<i class="xo-cover c-7l82dr"></i>
 <div class="xo-mark c-7l82dr">
 <div class="xo-mark-in c-7l82dr">
 <svg
@@ -39,12 +183,13 @@ fill="none"
 stroke="#ffffff"
 stroke-width="2.6"
 stroke-linecap="round"
+aria-hidden="true"
 >
-<path d="M50 8v84" />
-<path d="M50 24 36 34M50 24l14 10M50 76 36 66M50 76l14-10" />
-<path d="M14 30 86 70" />
-<path d="M86 30 14 70" />
-<path d="M50 34 42 42M50 34l8 8M50 66 42 58M50 66l8-8" />
+<path d="M50 8v84"></path>
+<path d="M50 24 36 34M50 24l14 10M50 76 36 66M50 76l14-10"></path>
+<path d="M14 30 86 70"></path>
+<path d="M86 30 14 70"></path>
+<path d="M50 34 42 42M50 34l8 8M50 66 42 58M50 66l8-8"></path>
 </svg>
 <p class="xo-caption c-7l82dr">
 {#each letters as ch, i}
@@ -53,6 +198,50 @@ stroke-linecap="round"
 </p>
 </div>
 </div>
+<div class="xo-shake c-7l82dr">
+<div class="xo-sheet c-7l82dr">
+{#each shards as s}
+<div
+class="xo-shard c-7l82dr"
+style="left: {s.left}px; top: {s.top}px; width: {s.width}px; height: {s.height}px; --dx: {s.dx}px; --dy: {s
+.dy}px; --dz: {s.dz}px; --rx: {s.rx}deg; --ry: {s.ry}deg; --rz: {s.rz}deg; --d: {s.d}ms; --t: {s.t}ms;"
+>
+<div
+class="xo-ice c-7l82dr"
+style="clip-path: polygon({s.poly}); background-position: -{s.left}px -{s.top}px;"
+>
+<i class="c-7l82dr" style="background: {s.grad};"></i>
+<svg
+class="c-7l82dr"
+viewBox="0 0 {s.width} {s.height}"
+width={s.width}
+height={s.height}
+aria-hidden="true"
+>
+<polygon points={s.poly} fill="none" stroke="#ffffff" stroke-opacity="0.85" stroke-width="3.5" stroke-linejoin="round"></polygon>
+</svg>
+</div>
+</div>
+{/each}
+</div>
+</div>
+<i class="xo-dim c-7l82dr"></i>
+<i class="xo-whoosh c-7l82dr"></i>
+<div class="xo-slivers c-7l82dr">
+{#each [0, 1, 2, 3, 4, 5] as i}
+<i class="c-7l82dr" style="left: {i * 60 - 180}px; top: {i * 40 - 100}px; width: 240px; height: 1.4px; --d: {i * 40}ms; transform: rotate({i * 31}deg);"></i>
+{/each}
+</div>
+<i class="xo-streak c-7l82dr"></i>
 <i class="xo-flash c-7l82dr"></i>
+<div class="xo-glints c-7l82dr">
+{#each [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] as i}
+<i
+class="c-7l82dr"
+class:xo-dot={i % 3 === 0}
+style="left: {((i * 137) % 900) - 450}px; top: {((i * 211) % 600) - 300}px; width: {10 + (i % 4) * 6}px; height: {10 + (i % 4) * 6}px; --d: {i * 30}ms; --t: {420 + i * 60}ms;"
+></i>
+{/each}
+</div>
 </aside>
 {/if}

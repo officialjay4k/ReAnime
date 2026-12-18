@@ -46,47 +46,97 @@
 		ui.romajiTitles = !ui.romajiTitles;
 		ui.persist();
 	};
-	let pressTimer: ReturnType<typeof setTimeout> | null = null;
-	let longPressed = false;
-	const xmasDown = () => {
-		longPressed = false;
-		pressTimer = setTimeout(() => {
-			longPressed = true;
-			if (!xmas.enabled) xmas.setEnabled(true);
-			popOpen = true;
-		}, 480);
-	};
-	const xmasUp = () => {
-		if (pressTimer) clearTimeout(pressTimer);
-		pressTimer = null;
-	};
-	const toggleXmas = (e: MouseEvent) => {
-		if (longPressed) {
-			longPressed = false;
-			return;
-		}
-		const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
-		xmasOrigin = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
-		xmas.setEnabled(!xmas.enabled);
-		ui.xmasTheme = xmas.enabled;
-		popOpen = false;
-	};
 	let xmasOrigin = $state<{ x: number; y: number } | undefined>(undefined);
 	let popOpen = $state(false);
-
+	let popLeft = $state(0);
+	let popWidth = $state(272);
 	let tipOpen = $state(false);
-	const dismissTip = () => {
-		tipOpen = false;
-		xmas.markHintSeen();
-	};
-	const tryXmas = (e: MouseEvent) => {
-		dismissTip();
-		if (!xmas.enabled) {
-			const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
-			xmasOrigin = { x: r.left, y: r.bottom };
-			xmas.setEnabled(true);
-			ui.xmasTheme = true;
+	let tipTimer: ReturnType<typeof setTimeout> | undefined;
+	let xmasBtn: HTMLButtonElement | undefined;
+
+	const neverChose = () => {
+		try {
+			return (
+				!/(?:^|;\s*)xmasTheme=[01]/.test(document.cookie) &&
+				localStorage.getItem('project_r_xmas_theme') === null &&
+				localStorage.getItem('project_r_xmas_hint') === null
+			);
+		} catch {
+			return false;
 		}
+	};
+
+	$effect(() => {
+		const path = page.url.pathname;
+		clearTimeout(tipTimer);
+		if (xmas.enabled || xmas.hintSeen) return;
+		if (/^\/(?:watch|watch2gether|chess)(?:\/|$)/.test(path)) return;
+		tipTimer = setTimeout(() => {
+			if (!xmas.enabled && !xmas.hintSeen && neverChose() && xmasBtn?.getClientRects().length) {
+				xmas.markHintSeen();
+				tipOpen = true;
+			}
+		}, 2500);
+		return () => clearTimeout(tipTimer);
+	});
+
+	const placePopover = () => {
+		const box = xmasBtn?.getBoundingClientRect();
+		if (!box) return;
+		const vw = document.documentElement.clientWidth;
+		popWidth = Math.min(272, vw - 16);
+		popLeft = Math.max(8, Math.min(box.right - popWidth + 8, vw - popWidth - 8)) - box.left;
+	};
+
+	$effect(() => {
+		if (!popOpen && !tipOpen) return;
+		const inside = (t: EventTarget | null) => xmasBtn?.closest('.xt-wrap')?.contains(t as Node);
+		const onDown = (e: PointerEvent) => {
+			if (!inside(e.target)) {
+				popOpen = false;
+				tipOpen = false;
+			}
+		};
+		const onKey = (e: KeyboardEvent) => {
+			if (e.key === 'Escape') {
+				const hadPop = popOpen;
+				popOpen = false;
+				tipOpen = false;
+				if (hadPop) xmasBtn?.focus();
+			}
+		};
+		document.addEventListener('pointerdown', onDown, true);
+		document.addEventListener('keydown', onKey);
+		return () => {
+			document.removeEventListener('pointerdown', onDown, true);
+			document.removeEventListener('keydown', onKey);
+		};
+	});
+
+	const onXmasClick = (e: MouseEvent) => {
+		const box = (e.currentTarget as HTMLElement).getBoundingClientRect();
+		xmasOrigin = { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+		tipOpen = false;
+		if (!xmas.enabled) {
+			xmas.setEnabled(true, xmasOrigin);
+			ui.xmasTheme = true;
+			return;
+		}
+		if (popOpen) {
+			popOpen = false;
+		} else {
+			placePopover();
+			popOpen = true;
+		}
+	};
+
+	const tryXmas = (e: MouseEvent) => {
+		const box = (e.currentTarget as HTMLElement).getBoundingClientRect();
+		xmasOrigin = { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+		xmas.markHintSeen();
+		tipOpen = false;
+		xmas.setEnabled(true, xmasOrigin);
+		ui.xmasTheme = true;
 	};
 </script>
 
@@ -154,11 +204,11 @@
 					<source srcset={xmas.enabled ? '/logo-xmas-480.webp' : '/logo-480.webp'} type="image/webp" class="c-1xr3cp0" />
 					<img
 						src={xmas.enabled ? '/logo-xmas-480.png' : '/logo-480.png'}
-						alt="ReAnime"
+						alt="Re:ANIME"
 						width="480"
 						height="174"
 						decoding="async"
-						class="h-11 w-auto transform-gpu transition-[transform,filter] duration-300 group-hover:scale-105 group-hover:drop-shadow-[0_0_20px_rgba(202,255,9,0.45)] sm:h-14 lg:h-16 c-1xr3cp0"
+						class="h-10 w-auto transform-gpu transition-[transform,filter] duration-300 group-hover:scale-102 group-hover:drop-shadow-[0_0_20px_rgba(202,255,9,0.45)] sm:h-12 lg:h-14 c-1xr3cp0"
 					/>
 				</picture>
 			</a>
@@ -198,29 +248,24 @@
 				<span class="title-lang-opt c-1xr3cp0" class:on={ui.romajiTitles}>JP</span>
 			</button>
 
-			<span class="xt-wrap c-hqtvcl">
+			<span class="xt-wrap c-hqtvcl" class:tipping={tipOpen}>
 				<button
 					type="button"
 					class="xt c-hqtvcl"
+					bind:this={xmasBtn}
 					aria-pressed={xmas.enabled}
-					aria-label={xmas.enabled ? 'Switch the Christmas look off' : 'Switch the Christmas look on'}
-					title={xmas.enabled ? 'Christmas look: on' : 'Christmas look: off'}
-					onclick={toggleXmas}
-									onpointerdown={xmasDown}
-									onpointerup={xmasUp}
-									onpointerleave={xmasUp}
-									oncontextmenu={(e) => {
-										e.preventDefault();
-										if (!xmas.enabled) xmas.setEnabled(true);
-										popOpen = true;
-									}}
+					aria-haspopup={xmas.enabled ? 'dialog' : undefined}
+					aria-expanded={xmas.enabled ? popOpen : undefined}
+					aria-label={xmas.enabled ? 'Christmas look is on. Open its options' : 'Switch the Christmas look on'}
+					title={xmas.enabled ? 'Christmas look: options' : 'Christmas look: off'}
+					onclick={onXmasClick}
 				>
 					<span class="xt-halo c-hqtvcl" aria-hidden="true"></span>
 					<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide-icon lucide lucide-snowflake xt-flake size-5"><path d="m10 20-1.25-2.5L6 18"></path><path d="M10 4 8.75 6.5 6 6"></path><path d="m14 20 1.25-2.5L18 18"></path><path d="m14 4 1.25 2.5L18 6"></path><path d="m17 21-3-6h-4"></path><path d="m17 3-3 6 1.5 3"></path><path d="M2 12h6.5L10 9"></path><path d="m20 10-1.5 2 1.5 2"></path><path d="M22 12h-6.5L14 15"></path><path d="m4 10 1.5 2L4 14"></path><path d="m7 21 3-6-1.5-3"></path><path d="m7 3 3 6h4"></path></svg>
 				</button>
 
 				{#if xmas.enabled && popOpen}
-					<div class="xt-pop c-hqtvcl" role="dialog" aria-label="Christmas look" style="width: 232px; right: 0;">
+					<div class="xt-pop c-hqtvcl" role="dialog" aria-label="Christmas look" style="left: {popLeft}px; width: {popWidth}px;">
 						<span class="xt-pop-bar c-hqtvcl" aria-hidden="true"></span>
 						<p class="xt-pop-title c-hqtvcl">Christmas look</p>
 						<label class="xt-field c-hqtvcl">
@@ -236,7 +281,7 @@
 							/>
 						</label>
 						<p class="xt-hint c-hqtvcl">Below Full it snows in showers, with rests in between. Lower is lighter on a phone.</p>
-						<button type="button" class="xt-off c-hqtvcl" onclick={() => { popOpen = false; xmas.setEnabled(false, false); }}>Switch the look off</button>
+						<button type="button" class="xt-off c-hqtvcl" onclick={() => { popOpen = false; xmas.setEnabled(false, xmasOrigin); }}>Switch the look off</button>
 					</div>
 				{/if}
 				{#if tipOpen}
@@ -253,7 +298,7 @@
 								Try it
 								<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide-icon lucide lucide-chevron-right xt-tip-ic"><path d="m9 18 6-6-6-6"></path></svg>
 							</button>
-							<button type="button" class="xt-tip-shut c-hqtvcl" aria-label="Close" onclick={dismissTip}>
+							<button type="button" class="xt-tip-shut c-hqtvcl" aria-label="Close" onclick={() => { tipOpen = false; xmas.markHintSeen(); }}>
 								<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide-icon lucide lucide-x xt-tip-ic"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>
 							</button>
 							<p class="c-hqtvcl">Freeze the page and let it snow.</p>

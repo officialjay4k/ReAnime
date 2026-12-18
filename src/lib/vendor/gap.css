@@ -325,8 +325,7 @@
 .data-\[variant\=destructive\]\:text-destructive[data-variant="destructive"]{color: var(--color-destructive);}
 .data-\[variant\=destructive\]\:focus\:text-destructive[data-variant="destructive"]:focus{color: var(--color-destructive);}
 .data-\[variant\=line\]\:rounded-none[data-variant="line"]{border-radius: 0;}
-@media (width >= 40rem){.sm\:h-14{height: calc(var(--spacing) * 14);}
-.sm\:grid-cols-\[1fr_4rem_4rem_6rem_2rem\]{grid-template-columns: 1fr 4rem 4rem 6rem 2rem;}
+@media (width >= 40rem){.sm\:grid-cols-\[1fr_4rem_4rem_6rem_2rem\]{grid-template-columns: 1fr 4rem 4rem 6rem 2rem;}
 .sm\:rounded-2xl{border-radius: var(--radius-2xl);}
 @media (hover: hover){:is(:where(.group):hover .sm\:group-hover\:opacity-100){opacity: 100%;}}}
 @media (width >= 48rem){.md\:size-16{width: calc(var(--spacing) * 16);
@@ -341,8 +340,7 @@
 .md\:shadow-\[0_0_30px_rgba\(234\,179\,8\,0\.4\)\]{--tw-shadow: 0 0 30px var(--tw-shadow-color, rgba(234,179,8,0.4));
       box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);}
 @media (hover: hover){:is(:where(.group\/cw):hover .md\:group-hover\/cw\:opacity-100){opacity: 100%;}}}
-@media (width >= 64rem){.lg\:h-16{height: calc(var(--spacing) * 16);}
-@media (hover: hover){:is(:where(.group):hover .lg\:group-hover\:opacity-100){opacity: 100%;}}}
+@media (width >= 64rem){@media (hover: hover){:is(:where(.group):hover .lg\:group-hover\:opacity-100){opacity: 100%;}}}
 @media (width >= 80rem){.xl\:inline{display: inline;}
 .xl\:px-5{padding-inline: calc(var(--spacing) * 5);}}
 @media (width >= 96rem){.\32 xl\:flex{display: flex;}

@@ -1,0 +1,22 @@
+import { chromium } from 'playwright';
+import fs from 'node:fs';
+const b = await chromium.launch();
+const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } });
+const p = await ctx.newPage();
+await p.goto('https://reanime.cz/home', { waitUntil: 'networkidle' });
+await p.waitForTimeout(1200);
+const hdr = p.locator('header.hdr');
+const box = await hdr.boundingBox();
+console.log('header box', box);
+const cls = await hdr.getAttribute('class');
+const style = await hdr.getAttribute('style');
+console.log('class', cls);
+console.log('style', style);
+// snowflake click
+await p.locator('.xt').click();
+await p.waitForTimeout(600);
+fs.writeFileSync('.tmp/up/xmas-pop.html', await hdr.innerHTML());
+await p.screenshot({ path: '.tmp/up/xmas-pop.png' });
+const pop = p.locator('.xt-pop');
+console.log('pop visible', await pop.count(), await pop.innerText().catch(() => '-'));
+await b.close();

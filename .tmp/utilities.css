@@ -7404,9 +7404,6 @@
     .sm\:h-12 {
       height: calc(var(--spacing) * 12);
     }
-    .sm\:h-14 {
-      height: calc(var(--spacing) * 14);
-    }
     .sm\:h-16 {
       height: calc(var(--spacing) * 16);
     }
@@ -8146,9 +8143,6 @@
     }
     .lg\:h-14 {
       height: calc(var(--spacing) * 14);
-    }
-    .lg\:h-16 {
-      height: calc(var(--spacing) * 16);
     }
     .lg\:h-20 {
       height: calc(var(--spacing) * 20);
