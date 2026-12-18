@@ -9,7 +9,11 @@
 	const counts = $derived(data.counts ?? { completed: 0, watching: 0, planning: 0 });
 	const joined = $derived(
 		user?.joinDate
-			? new Date(user.joinDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+			? new Date(user.joinDate).toLocaleDateString('en-US', {
+					month: 'short',
+					day: 'numeric',
+					year: 'numeric'
+				})
 			: ''
 	);
 	const into = $derived(Math.max(0, xp.xpIntoLevel ?? 0));
@@ -17,7 +21,9 @@
 	const intoLabel = $derived((into * 100).toLocaleString('en-US'));
 	const needLabel = $derived((need * 100).toLocaleString('en-US'));
 	const pct = $derived(Math.min(100, (into / need) * 100));
-	const items = $derived<any[]>((data.watchlist?.data ?? []).map((row: any) => row.anime ?? row).filter(Boolean));
+	const items = $derived<any[]>(
+		(data.watchlist?.data ?? []).map((row: any) => row.anime ?? row).filter(Boolean)
+	);
 	const stats = $derived([
 		{ label: 'Completed', value: counts.completed ?? 0 },
 		{ label: 'Watching', value: counts.watching ?? 0 },
@@ -51,21 +57,35 @@
 
 				<div class="pf-meta">
 					<div class="pf-name-row">
-						<h1 class="pf-name">{user?.username}</h1>
+						<h1 class="pf-name">{user?.displayName || user?.username}</h1>
 						<div class="pf-icons">
 							<a href="/support" aria-label="About this profile">
-								<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"
+								<svg
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="2"
+									aria-hidden="true"
 									><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></svg
 								>
 							</a>
 							<button type="button" aria-label="Copy profile link" onclick={copyLink}>
-								<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"
+								<svg
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="2"
+									aria-hidden="true"
 									><circle cx="12" cy="8" r="3.5" /><path d="M5 20c0-3.5 3-6 7-6s7 2.5 7 6" /></svg
 								>
 							</button>
 							<a href="/leaderboard" aria-label="Activity">
-								<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"
-									><path d="M3 12h4l2.5-6 4 12 2.5-6h5" /></svg
+								<svg
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="2"
+									aria-hidden="true"><path d="M3 12h4l2.5-6 4 12 2.5-6h5" /></svg
 								>
 							</a>
 						</div>
@@ -74,16 +94,30 @@
 
 					<div class="pf-facts">
 						<span>
-							<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"
-								><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M8 3v4M16 3v4M3 11h18" /></svg
+							<svg
+								viewBox="0 0 24 24"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="2"
+								aria-hidden="true"
+								><rect x="3" y="5" width="18" height="16" rx="2" /><path
+									d="M8 3v4M16 3v4M3 11h18"
+								/></svg
 							>
 							Joined {joined}
 						</span>
 						<span>
-							<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"
-								><circle cx="9" cy="8" r="3" /><path d="M2 20c0-3 2.5-5 5-5s5 2 5 5" /><circle cx="17" cy="9" r="2.5" /><path
-									d="M14 20c0-2 1.5-3.5 3.5-3.5S22 18 22 20"
-								/></svg
+							<svg
+								viewBox="0 0 24 24"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="2"
+								aria-hidden="true"
+								><circle cx="9" cy="8" r="3" /><path d="M2 20c0-3 2.5-5 5-5s5 2 5 5" /><circle
+									cx="17"
+									cy="9"
+									r="2.5"
+								/><path d="M14 20c0-2 1.5-3.5 3.5-3.5S22 18 22 20" /></svg
 							>
 							{data.friends ?? 0} friends
 						</span>
@@ -112,7 +146,12 @@
 		<section class="pf-panel" aria-labelledby="watchlist-heading">
 			<header class="pf-panel-head">
 				<h2 id="watchlist-heading">
-					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"
+					<svg
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2"
+						aria-hidden="true"
 						><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M8 9h8M8 13h5" /></svg
 					>
 					Watchlist
@@ -123,7 +162,12 @@
 			{#if data.watchlistPrivate}
 				<div class="pf-empty">
 					<div class="pf-empty-icon is-private">
-						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"
+						<svg
+							viewBox="0 0 24 24"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="1.6"
+							aria-hidden="true"
 							><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z" /></svg
 						>
 					</div>
@@ -139,7 +183,12 @@
 			{:else}
 				<div class="pf-empty">
 					<div class="pf-empty-icon">
-						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"
+						<svg
+							viewBox="0 0 24 24"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="1.6"
+							aria-hidden="true"
 							><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M8 9h8M8 13h5" /></svg
 						>
 					</div>
@@ -158,9 +207,28 @@
 	}
 	.pf-banner {
 		height: 330px;
+		position: relative;
+		background: linear-gradient(#0a0b12, #0d0f1a, #07080c);
+	}
+	.pf-banner::before {
+		content: '';
+		position: absolute;
+		inset: 0;
+		background-image: radial-gradient(rgba(255, 255, 255, 0.12) 1px, transparent 1px);
+		background-size: 12px 12px;
+		opacity: 0.5;
+	}
+	.pf-banner::after {
+		content: '';
+		position: absolute;
+		inset: 0;
 		background:
-			radial-gradient(58% 78% at 18% -6%, color-mix(in oklab, var(--primary) 10%, transparent), transparent 68%),
-			#000;
+			radial-gradient(
+				60% 50% at 50% 100%,
+				color-mix(in oklab, var(--primary) 40%, transparent) 0%,
+				transparent 80%
+			),
+			radial-gradient(100% 80% at 50% 30%, transparent 50%, rgba(5, 6, 9, 0.75) 100%);
 	}
 	.pf-wrap {
 		position: relative;
@@ -186,7 +254,32 @@
 		height: 112px;
 		border-radius: 50%;
 		background: #18181b;
-		box-shadow: 0 0 0 1px rgb(255 255 255 / 0.08);
+		box-shadow:
+			0 0 0 1px rgb(255 255 255 / 0.08),
+			0 0 32px 4px color-mix(in oklab, var(--primary) 28%, transparent);
+	}
+	.pf-avatar::after {
+		content: '';
+		position: absolute;
+		inset: -10px;
+		border-radius: 50%;
+		background: radial-gradient(
+			closest-side,
+			color-mix(in oklab, var(--primary) 22%, transparent),
+			transparent 78%
+		);
+		pointer-events: none;
+		animation: pf-pulse 6s ease-in-out infinite;
+	}
+	@keyframes pf-pulse {
+		50% {
+			opacity: 0.45;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.pf-avatar::after {
+			animation: none;
+		}
 	}
 	.pf-avatar img {
 		width: 100%;
@@ -223,10 +316,10 @@
 	}
 	.pf-name {
 		margin: 0;
-		font-size: 22px;
+		font-size: 30px;
 		line-height: 1.15;
-		font-weight: 900;
-		color: var(--primary);
+		font-weight: 800;
+		color: #fff;
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;

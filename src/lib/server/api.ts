@@ -46,6 +46,7 @@ import trendingOrder from '../../../data/trending-order.json';
 import scheduleData from '../../../data/schedule.json';
 import leaderboardMirror from '../../../data/leaderboard.json';
 import communityMirror from '../../../data/community.json';
+import usersMirror from '../../../data/users.json';
 import {
 	byId,
 	resolveAnime,
@@ -1094,7 +1095,13 @@ const publicOwner = (ctx: { params: Record<string, string> }) => {
 
 const publicWatchlist: Handler = (ctx) => {
 	const owner = publicOwner(ctx);
-	if (!owner) return json({ error: 'User not found' }, { status: 404 });
+	if (!owner) {
+		const mirrored = (usersMirror as Record<string, any>)[ctx.params.slug.toLowerCase()];
+		if (!mirrored) return json({ error: 'User not found' }, { status: 404 });
+		if (mirrored.private)
+			return json({ error: "This user's watchlist is private" }, { status: 403 });
+		return ok({ items: [], hasMore: false, total: 0 });
+	}
 	if (owner.isPrivate) return json({ error: "This user's watchlist is private" }, { status: 403 });
 	const rows = db().watchlist.filter((w) => w.user_id === owner.id && !w.is_private);
 	return ok(watchlistPayload(rows, ctx.url));
@@ -1102,7 +1109,19 @@ const publicWatchlist: Handler = (ctx) => {
 
 const publicXp: Handler = (ctx) => {
 	const owner = publicOwner(ctx);
-	if (!owner) return json({ error: 'User not found' }, { status: 404 });
+	if (!owner) {
+		const mirrored = (usersMirror as Record<string, any>)[ctx.params.slug.toLowerCase()];
+		if (!mirrored) return json({ error: 'User not found' }, { status: 404 });
+		return ok({
+			bestStreak: 0,
+			level: mirrored.level,
+			maxLevel: MAX_LEVEL,
+			streakDays: 0,
+			xp: Math.round(mirrored.xp / 100),
+			xpIntoLevel: Math.round(mirrored.xp / 100),
+			xpLevelCost: Math.round((mirrored.xpMax || xpForLevel(mirrored.level) * 100) / 100)
+		});
+	}
 	const { level, into } = levelFromXp(owner.xp);
 	return ok({
 		bestStreak: owner.streak ?? 0,
@@ -1130,7 +1149,37 @@ const publicCard: Handler = (ctx) => {
 
 const publicProfile: Handler = (ctx) => {
 	const owner = publicOwner(ctx);
-	if (!owner) return json({ error: 'User not found' }, { status: 404 });
+	if (!owner) {
+		const mirrored = (usersMirror as Record<string, any>)[ctx.params.slug.toLowerCase()];
+		if (!mirrored) return json({ error: 'User not found' }, { status: 404 });
+		const level = mirrored.level;
+		return ok({
+			success: true,
+			user: {
+				username: mirrored.username,
+				displayName: mirrored.displayName || mirrored.username,
+				pfp: mirrored.pfp,
+				avatarFrame: '',
+				nameplate: '',
+				bio: '',
+				role: 'User',
+				joinDate: mirrored.joined ? new Date(mirrored.joined).toISOString() : '',
+				joined: mirrored.joined
+			},
+			rank: rankFor(level),
+			title: titleFor(level),
+			tier: tierFor(level),
+			xp: {
+				level,
+				into: mirrored.xp,
+				need: mirrored.xpMax || xpForLevel(level),
+				maxLevel: MAX_LEVEL
+			},
+			counts: mirrored.counts,
+			friends: mirrored.friends,
+			private: mirrored.private
+		});
+	}
 	const rows = db().watchlist.filter((w) => w.user_id === owner.id);
 	const counts = {
 		completed: rows.filter((r) => r.status === 'Completed').length,
