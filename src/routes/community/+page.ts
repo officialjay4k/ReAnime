@@ -31,7 +31,7 @@ export const load: PageLoad = async ({ fetch, url }) => {
 			display: u.display_name ?? u.username,
 			avatar: u.avatar ?? u.pfp,
 			frame: u.frame ?? u.avatar_frame ?? '',
-			xp: Number(u.xp ?? 0).toLocaleString('en-US'),
+			xp: typeof u.xp === 'string' ? u.xp : Number(u.xp ?? 0).toLocaleString('en-US'),
 			color: u.rn_color ?? '',
 			rn_class: u.rn_class ?? '',
 			delay: u.rn_delay ?? ''

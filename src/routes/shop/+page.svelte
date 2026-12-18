@@ -48,7 +48,7 @@
 	});
 
 	const tabs = $derived([
-		{ id: 'all', label: 'All Items', count: all.length },
+		{ id: 'all', label: 'All items', count: all.length },
 		...categories
 			.filter((c) => c.type !== 'boost')
 			.map((c) => ({ id: c.seasonId ?? c.type, label: c.name, count: c.items.length })),
