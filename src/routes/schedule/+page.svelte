@@ -149,7 +149,7 @@
 							class="absolute top-[34px] left-[20px] z-20 flex flex-col items-center md:top-1/2 md:left-[50%] md:-translate-x-1/2 md:-translate-y-1/2"
 						>
 							{#if i === nextIndex}
-								<div class="absolute bottom-full left-1/2 z-30 mb-1 -translate-x-1/2">
+								<div class="absolute bottom-full left-1/2 z-30 mb-1 hidden -translate-x-1/2 md:block">
 									<div class="next-badge c-slfsf">Airing Next</div>
 									<div class="next-badge-stem c-slfsf"></div>
 								</div>
