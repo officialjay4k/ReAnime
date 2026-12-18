@@ -746,3 +746,20 @@ The harness prompt and `AGENTS.md` carried the throwaway account credentials in
 plain text. They are `<redacted>` in both files, and the untracked capture trees
 (`.tmp/`, `.intel/`) that held account pages were deleted rather than committed.
 Any future capture is expected to be sanitised before it is written down.
+
+### Catalogue rows are unique per `anime_id`, enforced at load
+
+The catalogue snapshot was assembled from two capture passes and 22 titles
+arrived twice. A keyed `{#each}` block throws `each_key_duplicate` on the second
+copy, and in a production build that aborts hydration and leaves the page blank
+— the dev server keeps the server-rendered DOM, so the defect is invisible
+there. `catalog()` now collapses duplicates by `anime_id` before handing the
+snapshot to anything else, keeping the record that knows about the later airing.
+
+### Verify against a production build, not `vite dev`
+
+`npm run build` targets Vercel and writes `.vercel/output`; only
+`ADAPTER=node npm run build` refreshes the standalone `build/` server. A stale
+`build/` still answers 200 and can serve a route table from hours earlier, which
+makes it useless as evidence. Production verification means a fresh
+`ADAPTER=node` build served with `node build`, or the deployed URL.

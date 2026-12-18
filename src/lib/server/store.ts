@@ -47,8 +47,32 @@ interface Snapshot {
 
 let snapshot: Snapshot | null = null;
 
+/**
+ * The catalogue was assembled from two capture passes, so a handful of titles
+ * arrive twice. A keyed `{#each}` block throws on a repeated `anime_id`, and in
+ * a production build that kills hydration and leaves the page blank, so collapse
+ * the duplicates here and keep the record that knows about the later airing.
+ */
+const dedupe = (rows: Anime[]): Anime[] => {
+	const kept = new Map<string, Anime>();
+	for (const row of rows) {
+		const seen = kept.get(row.anime_id);
+		if (!seen) {
+			kept.set(row.anime_id, row);
+			continue;
+		}
+		const seenEpisode = Number(seen.next_airing?.episode ?? 0);
+		const rowEpisode = Number(row.next_airing?.episode ?? 0);
+		kept.set(row.anime_id, rowEpisode > seenEpisode ? { ...seen, ...row } : { ...row, ...seen });
+	}
+	return [...kept.values()];
+};
+
 export function catalog(): Snapshot {
-	snapshot ??= catalogData as unknown as Snapshot;
+	if (!snapshot) {
+		const data = catalogData as unknown as Snapshot;
+		snapshot = { ...data, anime: dedupe(data.anime) };
+	}
 	return snapshot;
 }
 
