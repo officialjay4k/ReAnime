@@ -917,7 +917,9 @@
 								<span class="mr-1">●</span> Online</span
 							>
 						</div>
-						<h2 class="mb-2 text-2xl font-black tracking-tight uppercase italic">Community Hub</h2>
+						<h2 class="mb-2 text-2xl font-black tracking-tight uppercase italic">
+							Anime<span class="text-primary">Hub</span>
+						</h2>
 						<p class="mb-6 text-sm font-medium text-muted-foreground">
 							The best place to discuss your favorite series, share art, and connect with fans.
 						</p>

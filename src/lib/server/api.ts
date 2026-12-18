@@ -1671,9 +1671,11 @@ const commentDelete: Handler = (ctx) => {
 	const row = store.comments[idx];
 	if (row.user_id !== user.id && user.role === 'User') throw error(403, 'Not your comment');
 	store.comments.splice(idx, 1);
-	store.comments.filter((c) => c.parent_id === row.id).forEach((c) => {
-		store.comments.splice(store.comments.indexOf(c), 1);
-	});
+	store.comments
+		.filter((c) => c.parent_id === row.id)
+		.forEach((c) => {
+			store.comments.splice(store.comments.indexOf(c), 1);
+		});
 	save();
 	return ok({ success: true });
 };
@@ -1893,18 +1895,27 @@ const inviteMine: Handler = (ctx) => {
 const inviteClaim: Handler = async (ctx) => {
 	const user = authed(ctx);
 	const body = (await ctx.request.json().catch(() => ({}))) as { code?: string };
-	const code = String(body.code ?? '').trim().toLowerCase();
+	const code = String(body.code ?? '')
+		.trim()
+		.toLowerCase();
 	if (!code) throw error(400, 'Missing invite code');
 	const store = db();
 	const row = store.invites.find((i) => i.code === code);
 	if (!row) throw error(404, 'Unknown invite code');
 	if (row.user_id === user.id) throw error(400, 'You cannot claim your own invite');
-	if (row.uses.some((u: { user_id: string }) => u.user_id === user.id)) return ok({ success: true, already: true });
+	if (row.uses.some((u: { user_id: string }) => u.user_id === user.id))
+		return ok({ success: true, already: true });
 	row.uses.push({ user_id: user.id, at: new Date().toISOString() });
 	const inviter = store.users.find((u) => u.id === row.user_id);
 	if (inviter) {
 		inviter.xp += 100;
-		notify(inviter.id, 'friends', 'Invite claimed', `${user.username} joined with your code. +100 XP`, '/leaderboard');
+		notify(
+			inviter.id,
+			'friends',
+			'Invite claimed',
+			`${user.username} joined with your code. +100 XP`,
+			'/leaderboard'
+		);
 	}
 	save();
 	return ok({ success: true, xp: 100 });
@@ -2262,7 +2273,10 @@ const adminExport: Handler = (ctx) => {
 		version: 1,
 		exported_at: new Date().toISOString(),
 		counts: Object.fromEntries(
-			COLLECTIONS.map((key) => [key, (store as unknown as Record<string, unknown[]>)[key]?.length ?? 0])
+			COLLECTIONS.map((key) => [
+				key,
+				(store as unknown as Record<string, unknown[]>)[key]?.length ?? 0
+			])
 		)
 	};
 	return json({ ...snapshot, data: store });
@@ -2544,20 +2558,38 @@ const leaderboard: Handler = (ctx) => {
 
 	const counts = new Map<string, number>();
 	for (const p of db().progress) counts.set(p.anime_id, (counts.get(p.anime_id) ?? 0) + 1);
+	const commentCounts = new Map<string, number>();
+	for (const c of db().comments) {
+		if (c.target_type !== 'anime') continue;
+		commentCounts.set(c.target_id, (commentCounts.get(c.target_id) ?? 0) + 1);
+	}
+	const cardFor = (id: string, i: number) => {
+		const cat = byId(id);
+		const full = animeFor(id);
+		const title = full?.title ?? cat?.title ?? {};
+		const desc = String(full?.description ?? '')
+			.replace(/<[^>]*>/g, ' ')
+			.replace(/\s+/g, ' ')
+			.trim();
+		return {
+			href: `/anime/${id}`,
+			cover: full?.cover_image?.large ?? cat?.cover_image?.large ?? '',
+			rank: String(i + 1),
+			score: (() => {
+				const raw = Number(full?.average_score ?? cat?.average_score ?? 0);
+				return (raw > 10 ? raw / 10 : raw).toFixed(1);
+			})(),
+			title: title.english || title.romaji || title.native || id,
+			desc: desc.slice(0, 180),
+			episodes: full?.episodes_total ?? null,
+			views: counts.get(id) ?? 0,
+			comments: commentCounts.get(id) ?? 0
+		};
+	};
 	const liveAnime = [...counts.entries()]
 		.sort((a, b) => b[1] - a[1])
 		.slice(0, 5)
-		.map(([animeId], i) => {
-			const a = byId(animeId);
-			return {
-				href: `/anime/${animeId}`,
-				cover: a?.cover_image.large ?? '',
-				rank: String(i + 1),
-				score: (a?.average_score ?? 0).toFixed(1),
-				title: a?.title.english ?? animeId,
-				desc: (a?.description ?? '').slice(0, 180)
-			};
-		});
+		.map(([animeId], i) => cardFor(animeId, i));
 	// Nothing watched yet on a fresh deploy: the board still leads with the
 	// catalogue's most popular titles rather than rendering empty.
 	const fallbackAnime = liveAnime.length
@@ -2566,14 +2598,7 @@ const leaderboard: Handler = (ctx) => {
 				.anime.filter((a) => a.popularity > 0)
 				.sort((a, b) => b.popularity - a.popularity)
 				.slice(0, 5)
-				.map((a, i) => ({
-					href: `/anime/${a.anime_id}`,
-					cover: a.cover_image.large,
-					rank: String(i + 1),
-					score: a.average_score.toFixed(1),
-					title: a.title.english || a.title.romaji,
-					desc: (a.description ?? '').slice(0, 180)
-				}));
+				.map((a, i) => cardFor(a.anime_id, i));
 	const topAnime = fallbackAnime;
 
 	return ok({

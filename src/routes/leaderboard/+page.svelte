@@ -586,18 +586,26 @@
 								#{a.rank}
 							</div>
 							<div
-								class="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/90 via-black/50 to-transparent pt-6 pb-1.5 px-1.5 flex items-center justify-center gap-1"
+								class="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/90 via-black/50 to-transparent pt-7 pb-1.5 px-1.5 flex flex-col items-center gap-1"
 							>
-								<svg
-									class="size-3 text-primary"
-									viewBox="0 0 20 20"
-									fill="currentColor"
-									aria-hidden="true"
-									><path
-										d="M10 1.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L1.5 7.7l5.9-.9z"
-									></path></svg
+								<div class="flex items-center gap-px" aria-hidden="true">
+									{#each [1, 2, 3, 4, 5] as star}
+										<svg
+											class="size-[7px] {star <= Math.round(Number(a.score) / 2)
+												? 'text-primary'
+												: 'text-white/25'}"
+											viewBox="0 0 20 20"
+											fill="currentColor"
+											><path
+												d="M10 1.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L1.5 7.7l5.9-.9z"
+											/></svg
+										>
+									{/each}
+								</div>
+								<span
+									class="rounded-[3px] bg-black/70 px-1.5 py-0.5 text-[10px] md:text-[11px] font-black text-white"
+									>{a.score}</span
 								>
-								<span class="text-[10px] md:text-[11px] font-black text-white">{a.score}</span>
 							</div>
 						</div>
 						<div class="flex flex-col flex-1 min-w-0 py-0.5">
@@ -639,7 +647,7 @@
 									<span
 										class="text-[.6rem] font-bold bg-white/[0.05] text-[#9ca3af] px-2 py-1 uppercase tracking-widest [clip-path:polygon(4px_0,100%_0,100%_calc(100%-4px),calc(100%-4px)_100%,0_100%,0_4px)]"
 									>
-										? EPS
+										{a.episodes ? a.episodes + ' EPS' : '? EPS'}
 									</span>
 								</div>
 							</div>
