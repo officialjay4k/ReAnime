@@ -258,6 +258,15 @@ export interface DB {
 	shop_claims: { user_id: string; item_id: string; at: string }[];
 	level_events: { user_id: string; level: number; title: string; at: string }[];
 	lists: AnimeList[];
+        invites: InviteRow[];
+}
+
+/** One row per member: their code, and who joined with it. */
+export interface InviteRow {
+        code: string;
+        user_id: string;
+        created_at: string;
+        uses: { user_id: string; at: string }[];
 }
 
 const DATA_DIR =
@@ -389,6 +398,7 @@ function seed(): DB {
 		requests: [],
 		shop_claims: [],
 		level_events: [],
+                invites: [],
 		lists: []
 	};
 }
@@ -415,6 +425,7 @@ function hydrate(doc: DB): DB {
 		updated_at: row.updated_at ?? row.added_at
 	}));
 	if (!Array.isArray(doc.lists)) doc.lists = [];
+	if (!Array.isArray(doc.invites)) doc.invites = [];
 	return doc;
 }
 
@@ -502,7 +513,8 @@ const COLLECTIONS = [
 	'chat',
 	'level_events',
 	'shop_claims',
-	'lists'
+	'lists',
+	'invites'
 ] as const;
 
 /** Additive merge: remote wins for known ids, our new rows are appended. */

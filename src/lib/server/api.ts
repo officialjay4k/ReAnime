@@ -1827,6 +1827,52 @@ const notificationList: Handler = (ctx) => {
 	});
 };
 
+/** Every member carries one code; the leaderboard's invite card shows it. */
+const inviteMine: Handler = (ctx) => {
+	const user = authed(ctx);
+	const store = db();
+	let row = store.invites.find((i) => i.user_id === user.id);
+	if (!row) {
+		row = {
+			code: `${user.username.slice(0, 12)}-${randomBytes(3).toString('hex')}`.toLowerCase(),
+			user_id: user.id,
+			created_at: new Date().toISOString(),
+			uses: []
+		};
+		store.invites.push(row);
+		save();
+	}
+	return ok({
+		code: row.code,
+		uses: row.uses.length,
+		invited: row.uses.map((u: { user_id: string; at: string }) => {
+			const friend = store.users.find((x) => x.id === u.user_id);
+			return { username: friend?.username ?? 'deleted', at: u.at };
+		}),
+		url: `https://ch.4kun.top/?invite=${row.code}`
+	});
+};
+
+const inviteClaim: Handler = async (ctx) => {
+	const user = authed(ctx);
+	const body = (await ctx.request.json().catch(() => ({}))) as { code?: string };
+	const code = String(body.code ?? '').trim().toLowerCase();
+	if (!code) throw error(400, 'Missing invite code');
+	const store = db();
+	const row = store.invites.find((i) => i.code === code);
+	if (!row) throw error(404, 'Unknown invite code');
+	if (row.user_id === user.id) throw error(400, 'You cannot claim your own invite');
+	if (row.uses.some((u: { user_id: string }) => u.user_id === user.id)) return ok({ success: true, already: true });
+	row.uses.push({ user_id: user.id, at: new Date().toISOString() });
+	const inviter = store.users.find((u) => u.id === row.user_id);
+	if (inviter) {
+		inviter.xp += 100;
+		notify(inviter.id, 'friends', 'Invite claimed', `${user.username} joined with your code. +100 XP`, '/leaderboard');
+	}
+	save();
+	return ok({ success: true, xp: 100 });
+};
+
 const notificationsRead: Handler = (ctx) => {
 	const user = authed(ctx);
 	db().notifications.forEach((n) => {
@@ -2744,7 +2790,11 @@ const ROUTES: [RegExp, Record<string, Handler>][] = [
 	[/^\/news\/([^/]+)\/comments$/, { GET: newsComments }],
 	[/^\/news\/([^/]+)$/, { GET: newsDetail }],
 	[/^\/notifications\/count$/, { GET: notificationCount }],
+	[/^\/invites$/, { GET: inviteMine }],
+	[/^\/invites\/claim$/, { POST: inviteClaim }],
+	[/^\/invites$/, { GET: inviteMine }],
 	[/^\/notifications\/mark-all-read$/, { POST: notificationsRead }],
+	[/^\/invites\/claim$/, { POST: inviteClaim }],
 	[/^\/notifications\/delete$/, { POST: notificationDelete }],
 	[/^\/notifications$/, { GET: notificationList }],
 	[/^\/friends\/requests$/, { GET: friendRequests }],

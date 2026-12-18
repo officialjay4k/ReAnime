@@ -5,15 +5,8 @@
 	const data = $derived(page.data as any);
 	const articles = $derived<any[]>(data.data ?? []);
 
-	const TABS = [
-		'All',
-		'Announcements',
-		'Updates',
-		'Features',
-		'Seasonal',
-		'Community',
-		'Guides'
-	] as const;
+	/** Public is everything the site pulls from outside newsrooms. */
+	const TABS = ['All', 'Announcements', 'Updates', 'Public'] as const;
 	const SORTS = ['Newest first', 'Oldest first'] as const;
 
 	let tab = $state<(typeof TABS)[number]>('All');
@@ -176,6 +169,11 @@
 		</div>
 
 		<h2 class="sr-only">Articles</h2>
+		{#if !page_.length}
+			<p class="py-16 text-center text-sm text-muted-foreground/75">
+				{#if query.trim()}No articles match that.{:else}No {tab === 'All' ? 'articles' : tab.toLowerCase()} yet.{/if}
+			</p>
+		{/if}
 		<ul class="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 2xl:grid-cols-5">
 			{#each page_ as article (article.slug)}
 				<li class="news-card-item">

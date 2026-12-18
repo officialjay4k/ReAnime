@@ -1,31 +1,65 @@
 <script lang="ts">
 	import { toasts } from '$lib/stores/app.svelte';
+	import { session } from '$lib/stores/session.svelte';
 
 	interface Props {
 		open: boolean;
 		title: string;
 		url: string;
 		onclose: () => void;
+		/** Invite mode: members get their trackable code instead of a plain link. */
+		invite?: boolean;
 	}
 
-	let { open, title, url, onclose }: Props = $props();
+	let { open, title, url, onclose, invite = false }: Props = $props();
+
+	let inviteCode = $state<string | null>(null);
+	let inviteUses = $state(0);
+
+	$effect(() => {
+		if (!open || !invite || !session.user) return;
+		let live = true;
+		fetch('/api/v1/invites')
+			.then((r) => (r.ok ? r.json() : null))
+			.then((d) => {
+				if (!live || !d?.code) return;
+				inviteCode = d.code;
+				inviteUses = d.uses ?? 0;
+			})
+			.catch(() => null);
+		return () => {
+			live = false;
+		};
+	});
+
+	const shareUrl = $derived(inviteCode ? `https://ch.4kun.top/?invite=${inviteCode}` : url);
+
+	async function copyInvite() {
+		if (!inviteCode) return;
+		try {
+			await navigator.clipboard.writeText(`Join me on Re:ANIME: https://ch.4kun.top/?invite=${inviteCode}`);
+			toasts.push('Invite', 'Invite link copied.', 'success');
+		} catch {
+			toasts.push('Invite', inviteCode, 'default');
+		}
+	}
 
 	const targets = [
-		{ label: 'X', href: () => `https://twitter.com/intent/tweet?url=${encodeURIComponent(url)}` },
+		{ label: 'X', href: () => `https://twitter.com/intent/tweet?url=${encodeURIComponent(shareUrl)}` },
 		{
 			label: 'Facebook',
-			href: () => `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`
+			href: () => `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`
 		},
 		{
 			label: 'WhatsApp',
-			href: () => `https://wa.me/?text=${encodeURIComponent(`${title} ${url}`)}`
+			href: () => `https://wa.me/?text=${encodeURIComponent(`${title} ${shareUrl}`)}`
 		},
-		{ label: 'Telegram', href: () => `https://t.me/share/url?url=${encodeURIComponent(url)}` }
+		{ label: 'Telegram', href: () => `https://t.me/share/url?url=${encodeURIComponent(shareUrl)}` }
 	];
 
 	async function copyLink() {
 		try {
-			await navigator.clipboard.writeText(url);
+			await navigator.clipboard.writeText(shareUrl);
 			toasts.push('Share', 'Link copied to clipboard.', 'success');
 			onclose();
 		} catch {

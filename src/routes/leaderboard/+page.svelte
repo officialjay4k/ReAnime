@@ -672,6 +672,7 @@
 
 <ShareDialog
 	open={shareOpen}
+	invite
 	title="Join me on ReAnime"
 	url={typeof location !== 'undefined' ? location.origin : ''}
 	onclose={() => (shareOpen = false)}
