@@ -5,6 +5,7 @@
 .size-\[7px\]{width: 7px;
     height: 7px;}
 .h-\[80vh\]{height: 80vh;}
+.h-\[90px\]{height: 90px;}
 .h-\[124px\]{height: 124px;}
 .h-\[calc\(70vh_\/_var\(--vz\,1\)\)\]{height: calc(70vh / var(--vz,1));}
 .min-h-\[80vh\]{min-height: 80vh;}
@@ -336,7 +337,8 @@
 .md\:shadow-\[0_0_30px_rgba\(234\,179\,8\,0\.4\)\]{--tw-shadow: 0 0 30px var(--tw-shadow-color, rgba(234,179,8,0.4));
       box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);}
 @media (hover: hover){:is(:where(.group\/cw):hover .md\:group-hover\/cw\:opacity-100){opacity: 100%;}}}
-@media (width >= 64rem){@media (hover: hover){:is(:where(.group):hover .lg\:group-hover\:opacity-100){opacity: 100%;}}}
+@media (width >= 64rem){.lg\:grid-cols-\[1fr_440px\]{grid-template-columns: 1fr 440px;}
+@media (hover: hover){:is(:where(.group):hover .lg\:group-hover\:opacity-100){opacity: 100%;}}}
 @media (width >= 80rem){.xl\:inline{display: inline;}}
 @media (width >= 96rem){.\32 xl\:flex{display: flex;}
 .\32 xl\:hidden{display: none;}

@@ -48,6 +48,7 @@ import leaderboardMirror from '../../../data/leaderboard.json';
 import communityMirror from '../../../data/community.json';
 import usersMirror from '../../../data/users.json';
 import requestsMirror from '../../../data/requests.json';
+import commentsMirror from '../../../data/comments.json';
 import {
 	byId,
 	resolveAnime,
@@ -1809,14 +1810,45 @@ const commentsFor = (targetType: string, targetId: string, page = 1) => {
 	};
 };
 
-const episodeComments: Handler = (ctx) =>
-	ok(
-		commentsFor(
-			'episode',
-			`${ctx.params.slug}:${ctx.params.episode}`,
-			Number(ctx.url.searchParams.get('page') ?? 1)
-		)
-	);
+const episodeComments: Handler = (ctx) => {
+	const key = `${ctx.params.slug}:${ctx.params.episode}`;
+	const page = Number(ctx.url.searchParams.get('page') ?? 1);
+	const live = commentsFor('episode', key, page);
+	// Upstream's comment API is session-only but the thread is public in the
+	// rendered page, so a thread nobody has written to yet is filled from the
+	// mirrored copy instead of showing an empty state upstream does not show.
+	const mirror = (commentsMirror as unknown as Record<string, any[]>)[key];
+	if (!live.total && mirror?.length) {
+		const rows = mirror.map((c) => ({
+			id: c.id,
+			body: c.body,
+			parent_id: null,
+			likes: c.votes ?? 0,
+			created_at: null,
+			time: c.time ?? '',
+			pinned: false,
+			hidden: false,
+			spoiler: false,
+			author: c.handle || c.author,
+			author_id: c.handle || c.author,
+			author_avatar: c.avatar ?? '',
+			author_frame: '',
+			author_plate: '',
+			author_level: c.level ?? 1,
+			author_role: c.rank ? `${c.rank} rank` : 'User'
+		}));
+		const totals = (commentsMirror as Record<string, any>).__totals ?? {};
+		const total = Number(totals[key] ?? rows.length);
+		return ok({
+			success: true,
+			comments: rows,
+			total,
+			page: 1,
+			totalPages: Math.max(1, Math.ceil(total / rows.length))
+		});
+	}
+	return ok(live);
+};
 
 const animeComments: Handler = (ctx) =>
 	ok(commentsFor('anime', ctx.params.slug, Number(ctx.url.searchParams.get('page') ?? 1)));
