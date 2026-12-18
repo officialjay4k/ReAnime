@@ -10,7 +10,13 @@ export interface Availability {
 	upcoming: boolean;
 }
 
-const UNRELEASED = new Set(['NOT YET RELEASED', 'NOT_YET_RELEASED', 'UNANNOUNCED']);
+const UNRELEASED = new Set([
+	'NOT YET RELEASED',
+	'NOT_YET_RELEASED',
+	'NOT YET AIRED',
+	'NOT_YET_AIRED',
+	'UNANNOUNCED'
+]);
 
 export const isUnreleased = (status?: string | null): boolean =>
 	UNRELEASED.has(

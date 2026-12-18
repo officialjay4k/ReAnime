@@ -1,0 +1,288 @@
+/**
+ * Every linked title must open with real information, including rows the
+ * mirror never captured. Those are resolved from AniList once and cached on
+ * disk so later visits cost nothing upstream.
+ */
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { dataDir } from './db';
+import { availability } from './availability';
+
+const ENDPOINT = 'https://graphql.anilist.co';
+
+const QUERY = `query($id:Int,$search:String){
+  Media(id:$id, search:$search, type:ANIME){
+    id idMal title{romaji english native} description(asHtml:true)
+    coverImage{extraLarge large medium color} bannerImage
+    format status season seasonYear episodes duration genres averageScore popularity
+    studios(isMain:true){nodes{name}}
+    startDate{year month day} endDate{year month day}
+    trailer{id site} isAdult synonyms
+    nextAiringEpisode{episode airingAt}
+    externalLinks{id url site type}
+    relations{edges{relationType node{id format seasonYear title{romaji english native} coverImage{extraLarge large medium color}}}}
+    characters(perPage:14,sort:[ROLE,RELEVANCE]){edges{role node{id name{full native} image{large}} voiceActors(language:JAPANESE){id name{full native} image{large}}}}
+    staff(perPage:10){edges{role node{id name{full}}}}
+    recommendations(perPage:12,sort:RATING_DESC){nodes{mediaRecommendation{id format seasonYear title{romaji english native} coverImage{extraLarge large medium color}}}}
+  }
+}`;
+
+type Cache = Record<string, any>;
+type RelatedCache = Record<string, { characters: any; recommendations: any }>;
+
+let cache: Cache | null = null;
+let cachePath = '';
+let relatedCache: RelatedCache | null = null;
+let relatedPath = '';
+
+function loadCache(): Cache {
+	if (cache) return cache;
+	cachePath = join(dataDir(), 'anime-cache.json');
+	let loaded: Cache = {};
+	try {
+		if (existsSync(cachePath)) loaded = JSON.parse(readFileSync(cachePath, 'utf8'));
+	} catch {
+		loaded = {};
+	}
+	cache = loaded;
+	return loaded;
+}
+
+function loadRelated(): RelatedCache {
+	if (relatedCache) return relatedCache;
+	relatedPath = join(dataDir(), 'anime-related-cache.json');
+	let loaded: RelatedCache = {};
+	try {
+		if (existsSync(relatedPath)) loaded = JSON.parse(readFileSync(relatedPath, 'utf8'));
+	} catch {
+		loaded = {};
+	}
+	relatedCache = loaded;
+	return loaded;
+}
+
+function write(path: string, value: unknown): void {
+	try {
+		mkdirSync(dirname(path), { recursive: true });
+		writeFileSync(path, JSON.stringify(value));
+	} catch {
+		/* a read-only filesystem only costs a refetch */
+	}
+}
+
+const STATUS: Record<string, string> = {
+	FINISHED: 'Finished',
+	RELEASING: 'Releasing',
+	NOT_YET_RELEASED: 'Not Yet Released',
+	CANCELLED: 'Cancelled',
+	HIATUS: 'Hiatus'
+};
+
+/** `one-piece-xamk74` → `one piece`; a bare number is an AniList id. */
+export function idToLookup(id: string): { anilistId?: number; search?: string } {
+	if (/^\d+$/.test(id)) return { anilistId: Number(id) };
+	const parts = id.split('-');
+	if (parts.length > 1 && /^[a-z0-9]{6}$/.test(parts[parts.length - 1])) parts.pop();
+	const search = parts.join(' ').trim();
+	return search ? { search } : {};
+}
+
+async function fetchMedia(id: string, knownId?: number): Promise<any | null> {
+	const lookup = idToLookup(id);
+	const anilistId = knownId ?? lookup.anilistId;
+	const search = knownId ? undefined : lookup.search;
+	if (!anilistId && !search) return null;
+	try {
+		const res = await fetch(ENDPOINT, {
+			method: 'POST',
+			headers: { 'content-type': 'application/json', accept: 'application/json' },
+			body: JSON.stringify({ query: QUERY, variables: { id: anilistId, search } }),
+			signal: AbortSignal.timeout(8000)
+		});
+		if (!res.ok) return null;
+		const body = await res.json();
+		return body?.data?.Media ?? null;
+	} catch {
+		return null;
+	}
+}
+
+const relationRow = (edge: any) => {
+	const node = edge?.node ?? {};
+	const cover = node.coverImage ?? {};
+	return {
+		anime_id: String(node.id ?? ''),
+		cover_image: {
+			color: cover.color ?? null,
+			extra_large: cover.extraLarge ?? cover.large ?? null,
+			large: cover.large ?? cover.extraLarge ?? null,
+			medium: cover.medium ?? cover.large ?? null
+		},
+		format: node.format ?? 'TV',
+		relation_type: edge?.relationType ?? 'RELATED',
+		season: null,
+		season_year: node.seasonYear ?? null,
+		title: {
+			english: node.title?.english ?? null,
+			native: node.title?.native ?? null,
+			romaji: node.title?.romaji ?? null,
+			user_preferred: node.title?.english ?? node.title?.romaji ?? node.title?.native ?? ''
+		}
+	};
+};
+
+const characterRow = (edge: any) => {
+	const node = edge?.node ?? {};
+	return {
+		id: node.id ?? 0,
+		name: node.name?.full ?? '',
+		native_name: node.name?.native ?? '',
+		image: node.image?.large ?? null,
+		role: edge?.role ?? 'SUPPORTING',
+		voice_actors: (node.voiceActors ?? []).slice(0, 1).map((va: any) => ({
+			id: va.id ?? 0,
+			name: va.name?.full ?? '',
+			native_name: va.name?.native ?? '',
+			image: va.image?.large ?? null,
+			language: 'Japanese'
+		}))
+	};
+};
+
+const recommendationRow = (node: any) => {
+	const media = node?.mediaRecommendation ?? {};
+	const cover = media.coverImage ?? {};
+	return {
+		id: String(media.id ?? ''),
+		anime_id: String(media.id ?? ''),
+		title: {
+			english: media.title?.english ?? null,
+			native: media.title?.native ?? null,
+			romaji: media.title?.romaji ?? null,
+			user_preferred: media.title?.english ?? media.title?.romaji ?? media.title?.native ?? ''
+		},
+		cover_image: {
+			color: cover.color ?? null,
+			extra_large: cover.extraLarge ?? cover.large ?? null,
+			large: cover.large ?? cover.extraLarge ?? null,
+			medium: cover.medium ?? cover.large ?? null
+		},
+		format: media.format ?? 'TV',
+		season_year: media.seasonYear ?? null
+	};
+};
+
+function toAnime(media: any, id: string): any {
+	const title = {
+		english: media.title?.english ?? null,
+		native: media.title?.native ?? null,
+		romaji: media.title?.romaji ?? null,
+		user_preferred: media.title?.english ?? media.title?.romaji ?? media.title?.native ?? id
+	};
+	const status = STATUS[String(media.status ?? '')] ?? 'Finished';
+	const flags = availability({ status, subbed: 0, dubbed: 0 });
+	return {
+		anime_id: id,
+		anilist_id: media.id ?? null,
+		mal_id: media.idMal ?? null,
+		title,
+		type: 'ANIME',
+		format: media.format ?? 'TV',
+		status,
+		description: media.description ?? '',
+		start_date: media.startDate?.year ? media.startDate : null,
+		end_date: media.endDate?.year ? media.endDate : null,
+		season: media.season ?? null,
+		season_year: media.seasonYear ?? null,
+		episodes_total: media.episodes ?? null,
+		chapters: null,
+		volumes: null,
+		duration: media.duration ?? null,
+		country_of_origin: 'JP',
+		is_licensed: false,
+		source: null,
+		hashtag: null,
+		trailer: media.trailer ?? null,
+		updated_at: null,
+		cover_image: {
+			color: media.coverImage?.color ?? null,
+			extra_large: media.coverImage?.extraLarge ?? null,
+			large: media.coverImage?.large ?? null,
+			medium: media.coverImage?.medium ?? null
+		},
+		banner_image: media.bannerImage ?? null,
+		genres: media.genres ?? [],
+		synonyms: media.synonyms ?? [],
+		average_score: media.averageScore ?? 0,
+		mean_score: media.averageScore ?? 0,
+		mal_score: null,
+		popularity: media.popularity ?? 0,
+		trending: 0,
+		favourites: 0,
+		is_adult: Boolean(media.isAdult),
+		is_locked: false,
+		subbed: 0,
+		dubbed: 0,
+		rating: null,
+		last_episode: null,
+		last_episode_aired_at: null,
+		last_updated: null,
+		tags: [],
+		external_links: (media.externalLinks ?? []).map((link: any) => ({
+			id: link.id,
+			language: '',
+			site: link.site,
+			type: link.type,
+			url: link.url
+		})),
+		rankings: [],
+		next_airing_episode: media.nextAiringEpisode ?? null,
+		relations: (media.relations?.edges ?? []).map(relationRow).filter((r: any) => r.anime_id),
+		characters: (media.characters?.edges ?? []).map(characterRow),
+		staff: (media.staff?.edges ?? []).map((edge: any, i: number) => ({
+			id: edge?.node?.id ?? i,
+			is_main: i === 0,
+			name: edge?.node?.name?.full ?? '',
+			role: edge?.role ?? null
+		})),
+		studios: (media.studios?.nodes ?? []).map((node: any, i: number) => ({
+			id: i + 1,
+			is_main: i === 0,
+			name: node.name
+		})),
+		recommendation_ids: (media.recommendations?.nodes ?? [])
+			.map((n: any) => String(n?.mediaRecommendation?.id ?? ''))
+			.filter(Boolean),
+		score_distribution: {},
+		status_distribution: {},
+		artworks: [],
+		can_watch: flags.canWatch,
+		can_request: flags.canRequest,
+		requested: false
+	};
+}
+
+/** Resolve a slug or AniList id the mirror never captured. */
+export async function resolveAnime(id: string, knownId?: number): Promise<any | null> {
+	const store = loadCache();
+	if (store[id]) return store[id];
+	const media = await fetchMedia(id, knownId);
+	if (!media) return null;
+	const anime = toAnime(media, id);
+	store[id] = anime;
+	write(join(dataDir(), 'anime-cache.json'), store);
+	const related = loadRelated();
+	related[id] = {
+		characters: { success: true, characters: anime.characters },
+		recommendations: {
+			recommendations: (media.recommendations?.nodes ?? []).map(recommendationRow)
+		}
+	};
+	write(join(dataDir(), 'anime-related-cache.json'), related);
+	return anime;
+}
+
+/** Cast and recommendations for a title the mirror never captured. */
+export function remoteRelated(id: string): RelatedCache[string] | null {
+	return loadRelated()[id] ?? null;
+}

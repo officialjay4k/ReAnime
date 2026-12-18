@@ -268,6 +268,9 @@ const DATA_DIR =
 	);
 const DB_FILE = join(DATA_DIR, 'db.json');
 
+/** Writable state directory, shared by every runtime cache we keep. */
+export const dataDir = (): string => DATA_DIR;
+
 export const hashPassword = (password: string): string => {
 	const salt = randomBytes(16).toString('hex');
 	return `${salt}:${scryptSync(password, salt, 32).toString('hex')}`;

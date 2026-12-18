@@ -857,3 +857,26 @@ each entry and the remainder is uppercased, so AoT reads `SEASON 2`,
 The rail shows ten cards and closes with a single `View all 16 related` button
 that expands the rest, replacing the old `Load 24 more (…)` control. Verified in
 the browser after clicking the Related tab.
+
+## 2026-12-18 — availability + preview resolution
+
+Done
+- Availability now treats every unreleased status (`Not yet aired`, `Not Yet Released`,
+  `Unannounced`) as upcoming, and upcoming wins over any episode counters the source
+  catalogue carries. Result: Dandadan S3 → `Upcoming`, AoT → `Watch Now`, Madoka film →
+  `Request to be Added`.
+- `src/lib/server/anime-resolve.ts`: AniList resolver for titles the mirror never captured
+  (21k search rows vs 273 mirrored detail payloads). Resolves by slug (`a-channel-354szx` →
+  `a channel`) or bare AniList id (`/anime/1030`), maps title, cover, banner, synopsis,
+  dates, relations, characters + Japanese VAs, staff, studios, external links, next airing,
+  recommendations. Cached in `data/runtime/anime-cache.json` and
+  `anime-related-cache.json`.
+- Preview load: sparse mirrored rows are replaced by the richer AniList record while keeping
+  the mirrored `anime_id`, sub/dub counters and rating, so availability stays correct.
+- `GET /api/v1/anime/<id>` now awaits the resolver; `/characters` and `/recommendations`
+  fall back to the resolved payload.
+
+Next
+- Settings auth gate, leaderboard empty state + share popup, header parity, green loading
+  bar, home schedule modal, watch page episode row view, watch2gether + guides, news
+  categories, community mark-all-read, Christmas effect, profiles/admin/settings audit.

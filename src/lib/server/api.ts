@@ -80,6 +80,7 @@ import { availability } from './availability';
 import { searchCatalog } from './search-catalog';
 import { filterVocabulary, facetCounts, facetValues } from './filters';
 import { animeFor, relatedFor } from './anime-detail';
+import { remoteRelated, resolveAnime as resolveRemoteAnime } from './anime-resolve';
 import { QUESTS, claimDaily, dailyState } from './economy';
 import { lobbyPage } from './w2g';
 import { SHOP, SHOP_ITEMS, SLOT_OF, findItem } from './shop';
@@ -612,12 +613,13 @@ const listAnime: Handler = (ctx) => {
 	return ok({ kind, data: bucket(kind, limit).map(cardShape) });
 };
 
-const animeDetail: Handler = (ctx) => {
+const animeDetail: Handler = async (ctx) => {
 	// Upstream answers with the flat anime object itself, not an envelope.
 	const mirrored = animeFor(ctx.params.slug);
 	if (mirrored) return json(mirrored);
 	const anime =
 		resolveAnime(ctx.params.slug) ??
+		(await resolveRemoteAnime(ctx.params.slug)) ??
 		searchCatalog().anime.find((a) => a.anime_id === ctx.params.slug);
 	if (!anime) return json({ error: 'Anime not found' }, { status: 404 });
 	const store = db();
@@ -671,15 +673,17 @@ const animeRating: Handler = (ctx) => {
 };
 
 const animeCharacters: Handler = (ctx) => {
-	const mirrored = relatedFor(ctx.params.slug)?.characters;
+	const mirrored =
+		relatedFor(ctx.params.slug)?.characters ?? remoteRelated(ctx.params.slug)?.characters;
 	if (!mirrored) return json({ success: false }, { status: 404 });
 	return json(mirrored);
 };
 
 const animeRecommendations: Handler = (ctx) => {
-	const mirrored = relatedFor(ctx.params.slug)?.recommendations;
+	const mirrored =
+		relatedFor(ctx.params.slug)?.recommendations ?? remoteRelated(ctx.params.slug)?.recommendations;
 	if (mirrored) return json(mirrored);
-	const anime = byId(ctx.params.slug);
+	const anime = byId(ctx.params.slug) ?? resolveAnime(ctx.params.slug);
 	if (!anime) return json({ success: false }, { status: 404 });
 	const data = catalog()
 		.anime.filter(
