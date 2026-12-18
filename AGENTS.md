@@ -147,3 +147,9 @@ End with a statement of completion. Do not ask for review or approval.
   use `vercel deploy` with the project-scoped token (see docs/DEPLOYMENT.md).
 - No seeding, no fake users or posts: every row on screen must come from our
   own server.
+
+## Enforcement rule (owner, third paste)
+
+Do every item in the prompt above. No excuses, no "I wasn't connected", no
+partial reports. Nothing is reported as done until it is built, deployed, and
+verified five separate ways. Work continues until the last item is finished.
