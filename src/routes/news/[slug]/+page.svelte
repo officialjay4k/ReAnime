@@ -30,7 +30,7 @@
 		<h1 class="text-2xl leading-tight font-black text-white sm:text-3xl">{article.title}</h1>
 
 		<div class="mt-3 flex items-center gap-2 text-xs text-zinc-500">
-			<img src={article.author_avatar || '/placeholder.svg'} alt="" class="size-6 rounded-full bg-zinc-800 object-cover" />
+			<img src={article.author_avatar || '/rover.jpg'} alt="" class="size-6 rounded-full bg-zinc-800 object-cover" />
 			<span class="font-semibold text-zinc-300">{article.author}</span>
 			<span class="text-zinc-700">·</span>
 			<span>{article.views} views</span>

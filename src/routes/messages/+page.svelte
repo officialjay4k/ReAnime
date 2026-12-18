@@ -42,7 +42,7 @@
 						class="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left transition-colors {peer === conv.username ? 'bg-white/10' : 'hover:bg-white/5'}"
 						onclick={() => goto(`/messages?to=${encodeURIComponent(conv.username)}`, { invalidateAll: true })}
 					>
-						<img src={conv.pfp || '/placeholder.svg'} alt="" class="size-8 rounded-full bg-zinc-800 object-cover" />
+						<img src={conv.pfp || '/rover.jpg'} alt="" class="size-8 rounded-full bg-zinc-800 object-cover" />
 						<div class="min-w-0 flex-1">
 							<p class="truncate text-xs font-semibold text-zinc-200">{conv.username}</p>
 							<p class="truncate text-[11px] text-zinc-500">{conv.last ?? ''}</p>
@@ -59,7 +59,7 @@
 	<section class="flex min-h-[60vh] flex-col rounded-xl border border-white/5 bg-[#0a0a0a]">
 		{#if peer}
 			<header class="flex items-center gap-2 border-b border-white/5 px-4 py-2.5">
-				<img src={data.conversations.find((c: any) => c.username === peer)?.pfp || '/placeholder.svg'} alt="" class="size-7 rounded-full bg-zinc-800 object-cover" />
+				<img src={data.conversations.find((c: any) => c.username === peer)?.pfp || '/rover.jpg'} alt="" class="size-7 rounded-full bg-zinc-800 object-cover" />
 				<span class="text-sm font-semibold text-white">{peer}</span>
 			</header>
 

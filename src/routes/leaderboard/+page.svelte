@@ -153,7 +153,7 @@
 					</h2>
 				</div>
 				<div class="mt-1">
-<RangeSelect value={range} onchange={setRange} />
+					<RangeSelect value={range} onchange={setRange} />
 				</div>
 			</div>
 
@@ -196,14 +196,17 @@
 						</div>
 						<div class="flex flex-col flex-1 min-w-0">
 							<div class="flex items-center gap-2 mb-1">
-								<span class="font-bold text-[11px] uppercase tracking-wider truncate">
+								<a
+									href={`/@${c.author}`}
+									class="font-bold text-[11px] uppercase tracking-wider truncate hover:text-primary"
+								>
 									<RankedName
 										name={c.author}
 										color={c.rn_color}
 										cls={c.rn_class}
 										delay={c.rn_delay}
 									/>
-								</span>
+								</a>
 								<span class="text-[10px] text-[#7d8595] shrink-0">• {c.ago}</span>
 							</div>
 							<p class="text-sm text-[#e5e7eb] font-medium leading-relaxed mb-3 line-clamp-3">
@@ -558,7 +561,7 @@
 					</h2>
 				</div>
 				<div class="mt-1">
-<RangeSelect value={range} onchange={setRange} />
+					<RangeSelect value={range} onchange={setRange} />
 				</div>
 			</div>
 

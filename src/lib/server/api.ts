@@ -35,10 +35,12 @@ import {
 	tierFor,
 	MAX_LEVEL,
 	defaultSettings,
+	COLLECTIONS,
 	type User,
 	type WatchlistEntry
 } from './db';
 import { randomBytes } from 'node:crypto';
+import { DEFAULT_AVATAR } from '$lib/avatar';
 import { xpPage } from './xp';
 import trendingOrder from '../../../data/trending-order.json';
 import scheduleData from '../../../data/schedule.json';
@@ -2212,11 +2214,87 @@ const questProgress = (userId: string, id: string): number => {
 	}
 };
 
+const requireAdmin = (ctx: Ctx) => {
+	const user = authed(ctx);
+	if (user.role === 'User') throw error(403, 'Admins only');
+	return user;
+};
+
+const adminQuests: Handler = (ctx) => {
+	requireAdmin(ctx);
+	return ok({ quests: db().quests.length ? db().quests : QUESTS });
+};
+
+const adminSaveQuests: Handler = async (ctx) => {
+	requireAdmin(ctx);
+	const body = (await ctx.request.json().catch(() => ({}))) as { quests?: unknown };
+	const rows = Array.isArray(body.quests) ? body.quests : [];
+	const clean = rows
+		.map((row) => {
+			const q = row as Record<string, unknown>;
+			const title = String(q.title ?? '').trim();
+			if (!title) return null;
+			return {
+				id: String(q.id ?? title.toLowerCase().replace(/[^a-z0-9]+/g, '_')).slice(0, 40),
+				title: title.slice(0, 80),
+				description: String(q.description ?? '').slice(0, 200),
+				goal: Math.max(1, Math.min(999, Math.round(Number(q.goal) || 1))),
+				reward: Math.max(0, Math.min(10000, Math.round(Number(q.reward) || 0))),
+				kind: q.kind === 'weekly' ? ('weekly' as const) : ('daily' as const)
+			};
+		})
+		.filter((row): row is NonNullable<typeof row> => row !== null);
+	if (!clean.length) throw error(400, 'At least one quest is required');
+	db().quests = clean;
+	save();
+	return ok({ success: true, quests: clean });
+};
+
+const adminExport: Handler = (ctx) => {
+	requireAdmin(ctx);
+	const store = db();
+	const snapshot = {
+		version: 1,
+		exported_at: new Date().toISOString(),
+		counts: Object.fromEntries(
+			COLLECTIONS.map((key) => [key, (store as unknown as Record<string, unknown[]>)[key]?.length ?? 0])
+		)
+	};
+	return json({ ...snapshot, data: store });
+};
+
+const adminImport: Handler = async (ctx) => {
+	requireAdmin(ctx);
+	const body = (await ctx.request.json().catch(() => ({}))) as { data?: Record<string, unknown[]> };
+	if (!body.data) throw error(400, 'Missing data');
+	const store = db() as unknown as Record<string, { id?: string }[]>;
+	const merged: Record<string, number> = {};
+	for (const key of COLLECTIONS) {
+		const incoming = body.data[key];
+		if (!Array.isArray(incoming)) continue;
+		const existing = Array.isArray(store[key]) ? store[key] : (store[key] = []);
+		let added = 0;
+		for (const row of incoming) {
+			const id = (row as { id?: string })?.id;
+			if (!id) continue;
+			const at = existing.findIndex((r) => r.id === id);
+			if (at >= 0) existing[at] = row as { id?: string };
+			else {
+				existing.push(row as { id?: string });
+				added += 1;
+			}
+		}
+		merged[key] = added;
+	}
+	save();
+	return ok({ success: true, added: merged });
+};
+
 const quests: Handler = (ctx) => {
 	const user = authed(ctx);
 	return ok({
 		success: true,
-		quests: QUESTS.map((q) => {
+		quests: (db().quests.length ? db().quests : QUESTS).map((q) => {
 			const progress = Math.min(q.goal, questProgress(user.id, q.id));
 			const claimed = user.claimed_quests.includes(q.id);
 			return { ...q, claimed, claimable: !claimed && progress >= q.goal, progress };
@@ -2864,6 +2942,9 @@ const ROUTES: [RegExp, Record<string, Handler>][] = [
 	[/^\/requests$/, { GET: requestsMine }],
 	[/^\/requests\/list$/, { GET: requestsPool }],
 	[/^\/requests\/([^/]+)$/, { POST: requestAdd }],
+	[/^\/admin\/quests$/, { GET: adminQuests, PUT: adminSaveQuests, POST: adminSaveQuests }],
+	[/^\/admin\/export$/, { GET: adminExport }],
+	[/^\/admin\/import$/, { POST: adminImport }],
 	[/^\/guidelines$/, { GET: guidelines }],
 	[/^\/site\/config$/, { GET: siteConfig }],
 	[/^\/chat\/stream$/, { GET: chatStream }],

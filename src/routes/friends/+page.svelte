@@ -96,7 +96,7 @@
 						>
 							<div class="relative">
 								<img
-									src={friend.pfp || '/placeholder.svg'}
+									src={friend.pfp || '/rover.jpg'}
 									alt=""
 									class="size-9 rounded-full bg-zinc-800 object-cover"
 								/>
@@ -173,7 +173,7 @@
 				{#each requests as r (r.id ?? r.from ?? r.username)}
 					<li class="flex items-center gap-3 rounded-xl border border-white/5 bg-white/[0.02] p-3">
 						<img
-							src={r.pfp || '/placeholder.svg'}
+							src={r.pfp || '/rover.jpg'}
 							alt=""
 							class="size-9 rounded-full bg-zinc-800 object-cover"
 						/>

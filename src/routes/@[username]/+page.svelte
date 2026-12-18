@@ -45,7 +45,7 @@
 		<div class="pf-head">
 			<div class="pf-id">
 				<div class="pf-avatar">
-					<img src={user?.pfp || '/placeholder.svg'} alt="" />
+					<img src={user?.pfp || '/rover.jpg'} alt="" />
 					<span class="pf-lv" aria-label="Level {xp.level}">{xp.level}</span>
 				</div>
 

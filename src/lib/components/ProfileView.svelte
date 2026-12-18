@@ -28,7 +28,7 @@
 	<div class="mx-auto -mt-12 max-w-4xl px-4 pb-10">
 		<div class="flex flex-col items-center gap-4 sm:flex-row sm:items-end">
 			<div class="relative">
-				<img src={user.pfp || '/placeholder.svg'} alt="" class="size-24 rounded-full border-4 border-black bg-zinc-800 object-cover" />
+				<img src={user.pfp || '/rover.jpg'} alt="" class="size-24 rounded-full border-4 border-black bg-zinc-800 object-cover" />
 				<span class="absolute -right-1 -bottom-1 rounded-full bg-primary px-2 py-0.5 text-[10px] font-black text-black">Lv {user.level}</span>
 			</div>
 			<div class="flex-1 text-center sm:text-left">

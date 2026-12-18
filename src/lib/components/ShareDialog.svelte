@@ -37,7 +37,9 @@
 	async function copyInvite() {
 		if (!inviteCode) return;
 		try {
-			await navigator.clipboard.writeText(`Join me on Re:ANIME: https://ch.4kun.top/?invite=${inviteCode}`);
+			await navigator.clipboard.writeText(
+				`Join me on Re:ANIME: https://ch.4kun.top/?invite=${inviteCode}`
+			);
 			toasts.push('Invite', 'Invite link copied.', 'success');
 		} catch {
 			toasts.push('Invite', inviteCode, 'default');
@@ -45,7 +47,10 @@
 	}
 
 	const targets = [
-		{ label: 'X', href: () => `https://twitter.com/intent/tweet?url=${encodeURIComponent(shareUrl)}` },
+		{
+			label: 'X',
+			href: () => `https://twitter.com/intent/tweet?url=${encodeURIComponent(shareUrl)}`
+		},
 		{
 			label: 'Facebook',
 			href: () => `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`

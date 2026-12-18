@@ -69,7 +69,7 @@
 	</div>
 
 	<div class="mt-6 flex gap-3">
-		<img src={session.user?.pfp || '/placeholder.svg'} alt="" class="size-8 rounded-full border border-white/10 bg-zinc-800 object-cover" />
+		<img src={session.user?.pfp || '/rover.jpg'} alt="" class="size-8 rounded-full border border-white/10 bg-zinc-800 object-cover" />
 		<div class="flex-1">
 			<textarea bind:value={body} rows="2" placeholder="Add a comment…" class="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-sm text-white outline-none focus:border-primary/60"></textarea>
 			<div class="mt-2 flex justify-end">
@@ -81,7 +81,7 @@
 	<ul class="mt-6 space-y-4">
 		{#each comments as c (c.id)}
 			<li class="flex gap-3">
-				<img src={c.author_avatar || c.authorPfp || '/placeholder.svg'} alt="" class="size-8 rounded-full border border-white/10 bg-zinc-800 object-cover" />
+				<img src={c.author_avatar || c.authorPfp || '/rover.jpg'} alt="" class="size-8 rounded-full border border-white/10 bg-zinc-800 object-cover" />
 				<div>
 					<div class="flex items-center gap-2 text-[11px] text-zinc-500">
 						<span class="font-semibold text-zinc-300">{c.author_display_name || c.author}</span>

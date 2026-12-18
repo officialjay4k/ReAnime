@@ -2243,6 +2243,12 @@
       border-color: color-mix(in oklab, var(--color-white) 5%, transparent);
     }
   }
+  :where(.divide-white\/\[0\.05\] > :not(:last-child)) {
+    border-color: color-mix(in srgb, #fff 5%, transparent);
+    @supports (color: color-mix(in lab, red, red)) {
+      border-color: color-mix(in oklab, var(--color-white) 5%, transparent);
+    }
+  }
   :where(.divide-white\/\[0\.06\] > :not(:last-child)) {
     border-color: color-mix(in srgb, #fff 6%, transparent);
     @supports (color: color-mix(in lab, red, red)) {
@@ -7475,6 +7481,9 @@
     }
     .sm\:grid-cols-4 {
       grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    .sm\:grid-cols-\[1fr_4rem_4rem_6rem_2rem\] {
+      grid-template-columns: 1fr 4rem 4rem 6rem 2rem;
     }
     .sm\:grid-cols-\[8rem_8rem_1fr\] {
       grid-template-columns: 8rem 8rem 1fr;

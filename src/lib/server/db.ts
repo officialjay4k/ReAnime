@@ -260,7 +260,18 @@ export interface DB {
 	shop_claims: { user_id: string; item_id: string; at: string }[];
 	level_events: { user_id: string; level: number; title: string; at: string }[];
 	lists: AnimeList[];
-        invites: InviteRow[];
+	invites: InviteRow[];
+	/** Editable quest board; seeded from the shipped defaults on first boot. */
+	quests: QuestRow[];
+}
+
+export interface QuestRow {
+	id: string;
+	title: string;
+	description: string;
+	goal: number;
+	reward: number;
+	kind: 'daily' | 'weekly';
 }
 
 /** One row per member: their code, and who joined with it. */
@@ -400,7 +411,8 @@ function seed(): DB {
 		requests: [],
 		shop_claims: [],
 		level_events: [],
-                invites: [],
+		invites: [],
+		quests: [],
 		lists: []
 	};
 }
@@ -428,6 +440,7 @@ function hydrate(doc: DB): DB {
 	}));
 	if (!Array.isArray(doc.lists)) doc.lists = [];
 	if (!Array.isArray(doc.invites)) doc.invites = [];
+	if (!Array.isArray(doc.quests)) doc.quests = [];
 	return doc;
 }
 
@@ -499,7 +512,7 @@ export async function refreshStore(): Promise<void> {
 	}
 }
 
-const COLLECTIONS = [
+export const COLLECTIONS = [
 	'users',
 	'sessions',
 	'progress',
@@ -516,7 +529,8 @@ const COLLECTIONS = [
 	'level_events',
 	'shop_claims',
 	'lists',
-	'invites'
+	'invites',
+	'quests'
 ] as const;
 
 /** Additive merge: remote wins for known ids, our new rows are appended. */

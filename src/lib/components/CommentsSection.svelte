@@ -42,12 +42,16 @@
 			return;
 		}
 		const data = await res.json().catch(() => null);
-		items = items.map((c) => (c.id === editingId ? { ...c, ...(data?.comment ?? { body: editBody }) } : c));
+		items = items.map((c) =>
+			c.id === editingId ? { ...c, ...(data?.comment ?? { body: editBody }) } : c
+		);
 		editingId = null;
 	}
 
 	async function removeComment(comment: any) {
-		const res = await fetch(`/api/v1/anime/comment/${comment.id}`, { method: 'DELETE' }).catch(() => null);
+		const res = await fetch(`/api/v1/anime/comment/${comment.id}`, { method: 'DELETE' }).catch(
+			() => null
+		);
 		if (!res?.ok) {
 			toasts.push('Comment', 'Could not delete that comment.', 'error');
 			return;
@@ -153,7 +157,7 @@
 
 	<div class="mb-5 flex gap-3">
 		<img
-			src={session.user?.pfp || '/placeholder.svg'}
+			src={session.user?.pfp || '/rover.jpg'}
 			alt=""
 			class="size-8 shrink-0 rounded-full border border-white/10 bg-zinc-800 object-cover"
 		/>
@@ -199,13 +203,15 @@
 			{#each sorted as comment (comment.id)}
 				<li class="flex gap-3">
 					<img
-						src={comment.author_avatar || '/placeholder.svg'}
+						src={comment.author_avatar || '/rover.jpg'}
 						alt=""
 						class="size-8 shrink-0 rounded-full border border-white/10 bg-zinc-800 object-cover"
 					/>
 					<div class="min-w-0 flex-1">
 						<div class="flex items-center gap-2 text-xs">
-							<span class="font-semibold text-zinc-200">{comment.author}</span>
+							<a href={`/@${comment.author}`} class="font-semibold text-zinc-200 hover:text-primary"
+								>{comment.author}</a
+							>
 							<span class="rounded bg-white/5 px-1 text-[10px] text-zinc-500"
 								>Lv {comment.author_level}</span
 							>
@@ -214,24 +220,30 @@
 						</div>
 						{#if editingId === comment.id}
 							<div class="mt-1">
-								<textarea class="w-full rounded-lg border border-white/10 bg-black/40 p-2 text-sm text-zinc-200" rows="3" bind:value={editBody}></textarea>
+								<textarea
+									class="w-full rounded-lg border border-white/10 bg-black/40 p-2 text-sm text-zinc-200"
+									rows="3"
+									bind:value={editBody}
+								></textarea>
 								<div class="mt-1.5 flex gap-2 text-[11px]">
 									<button class="font-bold text-primary" onclick={saveEdit}>Save</button>
-									<button class="text-zinc-500 hover:text-white" onclick={() => (editingId = null)}>Cancel</button>
+									<button class="text-zinc-500 hover:text-white" onclick={() => (editingId = null)}
+										>Cancel</button
+									>
 								</div>
 							</div>
 						{:else}
-						<p class="mt-1 text-sm leading-relaxed break-words text-zinc-300">
-							{#if comment.spoiler && !liked.includes('reveal-' + comment.id)}
-								<button
-									class="rounded bg-white/5 px-2 py-1 text-xs text-zinc-400 hover:text-white"
-									onclick={() => (liked = [...liked, 'reveal-' + comment.id])}
-									>Spoiler — click to reveal</button
-								>
-							{:else}
-								{comment.body}
-							{/if}
-						</p>
+							<p class="mt-1 text-sm leading-relaxed break-words text-zinc-300">
+								{#if comment.spoiler && !liked.includes('reveal-' + comment.id)}
+									<button
+										class="rounded bg-white/5 px-2 py-1 text-xs text-zinc-400 hover:text-white"
+										onclick={() => (liked = [...liked, 'reveal-' + comment.id])}
+										>Spoiler — click to reveal</button
+									>
+								{:else}
+									{comment.body}
+								{/if}
+							</p>
 						{/if}
 						<div class="mt-1.5 flex items-center gap-3 text-[11px] text-zinc-500">
 							<button
@@ -256,7 +268,9 @@
 							<button class="hover:text-white">Reply</button>
 							{#if session.user && session.user.id === comment.author_id}
 								<button class="hover:text-white" onclick={() => startEdit(comment)}>Edit</button>
-								<button class="hover:text-red-400" onclick={() => removeComment(comment)}>Delete</button>
+								<button class="hover:text-red-400" onclick={() => removeComment(comment)}
+									>Delete</button
+								>
 							{/if}
 						</div>
 					</div>

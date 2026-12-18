@@ -231,7 +231,7 @@ import { goto } from '$app/navigation';
                                                                                 onkeydown={(e) => e.key === 'Enter' && go(user)}
                                                                         >
                                                                                 <div class="flex-shrink-0">
-                                                                                        <img class="size-12 rounded-full bg-zinc-800 object-cover shadow-lg" loading="lazy" src={user.pfp || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.username)}&background=random`} alt={user.username} />
+                                                                                        <img class="size-12 rounded-full bg-zinc-800 object-cover shadow-lg" loading="lazy" src={user.pfp || '/rover.jpg'} alt={user.username} />
                                                                                 </div>
                                                                                 <div class="min-w-0 flex-1">
                                                                                         <div class="mb-1 flex items-center">
