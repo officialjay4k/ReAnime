@@ -1641,6 +1641,35 @@ const markCommunityRead: Handler = () => ok({ success: true });
 
 /* --------------------------------------------------------------- comments -- */
 
+const commentEdit: Handler = async (ctx) => {
+	const user = authed(ctx);
+	const row = db().comments.find((c) => c.id === ctx.params.id);
+	if (!row) throw error(404, 'Comment not found');
+	if (row.user_id !== user.id && user.role === 'User') throw error(403, 'Not your comment');
+	const body = (await ctx.request.json().catch(() => ({}))) as { body?: string };
+	const text = String(body.body ?? '').trim();
+	if (!text) throw error(400, 'Comment cannot be empty');
+	row.body = text;
+	row.edited_at = new Date().toISOString();
+	save();
+	return ok({ success: true, comment: commentShape(row) });
+};
+
+const commentDelete: Handler = (ctx) => {
+	const user = authed(ctx);
+	const store = db();
+	const idx = store.comments.findIndex((c) => c.id === ctx.params.id);
+	if (idx < 0) throw error(404, 'Comment not found');
+	const row = store.comments[idx];
+	if (row.user_id !== user.id && user.role === 'User') throw error(403, 'Not your comment');
+	store.comments.splice(idx, 1);
+	store.comments.filter((c) => c.parent_id === row.id).forEach((c) => {
+		store.comments.splice(store.comments.indexOf(c), 1);
+	});
+	save();
+	return ok({ success: true });
+};
+
 const commentShape = (c: ReturnType<typeof db>['comments'][number]) => {
 	const user = db().users.find((u) => u.id === c.user_id);
 	return {
@@ -2746,6 +2775,7 @@ const ROUTES: [RegExp, Record<string, Handler>][] = [
 	[/^\/anime\/comments\/([^/]+)\/([^/]+)$/, { GET: episodeComments }],
 	[/^\/anime\/comment$/, { POST: postComment }],
 	[/^\/anime\/comment\/like$/, { POST: likeComment }],
+	[/^\/anime\/comment\/([^/]+)$/, { PATCH: commentEdit, DELETE: commentDelete }],
 	[/^\/anime\/([^/]+)\/comments$/, { GET: animeComments }],
 	[/^\/anime\/([^/]+)\/rating$/, { GET: animeRating }],
 	[/^\/anime\/([^/]+)\/characters$/, { GET: animeCharacters }],

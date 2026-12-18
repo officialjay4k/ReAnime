@@ -121,6 +121,7 @@ export interface Comment {
 	pinned: boolean;
 	hidden: boolean;
 	spoiler: boolean;
+        edited_at?: string;
 }
 
 export interface Post {
@@ -138,6 +139,7 @@ export interface Post {
 	pinned: boolean;
 	locked: boolean;
 	spoiler: boolean;
+        edited_at?: string;
 	slug: string;
 	content_html?: string;
 	media?: { type: 'image' | 'video'; url: string; alt?: string }[];

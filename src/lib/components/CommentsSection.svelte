@@ -22,6 +22,39 @@
 	let spoiler = $state(false);
 	let sort = $state<'new' | 'top'>('new');
 	let liked = $state<string[]>([]);
+	let editingId = $state<string | null>(null);
+	let editBody = $state('');
+
+	function startEdit(comment: any) {
+		editingId = comment.id;
+		editBody = comment.body;
+	}
+
+	async function saveEdit() {
+		if (!editingId || !editBody.trim()) return;
+		const res = await fetch(`/api/v1/anime/comment/${editingId}`, {
+			method: 'PATCH',
+			headers: { 'content-type': 'application/json' },
+			body: JSON.stringify({ body: editBody })
+		}).catch(() => null);
+		if (!res?.ok) {
+			toasts.push('Comment', 'Could not save that edit.', 'error');
+			return;
+		}
+		const data = await res.json().catch(() => null);
+		items = items.map((c) => (c.id === editingId ? { ...c, ...(data?.comment ?? { body: editBody }) } : c));
+		editingId = null;
+	}
+
+	async function removeComment(comment: any) {
+		const res = await fetch(`/api/v1/anime/comment/${comment.id}`, { method: 'DELETE' }).catch(() => null);
+		if (!res?.ok) {
+			toasts.push('Comment', 'Could not delete that comment.', 'error');
+			return;
+		}
+		items = items.filter((c) => c.id !== comment.id && c.parent_id !== comment.id);
+		total = Math.max(0, total - 1);
+	}
 
 	const path = $derived(
 		targetType === 'anime'
@@ -179,6 +212,15 @@
 							<span class="text-zinc-600">{comment.time}</span>
 							{#if comment.pinned}<span class="text-primary">pinned</span>{/if}
 						</div>
+						{#if editingId === comment.id}
+							<div class="mt-1">
+								<textarea class="w-full rounded-lg border border-white/10 bg-black/40 p-2 text-sm text-zinc-200" rows="3" bind:value={editBody}></textarea>
+								<div class="mt-1.5 flex gap-2 text-[11px]">
+									<button class="font-bold text-primary" onclick={saveEdit}>Save</button>
+									<button class="text-zinc-500 hover:text-white" onclick={() => (editingId = null)}>Cancel</button>
+								</div>
+							</div>
+						{:else}
 						<p class="mt-1 text-sm leading-relaxed break-words text-zinc-300">
 							{#if comment.spoiler && !liked.includes('reveal-' + comment.id)}
 								<button
@@ -190,6 +232,7 @@
 								{comment.body}
 							{/if}
 						</p>
+						{/if}
 						<div class="mt-1.5 flex items-center gap-3 text-[11px] text-zinc-500">
 							<button
 								class="flex items-center gap-1 transition-colors hover:text-primary {liked.includes(
@@ -211,6 +254,10 @@
 								{comment.likes}
 							</button>
 							<button class="hover:text-white">Reply</button>
+							{#if session.user && session.user.id === comment.author_id}
+								<button class="hover:text-white" onclick={() => startEdit(comment)}>Edit</button>
+								<button class="hover:text-red-400" onclick={() => removeComment(comment)}>Delete</button>
+							{/if}
 						</div>
 					</div>
 				</li>
