@@ -303,3 +303,8 @@ category chips at zero, and real presence counts.
 - **Top anime falls back to the catalogue.** With no watch progress the live
   board still lists five titles, so ours sorts the catalogue by popularity rather
   than rendering an empty section (and its "View all 20" control).
+- **The card dot is airing state, not availability.** Green appears only on
+  shows still releasing (`ONE PIECE` green, finished `Attack on Titan` and
+  unreleased `Dandadan 3rd Season` zinc, across search and home). An earlier
+  guess tied it to `can_watch`; live evidence disproved that, so the dot uses
+  status with two colours only.

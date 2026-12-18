@@ -45,14 +45,6 @@
 		PAUSED: 'bg-purple-400',
 		DROPPED: 'bg-red-500'
 	};
-	const AIR_DOT: Record<string, string> = {
-		releasing: 'bg-green-500',
-		ongoing: 'bg-green-500',
-		completed: 'bg-blue-500',
-		not_yet_released: 'bg-amber-500',
-		upcoming: 'bg-amber-500',
-		cancelled: 'bg-red-500'
-	};
 	const ICONS: Record<string, string> = {
 		WATCHING: '#pr-icon-play',
 		REWATCHING: '#pr-icon-repeat',
@@ -83,7 +75,10 @@
 		epNumber ? `${hrefFor(anime).replace('/anime/', '/watch/')}?ep=${epNumber}` : hrefFor(anime)
 	);
 	const duration = $derived(formatDuration(anime.duration));
-	const airDot = $derived(AIR_DOT[(anime.status ?? '').toLowerCase()] ?? 'bg-zinc-500');
+	// Two states only: green while a show is still airing, zinc otherwise.
+	const airDot = $derived(
+		/releasing|ongoing/i.test(anime.status ?? '') ? 'bg-green-500' : 'bg-zinc-500'
+	);
 
 	let flipped = $state(false);
 	let animating = $state(false);
