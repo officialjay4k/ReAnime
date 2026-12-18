@@ -340,9 +340,9 @@
 
 			<div
 				class="relative aspect-video w-full overflow-hidden rounded-lg bg-black"
-				class:z-40={theater}
-				class:!aspect-auto={theater}
-				class:h-[80vh]={theater}
+				class:z-40={theatre}
+				class:!aspect-auto={theatre}
+				class:h-[80vh]={theatre}
 			>
 				<div id="player-wrapper" class="absolute inset-0 overflow-hidden rounded-lg bg-black">
 					{#if anime}

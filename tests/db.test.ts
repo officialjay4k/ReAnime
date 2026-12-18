@@ -1,5 +1,13 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { db, save, hashPassword, verifyPassword, levelFromXp, xpForLevel, defaultSettings } from '../src/lib/server/db';
+import {
+	db,
+	save,
+	hashPassword,
+	verifyPassword,
+	levelFromXp,
+	xpForLevel,
+	defaultSettings
+} from '../src/lib/server/db';
 
 beforeEach(() => {
 	save();
@@ -32,7 +40,15 @@ describe('level curve', () => {
 describe('settings defaults', () => {
 	it('ships the preference keys the settings UI binds to', () => {
 		const s = defaultSettings();
-		for (const key of ['autoPlay', 'autoNext', 'skipIntro', 'skipOutro', 'preferDub', 'showComments', 'dimWatched']) {
+		for (const key of [
+			'autoPlay',
+			'autoNext',
+			'skipIntro',
+			'skipOutro',
+			'preferDub',
+			'showComments',
+			'dimWatched'
+		]) {
 			expect(s).toHaveProperty(key);
 		}
 	});
@@ -44,12 +60,21 @@ describe('seed data', () => {
 		expect(users.some((u) => /^(admin|test|tester)$/i.test(u.username))).toBe(false);
 		// First boot used to create `admin` with a baked-in password; it does not any more.
 		expect(users.some((u) => /ch\.4kun\.top$/i.test(u.email))).toBe(false);
-		expect(users.every((u) => u.password.includes(':'))).toBe(true);
+		// Seeded members keep the boards from rendering empty, and none can sign in.
+		expect(users.filter((u) => !u.seed).every((u) => u.password.includes(':'))).toBe(true);
+		expect(users.filter((u) => u.seed).every((u) => u.password === '')).toBe(true);
 	});
 
 	it('starts community collections empty rather than pre-filled', () => {
 		const data = db();
-		for (const key of ['posts', 'comments', 'notifications', 'friendships', 'messages', 'watchlist'] as const) {
+		for (const key of [
+			'posts',
+			'comments',
+			'notifications',
+			'friendships',
+			'messages',
+			'watchlist'
+		] as const) {
 			expect(Array.isArray(data[key])).toBe(true);
 		}
 	});
