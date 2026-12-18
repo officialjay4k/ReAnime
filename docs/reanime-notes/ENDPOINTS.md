@@ -429,3 +429,21 @@ Fields added for watch-page parity (all OBSERVED upstream, mirrored locally):
 
 Upstream renders the same card from its own SSR payload; the countdown ticks client-side
 once per second and formats with the viewer's locale/timezone.
+
+### Public vs session-only (observed 2026-12-18)
+
+Probed anonymously with a browser user agent:
+
+| endpoint | status | note |
+|---|---|---|
+| `GET /api/v1/watch2gether/rooms?tab=all\|live\|waiting\|ended&page=N` | 200 | public; `tab` is ignored server-side, all tabs return the same 120 rooms over 11 pages; payload keys `animeBanner, animeCover, animeTitle, animeTitleRomaji, createdAt, currentEpisode, dubbed, duration, hostAvatar, hostUsername, scheduledStart, status, streamId, subbed, title` — no viewer count, so presence is not in the payload |
+| `GET /api/v1/requests` | 401 | session only |
+| `GET /api/v1/requests/stats` | 401 | session only |
+| `GET /api/v1/parties`, `GET /api/v1/rooms` | 401 | session only |
+| `GET /requests/__data.json?sort=count\|recent\|oldest\|az` | 200 | SvelteKit devalue payload: `initial.{anime_count,pending_total,page,has_more,requests[]}`; row keys `anime_id, slug, title, title_romaji, cover, banner?, anilist_id, mal_id, pending, rank, first_requested_at, last_requested_at` |
+| `GET /watch/{slug}/__data.json` | 200 | same idea for the watch page (episodes, servers, comments) |
+| `GET /api/v1/users/{name}`, `/user/{name}`, `/profile/{name}` | 401 | even with a session; member data only via the server-rendered `/@handle` |
+| `GET /@handle` | 200 | renders `Joined <date>`, `<n> friends`, `LEVEL <n>`, `<a> / <b> XP`, `<c> COMPLETED`, `<d> WATCHING`, `<e> PLANNING`, `Private Watchlist` |
+| `GET /messages`, `/quests` | 404 | guest view: the routes only exist with a session |
+| `GET /lists` | 302 → `/home` | guest view |
+| `GET /continue-watching` | 302 → `/home` | guest view |

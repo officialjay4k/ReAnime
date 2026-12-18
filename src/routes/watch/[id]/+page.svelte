@@ -27,7 +27,7 @@
 	const onEmbed = $derived(Boolean(embed) && server === embed.label);
 
 	let query = $state('');
-	let gridView = $state(false);
+	let gridView = $state(true);
 	let shields = $state(false);
 	let theatre = $state(false);
 	let autoplay = $state(true);
