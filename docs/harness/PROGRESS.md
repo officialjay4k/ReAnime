@@ -1029,3 +1029,36 @@ Verified
 Next
 - Watch2gether signed-in interactions; Guides page; remaining `/@handle` profile
   tabs.
+
+## Session — public profiles, lobby, request queue, guest gates
+
+Done
+- `/@handle` now mirrors the ranked members: `scripts/sync-users.mjs` reads the
+  ten leaderboard profiles (level, XP pair, join date, friend count, watchlist
+  counters, privacy flag, display name) off the server-rendered page, because
+  `/api/v1/users/{name}`, `/user/{name}` and `/profile/{name}` all answer 401.
+  The banner uses upstream's gradient (`#0a0b12 → #0d0f1a → #07080c`), its 12 px
+  micro-grid, the green bottom glow and the vignette; the name is the real
+  display name at 30 px/800 in white with a pulsing avatar halo.
+- `/watch2gether`: the lobby endpoint is public, so `scripts/sync-rooms.mjs`
+  snapshots all four tabs (120 rooms) into `data/rooms.json`; `lobbyPage()` falls
+  back to it while no local room exists. Height now matches upstream at 1611 px.
+- `/requests`: `/api/v1/requests` needs a token, but the page embeds its payload
+  in `__data.json`, so `scripts/sync-requests.mjs` unflattens the four sorts with
+  `devalue`. The queue renders 69,544 pending requests across 4,366 titles with
+  the same cards (rank, cover, votes, "people waiting", queue age).
+- Guest parity: `/messages` and `/quests` answer 404 and `/lists` redirects to
+  `/` exactly like upstream; `/friends` hides its tabs, counter and add box for
+  guests so only the sign-in card shows.
+- Home rail: the "Top Posts" panel was hidden because no local post existed;
+  `top-posts` now serves the mirrored community ranking, so `/home` measures
+  3860 px against upstream's 3915 px.
+
+Verified
+- `npm run check`: 0 errors, 89 warnings. `vitest`: 33 tests pass. `npm run build` OK.
+- Route status parity: `/messages` 404, `/quests` 404, `/lists` 302 → `/home`,
+  `/continue-watching` 302 → `/home` on both hosts.
+
+Next
+- Watch page parity (3904 vs 3040 px), `/@handle` watchlist tab content, guides
+  detail pages, and a fresh parity sweep after the next sync run.

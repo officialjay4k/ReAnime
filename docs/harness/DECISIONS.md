@@ -576,3 +576,39 @@ The signed-out settings page is upstream's `.login-overlay-wrap` /
 form, so the vendor stylesheet provides the fade, the blur and the disabled
 state. The rail shows the "Account info" block for guests with the same
 placeholder values (`---`, `guest@reanime.local`, `Unverified`).
+
+## D-045 — Public profiles are read off the page, not the API
+
+`GET /api/v1/users/{name}`, `/user/{name}` and `/profile/{name}` all answer
+`401 {"error":"Missing or invalid token"}` even with the owner's account, so the
+member view is not reachable through JSON. `/@handle` is server-rendered for
+everyone, so `scripts/sync-users.mjs` reads level, XP pair, join date, friend
+count, watchlist counters, the privacy flag and the display name from the ten
+ranked profiles and stores them in `data/users.json`. The profile, XP and
+watchlist handlers serve those rows when the handle is not a local member.
+Consequence: a mirrored member's watchlist stays "Private" unless upstream
+shows it publicly, and the values are a snapshot, refreshed by the script.
+
+## D-046 — The Watch2Gether lobby falls back to the public snapshot
+
+`GET /api/v1/watch2gether/rooms` needs no session, so it is mirrored in full
+(`data/rooms.json`, 120 rooms across four tabs, `scripts/sync-rooms.mjs`). This
+supersedes the earlier choice to ship an empty lobby: an empty lobby is a
+behavioural difference on a page a guest can see. Rooms opened on this
+deployment always win, the snapshot only fills the void, and the viewer count
+renders as 0 because presence is not part of the payload.
+
+## D-047 — The request queue is mirrored from `__data.json`
+
+`/api/v1/requests` requires a token, but `/requests` server-renders its whole
+payload (counters plus 24 rows per sort) into `/requests/__data.json`. The sync
+script fetches the four sorts and unflattens them with `devalue`, so the page
+shows the real queue (69,544 pending across 4,366 titles) without inventing
+rows. Requesting a title still writes to the local queue.
+
+## D-048 — Account-only routes keep upstream's guest behaviour
+
+Upstream answers `404` for `/messages` and `/quests` and redirects `/lists` to
+`/home` when no session is present, so this build does the same instead of
+rendering a sign-in card. `/friends` stays reachable but hides its tabs,
+counter and add box for guests, leaving the same sign-in panel upstream shows.
