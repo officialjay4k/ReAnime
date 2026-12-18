@@ -47,7 +47,8 @@
 	<meta name="description" content="Manage your ReAnime friends, requests and blocked accounts." />
 </svelte:head>
 
-<div class="mx-auto min-h-[80vh] max-w-[520px] px-4 pt-24 pb-[295px]">
+<div class="relative min-h-screen">
+	<div class="mx-auto max-w-[520px] px-4 pt-24">
 	<header class="text-center">
 		<h1 class="text-[22px] font-extrabold tracking-tight text-white">Friends</h1>
 		<p class="mt-1 text-[12px] text-zinc-500">
@@ -144,9 +145,6 @@
 						></path></svg
 					>
 					<p class="mt-4 text-[13px] font-bold text-zinc-200">Sign in to see your friends</p>
-					<p class="mt-1 max-w-[320px] text-[11px] leading-relaxed text-zinc-500">
-						See who is online and what they are watching.
-					</p>
 					<a
 						href="/?auth=login"
 						class="mt-4 rounded-lg bg-primary px-4 py-2 text-xs font-bold text-black transition hover:brightness-110"
@@ -227,4 +225,5 @@
 			</ul>
 		{/if}
 	</div>
+</div>
 </div>
