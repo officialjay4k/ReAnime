@@ -1620,8 +1620,11 @@ const topPosts: Handler = (ctx) => {
 	const limit = Number(ctx.url.searchParams.get('limit') ?? 5);
 	const rank = (p: any) => (typeof p.top_order === 'number' ? p.top_order : 1e6);
 	const live = [...db().posts].sort((a: any, b: any) => rank(a) - rank(b) || b.votes - a.votes);
+	// With no posts written here yet the mirrored front page of the community
+	// keeps the home rail populated with threads that really exist upstream.
+	const rows = live.length ? live.map(postShape) : ((communityMirror.topPosts ?? []) as any[]);
 	return ok({
-		posts: live.map(postShape).slice(0, limit),
+		posts: rows.slice(0, limit),
 		window: ctx.url.searchParams.get('window') ?? '48h'
 	});
 };
