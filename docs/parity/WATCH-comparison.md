@@ -27,6 +27,14 @@ Chromium via Playwright, 4s settle after `domcontentloaded`.
 8. Watch more seasons strip (mobile) / Related Anime rail (sidebar, `lg+`).
 9. Comments, then Recommendations.
 
+## Breakpoints
+
+Upstream's About card is `watch-info-enter mt-8 hidden flex-col lg:flex 2xl:hidden`, so it
+only renders between 1024 and 1535 px. Below `lg` the page goes countdown -> watch-more-
+seasons strip -> Episodes -> COMMENTS; at 2xl the card is hidden again. Ours now carries
+the same classes (verified at 390 / 768 / 1440 / 1920: 0, 0, 28, 0 px).
+The Related Anime rail is `hidden lg:flex` and the mobile strip `lg:hidden`, matching.
+
 ## Differences that remain
 
 - **Rating widget.** Upstream's `anime-rating` component CSS is not in any stylesheet the

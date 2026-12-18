@@ -764,7 +764,7 @@
 {/if}
 
 {#if anime}
-	<div class="watch-info-enter mt-8 flex flex-col">
+	<div class="watch-info-enter mt-8 hidden flex-col lg:flex 2xl:hidden">
 		<div class="mb-3 flex items-center gap-2 px-1">
 			<h2 class="text-lg font-medium text-white">About Anime</h2>
 		</div>
@@ -880,7 +880,7 @@
 						<h2 class="text-[10px] font-bold tracking-[0.22em] text-zinc-500 uppercase">
 							Watch more seasons of this anime
 						</h2>
-						<span class="text-[9px] font-semibold text-zinc-600">{relations.length} TITLES</span>
+						<span class="text-[9px] font-semibold text-zinc-600">{relations.length} ENTRIES</span>
 					</div>
 					<div class="flex flex-wrap gap-2.5">
 						{#each relations.slice(0, 8) as rel (rel.anime_id)}
