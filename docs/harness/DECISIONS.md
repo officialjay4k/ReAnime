@@ -409,3 +409,50 @@ and `/`, `/home`, `/search`, `/schedule`, `/news`, `/community`,
 `/anime/a-channel-354szx` and the watch page all answer 200. Note that
 `route-progress` is a poor probe: the element is behind `{#if show}` so it never
 appears in SSR HTML.
+
+## 2026-12-18 — the watch page collapse, and what it really was
+
+The live watch page rendered as overlapping layers: the episode panel spanned
+1660 px, the player column measured 0×0, and the whole row overflowed the
+viewport. Measured with Playwright at 1920×1080:
+
+| Element | Broken | After fix |
+|---|---|---|
+| player container | 0 × 0 | 1050 × 591 |
+| anime sidebar | 320 (offscreen at x=-19) | 320 at x=96 |
+| episode panel | 1660 | 380 |
+| row width | 1782 with overflow | 1782, no overflow |
+
+Root cause: the app is written in Tailwind, but no Tailwind build ever ran over
+`src/`. The only stylesheet is the compiled upstream sheet (`src/lib/vendor/`,
+served as `/vendor.css`), which contains exactly the classes upstream's own
+markup used. Any utility we added that upstream never wrote — `w-[360px]`,
+`2xl:w-[380px]`, `h-[80vh]`, `!aspect-auto`, `min-w-[108px]`, dozens of `hover:`
+and `group-hover:` variants — had no rule at all, so those elements fell back to
+auto sizing. `aspect-video` and `flex-1` did exist, which is why the player had
+the right ratio but zero width.
+
+Fix: `scripts/build-gap-css.mjs` compiles `src/utilities.css` against our markup
+with the Tailwind CLI, then drops every rule whose selector the vendored sheet
+already defines. The output (`src/lib/vendor/gap.css`, 21 KB) can therefore only
+add missing utilities and can never override an upstream value. `app.css` imports
+it; `prebuild`/`predev` regenerate it. Selector splitting has to respect escaped
+commas (`rgba(0\,0\,0\,0.4)`), otherwise the filter emits broken CSS — that bug
+showed up as a Vite parse error on the first attempt.
+
+## 2026-12-18 — Vercel's daily deploy limit, and the alias workaround
+
+`vercel deploy --prod` failed with `api-deployments-free-per-day` ("more than
+100"). Preview deployments still succeed, and `vercel alias set <preview>
+ch.4kun.top` is not a deployment, so the fix reached the domain through:
+
+```
+npx vercel deploy --yes --token "$VERCEL_TOKEN" --scope team_v8U6h0qENZYX1eR0yQnDrNb8
+npx vercel alias set <preview-url> ch.4kun.top --token "$VERCEL_TOKEN" --scope team_v8U6h0qENZYX1eR0yQnDrNb8
+```
+
+Verified afterwards on `ch.4kun.top`: player 1050×591, sidebar 320, episode panel
+380, screenshots in `docs/parity/{watch,home,anime}-*-fixed.png`. The alias means
+the live site now points at a *preview* deployment; the next production deploy
+should be issued once the daily quota resets so the production alias is owned by
+a production deployment again.

@@ -35,3 +35,16 @@ closed.
 3. For each region, read the upstream DOM (captured HTML) and vendor CSS to find
    the exact class/rule responsible, then match it in the rebuild.
 4. Re-shoot and re-diff. Repeat until only the entries above remain.
+
+
+## 2026-12-18 — watch page layout (fixed)
+
+The watch page collapsed into overlapping layers because the utilities our markup
+used (`w-[360px]`, `2xl:w-[380px]`, `h-[80vh]`, `!aspect-auto`, ...) were never
+compiled: the only stylesheet was upstream's compiled sheet, which contains just
+the classes upstream wrote. `scripts/build-gap-css.mjs` now emits the missing
+ones into `src/lib/vendor/gap.css` (21 KB, upstream rules stripped).
+
+Before: player 0x0, episode panel 1660, row overflowing.
+After: player 1050x591, sidebar 320, episode panel 380. Evidence:
+`watch-1440-fixed.png`, `watch-390-fixed.png`.
