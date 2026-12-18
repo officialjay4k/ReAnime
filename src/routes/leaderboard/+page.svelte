@@ -3,6 +3,7 @@
 	import RankedName from '$lib/components/RankedName.svelte';
 	import { decorUrl } from '$lib/decor';
 	import Avatar from '$lib/components/Avatar.svelte';
+	import ShareDialog from '$lib/components/ShareDialog.svelte';
 	import '$lib/vendor/leaderboard.css';
 	import '$lib/vendor/ranked-name.css';
 	import '$lib/vendor/AvatarFrame.BkaCuedQ.css';
@@ -69,16 +70,16 @@
 		3: 'border-amber-700 shadow-[0_0_5px_rgba(180,83,9,0.4)] md:shadow-[0_0_20px_rgba(180,83,9,0.3)]'
 	};
 
-	let invited = $state(false);
-	async function invite() {
-		try {
-			await navigator.clipboard.writeText(location.origin);
-			invited = true;
-			setTimeout(() => (invited = false), 2000);
-		} catch {
-			window.open(location.origin, '_blank');
-		}
+	let shareOpen = $state(false);
+	let showAllComments = $state(false);
+	let showAllAnime = $state(false);
+
+	function invite() {
+		shareOpen = true;
 	}
+
+	const visibleComments = $derived(showAllComments ? comments : comments.slice(0, 6));
+	const visibleAnime = $derived(showAllAnime ? topAnime : topAnime.slice(0, 5));
 
 	function compact(xp: string) {
 		const n = Number(String(xp).replace(/,/g, ''));
@@ -165,7 +166,7 @@
 						No comments this week yet.
 					</div>
 				{/if}
-				{#each comments as c (c.rank)}
+				{#each visibleComments as c (c.rank)}
 					<article
 						class="dg-card relative flex items-start gap-3 w-full p-4 rounded-xl hover:-translate-y-[1px] animate-in fade-in-0 slide-in-from-top-2 duration-300 ease-out fill-mode-backwards"
 					>
@@ -259,13 +260,14 @@
 					</article>
 				{/each}
 			</div>
-			{#if comments.length}
+			{#if comments.length > 6}
 				<button
 					type="button"
+					onclick={() => (showAllComments = !showAllComments)}
 					class="dg-more mt-3 flex w-full items-center justify-center gap-2 py-2.5 text-[.62rem] font-bold uppercase tracking-[0.25em] text-white/50 hover:text-white/85 animate-in fade-in-0 slide-in-from-top-2 duration-300 ease-out fill-mode-backwards"
 					style="--tw-animation-delay: 175ms"
 				>
-					View all 20
+					{showAllComments ? 'Show less' : 'View all 20'}
 					<svg
 						class="size-3.5 transition-transform duration-300 ease-out"
 						viewBox="0 0 20 20"
@@ -583,7 +585,7 @@
 			</div>
 
 			<div class="lb-list flex flex-col gap-3" style="row-gap: 27px">
-				{#each topAnime as a (a.href)}
+				{#each visibleAnime as a (a.href)}
 					<a
 						class="dg-card dg-accent flex items-stretch gap-3.5 w-full p-3 md:p-4 rounded-xl hover:-translate-y-[1px] group animate-in fade-in-0 slide-in-from-top-2 duration-300 ease-out fill-mode-backwards"
 						href={a.href}
@@ -664,13 +666,14 @@
 					</a>
 				{/each}
 			</div>
-			{#if topAnime.length}
+			{#if topAnime.length > 5}
 				<button
 					type="button"
+					onclick={() => (showAllAnime = !showAllAnime)}
 					class="dg-more mt-3 flex w-full items-center justify-center gap-2 py-2.5 text-[.62rem] font-bold uppercase tracking-[0.25em] text-white/50 hover:text-white/85 animate-in fade-in-0 slide-in-from-top-2 duration-300 ease-out fill-mode-backwards"
 					style="--tw-animation-delay: 175ms"
 				>
-					View all 20
+					{showAllAnime ? 'Show less' : 'View all 20'}
 					<svg
 						class="size-3.5 transition-transform duration-300 ease-out"
 						viewBox="0 0 20 20"
@@ -688,3 +691,10 @@
 		</div>
 	</div>
 </div>
+
+<ShareDialog
+	open={shareOpen}
+	title="Join me on ReAnime"
+	url={typeof location !== 'undefined' ? location.origin : ''}
+	onclose={() => (shareOpen = false)}
+/>
