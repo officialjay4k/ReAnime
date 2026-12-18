@@ -177,7 +177,12 @@
 						<div class="flex flex-col items-center gap-2 shrink-0">
 							<span class="rank-digit {c.rank <= 3 ? `rank-${c.rank}` : ''}">{c.rank}</span>
 							<div class="relative size-8 shrink-0">
-								<Avatar src={c.avatar} name={c.name} size={32} class="size-full rounded-full object-cover border border-white/10 bg-black/40" />
+								<Avatar
+									src={c.avatar}
+									name={c.name}
+									size={32}
+									class="size-full rounded-full object-cover border border-white/10 bg-black/40"
+								/>
 								{#if c.frame}
 									<img
 										class="avatar-frame-overlay"
@@ -255,28 +260,26 @@
 				{/each}
 			</div>
 			{#if comments.length}
-{#if topAnime.length}
-<button
-				type="button"
-				class="dg-more mt-3 flex w-full items-center justify-center gap-2 py-2.5 text-[.62rem] font-bold uppercase tracking-[0.25em] text-white/50 hover:text-white/85 animate-in fade-in-0 slide-in-from-top-2 duration-300 ease-out fill-mode-backwards"
-				style="--tw-animation-delay: 175ms"
-			>
-				View all 20
-				<svg
-					class="size-3.5 transition-transform duration-300 ease-out"
-					viewBox="0 0 20 20"
-					fill="currentColor"
-					aria-hidden="true"
+				<button
+					type="button"
+					class="dg-more mt-3 flex w-full items-center justify-center gap-2 py-2.5 text-[.62rem] font-bold uppercase tracking-[0.25em] text-white/50 hover:text-white/85 animate-in fade-in-0 slide-in-from-top-2 duration-300 ease-out fill-mode-backwards"
+					style="--tw-animation-delay: 175ms"
 				>
-					<path
-						fill-rule="evenodd"
-						d="M5.23 7.21a.75.75 0 011.06.02L10 11.17l3.71-3.94a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z"
-						clip-rule="evenodd"
-					/>
-				</svg>
-			</button>
-{/if}
-{/if}
+					View all 20
+					<svg
+						class="size-3.5 transition-transform duration-300 ease-out"
+						viewBox="0 0 20 20"
+						fill="currentColor"
+						aria-hidden="true"
+					>
+						<path
+							fill-rule="evenodd"
+							d="M5.23 7.21a.75.75 0 011.06.02L10 11.17l3.71-3.94a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z"
+							clip-rule="evenodd"
+						/>
+					</svg>
+				</button>
+			{/if}
 		</div>
 
 		<div class="flex flex-1 flex-col items-center w-full min-w-0 max-w-[620px] lb-panel">
@@ -347,11 +350,26 @@
 				{#each podiumOrder as order (order)}
 					{@const p = podium.find((x) => x.rank === order)}
 					{#if !p}
-						<div class="flex flex-col justify-end h-full transform origin-bottom {wrapScale[order]}">
-							<div class="relative rounded-xl md:rounded-2xl flex flex-col items-center justify-center gap-2 md:gap-3 aspect-[3/4] border-[1.5px] md:border-[3px] border-dashed border-white/15 bg-gradient-to-b from-[#0e0e0e] to-[#080808] px-2 text-center">
-								<span class="font-black italic text-white/10 text-[3rem] md:text-[6rem] leading-none">{order}</span>
-								<span class="text-[8px] md:text-[10px] font-black uppercase tracking-widest text-white/35">Open slot</span>
-								<button type="button" onclick={() => invite()} class="text-[9px] md:text-[11px] font-bold uppercase tracking-wider text-primary hover:underline">Invite a friend</button>
+						<div
+							class="flex flex-col justify-end h-full transform origin-bottom {wrapScale[order]}"
+						>
+							<div
+								class="relative rounded-xl md:rounded-2xl flex flex-col items-center justify-center gap-2 md:gap-3 aspect-[3/4] border-[1.5px] md:border-[3px] border-dashed border-white/15 bg-gradient-to-b from-[#0e0e0e] to-[#080808] px-2 text-center"
+							>
+								<span
+									class="font-black italic text-white/10 text-[3rem] md:text-[6rem] leading-none"
+									>{order}</span
+								>
+								<span
+									class="text-[8px] md:text-[10px] font-black uppercase tracking-widest text-white/35"
+									>Open slot</span
+								>
+								<button
+									type="button"
+									onclick={() => invite()}
+									class="text-[9px] md:text-[11px] font-bold uppercase tracking-wider text-primary hover:underline"
+									>Invite a friend</button
+								>
 							</div>
 						</div>
 					{:else if p}
@@ -389,7 +407,9 @@
 											/>
 										{/if}
 									</div>
-									<div class="flex w-full min-w-0 flex-1 items-center justify-center overflow-hidden px-0.5">
+									<div
+										class="flex w-full min-w-0 flex-1 items-center justify-center overflow-hidden px-0.5"
+									>
 										<RankedName
 											name={p.name}
 											color={p.rn_color}
@@ -440,7 +460,11 @@
 						Ranks 4–10 are open. Watch and comment to claim one.
 					</p>
 				{/if}
-				<div class="flex items-center gap-1 w-full h-8 md:h-10 mb-2 pr-1 md:pr-2 {contenders.length ? '' : 'hidden'}">
+				<div
+					class="flex items-center gap-1 w-full h-8 md:h-10 mb-2 pr-1 md:pr-2 {contenders.length
+						? ''
+						: 'hidden'}"
+				>
 					<div class="w-8 md:w-16"></div>
 					<div class="flex-1"></div>
 					<div class="w-24 md:w-36 text-center">
@@ -469,7 +493,12 @@
 							>
 								<div class="flex items-center gap-2 md:gap-4 skew-x-[15deg] w-full min-w-0">
 									<div class="relative size-6 md:size-10 shrink-0">
-										<Avatar src={c.avatar} name={c.name} size={40} class="rounded-full border border-white/10" />
+										<Avatar
+											src={c.avatar}
+											name={c.name}
+											size={40}
+											class="rounded-full border border-white/10"
+										/>
 										{#if c.frame}
 											<img
 												class="avatar-frame-overlay"
@@ -635,25 +664,27 @@
 					</a>
 				{/each}
 			</div>
-			<button
-				type="button"
-				class="dg-more mt-3 flex w-full items-center justify-center gap-2 py-2.5 text-[.62rem] font-bold uppercase tracking-[0.25em] text-white/50 hover:text-white/85 animate-in fade-in-0 slide-in-from-top-2 duration-300 ease-out fill-mode-backwards"
-				style="--tw-animation-delay: 175ms"
-			>
-				View all 20
-				<svg
-					class="size-3.5 transition-transform duration-300 ease-out"
-					viewBox="0 0 20 20"
-					fill="currentColor"
-					aria-hidden="true"
+			{#if topAnime.length}
+				<button
+					type="button"
+					class="dg-more mt-3 flex w-full items-center justify-center gap-2 py-2.5 text-[.62rem] font-bold uppercase tracking-[0.25em] text-white/50 hover:text-white/85 animate-in fade-in-0 slide-in-from-top-2 duration-300 ease-out fill-mode-backwards"
+					style="--tw-animation-delay: 175ms"
 				>
-					<path
-						fill-rule="evenodd"
-						d="M5.23 7.21a.75.75 0 011.06.02L10 11.17l3.71-3.94a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z"
-						clip-rule="evenodd"
-					/>
-				</svg>
-			</button>
+					View all 20
+					<svg
+						class="size-3.5 transition-transform duration-300 ease-out"
+						viewBox="0 0 20 20"
+						fill="currentColor"
+						aria-hidden="true"
+					>
+						<path
+							fill-rule="evenodd"
+							d="M5.23 7.21a.75.75 0 011.06.02L10 11.17l3.71-3.94a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z"
+							clip-rule="evenodd"
+						/>
+					</svg>
+				</button>
+			{/if}
 		</div>
 	</div>
 </div>

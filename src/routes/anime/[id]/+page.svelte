@@ -2,6 +2,7 @@
 	import { page } from '$app/state';
 	import { cleanText } from '$lib/utils/text';
 	import AnimeCard from '$lib/components/AnimeCard.svelte';
+	import ShareDialog from '$lib/components/ShareDialog.svelte';
 	import { titleOf, post } from '$lib/api';
 	import { ui, toasts } from '$lib/stores/app.svelte';
 
@@ -280,14 +281,10 @@
 		}
 	}
 
-	async function share() {
-		const url = typeof location !== 'undefined' ? location.href : '';
-		try {
-			await navigator.clipboard.writeText(url);
-			toasts.push('Share', 'Link copied to clipboard.', 'success');
-		} catch {
-			toasts.push('Share', url, 'default');
-		}
+	let shareOpen = $state(false);
+
+	function share() {
+		shareOpen = true;
 	}
 
 	const discussions = $derived<any[]>(data.discussions?.posts ?? []);
@@ -1221,3 +1218,10 @@
 		</div>
 	</div>
 {/if}
+
+<ShareDialog
+	open={shareOpen}
+	{title}
+	url={typeof location !== 'undefined' ? location.href : ''}
+	onclose={() => (shareOpen = false)}
+/>

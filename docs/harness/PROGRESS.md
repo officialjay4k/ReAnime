@@ -791,3 +791,19 @@ Still open for the build: wire the XP curve + Selenite ledger into our backend,
 gate notifications on verification, and give the player a real subtitle-track
 menu (upstream's lives inside the third-party embed).
 
+## Requests, availability, settings gate, leaderboard, share
+
+Done:
+
+- Availability rule extracted from live payloads and implemented as one module.
+- Preview CTA: Watch Now / Upcoming (disabled) / Request to be Added / Requested · #rank.
+- Request pool: grouping, ranks, four sorts, per-viewer state, totals.
+- `POST /api/v1/requests/{slug}`, `GET /api/v1/requests/`, `GET /api/v1/requests/list`.
+- Self-settling: a title that becomes watchable closes its requests and notifies.
+- `/profile/*` now requires a session (307 to the auth modal).
+- Leaderboard "View all 20" hidden on an empty board; top anime falls back to
+  the catalogue's most popular titles.
+- Share dialog rebuilt to the extracted design (420 px, gradient bar, four
+  tiles, copy link) and wired to the preview page.
+
+Next: watch-page parity pass, then the remaining tracker items.

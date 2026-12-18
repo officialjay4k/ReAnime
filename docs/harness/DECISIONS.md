@@ -282,3 +282,24 @@ means a wipe never sticks), and they mislead the first real users.
 Empty states are the product surface to design here. Where the original shows
 a busy hub, our fresh install shows "No posts yet." with the composer, the
 category chips at zero, and real presence counts.
+
+## Requests, availability and gated settings
+
+- **Availability is derived, never stored.** A title is watchable when
+  `subbed + dubbed > 0`, requestable when it has released without a playable
+  episode, and "Upcoming" while the status is `Not Yet Released`. This mirrors
+  the live payloads (`can_watch` / `can_request` per title) instead of an
+  editorial flag, so a title leaves the request queue by itself.
+- **Request rows key on the catalogue slug.** The live API returns the short
+  trailing id (`ten-count-8bsw3z` → `8bsw3z`); we keep the slug internally and
+  expose the short id in responses so both shapes match.
+- **`request_count` is momentum, not the queue.** The live detail payload shows
+  `request_count: 23` for a title with rank 504 while the page reports thousands
+  waiting, so the field counts the last 24 h and `request_rank` is the queue
+  position. The pool shows the lifetime count.
+- **`/profile/*` requires a session.** The live site serves the settings shell to
+  signed-out visitors; the reported bug asks for a gate, so we redirect to
+  `/?auth=login&next=…` instead. Settings and security screens are member-only.
+- **Top anime falls back to the catalogue.** With no watch progress the live
+  board still lists five titles, so ours sorts the catalogue by popularity rather
+  than rendering an empty section (and its "View all 20" control).

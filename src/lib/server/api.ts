@@ -2386,7 +2386,23 @@ const leaderboard: Handler = () => {
 				desc: (a?.description ?? '').slice(0, 180)
 			};
 		});
-	const topAnime = liveAnime;
+	// Nothing watched yet on a fresh deploy: the board still leads with the
+	// catalogue's most popular titles rather than rendering empty.
+	const fallbackAnime = liveAnime.length
+		? liveAnime
+		: searchCatalog()
+				.anime.filter((a) => a.popularity > 0)
+				.sort((a, b) => b.popularity - a.popularity)
+				.slice(0, 5)
+				.map((a, i) => ({
+					href: `/anime/${a.anime_id}`,
+					cover: a.cover_image.large,
+					rank: String(i + 1),
+					score: a.average_score.toFixed(1),
+					title: a.title.english || a.title.romaji,
+					desc: (a.description ?? '').slice(0, 180)
+				}));
+	const topAnime = fallbackAnime;
 
 	return ok({
 		success: true,
