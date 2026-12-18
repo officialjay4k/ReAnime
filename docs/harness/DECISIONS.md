@@ -486,8 +486,8 @@ Chosen: ship through the project's Git integration instead of the CLI. It was ar
 (`gitProviderOptions.createDeployments = enabled`, repository dispatch events allowed) and
 it does build past the CLI quota: deployment `dpl_FsJ43BkM4Y` (commit `f7f8918`) reached
 production while `vercel deploy` kept returning the cap. So the release path is "push to
-`main`", and the CLI is only a fallback that may be rate-limited. A push can take a couple
-of minutes to appear in the deployment list, and pushes without a webhook delivery are
-silently skipped, so after any push verify with
-`GET /v6/deployments?projectId=…` that a new `source: git` deployment reached `READY`
-before claiming the site is updated.
+`main`", and the CLI is only a fallback that may be rate-limited. Expect a lag of a few
+minutes between the push and the deployment record appearing, so after any push verify with
+`GET /v6/deployments?projectId=…` that a deployment for that SHA reached `READY` before
+claiming the site is updated. The last two commits confirmed this end to end: `9ecf481` was
+`READY` a couple of minutes after the push and `ch.4kun.top` serves its markup.

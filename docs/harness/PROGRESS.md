@@ -917,8 +917,10 @@ Deployment status (blocker, tracked in DECISIONS.md)
   dispatch events allowed) and they do get through: `dpl_FsJ43BkM4Y` built commit `f7f8918`
   to production despite the CLI cap. Verified on the live host: `/` renders with snow and no
   page errors, `/admin` answers 303 for a guest (route exists), `/api/v1/admin/quests` 401.
-  Release procedure is now: push to `main`, then confirm a new `source: git` deployment is
-  `READY` before telling anyone the site changed.
+  Release procedure is now: push to `main`, then confirm a new deployment for that SHA is
+  `READY` before telling anyone the site changed. Commit `9ecf481` went through the same way
+  and is live: `/watch/one-piece-xamk74` serves `aria-label="Episode range"`,
+  `/watch2gether` serves `role="tablist"`, `/admin` answers 303 to a guest.
 
 Next
 - Guides page + watch2gether interaction parity with a signed-in session; header icon-level
