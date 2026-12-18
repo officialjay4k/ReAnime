@@ -17,7 +17,8 @@
     "user": "tsx scripts/create-user.ts",
     "gap": "node scripts/build-gap-css.mjs",
     "prebuild": "node scripts/build-gap-css.mjs",
-    "predev": "node scripts/build-gap-css.mjs"
+    "predev": "node scripts/build-gap-css.mjs",
+    "deploy:check": "node scripts/deploy-status.mjs"
   },
   "devDependencies": {
     "@sveltejs/adapter-node": "^5.2.12",
