@@ -106,13 +106,13 @@ Upstream plays episodes through third-party file hosts, and its own API only
 returns URLs. Our build resolves the same way but keeps every hop on our origin:
 
 ```
-browser ── /api/v1/stream/manifest?u=… ──▶ Anivexa ──▶ provider CDN
+browser ── /api/v1/stream/sources ──▶ media collection (operator-owned HLS/MP4)
         └─ /api/v1/stream/segment?u=…  ──▶ (base64 + XOR, PNG-wrapped TS)
         └─ /api/v1/stream/key?u=…      ──▶ AES-128 key
         └─ /api/v1/stream/media?u=…    ──▶ MP4 with Range passthrough
 ```
 
-`src/lib/server/anivexa.ts` asks the Anivexa sidecar
+`src/lib/server/streams.ts` reads the `media` collection
 (`ANIVEXA_API_URL`, default `http://127.0.0.1:4100`) for
 `GET /watch/<provider>/<anilist>/<sub|dub>/<provider>-<ep>`, which answers with
 `streams[]` (server label, `type`, URL, playlist key) and `subtitles[]`. Providers

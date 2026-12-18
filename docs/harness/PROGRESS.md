@@ -388,7 +388,7 @@ container with `-v /tmp/vol:/data`, and the login writes through to the mounted
 | Playback              | configurable | `STREAM_HLS_URL` / `STREAM_EMBED_TEMPLATE`; no provider ships  |
 | Lint                  | done         | `eslint.config.js` flat config, 0 errors                       |
 
-Anivexa (the provider name the upstream embed menu shows) has no resolvable
+[superseded] Anivexa (the provider name the upstream embed menu shows) has no resolvable
 domain from here: `anivexa.to`, `.com`, `.net`, `.xyz`, `.org`, `.io`, `.tv`
 all fail DNS. Nothing is relayed; the operator sets `STREAM_EMBED_TEMPLATE`.
 
@@ -432,7 +432,7 @@ errors; `npm test` 23/23; `npm run build` clean.
 
 **Done**
 
-- Playback resolves real episodes through the Anivexa sidecar and proxies
+- [superseded] Playback resolves real episodes through the Anivexa sidecar and proxies
   manifests/segments/keys/subtitles same-origin. Verified on
   `/watch/attack-on-titan-p9y2p9?ep=1`: 1920×1080 HLS, `duration` 1556 s, time
   advancing, no console errors.
@@ -1272,3 +1272,38 @@ Deployed `https://ch.4kun.top`, checked with `scripts/verify-live.mjs` and
   `/messages`, `/quests`, `/xp`, `/watchlist`, `/lists`, `/continue-watching`,
   `/profile`, `/profile/preferences`, `/shop`, `/community`, `/leaderboard` all
   render in the signed-in state with no errors.
+
+
+## Playback and database pass (2026-12-16)
+
+**Playback.** The scraper bridge is gone: `src/lib/server/anivexa.ts`, the
+`npm run anivexa` script, and the `/api/v1/stream/{manifest,segment,key,media,subtitle}`
+relay routes are removed. Those routes decoded a base64 `?u=` parameter and
+fetched it, which made the deployment an open proxy for any host. The watch page
+now plays only what this installation is allowed to serve:
+
+- `media` rows (new collection, `MediaRow` in `src/lib/server/db.ts`), written by
+  an admin through `GET/POST /api/v1/admin/media` and
+  `DELETE /api/v1/admin/media/:id`, with per-episode, per-language HLS/MP4 URLs
+  and subtitle tracks;
+- `STREAM_HLS_URL` for a deployment with one manifest, or `STREAM_DEMO=1` for the
+  in-repo ladder;
+- otherwise the page lists the official services from the catalogue's
+  `external_links` and embeds the official YouTube playlist when one exists.
+
+Verified on an `ADAPTER=node` build: `/api/v1/watch/attack-on-titan-p9y2p9`
+returns `servers: []` and six availability rows; `/watch/attack-on-titan-p9y2p9`
+renders the "Not streamed here" panel with the Crunchyroll button;
+`/api/v1/watch/jujutsu-kaisen-zz5yzt` returns the official YouTube playlist embed.
+
+**Fixtures.** The chess hall is removed (`src/routes/chess`, its nav guard, and
+the `/chess/tables` + `/chess/queue` handlers that hardcoded two hosts and
+`waiting: 3`). The status board reports process-derived facts instead of invented
+uptimes, and friend activity comes from the friend's own progress rows instead of
+a fixed `Watching ONE PIECE` string.
+
+**Private-release blockers.** Signup used to create unverified accounts and then
+refuse to sign them in; with no mailer configured nobody could ever log in. When
+`RESEND_API_KEY` is absent (or `MAIL_DISABLED=1`) signups are verified inline.
+The first account to register is an Admin. Login is throttled at 10 attempts per
+15 minutes per client.

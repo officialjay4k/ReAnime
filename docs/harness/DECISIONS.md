@@ -260,17 +260,41 @@ leaking every user's address.
 
 Demo account: `demo@reanime.local` / `demo1234`, level 1, no history, no posts.
 
-## Playback runs through Anivexa, not a placeholder
+## Playback serves only what the operator owns; everything else links out
 
-`src/lib/server/anivexa.ts` asks the Anivexa sidecar
-(`ANIVEXA_API_URL`, default `http://127.0.0.1:4100`, started with
-`npm run anivexa`) for an episode's sources, then proxies manifests, segments,
-keys and subtitles through `/api/v1/stream/*` on our own origin. Providers ship
-base64+XOR playlists and image-wrapped transport streams, and several check the
-referer, so all of that happens server-side; the browser only ever sees same-origin
-URLs. Sources are measured before use (HLS `#EXTINF` sum, MP4 `mvhd`) so a full
-episode beats a 30-second teaser, and the first provider with a full-length
-episode wins. MP4 sources stream through a Range-passthrough route.
+Superseded: an earlier pass wired a self-hosted scraper (Anivexa) that pulled
+episode streams from third-party anime sites and proxied manifests, segments,
+keys and subtitles through `/api/v1/stream/*`. That is gone, along with the
+sidecar dependency and the `npm run anivexa` script.
+
+Two reasons. The proxy endpoints accepted any `?u=` URL, so they were an open
+relay that could be pointed at any host — a real hole on a public origin. And
+serving a distributor's episode from an unauthorised source is the one thing
+this deployment cannot do: the catalogue is AniList metadata, but the video is
+someone else's licensed work, and neither Vercel's terms nor a domain the owner
+wants to keep survive that for long.
+
+What the watch page does now:
+
+- **`media` collection.** An admin adds an episode source (HLS manifest or MP4)
+  plus subtitle tracks through `POST /api/v1/admin/media`; the player plays it
+  with the full chrome — quality menu, subtitles, PiP, keyboard, skip intro.
+  Rows are per episode and per language, so sub and dub are separate entries.
+- **`STREAM_HLS_URL` / `STREAM_DEMO=1`.** A single templated manifest for a
+  deployment that has one; demo mode plays the in-repo ladder so the player can
+  be exercised without pretending the video is an episode.
+- **Official availability.** When there is no source, the page lists the
+  services that actually carry the title (Crunchyroll, Netflix, HIDIVE, …) from
+  the catalogue's `external_links`, and embeds the official YouTube playlist
+  when the rights holder publishes one (101 of 273 titles have a YouTube link,
+  256 have at least one streaming link). Watching happens on their player, with
+  their ads and their subtitles.
+
+The consequence is honest: most episodes are not playable in our player, and
+the page says so in one line instead of showing a placeholder video under an
+episode title. The alternative — a scraped stream behind a private login — is
+the thing that gets a site like this taken down, and it is not something I will
+build.
 
 ## No invented content, ever
 
