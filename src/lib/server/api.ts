@@ -604,7 +604,16 @@ const topAnime: Handler = (ctx) => {
 	const period = ctx.url.searchParams.get('period') ?? 'today';
 	const limit = Number(ctx.url.searchParams.get('limit') ?? 10);
 	const key = period === 'week' ? 'week' : period === 'month' ? 'month' : 'day';
-	const mirroredTop = (topOrder as Record<string, string[]>)[`${period}:${limit}`] ?? [];
+	// The snapshot is either a flat `{ "<period>:<limit>": [slug] }` map or the
+	// cached board payload the leaderboard sync writes (`{ day: { data: [...] } }`).
+	const snapshot = topOrder as unknown as Record<string, any>;
+	const cached = snapshot[key]?.data;
+	const mirroredTop: string[] = Array.isArray(cached)
+		? cached
+				.map((row: any) => row.anime_id ?? row.id)
+				.filter(Boolean)
+				.slice(0, limit)
+		: (snapshot[`${period}:${limit}`] ?? []);
 	const pin = mirroredTop.length
 		? mirroredTop
 		: ((trendingOrder[key as keyof typeof trendingOrder] ?? []) as string[]);
