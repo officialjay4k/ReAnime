@@ -656,3 +656,33 @@ page than the original serves.
 returns 24 rows per page with `has_more`. The sync script stores eight pages per
 sort; anything beyond that is fetched on demand and memoised in process, so the
 Load more control behaves like the original without shipping a large mirror.
+
+## D-054 — Settings sections are anchors, not routes
+
+Upstream keeps `/profile`, `/profile/preferences`, `/profile/sync` and
+`/profile/security` as four URLs that all paint the same single-page settings
+view and merely scroll to a section. We mirror that: one `SettingsShell`, four
+route files passing `initial`, and `history.replaceState` on nav clicks instead
+of a client-side navigation (which would reset the scroll position we just set).
+The previous `[...rest]` catch-all and the two redirect loaders were deleted
+because they shadowed the real routes and made every deep link land on
+Preferences.
+
+## D-055 — Scroll offsets come from rect math, not `offsetTop`
+
+`offsetTop` on a settings section resolves against the nearest positioned
+ancestor, not `.settings-main`, so the spy and the deep-link jump disagreed with
+the real layout. Both now use
+`section.getBoundingClientRect().top - main.getBoundingClientRect().top + main.scrollTop`,
+and the deep link re-applies the jump at 120ms and 500ms because the gated
+sections only reach full height after the vendored stylesheet and the blur
+overlays settle.
+
+## D-056 — Chat bar visibility and chat panel state are separate
+
+Upstream's "Show global chat" preference controls whether the docked chat bar is
+present at all; opening the panel is a separate click. Our single `chatOpen` flag
+conflated the two, so defaulting it to on (to match upstream's toggle) opened the
+full panel over the mobile settings page. `ui.chatVisible` now gates the dock,
+`ui.chatOpen` still gates the expanded panel, and the settings toggle drives the
+former.

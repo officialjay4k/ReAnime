@@ -43,14 +43,14 @@
 		skipOutro: true,
 		preferDub: true,
 		dimWatched: ui.dimWatched,
-		globalChat: ui.chatOpen,
+		globalChat: ui.chatVisible,
 		sidebar: !ui.sidebarHidden,
 		romaji: ui.romajiTitles
 	});
 	const accountState = $state<Record<string, any>>({
-		showComments: true,
+		showComments: false,
 		disableAds: false,
-		friendActivity: true,
+		friendActivity: false,
 		news: true,
 		push: false,
 		...serverSettings
@@ -83,20 +83,32 @@
 			const raw = localStorage.getItem('project_r_settings');
 			if (raw) Object.assign(deviceState, JSON.parse(raw));
 		} catch {}
-		if (!signedIn) return;
-		wireProfile();
-		wireSecurity();
-		wireSync();
-		wireSignOut();
-		const target = document.getElementById(`section-${initial}`);
-		if (target) requestAnimationFrame(() => target.scrollIntoView({ block: 'start' }));
+		if (signedIn) {
+			wireProfile();
+			wireSecurity();
+			wireSync();
+			wireSignOut();
+		}
+
+			if (initial !== 'account') {
+				const jump = () => {
+					const target = document.getElementById(`section-${initial}`);
+					const main = document.querySelector<HTMLElement>('.settings-main');
+					if (!target || !main) return;
+					main.scrollTop = sectionTop(target, main);
+					setActiveNav(initial);
+				};
+				requestAnimationFrame(() => requestAnimationFrame(jump));
+				setTimeout(jump, 120);
+				setTimeout(jump, 500);
+			}
 		return () => document.body.classList.remove('has-settings-tabs');
 	});
 
 	function saveDevice() {
 		ui.sidebarHidden = !deviceState.sidebar;
 		ui.romajiTitles = deviceState.romaji;
-		ui.chatOpen = deviceState.globalChat;
+		ui.chatVisible = deviceState.globalChat;
 		ui.dimWatched = deviceState.dimWatched;
 		ui.persist();
 		try {
@@ -162,30 +174,45 @@
 	function wireNav() {
 		const shell = root ?? document.querySelector('.settings-shell');
 		if (!shell) return;
-		const go = (id: string) =>
-			document
-				.getElementById(`section-${id}`)
-				?.scrollIntoView({ block: 'start', behavior: 'smooth' });
-		shell.querySelectorAll<HTMLElement>('.sidebar-nav-item').forEach((button, index) => {
-			if (button.dataset.wired) return;
-			button.dataset.wired = '1';
-			button.addEventListener('click', () => {
-				const id = signedIn ? sections[index] : 'preferences';
-				go(id);
-				shell.querySelectorAll('.sidebar-nav-item').forEach((el) => el.classList.remove('active'));
-				button.classList.add('active');
+
+		const go = (id: string) => {
+			setActiveNav(id);
+			setTimeout(() => setActiveNav(id), 700);
+			const target = document.getElementById(`section-${id}`);
+			const main = shell.querySelector<HTMLElement>('.settings-main');
+			if (!target) return;
+			if (main && main.scrollHeight > main.clientHeight + 4) main.scrollTo({ top: sectionTop(target, main), behavior: 'smooth' });
+			else window.scrollTo({ top: target.getBoundingClientRect().top + window.scrollY, behavior: 'smooth' });
+			const href = `/profile/${id}`;
+			if (location.pathname !== href) history.replaceState(history.state, '', href);
+		};
+
+		for (const [selector, attr] of [
+			['.sidebar-nav-item', 'wired'],
+			['.mobile-tab', 'tabs']
+		] as const) {
+			shell.querySelectorAll<HTMLElement>(selector).forEach((el, index) => {
+				if (el.dataset[attr]) return;
+				el.dataset[attr] = '1';
+				el.addEventListener('click', () => go(sections[index]));
 			});
-		});
-		shell.querySelectorAll<HTMLElement>('.mobile-tab').forEach((tab, index) => {
-			if (tab.dataset.wired) return;
-			tab.dataset.wired = '1';
-			tab.addEventListener('click', () => {
-				const id = signedIn ? sections[index] : 'preferences';
-				go(id);
-				shell.querySelectorAll('.mobile-tab').forEach((el) => el.classList.remove('active'));
-				tab.classList.add('active');
-			});
-		});
+		}
+	}
+
+	function sectionTop(section: HTMLElement, main: HTMLElement) {
+		return section.getBoundingClientRect().top - main.getBoundingClientRect().top + main.scrollTop;
+	}
+
+	function setActiveNav(id: string) {
+		const shellEl = root ?? document.querySelector('.settings-shell');
+		const index = sections.indexOf(id as Section);
+		if (!shellEl || index < 0) return;
+		shellEl.querySelectorAll<HTMLElement>('.sidebar-nav-item').forEach((el, i) =>
+			el.classList.toggle('active', i === index)
+		);
+		shellEl.querySelectorAll<HTMLElement>('.mobile-tab').forEach((el, i) =>
+			el.classList.toggle('active', i === index)
+		);
 	}
 
 	function wireScrollSpy() {
@@ -193,19 +220,7 @@
 		const main = shellEl?.querySelector<HTMLElement>('.settings-main');
 		if (!shellEl || !main || main.dataset.spy) return;
 		main.dataset.spy = '1';
-		const ids = [...shellEl.querySelectorAll<HTMLElement>('.settings-section')]
-			.filter((section) => section.style.display !== 'none')
-			.map((section) => section.id.replace('section-', ''));
-		const setActive = (id: string) => {
-			const index = sections.indexOf(id as Section);
-			if (index < 0) return;
-			shellEl.querySelectorAll<HTMLElement>('.sidebar-nav-item').forEach((el, i) =>
-				el.classList.toggle('active', i === index)
-			);
-			shellEl.querySelectorAll<HTMLElement>('.mobile-tab').forEach((el, i) =>
-				el.classList.toggle('active', i === index)
-			);
-		};
+		const ids = sections.filter((id) => document.getElementById(`section-${id}`));
 		let frame = 0;
 		main.addEventListener(
 			'scroll',
@@ -213,17 +228,17 @@
 				if (frame) return;
 				frame = requestAnimationFrame(() => {
 					frame = 0;
-					let current = ids[0];
+					let current = ids[0] ?? 'account';
 					for (const id of ids) {
 						const section = document.getElementById(`section-${id}`);
-						if (section && section.offsetTop - main.scrollTop <= 140) current = id;
+						if (section && sectionTop(section, main) - main.scrollTop <= 140) current = id;
 					}
-					setActive(current);
+					setActiveNav(current);
 				});
 			},
 			{ passive: true }
 		);
-		setActive(ids[0] ?? 'account');
+		setActiveNav(ids[0] ?? 'account');
 	}
 
 	function wireProfile() {

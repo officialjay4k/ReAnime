@@ -55,6 +55,7 @@ class UiState {
 	romajiTitles = $state(read('romaji_titles', false));
 	theaterMode = $state(read('theater_mode', false));
 	chatOpen = $state(read('global_chat', false));
+	chatVisible = $state(read('chat_visible', true));
 	zoom = $state(read('zoom', 1));
 	xmasTheme = $state(read('xmas_theme', false));
 	dimWatched = $state(read('dim_watched', true));
@@ -68,6 +69,7 @@ class UiState {
 		write('romaji_titles', this.romajiTitles);
 		write('theater_mode', this.theaterMode);
 		write('global_chat', this.chatOpen);
+		write('chat_visible', this.chatVisible);
 		write('zoom', this.zoom);
 		write('xmas_theme', this.xmasTheme);
 		write('dim_watched', this.dimWatched);

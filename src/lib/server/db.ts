@@ -315,7 +315,7 @@ export const defaultSettings = (): Settings => ({
 	skipOutro: true,
 	autoNext: true,
 	autoPlay: false,
-	showComments: true,
+	showComments: false,
 	dimWatched: true,
 	publicWatchlist: false,
 	syncPercentage: 80,
@@ -326,7 +326,7 @@ export const defaultSettings = (): Settings => ({
 	watchlistVisibility: 'private',
 	notifFriends: true,
 	notifNews: true,
-	friendActivity: true,
+	friendActivity: false,
 	romajiTitles: false,
 	zoom: 1,
 	xmasTheme: false

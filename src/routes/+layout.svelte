@@ -130,7 +130,7 @@ const settingsView = $derived(page.url.pathname === '/profile' || page.url.pathn
 			{@render children()}
 		</main>
                 {#if !errorView}<ChatDock user={data.user} />
-                <Footer />{/if}
+		{#if !settingsView}<Footer />{/if}{/if}
                 {#if !errorView}<BottomNav />{/if}
 	</div>
 {/if}

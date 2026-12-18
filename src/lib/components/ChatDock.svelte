@@ -160,6 +160,7 @@
 
 <svelte:window onkeydown={(e) => e.key === 'Escape' && rulesOpen && (rulesOpen = false)} />
 
+{#if ui.chatVisible}
 <div
 	class="gc-root c-87anbi"
 	class:is-tall={tall}
@@ -532,6 +533,8 @@
 		</div>
 	</div>
 </div>
+{/if}
+
 
 <style>
 	/* The bar rides just above the mobile bottom nav, as it does on the original. */

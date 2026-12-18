@@ -1174,3 +1174,12 @@ Next:
 - Removed the `POST /api/v1/maintenance/ensure-demo` endpoint — no demo account provisioning, no seeded users of any kind. `seed()` in `src/lib/server/db.ts` stays empty; community content is only what the mirror script copied from upstream.
 - Section heights vs upstream: Account 841/845, Preferences 2294/2246, Sync 930/930, Security 1076/1073.
 - Screenshots: `docs/parity/settings/{up,our}-1440.png`, `-1440-prefs.png`, `-390.png`.
+
+### Settings deep links, guest gates, chat dock split (2026-12-16)
+- Removed two stale redirect shims (`src/routes/profile/sync/+page.ts`, `.../security/+page.ts`) and the `/profile/[...rest]` catch-all that 307'd every settings sub-path to `/profile/preferences`; each of the four routes now renders `SettingsShell` with its own `initial` section.
+- `wireScrollSpy()` rewritten to measure with `getBoundingClientRect()` deltas against `.settings-main` instead of `offsetTop` (which resolved against a non-scroller ancestor). `setActiveNav()` extracted so both the spy and the deep-link jump can drive the rail and mobile tab state.
+- Deep-link scroll now runs at double-rAF plus 120ms/500ms retries so the gated sections have their final height before the jump. Verified `scrollTop`: `/profile` 0, `preferences` 853, `sync` 3160, `security` 4090 (upstream 0 / 845 / 3090 / 4020).
+- Nav clicks match upstream on both breakpoints: desktop rail item and mobile tab scroll the section, set the active item, and rewrite the URL to `/profile/<section>` via `history.replaceState` (mobile scrolls the window, desktop scrolls `.settings-main`).
+- Split "Global chat" device pref into two states: `ui.chatVisible` (bar shown, default on, what the settings toggle drives) and `ui.chatOpen` (panel expanded, default off). Previously the toggle opened the full chat panel by default, which covered the mobile settings page.
+- Footer is no longer rendered on `/profile*` — upstream's settings view is an app shell with no marketing footer. Mobile document height 7664 -> 7247 (upstream 7032).
+- Preference defaults aligned with the observed upstream guest state: `showComments` off, `friendActivity` off, global chat bar on, playback toggles on. Remaining known delta: the Privacy tier controls show a stored value where upstream renders an unset "?" for guests.
