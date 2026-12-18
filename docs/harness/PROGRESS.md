@@ -1062,3 +1062,37 @@ Verified
 Next
 - Watch page parity (3904 vs 3040 px), `/@handle` watchlist tab content, guides
   detail pages, and a fresh parity sweep after the next sync run.
+
+### Session — comment mirror + guest-state parity
+
+Done:
+- `scripts/sync-comments.mjs` mirrors the first page (15 rows) of the episode-1
+  thread for every trending title plus the total upstream states; the episode
+  comments handler serves that copy until a local comment exists (D-049).
+- Watch page: `Recommendations` moved into the 440 px column beside the
+  comments, desktop `Related Anime` column dropped (D-050); `gap.css`
+  regenerated so `lg:grid-cols-[1fr_440px]` actually exists (D-051).
+- Community: `TOP THIS WEEK` printed `NaN XP` because `/api/v1/leaderboard`
+  already formats XP as a string; the page now passes it through. The board and
+  request queue snapshots were refreshed, and `top-anime` accepts both snapshot
+  shapes so the rail keeps working after a sync.
+- 404: unknown paths render upstream's bare full-screen panel (h1 status + h2
+  message). `/login` is gone (upstream 404s; internal links use `/?auth=login`).
+- `/xp` guest state rebuilt: hero header ("Your XP" + subtitle) plus the
+  `xp-state` sign-in card, with upstream's copy.
+- Profile header: stacked `LV`/level badge over the avatar, full month in
+  `Joined …`.
+- Shop chip label casing fixed (`All items`).
+- Verified at 1440: `/`, `/search`, `/anime/<slug>`, `/schedule`, `/news`,
+  `/shop`, `/leaderboard`, `/requests`, `/watch2gether`, `/guides`, `/xp`,
+  `/404` all land within a few px of upstream height with the same headings.
+
+Skipped/known:
+- `/community` feed still differs in ordering and height because upstream's
+  mirror snapshot ages and its first page holds image-heavy posts; the sort
+  tabs, pinned strip, categories and sidebar all match.
+- `/friends` height varies run to run because upstream's global chat panel is
+  open in one measurement and closed in the next.
+
+Next: keep re-diffing the remaining routes (`/news/<slug>`, `/community/<post>`,
+`/watch2gether/<room>`, `/parties`, `/messages`) and refresh snapshots daily.
