@@ -1,68 +1,68 @@
-# Deployment — CloudHub on ch.4kun.top
+# Deployment — Re:ANIME clone on ch.4kun.top
 
-Live: <https://ch.4kun.top> (Vercel, project `4kun/cloudhub`, unlisted: `noindex`
-meta plus a disallow-all `robots.txt`).
+Live: <https://ch.4kun.top>. Vercel serves it (`server: Vercel`,
+`x-vercel-id: cle1::iad1::…`, functions in `iad1`). The project linked in
+`.vercel/project.json` is `reanime0` (`prj_uqV4Oe4Of47gG4vKKQVSnuM7S479`,
+team `team_v8U6h0qENZYX1eR0yQnDrNb8`), framework `sveltekit-1`, Node 26.x.
 
 ## Topology
 
-| Layer | What runs |
-|-------|-----------|
-| App | SvelteKit 2 / Svelte 5 with `@sveltejs/adapter-vercel`, functions in `iad1` |
-| Store | Supabase Postgres, one JSON document per state row in `cloudhub.state`, read/written by `src/lib/server/pg.ts` |
-| Catalog | AniList GraphQL (public), Jikan as fallback, snapshot in `data/` for cold starts |
-| Mail | Resend, sender `CloudHub <noreply@ch.4kun.top>` |
-| Errors | Sentry (`SENTRY_DSN`) |
-| Analytics | Cloudflare Web Analytics beacon in `src/app.html` |
-| DNS | Cloudflare zone `4kun.top`, records DNS-only (grey cloud) |
+| Layer       | What runs                                                                                                                                                                                                |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| App         | SvelteKit 2 / Svelte 5, `@sveltejs/adapter-vercel`, runtime `nodejs22.x`                                                                                                                                 |
+| Catalog     | `data/` snapshots (26 MB) shipped inside the function bundle via `includeFiles: ['data/**']`; AniList GraphQL fills gaps at request time and caches into `data/runtime/`                                 |
+| Store       | `src/lib/server/db.ts` — a JSON document persisted to `process.cwd()` locally and to `/tmp` when `process.env.VERCEL` is set; `src/lib/server/pg.ts` switches to Postgres when `DATABASE_URL` is present |
+| State probe | `GET /api/v1/health` reports `{"status":"UP","ok":true,"database":"postgres"                                                                                                                             | "json","latency_ms":n,"uptime_s":n,"users":n}` |
 
-## Environment
+The store path matters on Vercel: `/tmp` is writable but per-instance and
+ephemeral, so accounts, comments and parties written there survive only as long
+as the function instance does. Production sets `DATABASE_URL`, which is why the
+live health probe answers `database: "postgres"` while a local dev server answers
+`"json"`.
 
-Set in Vercel → Project → Settings → Environment Variables (Production):
+## Build
 
-| Variable | Purpose |
-|----------|---------|
-| `DATABASE_URL` | Supabase pooler connection string (`sslmode=require`) |
-| `SIGNUP_CODE` | invite code required at signup |
-| `PUBLIC_SITE_URL` | `https://ch.4kun.top`, used in mail links |
-| `RESEND_API_KEY`, `MAIL_FROM` | transactional mail |
-| `SENTRY_DSN` | error reporting |
-| `STREAM_HLS_URL` | HLS manifest for the watch page (optional) |
-| `STREAM_EMBED_TEMPLATE`, `STREAM_EMBED_LABEL` | optional embed provider, placeholders `{id} {mal} {title} {episode} {lang}` |
+```
+npm run build                # adapter-vercel (default)
+ADAPTER=node npm run build   # standalone server in build/ for `node build`
+```
 
-`pg` needs `sslmode` stripped from the URL before connecting: the pooler's
-certificate chain is not in the default trust store, so `pg.ts` removes the
-parameter and sets `ssl: { rejectUnauthorized: false }` explicitly.
+`npm run build` is the same command Vercel runs; it compiles the Svelte
+components and emits `.svelte-kit/output` plus `.vercel/output`.
 
 ## Deploy
 
 ```
-git push origin main      # Vercel builds on push
+vercel --prod            # requires `vercel login` or VERCEL_TOKEN
+git push origin main     # only deploys if the project has a Git integration
 ```
 
-Build locally to check: `npm run build` (Vercel adapter) or
-`ADAPTER=node npm run build` (node server for `docker-compose.yml`).
+As of 2026-12-18 the project had **no Git integration producing deployments**:
+`GET /repos/officialjay4k/ReAnime/deployments` returned `[]`, and pushing to
+`main` did not change the live build. The live deployment corresponds to commit
+`d369250` — it serves `/anime/1030` (Pom Poko, from `c545e6d`) and the
+`/profile/preferences` → `/?auth=login&next=…` redirect, but not the
+`RouteProgress` bar added in `a1ddc90` or the row-default episode list from
+`b67ed95`. Deploying therefore requires an authenticated `vercel --prod` (or a
+`VERCEL_TOKEN` in the environment), not just a push.
 
-## Verify
+## Verify after a deploy
 
 ```
 curl -s https://ch.4kun.top/api/v1/health
-# {"ok":true,"database":"postgres","latency_ms":14,"uptime_s":4,"users":25}
+curl -s -o /dev/null -w "%{http_code}\n" https://ch.4kun.top/anime/1030
+curl -s -o /dev/null -w "%{http_code} %{redirect_url}\n" https://ch.4kun.top/profile/preferences
+curl -s https://ch.4kun.top/home | grep -c route-progress   # >=1 after a1ddc90
 ```
 
-`ok` is false when the store cannot be read. The endpoint also reports
-`latency_ms`, `uptime_s` and the user count.
+`/anime/1030` must answer `200` with _Pom Poko_, `/profile/preferences` must
+answer `307` to `/?auth=login&next=…`, and `route-progress` must appear in the
+home HTML. Those three together prove the deployed bundle contains the AniList
+resolver, the settings gate and the navigation bar.
 
-## Accounts
+## Local
 
-- Admin: `admin` / `admin@ch.4kun.top`. Password was printed once by
-  `scripts/create-admin.mjs` and is not stored in the repo.
-- Signup requires `SIGNUP_CODE` and a delivered confirmation email; a mail
-  outage returns 502 rather than activating the account.
-
-## Operational notes
-
-- State is a single JSON document; every write merges into the freshest copy
-  (`refreshStore()`), which keeps concurrent serverless instances consistent.
-- Fixture accounts carry `seed: true` and are excluded from rankings, presence
-  and login.
-- `MAIL_DISABLED=1` (local/tests) skips mail and confirms signups immediately.
+```
+npm run dev                  # http://localhost:12000
+ADAPTER=node npm run build && npm start
+```
