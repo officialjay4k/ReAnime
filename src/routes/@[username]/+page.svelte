@@ -10,7 +10,7 @@
 	const joined = $derived(
 		user?.joinDate
 			? new Date(user.joinDate).toLocaleDateString('en-US', {
-					month: 'short',
+					month: 'long',
 					day: 'numeric',
 					year: 'numeric'
 				})
@@ -52,7 +52,9 @@
 			<div class="pf-id">
 				<div class="pf-avatar">
 					<img src={user?.pfp || '/rover.jpg'} alt="" />
-					<span class="pf-lv" aria-label="Level {xp.level}">{xp.level}</span>
+					<span class="pf-lv" aria-label="Level {xp.level}"
+						><span class="pf-lv-label">LV</span><span class="pf-lv-num">{xp.level}</span></span
+					>
 				</div>
 
 				<div class="pf-meta">
@@ -294,16 +296,34 @@
 		left: 50%;
 		transform: translateX(-50%);
 		display: flex;
+		flex-direction: column;
 		align-items: center;
 		justify-content: center;
 		width: 28px;
 		height: 28px;
+		padding-top: 1px;
 		border-radius: 8px;
 		border: 1px solid color-mix(in oklab, var(--primary) 60%, transparent);
 		background: #000;
-		color: var(--primary);
+		pointer-events: none;
+		user-select: none;
+	}
+	.pf-lv-label {
+		font-size: 7px;
+		font-weight: 900;
+		line-height: 1;
+		letter-spacing: 0.1em;
+		text-transform: uppercase;
+		color: #fbbf24;
+		filter: drop-shadow(0 0 10px #fbbf24);
+	}
+	.pf-lv-num {
 		font-size: 11px;
-		font-weight: 700;
+		font-weight: 900;
+		line-height: 1.15;
+		color: #fff;
+		font-variant-numeric: tabular-nums;
+		filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.35));
 	}
 	.pf-meta {
 		min-width: 0;
