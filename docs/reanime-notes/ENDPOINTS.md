@@ -411,3 +411,17 @@ Site: `/api/v1/site/config`, `/api/v1/contact`.
 WebSocket opened after `POST /api/v1/user/ws-ticket`. Frames carry `kind`:
 `w2g_invite` (with `room`), chat message, chat reaction. Invite toast text:
 "{from} invited you to {title}. Click to join", 30 s lifetime.
+
+### `GET /api/v1/watch/:slug`
+
+Fields added for watch-page parity (all OBSERVED upstream, mirrored locally):
+
+| field | shape | source |
+|---|---|---|
+| `next_airing` | `{ episode, airing_at }` or `null` | AniList airing schedule, mirrored to `data/airing.json.gz` |
+| `studios` | `[{ id, name, is_main }]` | mirrored detail payload |
+| `start_date` | `{ day, month, year }` | mirrored detail payload |
+| `relations` | `[{ anime_id, title, cover_image, format, season_year }]` | mirrored detail payload |
+
+Upstream renders the same card from its own SSR payload; the countdown ticks client-side
+once per second and formats with the viewer's locale/timezone.

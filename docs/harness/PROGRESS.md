@@ -958,3 +958,36 @@ Settings shell
 
 Next
 - Guides page + watch2gether interactions signed in; watch page chrome re-check.
+
+## Watch page chrome (2026-12-16)
+
+Done
+- Desktop server block now lists `SUB` / `DUB` / `H-SUB` exactly like the mobile block
+  (upstream renders both; ours only had two rows on `lg+`). Rows sit at x=440 with the
+  same 30px height and 12px gap as the original.
+- `.bg-card-background` resolves through `--color-card-background`, which upstream never
+  defines — so the watch server panel and the controls pill are transparent there and now
+  here too. (Previously `--card` gave them a visible fill the original does not have.)
+- Next-episode countdown card (`The next episode is expected to be released on …`) with a
+  per-second tick, placed between the server block and About Anime like the original.
+  Time comes from a mirrored AniList airing schedule (`data/airing.json.gz`, 75 currently
+  airing shows, 273 lookups through `scripts/fetch-airing.mjs`), served as
+  `next_airing` on `/api/v1/watch/:slug`. Times format in the viewer's timezone, which is
+  what the original does (it shows 15:00 in Prague, 14:00 UTC).
+- About Anime card rebuilt from the live markup: cover, title/romaji, sub/dub badges,
+  synopsis, Studio / Aired / Genres link row (real studios from the mirrored detail
+  payload), rating box with the AniList score, and a View details button.
+- Episode metadata merge (`data/episodes-meta.json.gz`, 188 episodes) is wired into
+  `episodesFor()`; the airing blob is registered in `encode-data-blobs.mjs` and
+  `data-blobs.ts` so the Vercel bundle carries it.
+
+Verified
+- `svelte-check`: 0 errors. `npm run build`: clean. `vitest run`: 33/33.
+- Geometry at 1440 vs upstream: player 97,107 910x511 (up 96,107 912x513), notice bar
+  625/75 vs 629/36 (still tall), server rows x=440 h=30 (identical), countdown 864 vs 858.
+
+Next
+- Notice-bar height (75 vs 36) — our banner wraps to two lines because the icon block is
+  wider than the original's `size-4` glyph; trim the copy container.
+- Related Anime rail under the episode list, and the COMMENTS heading scale (upstream uses
+  a large uppercase title with a count pill; ours is a small bar).

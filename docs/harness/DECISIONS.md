@@ -516,3 +516,27 @@ signed-out visitors. Playback and display options are per device (localStorage
 `project_r_settings`); the account, notifications, privacy, sync and security panes are
 hidden by the shell instead of throwing a login wall. The earlier `hooks.server.ts` guard
 and the per-route `redirect()` calls are gone.
+
+## Watch page: data and markup decisions (2026-12-16)
+
+- **Card background token.** Upstream's `.bg-card-background` resolves through
+  `--color-card-background`, which the site never defines, so those panels render
+  transparent. We had bound it to `--card`, which painted a surface the original does not
+  have. The vendored rule now uses the same undefined token, so the server panel and the
+  controls pill match.
+- **Server rows.** The original renders two server blocks (mobile `lg:hidden`, desktop
+  `hidden lg:block`) and both list SUB / DUB / H-SUB. Ours only listed two rows on
+  desktop; the desktop block now mirrors the mobile one and uses upstream's `xl:px-8`.
+- **Countdown source.** The "next episode is expected" card needs an air date that AniList
+  only exposes through its airing schedule. `scripts/fetch-airing.mjs` walks every
+  currently-airing catalogue id (273 lookups, 75 with schedules) and writes
+  `data/airing.json`; the server picks the first future entry per anime and serves it as
+  `next_airing`. Times are rendered in the viewer's timezone, which is why the original
+  shows 15:00 in Prague for a 14:00Z slot.
+- **Rating box.** Upstream's `anime-rating` widget styles ship in a lazily loaded chunk we
+  could not fetch (the element computes to zero size on the live page in a fresh session
+  too). We render the same label, five star glyphs and the score, labelled "AniList score"
+  instead of a vote count we do not have. Recorded as a known deviation.
+- **Related Anime rail.** The watch payload now carries `relations`, `studios` and
+  `start_date` from the mirrored detail snapshot so the rail and the About card use real
+  catalogue data rather than the card projection.

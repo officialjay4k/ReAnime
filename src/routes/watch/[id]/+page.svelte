@@ -133,7 +133,7 @@
 		}).catch(() => {});
 	}
 
-	const relations = $derived<any[]>(anime?.relations ?? []);
+	const relations = $derived<any[]>(data.relations ?? anime?.relations ?? []);
 	const info = $derived(
 		anime
 			? [
@@ -1187,6 +1187,42 @@
 </div>
 					{/if}
 				</div>
+{#if relations.length}
+	<section class="scrollbar-hide hidden flex-col overflow-hidden rounded-lg lg:flex">
+		<div class="mb-3 flex items-center gap-2 leading-tight">
+			<span class="ml-0.5 h-6 w-[.35rem] rounded-md bg-white md:w-[.3rem]"></span>
+			<h2 class="text-lg font-medium xl:text-xl">Related Anime</h2>
+		</div>
+		{#each relations as rel (rel.anime_id)}
+			<a href="/anime/{rel.anime_id}">
+				<div
+					class="bg-card-background mb-3 flex h-[5.4rem] gap-2 overflow-hidden rounded-lg pr-1 transition duration-300 ease-out hover:scale-[0.975] hover:bg-[#27272c] md:gap-3"
+				>
+					<div class="h-full w-[65px] flex-shrink-0 rounded-lg">
+						<img
+							width="70"
+							height="90"
+							alt={titleOf(rel, ui.romajiTitles)}
+							class="h-full w-full rounded-lg object-cover"
+							src={rel.cover_image?.large ?? rel.cover_image?.extra_large}
+							referrerpolicy="no-referrer"
+							loading="lazy"
+						/>
+					</div>
+					<div class="flex h-full min-w-0 flex-grow flex-col justify-center gap-0.5">
+						<p class="line-clamp-2 text-sm font-medium opacity-90">{titleOf(rel, ui.romajiTitles)}</p>
+						<p class="mt-1 flex items-center text-[10px] font-medium text-zinc-400">
+							<span class="line-clamp-1 uppercase">
+								{rel.format ?? ''}{rel.season_year ? ` · ${rel.season_year}` : ''}
+							</span>
+						</p>
+					</div>
+				</div>
+			</a>
+		{/each}
+	</section>
+{/if}
+
 			</aside>
 		{/if}
 	</div>

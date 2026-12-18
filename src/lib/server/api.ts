@@ -1330,6 +1330,7 @@ const watchData: Handler = async (ctx) => {
 		next_airing: nextAiring(card.anime_id),
 		studios: animeFor(card.anime_id)?.studios ?? [],
 		start_date: animeFor(card.anime_id)?.start_date ?? null,
+		relations: animeFor(card.anime_id)?.relations ?? [],
 		next: eps.find((e) => e.number === Number(ep) + 1) ?? null,
 		prev: eps.find((e) => e.number === Number(ep) - 1) ?? null
 	});
