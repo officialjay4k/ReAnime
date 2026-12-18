@@ -640,3 +640,19 @@ the vendor build never emitted (here `lg:grid-cols-[1fr_440px]`) silently does
 nothing. `node scripts/build-gap-css.mjs` regenerates `src/lib/vendor/gap.css`
 from the current sources; run it after adding any utility the vendored sheet
 lacks, otherwise the layout quietly falls back to one column.
+
+## D-052 — Unknown watch ids render the shell, not a 404
+
+Upstream keeps the whole watch layout for ids it cannot resolve: the heading is
+`Watch Unknown Title Episode 1`, the About card is empty and the comments area
+says `0 comments`. Our API therefore rejects ids that lack the `-xxxxxx` suffix
+with upstream's exact 400 body, and the page loader substitutes an empty card
+object instead of throwing. A 404 would have been simpler but it is a different
+page than the original serves.
+
+## D-053 — Queue paging reads upstream's public browse route
+
+`/api/v1/requests` needs a session, but `/api/v1/requests/browse` is public and
+returns 24 rows per page with `has_more`. The sync script stores eight pages per
+sort; anything beyond that is fetched on demand and memoised in process, so the
+Load more control behaves like the original without shipping a large mirror.

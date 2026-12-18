@@ -1124,3 +1124,28 @@ measurement time). Mobile 390: 2349 vs 2065 px, no horizontal overflow.
 
 Next: refresh mirrors for the remaining post ids (script caps at 6/run), then
 `/watch2gether/<room>`, `/parties`, `/messages`.
+
+## Pass — unknown watch ids, signed-out notifications, request queue paging
+
+- `/watch/<id>` — upstream answers unknown identifiers with a 200 page whose card
+  reads `Unknown Title` and whose comment area reports `0 comments`; the API
+  rejects ids without the six-character catalog suffix
+  (`{"error":"could not extract anime ID from identifier"}`, HTTP 400). Dropped
+  the old 308 canonical redirect and the server-side 404, gated the API the same
+  way, and seeded the template with an empty view model so About Anime, Episodes
+  and COMMENTS all render. 2022 px vs upstream 1645 px (the placeholder card
+  keeps its rating widget; the shell and headings match).
+- `/notifications` — Community is the default tab, the toolbar keeps only its
+  section chip while signed out, both action buttons and Load more disappear, and
+  the body becomes upstream's 400 px state card with the bell stack. 1309 vs 1307.
+- `/requests` — the queue pages through `GET /api/v1/requests/browse?page&q&sort`
+  (sort keys `count`/`newest`/`oldest`/`az`), the mirror stores eight pages per
+  sort, and the page grows through upstream's `req-more` control inside
+  `mt-8 flex justify-center`. 2416 vs 2416.
+
+Route sweep after this pass (1440 px, logged out): `/` 2542=2542, `/search`
+2768=2768, `/schedule` 7154=7154, `/news` 3110=3110, `/leaderboard` 1704 vs 1701,
+`/shop` 4351=4351, `/watch2gether` 1611=1611, `/guides` 1524=1524.
+
+Next: `/leaderboard` 3 px, `/watch/<real id>` 3794 vs 3887 (Related Anime rail),
+`/watch2gether/<room>`, `/parties`, `/messages`.
