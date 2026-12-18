@@ -120,8 +120,10 @@ const cardShape = (a: Anime) => ({
 	season_year: a.season_year,
 	episodes: a.episodes,
 	duration: a.duration,
-	subbed: a.subbed,
-	dubbed: a.dubbed,
+	// Counters describe what this deployment lists: subtitled episodes from the
+	// catalogue, and no dub audio.
+	subbed: a.episodes ?? 0,
+	dubbed: 0,
 	average_score: a.average_score,
 	mal_score: a.mal_score,
 	popularity: a.popularity,
@@ -616,6 +618,7 @@ const animeDetail: Handler = async (ctx) => {
 		searchCatalog().anime.find((a) => a.anime_id === ctx.params.slug);
 	if (!anime) return json({ error: 'Anime not found' }, { status: 404 });
 	const store = db();
+	const detailEpisodes = episodesFor(anime);
 	const genres = anime.genres ?? [];
 	const related = catalog()
 		.anime.filter(
@@ -627,7 +630,7 @@ const animeDetail: Handler = async (ctx) => {
 	return ok({
 		success: true,
 		anime,
-		episodes: episodesFor(anime),
+		episodes: detailEpisodes,
 		recommendations: related,
 		stats: {
 			watching: store.watchlist.filter(
@@ -640,6 +643,8 @@ const animeDetail: Handler = async (ctx) => {
 			ratings: store.watchlist.filter((w) => w.anime_id === anime.anime_id && w.score > 0).length,
 			average: anime.average_score
 		},
+		subbed: detailEpisodes.length,
+		dubbed: 0,
 		watchlist:
 			store.watchlist.find(
 				(w) => w.anime_id === anime.anime_id && w.user_id === currentUser(ctx.cookies)?.user.id

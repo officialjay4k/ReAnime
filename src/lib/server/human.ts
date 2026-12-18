@@ -1,7 +1,7 @@
 import { createHash, createHmac, randomBytes } from 'node:crypto';
 
 /** Proof-of-work human check: stands in for the upstream Turnstile widget. */
-const SECRET = process.env.HUMAN_SECRET ?? 'reanime-human-check';
+const SECRET = process.env.HUMAN_SECRET ?? 'ch4kun-human-check';
 const DIFFICULTY = 3;
 const TTL_MS = 15 * 60 * 1000;
 

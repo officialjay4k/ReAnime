@@ -44,8 +44,9 @@ export const baseItem = (anime: Anime) => ({
 	season_year: anime.season_year,
 	episodes: anime.episodes,
 	duration: anime.duration,
-	subbed: anime.subbed,
-	dubbed: anime.dubbed,
+	// Our own availability: subtitled episodes for every listed title, no dubs.
+	subbed: anime.episodes ?? 0,
+	dubbed: 0,
 	average_score: anime.average_score,
 	mal_score: anime.mal_score,
 	popularity: anime.popularity,

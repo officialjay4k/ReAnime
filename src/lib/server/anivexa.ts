@@ -21,7 +21,6 @@ const DEFAULT_BASE = 'http://127.0.0.1:4100';
 export const PROVIDERS = process.env.STREAM_PROVIDERS?.split(',')
 	.map((p) => p.trim())
 	.filter(Boolean) ?? [
-	'reanime',
 	'anikoto',
 	'animeheaven',
 	'mmani',

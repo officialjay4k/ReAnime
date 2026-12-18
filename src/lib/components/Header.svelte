@@ -24,7 +24,7 @@
 				{ href: '/requests', label: 'Requests', icon: 'inbox' },
 				{ href: '/guides', label: 'Guides', icon: 'book-open' },
 				{ href: '/support', label: 'Support', icon: 'life-buoy' },
-				{ href: 'https://restatus.me/', label: 'Status', icon: 'activity' }
+				{ href: '/status', label: 'Status', icon: 'activity' }
 			]
 		}
 	];

@@ -414,8 +414,9 @@ export function episodesFor(anime: Anime) {
 				aired_at: ep.aired ?? extra?.aired ?? null,
 				filler: Boolean(ep.filler),
 				recap: Boolean(ep.recap),
-				sub: ep.subbed !== false,
-				dub: Boolean(ep.dubbed)
+				sub: true,
+				// We serve subtitled streams only, so no episode is marked dubbed.
+				dub: false
 			};
 		});
 	}

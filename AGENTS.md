@@ -33,7 +33,7 @@ OPERATING MODE
   on. Never report "couldn't find it" early.
 
 CREDENTIALS (reanime.cz account, owner-provided, throwaway)
-  email:    itzjay4kyt@gmail.com
+  email:    <redacted>
   password: <redacted in this file — supplied in chat only>
 Type them into the browser to log in at reanime.cz. It is fine that they
 appear in the tool log. NEVER write them into any file, commit, screenshot,

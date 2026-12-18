@@ -328,35 +328,39 @@
 							data-slot="badge"
 							class="border py-0.5 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&>svg]:size-3! focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive group/badge w-fit shrink-0 justify-center overflow-hidden whitespace-nowrap transition-colors focus-visible:ring-[3px] [&>svg]:pointer-events-none [a]:hover:bg-primary/80 flex h-5 items-center gap-1.5 rounded border-white/20 bg-black/90 px-1.5 text-[9px] font-medium text-white"
 						>
-							<div class="flex items-center gap-1" title="Subbed Episodes">
-								<svg
-									viewBox="0 0 24 24"
-									fill="none"
-									stroke="currentColor"
-									stroke-width="2"
-									stroke-linecap="round"
-									stroke-linejoin="round"
-									class="size-2.5 text-zinc-300"
-									aria-hidden="true"><use href="#pr-icon-subtitles"></use></svg
-								>
-								<span class="translate-y-[1px] leading-none tabular-nums">{subEps}</span>
-							</div>
+							{#if subEps}
+								<div class="flex items-center gap-1" title="Subtitled episodes">
+									<svg
+										viewBox="0 0 24 24"
+										fill="none"
+										stroke="currentColor"
+										stroke-width="2"
+										stroke-linecap="round"
+										stroke-linejoin="round"
+										class="size-2.5 text-zinc-300"
+										aria-hidden="true"><use href="#pr-icon-subtitles"></use></svg
+									>
+									<span class="translate-y-[1px] leading-none tabular-nums">{subEps}</span>
+								</div>
+							{/if}
+							{#if dubEps}
+								<span class="text-white/20">/</span>
+								<div class="flex items-center gap-1" title="Dubbed episodes">
+									<svg
+										viewBox="0 0 24 24"
+										fill="none"
+										stroke="currentColor"
+										stroke-width="2"
+										stroke-linecap="round"
+										stroke-linejoin="round"
+										class="size-2.5 text-zinc-300"
+										aria-hidden="true"><use href="#pr-icon-mic"></use></svg
+									>
+									<span class="translate-y-[1px] leading-none tabular-nums">{dubEps}</span>
+								</div>
+							{/if}
 							<span class="text-white/20">/</span>
-							<div class="flex items-center gap-1" title="Dubbed Episodes">
-								<svg
-									viewBox="0 0 24 24"
-									fill="none"
-									stroke="currentColor"
-									stroke-width="2"
-									stroke-linecap="round"
-									stroke-linejoin="round"
-									class="size-2.5 text-zinc-300"
-									aria-hidden="true"><use href="#pr-icon-mic"></use></svg
-								>
-								<span class="translate-y-[1px] leading-none tabular-nums">{dubEps}</span>
-							</div>
-							<span class="text-white/20">/</span>
-							<div class="flex items-center gap-1" title="Total Episodes">
+							<div class="flex items-center gap-1" title="Total episodes">
 								<svg
 									viewBox="0 0 24 24"
 									fill="none"

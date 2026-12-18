@@ -160,10 +160,23 @@ const synthesise = (id: string, row: any): Detail => {
 	};
 };
 
+/**
+ * Availability counters are ours to report: every title lists subtitled
+ * episodes, we serve no dub audio, and trending/favourite totals belong to
+ * whichever site captured the metadata, not to this deployment.
+ */
+function sanitise(detail: Detail): Detail {
+	const anime = detail.anime ?? {};
+	const episodes = Number(anime.episodes_total ?? anime.episodes ?? 0) || 0;
+	detail.anime = { ...anime, subbed: episodes, dubbed: 0, trending: 0, favourites: 0 };
+	return detail;
+}
+
+
 export function detailFor(id: string): Detail | null {
 	const rows = load();
 	const hit = rows[id] ?? rows[aliasMap()[id]];
-	if (hit) return hit;
+	if (hit) return sanitise(hit);
 	const row = catalogueRow(id);
 	return row ? synthesise(id, row) : null;
 }

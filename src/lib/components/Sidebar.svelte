@@ -439,7 +439,7 @@
 				</a>
 				<a
 					class="sb-item c-1ivvt36"
-					href="https://restatus.me/"
+					href="/status"
 					target="_blank"
 					rel="noopener noreferrer"
 					aria-label="Status"
