@@ -28,7 +28,7 @@
 
 	const PAGE = 100;
 	let query = $state('');
-	let gridView = $state(true);
+	let gridView = $state(false);
 	let shields = $state(false);
 	let theatre = $state(false);
 	let autoplay = $state(true);
@@ -765,17 +765,44 @@
 								<li>
 									<a
 										href={link(ep.number)}
-										class="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs transition-colors {ep.number ===
+										class="group flex items-center gap-2.5 rounded-lg p-1.5 transition-colors {ep.number ===
 										epNumber
-											? 'bg-primary/15 text-primary'
-											: 'text-zinc-300 hover:bg-white/5'}"
+											? 'bg-primary/15'
+											: 'hover:bg-white/5'}"
 									>
-										<span class="w-7 shrink-0 font-bold">{ep.number}</span>
-										<span class="truncate"
-											>{shields && ep.number > epNumber
-												? '••••••••••'
-												: (ep.title ?? `Episode ${ep.number}`)}</span
+										<span
+											class="relative aspect-video w-[64px] shrink-0 overflow-hidden rounded-md bg-black"
 										>
+											<img
+												src={shields && ep.number > epNumber
+													? '/rover-blur.webp'
+													: (ep.thumbnail ?? anime.cover_image?.large ?? '/rover.jpg')}
+												alt=""
+												loading="lazy"
+												class="size-full object-cover {ep.number === epNumber
+													? 'opacity-70'
+													: 'opacity-80 group-hover:opacity-100'}"
+											/>
+											<span
+												class="absolute right-0.5 bottom-0.5 rounded bg-black/80 px-1 text-[9px] font-bold text-white"
+												>EP {ep.number}</span
+											>
+										</span>
+										<span class="min-w-0 flex-1">
+											<span
+												class="block truncate text-xs font-semibold {ep.number === epNumber
+													? 'text-primary'
+													: 'text-zinc-200'}"
+											>
+												{shields && ep.number > epNumber
+													? '••••••••••'
+													: (ep.title ?? `Episode ${ep.number}`)}
+											</span>
+											<span class="mt-0.5 flex items-center gap-1.5 text-[10px] text-zinc-500">
+												{#if (ep.subbed ?? ep.sub) && (ep.dubbed ?? ep.dub)}SUB · DUB{:else if ep.dubbed ?? ep.dub}DUB{:else}SUB{/if}
+												{#if ep.filler}<span class="text-amber-400/80">· FILLER</span>{/if}
+											</span>
+										</span>
 									</a>
 								</li>
 							{/each}
