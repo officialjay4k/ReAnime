@@ -838,3 +838,12 @@ Done:
 
 Verified: lint 0 errors, 31 tests, production build, browser smoke over 14
 routes with no console errors beyond expected anonymous 401 probes.
+
+## Seeding removed outright
+
+`src/lib/server/seed-content.ts` is deleted, along with the `ensureContent()`
+call in `hooks.server.ts`, the `seed?: boolean` user field, the login guard for
+fixture accounts, the seed filtering in `maintenance/reset-content`, and the
+`SEED_CONTENT` switch. The runtime store was purged of every row I created while
+testing, so it holds only the demo signup. Boards render their empty states;
+CTA states verified: AoT `Watch Now`, Dandadan `Upcoming`, Madoka `Request`.

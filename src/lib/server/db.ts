@@ -59,7 +59,6 @@ export interface User {
 	last_claim: string | null;
 	claimed_quests: string[];
 	/** Content fixture from the original site, hidden from leaderboards and presence. */
-	seed?: boolean;
 	email_verified?: boolean;
 	verify_token?: string | null;
 	verify_expires?: string | null;

@@ -55,14 +55,14 @@ describe('settings defaults', () => {
 });
 
 describe('seed data', () => {
-	it('carries no operator login and every account is hashed', () => {
+	it('carries no operator login, no fixture accounts and only hashed passwords', () => {
 		const users = db().users;
 		expect(users.some((u) => /^(admin|test|tester)$/i.test(u.username))).toBe(false);
 		// First boot used to create `admin` with a baked-in password; it does not any more.
 		expect(users.some((u) => /ch\.4kun\.top$/i.test(u.email))).toBe(false);
-		// Seeded members keep the boards from rendering empty, and none can sign in.
-		expect(users.filter((u) => !u.seed).every((u) => u.password.includes(':'))).toBe(true);
-		expect(users.filter((u) => u.seed).every((u) => u.password === '')).toBe(true);
+		// Every account is somebody's real signup: salted scrypt, never a blank or plain value.
+		expect(users.every((u) => u.password.includes(':'))).toBe(true);
+		expect(users.every((u) => !('seed' in u))).toBe(true);
 	});
 
 	it('starts community collections empty rather than pre-filled', () => {

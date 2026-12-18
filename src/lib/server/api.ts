@@ -191,10 +191,6 @@ const login: Handler = async (ctx) => {
 	if (!user || !verifyPassword(password, user.password)) {
 		return json({ message: 'Invalid email or password', success: false }, { status: 401 });
 	}
-	if (user.seed) {
-		// Fixture accounts exist for content only; they are not real logins.
-		return json({ message: 'Invalid email or password', success: false }, { status: 401 });
-	}
 	if (user.email_verified === false) {
 		return json(
 			{
@@ -1437,12 +1433,6 @@ const resetContent: Handler = async (ctx) => {
 	store.lists = [];
 	store.sessions = [];
 
-	// The demo account is ours, not mirrored content: never delete it.
-	const keepDemo = (u: User) =>
-		u.email.toLowerCase() === 'demo@reanime.local' || u.username === 'demo';
-	const seeds = store.users.filter((u) => u.seed === true && !keepDemo(u)).length;
-	store.users = store.users.filter((u) => u.seed !== true || keepDemo(u));
-
 	for (const user of store.users) {
 		user.xp = 0;
 		user.level = 1;
@@ -1456,7 +1446,7 @@ const resetContent: Handler = async (ctx) => {
 	}
 
 	save();
-	return ok({ success: true, cleared, seed_users_removed: seeds, users_left: store.users.length });
+	return ok({ success: true, cleared, users_left: store.users.length });
 };
 
 /** Idempotently provision the documented demo account as a real login. */
@@ -1473,7 +1463,6 @@ const ensureDemo: Handler = async (ctx) => {
 		existing.password = hashPassword('demo1234');
 		existing.email_verified = true;
 		existing.verify_token = null;
-		existing.seed = undefined;
 		save();
 		return ok({ success: true, created: false, username: existing.username });
 	}

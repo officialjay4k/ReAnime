@@ -308,12 +308,14 @@ category chips at zero, and real presence counts.
   unreleased `Dandadan 3rd Season` zinc, across search and home). An earlier
   guess tied it to `can_watch`; live evidence disproved that, so the dot uses
   status with two colours only.
-- **Boards stay empty by default; demo content is opt-in.** The site must begin
-  empty and fill from real members, so `ensureContent()` returns immediately
-  unless `SEED_CONTENT=1`. With the flag it writes eight members with XP, eight
-  discussion posts, fourteen queue titles and three lobby rooms for demos; those
-  accounts have no password and can never sign in. Without it every board shows
-  its empty state, which is what a new visitor sees.
+- **No fixture content of any kind, ever.** There is no seeding module, no
+  `SEED_CONTENT` flag, no fixture accounts and no `seed` field on users. The
+  store boots with an empty document (see `seed()` in `db.ts`) and every row in
+  it is either a real signup or something a real account did: posts, requests,
+  rooms, claims and XP all come from our own API writes. Boards therefore show
+  their empty states until members act, which is the intended behaviour. My own
+  test rows (one party room, one request) were deleted from the runtime store
+  after verification.
 - **XP is member-only.** Signed-out `/xp` shows "Sign in to see your XP" like the
   live page rather than a zeroed dashboard.
 - **Shop claims read `Claim · N Selenite`.** The live action label uses the
