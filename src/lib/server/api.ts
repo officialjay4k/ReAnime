@@ -1876,8 +1876,12 @@ const episodeComments: Handler = (ctx) => {
 	return ok(mirroredThread(key, commentsFor('episode', key, page)));
 };
 
-const animeComments: Handler = (ctx) =>
-	ok(commentsFor('anime', ctx.params.slug, Number(ctx.url.searchParams.get('page') ?? 1)));
+const animeComments: Handler = (ctx) => {
+	const episode = ctx.url.searchParams.get('episode');
+	const page = Number(ctx.url.searchParams.get('page') ?? 1);
+	const key = episode ? `${ctx.params.slug}:${episode}` : ctx.params.slug;
+	return ok(mirroredThread(key, commentsFor(episode ? 'episode' : 'anime', key, page)));
+};
 
 const postComment: Handler = async (ctx) => {
 	const user = authed(ctx);

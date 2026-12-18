@@ -10,11 +10,13 @@
 	let {
 		targetType,
 		targetId,
+			episode = 1,
 		title = 'Comments',
 		embedded = false
 	}: {
 		targetType: 'anime' | 'episode' | 'news' | 'post';
 		targetId: string;
+			episode?: number | string;
 		title?: string;
 		embedded?: boolean;
 	} = $props();
@@ -88,19 +90,19 @@
 	}
 
 	const path = $derived(
-		targetType === 'anime'
-			? `/api/v1/anime/${targetId}/comments`
+		targetType === 'anime' || targetType === 'episode'
+			? `/api/v1/anime/${targetId}/comments${targetType === 'episode' ? `?episode=${episode}` : ''}`
 			: targetType === 'news'
 				? `/api/v1/news/${targetId}/comments`
-				: targetType === 'post'
-					? `/api/v1/community/posts/${targetId}/comments`
-					: `/api/v1/anime/comments/${targetId}/${targetType === 'episode' ? '1' : '0'}`
+				: `/api/v1/community/posts/${targetId}/comments`
 	);
 
 	async function load() {
 		loading = true;
 		try {
-			const res = await get<{ comments: any[]; total: number }>(`${path}?page=${page}`);
+			const res = await get<{ comments: any[]; total: number }>(
+				`${path}${path.includes('?') ? '&' : '?'}page=${page}`
+			);
 			items = page === 1 ? res.comments : [...items, ...res.comments];
 			total = res.total;
 		} catch {

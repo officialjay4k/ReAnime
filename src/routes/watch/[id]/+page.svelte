@@ -213,7 +213,20 @@
 						? autoskip
 						: false;
 
-	const serverNames = $derived<string[]>(
+	const audioRows = $derived<[string, string][]>(
+	(data.servers ?? []).some((entry: any) => entry.language === 'hsub')
+		? [
+				['SUB', 'sub'],
+				['DUB', 'dub'],
+				['H-SUB', 'hsub']
+			]
+		: [
+				['SUB', 'sub'],
+				['DUB', 'dub']
+			]
+);
+
+const serverNames = $derived<string[]>(
 		Array.from(
 			new Set(
 				((data.servers ?? []) as any[])
@@ -567,7 +580,6 @@
 						</div>
 					</div>
 				</div>
-			</div>
 
 			<div class="my-3 border-t border-solid border-gray-300/10"></div>
 
@@ -583,7 +595,7 @@
 							>If the current server is not working, please try switching to other servers.</span
 						>
 					</div>
-					{#each [['SUB', 'sub'], ['DUB', 'dub'], ['H-SUB', 'hsub']] as [label, audio] (audio)}
+					{#each audioRows as [label, audio] (audio)}
 						<div class="flex w-full flex-row items-center gap-3">
 							<span
 								class="flex w-[70px] flex-shrink-0 flex-row items-center gap-1.5 text-xs font-bold tracking-wider whitespace-nowrap text-zinc-400"
@@ -668,7 +680,7 @@
 					<div
 						class="bg-card-background flex h-full w-full flex-col justify-center gap-2.5 rounded-lg px-4 py-3 md:w-fit md:flex-shrink-0 lg:px-6 xl:px-8"
 					>
-						{#each [['SUB', 'sub'], ['DUB', 'dub'], ['H-SUB', 'hsub']] as [label, audio] (audio)}
+						{#each audioRows as [label, audio] (audio)}
 							<div class="flex w-full flex-row items-center gap-3">
 								<span
 									class="flex w-[70px] flex-shrink-0 flex-row items-center gap-1.5 text-xs font-bold tracking-wider whitespace-nowrap text-zinc-400"
@@ -771,6 +783,7 @@
 					</div>
 				</div>
 			{/if}
+			</div>
 
 			{#if anime}
 				<div class="watch-info-enter mt-8 hidden flex-col lg:flex 2xl:hidden">
@@ -1234,51 +1247,54 @@
 	{#if anime}
 		<div class="mt-6 grid gap-6 lg:grid-cols-[1fr_440px]">
 			<div class="min-w-0">
-				<CommentsSection targetType="episode" targetId={String(anime.anime_id)} title="Comments" />
+				<CommentsSection
+							targetType="episode"
+							targetId={String(anime.anime_id)}
+							episode={epNumber}
+							title="Comments"
+						/>
 			</div>
 
 			{#if recommendations.length}
-				<aside class="min-w-0">
-					<div class="mb-3 flex items-center gap-2 leading-tight">
-						<span class="ml-0.5 h-6 w-[.35rem] rounded-md bg-white md:w-[.3rem]"></span>
-						<h2 class="text-lg font-medium xl:text-xl">Recommendations</h2>
-					</div>
-					<div class="flex flex-col gap-2">
-						{#each recommendations.slice(0, 8) as rec (rec.id)}
-							<a
-								href="/anime/{rec.anime_id}"
-								class="bg-card-background flex items-center gap-3 rounded-lg p-2 transition duration-300 ease-out hover:bg-[#27272c]"
-							>
-								<img
-									src={rec.cover_image?.large ?? rec.cover ?? '/rover.jpg'}
-									alt=""
-									width="70"
-									height="90"
-									loading="lazy"
-									class="h-[90px] w-[70px] shrink-0 rounded object-cover"
-								/>
-								<div class="min-w-0">
-									<p class="truncate text-[13px] font-semibold text-white">
-										{titleOf(rec, ui.romajiTitles)}
-									</p>
-									<p class="mt-1 flex items-center gap-1 text-[11px] text-zinc-500">
-										{rec.format || 'TV'}
-										<span aria-hidden="true">•</span>
-										<svg
-											viewBox="0 0 24 24"
-											fill="currentColor"
-											class="size-3 text-primary"
-											aria-hidden="true"
-											><path
-												d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"
-											/></svg
-										>
-										{(((rec.average_score ?? rec.score ?? 0) as number) / 10).toFixed(1)}
-									</p>
+						<aside class="min-w-0">
+							<div class="scrollbar-hide flex-col overflow-y-hidden rounded-lg">
+								<div class="mb-3 flex items-center gap-2 leading-tight">
+									<span class="ml-0.5 h-6 w-[.35rem] rounded-md bg-white md:w-[.3rem]"></span>
+									<h2 class="text-lg font-medium xl:text-xl">Recommendations</h2>
 								</div>
-							</a>
-						{/each}
-					</div>
+								<div class="relative min-h-[100px] w-full">
+									<div class="no-scrollbar flex w-full flex-col transition duration-300 lg:max-h-[25rem] lg:overflow-y-scroll">
+										{#each recommendations.slice(0, 8) as rec (rec.id)}
+											<a href="/anime/{rec.anime_id}">
+												<div class="bg-card-background mb-3 flex h-[5.4rem] gap-2 overflow-hidden rounded-lg pr-1 transition duration-300 ease-out hover:scale-[0.975] hover:bg-[#27272c] md:gap-3">
+													<div class="h-full w-[65px] flex-shrink-0 rounded-lg">
+														<img
+															width="70"
+															height="90"
+															loading="lazy"
+															class="h-full w-full rounded-lg object-cover"
+															alt={titleOf(rec, ui.romajiTitles)}
+															src={rec.cover_image?.large ?? rec.cover ?? "/rover.jpg"}
+														/>
+													</div>
+													<div class="flex h-full flex-grow flex-col justify-center gap-0.5">
+														<p class="line-clamp-2 text-sm font-medium opacity-90" data-anime-title="">
+															{titleOf(rec, ui.romajiTitles)}
+														</p>
+														<p class="flex items-center text-xs text-[#ffffffb2]">
+															{rec.format || "TV"} <span class="mx-1">•</span>
+															<svg class="mr-0.5 h-3 w-3 text-yellow-500" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+																<path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
+															</svg>
+															{(((rec.average_score ?? rec.score ?? 0) as number) / 10).toFixed(1)}
+														</p>
+													</div>
+												</div>
+											</a>
+										{/each}
+									</div>
+								</div>
+							</div>
 				</aside>
 			{/if}
 		</div>

@@ -18,10 +18,6 @@ const trending = JSON.parse(await readFile('data/trending-order.json', 'utf8'));
 const news = JSON.parse(await readFile('data/news.json', 'utf8'));
 const community = JSON.parse(await readFile('data/community.json', 'utf8'));
 
-const episodeSlugs = [
-	...new Set([...(trending.day ?? []), ...(trending.week ?? []), ...(trending.month ?? [])])
-].slice(0, EPISODES);
-
 const newsSlugs = Object.keys(news.articles ?? {})
 	.map((href) => href.replace(/^\/news\//, ''))
 	.slice(0, NEWS);
@@ -30,11 +26,22 @@ const postIds = Object.keys(community.details ?? {}).slice(0, POSTS);
 
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1440, height: 1200 } });
+const previous = JSON.parse(await readFile('data/comments.json', 'utf8').catch(() => '{}'));
+const totals = { ...(previous.__totals ?? {}) };
 const out = {};
-const totals = {};
+for (const [key, rows] of Object.entries(previous)) if (key !== '__totals') out[key] = rows;
+
+const catalog = JSON.parse(await readFile('data/catalog.json', 'utf8'));
+const curated = (catalog.anime ?? []).map((row) => row.anime_id);
+const trendingSlugs = [...new Set([...(trending.day ?? []), ...(trending.week ?? []), ...(trending.month ?? [])])];
+const episodeSlugs =
+	EPISODES > 0
+		? trendingSlugs.slice(0, EPISODES)
+		: [...new Set([...trendingSlugs, ...curated])].filter((slug) => !previous[`${slug}:1`]);
+
 
 /** Reads the mounted thread: the page streams rows in as you scroll. */
-async function grab(key, url) {
+async function grab(key, url, slug = '') {
 	await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60000 });
 	await page.waitForTimeout(2000);
 	await page.waitForSelector('.comment-container', { timeout: 8000 }).catch(() => {});
@@ -89,12 +96,21 @@ async function grab(key, url) {
 			.find((text) => /^[\d,]+\s+comments?$/i.test(text));
 		return label ? Number(label.replace(/[^\d]/g, '')) : 0;
 	});
-	out[key] = comments;
-	totals[key] = Math.max(stated, comments.length);
-	console.log(key, comments.length, '/', totals[key]);
+	const resolvedEp = await page.evaluate(() => {
+		const h1 = document.querySelector('h1')?.textContent ?? '';
+		const match = h1.match(/episode\s+(\d+)/i);
+		return match ? Number(match[1]) : null;
+	});
+	const finalKey = key ?? `${slug}:${resolvedEp ?? 1}`;
+	out[finalKey] = comments;
+	totals[finalKey] = Math.max(stated, comments.length);
+	console.log(finalKey, comments.length, '/', totals[finalKey]);
 }
 
-for (const slug of episodeSlugs) await grab(`${slug}:1`, `https://reanime.cz/watch/${slug}?ep=1`);
+for (const slug of episodeSlugs) {
+// Both ends of the list: the first episode and whatever `latest` resolves to.
+for (const ep of ['1', 'latest']) await grab(null, `https://reanime.cz/watch/${slug}?ep=${ep}`, slug);
+}
 for (const slug of newsSlugs) await grab(`news:${slug}`, `https://reanime.cz/news/${slug}`);
 for (const id of postIds) await grab(`post:${id}`, `https://reanime.cz/community/${id}`);
 
