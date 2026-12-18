@@ -109,6 +109,27 @@
 		}
 	}
 
+	let gallery = $state<Record<string, number>>({});
+
+	function shiftGallery(id: string, delta: number, total: number) {
+		const next = ((gallery[id] ?? 0) + delta + total) % total;
+		gallery = { ...gallery, [id]: next };
+	}
+
+	const excerptHtml = (item: any): string => {
+		const source = String(item.content ?? "").replace(/!\[[^\]]*\]\([^)\s]+\)/g, "").trim();
+		if (!source) return "";
+		return item.content_html && !/!\[[^\]]*\]\(/.test(String(item.content ?? ""))
+			? item.content_html
+			: renderMarkdown(source);
+	};
+
+	const mediaUrls = (item: any): string[] =>
+		(item.images ?? item.media ?? [])
+			.map((entry: any) => (typeof entry === 'string' ? entry : (entry?.url ?? entry?.src)))
+			.filter(Boolean)
+			.slice(0, 4);
+
 	async function vote(item: any, direction: 1 | -1) {
 		const res = await fetch(`/api/v1/community/posts/${item.id}/vote`, {
 			method: 'POST',
@@ -784,15 +805,80 @@
 							</span>
 						</div>
 						<div class="mb-4 overflow-hidden break-words">
-							<div
-								class="community-content feed-excerpt prose prose-sm dark:prose-invert mb-3 line-clamp-3 !max-w-none text-[0.95rem] leading-relaxed text-muted-foreground"
-							>
-								{#if item.content_html}
-									{@html item.content_html}
-								{:else}
-									{@html renderMarkdown(item.content ?? '')}
-								{/if}
+							{#if excerptHtml(item)}
+								<div
+									class="community-content feed-excerpt prose prose-sm dark:prose-invert mb-3 line-clamp-3 !max-w-none text-[0.95rem] leading-relaxed text-muted-foreground"
+								>
+									{@html excerptHtml(item)}
+								</div>
+							{/if}
+						{#if mediaUrls(item).length > 1}
+							<div class="group/gallery relative mt-4 w-full overflow-hidden rounded-xl border border-border/50 bg-background">
+								<div class="relative h-full w-full">
+									<div class="overflow-hidden">
+										<div
+											class="flex h-full"
+											style={`transform: translate3d(-${(gallery[item.id] ?? 0) * 100}%, 0px, 0px); transition: transform .35s cubic-bezier(.4,0,.2,1);`}
+										>
+											{#each mediaUrls(item) as href, index (href)}
+												<div class="relative flex min-w-0 shrink-0 grow-0 basis-full items-center justify-center overflow-hidden">
+													<div class="bg-muted/20 relative flex h-[320px] w-full items-center justify-center overflow-hidden">
+														<div class="absolute inset-0 opacity-30">
+															<img src={href} alt="" loading="lazy" class="h-full w-full scale-125 object-cover blur-2xl" />
+														</div>
+														<img
+															src={href}
+															alt={item.title}
+															loading="lazy"
+															class="relative z-10 h-full max-h-[320px] w-auto object-contain shadow-sm"
+														/>
+													</div>
+												</div>
+											{/each}
+										</div>
+									</div>
+									{#if mediaUrls(item).length > 1}
+										<div
+											class="absolute right-3 bottom-3 z-20 rounded-full bg-black/60 px-2 py-1 text-[11px] font-bold text-white shadow-sm backdrop-blur-md"
+										>
+											{(gallery[item.id] ?? 0) + 1}/{mediaUrls(item).length}
+										</div>
+										<button
+											type="button"
+											aria-label="Previous image"
+											onclick={() => shiftGallery(item.id, -1, mediaUrls(item).length)}
+											class="absolute top-1/2 left-3 z-20 size-7 -translate-y-1/2 rounded-full border border-white/10 bg-black/50 text-white opacity-0 transition group-hover/gallery:opacity-100"
+										>
+											‹
+										</button>
+										<button
+											type="button"
+											aria-label="Next image"
+											onclick={() => shiftGallery(item.id, 1, mediaUrls(item).length)}
+											class="absolute top-1/2 right-3 z-20 size-7 -translate-y-1/2 rounded-full border border-white/10 bg-black/50 text-white opacity-0 transition group-hover/gallery:opacity-100"
+										>
+											›
+										</button>
+									{/if}
+								</div>
 							</div>
+						{:else if mediaUrls(item).length === 1}
+							{#each mediaUrls(item) as href (href)}
+								<div class="group relative mt-4 w-full overflow-hidden rounded-xl border border-border/50">
+									<div class="bg-muted/20 relative flex w-full items-center justify-center overflow-hidden">
+										<div class="absolute inset-0 opacity-30">
+											<img src={href} alt="" loading="lazy" class="h-full w-full scale-125 object-cover blur-2xl" />
+										</div>
+										<img
+											src={href}
+											alt={item.title}
+											loading="lazy"
+											class="relative z-10 my-2 max-h-[320px] w-auto max-w-full object-contain shadow-sm"
+										/>
+									</div>
+								</div>
+							{/each}
+						{/if}
 						</div>
 						<div class="mt-2 flex items-center gap-2 lg:gap-3">
 							<div

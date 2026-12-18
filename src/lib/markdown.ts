@@ -10,7 +10,8 @@ const inline = (text: string) =>
 		.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, '<img src="$2" alt="$1" loading="lazy" />')
 		.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, '<a href="$2" rel="nofollow noopener">$1</a>')
 		.replace(/`([^`]+)`/g, '<code>$1</code>')
-		.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+		.replace(/\|\|([^|]+)\|\|/g, '<span class="cursor-pointer rounded bg-zinc-800 text-transparent transition-colors hover:text-zinc-300">$1</span>')
+.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
 		.replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<em>$2</em>');
 
 export function renderMarkdown(source: string): string {
@@ -27,7 +28,7 @@ export function renderMarkdown(source: string): string {
 				return `<h${level}>${inline(heading[2])}</h${level}>`;
 			}
 			if (/^!\[[^\]]*\]\([^)]+\)$/.test(block)) return inline(block);
-			return `<p>${inline(block).replace(/\n/g, '<br />')}</p>`;
+			return `<p>${inline(block).replace(/\n/g, ' ')}</p>`;
 		})
 		.join('\n');
 }
