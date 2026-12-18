@@ -936,3 +936,25 @@ Verification sweep (signed in as the maintenance demo account, local only)
 - Quest progress is computed from real rows (progress rows touched today, today's comments,
   `last_claim`, watchlist adds, rated entries), so a fresh member legitimately sees 0/N.
   Admin-edited quests reuse the same ids for mapping; an id with no mapping reads 0.
+
+Home schedule widget (parity pass)
+- Removed the invented day-tile modal; day tiles select, `More`/`LESS` expands in place.
+- Row styling now splits aired (zinc-500 title, green rail) from upcoming (zinc-200 title,
+  grey rail); expanded tail renders in a `space-y-0` block with an 8px seam.
+- Titles follow the header EN/JP preference. Measured against the original at 1440:
+  collapsed 9 rows / 583px, expanded 23 rows / 1151px, footer timestamp + `MORE`/`LESS`.
+- The rail is hidden below `lg` on the original (panel width 0 at 390), which our layout
+  already does.
+
+Settings shell
+- Guests get the shell (no redirect, no auth dialog); account/notifications/privacy/sync/
+  security panes are hidden for them. All controls are wired: playback/display to
+  `project_r_settings` + `/api/v1/user/settings`, account fields to `/api/v1/user/profile`,
+  password to `/api/v1/user/password`, sync to `/api/v1/user/sync`.
+- Owner account mirrored locally from a live capture (`scripts/mirror-owner.mjs`): username
+  `itzjay4kTV`, level 23 at 109,500 XP, the captured 9 watchlist entries, 29 progress rows,
+  and the account's own settings. Password is hashed with the site's scrypt format and is
+  never written to a file.
+
+Next
+- Guides page + watch2gether interactions signed in; watch page chrome re-check.

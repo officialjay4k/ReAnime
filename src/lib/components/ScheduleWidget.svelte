@@ -1,11 +1,21 @@
 <script lang="ts">
+	import { ui } from '$lib/stores/app.svelte';
+
 	let { days = [] }: { days: any[] } = $props();
+
+	const titleText = (title: any) => {
+		const t = title ?? {};
+		return (
+			(ui.romajiTitles
+				? t.romaji || t.english
+				: t.english || t.romaji || t.native || t.user_preferred) || 'Untitled'
+		);
+	};
 
 	const now = new Date();
 	const todayIndex = (now.getUTCDay() + 6) % 7;
 	let selected = $state(todayIndex);
 	let expanded = $state(false);
-	let modalDay = $state<number | null>(null);
 
 	function rowsFor(index: number): Row[] {
 		const list = (days[index]?.episodes ?? []) as any[];
@@ -26,13 +36,12 @@
 				episode_number: e.episode_number,
 				at: e.episode_date ?? '',
 				dub,
-				delayed: isDelayed(e)
+				delayed: isDelayed(e),
+				past: (Date.parse(e.episode_date ?? '') || 0) < Date.now()
 			});
 		}
 		return [...seen.values()].sort((a, b) => (Date.parse(a.at) || 0) - (Date.parse(b.at) || 0));
 	}
-
-	const modalRows = $derived(modalDay === null ? [] : rowsFor(modalDay));
 
 	const labels = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
 	const day = $derived(days[selected]);
@@ -56,6 +65,7 @@
 		at: string;
 		dub: boolean;
 		delayed: boolean;
+		past: boolean;
 	};
 
 	const isDelayed = (e: any) => {
@@ -83,7 +93,8 @@
 				episode_number: e.episode_number,
 				at: e.episode_date ?? '',
 				dub,
-				delayed: isDelayed(e)
+				delayed: isDelayed(e),
+				past: (Date.parse(e.episode_date ?? '') || 0) < Date.now()
 			});
 		}
 		return [...seen.values()].sort((a, b) => {
@@ -100,17 +111,95 @@
 		return `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`;
 	};
 
-	const rows = $derived(allRows.slice(0, expanded ? 40 : 9));
+	// Upstream renders the first nine releases with the usual 8px rhythm and appends
+	// the rest in a `space-y-0` block, so the expanded list is denser.
+	const visibleRows = $derived(allRows.slice(0, 9));
+	const extraRows = $derived(expanded ? allRows.slice(9) : []);
 	const stamp = $derived(
 		`${now.toISOString().slice(0, 10).replace(/-/g, '/')} ${now.toTimeString().slice(0, 8)}`
 	);
 </script>
 
-<svelte:window
-	onkeydown={(event) => {
-		if (event.key === 'Escape') modalDay = null;
-	}}
-/>
+{#snippet rowLink(row: Row)}
+<a
+				href="/anime/{row.anime_id}"
+				class="group sched-row relative mx-2 flex h-[40px] items-center justify-between px-2 transition duration-300 c-1146xe6 {row.delayed
+					? 'is-delayed'
+					: ''}"
+			>
+				{#if row.delayed}
+					<div
+						class="pointer-events-none absolute inset-0 z-20 flex items-center justify-center rounded-xl bg-black/60"
+					>
+						<span
+							class="rotate-[-2deg] rounded border border-red-500/40 bg-black px-3 py-0.5 text-[10px] font-black tracking-[0.2em] text-red-500 uppercase shadow-lg drop-shadow-md"
+							>Delayed</span
+						>
+					</div>
+				{/if}
+				<div
+					class="flex h-full min-w-0 flex-1 items-center gap-0 {row.delayed
+						? 'opacity-60'
+						: ''}"
+				>
+					<span
+						class="w-12 shrink-0 text-right font-mono text-[12.5px] font-medium transition-colors duration-300 {row.delayed
+							? 'text-red-400 line-through decoration-red-500/50'
+							: row.past
+								? 'text-zinc-600 group-hover:text-primary/80'
+								: 'text-zinc-500 group-hover:text-primary'}">{clock(row.at)}</span
+					>
+					<div class="relative flex h-full w-8 shrink-0 items-center justify-center">
+						<div
+							class="absolute top-0 bottom-0 left-1/2 -ml-[0.5px] w-[1px] {row.delayed
+								? 'bg-white/10'
+								: row.past
+									? 'bg-primary/40'
+									: 'bg-white/10'}"
+						></div>
+						<div
+							class="absolute top-1/2 left-1/2 -mt-[0.5px] -ml-[6px] h-[1px] w-[12px] scale-x-[0.42] transition duration-300 group-hover:scale-x-100 z-10 {row.delayed
+								? 'bg-red-500/30 shadow-red-500 group-hover:bg-red-500 group-hover:shadow-[0_0_8px]'
+								: row.past
+									? 'bg-primary/60 shadow-primary group-hover:bg-primary group-hover:shadow-[0_0_8px]'
+									: 'bg-white/20 shadow-primary group-hover:bg-primary group-hover:shadow-[0_0_8px]'}"
+						></div>
+					</div>
+					<span
+						data-anime-title=""
+						class="truncate text-[13.5px] font-medium transition duration-300 group-hover:translate-x-1 {row.delayed
+							? 'text-red-400 line-through decoration-red-500/50'
+							: row.past
+								? 'text-zinc-500 group-hover:text-zinc-300'
+								: 'text-zinc-200 group-hover:text-white'}"
+						>{titleText(row.title)}</span
+					>
+				</div>
+				<div
+					class="ml-4 flex shrink-0 items-center gap-2 transition-opacity duration-300 opacity-50 group-hover:opacity-100"
+				>
+					{#if row.dub}
+						<span
+							class="rounded-md bg-white/5 px-1.5 py-0.5 text-[9px] font-bold tracking-wider text-zinc-400 uppercase transition-colors duration-300 group-hover:text-zinc-300"
+							>DUB</span
+						>
+					{/if}
+					<span
+						class="rounded-md bg-white/5 px-1.5 py-0.5 text-[9px] font-bold tracking-wider text-zinc-400 uppercase transition-colors duration-300 group-hover:text-zinc-300"
+						>{row.format ?? 'TV'}</span
+					>
+					<div
+						class="flex items-center gap-1.5 text-zinc-500 transition-colors duration-300 group-hover:text-primary"
+					>
+						<span class="font-mono text-[11px] font-medium">EP {row.episode_number}</span>
+						<svg
+							class="size-3 -translate-x-2 fill-current opacity-0 transition duration-300 group-hover:translate-x-0 group-hover:opacity-100"
+							viewBox="0 0 24 24"><path d="M8 5v14l11-7z"></path></svg
+						>
+					</div>
+				</div>
+			</a>
+{/snippet}
 
 <div class="hud-panel c-1asbupe">
 	<span class="hud-corner hud-corner-tl c-1asbupe" aria-hidden="true"></span>
@@ -148,10 +237,7 @@
 							class="group flex cursor-pointer flex-col items-center gap-1.5 focus:outline-none"
 							aria-label="{labels[i]} {tileDate(i)}"
 							aria-pressed={i === selected}
-							onclick={() => {
-								selected = i;
-								modalDay = i;
-							}}
+							onclick={() => (selected = i)}
 						>
 							<span
 								class="text-[10px] font-bold tracking-wider uppercase transition-colors {i ===
@@ -192,84 +278,18 @@
 				</button>
 			</div>
 
-			<div class="space-y-2">
-				{#each rows as row (row.key)}
-					<a
-						href="/anime/{row.anime_id}"
-						class="group sched-row relative mx-2 flex h-[40px] items-center justify-between px-2 transition duration-300 c-1146xe6 {row.delayed
-							? 'is-delayed'
-							: ''}"
-					>
-						{#if row.delayed}
-							<div
-								class="pointer-events-none absolute inset-0 z-20 flex items-center justify-center rounded-xl bg-black/60"
-							>
-								<span
-									class="rotate-[-2deg] rounded border border-red-500/40 bg-black px-3 py-0.5 text-[10px] font-black tracking-[0.2em] text-red-500 uppercase shadow-lg drop-shadow-md"
-									>Delayed</span
-								>
-							</div>
-						{/if}
-						<div
-							class="flex h-full min-w-0 flex-1 items-center gap-0 {row.delayed
-								? 'opacity-60'
-								: ''}"
-						>
-							<span
-								class="w-12 shrink-0 text-right font-mono text-[12.5px] font-medium transition-colors duration-300 {row.delayed
-									? 'text-red-400 line-through decoration-red-500/50'
-									: 'text-zinc-600 group-hover:text-primary/80'}">{clock(row.at)}</span
-							>
-							<div class="relative flex h-full w-8 shrink-0 items-center justify-center">
-								<div
-									class="absolute top-0 bottom-0 left-1/2 -ml-[0.5px] w-[1px] {row.delayed
-										? 'bg-white/10'
-										: 'bg-primary/40'}"
-								></div>
-								<div
-									class="absolute top-1/2 left-1/2 -mt-[0.5px] -ml-[6px] h-[1px] w-[12px] scale-x-[0.42] transition duration-300 group-hover:scale-x-100 z-10 {row.delayed
-										? 'bg-red-500/30 shadow-red-500 group-hover:bg-red-500 group-hover:shadow-[0_0_8px]'
-										: 'bg-primary/60 shadow-primary group-hover:bg-primary group-hover:shadow-[0_0_8px]'}"
-								></div>
-							</div>
-							<span
-								data-anime-title=""
-								class="truncate text-[13.5px] font-medium transition duration-300 group-hover:translate-x-1 {row.delayed
-									? 'text-red-400 line-through decoration-red-500/50'
-									: 'text-zinc-500 group-hover:text-zinc-300'}"
-								>{row.title?.user_preferred ??
-									row.title?.romaji ??
-									row.title?.english ??
-									row.title}</span
-							>
-						</div>
-						<div
-							class="ml-4 flex shrink-0 items-center gap-2 transition-opacity duration-300 opacity-50 group-hover:opacity-100"
-						>
-							{#if row.dub}
-								<span
-									class="rounded-md bg-white/5 px-1.5 py-0.5 text-[9px] font-bold tracking-wider text-zinc-400 uppercase transition-colors duration-300 group-hover:text-zinc-300"
-									>DUB</span
-								>
-							{/if}
-							<span
-								class="rounded-md bg-white/5 px-1.5 py-0.5 text-[9px] font-bold tracking-wider text-zinc-400 uppercase transition-colors duration-300 group-hover:text-zinc-300"
-								>{row.format ?? 'TV'}</span
-							>
-							<div
-								class="flex items-center gap-1.5 text-zinc-500 transition-colors duration-300 group-hover:text-primary"
-							>
-								<span class="font-mono text-[11px] font-medium">EP {row.episode_number}</span>
-								<svg
-									class="size-3 -translate-x-2 fill-current opacity-0 transition duration-300 group-hover:translate-x-0 group-hover:opacity-100"
-									viewBox="0 0 24 24"><path d="M8 5v14l11-7z"></path></svg
-								>
-							</div>
-						</div>
-					</a>
+			<div class="relative min-h-[50px]"><div class="space-y-2">
+				{#each visibleRows as row (row.key)}
+					{@render rowLink(row)}
 				{:else}
 					<p class="py-6 text-center text-xs text-zinc-500">Nothing scheduled.</p>
 				{/each}
+				</div>
+				{#if extraRows.length}
+					<div class="mt-2 space-y-0">
+						{#each extraRows as row (row.key)}{@render rowLink(row)}{/each}
+					</div>
+				{/if}
 			</div>
 
 			<div class="mt-3 flex items-center justify-between border-t border-white/5 pt-3">
@@ -279,7 +299,7 @@
 					aria-expanded={expanded}
 					onclick={() => (expanded = !expanded)}
 				>
-					<span>More</span>
+					<span>{expanded ? 'Less' : 'More'}</span>
 					<svg
 						xmlns="http://www.w3.org/2000/svg"
 						width="24"
@@ -300,71 +320,3 @@
 		</div>
 	</div>
 </div>
-
-{#if modalDay !== null}
-	<div
-		class="fixed inset-0 z-[120] flex items-end justify-center bg-black/70 p-0 backdrop-blur-sm sm:items-center sm:p-6"
-		role="presentation"
-		onclick={(event) => {
-			if (event.target === event.currentTarget) modalDay = null;
-		}}
-	>
-		<div
-			class="max-h-[80vh] w-full max-w-lg overflow-hidden rounded-t-2xl border border-white/10 bg-[#0b0b0b] shadow-2xl sm:rounded-2xl"
-			role="dialog"
-			aria-modal="true"
-			aria-labelledby="sched-modal-title"
-		>
-			<div class="flex items-center justify-between border-b border-white/10 px-4 py-3">
-				<div>
-					<h2 id="sched-modal-title" class="text-sm font-bold tracking-wide text-white uppercase">
-						{labels[modalDay]}
-						{tileDate(modalDay)}
-					</h2>
-					<p class="text-[11px] text-zinc-500">{modalRows.length} releases</p>
-				</div>
-				<button
-					type="button"
-					class="rounded-md p-1.5 text-zinc-400 transition hover:bg-white/5 hover:text-white"
-					aria-label="Close schedule"
-					onclick={() => (modalDay = null)}
-				>
-					<svg
-						xmlns="http://www.w3.org/2000/svg"
-						width="18"
-						height="18"
-						viewBox="0 0 24 24"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="2"
-						stroke-linecap="round"
-						stroke-linejoin="round"
-						aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg
-					>
-				</button>
-			</div>
-			<ul class="max-h-[64vh] overflow-y-auto px-2 py-2">
-				{#each modalRows as row (row.key)}
-					<li>
-						<a
-							href="/anime/{row.anime_id}"
-							class="flex items-center justify-between gap-3 rounded-lg px-2 py-2 transition hover:bg-white/5"
-						>
-							<span class="w-11 shrink-0 font-mono text-[12px] text-zinc-500">{clock(row.at)}</span>
-							<span class="min-w-0 flex-1 truncate text-sm text-white"
-								>{row.title?.user_preferred ?? row.title?.english ?? row.title?.romaji}</span
-							>
-							<span
-								class="shrink-0 rounded bg-white/5 px-1.5 py-0.5 text-[10px] font-semibold text-zinc-400"
-							>
-								{row.dub ? 'DUB' : 'SUB'} · EP {row.episode_number}
-							</span>
-						</a>
-					</li>
-				{:else}
-					<li class="px-2 py-6 text-center text-sm text-zinc-500">No releases scheduled.</li>
-				{/each}
-			</ul>
-		</div>
-	</div>
-{/if}

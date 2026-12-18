@@ -491,3 +491,28 @@ minutes between the push and the deployment record appearing, so after any push 
 `GET /v6/deployments?projectId=…` that a deployment for that SHA reached `READY` before
 claiming the site is updated. The last two commits confirmed this end to end: `9ecf481` was
 `READY` a couple of minutes after the push and `ch.4kun.top` serves its markup.
+
+## Home schedule widget: no modal, and the dense tail block
+
+The home rail widget looked like it opened a modal on a day tile. It does not: the day
+tiles only select a day, and the widget's own `More` expands the list in place (9 rows
+collapsed, every release expanded, label flips to `LESS`). Our build had invented a
+day-tile modal, which is why it "showed less" than the original — the original never left
+the rail. The modal is gone.
+
+Two details came out of the DOM diff and are now copied: rows that already aired use
+`text-zinc-500` titles with a green rail (`bg-primary/40`), upcoming rows use
+`text-zinc-200` titles with a grey rail (`bg-white/10`); and the expanded tail is a second
+list with `space-y-0` (plus an 8px `mt-2` seam), not another `space-y-2` list. Heights now
+match exactly: 583px collapsed, 1151px expanded, 9/23 rows.
+
+Schedule row titles follow the site title preference (English first, romaji when the header
+toggle is on) instead of always reading `user_preferred`.
+
+## Guests keep the settings shell
+
+`/profile`, `/profile/preferences`, `/profile/sync` and `/profile/security` answer 200 for
+signed-out visitors. Playback and display options are per device (localStorage
+`project_r_settings`); the account, notifications, privacy, sync and security panes are
+hidden by the shell instead of throwing a login wall. The earlier `hooks.server.ts` guard
+and the per-route `redirect()` calls are gone.
