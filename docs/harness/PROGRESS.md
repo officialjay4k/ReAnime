@@ -1250,3 +1250,25 @@ hydration errors or a near-empty body. `scripts/crawl-live.mjs <base> [pages]`
 follows internal links from `/`, then re-checks every discovered link for
 non-2xx. Both take a base URL, so they run against the built server or the
 deployed site.
+
+### Live verification after the fix (2026-12-16)
+
+Deployed `https://ch.4kun.top`, checked with `scripts/verify-live.mjs` and
+`scripts/crawl-live.mjs` in headless Chromium:
+
+- `/home` renders 2452 nodes at 1440x900 and 390x844, no page errors, no
+  horizontal overflow at 390/768/1440/1920.
+- 11 primary routes and 12 secondary routes (`/xp`, `/shop`, `/guides/<slug>`,
+  `/watch2gether`, `/community`, `/news`, `/watchlist`, `/notifications`,
+  `/friends`, `/leaderboard`, `/schedule`, `/search`) load clean.
+- A 28 page crawl from `/` found no hydration failure and no internal link
+  answering 400 or above.
+- Interaction pass: header search navigates to `/search?q=…` with results,
+  `/watch/attack-on-titan-p9y2p9` plays the placeholder stream with the episode
+  grid, server and quality menus and comments, the sign-in dialog opens with a
+  password field.
+- Signed-in surfaces were exercised against a local production build with a
+  throwaway account (since deleted): `/home`, `/notifications`, `/friends`,
+  `/messages`, `/quests`, `/xp`, `/watchlist`, `/lists`, `/continue-watching`,
+  `/profile`, `/profile/preferences`, `/shop`, `/community`, `/leaderboard` all
+  render in the signed-in state with no errors.
