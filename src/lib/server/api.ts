@@ -47,6 +47,7 @@ import scheduleData from '../../../data/schedule.json';
 import leaderboardMirror from '../../../data/leaderboard.json';
 import communityMirror from '../../../data/community.json';
 import usersMirror from '../../../data/users.json';
+import requestsMirror from '../../../data/requests.json';
 import {
 	byId,
 	resolveAnime,
@@ -2502,6 +2503,24 @@ const requestsPool: Handler = (ctx) => {
 	settleRequests();
 	const sort = (ctx.url.searchParams.get('sort') ?? 'most') as RequestSort;
 	const q = (ctx.url.searchParams.get('q') ?? '').trim();
+	const mirrored = (requestsMirror as any).tabs;
+	if (!db().requests.length && mirrored) {
+		const key =
+			sort === 'most' ? 'count' : sort === 'az' ? 'az' : sort === 'recent' ? 'recent' : 'oldest';
+		const rows = (mirrored[key] ?? mirrored.count ?? []).map((row: any) => ({
+			...row,
+			count: row.pending,
+			requested: false
+		}));
+		return ok({
+			success: true,
+			anime_count: (requestsMirror as any).titles,
+			pending_total: (requestsMirror as any).pending,
+			page: 1,
+			has_more: false,
+			requests: rows
+		});
+	}
 	const user = currentUser(ctx.cookies)?.user;
 	const totals = poolTotals();
 	const mine = new Set(

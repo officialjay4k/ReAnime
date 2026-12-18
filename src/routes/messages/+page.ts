@@ -1,11 +1,16 @@
+import { error } from '@sveltejs/kit';
 import type { PageLoad } from './$types';
 
-export const load: PageLoad = async ({ fetch, url }) => {
+export const load: PageLoad = async ({ fetch, parent, url }) => {
+	const { user } = await parent();
+	if (!user) throw error(404, 'Not found');
 	const to = url.searchParams.get('to');
 	const convs = await fetch('/api/v1/messages').catch(() => null);
-	const list = convs && convs.ok ? (await convs.json()).conversations ?? [] : [];
+	const list = convs && convs.ok ? ((await convs.json()).conversations ?? []) : [];
 	const peer = to ?? list[0]?.username;
-	const thread = peer ? await fetch(`/api/v1/messages/thread?username=${encodeURIComponent(peer)}`).catch(() => null) : null;
+	const thread = peer
+		? await fetch(`/api/v1/messages/thread?username=${encodeURIComponent(peer)}`).catch(() => null)
+		: null;
 	return {
 		conversations: list,
 		peer: peer ?? null,

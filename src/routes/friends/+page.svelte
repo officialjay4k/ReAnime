@@ -50,11 +50,16 @@
 <div class="mx-auto min-h-[80vh] max-w-[520px] px-4 pt-24 pb-[295px]">
 	<header class="text-center">
 		<h1 class="text-[22px] font-extrabold tracking-tight text-white">Friends</h1>
-		<p class="mt-1 text-[12px] text-zinc-500">{friends.length} of 200 friends</p>
+		<p class="mt-1 text-[12px] text-zinc-500">
+			{session.user
+				? `${friends.length} of 200 friends`
+				: 'See who is online and what they are watching'}
+		</p>
 	</header>
 
 	<nav
 		class="mt-5 flex items-center justify-center gap-6 border-b border-white/[0.06]"
+		class:hidden={!session.user}
 		aria-label="Friend sections"
 	>
 		{#each tabs as t}
@@ -67,7 +72,7 @@
 		{/each}
 	</nav>
 
-	<div class="mt-5">
+	<div class="mt-5" class:hidden={!session.user}>
 		<div class="flex items-center gap-2">
 			<input
 				bind:value={query}
