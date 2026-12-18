@@ -83,7 +83,7 @@
 								class="clearart-shadow mx-auto mb-4 h-auto max-h-16 w-auto max-w-full object-contain sm:mx-0 sm:max-h-20 lg:max-h-24"
 							/>
 						{:else}
-							<h2 class="mb-4 text-2xl leading-tight font-black text-white sm:text-4xl lg:text-5xl">{titleOf(slide, ui.romajiTitles)}</h2>
+							<p class="mb-4 text-2xl leading-tight font-black text-white sm:text-4xl lg:text-5xl">{titleOf(slide, ui.romajiTitles)}</p>
 						{/if}
 
 						{#if slide.description}
