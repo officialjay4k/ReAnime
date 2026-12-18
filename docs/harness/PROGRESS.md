@@ -1230,3 +1230,23 @@ Next:
   probe); `static/streams` is our own placeholder HLS ladder; `/parties` is a
   plain 404 because upstream has no such surface; `/messages` and `/quests` 404
   for guests because upstream gates them the same way.
+
+## Blank production page — resolved
+
+`/home` served 475 KB of HTML and then went black once the client took over. The
+catalogue snapshot contained 22 duplicate `anime_id`s from two capture passes,
+and a keyed `{#each}` block throws `each_key_duplicate` on the second copy, which
+aborts hydration. `catalog()` now dedupes before returning. Verified on a fresh
+`ADAPTER=node` build and on the deployed site: `/home` renders 2500 nodes, no
+page errors, at 390, 768, 1440 and 1920 wide.
+
+Two follow-ups from the same sweep: unrated cards no longer print `0.0`, and the
+signed-out home page no longer requests continue-watching.
+
+### Verification tooling
+
+`scripts/verify-live.mjs <base> [route...]` loads routes in Chromium and fails on
+hydration errors or a near-empty body. `scripts/crawl-live.mjs <base> [pages]`
+follows internal links from `/`, then re-checks every discovered link for
+non-2xx. Both take a base URL, so they run against the built server or the
+deployed site.

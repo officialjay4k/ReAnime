@@ -289,25 +289,27 @@
 					>
 						{STATUSES.find(([key]) => key === status)?.[1] ?? status}
 					</span>
-				{:else}
+				{:else if rated || cert}
 					<span
 						data-slot="badge"
 						class="rounded-4xl border py-0.5 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&>svg]:size-3! focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive group/badge w-fit shrink-0 justify-center overflow-hidden whitespace-nowrap transition-colors focus-visible:ring-[3px] [&>svg]:pointer-events-none [a]:hover:bg-primary/80 absolute top-2 left-2 flex h-5 items-center gap-1.5 border-white/10 bg-black/80 px-1.5 text-[10px] font-medium text-white"
 					>
-						<div class="flex items-center gap-1 {rated ? 'border-r border-white/10 pr-1.5' : ''}">
-							<svg
-								viewBox="0 0 24 24"
-								fill="none"
-								stroke="currentColor"
-								stroke-width="2"
-								stroke-linecap="round"
-								stroke-linejoin="round"
-								class="size-2.5 fill-amber-400 text-amber-400"
-								aria-hidden="true"><use href="#pr-icon-star"></use></svg
-							>
-							<span class="translate-y-[0.5px] leading-none tabular-nums">{rating}</span>
-						</div>
 						{#if rated}
+							<div class="flex items-center gap-1 border-r border-white/10">
+								<svg
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="2"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+									class="size-2.5 fill-amber-400 text-amber-400"
+									aria-hidden="true"><use href="#pr-icon-star"></use></svg
+								>
+								<span class="translate-y-[0.5px] leading-none tabular-nums">{rating}</span>
+							</div>
+						{/if}
+						{#if cert}
 							<span class="translate-y-[0.5px] leading-none text-zinc-300 uppercase">{cert}</span>
 						{/if}
 					</span>
@@ -359,7 +361,9 @@
 									<span class="translate-y-[1px] leading-none tabular-nums">{dubEps}</span>
 								</div>
 							{/if}
-							<span class="text-white/20">/</span>
+							{#if subEps || dubEps}
+								<span class="text-white/20">/</span>
+							{/if}
 							<div class="flex items-center gap-1" title="Total episodes">
 								<svg
 									viewBox="0 0 24 24"

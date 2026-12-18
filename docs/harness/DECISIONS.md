@@ -763,3 +763,16 @@ snapshot to anything else, keeping the record that knows about the later airing.
 `build/` still answers 200 and can serve a route table from hours earlier, which
 makes it useless as evidence. Production verification means a fresh
 `ADAPTER=node` build served with `node build`, or the deployed URL.
+
+### A score or episode count with no data behind it is not rendered
+
+Cards used to print `0.0` and `/ ?` because the badge always emitted a star and a
+separator even when `average_score`, `subbed` and `dubbed` were all zero. Both
+badges now render only the parts that exist, so an unscored title shows its
+certification and an unknown episode count shows `?` without a dangling slash.
+
+### Signed-out visits do not ask for per-account data
+
+The home rail fetched continue-watching before it knew whether anyone was
+signed in, which is a guaranteed 401 in the console on every first visit. The
+loader now reads the session from the layout first and skips that request.

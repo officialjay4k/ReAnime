@@ -132,9 +132,11 @@
 											>
 											{(row.average_score / 10).toFixed(1)}
 										</span>
-										<span class="text-white/50 transition-colors group-hover:text-white/70"
-											>{row.format}</span
-										>
+										{#if row.format}
+											<span class="text-white/50 transition-colors group-hover:text-white/70"
+												>{row.format}</span
+											>
+										{/if}
 										<div
 											class="flex items-center gap-1.5 rounded bg-white/5 px-1.5 py-0.5 text-[10px] font-medium text-white/70 backdrop-blur-sm transition-colors group-hover:bg-white/10 group-hover:text-white"
 										>
@@ -172,10 +174,11 @@
 													>
 													<span>{dubEps(row)}</span>
 												</span>
+												{#if subEps(row) || dubEps(row)}{/if}
+												<span class="text-white/20 transition-colors group-hover:text-white/40"
+													>/</span
+												>
 											{/if}
-											<span class="text-white/20 transition-colors group-hover:text-white/40"
-												>/</span
-											>
 											<span class="flex items-center gap-1" title="Total episodes">
 												<svg
 													viewBox="0 0 24 24"
