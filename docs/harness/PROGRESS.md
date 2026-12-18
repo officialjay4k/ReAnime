@@ -1189,3 +1189,19 @@ Next:
 ### Route sweep + /friends gate fix (2026-12-16)
 - Swept document heights against upstream at 1440: `/` 2542/2542, `/search` 2768/2768, `/schedule` 7154/7154, `/news` 3110/3110, `/shop` 4351/4351, `/notifications` 1307/1309, `/messages` 404/404 (upstream has no such route). Only `/community` (+319) and `/friends` (-136) diverged.
 - `/friends`: the guest gate repeated the page subtitle ("See who is online and what they are watching") under "Sign in to see your friends" — upstream shows it once, in the header only. Removed, and the page wrapper is now `relative min-h-screen` like upstream's `sb-bleed-bg min-h-screen` instead of a `max-w-[520px] min-h-[80vh] pb-[295px]` card. Gate icon now sits at y=350 in both. Residual: document height 1491 vs 1427 (main's `pt-16` is included in our `min-h-screen`); logged.
+
+## 2026-12-18 — De-mirroring pass
+
+- **Done:** deleted every mirrored social/editorial snapshot and the scripts that
+  wrote them; stripped `api.ts`, `w2g.ts`, `home.ts`, `radio.ts`, `shop.ts` and
+  `economy.ts` down to store reads; scrubbed the detail snapshot (`discussions`
+  emptied, `seo` regenerated, 0 `reanime` strings left); made ratings, the home
+  notice and the shop store-backed with admin editors; removed the mirrored owner
+  account from the local runtime DB; neutralised brand placeholders
+  (`guest@reanime.local`, contact addresses, download filenames, mail from).
+- **Verified:** `tsc --noEmit` 0, `svelte-check` 0 errors, `npm test` 33 passed,
+  `npm run build` clean; `/api/v1/shop` returns `categories: []`,
+  `/api/v1/community/top-posts` `posts: []`, `/api/v1/leaderboard`
+  `leaderboard: []`, `/api/v1/site` `enabled: false`.
+- **Next:** extend the same audit to the remaining routes (parties, quests,
+  messages) and re-run the parity screenshots.

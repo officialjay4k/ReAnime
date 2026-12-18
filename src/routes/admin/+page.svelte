@@ -13,6 +13,96 @@
 		kind: 'daily' | 'weekly';
 	};
 	let quests = $state<Quest[]>((data.quests ?? []).map((q: Quest) => ({ ...q })));
+
+	type Notice = {
+		enabled: boolean;
+		dismissible: boolean;
+		eyebrow: string;
+		text: string;
+		href: string;
+		ctaLabel: string;
+		ctaHref: string;
+	};
+	const emptyNotice: Notice = {
+		enabled: false,
+		dismissible: true,
+		eyebrow: '',
+		text: '',
+		href: '',
+		ctaLabel: '',
+		ctaHref: ''
+	};
+	let notice = $state<Notice>({ ...emptyNotice, ...(data.notice ?? {}) });
+	let savingNotice = $state(false);
+
+	async function saveNotice() {
+		savingNotice = true;
+		const res = await fetch('/api/v1/admin/site', {
+			method: 'PUT',
+			headers: { 'content-type': 'application/json' },
+			body: JSON.stringify({ notice })
+		}).catch(() => null);
+		savingNotice = false;
+		if (!res?.ok) {
+			toasts.push('Admin', 'Could not save the notice.', 'error');
+			return;
+		}
+		const payload = await res.json().catch(() => null);
+		if (payload?.site?.notice) notice = payload.site.notice;
+		toasts.push('Admin', notice.enabled ? 'Notice published.' : 'Notice hidden.', 'success');
+	}
+
+	type ShopItem = {
+		id: string;
+		type: 'frame' | 'nameplate' | 'profile_effect' | 'boost';
+		name: string;
+		description: string;
+		price: number;
+		rarity: 'common' | 'rare' | 'legendary' | 'mythic' | 'ultra_mythic';
+	};
+	let shop = $state<ShopItem[]>(
+		(data.shop ?? []).map((item: ShopItem) => ({
+			...item,
+			rarity: item.rarity ?? 'common'
+		}))
+	);
+	let savingShop = $state(false);
+
+	function addShopItem() {
+		shop = [
+			...shop,
+			{
+				id: '',
+				type: 'frame',
+				name: '',
+				description: '',
+				price: 100,
+				rarity: 'common'
+			}
+		];
+	}
+
+	function dropShopItem(index: number) {
+		shop = shop.filter((_, i) => i !== index);
+	}
+
+	async function saveShop() {
+		savingShop = true;
+		const res = await fetch('/api/v1/admin/shop', {
+			method: 'PUT',
+			headers: { 'content-type': 'application/json' },
+			body: JSON.stringify({ items: shop })
+		}).catch(() => null);
+		savingShop = false;
+		if (!res?.ok) {
+			toasts.push('Admin', 'Could not save the store.', 'error');
+			return;
+		}
+		const payload = await res.json().catch(() => null);
+		if (payload?.items) shop = payload.items;
+		toasts.push('Admin', 'Store saved.', 'success');
+	}
+
 	let saving = $state(false);
 	let busy = $state(false);
 
@@ -56,7 +146,7 @@
 		const url = URL.createObjectURL(blob);
 		const a = document.createElement('a');
 		a.href = url;
-		a.download = `reanime-export-${new Date().toISOString().slice(0, 10)}.json`;
+		a.download = `export-${new Date().toISOString().slice(0, 10)}.json`;
 		a.click();
 		URL.revokeObjectURL(url);
 	}
@@ -165,6 +255,166 @@
 				</li>
 			{/each}
 		</ul>
+	</div>
+
+	<div class="mt-8 rounded-xl border border-white/[0.08] bg-white/[0.02]">
+		<div class="flex items-center justify-between gap-3 border-b border-white/[0.06] px-4 py-3">
+			<div>
+				<h2 class="text-sm font-bold text-white">Home notice</h2>
+				<p class="mt-0.5 text-xs text-zinc-500">
+					The announcement strip on the home page. Hidden until it has text and is enabled.
+				</p>
+			</div>
+			<div class="flex items-center gap-3">
+				<label class="flex items-center gap-2 text-xs text-zinc-400">
+					<input type="checkbox" bind:checked={notice.enabled} class="size-3.5 accent-primary" />
+					Visible
+				</label>
+				<button
+					type="button"
+					class="rounded-md bg-primary px-3 py-1.5 text-xs font-bold text-black disabled:opacity-50"
+					onclick={saveNotice}
+					disabled={savingNotice}>{savingNotice ? 'Saving…' : 'Save'}</button
+				>
+			</div>
+		</div>
+		<div class="grid gap-3 p-4 sm:grid-cols-2">
+			<label class="text-[10px] uppercase tracking-wider text-zinc-500 sm:col-span-2"
+				>Text
+				<input
+					class="mt-1 w-full rounded-md border border-white/10 bg-black/40 px-2 py-1.5 text-sm text-white"
+					bind:value={notice.text}
+					maxlength="240"
+					placeholder="Short announcement members see on the home page"
+				/>
+			</label>
+			<label class="text-[10px] uppercase tracking-wider text-zinc-500"
+				>Eyebrow
+				<input
+					class="mt-1 w-full rounded-md border border-white/10 bg-black/40 px-2 py-1.5 text-sm text-white"
+					bind:value={notice.eyebrow}
+					maxlength="48"
+					placeholder="Optional label"
+				/>
+			</label>
+			<label class="text-[10px] uppercase tracking-wider text-zinc-500"
+				>Link
+				<input
+					class="mt-1 w-full rounded-md border border-white/10 bg-black/40 px-2 py-1.5 text-sm text-white"
+					bind:value={notice.href}
+					placeholder="/path or https://…"
+				/>
+			</label>
+			<label class="text-[10px] uppercase tracking-wider text-zinc-500"
+				>Button label
+				<input
+					class="mt-1 w-full rounded-md border border-white/10 bg-black/40 px-2 py-1.5 text-sm text-white"
+					bind:value={notice.ctaLabel}
+					maxlength="32"
+					placeholder="Optional"
+				/>
+			</label>
+			<label class="text-[10px] uppercase tracking-wider text-zinc-500"
+				>Button link
+				<input
+					class="mt-1 w-full rounded-md border border-white/10 bg-black/40 px-2 py-1.5 text-sm text-white"
+					bind:value={notice.ctaHref}
+					placeholder="/path or https://…"
+				/>
+			</label>
+			<label class="flex items-center gap-2 text-xs text-zinc-400 sm:col-span-2">
+				<input type="checkbox" bind:checked={notice.dismissible} class="size-3.5 accent-primary" />
+				Members can dismiss it
+			</label>
+		</div>
+	</div>
+
+	<div class="mt-8 rounded-xl border border-white/[0.08] bg-white/[0.02]">
+		<div class="flex items-center justify-between border-b border-white/[0.06] px-4 py-3">
+			<div>
+				<h2 class="text-sm font-bold text-white">Shop stock</h2>
+				<p class="mt-0.5 text-xs text-zinc-500">
+					What members can buy. An empty list means an empty storefront.
+				</p>
+			</div>
+			<div class="flex gap-2">
+				<button
+					type="button"
+					class="rounded-md border border-white/10 px-3 py-1.5 text-xs font-semibold text-zinc-300 hover:bg-white/[0.06]"
+					onclick={addShopItem}>+ Item</button
+				>
+				<button
+					type="button"
+					class="rounded-md bg-primary px-3 py-1.5 text-xs font-bold text-black disabled:opacity-50"
+					onclick={saveShop}
+					disabled={savingShop}>{savingShop ? 'Saving…' : 'Save'}</button
+				>
+			</div>
+		</div>
+		{#if shop.length}
+			<ul class="divide-y divide-white/[0.05]">
+				{#each shop as item, index (index)}
+					<li class="grid gap-2 p-4 sm:grid-cols-[1fr_9rem_4.5rem_8rem_2rem] sm:items-center">
+						<div class="grid gap-1.5">
+							<input
+								class="rounded-md border border-white/10 bg-black/40 px-2 py-1.5 text-sm text-white"
+								bind:value={item.name}
+								placeholder="Name"
+							/>
+							<input
+								class="rounded-md border border-white/10 bg-black/40 px-2 py-1.5 text-xs text-zinc-300"
+								bind:value={item.description}
+								placeholder="Description"
+							/>
+						</div>
+						<label class="text-[10px] uppercase tracking-wider text-zinc-500"
+							>Type
+							<select
+								class="mt-1 w-full rounded-md border border-white/10 bg-black/40 px-2 py-1.5 text-sm text-white"
+								bind:value={item.type}
+							>
+								<option value="frame">frame</option>
+								<option value="nameplate">nameplate</option>
+								<option value="profile_effect">effect</option>
+								<option value="boost">boost</option>
+							</select>
+						</label>
+						<label class="text-[10px] uppercase tracking-wider text-zinc-500"
+							>Price
+							<input
+								type="number"
+								min="0"
+								class="mt-1 w-full rounded-md border border-white/10 bg-black/40 px-2 py-1.5 text-sm text-white"
+								bind:value={item.price}
+							/>
+						</label>
+						<label class="text-[10px] uppercase tracking-wider text-zinc-500"
+							>Rarity
+							<select
+								class="mt-1 w-full rounded-md border border-white/10 bg-black/40 px-2 py-1.5 text-sm text-white"
+								bind:value={item.rarity}
+							>
+								<option value="common">common</option>
+								<option value="rare">rare</option>
+								<option value="legendary">legendary</option>
+								<option value="mythic">mythic</option>
+								<option value="ultra_mythic">ultra mythic</option>
+							</select>
+						</label>
+						<button
+							type="button"
+							class="text-xs text-zinc-500 hover:text-red-400"
+							onclick={() => dropShopItem(index)}
+							aria-label="Remove item">✕</button
+						>
+					</li>
+				{/each}
+			</ul>
+		{:else}
+			<p class="px-4 py-8 text-center text-xs text-zinc-500">
+				No stock yet. The shop page shows an empty state until you add an item.
+			</p>
+		{/if}
 	</div>
 
 	<div class="mt-8 rounded-xl border border-white/[0.08] bg-white/[0.02] p-4">

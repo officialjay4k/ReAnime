@@ -19,7 +19,6 @@ import {
 } from '$lib/server/anivexa';
 import { clearartFor } from '$lib/hero-art';
 import logos from '../../../data/logos.json';
-import topOrder from '../../../data/top-anime.json';
 import {
 	db,
 	save,
@@ -42,13 +41,7 @@ import {
 import { randomBytes } from 'node:crypto';
 import { DEFAULT_AVATAR } from '$lib/avatar';
 import { xpPage } from './xp';
-import trendingOrder from '../../../data/trending-order.json';
 import scheduleData from '../../../data/schedule.json';
-import leaderboardMirror from '../../../data/leaderboard.json';
-import communityMirror from '../../../data/community.json';
-import usersMirror from '../../../data/users.json';
-import requestsMirror from '../../../data/requests.json';
-import commentsMirror from '../../../data/comments.json';
 import {
 	byId,
 	resolveAnime,
@@ -76,7 +69,6 @@ import {
 	upcomingPayload
 } from './home';
 import { bumpViews, feedArticle, feedArticles } from './news-feed';
-import { mirrorCards, mirrorArticle, mirrorTabs } from './news-mirror';
 import {
 	addRequest,
 	myRequests,
@@ -93,7 +85,7 @@ import { animeFor, relatedFor } from './anime-detail';
 import { remoteRelated, resolveAnime as resolveRemoteAnime } from './anime-resolve';
 import { QUESTS, claimDaily, dailyState } from './economy';
 import { lobbyPage } from './w2g';
-import { SHOP, SHOP_ITEMS, SLOT_OF, findItem } from './shop';
+import { shopPayload, shopItems, SLOT_OF, findItem } from './shop';
 import { chat } from './chat';
 import { sendMail, verificationEmail, resetEmail } from './mail';
 import { rateLimit, clientKey } from './ratelimit';
@@ -603,27 +595,9 @@ const statusBoard: Handler = (ctx) => {
 const topAnime: Handler = (ctx) => {
 	const period = ctx.url.searchParams.get('period') ?? 'today';
 	const limit = Number(ctx.url.searchParams.get('limit') ?? 10);
-	const key = period === 'week' ? 'week' : period === 'month' ? 'month' : 'day';
-	// The snapshot is either a flat `{ "<period>:<limit>": [slug] }` map or the
-	// cached board payload the leaderboard sync writes (`{ day: { data: [...] } }`).
-	const snapshot = topOrder as unknown as Record<string, any>;
-	const cached = snapshot[key]?.data;
-	const mirroredTop: string[] = Array.isArray(cached)
-		? cached
-				.map((row: any) => row.anime_id ?? row.id)
-				.filter(Boolean)
-				.slice(0, limit)
-		: (snapshot[`${period}:${limit}`] ?? []);
-	const pin = mirroredTop.length
-		? mirroredTop
-		: ((trendingOrder[key as keyof typeof trendingOrder] ?? []) as string[]);
-	const byId = new Map(catalog().anime.map((a) => [a.anime_id, a]));
-	const head = pin.map((id) => byId.get(id)).filter(Boolean) as Anime[];
-	const headIds = new Set(head.map((a) => a.anime_id));
-	const rest = ranked(periodBucket(period), limit + head.length).filter(
-		(a) => !headIds.has(a.anime_id)
-	);
-	return ok({ cached: true, period, data: [...head, ...rest].slice(0, limit).map(cardShape) });
+	// Ranking is derived from the catalogue snapshot on every request; nothing is
+	// pinned to an editorial order captured from another site.
+	return ok({ cached: false, period, data: ranked(periodBucket(period), limit).map(cardShape) });
 };
 
 const listAnime: Handler = (ctx) => {
@@ -676,17 +650,18 @@ const animeDetail: Handler = async (ctx) => {
 const animeRating: Handler = (ctx) => {
 	const anime = byId(ctx.params.slug);
 	if (!anime) return json({ success: false }, { status: 404 });
-	const dist = [
-		{ stars: 5, count: Math.round(anime.popularity / 140) },
-		{ stars: 4, count: Math.round(anime.popularity / 220) },
-		{ stars: 3, count: Math.round(anime.popularity / 520) },
-		{ stars: 2, count: Math.round(anime.popularity / 1400) },
-		{ stars: 1, count: Math.round(anime.popularity / 2600) }
-	];
+	const scores = db()
+		.watchlist.filter((w) => w.anime_id === anime.anime_id && w.score > 0)
+		.map((w) => Math.max(1, Math.min(5, Math.round(w.score))));
+	const dist = [5, 4, 3, 2, 1].map((stars) => ({
+		stars,
+		count: scores.filter((s) => s === stars).length
+	}));
+	const total = scores.length;
 	return ok({
 		success: true,
-		average: anime.average_score,
-		total: dist.reduce((n, d) => n + d.count, 0),
+		average: total ? Number((scores.reduce((a, b) => a + b, 0) / total).toFixed(2)) : null,
+		total,
 		distribution: dist
 	});
 };
@@ -1106,13 +1081,7 @@ const publicOwner = (ctx: { params: Record<string, string> }) => {
 
 const publicWatchlist: Handler = (ctx) => {
 	const owner = publicOwner(ctx);
-	if (!owner) {
-		const mirrored = (usersMirror as Record<string, any>)[ctx.params.slug.toLowerCase()];
-		if (!mirrored) return json({ error: 'User not found' }, { status: 404 });
-		if (mirrored.private)
-			return json({ error: "This user's watchlist is private" }, { status: 403 });
-		return ok({ items: [], hasMore: false, total: 0 });
-	}
+	if (!owner) return json({ error: 'User not found' }, { status: 404 });
 	if (owner.isPrivate) return json({ error: "This user's watchlist is private" }, { status: 403 });
 	const rows = db().watchlist.filter((w) => w.user_id === owner.id && !w.is_private);
 	return ok(watchlistPayload(rows, ctx.url));
@@ -1120,19 +1089,7 @@ const publicWatchlist: Handler = (ctx) => {
 
 const publicXp: Handler = (ctx) => {
 	const owner = publicOwner(ctx);
-	if (!owner) {
-		const mirrored = (usersMirror as Record<string, any>)[ctx.params.slug.toLowerCase()];
-		if (!mirrored) return json({ error: 'User not found' }, { status: 404 });
-		return ok({
-			bestStreak: 0,
-			level: mirrored.level,
-			maxLevel: MAX_LEVEL,
-			streakDays: 0,
-			xp: Math.round(mirrored.xp / 100),
-			xpIntoLevel: Math.round(mirrored.xp / 100),
-			xpLevelCost: Math.round((mirrored.xpMax || xpForLevel(mirrored.level) * 100) / 100)
-		});
-	}
+	if (!owner) return json({ error: 'User not found' }, { status: 404 });
 	const { level, into } = levelFromXp(owner.xp);
 	return ok({
 		bestStreak: owner.streak ?? 0,
@@ -1160,37 +1117,7 @@ const publicCard: Handler = (ctx) => {
 
 const publicProfile: Handler = (ctx) => {
 	const owner = publicOwner(ctx);
-	if (!owner) {
-		const mirrored = (usersMirror as Record<string, any>)[ctx.params.slug.toLowerCase()];
-		if (!mirrored) return json({ error: 'User not found' }, { status: 404 });
-		const level = mirrored.level;
-		return ok({
-			success: true,
-			user: {
-				username: mirrored.username,
-				displayName: mirrored.displayName || mirrored.username,
-				pfp: mirrored.pfp,
-				avatarFrame: '',
-				nameplate: '',
-				bio: '',
-				role: 'User',
-				joinDate: mirrored.joined ? new Date(mirrored.joined).toISOString() : '',
-				joined: mirrored.joined
-			},
-			rank: rankFor(level),
-			title: titleFor(level),
-			tier: tierFor(level),
-			xp: {
-				level,
-				into: mirrored.xp,
-				need: mirrored.xpMax || xpForLevel(level),
-				maxLevel: MAX_LEVEL
-			},
-			counts: mirrored.counts,
-			friends: mirrored.friends,
-			private: mirrored.private
-		});
-	}
+	if (!owner) return json({ error: 'User not found' }, { status: 404 });
 	const rows = db().watchlist.filter((w) => w.user_id === owner.id);
 	const counts = {
 		completed: rows.filter((r) => r.status === 'Completed').length,
@@ -1475,7 +1402,8 @@ const postShape = (
  * create. Accounts people signed up with are kept.
  */
 const resetContent: Handler = async (ctx) => {
-	const expected = process.env.MAINTENANCE_TOKEN ?? 'reanime-demo-cleanup';
+	const expected = process.env.MAINTENANCE_TOKEN;
+	if (!expected) throw error(503, 'MAINTENANCE_TOKEN is not set');
 	const body = await ctx.request.json().catch(() => ({}) as Record<string, unknown>);
 	const token = String((body as any)?.token ?? ctx.url.searchParams.get('token') ?? '');
 	if (token !== expected) return json({ success: false, message: 'forbidden' }, { status: 403 });
@@ -1529,7 +1457,8 @@ const resetContent: Handler = async (ctx) => {
 };
 
 const cleanupHandler: Handler = async (ctx) => {
-	const expected = process.env.MAINTENANCE_TOKEN ?? 'reanime-demo-cleanup';
+	const expected = process.env.MAINTENANCE_TOKEN;
+	if (!expected) throw error(503, 'MAINTENANCE_TOKEN is not set');
 	const body = await ctx.request.json().catch(() => ({}) as Record<string, unknown>);
 	const token = String((body as any)?.token ?? ctx.url.searchParams.get('token') ?? '');
 	if (token !== expected) return json({ success: false, message: 'forbidden' }, { status: 403 });
@@ -1584,26 +1513,42 @@ const topPosts: Handler = (ctx) => {
 	const limit = Number(ctx.url.searchParams.get('limit') ?? 5);
 	const rank = (p: any) => (typeof p.top_order === 'number' ? p.top_order : 1e6);
 	const live = [...db().posts].sort((a: any, b: any) => rank(a) - rank(b) || b.votes - a.votes);
-	// With no posts written here yet the mirrored front page of the community
-	// keeps the home rail populated with threads that really exist upstream.
-	const rows = live.length ? live.map(postShape) : ((communityMirror.topPosts ?? []) as any[]);
+	const rows = live.map(postShape);
 	return ok({
 		posts: rows.slice(0, limit),
 		window: ctx.url.searchParams.get('window') ?? '48h'
 	});
 };
 
-const communityCategories: Handler = () => ok({ categories: communityMirror.categories });
+const COMMUNITY_CATEGORIES = [
+	{ slug: 'all', name: 'All', icon: 'layers' },
+	{ slug: 'general', name: 'General', icon: 'message-circle' },
+	{ slug: 'anime', name: 'Anime', icon: 'tv' },
+	{ slug: 'manga', name: 'Manga', icon: 'book-open' },
+	{ slug: 'recommendations', name: 'Recommendations', icon: 'sparkles' },
+	{ slug: 'news', name: 'News', icon: 'newspaper' }
+];
 
-const communityStats: Handler = () =>
-	ok({ online_count: communityMirror.stats.online_count, members: communityMirror.stats.members });
+const communityCategories: Handler = () => ok({ categories: COMMUNITY_CATEGORIES });
+
+const communityStats: Handler = () => {
+	const data = db();
+	const cutoff = Date.now() - 10 * 60 * 1000;
+	const online = new Set(
+		data.sessions
+			.filter((s: any) => new Date(s.updated_at ?? s.created_at ?? 0).getTime() > cutoff)
+			.map((s: any) => s.user_id ?? s.userId)
+	);
+	return ok({ online_count: online.size, members: data.users.length });
+};
 
 const communityTrending: Handler = (ctx) => {
 	const limit = Number(ctx.url.searchParams.get('limit') ?? 5);
-	const rows = (communityMirror.trending ?? []).slice(0, limit).map((post: any) => ({
-		...post,
-		cover: post.image || postCover(post)
-	}));
+	const rows = [...db().posts]
+		.sort((a, b) => b.votes - a.votes)
+		.slice(0, limit)
+		.map(postShape)
+		.map((post) => ({ ...post, cover: post.cover || postCover(post as any) }));
 	return ok({ posts: rows });
 };
 
@@ -1612,35 +1557,11 @@ const listPosts: Handler = (ctx) => {
 	const limit = Number(ctx.url.searchParams.get('limit') ?? 10);
 	const offset = Number(ctx.url.searchParams.get('offset') ?? (page - 1) * limit);
 	const perPage = Number(ctx.url.searchParams.get('limit') ?? 16);
-	const mirroredFeed = communityMirror.posts as Record<string, Record<string, any>>;
-	const feedSort = ctx.url.searchParams.get('sort') ?? 'hot';
-	const feedPages = mirroredFeed[feedSort] ?? mirroredFeed.hot;
-	const feedBatch = feedPages?.[String(offset)];
-	if (feedBatch?.posts?.length) {
-		const feedRows = (feedBatch.posts as any[]).map((post) => ({
-			...post,
-			cover: post.media?.[0]?.url ?? postCover(post)
-		}));
-		return ok({ hasMore: Boolean(feedBatch.hasMore), posts: feedRows, total: feedRows.length, page });
-	}
 	const live = [...db().posts].sort(
 		(a, b) =>
 			Number(b.pinned) - Number(a.pinned) || +new Date(b.created_at) - +new Date(a.created_at)
 	);
 	const all = live.map(postShape);
-	if (!all.length) {
-		const mirrored = communityMirror.posts as Record<string, Record<string, any>>;
-		const sort = ctx.url.searchParams.get('sort') ?? 'hot';
-		const pages = mirrored[sort] ?? mirrored.hot;
-		const batch = pages[String(page)];
-		if (batch) {
-			const rows = (batch.posts as any[]).map((post) => ({
-				...post,
-				cover: post.media?.[0]?.url ?? postCover(post)
-			}));
-			return ok({ hasMore: Boolean(batch.hasMore), posts: rows, total: rows.length, page });
-		}
-	}
 	const slice = all.slice((page - 1) * perPage, page * perPage);
 	return ok({
 		hasMore: page * perPage < all.length,
@@ -1653,13 +1574,8 @@ const listPosts: Handler = (ctx) => {
 
 const getPost: Handler = (ctx) => {
 	const post = db().posts.find((p) => p.slug === ctx.params.slug || p.id === ctx.params.slug);
-	if (post) return ok({ success: true, post: postShape(post) });
-	const mirrored = (communityMirror.details as Record<string, any>)[ctx.params.slug];
-	if (!mirrored) return json({ success: false }, { status: 404 });
-	return ok({
-		success: true,
-		post: { ...mirrored.post, cover: mirrored.post.cover || postCover(mirrored.post) }
-	});
+	if (!post) return json({ success: false }, { status: 404 });
+	return ok({ success: true, post: postShape(post) });
 };
 
 const postComments: Handler = (ctx) => {
@@ -1670,23 +1586,7 @@ const postComments: Handler = (ctx) => {
 				c.target_id === db().posts.find((p) => p.slug === ctx.params.slug)?.id)
 	);
 	const rows = local.map(commentShape);
-	const live = {
-		success: true,
-		comments: rows,
-		total: rows.length,
-		page: 1,
-		totalPages: 1
-	};
-	// Upstream keeps the thread JSON behind a session; the mirrored copy fills in.
-	const mirrored = (commentsMirror as unknown as Record<string, any>)[`post:${ctx.params.slug}`];
-	if (!rows.length && !mirrored?.length) {
-		const detail = (communityMirror.details as Record<string, any>)[ctx.params.slug];
-		if (detail?.comments?.length) {
-			const detailRows = [].concat(detail.comments).map(upstreamCommentShape);
-			return ok({ ...live, comments: detailRows, total: detailRows.length });
-		}
-	}
-	return ok(mirroredThread(`post:${ctx.params.slug}`, live));
+	return ok({ success: true, comments: rows, total: rows.length, page: 1, totalPages: 1 });
 };
 
 const createPost: Handler = async (ctx) => {
@@ -1785,41 +1685,6 @@ const commentShape = (c: ReturnType<typeof db>['comments'][number]) => {
 };
 
 /** Maps a row captured off an upstream thread (any target type) onto our shape. */
-const upstreamCommentShape = (c: any) => ({
-	id: c.id,
-	body: c.body ?? c.content ?? '',
-	parent_id: c.parent_id ?? null,
-	likes: Number(c.votes ?? c.likes ?? 0),
-	created_at: c.created_at ?? null,
-	time: c.time ?? '',
-	pinned: Boolean(c.pinned),
-	hidden: false,
-	spoiler: Boolean(c.spoiler),
-	author: c.author_display_name || c.handle || c.author || 'deleted',
-	author_id: c.authorId || c.handle || c.author || '',
-	author_avatar: c.avatar || c.authorPfp || c.author_avatar || '',
-	author_frame: c.authorFrame || c.author_frame || '',
-	author_plate: c.authorPlate || c.author_plate || '',
-	author_level: Number(c.level ?? c.author_level ?? 1),
-	author_role: c.rank ? `${c.rank} rank` : (c.author_role ?? 'User')
-});
-
-/** Serves a mirrored thread when nobody has written to it locally yet. */
-const mirroredThread = (key: string, live: { total: number } & Record<string, any>) => {
-	const rows: any[] = (commentsMirror as unknown as Record<string, any[]>)[key] ?? [];
-	if (live.total || !rows.length) return live;
-	const mapped = rows.map(upstreamCommentShape);
-	const totals = (commentsMirror as Record<string, any>).__totals ?? {};
-	const total = Number(totals[key] ?? mapped.length);
-	return {
-		success: true,
-		comments: mapped,
-		total,
-		page: 1,
-		totalPages: Math.max(1, Math.ceil(total / mapped.length))
-	};
-};
-
 const commentsFor = (targetType: string, targetId: string, page = 1) => {
 	const all = db()
 		.comments.filter((c) => c.target_type === targetType && c.target_id === targetId && !c.hidden)
@@ -1840,14 +1705,14 @@ const commentsFor = (targetType: string, targetId: string, page = 1) => {
 const episodeComments: Handler = (ctx) => {
 	const key = `${ctx.params.slug}:${ctx.params.episode}`;
 	const page = Number(ctx.url.searchParams.get('page') ?? 1);
-	return ok(mirroredThread(key, commentsFor('episode', key, page)));
+	return ok(commentsFor('episode', key, page));
 };
 
 const animeComments: Handler = (ctx) => {
 	const episode = ctx.url.searchParams.get('episode');
 	const page = Number(ctx.url.searchParams.get('page') ?? 1);
 	const key = episode ? `${ctx.params.slug}:${episode}` : ctx.params.slug;
-	return ok(mirroredThread(key, commentsFor(episode ? 'episode' : 'anime', key, page)));
+	return ok(commentsFor(episode ? 'episode' : 'anime', key, page));
 };
 
 const postComment: Handler = async (ctx) => {
@@ -1915,17 +1780,6 @@ const likeComment: Handler = async (ctx) => {
 const newsList: Handler = async (ctx) => {
 	const page = Number(ctx.url.searchParams.get('page') ?? 1);
 	const perPage = 32;
-	const mirrored = mirrorCards();
-	if (mirrored.length) {
-		return ok({
-			success: true,
-			data: mirrored.slice((page - 1) * perPage, page * perPage),
-			tabs: mirrorTabs(),
-			total: mirrored.length,
-			page,
-			totalPages: Math.max(1, Math.ceil(mirrored.length / perPage))
-		});
-	}
 	const articles = await feedArticles();
 	const rows = articles.map((entry) => ({
 		slug: entry.slug,
@@ -1950,38 +1804,13 @@ const newsList: Handler = async (ctx) => {
 };
 
 const newsDetail: Handler = async (ctx) => {
-	const mirrored = mirrorArticle(ctx.params.slug);
-	if (mirrored) {
-		const related = mirrored.related.map((rel) => {
-			const id = rel.href.replace(/^\/anime\//, '');
-			const anime = animeFor(id);
-			return {
-				...rel,
-				slug: id,
-				score: anime?.score ?? null,
-				year: anime?.year ?? null,
-				format: anime?.format ?? null,
-				episodes: anime?.episodes ?? null,
-				genres: anime?.genres ?? []
-			};
-		});
-		return ok({
-			success: true,
-			article: { ...mirrored, related, views: bumpViews(mirrored.slug) }
-		});
-	}
 	const article = await feedArticle(ctx.params.slug);
 	if (!article) return json({ success: false }, { status: 404 });
 	return ok({ success: true, article: { ...article, views: bumpViews(article.slug) } });
 };
 
 const newsComments: Handler = (ctx) =>
-	ok(
-		mirroredThread(
-			`news:${ctx.params.slug}`,
-			commentsFor('news', ctx.params.slug, Number(ctx.url.searchParams.get('page') ?? 1))
-		)
-	);
+	ok(commentsFor('news', ctx.params.slug, Number(ctx.url.searchParams.get('page') ?? 1)));
 
 /* --------------------------------------------------------- notifications -- */
 
@@ -2287,11 +2116,12 @@ const shop: Handler = (ctx) => {
 		const item = findItem(c.item_id);
 		return { type: item?.type ?? 'frame', id: c.item_id };
 	});
+	const payload = shopPayload();
 	return ok({
-		...SHOP,
+		...payload,
 		now: new Date().toISOString(),
 		success: true,
-		items: SHOP_ITEMS,
+		items: shopItems(),
 		wallet: user
 			? {
 					available: user.selenite,
@@ -2345,11 +2175,11 @@ const claimShop: Handler = async (ctx) => {
 };
 
 const frames: Handler = () =>
-	ok({ success: true, frames: SHOP_ITEMS.filter((i) => i.type === 'frame') });
+	ok({ success: true, frames: shopItems().filter((i) => i.type === 'frame') });
 const nameplates: Handler = () =>
-	ok({ success: true, nameplates: SHOP_ITEMS.filter((i) => i.type === 'nameplate') });
+	ok({ success: true, nameplates: shopItems().filter((i) => i.type === 'nameplate') });
 const effects: Handler = () =>
-	ok({ success: true, effects: SHOP_ITEMS.filter((i) => i.type === 'profile_effect') });
+	ok({ success: true, effects: shopItems().filter((i) => i.type === 'profile_effect') });
 
 /* -------------------------------------------------- economy: dailies/xp -- */
 
@@ -2419,6 +2249,78 @@ const adminSaveQuests: Handler = async (ctx) => {
 	db().quests = clean;
 	save();
 	return ok({ success: true, quests: clean });
+};
+
+/* ------------------------------------------------------------ site settings -- */
+
+const siteNotice = (ctx: Ctx) => {
+	const notice = db().site.notice;
+	if (!notice.enabled) return ok({ notice: { ...notice, text: '', eyebrow: '' } });
+	return ok({ notice });
+};
+
+const adminSite: Handler = (ctx) => {
+	requireAdmin(ctx);
+	return ok({ site: db().site });
+};
+
+const adminSaveSite: Handler = async (ctx) => {
+	requireAdmin(ctx);
+	const body = (await ctx.request.json().catch(() => ({}))) as { notice?: Record<string, unknown> };
+	const raw = body.notice ?? {};
+	const text = String(raw.text ?? '').trim().slice(0, 240);
+	const notice = {
+		enabled: Boolean(raw.enabled) && text.length > 0,
+		dismissible: raw.dismissible === undefined ? true : Boolean(raw.dismissible),
+		eyebrow: String(raw.eyebrow ?? '').trim().slice(0, 48),
+		text,
+		href: String(raw.href ?? '').trim().slice(0, 400),
+		ctaLabel: String(raw.ctaLabel ?? '').trim().slice(0, 32),
+		ctaHref: String(raw.ctaHref ?? '').trim().slice(0, 400)
+	};
+	db().site = { notice };
+	save();
+	return ok({ success: true, site: db().site });
+};
+
+const adminShop: Handler = (ctx) => {
+	requireAdmin(ctx);
+	return ok({ items: shopItems() });
+};
+
+const adminSaveShop: Handler = async (ctx) => {
+	requireAdmin(ctx);
+	const body = (await ctx.request.json().catch(() => ({}))) as { items?: unknown };
+	const rows = Array.isArray(body.items) ? body.items : [];
+	const TYPES = new Set(['frame', 'nameplate', 'profile_effect', 'boost']);
+	const clean = rows
+		.map((row) => {
+			const item = row as Record<string, unknown>;
+			const name = String(item.name ?? '').trim();
+			const type = String(item.type ?? 'frame') as 'frame' | 'nameplate' | 'profile_effect' | 'boost';
+			if (!name || !TYPES.has(type)) return null;
+			const price = Math.max(0, Math.min(100000, Math.round(Number(item.price) || 0)));
+			return {
+				id:
+					String(item.id ?? '').trim() ||
+					`${type}_${name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '')}`,
+				type,
+				name: name.slice(0, 60),
+				description: String(item.description ?? '').slice(0, 160),
+				price,
+				rarity: (['common', 'rare', 'legendary', 'mythic', 'ultra_mythic'] as const).includes(
+					item.rarity as never
+				)
+					? (item.rarity as 'common' | 'rare' | 'legendary' | 'mythic' | 'ultra_mythic')
+					: 'common'
+			};
+		})
+		.filter((row): row is NonNullable<typeof row> => row !== null);
+	const seen = new Set<string>();
+	const unique = clean.filter((row) => (seen.has(row.id) ? false : (seen.add(row.id), true)));
+	db().shop = unique;
+	save();
+	return ok({ success: true, items: shopItems() });
 };
 
 const adminExport: Handler = (ctx) => {
@@ -2534,82 +2436,12 @@ const requestsMine: Handler = (ctx) => {
 	return json(myRequests(user.id));
 };
 
-const QUEUE_PAGE_SIZE = 24;
-const queueCache = new Map<string, any[]>();
-
-/** Mirrored queue rows, one upstream page per entry; pages the sync script did
- *  not prefetch are read from upstream's public browse route and cached. */
-const queueRows = async (sort: RequestSort, page: number): Promise<any[]> => {
-	const key: string = sort === 'recent' ? 'newest' : sort;
-	const mirrorPages = (requestsMirror as any).tabs?.[key] as any[][] | undefined;
-	const prefetched = mirrorPages?.[page - 1];
-	if (prefetched) return prefetched;
-	const cacheKey = `${key}:${page}`;
-	const cached = queueCache.get(cacheKey);
-	if (cached) return cached;
-	const url = `https://reanime.cz/api/v1/requests/browse?page=${page}${
-		key === 'count' ? '' : `&sort=${key}`
-	}`;
-	try {
-		const res = await fetch(url, { headers: { accept: 'application/json' } });
-		if (!res.ok) return [];
-		const body = await res.json();
-		const rows = (body.requests ?? []) as any[];
-		queueCache.set(cacheKey, rows);
-		return rows;
-	} catch {
-		return [];
-	}
-};
-
-const queueRow = (row: any) => ({ ...row, count: row.pending, requested: false });
-
-const mirrorQueuePage = async (ctx: Ctx, sort: RequestSort, q: string) => {
-	const page = Math.max(1, Number(ctx.url.searchParams.get('page') ?? 1) || 1);
-	if (q) {
-		const all: any[] = [];
-		for (let p = 1; p <= 40; p++) {
-			const rows = await queueRows(sort, p);
-			if (!rows.length) break;
-			all.push(...rows);
-		}
-		const needle = q.toLowerCase();
-		const hits = all.filter((row) => String(row.title ?? '').toLowerCase().includes(needle));
-		const start = (page - 1) * QUEUE_PAGE_SIZE;
-		return ok({
-			success: true,
-			anime_count: hits.length,
-			pending_total: hits.reduce((sum, row) => sum + Number(row.pending ?? 0), 0),
-			page,
-			has_more: start + QUEUE_PAGE_SIZE < hits.length,
-			requests: hits.slice(start, start + QUEUE_PAGE_SIZE).map(queueRow)
-		});
-	}
-	const rows = await queueRows(sort, page);
-	return ok({
-		success: true,
-		anime_count: (requestsMirror as any).titles,
-		pending_total: (requestsMirror as any).pending,
-		page,
-		has_more: rows.length >= QUEUE_PAGE_SIZE,
-		requests: rows.map(queueRow)
-	});
-};
-
-const requestsBrowse: Handler = (ctx) => {
-	const sort = (ctx.url.searchParams.get('sort') ?? 'count') as RequestSort;
-	const q = (ctx.url.searchParams.get('q') ?? '').trim();
-	if (!db().requests.length) return mirrorQueuePage(ctx, sort, q);
-	return requestsPool(ctx);
-};
-
 const requestsPool: Handler = (ctx) => {
 	// Reading the pool is where the release sweep runs: a title whose air date
 	// has passed is settled, its requests turn SOLVED and the askers get told.
 	settleRequests();
 	const sort = (ctx.url.searchParams.get('sort') ?? 'most') as RequestSort;
 	const q = (ctx.url.searchParams.get('q') ?? '').trim();
-	if (!db().requests.length) return mirrorQueuePage(ctx, sort, q);
 	const user = currentUser(ctx.cookies)?.user;
 	const totals = poolTotals();
 	const mine = new Set(
@@ -2825,106 +2657,6 @@ const leaderboard: Handler = (ctx) => {
 				.slice(0, 5)
 				.map((a, i) => cardFor(a.anime_id, i));
 	const topAnime = fallbackAnime;
-
-	// A fresh deploy has no members of its own, so the board falls back to the
-	// public snapshot of the same three sections.
-	const mirrored = (leaderboardMirror as Record<string, any>)[range];
-	// The board is global: members of this deployment rank alongside the public
-	// snapshot, so a fresh install still shows a full top ten.
-	const xpLabel = (n: number) => n.toLocaleString('en-US');
-	const snapshot = ((mirrored?.ranking?.entries ?? []) as any[]).map((u) => ({
-		username: u.username,
-		name: u.name || u.username,
-		avatar: u.avatar,
-		frame: u.frame,
-		plate: u.plate,
-		level: u.level,
-		xp: Number(u.xp ?? 0) * 100
-	}));
-	const members = rankedUsers.map((u) => ({
-		username: u.username,
-		name: nameOf(u),
-		avatar: u.pfp || '',
-		frame: u.avatarFrame ?? '',
-		plate: u.nameplate ?? '',
-		level: u.level,
-		xp: u.xp
-	}));
-	const seen = new Set(members.map((m) => m.username.toLowerCase()));
-	const combined = [
-		...members,
-		...snapshot.filter((s) => !seen.has(String(s.username).toLowerCase()))
-	]
-		.sort((a, b) => b.xp - a.xp)
-		.slice(0, 25)
-		.map((u, i) => ({ ...u, rank: i + 1 }));
-
-	const mirroredComments = ((mirrored?.comments?.entries ?? []) as any[]).map((c) => ({
-		rank: c.rank,
-		author: c.name || c.username,
-		handle: c.username,
-		avatar: c.avatar,
-		frame: c.frame,
-		plate: c.plate,
-		ago: timeAgo(c.postedAt),
-		body: c.text,
-		likes: String(c.upvotes ?? 0),
-		dislikes: String(c.dislikes ?? 0),
-		replies: String(c.replies ?? 0),
-		href: c.href
-	}));
-
-	if (mirrored) {
-		return ok({
-			success: true,
-			leaderboard: combined.map((u) => ({
-				rank: u.rank,
-				username: u.username,
-				display_name: u.name,
-				pfp: u.avatar,
-				level: u.level,
-				xp: xpLabel(u.xp),
-				frame: u.frame,
-				plate: u.plate
-			})),
-			podium: combined.slice(0, 3).map((u) => ({
-				order: u.rank,
-				rank: u.rank,
-				name: u.name,
-				xp: xpLabel(u.xp),
-				avatar: u.avatar,
-				frame: u.frame,
-				plate: u.plate
-			})),
-			contenders: combined.slice(3, 10).map((u) => ({
-				href: `/@${u.username}`,
-				rank: u.rank,
-				name: u.name,
-				xp: xpLabel(u.xp),
-				lvl: String(u.level),
-				avatar: u.avatar,
-				frame: u.frame,
-				plate: u.plate
-			})),
-			top_comments: topComments.length ? topComments : mirroredComments,
-			top_anime: topAnime.length
-				? topAnime
-				: ((mirrored.anime?.entries ?? []) as any[]).slice(0, 20).map((a) => ({
-						href: `/anime/${a.slug}`,
-						cover: a.cover,
-						rank: String(a.rank),
-						score: Number(a.rating ?? 0).toFixed(1),
-						title: a.title,
-						desc: a.description,
-						episodes: a.episodes || null,
-						views: a.views ?? 0,
-						saves: a.saves ?? 0,
-						comments: 0
-					})),
-			period: range,
-			limit: 10
-		});
-	}
 
 	return ok({
 		success: true,
@@ -3297,10 +3029,13 @@ const ROUTES: [RegExp, Record<string, Handler>][] = [
 	[/^\/support\/tickets$/, { GET: tickets, POST: createTicket }],
 	[/^\/requests\/$/, { GET: requestsMine }],
 	[/^\/requests$/, { GET: requestsMine }],
-	[/^\/requests\/browse$/, { GET: requestsBrowse }],
+	[/^\/requests\/browse$/, { GET: requestsPool }],
 	[/^\/requests\/list$/, { GET: requestsPool }],
 	[/^\/requests\/([^/]+)$/, { POST: requestAdd }],
 	[/^\/admin\/quests$/, { GET: adminQuests, PUT: adminSaveQuests, POST: adminSaveQuests }],
+	[/^\/admin\/site$/, { GET: adminSite, PUT: adminSaveSite, POST: adminSaveSite }],
+	[/^\/admin\/shop$/, { GET: adminShop, PUT: adminSaveShop, POST: adminSaveShop }],
+	[/^\/site$/, { GET: siteNotice }],
 	[/^\/admin\/export$/, { GET: adminExport }],
 	[/^\/admin\/import$/, { POST: adminImport }],
 	[/^\/guidelines$/, { GET: guidelines }],

@@ -119,7 +119,7 @@
 
 	<div class="grid grid-cols-1 gap-6 px-4 sm:px-6 lg:grid-cols-12">
 		<div class="space-y-8 lg:col-span-8 xl:col-span-9">
-			<NoticeBanner />
+			<NoticeBanner notice={data.notice} />
 
 			{#if data.watching && data.watching.length}
 			<section>

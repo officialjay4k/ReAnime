@@ -590,6 +590,12 @@
 						</div>
 					</div>
 				</div>
+			{:else}
+				<p class="col-span-full rounded-lg border border-white/[0.08] bg-white/[0.02] px-4 py-10 text-center text-sm text-zinc-500">
+					{query || filter !== 'all'
+						? 'Nothing on the shelves matches that filter.'
+						: 'The store is empty. An admin can stock it from the admin page.'}
+				</p>
 			{/each}
 		</div>
 	</div>

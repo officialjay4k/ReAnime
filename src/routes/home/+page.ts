@@ -15,14 +15,15 @@ return fallback;
 const empty: Row = { data: [], next_cursor: null, has_more: false };
 
 export const load: PageLoad = async ({ fetch }) => {
-const [latest, fresh, upcoming, trending, posts, schedule, watching] = await Promise.all([
+const [latest, fresh, upcoming, trending, posts, schedule, watching, site] = await Promise.all([
 get<Row>(fetch, '/api/v1/home/latest-aired?limit=12', empty),
 get<Row>(fetch, '/api/v1/home/new-on-site?limit=12', empty),
 get<Row>(fetch, '/api/v1/home/upcoming?limit=12', empty),
 get<{ data: any[] }>(fetch, '/api/v1/top/anime?period=today&limit=10', { data: [] }),
 get<{ posts: any[] }>(fetch, '/api/v1/community/top-posts?limit=5', { posts: [] }),
 get<{ schedule: any[] }>(fetch, '/api/v1/schedule?tz=UTC&week=0&slim=1', { schedule: [] }),
-get<{ data: any[] }>(fetch, '/api/v1/watch/continue?limit=10', { data: [] })
+get<{ data: any[] }>(fetch, '/api/v1/watch/continue?limit=10', { data: [] }),
+get<{ notice: any }>(fetch, '/api/v1/site', { notice: null })
 ]);
 
 return {
@@ -38,6 +39,7 @@ upcoming_cursor: upcoming.next_cursor
 hero: trending.data,
 watching: watching.data,
 posts: posts.posts,
-schedule: schedule.schedule
+schedule: schedule.schedule,
+notice: site.notice
 	};
 };

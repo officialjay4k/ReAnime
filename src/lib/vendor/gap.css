@@ -327,7 +327,8 @@
 .data-\[variant\=destructive\]\:text-destructive[data-variant="destructive"]{color: var(--color-destructive);}
 .data-\[variant\=destructive\]\:focus\:text-destructive[data-variant="destructive"]:focus{color: var(--color-destructive);}
 .data-\[variant\=line\]\:rounded-none[data-variant="line"]{border-radius: 0;}
-@media (width >= 40rem){.sm\:grid-cols-\[1fr_4rem_4rem_6rem_2rem\]{grid-template-columns: 1fr 4rem 4rem 6rem 2rem;}
+@media (width >= 40rem){.sm\:col-span-2{grid-column: span 2 / span 2;}
+.sm\:grid-cols-\[1fr_4rem_4rem_6rem_2rem\]{grid-template-columns: 1fr 4rem 4rem 6rem 2rem;}
 @media (hover: hover){:is(:where(.group):hover .sm\:group-hover\:opacity-100){opacity: 100%;}}}
 @media (width >= 48rem){.md\:size-16{width: calc(var(--spacing) * 16);
       height: calc(var(--spacing) * 16);}

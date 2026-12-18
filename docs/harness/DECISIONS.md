@@ -686,3 +686,47 @@ conflated the two, so defaulting it to on (to match upstream's toggle) opened th
 full panel over the mobile settings page. `ui.chatVisible` now gates the dock,
 `ui.chatOpen` still gates the expanded panel, and the settings toggle drives the
 former.
+
+## D-057 — Only this deployment's own data is served
+
+Everything the site reads from the store is created by its own users or by an
+admin here. The mirrored snapshots (`data/comments.json`, `community.json`,
+`leaderboard.json`, `users.json`, `requests.json`, `rooms.json`, `news.json`,
+`shop.json`, `home-order.json`, `trending-order.json`, `top-anime.json`) and the
+scripts that produced them are gone, so a fresh install has empty community,
+leaderboard, request queue, party lobby, radio queue and storefront instead of
+somebody else's content dressed as ours.
+
+What still ships, and why it is not "mirrored data":
+
+- **Catalogue metadata** (`data/catalog.json`, `anime-detail.json.gz`,
+  `episodes*.json`, `airing.json`, `schedule.json`, `filter-index.json`,
+  `tag-membership.json.gz`, `anime-related.json.gz`). These are AniList and TMDB
+  records — public third-party metadata that any client can fetch — not content
+  authored by the site they were captured from. Without them every detail page
+  and the schedule are blank, and the harness requires a populated catalogue.
+- **`scripts/scrub-detail-snapshot.py`** rebuilds the two fields that *were*
+  theirs: `discussions` is emptied (threads come from our store) and `seo` is
+  regenerated from the title's own name, year, genres and synopsis, with a
+  relative canonical. Re-run it after any re-capture.
+- **News** comes from public anime newsroom RSS feeds fetched at request time
+  (`news-feed.ts`); it is not a snapshot of anyone's editorial.
+
+## D-058 — Ratings, the home notice and the shop are store-backed
+
+Three things that used to be hardcoded now read the store:
+
+- `/api/v1/anime/:slug/rating` counts the 1–5 scores members actually left in
+  `watchlist.score` and returns `null` average when nobody has rated. The old
+  version synthesised a bell curve out of AniList popularity, which showed
+  invented votes.
+- The home notice strip is `db().site.notice`, off and empty by default, written
+  from **Admin → Home notice** (`GET /api/v1/site` is public and returns an empty
+  notice while disabled). Dismissal is keyed on the notice text, so editing it
+  shows the strip again.
+- The storefront is `db().shop`, empty by default, written from **Admin → Shop
+  stock**. Categories and season window are derived from the rows; an empty list
+  renders an empty state rather than a catalogue of cosmetics we invented.
+
+`MAINTENANCE_TOKEN` no longer defaults to a guessable string: the maintenance
+endpoints answer 503 until an operator sets it.

@@ -5,9 +5,10 @@ import { searchCatalog } from './search-catalog';
 import { availability } from './availability';
 
 /**
- * Mirrored `__data.json` node of every anime detail page, captured by
- * `scripts/scrape_anime_detail.py`. Each entry is the exact payload upstream
- * server-renders: `{anime, resume, discussions, seo}`.
+ * Per-title detail rows: the AniList/TMDB metadata for each catalogue entry,
+ * keyed by slug. `discussions` is always empty here — threads come from this
+ * deployment's own store — and `seo` is generated from the title's own fields
+ * by `scripts/scrub-detail-snapshot.py`.
  */
 type Detail = { anime: any; resume: any; discussions: any; seo: any };
 

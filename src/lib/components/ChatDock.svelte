@@ -101,7 +101,7 @@
 		duration: number;
 	}
 	interface RadioState {
-		now: Track & { elapsed: number; listeners: number };
+		now: (Track & { elapsed: number; listeners: number }) | null;
 		queue: Track[];
 		played: Track[];
 	}
@@ -111,7 +111,7 @@
 	let elapsed = $state(0);
 	let audio: HTMLAudioElement | undefined = $state();
 
-	const pct = $derived(radio ? Math.min(100, (elapsed / radio.now.duration) * 100) : 0);
+	const pct = $derived(radio?.now ? Math.min(100, (elapsed / radio.now!.duration) * 100) : 0);
 
 	function fmt(total: number) {
 		const s = Math.max(0, Math.floor(total));
@@ -122,8 +122,10 @@
 		try {
 			const res = await fetch('/api/v1/radio');
 			if (!res.ok) return;
-			radio = await res.json();
-			elapsed = radio!.now.elapsed;
+			const state = (await res.json()) as RadioState;
+			// An empty station (nobody has requested anything yet) renders no player.
+			radio = state.now ? state : null;
+			elapsed = state.now?.elapsed ?? 0;
 		} catch {
 			/* offline */
 		}
@@ -262,14 +264,14 @@
 			</div>
 			{#if radio}
 				<section aria-label="Radio" class="rd-mini c-87anbi" class:is-tuned={tuned}>
-					<div class="rd-mini-art c-87anbi" style="background:{radio.now.art}"></div>
+					<div class="rd-mini-art c-87anbi" style="background:{radio.now!.art}"></div>
 					<div class="rd-mini-meta c-87anbi">
 						<div class="rd-mini-title c-87anbi">
-							<i class="rd-mini-dot c-87anbi"></i>{radio.now.title}
+							<i class="rd-mini-dot c-87anbi"></i>{radio.now!.title}
 						</div>
-						<div class="rd-mini-sub c-87anbi">{radio.now.artist} · {radio.now.source}</div>
+						<div class="rd-mini-sub c-87anbi">{radio.now!.artist} · {radio.now!.source}</div>
 					</div>
-					<span class="rd-mini-time c-87anbi" aria-hidden="true">{fmt(radio.now.duration)}</span>
+					<span class="rd-mini-time c-87anbi" aria-hidden="true">{fmt(radio.now!.duration)}</span>
 					<div aria-hidden="true" class="rd-eq rd-mini-eq c-87anbi">
 						<i class="c-87anbi"></i><i class="c-87anbi"></i><i class="c-87anbi"></i><i
 							class="c-87anbi"
@@ -396,11 +398,11 @@
 						<span class="rd-onair c-87anbi"><i class="c-87anbi"></i> On air</span>
 					</div>
 					<div class="rd-track c-87anbi">
-						<div class="rd-art c-87anbi" style="background:{radio.now.art}"></div>
+						<div class="rd-art c-87anbi" style="background:{radio.now!.art}"></div>
 						<div class="rd-meta c-87anbi">
-							<div class="rd-title c-87anbi">{radio.now.title}</div>
-							<div class="rd-artist c-87anbi">{radio.now.artist}</div>
-							<div class="rd-source c-87anbi">{radio.now.source}</div>
+							<div class="rd-title c-87anbi">{radio.now!.title}</div>
+							<div class="rd-artist c-87anbi">{radio.now!.artist}</div>
+							<div class="rd-source c-87anbi">{radio.now!.source}</div>
 						</div>
 						<div class="rd-eq c-87anbi" class:is-on={tuned}>
 							<i class="c-87anbi"></i><i class="c-87anbi"></i><i class="c-87anbi"></i><i
@@ -413,8 +415,8 @@
 					</div>
 					<div class="rd-times c-87anbi">
 						<span class="c-87anbi">{fmt(elapsed)}</span>
-						<span class="rd-req c-87anbi">{radio.now.requester ?? 'AutoDJ'}</span>
-						<span class="c-87anbi">{fmt(radio.now.duration)}</span>
+						<span class="rd-req c-87anbi">{radio.now!.requester ?? 'AutoDJ'}</span>
+						<span class="c-87anbi">{fmt(radio.now!.duration)}</span>
 					</div>
 					<div class="rd-controls c-87anbi">
 						<button class="rd-tune c-87anbi" type="button" onclick={toggleTune}>

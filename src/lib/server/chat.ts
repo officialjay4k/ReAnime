@@ -1,9 +1,8 @@
 /**
- * Global chat. Upstream keeps this on a websocket
- * (`wss://realtime.reanime.cz/ws`) and streams `chat_batch`, `chat_presence`,
- * `online_count` and `stats_update` frames. We keep the same event names, but
- * the log lives in the store so it survives restarts and works across
- * serverless instances: SSE where the runtime allows it, polling otherwise.
+ * Global chat. Event names (`chat_batch`, `chat_presence`, `online_count`,
+ * `stats_update`) are kept so the client contract is unchanged, but the log
+ * lives in our store so it survives restarts and works across serverless
+ * instances: SSE where the runtime allows it, polling otherwise.
  */
 import { db, save } from './db';
 

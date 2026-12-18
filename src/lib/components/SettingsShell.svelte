@@ -355,7 +355,7 @@
 				const url = URL.createObjectURL(blob);
 				const a = document.createElement('a');
 				a.href = url;
-				a.download = `reanime-watchlist.${format}`;
+				a.download = `watchlist.${format}`;
 				a.click();
 				URL.revokeObjectURL(url);
 			});

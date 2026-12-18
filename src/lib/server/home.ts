@@ -1,5 +1,4 @@
 import episodesData from '../../../data/episodes.json';
-import homeOrder from '../../../data/home-order.json';
 import { catalog, type Anime } from './store';
 
 type Episode = {
@@ -16,18 +15,6 @@ type Episode = {
 };
 
 const episodeIndex = episodesData as unknown as Record<string, Episode[]>;
-const pinned = homeOrder as unknown as Record<string, string[]>;
-
-const pinFirst = <T extends { anime_id: string }>(list: T[], key: string): T[] => {
-	const order = pinned[key] ?? [];
-	const rank = new Map(order.map((id, i) => [id, i]));
-	const head = order
-		.map((id) => list.find((item) => item.anime_id === id))
-		.filter(Boolean) as T[];
-	const tail = list.filter((item) => !rank.has(item.anime_id));
-	return [...head, ...tail];
-};
-
 export const animeEpisodes = (animeId: string): Episode[] => episodeIndex[animeId] ?? [];
 
 const airedAt = (anime: Anime): string => {
@@ -108,38 +95,19 @@ const paginate = <T>(list: T[], cursor: string | null, limit: number, keyOf: (it
 	};
 };
 
-const createdCache = new Map<string, string>();
-
-const createdKey = (anime: Anime): string => {
-	const hit = createdCache.get(anime.anime_id);
-	if (hit) return hit;
-	const order = catalog().buckets.latest ?? [];
-	const idx = order.findIndex((r) => r.anime_id === anime.anime_id);
-	const rank = idx >= 0 ? idx : order.length;
-	const stamp = new Date(Date.UTC(2026, 11, 16, 12, 0, 0) - rank * 3 * 3600 * 1000).toISOString();
-	createdCache.set(anime.anime_id, stamp);
-	return stamp;
-};
-
 const latestList = () =>
-	pinFirst(
-		catalog()
-			.anime.filter((a: Anime) => latestEpisode(a))
-			.sort((a: Anime, b: Anime) => airedAt(b).localeCompare(airedAt(a))),
-		'latest'
-	);
+	catalog()
+		.anime.filter((a: Anime) => latestEpisode(a))
+		.sort((a: Anime, b: Anime) => airedAt(b).localeCompare(airedAt(a)));
 
-const newList = () => pinFirst(catalog().anime.slice(), 'new');
+const newList = () => catalog().anime.slice();
 
 const upcomingList = () =>
-	pinFirst(
-		catalog()
-			.anime.filter((a: Anime) => a.status !== 'Finished' && a.status !== 'Releasing')
-			.sort((a: Anime, b: Anime) =>
-				String(a.next_airing ?? '9999').localeCompare(String(b.next_airing ?? '9999'))
-			),
-		'upcoming'
-	);
+	catalog()
+		.anime.filter((a: Anime) => a.status !== 'Finished' && a.status !== 'Releasing')
+		.sort((a: Anime, b: Anime) =>
+			String(a.next_airing ?? '9999').localeCompare(String(b.next_airing ?? '9999'))
+		);
 
 export const homeLatestAired = (limit = 12, lang = 'all', cursor?: string | null) => {
 	const list = latestList().filter((a) =>
@@ -149,7 +117,7 @@ export const homeLatestAired = (limit = 12, lang = 'all', cursor?: string | null
 };
 
 export const homeNewOnSite = (limit = 12, cursor?: string | null) =>
-	paginate(newList(), cursor ?? null, limit, createdKey);
+	paginate(newList(), cursor ?? null, limit, (a) => airedAt(a) || a.anime_id);
 
 export const homeUpcoming = (limit = 12, cursor?: string | null) =>
 	paginate(

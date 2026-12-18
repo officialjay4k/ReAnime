@@ -243,7 +243,27 @@ export interface RequestRow {
 	solved_at?: string;
 }
 
+/**
+ * Operator-editable announcement strip on the home page. Ships disabled and
+ * empty: an installation only shows a notice once an admin writes one.
+ */
+export interface SiteNotice {
+	enabled: boolean;
+	dismissible: boolean;
+	eyebrow: string;
+	text: string;
+	href: string;
+	ctaLabel: string;
+	ctaHref: string;
+}
+
+export interface SiteSettings {
+	notice: SiteNotice;
+}
+
 export interface DB {
+	/** Operator settings for the deployment itself, not per-user preferences. */
+	site: SiteSettings;
 	users: User[];
 	sessions: Session[];
 	progress: Progress[];
@@ -261,8 +281,20 @@ export interface DB {
 	level_events: { user_id: string; level: number; title: string; at: string }[];
 	lists: AnimeList[];
 	invites: InviteRow[];
+	/** Storefront stock, written from the admin page. Empty on a fresh install. */
+	shop: ShopRow[];
 	/** Editable quest board; seeded from the shipped defaults on first boot. */
 	quests: QuestRow[];
+}
+
+export interface ShopRow {
+	id: string;
+	type: 'frame' | 'nameplate' | 'profile_effect' | 'boost';
+	name: string;
+	description: string;
+	price: number;
+	rarity?: 'common' | 'rare' | 'legendary' | 'mythic' | 'ultra_mythic';
+	seasonId?: string;
 }
 
 export interface QuestRow {
@@ -394,8 +426,21 @@ export const tierFor = (level: number): Tier => {
 	return TIERS[0];
 };
 
+export const DEFAULT_SITE: SiteSettings = {
+	notice: {
+		enabled: false,
+		dismissible: true,
+		eyebrow: '',
+		text: '',
+		href: '',
+		ctaLabel: '',
+		ctaHref: ''
+	}
+};
+
 function seed(): DB {
 	return {
+		site: { notice: { ...DEFAULT_SITE.notice } },
 		users: [],
 		sessions: [],
 		progress: [],
@@ -412,6 +457,7 @@ function seed(): DB {
 		shop_claims: [],
 		level_events: [],
 		invites: [],
+		shop: [],
 		quests: [],
 		lists: []
 	};
@@ -438,9 +484,11 @@ function hydrate(doc: DB): DB {
 		is_private: row.is_private ?? false,
 		updated_at: row.updated_at ?? row.added_at
 	}));
+	doc.site = { notice: { ...DEFAULT_SITE.notice, ...(doc.site?.notice ?? {}) } };
 	if (!Array.isArray(doc.lists)) doc.lists = [];
 	if (!Array.isArray(doc.invites)) doc.invites = [];
 	if (!Array.isArray(doc.quests)) doc.quests = [];
+	if (!Array.isArray(doc.shop)) doc.shop = [];
 	return doc;
 }
 
@@ -530,6 +578,7 @@ export const COLLECTIONS = [
 	'shop_claims',
 	'lists',
 	'invites',
+	'shop',
 	'quests'
 ] as const;
 
