@@ -5,6 +5,7 @@
  */
 import { db, timeAgo } from './db';
 import { byId } from './store';
+import roomsMirror from '../../../data/rooms.json';
 
 export interface LobbyRoom {
 	animeBanner: string;
@@ -57,7 +58,10 @@ const shape = (room: ReturnType<typeof db>['rooms'][number]): LobbyRoom => {
 	};
 };
 
-export const lobby = (): LobbyRoom[] => db().rooms.filter((r) => r.is_public).map(shape);
+export const lobby = (): LobbyRoom[] =>
+	db()
+		.rooms.filter((r) => r.is_public)
+		.map(shape);
 
 export const bucket = (status: string) => {
 	const s = status.trim().toLowerCase();
@@ -68,8 +72,21 @@ export const bucket = (status: string) => {
 };
 
 export function lobbyPage(tab: string, page: number) {
-	const all = lobby();
-	const rows = tab === 'all' ? all : all.filter((r) => bucket(r.status) === tab);
+	const local = lobby();
+	// A fresh deployment has no rooms; the mirrored public lobby keeps the page
+	// populated with rooms that really exist upstream.
+	const all: LobbyRoom[] = local.length
+		? local
+		: (
+				(roomsMirror as unknown as Record<string, Partial<LobbyRoom>[]>)[tab] ??
+				(roomsMirror as unknown as Record<string, Partial<LobbyRoom>[]>).all ??
+				[]
+			).map((room) => ({
+				...(room as LobbyRoom),
+				viewers: 0,
+				episodeLabel: `Episode ${room.currentEpisode}`
+			}));
+	const rows = tab === 'all' || !local.length ? all : all.filter((r) => bucket(r.status) === tab);
 	const start = (page - 1) * PER_PAGE;
 	return {
 		rooms: rows.slice(start, start + PER_PAGE),
