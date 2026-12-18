@@ -148,3 +148,35 @@ Verified live on `ch.4kun.top` after the reset: `top-posts` returns
 returns empty arrays, `notifications/count` is 0 across all buckets,
 `watchlist`/`friends`/`messages` return empty arrays, the old pinned post URL
 404s, and `demo@reanime.local` signs in with a fresh 0 XP account.
+
+## Follow-up sweep (2026-12-16, later run)
+
+A text-level diff of every major page against the live site drove a second pass:
+
+- **Card dot** now reports airing state. Green appears only while a show is
+  releasing (`ONE PIECE` green; finished `Attack on Titan` and unreleased
+  `Dandadan 3rd Season` zinc), which replaced an earlier availability-based
+  guess.
+- **Signed-out member pages** copy the live wording: `/xp` says "Sign in to see
+  your XP", `/friends` says "Sign in to see your friends / See who is online and
+  what they are watching", `/notifications` says "Sign in Required".
+- **Shop** action labels read `Claim · N Selenite`, matching the live middot.
+- **Watch page**: shortcuts follow the live map (Space/K, ←→ 5 s, J/L 10 s, 0–9
+  jump, Home/End, ↑↓ volume, M, C, `<` `>` speed, `,` `.` frame step, F, T
+  theatre, N/P episodes) with a Keys popover in the controls; the W2G toolbar
+  tool now opens a real room through `POST /api/v1/watch2gether/create`; the
+  comment box carries the live guidelines note linking `/guidelines`.
+- **Demo content** is opt-in (`SEED_CONTENT=1`). A default install stays empty,
+  per the rule above; the flag writes eight members, eight posts, fourteen queue
+  titles and three lobby rooms for demos.
+
+Verified: `tsc` clean, ESLint 0 errors, 31 unit tests, production build, and a
+Playwright smoke over fourteen routes with no console errors other than the
+anonymous `401` probes the app makes for `/api/v1/user`.
+
+Remaining gaps, all documented rather than hidden: live queue counts run in the
+thousands (real members) while ours reflect actual rows; live news aggregates
+more feeds than our two sources; `/settings` returns 404 to anonymous visitors on
+the live site, so the signed-in settings surface remains inferred from the
+profile menu; the watch page's related-rail labels fall back to format prefixes
+where the live rail prints the related entry's own title.
