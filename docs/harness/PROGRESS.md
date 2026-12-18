@@ -1205,3 +1205,28 @@ Next:
   `leaderboard: []`, `/api/v1/site` `enabled: false`.
 - **Next:** extend the same audit to the remaining routes (parties, quests,
   messages) and re-run the parity screenshots.
+
+## 2026-12-18 — Audit of seeded/mirrored data (closing the de-mirroring pass)
+
+- **Swept:** every card surface, detail payload, community/leaderboard/quest/
+  message/friend/notification/shop/schedule/request route, the whole `data/`
+  blob set, `static/` and `docs/reanime-notes/mirror`.
+- **Removed:** upstream sub/dub counters and popularity totals from cards, home
+  payloads and detail payloads (`subbed` = episodes we list, `dubbed` = 0,
+  `trending`/`favourites` = 0, applied in `home.baseItem` and
+  `anime-detail.sanitise`); the community banner link to a post that does not
+  exist here; the footer's Discord/Reddit/`#` links; `restatus.me` links in the
+  header and sidebar; the level-up notification pointing at `/quests`.
+- **Credentials:** the captured account credentials were present in `AGENTS.md`
+  and `docs/harness/PROMPT.md`; both are now `<redacted>`, and the untracked
+  `.tmp/` and `.intel/` capture trees that contained account pages were deleted.
+  `grep -rI "itzjay4kyt\|socoolgang"` over the tracked tree returns nothing.
+- **Verified empty by default (signed-in session):** `notifications: []`,
+  `friends: []`, `messages: []`, `watchlist: []`, `leaderboard: []`,
+  `top_comments: []`, `shop.items: []`, quests at `0/3`-style progress, and the
+  local runtime DB back to zero users after the audit account was deleted.
+- **Left as-is, deliberately:** `data/*.json` holds AniList/TMDB catalogue
+  metadata only (no usernames, avatars, authors or user ids — verified by
+  probe); `static/streams` is our own placeholder HLS ladder; `/parties` is a
+  plain 404 because upstream has no such surface; `/messages` and `/quests` 404
+  for guests because upstream gates them the same way.

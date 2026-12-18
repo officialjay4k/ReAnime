@@ -730,3 +730,19 @@ Three things that used to be hardcoded now read the store:
 
 `MAINTENANCE_TOKEN` no longer defaults to a guessable string: the maintenance
 endpoints answer 503 until an operator sets it.
+
+### Availability counters describe this deployment, not the capture
+
+`subbed` is the number of episodes we actually list for a title and `dubbed` is
+always 0, because we serve no dub audio. `trending` and `favourites` are zeroed
+for the same reason: they were popularity totals captured from the site the
+metadata came from, not measurements of this deployment. Cards hide a zeroed
+segment instead of printing `0`, and the same normalisation runs on mirrored and
+catalogue-derived detail rows so both paths agree.
+
+### Captured credentials never live in the repository
+
+The harness prompt and `AGENTS.md` carried the throwaway account credentials in
+plain text. They are `<redacted>` in both files, and the untracked capture trees
+(`.tmp/`, `.intel/`) that held account pages were deleted rather than committed.
+Any future capture is expected to be sanitised before it is written down.
