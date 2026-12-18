@@ -11,12 +11,16 @@ import { dataPath } from './data-path';
 import detailBlob from '../../../data/anime-detail.json.gz.b64?raw';
 import relatedBlob from '../../../data/anime-related.json.gz.b64?raw';
 import episodesBlob from '../../../data/episodes-full.json.gz.b64?raw';
+import episodeMetaBlob from '../../../data/episodes-meta.json.gz.b64?raw';
+import airingBlob from '../../../data/airing.json.gz.b64?raw';
 import catalogText from '../../../data/search-catalog.json?raw';
 
 const BLOBS: Record<string, string> = {
 'anime-detail.json.gz': detailBlob,
 'anime-related.json.gz': relatedBlob,
-'episodes-full.json.gz': episodesBlob
+'episodes-full.json.gz': episodesBlob,
+'episodes-meta.json.gz': episodeMetaBlob,
+	'airing.json.gz': airingBlob
 };
 
 /** Gunzipped snapshot text, from disk when present and from the bundle otherwise. */

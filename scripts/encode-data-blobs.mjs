@@ -8,7 +8,9 @@ const files = [
 	'anime-detail.json.gz',
 	'anime-related.json.gz',
 	'episodes-full.json.gz',
-	'tag-membership.json.gz'
+	'episodes-meta.json.gz',
+	'tag-membership.json.gz',
+	'airing.json.gz'
 ];
 
 for (const name of files) {

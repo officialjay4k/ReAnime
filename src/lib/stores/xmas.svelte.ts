@@ -43,9 +43,9 @@ const rawAmount = Number(localStorage.getItem(AMOUNT_KEY));
 this.hintSeen = localStorage.getItem(HINT_KEY) !== null;
 if (Number.isFinite(rawAmount)) this.amount = Math.min(100, Math.max(0, rawAmount));
 const chosen = cookie !== null || stored !== null;
-this.enabled = chosen
-? (cookie ?? stored) === '1'
-: new Date().getMonth() === 11;
+// The original ships the Christmas look as an opt-in, so a fresh visitor in
+// December still gets the default green theme.
+this.enabled = chosen ? (cookie ?? stored) === '1' : false;
 } catch {
 this.enabled = false;
 }

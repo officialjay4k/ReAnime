@@ -26,7 +26,6 @@
 	const embed = data.embed ?? null;
 	const onEmbed = $derived(Boolean(embed) && server === embed.label);
 
-	const PAGE = 100;
 	let query = $state('');
 	let gridView = $state(false);
 	let shields = $state(false);
@@ -35,7 +34,6 @@
 	let autonext = $state(true);
 	let autoskip = $state(false);
 	let audioFilter = $state<'all' | 'sub' | 'dub'>('all');
-	let pageIndex = $state(0);
 	let recommendations = $state<any[]>([]);
 	let recsLoaded = $state(false);
 
@@ -46,8 +44,57 @@
 			return !query.trim() || String(ep.number).includes(query.trim());
 		})
 	);
-	const pageCount = $derived(Math.max(1, Math.ceil(filtered.length / PAGE)));
-	const visible = $derived(filtered.slice(pageIndex * PAGE, pageIndex * PAGE + PAGE));
+	const visible = $derived(filtered);
+
+	const pad2 = (n: number) => String(n).padStart(2, '0');
+	const airedLabel = (iso?: string) => {
+		if (!iso) return '';
+		const d = new Date(iso);
+		if (Number.isNaN(d.getTime())) return '';
+		const month = d.toLocaleString('en-US', { month: 'short', timeZone: 'UTC' }).toUpperCase();
+		return `${month} ${d.getUTCDate()}, ${d.getUTCFullYear()}`;
+	};
+
+	const studios = $derived<any[]>(data.studios ?? anime?.studios ?? []);
+	const aboutText = $derived(
+		cleanText(String(anime?.description ?? '').replace(/<br\s*\/?>/gi, '\n'))
+	);
+	const score10 = $derived(anime?.average_score ? (anime.average_score / 10).toFixed(1) : '—');
+	const airedYear = $derived(data.start_date?.year ?? anime?.start_date?.year ?? anime?.season_year ?? '');
+	const nextAiring = $derived<any>(data.next_airing ?? null);
+	let clock = $state(Date.now());
+	$effect(() => {
+		if (!nextAiring) return;
+		const timer = setInterval(() => (clock = Date.now()), 1000);
+		return () => clearInterval(timer);
+	});
+	const airDate = $derived(
+		nextAiring
+			? new Date(nextAiring.airing_at).toLocaleString('en-US', {
+					month: '2-digit',
+					day: '2-digit',
+					year: 'numeric',
+					hour: 'numeric',
+					minute: '2-digit',
+					second: '2-digit',
+					hour12: true
+				})
+			: ''
+	);
+	const airCountdown = $derived.by(() => {
+		if (!nextAiring) return '';
+		let left = Math.max(0, Math.floor((Date.parse(nextAiring.airing_at) - clock) / 1000));
+		const days = Math.floor(left / 86400);
+		left %= 86400;
+		const hours = Math.floor(left / 3600);
+		left %= 3600;
+		const minutes = Math.floor(left / 60);
+		const seconds = left % 60;
+		const unit = (value: number, name: string) => `${value} ${name}${value === 1 ? '' : 's'}`;
+		return [days ? unit(days, 'day') : '', unit(hours, 'hour'), unit(minutes, 'minute'), unit(seconds, 'second')]
+			.filter(Boolean)
+			.join(', ');
+	});
 
 	const link = (nextEp: number, extra: Record<string, string> = {}) => {
 		const params = new URLSearchParams({ ep: String(nextEp), lang, server, ...extra });
@@ -357,6 +404,7 @@
 						{:else}
 							<Player
 								src={STREAM}
+								forceSubs={lang === 'hsub'}
 								kind={selectedServer?.kind ?? 'hls'}
 								tracks={selectedServer?.subtitles ?? []}
 								fallback={STREAM_FALLBACK !== STREAM ? STREAM_FALLBACK : ''}
@@ -388,7 +436,7 @@
 
 			<div class="mt-1.5 flex flex-col">
 				<div
-					class="mt-1 mb-2.5 flex items-center gap-2 rounded-md border border-border/60 border-l-2 border-l-primary/70 bg-primary/[0.06] px-3 py-2 text-xs text-zinc-300 lg:text-sm"
+					class="mt-1 mb-2.5 flex items-center gap-2 rounded-md bg-primary/30 px-3 py-2 text-xs text-white opacity-90 lg:text-sm"
 				>
 					<svg
 						viewBox="0 0 24 24"
@@ -396,7 +444,9 @@
 						stroke="currentColor"
 						stroke-width="2"
 						class="h-4 w-4 shrink-0"
-						aria-hidden="true"><path d="M4 4h13l3 3v13H4z" /><path d="M8 9h8M8 13h8M8 17h5" /></svg
+						aria-hidden="true"><path
+											d="M3 3v1.5M3 21v-6m0 0 2.77-.693a9 9 0 0 1 6.208.682l.108.054a9 9 0 0 0 6.086.71l3.114-.732a48.524 48.524 0 0 1-.005-10.499l-3.11.732a9 9 0 0 1-6.085-.711l-.108-.054a9 9 0 0 0-6.208-.682L3 4.5M3 15V4.5"
+										/></svg
 					>
 					<p>
 						If episode is not working, please report it, and we will fix it as soon as possible.
@@ -525,27 +575,71 @@
 							>If the current server is not working, please try switching to other servers.</span
 						>
 					</div>
-					{#each [['SUB', 'sub'], ['DUB', 'dub']] as [label, audio] (audio)}
-						<div class="flex w-full flex-row items-center gap-3">
-							<span
-								class="flex min-w-[65px] flex-row items-center gap-1.5 text-xs font-bold tracking-wider text-zinc-400"
-								>{label}:</span
-							>
-							<div
-								class="flex flex-1 flex-row items-center rounded-lg bg-black/40 p-1 ring-1 ring-white/5"
-							>
-								{#each serverNames as option (option)}
-									<a
-										href={link(epNumber, { lang: audio, server: option })}
-										class="server-btn-enhanced flex-1 cursor-pointer rounded-md py-1.5 text-center text-[11px] font-semibold tracking-wide transition duration-200 {lang ===
-											audio && server === option
-											? 'bg-primary text-black'
-											: 'bg-white/[0.04] text-zinc-300 hover:bg-white/10'}">{option}</a
-									>
-								{/each}
-							</div>
-						</div>
-					{/each}
+{#each [['SUB', 'sub'], ['DUB', 'dub'], ['H-SUB', 'hsub']] as [label, audio] (audio)}
+	<div class="flex w-full flex-row items-center gap-3">
+		<span
+			class="flex w-[70px] flex-shrink-0 flex-row items-center gap-1.5 text-xs font-bold tracking-wider whitespace-nowrap text-zinc-400"
+		>
+			{#if audio === 'dub'}
+				<svg
+					viewBox="0 0 24 24"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="2"
+					stroke-linecap="round"
+					stroke-linejoin="round"
+					aria-hidden="true"
+					class="h-4 w-4"
+					><path d="M12 19v3" /><path d="M19 10v2a7 7 0 0 1-14 0v-2" /><rect
+						x="9"
+						y="2"
+						width="6"
+						height="13"
+						rx="3"
+					/></svg
+				>
+			{:else}
+				<svg
+					viewBox="0 0 24 24"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="2"
+					stroke-linecap="round"
+					stroke-linejoin="round"
+					aria-hidden="true"
+					class="h-4 w-4"
+					><rect width="18" height="14" x="3" y="5" rx="2" ry="2" /><path
+						d="M7 15h4M15 15h2M7 11h2M13 11h4"
+					/></svg
+				>
+			{/if}
+			{label}:
+		</span>
+		<div class="flex flex-1 flex-wrap items-center gap-2">
+			{#if audio === 'hsub'}
+				<a
+					href={link(epNumber, { lang: 'hsub', server: 'H-SUB' })}
+					class="server-btn-enhanced cursor-pointer rounded-md border px-5 py-1.5 text-xs font-semibold tracking-wide transition duration-200 {lang ===
+					'hsub'
+						? 'border-primary/50 bg-primary text-black shadow-md'
+						: 'border-white/5 bg-white/[0.06] text-zinc-400 hover:bg-white/10 hover:text-white'}"
+					aria-label="Switch to H-SUB server">H-SUB</a
+				>
+			{:else}
+				{#each serverNames as option (option)}
+					<a
+						href={link(epNumber, { lang: audio, server: option })}
+						class="server-btn-enhanced cursor-pointer rounded-md border px-5 py-1.5 text-xs font-semibold tracking-wide transition duration-200 {lang ===
+						audio && server === option
+							? 'border-primary/50 bg-primary text-black shadow-md'
+							: 'border-white/5 bg-white/[0.06] text-zinc-400 hover:bg-white/10 hover:text-white'}"
+						aria-label="Switch to {option} server">{option}</a
+					>
+				{/each}
+			{/if}
+		</div>
+	</div>
+{/each}
 				</div>
 			</div>
 
@@ -558,33 +652,227 @@
 					>
 						<span class="text-xs text-zinc-400 xl:text-sm">You are Watching</span>
 						<span class="mt-0.5 text-sm font-medium md:text-white">Episode {epNumber}</span>
+						<span
+							class="mt-1 flex flex-col items-center justify-center text-center text-xs !leading-tight text-zinc-500 xl:text-sm"
+							>If current server doesn't work please try other servers beside.</span
+						>
 					</div>
 					<div
-						class="bg-card-background flex h-full w-full flex-col justify-center gap-2.5 rounded-lg px-4 py-3 md:w-fit md:flex-shrink-0 lg:px-6 xl:px-5"
+						class="bg-card-background flex h-full w-full flex-col justify-center gap-2.5 rounded-lg px-4 py-3 md:w-fit md:flex-shrink-0 lg:px-6 xl:px-8"
 					>
-						{#each [['SUB', 'sub'], ['DUB', 'dub']] as [label, audio] (audio)}
-							<div class="flex w-full flex-row items-center gap-3">
-								<span
-									class="flex w-[70px] flex-shrink-0 flex-row items-center gap-1.5 text-xs font-bold tracking-wider text-zinc-400"
-									>{label}:</span
-								>
-								<div class="flex flex-1 flex-wrap items-center gap-2">
-									{#each serverNames as option (option)}
-										<a
-											href={link(epNumber, { lang: audio, server: option })}
-											class="server-btn-enhanced cursor-pointer rounded-md border px-5 py-1.5 text-xs font-semibold tracking-wide transition duration-200 {lang ===
-												audio && server === option
-												? 'border-primary bg-primary text-black'
-												: 'border-white/10 text-zinc-300 hover:border-white/30 hover:text-white'}"
-											>{option}</a
-										>
-									{/each}
+	{#each [['SUB', 'sub'], ['DUB', 'dub'], ['H-SUB', 'hsub']] as [label, audio] (audio)}
+		<div class="flex w-full flex-row items-center gap-3">
+			<span
+				class="flex w-[70px] flex-shrink-0 flex-row items-center gap-1.5 text-xs font-bold tracking-wider whitespace-nowrap text-zinc-400"
+			>
+				{#if audio === 'dub'}
+					<svg
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						aria-hidden="true"
+						class="h-4 w-4"
+						><path d="M12 19v3" /><path d="M19 10v2a7 7 0 0 1-14 0v-2" /><rect
+							x="9"
+							y="2"
+							width="6"
+							height="13"
+							rx="3"
+						/></svg
+					>
+				{:else}
+					<svg
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						aria-hidden="true"
+						class="h-4 w-4"
+						><rect width="18" height="14" x="3" y="5" rx="2" ry="2" /><path
+							d="M7 15h4M15 15h2M7 11h2M13 11h4"
+						/></svg
+					>
+				{/if}
+				{label}:
+			</span>
+			<div class="flex flex-1 flex-wrap items-center gap-2">
+				{#if audio === 'hsub'}
+					<a
+						href={link(epNumber, { lang: 'hsub', server: 'H-SUB' })}
+						class="server-btn-enhanced cursor-pointer rounded-md border px-5 py-1.5 text-xs font-semibold tracking-wide transition duration-200 {lang ===
+						'hsub'
+							? 'border-primary/50 bg-primary text-black shadow-md'
+							: 'border-white/5 bg-white/[0.06] text-zinc-400 hover:bg-white/10 hover:text-white'}"
+						aria-label="Switch to H-SUB server">H-SUB</a
+					>
+				{:else}
+					{#each serverNames as option (option)}
+						<a
+							href={link(epNumber, { lang: audio, server: option })}
+							class="server-btn-enhanced cursor-pointer rounded-md border px-5 py-1.5 text-xs font-semibold tracking-wide transition duration-200 {lang ===
+							audio && server === option
+								? 'border-primary/50 bg-primary text-black shadow-md'
+								: 'border-white/5 bg-white/[0.06] text-zinc-400 hover:bg-white/10 hover:text-white'}"
+							aria-label="Switch to {option} server">{option}</a
+						>
+					{/each}
+								{/if}
 								</div>
 							</div>
 						{/each}
 					</div>
 				</div>
 			</div>
+
+
+{#if nextAiring}
+	<div
+		class="watch-servers-enter mt-1.5 flex w-full flex-col rounded-xl px-5 py-4"
+		style="background: color-mix(in oklch, var(--primary) 10%, black)"
+	>
+		<div class="flex w-full flex-col items-center justify-between gap-3 sm:flex-row sm:gap-4">
+			<div class="flex flex-col items-center text-center sm:flex-row sm:gap-2.5 sm:text-left">
+				<svg
+					class="hidden h-5 w-5 flex-shrink-0 text-primary sm:block"
+					viewBox="0 0 24 24"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="2"
+					stroke-linecap="round"
+					stroke-linejoin="round"
+					aria-hidden="true"
+				>
+					<path d="M16 14v2.2l1.6 1" /><path d="M16 2v4" /><path
+						d="M21 7.5V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.5"
+					/><path d="M3 10h5" /><path d="M8 2v4" /><circle cx="16" cy="16" r="6" />
+				</svg>
+				<div class="flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-1.5">
+					<span class="text-xs font-medium text-zinc-400 sm:text-sm"
+						>The next episode is expected to be released on</span
+					>
+					<span class="text-sm font-bold tracking-wide text-white">{airDate}</span>
+				</div>
+			</div>
+			<span class="text-center text-[13px] font-medium text-primary sm:text-right sm:text-sm">{airCountdown}</span>
+		</div>
+	</div>
+{/if}
+
+{#if anime}
+	<div class="watch-info-enter mt-8 flex flex-col">
+		<div class="mb-3 flex items-center gap-2 px-1">
+			<h2 class="text-lg font-medium text-white">About Anime</h2>
+		</div>
+		<div
+			class="flex w-full flex-col gap-4 rounded-lg border border-white/5 bg-zinc-900/40 p-4 lg:grid lg:grid-cols-[minmax(0,1fr)_300px] lg:grid-rows-[auto_auto] lg:gap-x-6 lg:gap-y-4 lg:p-5"
+		>
+			<div class="flex flex-row items-start gap-4 lg:col-start-1 lg:row-start-1 lg:gap-5">
+				<div class="aspect-[2/3] w-24 shrink-0 overflow-hidden rounded-md border border-white/10 lg:w-36 lg:shadow-xl">
+					<img
+						src={anime.cover_image?.large ?? anime.cover_image?.extra_large}
+						alt={title}
+						class="h-full w-full object-cover"
+						loading="lazy"
+					/>
+				</div>
+				<div class="flex min-w-0 flex-1 flex-col">
+					<h3 class="line-clamp-2 text-base leading-tight font-bold text-white lg:text-xl">{title}</h3>
+					{#if anime.title?.romaji && anime.title.romaji !== title}
+						<p class="mt-1 line-clamp-2 text-xs text-zinc-400 lg:text-sm">{anime.title.romaji}</p>
+					{/if}
+					<div class="mt-3 flex flex-wrap gap-1.5">
+						{#if anime.subbed}
+							<span class="flex items-center gap-1 rounded border border-white/10 bg-black/60 px-2 py-0.5 text-[10px] font-bold tracking-wider text-primary uppercase">
+								SUB · {anime.subbed}
+							</span>
+						{/if}
+						{#if anime.dubbed}
+							<span class="flex items-center gap-1 rounded border border-white/10 bg-black/60 px-2 py-0.5 text-[10px] font-bold tracking-wider text-primary uppercase">
+								DUB · {anime.dubbed}
+							</span>
+						{/if}
+					</div>
+					<p class="mt-3 line-clamp-4 text-xs leading-relaxed whitespace-pre-line text-zinc-400 lg:text-sm">
+						{aboutText}
+					</p>
+				</div>
+			</div>
+			<div class="mt-1 flex w-full flex-col gap-3 text-sm text-zinc-300 lg:contents">
+				<div
+					class="flex flex-col gap-2 rounded border border-white/5 bg-black/40 p-3 text-[12px] lg:col-start-1 lg:row-start-2 lg:flex-row lg:flex-wrap lg:gap-x-8 lg:gap-y-2 lg:text-[13px]"
+				>
+					<div class="flex gap-2">
+						<span class="w-[60px] shrink-0 font-medium text-zinc-500">Studio:</span>
+						<span class="line-clamp-1 text-zinc-200">
+							{#each studios as studio, index (studio.id + '-' + index)}
+								{#if index > 0}<span>,</span>{/if}
+								<a
+									href="/search?studio={encodeURIComponent(studio.name)}"
+									class="transition-colors hover:text-primary">{studio.name}</a
+								>
+							{:else}
+								<span class="text-zinc-500">—</span>
+							{/each}
+						</span>
+					</div>
+					<div class="flex gap-2">
+						<span class="w-[60px] shrink-0 font-medium text-zinc-500">Aired:</span>
+						<span class="truncate text-zinc-200">
+							{#if airedYear}
+								<a href="/search?year={airedYear}" class="transition-colors hover:text-primary">{airedYear}</a>
+							{:else}
+								<span class="text-zinc-500">—</span>
+							{/if}
+						</span>
+					</div>
+					<div class="flex gap-2">
+						<span class="w-[60px] shrink-0 font-medium text-zinc-500">Genres:</span>
+						<span class="line-clamp-1 text-zinc-200">
+							{#each anime.genres ?? [] as genre, index (genre)}
+								{#if index > 0}<span>,</span>{/if}
+								<a href="/search?genre={encodeURIComponent(genre)}" class="transition-colors hover:text-primary"
+									>{genre}</a
+								>
+							{/each}
+						</span>
+					</div>
+				</div>
+				<div class="flex flex-col gap-2 rounded border border-white/5 bg-black/40 p-4 lg:col-start-2 lg:row-start-1">
+					<span class="text-[10px] font-bold tracking-[0.2em] text-primary uppercase">Rate this anime</span>
+					<div class="flex items-center gap-1" aria-hidden="true">
+						{#each [1, 2, 3, 4, 5] as star (star)}
+							<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="size-5 text-zinc-600">
+								<path
+									d="M11.48 3.5a.56.56 0 0 1 1.04 0l2.13 5.11 5.52.44a.56.56 0 0 1 .32.99l-4.2 3.6 1.28 5.39a.56.56 0 0 1-.84.61L12 16.5l-4.73 2.89a.56.56 0 0 1-.84-.6l1.28-5.4-4.2-3.6a.56.56 0 0 1 .32-.99l5.52-.44Z"
+								/>
+							</svg>
+						{/each}
+					</div>
+					<div class="flex items-baseline gap-2 text-xs text-zinc-400">
+						<span class="text-amber-400">★</span>
+						<span class="text-sm font-bold text-white">{score10}</span>
+						<span>AniList score</span>
+					</div>
+				</div>
+			</div>
+			<a
+				href="/anime/{anime.anime_id}"
+				class="flex items-center justify-center gap-2 rounded-md border border-white/10 bg-white/[0.03] px-4 py-2.5 text-xs font-bold tracking-[0.15em] text-zinc-300 uppercase transition hover:border-primary/60 hover:text-white lg:col-start-2 lg:row-start-2"
+			>
+				View details
+				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="size-4">
+					<path d="m9 18 6-6-6-6" />
+				</svg>
+			</a>
+		</div>
+	</div>
+{/if}
+
 
 			{#if relations.length}
 				<div class="mt-0.5 lg:hidden">
@@ -627,7 +915,9 @@
 		</div>
 
 		{#if !theatre}
-			<aside class="hidden w-[360px] shrink-0 flex-col gap-3 xl:flex 2xl:w-[380px]">
+			<aside
+					class="watch-episodes-enter relative flex w-full shrink-0 flex-col gap-3 lg:w-[clamp(300px,calc(26vw_/_var(--vz)),380px)] lg:self-stretch 2xl:w-[clamp(300px,calc(28vw_/_var(--vz)),420px)]"
+				>
 				<div class="flex flex-row flex-wrap items-center justify-between gap-2">
 					<div class="flex items-center gap-2">
 						<h2 class="text-lg font-medium xl:text-xl">Episodes</h2>
@@ -635,37 +925,66 @@
 							class="rounded-md border border-white/[0.07] bg-white/[0.05] px-2 py-0.5 text-xs font-semibold text-white/70"
 							>{episodes.length}</span
 						>
-						<div class="relative">
-							<select
-								aria-label="Episode range"
-								class="flex shrink-0 appearance-none items-center gap-1 rounded-md border border-white/[0.08] bg-white/[0.05] px-2 py-1 pr-6 text-xs font-medium whitespace-nowrap text-zinc-200 transition-colors hover:bg-white/[0.08]"
-								bind:value={pageIndex}
-							>
-								{#each Array(pageCount) as _, index (index)}
-									<option value={index}
-										>{index * PAGE + 1}-{Math.min((index + 1) * PAGE, filtered.length)}</option
-									>
-								{/each}
-							</select>
-						</div>
 					</div>
 					<div class="ml-auto flex flex-row items-center justify-center gap-2">
 						<div
 							class="mr-1 flex items-center overflow-hidden rounded-md border border-zinc-700/60 bg-zinc-800/40"
 						>
-							{#each [['All', 'all'], ['SUB', 'sub'], ['DUB', 'dub']] as [label, value] (value)}
-								<button
-									class="px-1.5 py-1 text-[10px] font-bold tracking-wide uppercase transition-colors {audioFilter ===
-									value
-										? 'bg-white/10 text-white'
-										: 'text-zinc-400 hover:text-white'}"
-									title="{label} episodes"
-									onclick={() => {
-										audioFilter = value as 'all' | 'sub' | 'dub';
-										pageIndex = 0;
-									}}>{label}</button
-								>
-							{/each}
+<button
+		class="px-1.5 py-1 text-[10px] font-bold tracking-wide uppercase transition-colors {audioFilter === 'all'
+			? 'bg-white/10 text-white'
+			: 'text-zinc-400 hover:text-white'}"
+	title="All episodes"
+	onclick={() => (audioFilter = 'all')}>All</button
+>
+<button
+	class="px-1.5 py-1 transition-colors {audioFilter === 'sub'
+		? 'bg-white/10 text-white'
+		: 'text-zinc-400 hover:text-white'}"
+	title="Subbed episodes"
+	aria-label="Subbed episodes"
+	onclick={() => (audioFilter = 'sub')}
+>
+	<svg
+		viewBox="0 0 24 24"
+		fill="none"
+		stroke="currentColor"
+		stroke-width="2"
+		stroke-linecap="round"
+		stroke-linejoin="round"
+		aria-hidden="true"
+		class="h-3.5 w-3.5"
+		><rect width="18" height="14" x="3" y="5" rx="2" ry="2" /><path
+			d="M7 15h4M15 15h2M7 11h2M13 11h4"
+		/></svg
+	>
+</button>
+<button
+	class="px-1.5 py-1 transition-colors {audioFilter === 'dub'
+		? 'bg-white/10 text-white'
+		: 'text-zinc-400 hover:text-white'}"
+	title="Dubbed episodes"
+	aria-label="Dubbed episodes"
+	onclick={() => (audioFilter = 'dub')}
+>
+	<svg
+		viewBox="0 0 24 24"
+		fill="none"
+		stroke="currentColor"
+		stroke-width="2"
+		stroke-linecap="round"
+		stroke-linejoin="round"
+		aria-hidden="true"
+		class="h-3.5 w-3.5"
+		><path d="M12 19v3" /><path d="M19 10v2a7 7 0 0 1-14 0v-2" /><rect
+			x="9"
+			y="2"
+			width="6"
+			height="13"
+			rx="3"
+		/></svg
+	>
+</button>
 						</div>
 						<button
 							class="text-zinc-400 transition-colors hover:text-white"
@@ -761,53 +1080,111 @@
 							{/each}
 						</div>
 					{:else}
-						<ul class="no-scrollbar max-h-[26rem] space-y-1 overflow-y-auto">
-							{#each visible as ep (ep.number)}
-								<li>
-									<a
-										href={link(ep.number)}
-										class="group flex items-center gap-2.5 rounded-lg p-1.5 transition-colors {ep.number ===
-										epNumber
-											? 'bg-primary/15'
-											: 'hover:bg-white/5'}"
+<div
+	class="no-scrollbar flex h-full max-h-[26rem] !w-full !max-w-full flex-col overflow-y-auto transition duration-300 lg:max-h-full lg:flex-1 lg:gap-0"
+	data-episodes-container=""
+>
+	{#each visible as ep (ep.number)}
+		<div class="ep-collapse episode-stagger w-full shrink-0">
+			<div class="ep-collapse-inner">
+				<a
+					class="ep-card group mb-2 w-full {ep.number === epNumber ? 'is-playing' : ''}"
+					href={link(ep.number)}
+					data-episode={ep.number}
+				>
+					<div class="ep-scrim"></div>
+					<span class="ep-arc"></span>
+					<span class="ep-notch"></span>
+					<div class="ep-inner">
+						<div class="ep-thumb">
+							<img
+								alt={shields && ep.number > epNumber ? '' : (ep.title ?? `Episode ${ep.number}`)}
+								class="h-full w-full object-cover transition-opacity duration-200 opacity-100"
+								src={shields && ep.number > epNumber
+									? '/rover-blur.webp'
+									: (ep.thumbnail ?? anime?.cover_image?.large ?? '/rover.jpg')}
+								loading="lazy"
+							/>
+							<div class="ep-play">
+								<div class="ep-play-chip">
+									<svg
+										viewBox="0 0 24 24"
+										fill="currentColor"
+										class="h-4 w-4 translate-x-[1px]"
+										aria-hidden="true"><path d="M8 5v14l11-7z" /></svg
 									>
-										<span
-											class="relative aspect-video w-[64px] shrink-0 overflow-hidden rounded-md bg-black"
-										>
-											<img
-												src={shields && ep.number > epNumber
-													? '/rover-blur.webp'
-													: (ep.thumbnail ?? anime.cover_image?.large ?? '/rover.jpg')}
-												alt=""
-												loading="lazy"
-												class="size-full object-cover {ep.number === epNumber
-													? 'opacity-70'
-													: 'opacity-80 group-hover:opacity-100'}"
-											/>
-											<span
-												class="absolute right-0.5 bottom-0.5 rounded bg-black/80 px-1 text-[9px] font-bold text-white"
-												>EP {ep.number}</span
+								</div>
+							</div>
+						</div>
+						<div class="ep-info">
+							<div class="ep-head">
+								<h3 class="ep-title">
+									<span class="ep-title-num">{pad2(ep.number)}.</span>
+									{shields && ep.number > epNumber
+										? 'Hidden until you watch'
+										: (ep.title ?? `Episode ${ep.number}`)}
+								</h3>
+							</div>
+							<p class="ep-desc {ep.description ? '' : 'is-empty'}">
+								{shields && ep.number > epNumber
+									? 'Spoiler shield is on.'
+									: (ep.description || 'No synopsis yet.')}
+							</p>
+							<div class="ep-foot">
+								<div class="ep-tags">
+									{#if ep.subbed ?? ep.sub}
+										<span class="ep-tag sub" title="Subbed">
+											<svg
+												viewBox="0 0 24 24"
+												fill="none"
+												stroke="currentColor"
+												stroke-width="2"
+												stroke-linecap="round"
+												stroke-linejoin="round"
+												aria-hidden="true"
+												class="h-2.5 w-2.5"
+												><rect width="18" height="14" x="3" y="5" rx="2" ry="2" /><path
+													d="M7 15h4M15 15h2M7 11h2M13 11h4"
+												/></svg
 											>
+											Sub
 										</span>
-										<span class="min-w-0 flex-1">
-											<span
-												class="block truncate text-xs font-semibold {ep.number === epNumber
-													? 'text-primary'
-													: 'text-zinc-200'}"
+									{/if}
+									{#if ep.dubbed ?? ep.dub}
+										<span class="ep-tag dub" title="Dubbed">
+											<svg
+												viewBox="0 0 24 24"
+												fill="none"
+												stroke="currentColor"
+												stroke-width="2"
+												stroke-linecap="round"
+												stroke-linejoin="round"
+												aria-hidden="true"
+												class="h-2.5 w-2.5"
+												><path d="M12 19v3" /><path d="M19 10v2a7 7 0 0 1-14 0v-2" /><rect
+													x="9"
+													y="2"
+													width="6"
+													height="13"
+													rx="3"
+												/></svg
 											>
-												{shields && ep.number > epNumber
-													? '••••••••••'
-													: (ep.title ?? `Episode ${ep.number}`)}
-											</span>
-											<span class="mt-0.5 flex items-center gap-1.5 text-[10px] text-zinc-500">
-												{#if (ep.subbed ?? ep.sub) && (ep.dubbed ?? ep.dub)}SUB · DUB{:else if ep.dubbed ?? ep.dub}DUB{:else}SUB{/if}
-												{#if ep.filler}<span class="text-amber-400/80">· FILLER</span>{/if}
-											</span>
+											Dub
 										</span>
-									</a>
-								</li>
-							{/each}
-						</ul>
+									{/if}
+									{#if ep.filler}<span class="ep-tag sub" title="Filler">Filler</span>{/if}
+								</div>
+								<span class="ep-aired">{airedLabel(ep.aired_at ?? ep.aired)}</span>
+							</div>
+						</div>
+					</div>
+				</a>
+			</div>
+		</div>
+	{:else}
+		<p class="px-2 py-6 text-center text-xs text-zinc-500">No episodes match.</p>
+	{/each}
+</div>
 					{/if}
 				</div>
 			</aside>

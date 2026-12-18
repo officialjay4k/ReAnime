@@ -52,6 +52,7 @@ import {
 	ranked,
 	search,
 	episodesFor,
+	nextAiring,
 	currentUser,
 	createSession,
 	destroySession,
@@ -1326,6 +1327,9 @@ const watchData: Handler = async (ctx) => {
 			{ lang: 'ja', label: '日本語', default: false, font: 'Noto Sans JP' }
 		],
 		settings: settings ?? defaultSettings(),
+		next_airing: nextAiring(card.anime_id),
+		studios: animeFor(card.anime_id)?.studios ?? [],
+		start_date: animeFor(card.anime_id)?.start_date ?? null,
 		next: eps.find((e) => e.number === Number(ep) + 1) ?? null,
 		prev: eps.find((e) => e.number === Number(ep) - 1) ?? null
 	});

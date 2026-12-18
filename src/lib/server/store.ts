@@ -380,23 +380,63 @@ function mirroredEpisodes(): Record<string, any[]> {
 	return mirrored;
 }
 
+let metaMap: Record<string, { season: number; episodes: any[] }> | null = null;
+
+/** Per-episode titles, synopses, air dates and stills pulled from TMDB. */
+function episodeMeta(): Record<string, { season: number; episodes: any[] }> {
+	if (metaMap === null) {
+		try {
+			metaMap = JSON.parse(readGz('episodes-meta.json.gz'));
+		} catch {
+			metaMap = {};
+		}
+	}
+	return metaMap!;
+}
+
 /** Episodes come from the mirrored list, else synthesised in the same shape. */
 export function episodesFor(anime: Anime) {
 	const thumbnail = anime.banner_image || anime.cover_image.large;
 	const source = mirroredEpisodes()[anime.anime_id];
+	const meta = episodeMeta()[anime.anime_id];
+	const metaFor = (number: number) => meta?.episodes?.find((ep) => ep.number === number) ?? null;
+	const now = Date.now();
 	if (source?.length) {
-		return source.map((ep) => ({
-			episode_id: ep.episodeId ?? String(ep.number),
-			number: ep.number,
-			title: ep.title ?? `Episode ${ep.number}`,
-			thumbnail,
-			duration: 24 * 60,
-			aired_at: ep.aired ?? null,
-			filler: Boolean(ep.filler),
-			recap: Boolean(ep.recap),
-			sub: ep.subbed !== false,
-			dub: Boolean(ep.dubbed)
-		}));
+		return source.map((ep) => {
+			const extra = metaFor(ep.number);
+			return {
+				episode_id: ep.episodeId ?? String(ep.number),
+				number: ep.number,
+				title: ep.title ?? extra?.title ?? `Episode ${ep.number}`,
+				description: extra?.description ?? null,
+				thumbnail: extra?.thumbnail ?? thumbnail,
+				duration: 24 * 60,
+				aired_at: ep.aired ?? extra?.aired ?? null,
+				filler: Boolean(ep.filler),
+				recap: Boolean(ep.recap),
+				sub: ep.subbed !== false,
+				dub: Boolean(ep.dubbed)
+			};
+		});
+	}
+	if (meta?.episodes?.length) {
+		// The original only lists episodes that have aired, so a season mid-run
+		// shows the weeks so far rather than the whole order.
+		return meta.episodes
+			.filter((ep) => !ep.aired || Date.parse(ep.aired) <= now)
+			.map((ep) => ({
+				episode_id: String(ep.number),
+				number: ep.number,
+				title: ep.title ?? `Episode ${ep.number}`,
+				description: ep.description ?? null,
+				thumbnail: ep.thumbnail ?? thumbnail,
+				duration: 24 * 60,
+				aired_at: ep.aired ?? null,
+				filler: false,
+				recap: false,
+				sub: true,
+				dub: true
+			}));
 	}
 	const total = anime.episodes || 12;
 	return Array.from({ length: total }, (_, i) => {
@@ -414,6 +454,22 @@ export function episodesFor(anime: Anime) {
 			dub: number <= Math.max(1, Math.floor(total * 0.6))
 		};
 	});
+}
+
+let airingMap: Record<string, { episode: number; airing_at: string }[]> | null = null;
+
+/** Upcoming air times per anime, mirrored from AniList's airing schedule. */
+export function nextAiring(animeId: string) {
+	if (airingMap === null) {
+		try {
+			airingMap = JSON.parse(readGz('airing.json.gz'));
+		} catch {
+			airingMap = {};
+		}
+	}
+	const list = airingMap![animeId] ?? [];
+	const now = Date.now();
+	return list.find((entry) => Date.parse(entry.airing_at) > now) ?? null;
 }
 
 export const TOKEN_COOKIE = 'project_r_token';

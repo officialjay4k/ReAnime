@@ -15,7 +15,8 @@
 		onended,
 		onnext,
 		onprev,
-	ontheater
+                ontheater,
+                forceSubs = false
 	}: {
 		src: string;
 		fallback?: string;
@@ -29,7 +30,9 @@
 		onended?: () => void;
 		onnext?: () => void;
 		onprev?: () => void;
-	ontheater?: () => void;
+                ontheater?: () => void;
+                /** Hard-sub servers have no separate caption track: captions start on. */
+                forceSubs?: boolean;
 	} = $props();
 
 	let video: HTMLVideoElement | undefined = $state();
