@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { session } from '$lib/stores/session.svelte';
 	import '$lib/vendor/XpPage.css';
@@ -196,22 +197,25 @@
 
 <div class="relative sb-bleed-bg -mt-16 min-h-screen bg-[#06070a] pt-16 text-gray-100">
 	{#if !session.user}
-		<div
-			class="mx-auto flex min-h-[60vh] max-w-md flex-col items-center justify-center px-4 text-center"
-		>
-			<h1 class="text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
-				Sign in to see your XP
-			</h1>
-			<p class="mt-2 text-sm text-gray-400">
-				Your level, streak and aura only exist once you have an account.
-			</p>
-			<a
-				href="/?auth=login"
-				class="mt-6 rounded-lg bg-primary px-5 py-2.5 text-sm font-bold text-black transition hover:brightness-110"
-			>
-				Sign In
-			</a>
-		</div>
+		<header class="xp-hero" style="--tier: #a3e635">
+			<div class="relative mx-auto max-w-5xl px-4 pt-5 pb-6 sm:px-6 md:px-8">
+				<div class="xp-head">
+					<div class="min-w-0">
+						<h1 class="text-2xl font-extrabold tracking-tight text-white sm:text-3xl">Your XP</h1>
+						<p class="mt-1 text-sm text-gray-400">
+							What you earned, what didn't count and why, and how much is left today.
+						</p>
+					</div>
+				</div>
+			</div>
+		</header>
+		<main class="mx-auto max-w-5xl px-4 pb-16 sm:px-6 md:px-8">
+			<div class="xp-state">
+				<h2>Sign in to see your XP</h2>
+				<p>Your level, today's limits and everything you've earned live here.</p>
+				<button type="button" class="xp-btn" onclick={() => goto('/?auth=login')}>Sign in</button>
+			</div>
+		</main>
 	{:else}
 		<header class="xp-hero" style="--tier: {tier.colorHex}">
 			<div class="relative mx-auto max-w-5xl px-4 pt-5 pb-6 sm:px-6 md:px-8">

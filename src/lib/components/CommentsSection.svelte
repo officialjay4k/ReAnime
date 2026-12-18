@@ -219,7 +219,7 @@
 			<div class="flex gap-3">
 				<a
 					class="relative h-10 w-10 flex-shrink-0"
-					href={session.user ? `/@${session.user.username}` : '/login'}
+					href={session.user ? `/@${session.user.username}` : '/?auth=login'}
 				>
 					<span
 						class="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full bg-zinc-800 text-zinc-400"
@@ -282,7 +282,7 @@
 								<div class="relative flex-shrink-0">
 									<a
 										class="block transition-transform hover:scale-110"
-										href={comment.author ? `/@${comment.author}` : '/login'}
+										href={comment.author ? `/@${comment.author}` : '/?auth=login'}
 									>
 										<img
 											src={comment.author_avatar || '/rover.jpg'}
@@ -295,7 +295,7 @@
 									<div class="flex items-center gap-1.5">
 										<a
 											class="max-w-[16rem] min-w-0 truncate text-[13px] font-bold text-zinc-200 transition-colors hover:text-primary"
-											href={comment.author ? `/@${comment.author}` : '/login'}
+											href={comment.author ? `/@${comment.author}` : '/?auth=login'}
 											title={comment.author}
 										>
 											<RankedName

@@ -353,7 +353,7 @@
 								<button
 									type="button"
 									class="-my-1 inline-flex min-h-6 items-center font-bold text-primary hover:underline"
-									onclick={() => goto('/login')}>Sign in</button
+									onclick={() => goto('/?auth=login')}>Sign in</button
 								>
 							{/if}
 						</div>
