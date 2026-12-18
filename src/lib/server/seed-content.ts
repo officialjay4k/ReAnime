@@ -248,6 +248,8 @@ function seedRooms(store: DB): void {
 
 /** Content a fresh deploy needs so no board or lobby renders empty. */
 export function ensureContent(): void {
+	// The site starts empty on purpose: content comes from members, not from us.
+	if (process.env.SEED_CONTENT !== '1') return;
 	const store = db();
 	if (store.posts.length === 0) seedBoards(store);
 	if (store.rooms.length === 0) seedRooms(store);

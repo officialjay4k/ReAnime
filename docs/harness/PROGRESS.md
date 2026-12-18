@@ -823,3 +823,18 @@ Open gaps (documented, not matched):
 - Live pool counts are in the thousands (real users); our seeded queue shows
   3-9 backers per title. The page shape, ranks and sorts match.
 - Live news pulls more feeds than our two sources; card layout matches.
+
+## Final sweep (this run)
+
+Done:
+
+- Card dot = airing state (green only while releasing).
+- Signed-out `/xp`, `/friends`, `/notifications` show the live sign-in copy.
+- Shop claim label `Claim · N Selenite`.
+- Player shortcuts match the live map, with a Keys popover; W2G toolbar tool
+  opens a real room; comment box carries the guidelines note.
+- Demo content seeding exists behind `SEED_CONTENT=1`; default stays empty.
+- Fixed a 500 on `/watch/[id]` introduced by the theatre change (stale local).
+
+Verified: lint 0 errors, 31 tests, production build, browser smoke over 14
+routes with no console errors beyond expected anonymous 401 probes.
