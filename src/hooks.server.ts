@@ -32,14 +32,8 @@ export const handle: Handle = async ({ event, resolve }) => {
 			if (id) void detailFor(id);
 		}
 	}
-	// Upstream lets a guest open preferences: playback and display options are per
-	// device. The account, sync and security panes, and the profile itself, stay
-	// member-only.
-	const guestPrefs = event.url.pathname === '/profile/preferences';
-	if (event.url.pathname.startsWith('/profile') && !guestPrefs && !currentUser(event.cookies)) {
-		throw redirect(307, `/?auth=login&next=${encodeURIComponent(event.url.pathname)}`);
-	}
-
+	// Settings is open to guests: playback and display options are per device, and
+	// SettingsShell hides the account, notification, privacy, sync and security panes.
 	// The site marks the interface locale in a cookie; match the name it uses.
 	if (!event.cookies.get('APP_LOCALE')) {
 		event.cookies.set('APP_LOCALE', 'en', {

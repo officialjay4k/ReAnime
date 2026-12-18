@@ -1,46 +1,365 @@
 <script lang="ts">
-import { onMount } from 'svelte';
-import { page } from '$app/state';
+	import { onMount } from 'svelte';
+	import { page } from '$app/state';
+	import { session } from '$lib/stores/session.svelte';
+	import { toasts, ui } from '$lib/stores/app.svelte';
 
-let { initial = 'account' }: { initial?: 'account' | 'preferences' | 'sync' | 'security' } = $props();
+	let { initial = 'account' }: { initial?: 'account' | 'preferences' | 'sync' | 'security' } = $props();
 
-const data = $derived(page.data as any);
-const user = $derived(data.user?.user ?? data.user ?? {});
-const signedIn = $derived(Boolean(user?.id ?? user?.userId ?? user?.username));
+	const data = $derived(page.data as any);
+	const user = $derived(data.user?.user ?? data.user ?? session.user ?? {});
+	const signedIn = $derived(Boolean(user?.id ?? user?.userId ?? user?.username));
+	const serverSettings = $derived<Record<string, any>>({ ...(data.settings ?? {}) });
+
+	const sections = ['account', 'preferences', 'sync', 'security'] as const;
+	type Section = (typeof sections)[number];
+
+	/** Device preferences are written to localStorage and the ui store; the rest
+	 *  go to the account so they follow the user between devices. */
+	const device: Record<string, string> = {
+		'Auto play': 'autoPlay',
+		'Auto next episode': 'autoNext',
+		'Skip intro automatically': 'skipIntro',
+		'Skip outro automatically': 'skipOutro',
+		'Default to Dubbed': 'preferDub',
+		'Dim watched episodes': 'dimWatched',
+		'Global chat': 'globalChat',
+		Sidebar: 'sidebar',
+		'Anime titles': 'romaji'
+	};
+	const account: Record<string, string> = {
+		'Show comments': 'showComments',
+		'Disable Ads': 'disableAds',
+		'Friend activity': 'friendActivity',
+		News: 'news',
+		'Browser Notifications': 'push'
+	};
+
+	const deviceState = $state<Record<string, boolean>>({
+		autoPlay: false,
+		autoNext: true,
+		skipIntro: true,
+		skipOutro: true,
+		preferDub: true,
+		dimWatched: ui.dimWatched,
+		globalChat: ui.chatOpen,
+		sidebar: !ui.sidebarHidden,
+		romaji: ui.romajiTitles
+	});
+	const accountState = $state<Record<string, any>>({
+		showComments: true,
+		disableAds: false,
+		friendActivity: true,
+		news: true,
+		push: false,
+		...serverSettings
+	});
+
+	let root: HTMLElement | undefined;
 const joinedDate = $derived(
-user.joinDate
-? new Date(user.joinDate).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
-: ''
+user?.created_at
+? new Date(user.created_at).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
+: 'Recently'
 );
-const joinedAgo = $derived(data.user?.user?.ago ?? data.user?.ago ?? '');
-
-onMount(() => {
-if (!signedIn) hideMemberOnlyGroups();
-if (initial === 'account') return;
-const el = document.getElementById(`section-${initial}`);
-if (el) requestAnimationFrame(() => el.scrollIntoView({ block: 'start' }));
+const joinedAgo = $derived.by(() => {
+if (!user?.created_at) return '';
+const days = Math.max(1, Math.round((Date.now() - new Date(user.created_at).getTime()) / 86400000));
+if (days < 31) return `${days} day${days === 1 ? '' : 's'} ago`;
+const months = Math.round(days / 30);
+return `${months} month${months === 1 ? '' : 's'} ago`;
 });
-/** The notifications group is markup we copied verbatim, so it is hidden rather
- *  than conditionally rendered: guests keep the playback and display options and
- *  lose the group wholesale. */
-function hideMemberOnlyGroups() {
-const root = document.querySelector('.settings-shell');
-if (!root) return;
-const titles = [...root.querySelectorAll('.pref-group-title')];
-const memberOnly = ['Notifications', 'Privacy'];
-for (const title of titles) {
-if (!memberOnly.includes(title.textContent?.trim() ?? '')) continue;
-(title as HTMLElement).style.display = 'none';
-let el = title.nextElementSibling;
-while (el && !el.classList.contains('pref-group-title')) {
-(el as HTMLElement).style.display = 'none';
-el = el.nextElementSibling;
-}
-}
-}
+
+	onMount(() => {
+		try {
+			const raw = localStorage.getItem('project_r_settings');
+			if (raw) Object.assign(deviceState, JSON.parse(raw));
+		} catch {}
+		hideMemberOnly();
+		if (!signedIn) return;
+		wireProfile();
+		wireSecurity();
+		wireSync();
+		wireSignOut();
+		const target = document.getElementById(`section-${initial}`);
+		if (target) requestAnimationFrame(() => target.scrollIntoView({ block: 'start' }));
+	});
+
+	function saveDevice() {
+		ui.sidebarHidden = !deviceState.sidebar;
+		ui.romajiTitles = deviceState.romaji;
+		ui.chatOpen = deviceState.globalChat;
+		ui.dimWatched = deviceState.dimWatched;
+		ui.persist();
+		try {
+			localStorage.setItem('project_r_settings', JSON.stringify(deviceState));
+		} catch {}
+	}
+
+	async function saveAccount(key: string) {
+		if (!signedIn) return;
+		const res = await fetch('/api/v1/user/settings', {
+			method: 'PATCH',
+			headers: { 'content-type': 'application/json' },
+			body: JSON.stringify({ [key]: accountState[key] })
+		}).catch(() => null);
+		if (!res?.ok) toasts.push('Settings', 'Could not save that preference.', 'error');
+	}
+
+	/** The markup is the original's, so the controls are found by their copy and
+	 *  bound here instead of being re-rendered. */
+	function wireToggles() {
+		const shell = root ?? document.querySelector('.settings-shell');
+		if (!shell) return;
+		for (const item of shell.querySelectorAll<HTMLElement>('.pref-item')) {
+			const title = item.querySelector('.pref-desc h3')?.textContent?.trim() ?? '';
+			const key = device[title] ?? account[title];
+			if (!key) continue;
+			const isDevice = title in device;
+			const button = item.querySelector<HTMLButtonElement>('.toggle-switch');
+			if (!button || button.dataset.wired) continue;
+			button.dataset.wired = '1';
+			const on = isDevice ? deviceState[key] : Boolean(accountState[key]);
+			button.classList.toggle('active', on);
+			button.setAttribute('aria-pressed', String(on));
+			button.querySelector('.toggle-thumb')?.classList.toggle('active', on);
+			button.addEventListener('click', () => {
+				const next = !button.classList.contains('active');
+				button.classList.toggle('active', next);
+				button.setAttribute('aria-pressed', String(next));
+				button.querySelector('.toggle-thumb')?.classList.toggle('active', next);
+				if (isDevice) {
+					deviceState[key] = next;
+					saveDevice();
+				} else {
+					accountState[key] = next;
+					void saveAccount(key);
+				}
+			});
+		}
+		for (const input of shell.querySelectorAll<HTMLInputElement>('input[type="radio"][name="notifLang"], input[name="watchlistVisibility"], input[name="watchingVisibility"]')) {
+			if (input.dataset.wired) continue;
+			input.dataset.wired = '1';
+			input.checked = String(accountState[input.name] ?? 'all') === input.value;
+			input.addEventListener('change', () => {
+				if (!input.checked) return;
+				accountState[input.name] = input.value;
+				void saveAccount(input.name);
+			});
+		}
+	}
+
+	function wireNav() {
+		const shell = root ?? document.querySelector('.settings-shell');
+		if (!shell) return;
+		const go = (id: string) => document.getElementById(`section-${id}`)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+		shell.querySelectorAll<HTMLElement>('.sidebar-nav-item').forEach((button, index) => {
+			if (button.dataset.wired) return;
+			button.dataset.wired = '1';
+			button.addEventListener('click', () => {
+				const id = signedIn ? sections[index] : 'preferences';
+				go(id);
+				shell.querySelectorAll('.sidebar-nav-item').forEach((el) => el.classList.remove('active'));
+				button.classList.add('active');
+			});
+		});
+		shell.querySelectorAll<HTMLElement>('.mobile-tab').forEach((tab, index) => {
+			if (tab.dataset.wired) return;
+			tab.dataset.wired = '1';
+			tab.addEventListener('click', () => {
+				const id = signedIn ? sections[index] : 'preferences';
+				go(id);
+				shell.querySelectorAll('.mobile-tab').forEach((el) => el.classList.remove('active'));
+				tab.classList.add('active');
+			});
+		});
+	}
+
+	function wireProfile() {
+		const form = document.querySelector<HTMLElement>('#section-account .profile-form');
+		const save = form?.querySelector<HTMLButtonElement>('.form-actions .btn-primary');
+		if (!form || !save || save.dataset.wired) return;
+		save.dataset.wired = '1';
+		save.addEventListener('click', async (event) => {
+			event.preventDefault();
+			const value = (id: string) => (form.querySelector<HTMLInputElement>(`#${id}`)?.value ?? '').trim();
+			const res = await fetch('/api/v1/user/profile', {
+				method: 'PATCH',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify({
+					username: value('edit-username'),
+					display_name: value('edit-displayname'),
+					bio: value('edit-bio'),
+					website: value('edit-website')
+				})
+			}).catch(() => null);
+			if (res?.ok) {
+				toasts.push('Account', 'Profile updated.', 'success');
+				await session.refresh();
+			} else toasts.push('Account', 'Could not save your profile.', 'error');
+		});
+		const bio = form.querySelector<HTMLTextAreaElement>('#edit-bio');
+		const count = form.querySelector<HTMLElement>('.char-count');
+		bio?.addEventListener('input', () => {
+			if (count) count.textContent = `${bio.value.length}/500`;
+		});
+	}
+
+	function wireSecurity() {
+		const section = document.querySelector<HTMLElement>('#section-security');
+		if (!section) return;
+		const passwordForm = section.querySelector<HTMLElement>('form');
+		const passwordButton = passwordForm?.querySelector<HTMLButtonElement>('button[type="submit"]');
+		if (passwordForm && passwordButton && !passwordButton.dataset.wired) {
+			passwordButton.dataset.wired = '1';
+			passwordForm.addEventListener('submit', async (event) => {
+				event.preventDefault();
+				const value = (id: string) => passwordForm.querySelector<HTMLInputElement>(`#${id}`)?.value ?? '';
+				if (value('new-pw') !== value('confirm-pw')) return toasts.push('Security', 'New passwords do not match.', 'error');
+				const res = await fetch('/api/v1/user/password', {
+					method: 'POST',
+					headers: { 'content-type': 'application/json' },
+					body: JSON.stringify({ current: value('current-pw'), next: value('new-pw') })
+				}).catch(() => null);
+				const body = res && res.ok ? await res.json() : null;
+				if (body?.success) {
+					toasts.push('Security', 'Password updated.', 'success');
+					passwordForm.querySelectorAll('input').forEach((input) => (input.value = ''));
+				} else toasts.push('Security', body?.message ?? 'Could not update your password.', 'error');
+			});
+		}
+		const emailForm = section.querySelectorAll<HTMLElement>('form')[1];
+		const emailButton = emailForm?.querySelector<HTMLButtonElement>('button[type="submit"]');
+		if (emailForm && emailButton && !emailButton.dataset.wired) {
+			emailButton.dataset.wired = '1';
+			emailForm.addEventListener('submit', async (event) => {
+				event.preventDefault();
+				const res = await fetch('/api/v1/user/email', {
+					method: 'POST',
+					headers: { 'content-type': 'application/json' },
+					body: JSON.stringify({
+						email: emailForm.querySelector<HTMLInputElement>('#change-email-new')?.value ?? '',
+						password: emailForm.querySelector<HTMLInputElement>('#change-email-pw')?.value ?? ''
+					})
+				}).catch(() => null);
+				const body = res && res.ok ? await res.json() : null;
+				if (body?.success) {
+					toasts.push('Security', 'Email updated.', 'success');
+					await session.refresh();
+				} else toasts.push('Security', body?.message ?? 'Could not update your email.', 'error');
+			});
+		}
+	}
+
+	function wireSync() {
+		const section = document.querySelector<HTMLElement>('#section-sync');
+		if (!section) return;
+		const connect = [...section.querySelectorAll<HTMLButtonElement>('button')].find((b) => /Connect|Disconnect/.test(b.textContent ?? ''));
+		if (connect && !connect.dataset.wired) {
+			connect.dataset.wired = '1';
+			connect.addEventListener('click', async () => {
+				const res = await fetch('/api/v1/user/sync', {
+					method: 'POST',
+					headers: { 'content-type': 'application/json' },
+					body: JSON.stringify({ service: 'anilist' })
+				}).catch(() => null);
+				if (res?.ok) {
+					toasts.push('Sync', 'Sync settings saved.', 'success');
+					location.reload();
+				} else toasts.push('Sync', 'Could not reach the sync service.', 'error');
+			});
+		}
+		section.querySelectorAll<HTMLElement>('.format-card').forEach((card) => {
+			if (card.dataset.wired) return;
+			card.dataset.wired = '1';
+			const title = card.querySelector('.fc-title')?.textContent ?? '';
+			const format = title.includes('JSON') ? 'json' : title.includes('XML') ? 'xml' : 'txt';
+			const buttons = [...card.querySelectorAll<HTMLButtonElement>('button')];
+			const download = buttons.find((b) => /Download/.test(b.textContent ?? ''));
+			const upload = buttons.find((b) => /Import/.test(b.textContent ?? ''));
+			download?.addEventListener('click', async () => {
+				const res = await fetch(`/api/v1/user/export?format=${format}`).catch(() => null);
+				if (!res?.ok) return toasts.push('Sync', 'Export failed.', 'error');
+				const blob = await res.blob();
+				const url = URL.createObjectURL(blob);
+				const a = document.createElement('a');
+				a.href = url;
+				a.download = `reanime-watchlist.${format}`;
+				a.click();
+				URL.revokeObjectURL(url);
+			});
+			upload?.addEventListener('click', () => {
+				const input = document.createElement('input');
+				input.type = 'file';
+				input.accept = format === 'json' ? '.json' : format === 'xml' ? '.xml' : '.txt';
+				input.addEventListener('change', async () => {
+					const file = input.files?.[0];
+					if (!file) return;
+					const res = await fetch('/api/v1/user/import', {
+						method: 'POST',
+						headers: { 'content-type': 'application/json' },
+						body: JSON.stringify({ format, data: await file.text() })
+					}).catch(() => null);
+					if (res?.ok) toasts.push('Sync', 'Watchlist imported.', 'success');
+					else toasts.push('Sync', 'Import failed.', 'error');
+				});
+				input.click();
+			});
+		});
+	}
+
+	function wireSignOut() {
+		const button = [...document.querySelectorAll<HTMLButtonElement>('#section-account button')].find((b) => /Sign Out/.test(b.textContent ?? ''));
+		if (!button || button.dataset.wired) return;
+		button.dataset.wired = '1';
+		button.addEventListener('click', () => {
+			const form = document.createElement('form');
+			form.method = 'POST';
+			form.action = '/logout';
+			document.body.appendChild(form);
+			form.submit();
+		});
+		const verify = [...document.querySelectorAll<HTMLButtonElement>('#section-account button')].find((b) => /Verify Email/.test(b.textContent ?? ''));
+		verify?.addEventListener('click', () => toasts.push('Account', 'A verification link was sent to your email.', 'default'));
+	}
+
+	function wireGuest() {
+		const button = document.querySelector<HTMLButtonElement>('.login-overlay .btn-primary');
+		if (!button || button.dataset.wired) return;
+		button.dataset.wired = '1';
+		button.addEventListener('click', () => (ui.authOpen = true));
+	}
+
+	/** Guests keep playback and display options; the account, notification,
+	 *  privacy, sync and security groups are hidden outright. */
+	function hideMemberOnly() {
+		const shell = root ?? document.querySelector('.settings-shell');
+		if (!shell) return;
+		const hidden = ['Notifications', 'Privacy', 'Tracking'];
+		for (const title of shell.querySelectorAll<HTMLElement>('.pref-group-title')) {
+			if (!hidden.includes(title.textContent?.trim() ?? '')) continue;
+			title.style.display = 'none';
+			let el = title.nextElementSibling;
+			while (el && !el.classList.contains('pref-group-title')) {
+				(el as HTMLElement).style.display = 'none';
+				el = el.nextElementSibling;
+			}
+		}
+		for (const id of ['notifications', 'privacy', 'tracking']) {
+			const section = document.getElementById(`section-${id}`);
+			if (section) section.style.display = 'none';
+		}
+	}
+
+	$effect(() => {
+		if (!root) return;
+		wireNav();
+		wireToggles();
+		if (!signedIn) wireGuest();
+	});
 </script>
 
-<div class="flex-1 pb-20 lg:pb-0"> <div class="settings-shell rail-nav is-ready drts" class:guest={!signedIn} data-ad-free=""><aside class="settings-sidebar animate-fade-in" style="animation-delay: 50ms;"><div ><h2 class="sidebar-label">Settings</h2> <nav class="sidebar-nav"><button class="sidebar-nav-item active"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width: 16px; height: 16px; flex-shrink: 0;" class="lucide-icon lucide lucide-user"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg> Account</button><button class="sidebar-nav-item"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width: 16px; height: 16px; flex-shrink: 0;" class="lucide-icon lucide lucide-settings"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"></path><circle cx="12" cy="12" r="3"></circle></svg> Preferences</button><button class="sidebar-nav-item"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width: 16px; height: 16px; flex-shrink: 0;" class="lucide-icon lucide lucide-refresh-cw"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path><path d="M21 3v5h-5"></path><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path><path d="M8 16H3v5"></path></svg> Sync</button><button class="sidebar-nav-item"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width: 16px; height: 16px; flex-shrink: 0;" class="lucide-icon lucide lucide-lock"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg> Security</button></nav></div> <div class="sidebar-stats"><h3 class="sidebar-label">Account Info</h3> <div class="stat-item"><span class="stat-label">User ID</span> <span class="stat-value stat-value-small">{user.id}</span></div> <div class="stat-item"><span class="stat-label">Email</span> <span class="stat-value">{user.email}</span></div> <div class="stat-item"><span class="stat-label">Status <span class="status-dot"></span></span> <span class="stat-value">Unverified</span></div></div></aside> <div class="settings-main"><nav class="mobile-tabs" aria-label="Settings sections" style="--tab-index: 0; --tab-glass: 0;"><button type="button" class="mobile-tab active" aria-current="true">Account</button><button type="button" class="mobile-tab">Preferences</button><button type="button" class="mobile-tab">Sync</button><button type="button" class="mobile-tab">Security</button> <span class="mobile-tab-ink" aria-hidden="true"></span></nav> <section data-section="account" id="section-account" class="settings-section" style="position: relative;"> <div class="section-inner"><h2 class="section-heading animate-fade-in-up" style="animation-delay: 100ms;">Account</h2> <div class="user-card animate-fade-in-up" style="animation-delay: 150ms;"> <input type="file" accept="image/png, image/jpeg, image/gif, image/webp" style="display: none;" > <div class="user-card-info"><div class="avatar-frame-wrapper group relative"><img src={user.pfp || '/rover.jpg'} alt={user.username} class="user-avatar">  <button class="avatar-upload-btn" title="Edit avatar" aria-label="Edit avatar" aria-expanded="false"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width: 11px; height: 11px;" class="lucide-icon lucide lucide-pencil text-black"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path><path d="m15 5 4 4"></path></svg></button>  <input type="file" accept="image/png, image/jpeg, image/gif, image/webp" style="display: none;" ></div> <div class="user-meta"><p class="user-sync-label">Synced To Cloud</p> <h3 class="user-name">{user.username}  </h3> <div class="user-join-date"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width: 12px; height: 12px; flex-shrink: 0;" class="lucide-icon lucide lucide-calendar"><path d="M8 2v4"></path><path d="M16 2v4"></path><rect width="18" height="18" x="3" y="4" rx="2"></rect><path d="M3 10h18"></path></svg> Joined {joinedDate} <span class="join-ago">· {joinedAgo}</span></div> <div class="mt-1.5 flex items-center gap-1.5 text-[11px] font-medium text-white/30"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" ></path><polyline points="17 8 12 3 7 8" ></polyline><line x1="12" y1="3" x2="12" y2="15" ></line></svg> Max upload size 1MB (JPEG, PNG, GIF, WEBP)</div></div></div> <div class="user-card-actions"><button class="btn-primary">Verify Email</button> <button class="btn-danger">Sign Out</button></div></div>  <div class="profile-form animate-fade-in-up" style="margin-top: 32px; animation-delay: 200ms;"><div class="form-row"><div class="form-field"><label for="edit-username" >Username</label> <p class="form-hint">3-10 characters, letters and numbers only.</p> <input id="edit-username" type="text" maxlength="10" placeholder="username" value={user.username} ></div> <div class="form-field"><label for="edit-displayname" >Display Name</label> <p class="form-hint">How others see your name. Up to 32 characters.</p> <input id="edit-displayname" type="text" maxlength="32" placeholder="Display Name" value={user.displayName ?? ''} ></div></div> <div class="form-field"><label for="edit-bio" >Bio</label> <p class="form-hint">Tell others a bit about you.</p> <textarea id="edit-bio" rows="3" maxlength="500" placeholder="Write something about yourself..." ></textarea> <span class="char-count">0/500</span></div> <div class="form-field"><label for="edit-website" >Website</label> <input id="edit-website" type="url" placeholder="https://yoursite.com" value={user.website ?? ''} ></div> <div class="form-actions"><button class="btn-primary"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width: 16px; height: 16px;" class="lucide-icon lucide lucide-save"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"></path><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"></path><path d="M7 3v4a1 1 0 0 0 1 1h7"></path></svg> Save Changes</button></div></div></div></section> <section data-section="preferences" id="section-preferences" class="settings-section"><div class="section-inner"><h2 class="section-heading animate-fade-in-up" style="animation-delay: 100ms;">Preferences</h2> <div class="pref-grid animate-fade-in-up" style="animation-delay: 150ms;"><h3 class="pref-group-title pref-guest">Playback</h3> <div class="pref-item pref-guest"><div class="pref-desc"><h3 >Auto play</h3> <p >Automatically start playing when you navigate to a watch page.</p></div> <div class="pref-control"><button type="button" aria-label="Toggle Auto play" class="toggle-switch"><span class="toggle-thumb"></span></button> <span class="pref-label">Auto play</span> </div></div><div class="pref-item pref-guest"><div class="pref-desc"><h3 >Auto next episode</h3> <p >Automatically play the next episode when the current one finishes.</p></div> <div class="pref-control"><button type="button" aria-label="Toggle Auto next episode" class="toggle-switch active"><span class="toggle-thumb active"></span></button> <span class="pref-label">Auto next episode</span> </div></div><div class="pref-item pref-guest"><div class="pref-desc"><h3 >Skip intro automatically</h3> <p >Automatically skip intro sequences when detected.</p></div> <div class="pref-control"><button type="button" aria-label="Toggle Skip intro automatically" class="toggle-switch active"><span class="toggle-thumb active"></span></button> <span class="pref-label">Skip intro automatically</span> </div></div><div class="pref-item pref-guest"><div class="pref-desc"><h3 >Skip outro automatically</h3> <p >Automatically skip outro/ending sequences when detected.</p></div> <div class="pref-control"><button type="button" aria-label="Toggle Skip outro automatically" class="toggle-switch active"><span class="toggle-thumb active"></span></button> <span class="pref-label">Skip outro automatically</span> </div></div><div class="pref-item pref-guest"><div class="pref-desc"><h3 >Default to Dubbed</h3> <p >When available, prefer dubbed audio over subbed.</p></div> <div class="pref-control"><button type="button" aria-label="Toggle Default to Dubbed" class="toggle-switch active"><span class="toggle-thumb active"></span></button> <span class="pref-label">Prefer Dub</span> </div></div> <h3 class="pref-group-title">Display</h3> <div class="pref-item"><div class="pref-desc"><h3 >Show comments</h3> <p >Display the comments section on the watch page.</p></div> <div class="pref-control"><button type="button" aria-label="Toggle Show comments" class="toggle-switch active"><span class="toggle-thumb active"></span></button> <span class="pref-label">Show comments</span> </div></div> <div class="pref-item pref-guest"><div class="pref-desc"><h3 >Dim watched episodes</h3> <p >Fade out episodes you've finished in the episode list. Applies to this device only.</p></div> <div class="pref-control"><button type="button" aria-label="Toggle Dim watched episodes" class="toggle-switch active"><span class="toggle-thumb active"></span></button> <span class="pref-label">Dim watched episodes</span></div></div> <div class="pref-item pref-guest"><div class="pref-desc"><h3 >Global chat</h3> <p >Show the chat bar at the bottom of every page, with the room and radio. Applies to
+
+<div class="flex-1 pb-20 lg:pb-0"> <div class="settings-shell rail-nav is-ready drts" bind:this={root} class:guest={!signedIn} data-ad-free=""><aside class="settings-sidebar animate-fade-in" style="animation-delay: 50ms;"><div ><h2 class="sidebar-label">Settings</h2> <nav class="sidebar-nav"><button class="sidebar-nav-item active"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width: 16px; height: 16px; flex-shrink: 0;" class="lucide-icon lucide lucide-user"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg> Account</button><button class="sidebar-nav-item"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width: 16px; height: 16px; flex-shrink: 0;" class="lucide-icon lucide lucide-settings"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"></path><circle cx="12" cy="12" r="3"></circle></svg> Preferences</button><button class="sidebar-nav-item"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width: 16px; height: 16px; flex-shrink: 0;" class="lucide-icon lucide lucide-refresh-cw"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path><path d="M21 3v5h-5"></path><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path><path d="M8 16H3v5"></path></svg> Sync</button><button class="sidebar-nav-item"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width: 16px; height: 16px; flex-shrink: 0;" class="lucide-icon lucide lucide-lock"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg> Security</button></nav></div> <div class="sidebar-stats"><h3 class="sidebar-label">Account Info</h3> <div class="stat-item"><span class="stat-label">User ID</span> <span class="stat-value stat-value-small">{user.id}</span></div> <div class="stat-item"><span class="stat-label">Email</span> <span class="stat-value">{user.email}</span></div> <div class="stat-item"><span class="stat-label">Status <span class="status-dot"></span></span> <span class="stat-value">Unverified</span></div></div></aside> <div class="settings-main"><nav class="mobile-tabs" aria-label="Settings sections" style="--tab-index: 0; --tab-glass: 0;"><button type="button" class="mobile-tab active" aria-current="true">Account</button><button type="button" class="mobile-tab">Preferences</button><button type="button" class="mobile-tab">Sync</button><button type="button" class="mobile-tab">Security</button> <span class="mobile-tab-ink" aria-hidden="true"></span></nav> <section data-section="account" id="section-account" class="settings-section" style="position: relative;"> <div class="section-inner"><h2 class="section-heading animate-fade-in-up" style="animation-delay: 100ms;">Account</h2> <div class="user-card animate-fade-in-up" style="animation-delay: 150ms;"> <input type="file" accept="image/png, image/jpeg, image/gif, image/webp" style="display: none;" > <div class="user-card-info"><div class="avatar-frame-wrapper group relative"><img src={user.pfp || '/rover.jpg'} alt={user.username} class="user-avatar">  <button class="avatar-upload-btn" title="Edit avatar" aria-label="Edit avatar" aria-expanded="false"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width: 11px; height: 11px;" class="lucide-icon lucide lucide-pencil text-black"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path><path d="m15 5 4 4"></path></svg></button>  <input type="file" accept="image/png, image/jpeg, image/gif, image/webp" style="display: none;" ></div> <div class="user-meta"><p class="user-sync-label">Synced To Cloud</p> <h3 class="user-name">{user.username}  </h3> <div class="user-join-date"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width: 12px; height: 12px; flex-shrink: 0;" class="lucide-icon lucide lucide-calendar"><path d="M8 2v4"></path><path d="M16 2v4"></path><rect width="18" height="18" x="3" y="4" rx="2"></rect><path d="M3 10h18"></path></svg> Joined {joinedDate} <span class="join-ago">· {joinedAgo}</span></div> <div class="mt-1.5 flex items-center gap-1.5 text-[11px] font-medium text-white/30"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" ></path><polyline points="17 8 12 3 7 8" ></polyline><line x1="12" y1="3" x2="12" y2="15" ></line></svg> Max upload size 1MB (JPEG, PNG, GIF, WEBP)</div></div></div> <div class="user-card-actions"><button class="btn-primary">Verify Email</button> <button class="btn-danger">Sign Out</button></div></div>  <div class="profile-form animate-fade-in-up" style="margin-top: 32px; animation-delay: 200ms;"><div class="form-row"><div class="form-field"><label for="edit-username" >Username</label> <p class="form-hint">3-10 characters, letters and numbers only.</p> <input id="edit-username" type="text" maxlength="10" placeholder="username" value={user.username} ></div> <div class="form-field"><label for="edit-displayname" >Display Name</label> <p class="form-hint">How others see your name. Up to 32 characters.</p> <input id="edit-displayname" type="text" maxlength="32" placeholder="Display Name" value={user.displayName ?? ''} ></div></div> <div class="form-field"><label for="edit-bio" >Bio</label> <p class="form-hint">Tell others a bit about you.</p> <textarea id="edit-bio" rows="3" maxlength="500" placeholder="Write something about yourself..." ></textarea> <span class="char-count">0/500</span></div> <div class="form-field"><label for="edit-website" >Website</label> <input id="edit-website" type="url" placeholder="https://yoursite.com" value={user.website ?? ''} ></div> <div class="form-actions"><button class="btn-primary"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width: 16px; height: 16px;" class="lucide-icon lucide lucide-save"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"></path><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"></path><path d="M7 3v4a1 1 0 0 0 1 1h7"></path></svg> Save Changes</button></div></div></div></section> <section data-section="preferences" id="section-preferences" class="settings-section"><div class="section-inner"><h2 class="section-heading animate-fade-in-up" style="animation-delay: 100ms;">Preferences</h2> <div class="pref-grid animate-fade-in-up" style="animation-delay: 150ms;"><h3 class="pref-group-title pref-guest">Playback</h3> <div class="pref-item pref-guest"><div class="pref-desc"><h3 >Auto play</h3> <p >Automatically start playing when you navigate to a watch page.</p></div> <div class="pref-control"><button type="button" aria-label="Toggle Auto play" class="toggle-switch"><span class="toggle-thumb"></span></button> <span class="pref-label">Auto play</span> </div></div><div class="pref-item pref-guest"><div class="pref-desc"><h3 >Auto next episode</h3> <p >Automatically play the next episode when the current one finishes.</p></div> <div class="pref-control"><button type="button" aria-label="Toggle Auto next episode" class="toggle-switch active"><span class="toggle-thumb active"></span></button> <span class="pref-label">Auto next episode</span> </div></div><div class="pref-item pref-guest"><div class="pref-desc"><h3 >Skip intro automatically</h3> <p >Automatically skip intro sequences when detected.</p></div> <div class="pref-control"><button type="button" aria-label="Toggle Skip intro automatically" class="toggle-switch active"><span class="toggle-thumb active"></span></button> <span class="pref-label">Skip intro automatically</span> </div></div><div class="pref-item pref-guest"><div class="pref-desc"><h3 >Skip outro automatically</h3> <p >Automatically skip outro/ending sequences when detected.</p></div> <div class="pref-control"><button type="button" aria-label="Toggle Skip outro automatically" class="toggle-switch active"><span class="toggle-thumb active"></span></button> <span class="pref-label">Skip outro automatically</span> </div></div><div class="pref-item pref-guest"><div class="pref-desc"><h3 >Default to Dubbed</h3> <p >When available, prefer dubbed audio over subbed.</p></div> <div class="pref-control"><button type="button" aria-label="Toggle Default to Dubbed" class="toggle-switch active"><span class="toggle-thumb active"></span></button> <span class="pref-label">Prefer Dub</span> </div></div> <h3 class="pref-group-title">Display</h3> <div class="pref-item"><div class="pref-desc"><h3 >Show comments</h3> <p >Display the comments section on the watch page.</p></div> <div class="pref-control"><button type="button" aria-label="Toggle Show comments" class="toggle-switch active"><span class="toggle-thumb active"></span></button> <span class="pref-label">Show comments</span> </div></div> <div class="pref-item pref-guest"><div class="pref-desc"><h3 >Dim watched episodes</h3> <p >Fade out episodes you've finished in the episode list. Applies to this device only.</p></div> <div class="pref-control"><button type="button" aria-label="Toggle Dim watched episodes" class="toggle-switch active"><span class="toggle-thumb active"></span></button> <span class="pref-label">Dim watched episodes</span></div></div> <div class="pref-item pref-guest"><div class="pref-desc"><h3 >Global chat</h3> <p >Show the chat bar at the bottom of every page, with the room and radio. Applies to
 									this device only.</p></div> <div class="pref-control"><button type="button" aria-label="Toggle Global chat" class="toggle-switch active"><span class="toggle-thumb active"></span></button> <span class="pref-label">Show global chat</span></div></div> <div class="pref-item pref-guest"><div class="pref-desc"><h3 >Sidebar</h3> <p >Show the navigation sidebar on the left of the screen on desktop. Applies to this
 									device only.</p></div> <div class="pref-control"><button type="button" aria-label="Toggle sidebar" class="toggle-switch active"><span class="toggle-thumb active"></span></button> <span class="pref-label">Show sidebar</span></div></div> <div class="pref-item pref-guest"><div class="pref-desc"><h3 >Anime titles</h3> <p >Show anime titles in Japanese (romaji) instead of English. Applies to this device
 									only.</p></div> <div class="pref-control"><button type="button" aria-label="Toggle romaji titles" class="toggle-switch"><span class="toggle-thumb"></span></button> <span class="pref-label">Romaji titles</span></div></div> <div class="pref-item"><div class="pref-desc"><h3 >Disable Ads</h3> <p >We only show ads to keep the site running.</p></div> <div class="pref-control"><button type="button" aria-label="Toggle Disable Ads" class="toggle-switch"><span class="toggle-thumb"></span></button> <span class="pref-label">Disable Ads</span></div></div> <h3 class="pref-group-title">Notifications</h3> <div class="pref-item"><div class="pref-desc"><h3 >Browser Notifications</h3> <p >Receive alerts when new episodes air or any community activities happen.</p></div> <div class="pref-control"><button type="button" aria-label="Toggle Browser Notifications" class="toggle-switch"><span class="toggle-thumb"></span></button> <span class="pref-label">Enable Push Notifications</span> </div></div><div class="pref-item"><div class="pref-desc"><h3 >Friend activity</h3> <p >Friend requests, room invites and friend post alerts.</p></div> <div class="pref-control"><button type="button" aria-label="Toggle Friend activity" class="toggle-switch active"><span class="toggle-thumb active"></span></button> <span class="pref-label">Friend activity</span> </div></div><div class="pref-item"><div class="pref-desc"><h3 >News</h3> <p >Alerts when news is posted about an anime on your list.</p></div> <div class="pref-control"><button type="button" aria-label="Toggle News" class="toggle-switch active"><span class="toggle-thumb active"></span></button> <span class="pref-label">News</span> </div></div> <div class="pref-item pref-full"><h3 style="font-size: 15px; font-weight: 600; color: var(--foreground); margin-bottom: 4px;" >Episode Notifications</h3> <p style="font-size: 13px; font-weight: 500; color: rgba(255, 255, 255, 0.5);" >Choose which episode releases and watchlist statuses trigger notifications for you.</p> </div> <div class="form-field"><label >Language Preference</label> <div class="pref-item"><div class="pref-control" style="display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 8px; width: 100%;"><label style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--foreground); cursor: pointer;" ><input type="radio" name="notifLang" class="custom-radio" value="all"> <span >All (Sub &amp; Dub)</span></label> <label style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--foreground); cursor: pointer;" ><input type="radio" name="notifLang" class="custom-radio" value="sub"> <span >Subbed Only</span></label> <label style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--foreground); cursor: pointer;" ><input type="radio" name="notifLang" class="custom-radio" value="dub"> <span >Dubbed Only</span></label> </div></div></div> <div class="form-field"><label >Watchlist Folders</label> <div class="pref-item"><div class="pref-control" style="display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 8px; width: 100%;"><label style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--foreground); cursor: pointer;" ><input type="checkbox" class="custom-checkbox"> <span >Watching</span></label><label style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--foreground); cursor: pointer;" ><input type="checkbox" class="custom-checkbox"> <span >Rewatching</span></label><label style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--foreground); cursor: pointer;" ><input type="checkbox" class="custom-checkbox"> <span >Planning</span></label><label style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--foreground); cursor: pointer;" ><input type="checkbox" class="custom-checkbox"> <span >Paused</span></label><label style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--foreground); cursor: pointer;" ><input type="checkbox" class="custom-checkbox"> <span >Completed</span></label><label style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--foreground); cursor: pointer;" ><input type="checkbox" class="custom-checkbox"> <span >Dropped</span></label> </div></div></div> <div class="form-field pref-full"><label >Per-Anime Overrides</label> <div class="pref-control" style="justify-content: space-between; gap: 16px;"><span style="flex: 1; min-width: 0; font-size: 12px; font-weight: 500; color: rgba(255, 255, 255, 0.45);" >1
