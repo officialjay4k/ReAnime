@@ -986,8 +986,14 @@ Verified
 - Geometry at 1440 vs upstream: player 97,107 910x511 (up 96,107 912x513), notice bar
   625/75 vs 629/36 (still tall), server rows x=440 h=30 (identical), countdown 864 vs 858.
 
+- Notice bar re-measured against upstream: 912x36 with 8/12 padding and 14px text on both
+  sides. The earlier 75px reading came from measuring the wrapping container, not the pill.
+- Related Anime rail added to the watch sidebar (`lg+`), driven by the mirrored detail
+  payload's `relations` (5 titles for Black Clover S2). The mobile "watch more seasons"
+  strip is unchanged. Measurements live in `docs/parity/WATCH-comparison.md`.
+
 Next
-- Notice-bar height (75 vs 36) — our banner wraps to two lines because the icon block is
-  wider than the original's `size-4` glyph; trim the copy container.
-- Related Anime rail under the episode list, and the COMMENTS heading scale (upstream uses
-  a large uppercase title with a count pill; ours is a small bar).
+- Comments heading scale (upstream: large uppercase title with a count pill; ours: a small
+  bar) and the rating widget's vote count (upstream ships CSS in a chunk that never loads
+  for a fresh session; documented as a deviation).
+- Watch2gether interactions while signed in; Guides page.
