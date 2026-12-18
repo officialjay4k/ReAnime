@@ -141,6 +141,13 @@
 	}
 
 	const relations = $derived<any[]>(data.relations ?? anime?.relations ?? []);
+	let showAllRelations = $state(false);
+	const relationLabel = (rel: any) => {
+		const raw = String(rel.relation_type ?? rel.format ?? '').replace(/_/g, ' ');
+		if (!raw) return rel.format ?? '';
+		if (/^season$/i.test(raw)) return `Season ${rel.season_number ?? 1}`;
+		return raw.replace(/\b\w/g, (c: string) => c.toUpperCase());
+	};
 	const info = $derived(
 		anime
 			? [
@@ -749,40 +756,6 @@ const serverNames = $derived<string[]>(
 				</div>
 			</div>
 
-			{#if nextAiring}
-				<div
-					class="watch-servers-enter mt-1.5 flex w-full flex-col rounded-xl px-5 py-4"
-					style="background: color-mix(in oklch, var(--primary) 10%, black)"
-				>
-					<div class="flex w-full flex-col items-center justify-between gap-3 sm:flex-row sm:gap-4">
-						<div class="flex flex-col items-center text-center sm:flex-row sm:gap-2.5 sm:text-left">
-							<svg
-								class="hidden h-5 w-5 flex-shrink-0 text-primary sm:block"
-								viewBox="0 0 24 24"
-								fill="none"
-								stroke="currentColor"
-								stroke-width="2"
-								stroke-linecap="round"
-								stroke-linejoin="round"
-								aria-hidden="true"
-							>
-								<path d="M16 14v2.2l1.6 1" /><path d="M16 2v4" /><path
-									d="M21 7.5V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.5"
-								/><path d="M3 10h5" /><path d="M8 2v4" /><circle cx="16" cy="16" r="6" />
-							</svg>
-							<div class="flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-1.5">
-								<span class="text-xs font-medium text-zinc-400 sm:text-sm"
-									>The next episode is expected to be released on</span
-								>
-								<span class="text-sm font-bold tracking-wide text-white">{airDate}</span>
-							</div>
-						</div>
-						<span class="text-center text-[13px] font-medium text-primary sm:text-right sm:text-sm"
-							>{airCountdown}</span
-						>
-					</div>
-				</div>
-			{/if}
 			</div>
 
 			{#if anime}
@@ -1245,6 +1218,7 @@ const serverNames = $derived<string[]>(
 	</div>
 
 	{#if anime}
+		<div class="my-5 border-t border-solid border-gray-300/10"></div>
 		<div class="mt-6 grid gap-6 lg:grid-cols-[1fr_440px]">
 			<div class="min-w-0">
 				<CommentsSection
@@ -1255,8 +1229,57 @@ const serverNames = $derived<string[]>(
 						/>
 			</div>
 
-			{#if recommendations.length}
-						<aside class="min-w-0">
+			{#if relations.length || recommendations.length}
+						<aside class="min-w-0 space-y-5">
+							{#if relations.length}
+								<div class="scrollbar-hide hidden flex-col overflow-hidden rounded-lg lg:flex">
+									<div class="mb-3 flex items-center gap-2 leading-tight">
+										<span class="ml-0.5 h-6 w-[.35rem] rounded-md bg-white md:w-[.3rem]"></span>
+										<h2 class="text-lg font-medium xl:text-xl">Related Anime</h2>
+									</div>
+									<div class="relative min-h-[100px] w-full">
+										<div class="related-list space-y-2 transition duration-300">
+											{#each relations.slice(0, showAllRelations ? relations.length : 5) as rel (rel.anime_id)}
+												<a href="/anime/{rel.anime_id}">
+													<div class="bg-card-background mb-3 flex h-[5.4rem] gap-2 overflow-hidden rounded-lg pr-1 transition duration-300 ease-out hover:scale-[0.975] hover:bg-[#27272c] md:gap-3">
+														<div class="h-full w-[65px] flex-shrink-0 rounded-lg">
+															<img
+																width="70"
+																height="90"
+																alt={titleOf(rel, ui.romajiTitles)}
+																class="h-full w-full rounded-lg object-cover"
+																src={rel.cover_image?.large ?? rel.cover_image?.extra_large}
+																loading="lazy"
+																referrerpolicy="no-referrer"
+															/>
+														</div>
+														<div class="flex h-full min-w-0 flex-grow flex-col justify-center gap-0.5">
+															<p data-anime-title="" class="line-clamp-2 text-sm font-medium opacity-90">
+																{titleOf(rel, ui.romajiTitles)}
+															</p>
+															<p class="mt-1 flex items-center text-[10px] font-medium text-zinc-400">
+																<span class="line-clamp-1 tracking-widest text-primary uppercase drop-shadow-sm">
+																	{relationLabel(rel)}
+																</span>
+																<span class="mx-1.5 opacity-40">•</span>
+																<span class="shrink-0">{rel.format}{rel.season_year ? ` • ${rel.season_year}` : ''}</span>
+															</p>
+														</div>
+													</div>
+												</a>
+											{/each}
+										</div>
+										{#if relations.length > 5 && !showAllRelations}
+											<button
+												class="mt-2 w-full rounded-lg border border-zinc-800/80 bg-zinc-900/30 py-2.5 text-xs font-semibold tracking-wide text-zinc-400 transition-colors hover:bg-zinc-800 hover:text-white"
+												onclick={() => (showAllRelations = true)}
+												>Show {relations.length - 5} More</button
+											>
+										{/if}
+									</div>
+								</div>
+							{/if}
+							{#if recommendations.length}
 							<div class="scrollbar-hide flex-col overflow-y-hidden rounded-lg">
 								<div class="mb-3 flex items-center gap-2 leading-tight">
 									<span class="ml-0.5 h-6 w-[.35rem] rounded-md bg-white md:w-[.3rem]"></span>
@@ -1295,6 +1318,7 @@ const serverNames = $derived<string[]>(
 									</div>
 								</div>
 							</div>
+							{/if}
 				</aside>
 			{/if}
 		</div>

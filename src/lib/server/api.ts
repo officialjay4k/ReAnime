@@ -1416,7 +1416,7 @@ const postCover = (p: { title: string; media?: { url: string }[] }) => {
 		`font-size="${p.title.length <= 24 ? 44 : 20}" font-weight="700" ` +
 		'text-anchor="middle" dominant-baseline="middle">' +
 		`${label.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</text></svg>`;
-	return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+	return `data:image/svg+xml,${encodeURIComponent(svg.toWellFormed())}`;
 };
 
 const postShape = (
@@ -1659,7 +1659,20 @@ const communityTrending: Handler = (ctx) => {
 
 const listPosts: Handler = (ctx) => {
 	const page = Number(ctx.url.searchParams.get('page') ?? 1);
+	const limit = Number(ctx.url.searchParams.get('limit') ?? 10);
+	const offset = Number(ctx.url.searchParams.get('offset') ?? (page - 1) * limit);
 	const perPage = Number(ctx.url.searchParams.get('limit') ?? 16);
+	const mirroredFeed = communityMirror.posts as Record<string, Record<string, any>>;
+	const feedSort = ctx.url.searchParams.get('sort') ?? 'hot';
+	const feedPages = mirroredFeed[feedSort] ?? mirroredFeed.hot;
+	const feedBatch = feedPages?.[String(offset)];
+	if (feedBatch?.posts?.length) {
+		const feedRows = (feedBatch.posts as any[]).map((post) => ({
+			...post,
+			cover: post.media?.[0]?.url ?? postCover(post)
+		}));
+		return ok({ hasMore: Boolean(feedBatch.hasMore), posts: feedRows, total: feedRows.length, page });
+	}
 	const live = [...db().posts].sort(
 		(a, b) =>
 			Number(b.pinned) - Number(a.pinned) || +new Date(b.created_at) - +new Date(a.created_at)

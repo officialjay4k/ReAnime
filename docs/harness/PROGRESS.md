@@ -1149,3 +1149,12 @@ Route sweep after this pass (1440 px, logged out): `/` 2542=2542, `/search`
 
 Next: `/leaderboard` 3 px, `/watch/<real id>` 3794 vs 3887 (Related Anime rail),
 `/watch2gether/<room>`, `/parties`, `/messages`.
+
+## Watch page + community feed parity pass (2026-12-16)
+
+Done:
+- `/watch/[id]`: added "Related Anime" rail (5 rows + `Show N More`), the `my-5` divider before the comments grid, dropped our extra "next episode" banner (upstream never renders it, verified on airing + finished titles), matched comments heading (`text-xl font-bold text-zinc-100`). Watch doc height now 3757 vs upstream 3887; remaining delta is one extra upstream comment row (16 vs 15 mirrored) and 2px per comment row.
+- `/community`: mirrored feed now offset-paged (`sort&category=all&limit=10&offset=N`, 10 pages x 3 sorts) matching the real upstream request shape; API serves mirrored offsets; page uses IntersectionObserver sentinel with "Loading More..." label instead of a Load More button. Scroll growth 6428 -> 15002 vs upstream 15731.
+
+Next:
+- `/community` initial render is 263px shorter than upstream (sidebar/pinned widgets) - diff next.

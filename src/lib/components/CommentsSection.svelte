@@ -185,7 +185,7 @@
 			: 'bg-black'}"
 	>
 		<div class="flex items-center">
-			<h2 class="text-sm font-semibold tracking-wider text-zinc-400 uppercase">{title}</h2>
+			<h2 class="text-xl font-bold text-zinc-100 uppercase">{title}</h2>
 			<span class="ml-2 rounded-full bg-primary px-2 py-0.5 text-xs font-bold text-black"
 				>{total}</span
 			>

@@ -88,14 +88,25 @@
 		if (loadingMore || exhausted) return;
 		loadingMore = true;
 		try {
-			const res = await fetch(`/api/v1/community/posts?sort=${sort}&page=${pageNo + 1}`);
+			const res = await fetch(`/api/v1/community/posts?sort=${sort}&category=all&limit=10&offset=${pageNo * 10}`);
 			const json = await res.json();
 			more = [...more, ...(json.posts ?? [])];
 			pageNo += 1;
-			if (!json.posts?.length || pageNo >= (json.totalPages ?? pageNo)) exhausted = true;
+			if (!json.posts?.length || !json.hasMore) exhausted = true;
 		} finally {
 			loadingMore = false;
 		}
+	}
+
+	function infinite(node: HTMLElement) {
+			const observer = new IntersectionObserver(
+				(entries) => {
+					if (entries.some((entry) => entry.isIntersecting)) void loadMore();
+				},
+				{ rootMargin: '600px 0px' }
+			);
+			observer.observe(node);
+		return { destroy: () => observer.disconnect() };
 	}
 
 	async function submit() {
@@ -958,7 +969,7 @@
 					</div>
 				{/each}
 				{#if filtered.length}
-					<div class="flex justify-center py-12">
+					<div class="flex justify-center py-12" use:infinite>
 						<div class="flex flex-col items-center gap-3">
 							<svg
 								aria-hidden="true"
@@ -970,14 +981,9 @@
 								stroke-width="2"
 								viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-6.219-8.56" /></svg
 							>
-							<button
-								class="text-[10px] font-black tracking-[0.2em] text-muted-foreground uppercase disabled:opacity-50"
-								type="button"
-								disabled={loadingMore || exhausted}
-								onclick={loadMore}
+							<span class="text-[10px] font-black tracking-[0.2em] text-muted-foreground uppercase"
+								>{exhausted ? 'No More Posts' : 'Loading More...'}</span
 							>
-								{exhausted ? 'No More Posts' : loadingMore ? 'Loading More...' : 'Load More'}
-							</button>
 						</div>
 					</div>
 				{/if}
