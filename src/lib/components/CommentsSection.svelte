@@ -20,7 +20,12 @@
 	let body = $state('');
 	let sending = $state(false);
 	let spoiler = $state(false);
-	let sort = $state<'new' | 'top'>('new');
+	const SORTS = [
+		{ value: 'best', label: 'Best' },
+		{ value: 'new', label: 'Newest' },
+		{ value: 'old', label: 'Oldest' }
+	] as const;
+	let sort = $state<'best' | 'new' | 'old'>('new');
 	let liked = $state<string[]>([]);
 	let editingId = $state<string | null>(null);
 	let editBody = $state('');
@@ -87,7 +92,13 @@
 		void load();
 	});
 
-	const sorted = $derived(sort === 'top' ? [...items].sort((a, b) => b.likes - a.likes) : items);
+	const sorted = $derived(
+		sort === 'best'
+			? [...items].sort((a, b) => b.likes - a.likes)
+			: sort === 'old'
+				? [...items].reverse()
+				: items
+	);
 
 	async function send() {
 		if (!session.user) {
@@ -122,40 +133,55 @@
 	}
 </script>
 
-<section class="rounded-xl border border-white/5 bg-white/[0.02] p-4">
-	<div class="mb-4 rounded-lg bg-zinc-900/50 p-2">
-		<p class="text-xs text-zinc-500 italic">
-			Please leave a comment and share your thoughts, it makes the site even more lively! Just
-			remember to properly read the <a
-				href="/guidelines"
-				class="text-primary/80 underline underline-offset-2 transition-colors hover:text-primary"
-				>community guidelines</a
-			> first. 😊
-		</p>
-	</div>
-	<div class="mb-4 flex items-center justify-between">
-		<h2 class="flex items-center gap-2 text-sm font-bold text-white">
-			<span class="h-4 w-1 rounded-full bg-primary"></span>
-			{title}
-			<span class="text-xs font-normal text-zinc-500">{total}</span>
-		</h2>
-		<div class="flex items-center gap-1 text-xs font-medium">
-			<button
-				class="rounded px-2 py-1 {sort === 'new'
-					? 'bg-white/10 text-white'
-					: 'text-zinc-500 hover:text-white'}"
-				onclick={() => (sort = 'new')}>Newest</button
-			>
-			<button
-				class="rounded px-2 py-1 {sort === 'top'
-					? 'bg-white/10 text-white'
-					: 'text-zinc-500 hover:text-white'}"
-				onclick={() => (sort = 'top')}>Top</button
-			>
+	<section class="@container flex w-full flex-col" style="--thread-base: #000">
+		<div class="flex items-center justify-between border-b border-zinc-800/50 bg-black p-4">
+			<div class="flex items-center">
+				<h2 class="text-xl font-bold text-zinc-100">{title.toUpperCase()}</h2>
+				<span class="ml-2 rounded-full bg-primary px-2 py-0.5 text-xs font-bold text-black">{total}</span>
+			</div>
+			<div class="hidden space-x-2 sm:flex">
+				{#each SORTS as option (option.value)}
+					<button
+						class="flex items-center gap-1.5 rounded-md px-3 py-1 text-sm transition-colors disabled:opacity-70 {sort ===
+						option.value
+							? 'bg-primary text-black'
+							: 'text-zinc-400 hover:text-white'}"
+						onclick={() => (sort = option.value)}
+					>
+						{option.label}
+					</button>
+				{/each}
+			</div>
+			<div class="custom-dropdown-container relative flex sm:hidden">
+				<button
+					class="flex items-center gap-1.5 rounded-md bg-zinc-800 px-3 py-1.5 text-sm text-zinc-200 transition-colors hover:bg-zinc-700"
+					onclick={() => (sort = sort === 'best' ? 'new' : sort === 'new' ? 'old' : 'best')}
+				>
+					<span class="capitalize">{sort === 'best' ? 'best' : sort === 'new' ? 'newest' : 'oldest'}</span>
+					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="size-4" aria-hidden="true"
+						><path d="m6 9 6 6 6-6" /></svg
+					>
+				</button>
+			</div>
 		</div>
-	</div>
+		<div class="flex-1 bg-black">
+			<div class="space-y-4 p-4 pt-4">
+				<div class="rounded-lg bg-zinc-900/50 p-2">
+					<p class="text-xs text-zinc-500 italic">
+						Please leave a comment and share your thoughts, it makes the site even more lively! Just
+						remember to properly read the <a
+							href="/guidelines"
+							class="text-primary/80 underline underline-offset-2 transition-colors hover:text-primary"
+							>community guidelines</a
+						> first. 😊
+					</p>
+				</div>
+				<div class="flex items-center justify-between">
+					<h2 class="text-sm font-normal text-zinc-400">{total} comments</h2>
+					<div class="flex items-center gap-3"></div>
+				</div>
 
-	<div class="mb-5 flex gap-3">
+		<div class="flex gap-3">
 		<img
 			src={session.user?.pfp || '/rover.jpg'}
 			alt=""
@@ -290,4 +316,6 @@
 			</button>
 		{/if}
 	{/if}
+			</div>
+		</div>
 </section>
