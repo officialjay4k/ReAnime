@@ -250,3 +250,39 @@ schedule, watch-list and news gaps reported in this session are fixed and
 verified by typecheck, lint, unit tests, build and a route sweep. The admin panel
 and the three interaction-parity items above remain open and are logged here and
 in `docs/harness/DECISIONS.md` rather than left implicit.
+
+## Open-to-friends status (2026-12-18)
+
+**Live build:** `2a74376` at `https://ch.4kun.top`, verified from the outside:
+
+| Check | Result |
+| --- | --- |
+| `/api/v1/health` | `UP`, `database: postgres`, `users: 0` |
+| `/home`, `/watch/<id>`, `/anime/<id>` | 200 |
+| `/admin` anonymous | 303 to sign-in |
+| `GET /api/v1/admin/users` anonymous | 401 |
+| signup proof-of-work | challenge → solve → token issued |
+| signup dialog | renders email/username/password/confirm plus the human check |
+
+**Store:** zero accounts. The seeded `demo@reanime.local` admin (password published
+in the notes) was deleted from the live schema, so the first person to register
+becomes Admin. Production uses `PG_SCHEMA=cloudhub`; the `reanime` schema in the
+same database is a stray copy and is not read by the deployment.
+
+**Not deployed:** `572352c` (the operator-owned streaming backend: `workers/stream`,
+`/media/<key>`, publish/verify scripts) and `0948815` (`/login`, `/register`
+aliases). Deploys stopped after `2a74376`; three later pushes never reached the
+site. `npm run deploy:check` reports this, and `docs/harness/DEPLOY.md` lists the
+causes worth checking (failed build, paused project, build minutes). The tree
+itself is green: `svelte-check` 0 errors, 61 tests, `npm run build` and
+`ADAPTER=node npm run build` both succeed, and the Vercel function bundle is
+36 MB.
+
+**What a friend can do on the live build today:** register (first account becomes
+Admin), sign in, browse the catalogue, search, schedule, news, community,
+profile, lists, watchlist, XP and quests, shop, messages, parties, notifications.
+Playback is limited to whatever the deployment is configured to serve: official
+provider links and official YouTube playlists for titles that have them, and the
+`media` collection for anything the operator uploads. The streaming edge in
+`572352c` is the intended way to make episodes play, and it ships with the next
+successful deploy.
