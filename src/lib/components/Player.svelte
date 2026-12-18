@@ -12,7 +12,10 @@
 		tracks = [],
 		startAt = 0,
 		onprogress,
-		onended
+		onended,
+		onnext,
+		onprev,
+	ontheater
 	}: {
 		src: string;
 		fallback?: string;
@@ -24,6 +27,9 @@
 		startAt?: number;
 		onprogress?: (time: number, duration: number, pct: number) => void;
 		onended?: () => void;
+		onnext?: () => void;
+		onprev?: () => void;
+	ontheater?: () => void;
 	} = $props();
 
 	let video: HTMLVideoElement | undefined = $state();
@@ -227,11 +233,11 @@
 		} else if (lower === 'f') {
 			void fullscreen();
 		} else if (lower === 't') {
-			dispatch('theater');
+			ontheater?.();
 		} else if (lower === 'n') {
-			dispatch('next');
+			onnext?.();
 		} else if (lower === 'p') {
-			dispatch('prev');
+			onprev?.();
 		} else if (lower === 'i') {
 			void pip();
 		} else if (key === 'Home') {

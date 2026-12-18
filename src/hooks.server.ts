@@ -32,8 +32,11 @@ export const handle: Handle = async ({ event, resolve }) => {
 			if (id) void detailFor(id);
 		}
 	}
-	// Settings and security screens belong to a member; the shell is not a preview.
-	if (event.url.pathname.startsWith('/profile') && !currentUser(event.cookies)) {
+	// Upstream lets a guest open preferences: playback and display options are per
+	// device. The account, sync and security panes, and the profile itself, stay
+	// member-only.
+	const guestPrefs = event.url.pathname === '/profile/preferences';
+	if (event.url.pathname.startsWith('/profile') && !guestPrefs && !currentUser(event.cookies)) {
 		throw redirect(307, `/?auth=login&next=${encodeURIComponent(event.url.pathname)}`);
 	}
 

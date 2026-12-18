@@ -1,11 +1,9 @@
-import { redirect } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
-import { currentUser } from '$lib/server/store';
 
-/** Settings screens are member-only; the shell is not a preview. */
-export const load: PageServerLoad = ({ cookies, url }) => {
-if (!currentUser(cookies)) {
-throw redirect(307, `/?auth=login&next=${encodeURIComponent(url.pathname)}`);
-}
-return {};
-};
+/**
+ * Guests may open preferences: upstream lets a signed-out visitor change the
+ * playback and display options, which are stored per device, while the account,
+ * sync and security panes stay behind sign-in. Those panes are gated in
+ * SettingsShell, so the page itself does not redirect.
+ */
+export const load: PageServerLoad = () => ({});

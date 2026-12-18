@@ -26,9 +26,7 @@
 		if (requestBusy || requestDone) return;
 		requestBusy = true;
 		try {
-			const res = await post(`/api/v1/requests/${anime.anime_id}`, {});
-			if (!res.ok) throw new Error('request failed');
-			const body = await res.json();
+			const body = await post<{ requestRank?: number }>(`/api/v1/requests/${anime.anime_id}`, {});
 			requested = { done: true, rank: body.requestRank ?? 0 };
 			toasts.push(
 				'Requested',
