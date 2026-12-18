@@ -847,3 +847,33 @@ The watch page printed `Start Date .01.01`, `Country N/A`, an empty `Studios`
 row and `Source N/A` for titles whose snapshot lacked those fields. The list is
 now built from the fields that exist, so a sparse title shows a shorter list
 instead of a column of placeholders.
+
+## D-059 — Playback is served by an operator-owned edge
+
+The streaming backend is a delivery layer for media the operator supplies, not a
+relay. Two edges implement one contract (`hls/<key>` objects):
+
+- `workers/stream/` — Cloudflare Worker reading R2, with byte ranges,
+  `ETag`/`304`, cache lifetimes, CORS allow-list, synthesised masters and
+  optional HMAC-signed URLs.
+- `src/routes/media/[...path]/` — the same contract reading `STREAM_MEDIA_DIR`
+  (default `static/streams`), so a Node or Vercel deployment streams without a
+  second service.
+
+The in-repo ladder is synthesised locally with ffmpeg (`scripts/make-stream.mjs`)
+and carries no third-party footage. The legacy `anivexa.ts` bridge is left
+untouched but is not extended, not required, and not part of the supported path:
+this work adds no provider scraping, no manifest de-obfuscation and no relay of
+anyone else's streams.
+
+Master playlists are synthesised from `<rendition>/index.m3u8` folders (or an
+optional `index.json`) so publishing an episode is "upload the variants". Signed
+URLs are optional: with `STREAM_SIGNING_SECRET` set on both sides, the app signs
+the master URL and the edge re-signs every child URI inside the playlist, so the
+player never sees the secret.
+
+Remote deployment could not be performed from this sandbox: the registered
+Cloudflare token returns `9109 Invalid access token`, the R2 S3 keys return
+`Unauthorized`, and no Vercel token is present. Local dev, a signed worker edge
+and a production `adapter-node` build were all verified; the exact remaining
+commands are in `docs/STREAMING.md`.

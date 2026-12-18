@@ -1332,3 +1332,46 @@ the `cloudhub` schema and now targets `reanime`.
 
 Checks: `npm run check` 0 errors, 33 tests, `npm run build` and
 `ADAPTER=node npm run build` both green.
+
+## 2026-12-18 — Streaming backend
+
+- **Edge worker.** `workers/stream` is TypeScript now: `src/lib.ts` holds the
+  pure pieces (key normalisation, single-range parsing, ETag matching, rendition
+  and master rendering, HMAC signing) and `src/index.ts` the fetch handler. It
+  adds `HEAD`, `206`/`416`, `304`, a CORS allow-list, `nosniff`/`noindex`,
+  per-type cache lifetimes, a missing-master synthesiser, signed URLs and a
+  health probe that actually reads the bucket. `wrangler.toml` points at
+  `src/index.ts`, enables observability and documents the secret.
+- **In-process edge.** `GET /media/<key>` (`src/routes/media/[...path]`) serves
+  the same contract from `STREAM_MEDIA_DIR` (default `static/streams`), so
+  playback works on a plain Node/Vercel deployment with no Cloudflare account.
+  `src/lib/server/media.ts` resolves paths under the root and synthesises
+  masters from rendition folders.
+- **App wiring.** `hlsUrl()` accepts `STREAM_EDGE_URL` (+`STREAM_EDGE_KEY`) and
+  signs URLs when `STREAM_SIGNING_SECRET` is set; the fallback ladder keeps its
+  English caption track. `STREAM_HLS_URL` still takes `{id}`/`{episode}`/`{ep}`/
+  `{lang}` templates.
+- **Publisher.** `scripts/publish-stream.mjs` uploads a ladder to R2 with SigV4
+  (no SDK), sets content type and cache-control per file, supports `--dry-run`
+  and `--verify` (HEAD size check).
+- **Verifiers.** `scripts/verify-stream.mjs` checks health, master, variant,
+  segment, range, 304, preflight and a 404 (signing aware);
+  `scripts/verify-playback.mjs` drives Chromium and checks duration, playhead,
+  buffer, quality switch, episode switch and every edge response.
+- **Tests.** `tests/stream-worker.test.ts` (28 cases) covers range parsing,
+  ETag matching, manifests, signatures, delivery, CORS, signing and the media
+  root. Full suite 61 passed.
+- **Confirmed three times** (all `all checks passed`):
+  1. dev app → signed Cloudflare worker edge (`wrangler dev`, R2 local) — 17
+     media requests, 15 segments, 7.45 MB, quality + episode switch;
+  2. dev app → `/media` in-process edge — 26 requests, 24 segments, 7.54 MB;
+  3. `ADAPTER=node` production build on :12001 → `/media` — 17 requests, 15
+     segments, 7.45 MB. `verify-stream` also passes in signed mode.
+- **Hygiene.** `workers/stream/.wrangler` (16 MB of miniflare state) is no
+  longer tracked and is git-ignored with the worker's `node_modules`.
+- **Blocked.** Remote deploy: the registered Cloudflare token is invalid
+  (`9109`) and the R2 S3 keys are `Unauthorized`; no `VERCEL_TOKEN` is present.
+  Nothing was deployed. `docs/STREAMING.md` lists the exact commands to finish
+  once credentials work.
+- **Next.** Deploy the worker + publish the ladder + set `STREAM_EDGE_URL` when
+  credentials are valid; per-episode ladders once the operator has media.

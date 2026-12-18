@@ -17,19 +17,23 @@ API so every page has real data.
 
 ```bash
 npm install
-npm run anivexa      # streaming sidecar on :4100 (second terminal)
 npm run dev          # http://localhost:12000
 ```
+
+Playback is served only from media this deployment owns. For a local player
+without any media, set `STREAM_DEMO=1` and the in-repo ladder
+(`static/streams/placeholder`, synthesised locally with ffmpeg) plays. See
+[Streaming backend](#streaming-backend) to serve real episodes.
 
 Demo account: **demo@reanime.local** / **demo1234**. Sign-up also works locally;
 data is persisted to `data/runtime/db.json`. A fresh store starts empty: one
 demo account, no posts, no history. Add accounts with
 `npm run user <name> <email> <password>` (add `--admin` for an admin).
 
-`npm run anivexa` starts [Anivexa](https://github.com/walterwhite-69/Anivexa-API)
-from `../vendor/Anivexa-API`; it resolves episode streams from public providers.
-Point `ANIVEXA_API_URL` elsewhere to use another instance. Without it the watch
-page still renders but falls back to the placeholder ladder.
+The third-party resolver bridge (`anivexa.ts`, `npm run anivexa`, the
+`/api/v1/stream/*` relay) has been removed: it turned the deployment into an
+open proxy for any host. Playback now comes from operator-uploaded `media` rows
+or a ladder you serve yourself (below).
 
 ```bash
 npm run build && node build            # production (PORT=3000 by default)
@@ -78,16 +82,44 @@ putting the file back as `data/runtime/db.json`.
 - There is no rate limiting on `/api/v1/auth/*` yet — put the site behind a
   proxy with a limit, or keep registration closed and create accounts with
   `npm run user`.
-- Episode playback points at one public test HLS stream. Wiring real episodes
-  means supplying your own HLS URLs and WebVTT subtitles; this build does not
-  proxy anyone else's streams.
+- Episode playback is served by the streaming backend in `workers/stream/`
+  (Cloudflare Worker + R2) or `/media/*` (in-process). Both only serve media the
+  operator supplies; this build does not proxy anyone else's streams. See
+  [docs/STREAMING.md](docs/STREAMING.md).
+
+## Streaming backend
+
+`src/lib/server/streams.ts` turns an episode into a ladder URL. The ladder is
+served by one of two interchangeable edges, both implementing byte ranges,
+`ETag`/`304`, cache lifetimes, path safety, synthesised masters and optional
+HMAC-signed URLs:
+
+| Edge              | Code                          | Storage                                       |
+| ----------------- | ----------------------------- | --------------------------------------------- |
+| Cloudflare Worker | `workers/stream/src/`         | R2 bucket `reanime-streams`                   |
+| In-process        | `src/routes/media/[...path]/` | `STREAM_MEDIA_DIR` (default `static/streams`) |
+
+```bash
+node scripts/make-stream.mjs                          # synthesise a placeholder ladder
+node scripts/seed-local-r2.mjs                        # fill wrangler's local R2
+node scripts/verify-stream.mjs http://127.0.0.1:8788  # edge contract
+STREAM_DEMO=1 node scripts/verify-playback.mjs http://localhost:12000 --edge http://127.0.0.1:8788
+```
+
+Point the app at an edge with `STREAM_EDGE_URL` (plus `STREAM_SIGNING_SECRET`
+for signed URLs), or at a per-episode template with
+`STREAM_HLS_URL=https://stream.example/hls/{id}/{episode}/master.m3u8`.
+`STREAM_DEMO=1` exposes the in-repo ladder so the player can be exercised
+without media rows; without it the watch page shows the official-provider panel.
+Full reference, publishing flow and deployment steps: [docs/STREAMING.md](docs/STREAMING.md).
 
 ## Layout of the repo
 
 ```
 src/routes/            file-based routes (home, search, anime, watch, profile, …)
 src/lib/components/    shell (Header, Sidebar, Footer, ChatDock), cards, rails
-src/lib/server/        JSON store (db.ts), API router (api.ts), session helpers
+src/lib/server/        JSON store (db.ts), API router (api.ts), stream sources (streams.ts)
+workers/stream/        Cloudflare Worker HLS edge (R2, ranges, signing)
 src/lib/vendor/        stylesheets served by reanime.cz (verbatim)
 static/                logo, hero art, fonts, icons, favicon
 data/                  AniList-seeded catalogue snapshot; runtime store

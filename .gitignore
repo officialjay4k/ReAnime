@@ -10,3 +10,11 @@ data/runtime/
 .tmp/
 
 .tmp/
+
+# Wrangler local state (miniflare sqlite, downloaded bundles)
+workers/stream/.wrangler/
+workers/stream/node_modules/
+workers/stream/.dev.vars
+
+# wrangler state when the CLI is invoked from the repo root
+/.wrangler/

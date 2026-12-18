@@ -1,16 +1,25 @@
 name = "reanime-stream"
-main = "src/index.js"
+main = "src/index.ts"
 compatibility_date = "2025-01-01"
 
 # The ladder produced by `node scripts/make-stream.mjs` is uploaded under the
-# `hls/` prefix; any operator-supplied ladder can live beside it.
+# `hls/` prefix by `node scripts/publish-stream.mjs`; any operator-supplied
+# ladder can live beside it.
 [[r2_buckets]]
 binding = "STREAMS"
 bucket_name = "reanime-streams"
 
 [vars]
-# Comma separated origins allowed to fetch playlists and segments.
+# Comma separated origins allowed to fetch playlists and segments. Leave unset
+# (or `*`) while testing; pin it to the app origin in production.
 ALLOWED_ORIGINS = "https://ch.4kun.top,https://4kun.top,http://localhost:12000"
+
+# Signed media URLs: set with `wrangler secret put STREAM_SIGNING_SECRET` and the
+# app must sign `STREAM_HLS_URL` with the same value. Off when absent.
+# STREAM_SIGNING_SECRET = ""
+
+[observability]
+enabled = true
 
 # Uncomment after `wrangler r2 bucket create reanime-streams` and a first deploy:
 # routes = [{ pattern = "stream.4kun.top/*", custom_domain = true }]

@@ -12,9 +12,44 @@
  * pretending the video is an episode.
  */
 
+import { createHmac } from 'node:crypto';
 import { db } from './db';
 
 const DEFAULT_HLS = '/streams/placeholder/master.m3u8';
+
+/** Caption tracks shipped with the app, used by the operator-controlled ladder. */
+const CAPTIONS: SubtitleTrack[] = [
+	{ label: 'English', lang: 'en', url: '/subtitles/en.vtt', default: true }
+];
+
+const edgeBase = () => (process.env.STREAM_EDGE_URL?.trim() || '').replace(/\/+$/, '');
+
+/**
+ * Append `?e=&s=` for the edge when a signing secret is configured. Only URLs on
+ * the configured edge host are signed; anything else is returned as-is.
+ */
+function signUrl(url: string): string {
+	const secret = process.env.STREAM_SIGNING_SECRET?.trim();
+	const edge = edgeBase();
+	if (!secret || !edge || !url.startsWith(edge)) return url;
+	let path: string;
+	try {
+		path = new URL(url).pathname;
+	} catch {
+		return url;
+	}
+	const key = path.replace(/^\/+/, '');
+	const ttl = Number(process.env.STREAM_SIGNING_TTL ?? 6 * 3600);
+	const expires = Math.floor(Date.now() / 1000) + (Number.isFinite(ttl) && ttl > 0 ? ttl : 21600);
+	const signature = createHmac('sha256', secret)
+		.update(
+			`${key}
+${expires}`
+		)
+		.digest('base64url');
+	const separator = url.includes('?') ? '&' : '?';
+	return `${url}${separator}e=${expires}&s=${signature}`;
+}
 
 export const placeholderLadder = DEFAULT_HLS;
 
@@ -54,17 +89,28 @@ export interface Availability {
 }
 
 function fill(template: string, values: Record<string, string>): string {
-	return template.replace(/\{(\w+)\}/g, (match, key: string) => (key in values ? values[key] : match));
+	return template.replace(/\{(\w+)\}/g, (match, key: string) =>
+		key in values ? values[key] : match
+	);
 }
 
 export function hlsUrl(animeId?: string, episode: number | string = 1, lang = 'sub'): string {
-	const template = process.env.STREAM_HLS_URL?.trim() || DEFAULT_HLS;
-	return fill(template, {
+	const values = {
 		id: String(animeId ?? ''),
 		episode: String(episode),
 		ep: String(episode).padStart(2, '0'),
 		lang: lang === 'dub' ? 'dub' : 'sub'
-	});
+	};
+	const template = process.env.STREAM_HLS_URL?.trim();
+	if (template) return signUrl(fill(template, values));
+	const edge = edgeBase();
+	if (edge) {
+		// With an edge configured but no per-episode template, the published
+		// placeholder ladder is the only key the deployment is guaranteed to have.
+		const key = fill(process.env.STREAM_EDGE_KEY?.trim() || 'hls/placeholder/master.m3u8', values);
+		return signUrl(`${edge}/${key.replace(/^\/+/, '')}`);
+	}
+	return DEFAULT_HLS;
 }
 
 export function embedSource(
@@ -142,8 +188,10 @@ export async function serversFor(
 			language: lang,
 			provider: process.env.STREAM_PROVIDER_LABEL?.trim() || 'local',
 			hls: override
-				? fill(override, { id: animeId, episode: String(episode), lang })
+				? signUrl(fill(override, { id: animeId, episode: String(episode), lang }))
 				: hlsUrl(animeId, episode, lang),
+			kind: 'hls',
+			subtitles: CAPTIONS,
 			embed: embedSource({ id: animeId }, episode, lang)
 		};
 	};
