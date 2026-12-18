@@ -892,3 +892,32 @@ Follow-up batch (same day)
 Next
 - Admin panel (role-gated moderation surface), watch2gether/guides interaction parity,
   community mark-all-read verification with a session, header icon-level parity.
+
+Admin, avatars, December snow (same day)
+- Quest board moved from a compiled-in array into the store. `QuestRow` added to `DB`
+  (seeded empty, migrated on read), shipped defaults from `economy.ts` are used as the
+  fallback while the collection is empty. `GET/PUT/POST /api/v1/admin/quests` edits it
+  behind `requireAdmin`; `GET /api/v1/admin/export` dumps every collection;
+  `POST /api/v1/admin/import` merges by id (replace known, append new).
+- `/admin` page: quest editor (title, description, goal, XP, kind), export download,
+  import file picker. Guests are redirected (verified: page 303, API 401).
+- One default avatar: `DEFAULT_AVATAR` /`avatarOf()` in `src/lib/avatar.ts`; registration
+  writes it, and every `pfp || …` fallback in the app now resolves to `/rover.jpg`, so the
+  grey placeholder and the external ui-avatars.com image are gone.
+- Profiles reachable from content: comment authors and leaderboard names link to `/@name`.
+- Christmas: snow was opt-in, so a December visitor saw a black site. A first-time visitor
+  now gets snow (first explicit toggle choice wins), and primary CTAs get a thin snow cap.
+  Guest session probe still logs one 401 by design (client re-reads `/api/v1/user`).
+
+Deployment status (blocker, tracked in DECISIONS.md)
+- Vercel free plan is out of deployments for the day: "Resource is limited - try again in
+  24 hours (more than 100, code: api-deployments-free-per-day)". Every CLI deploy since
+  fails at upload. Git-triggered builds are enabled on the project
+  (`gitProviderOptions.createDeployments = enabled`, repository dispatch events allowed),
+  but they are subject to the same quota, so `ch1`…`0579a1f` are pushed and not yet live.
+  Live production is still `1af06d8` (news categories + invite codes). Next push after the
+  quota resets deploys automatically; no manual step is required.
+
+Next
+- Guides page + watch2gether interaction parity with a signed-in session; header icon-level
+  parity; axe pass on the new `/admin` route once it can be reached in production.

@@ -475,3 +475,16 @@ signed-in UI is instead extracted from the compiled Svelte chunks, which embed
 the exact markup and class strings (`docs/reanime-notes/bundles/`, 213 files).
 That is closer to source than a screenshot and is what the component work uses.
 Logged-out captures for 14 routes are in `docs/reanime-notes/captures/`.
+
+## D-0xx — Deployments are quota-blocked; pushes queue for the reset (2026-12-18)
+
+The team's Vercel free plan allows 100 deployments per day and that budget is spent:
+every `vercel deploy` after `1af06d8` is rejected at upload with
+`api-deployments-free-per-day`. We cannot raise the plan and we will not move the domain.
+
+Chosen: keep `main` deployable and let the reset pick it up. The project's Git integration
+was armed (`createDeployments: enabled`, repository dispatch events allowed), so the next
+push after the quota resets builds and promotes itself. Until then the live site keeps
+serving `1af06d8`, which is why owner-visible pages look stale even though the work is
+merged. Nothing in the rebuild depends on the deploy: typecheck, tests, build and local
+smoke tests all run against `localhost:12000`.
