@@ -81,27 +81,21 @@
 	let showAllRelations = $state(false);
 
 	/** Season deck label: numbered seasons for TV entries, otherwise the format. */
-	function relationLabel(rel: any, index: number): string {
-		if (
-			rel.format === 'TV' &&
-			(rel.relation_type === 'ALTERNATIVE' || rel.relation_type === 'SEQUEL')
-		) {
-			const seasons = relations
-				.slice(0, index + 1)
-				.filter(
-					(r: any) =>
-						r.format === 'TV' && (r.relation_type === 'ALTERNATIVE' || r.relation_type === 'SEQUEL')
-				).length;
-			return `SEASON ${seasons}`;
-		}
-		const base = String(anime?.title?.romaji ?? '').toLowerCase();
-		const full = String(rel.title?.romaji ?? '');
-		const suffix =
-			base && full.toLowerCase().startsWith(base)
-				? full.slice(base.length).replace(/^[\s:–-]+/, '')
-				: '';
-		if (suffix && suffix.length <= 20) return `${rel.format}: ${suffix.toUpperCase()}`;
-		return rel.format;
+	function relationLabel(rel: any): string {
+		const parent = String(titleOf(anime, false) ?? '').toLowerCase();
+		const full = String(titleOf(rel, false) ?? '');
+		const lower = full.toLowerCase();
+		let suffix = parent && lower.startsWith(parent) ? full.slice(parent.length) : full;
+		suffix = suffix.replace(/^[\s:–—-]+/, '').trim();
+		const format = String(rel.format ?? 'TV').toUpperCase();
+		if (!suffix || suffix.toLowerCase() === lower) return format;
+		const upper = suffix.toUpperCase();
+		if (/^(SEASON|FINAL SEASON)\b/i.test(suffix))
+			return upper.replace(/\s+PART\s+(\d+)/i, ', PART $1');
+		if (upper === format) return format;
+		if (/^PART\b/i.test(suffix)) return `${format}: ${upper}`;
+		if (format === 'TV' && !suffix.includes(':')) return upper;
+		return `${format}: ${upper}`;
 	}
 
 	const RELATED_SEGMENTS = [
@@ -116,7 +110,7 @@
 	];
 
 	let relatedSegment = $state('all');
-	let relatedLimit = $state(24);
+	let relatedLimit = $state(10);
 	let segmentThumb = $state<HTMLDivElement | null>(null);
 	let segmentBar = $state<HTMLDivElement | null>(null);
 
@@ -905,7 +899,7 @@
 																	<span
 																		class="block truncate text-[9px] font-bold tracking-widest text-primary drop-shadow-lg"
 																		style="text-shadow: 0 1px 3px rgba(0,0,0,0.9);"
-																		>{relationLabel(rel, index)}</span
+																		>{relationLabel(rel)}</span
 																	>
 																	<h4
 																		data-anime-title=""
@@ -1112,7 +1106,7 @@
 														: 'text-zinc-400 hover:text-zinc-100'}"
 													onclick={() => {
 														relatedSegment = seg.id;
-														relatedLimit = 24;
+														relatedLimit = 10;
 													}}
 												>
 													{seg.label}
@@ -1158,7 +1152,7 @@
 															<span
 																class="block truncate text-[9px] font-bold tracking-widest text-primary drop-shadow-lg"
 																style="text-shadow: 0 1px 3px rgba(0,0,0,0.9);"
-																>{relationLabel(rel, index)}</span
+																>{relationLabel(rel)}</span
 															>
 															<h4
 																data-anime-title=""
@@ -1184,12 +1178,9 @@
 											<div class="mt-4 flex justify-center">
 												<button
 													class="flex w-full items-center justify-center gap-1.5 rounded-lg border border-zinc-800/80 bg-zinc-900/30 py-2 text-xs font-semibold tracking-wide text-zinc-400 transition-colors hover:bg-zinc-800 hover:text-white"
-													onclick={() => (relatedLimit += 24)}
+													onclick={() => (relatedLimit = relatedFiltered.length)}
 												>
-													Load {Math.min(24, relatedFiltered.length - relatedLimit)} more ({Math.min(
-														relatedLimit,
-														relatedFiltered.length
-													)} of {relatedFiltered.length})
+													View all {relatedFiltered.length} related
 												</button>
 											</div>
 										{/if}

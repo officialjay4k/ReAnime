@@ -847,3 +847,13 @@ fixture accounts, the seed filtering in `maintenance/reset-content`, and the
 `SEED_CONTENT` switch. The runtime store was purged of every row I created while
 testing, so it holds only the demo signup. Boards render their empty states;
 CTA states verified: AoT `Watch Now`, Dandadan `Upcoming`, Madoka `Request`.
+
+## Related rail parity
+
+The related cards now carry the live labels: the parent title is stripped from
+each entry and the remainder is uppercased, so AoT reads `SEASON 2`,
+`SEASON 3, PART 2`, `OVA: NO REGRETS`, `MOVIE: THE ROAR OF AWAKENING`,
+`MOVIE: ~CHRONICLE~`, `JUNIOR HIGH` — the same strings the live rail prints.
+The rail shows ten cards and closes with a single `View all 16 related` button
+that expands the rest, replacing the old `Load 24 more (…)` control. Verified in
+the browser after clicking the Related tab.
