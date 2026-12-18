@@ -1,0 +1,1 @@
+import{a as o}from"./DwDL5kV8.js";import{D as a}from"./BS3vYRdV.js";function s(){let r=!1;return o(t=>{r=t.type==="popstate"}),()=>r}function n(r){a().then(()=>{window.scrollTo(0,r),requestAnimationFrame(()=>window.scrollTo(0,r))})}export{n as r,s as w};

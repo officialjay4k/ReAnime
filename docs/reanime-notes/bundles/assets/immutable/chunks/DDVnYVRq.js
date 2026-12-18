@@ -1,0 +1,1 @@
+import{s,r as p}from"./xuh4WbRC.js";import{I as n}from"./BWcIf0bX.js";var a=new Set(["$$slots","$$events","$$legacy"]);function h(e,t){let o=p(t,a);const r=[["rect",{width:"18",height:"14",x:"3",y:"5",rx:"2",ry:"2"}],["path",{d:"M7 15h4M15 15h2M7 11h2M13 11h4"}]];n(e,s({name:"captions"},()=>o,{get iconNode(){return r}}))}export{h as C};

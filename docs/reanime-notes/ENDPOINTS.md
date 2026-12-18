@@ -352,3 +352,62 @@ Query strings are dropped; the query shapes are in the sections above.
 - The site is multi-tenant-ish in the client: every fetch helper is written as
   `r(Se) ? <alt base> : <'/api/v1' base>`, so the same components can talk to a
   second backend. That is the cleanest place to point our build at our own API.
+
+## Addendum — paths read straight out of the served chunks (2026-12-18)
+
+Mined from `docs/reanime-notes/bundles/` (213 files, 180 JS chunks captured from a
+real browser session on /home, /watch2gether, /community, /leaderboard, /requests
+and /profile/preferences). These are literal strings in the client bundles, so they
+are OBSERVED as call sites even where no response was captured.
+
+Catalog / home: `/api/v1/search?limit=5&q=`, `/api/v1/anime/{slug}/meta`,
+`/api/v1/home/latest-aired`, `/api/v1/home/new-on-site`, `/api/v1/home/upcoming`,
+`/api/v1/schedule`, `/api/v1/top/anime?period=&limit=10`, `/api/v1/leaderboard?range=week`,
+`/api/v1/public/{username}`, `/api/v1/public/{username}/card`.
+
+Watch: `/api/v1/watch/continue?limit=10`, `/api/v1/watch/continue/{slug}/{episode}`,
+`/api/v1/watch2gether/rooms`, `/api/v1/watch2gether/{room}`.
+
+Community / notifications: `/api/v1/community/mark-all-read`,
+`/api/v1/community/posts/{postId}/comment/like`, `/api/v1/notifications/count`,
+`/api/v1/notifications/{id}?page=`, `/api/v1/notifications/{id}/read`,
+`/api/v1/notifications/mark-all-read`, `/api/v1/notifications/friends?page=`,
+`/api/v1/report`.
+
+Account: `/api/v1/auth/logout`, `/api/v1/auth/verify-email/request`,
+`/api/v1/auth/verify-email/confirm`, `/api/v1/user`, `/api/v1/user/settings`,
+`/api/v1/user/password`, `/api/v1/user/email`, `/api/v1/user/level-ups`,
+`/api/v1/user/export?format=`, `/api/v1/user/import/{fmt}` (+ `/stream`),
+`/api/v1/user/mal/{login,unlink,sync,refresh,info}`, `/api/v1/user/anilist/{login,unlink,sync,info}`,
+`/api/v1/user/pfp-token`, `/api/v1/user/ws-ticket`.
+
+Economy: `/api/v1/shop`, `/api/v1/frames`, `/api/v1/nameplates`,
+`/api/v1/profile-effects`, `/api/v1/card/claim`.
+
+Chat / radio: `/api/v1/chat/send`, `/api/v1/chat/react`, `/api/v1/chat/standing`,
+`/api/v1/chat/{room}`, `/api/v1/chat/poll/{id}`, `/api/v1/chat/poll/vote`,
+`/api/v1/radio/request`, `/api/v1/radio/catalog?q=&limit=6`, `/api/v1/radio/skip`,
+`/api/v1/radio/voteskip`.
+
+Site: `/api/v1/site/config`, `/api/v1/contact`.
+
+### Request / upcoming semantics (extracted)
+
+- Status → dot colour: `completed: bg-blue-500`, `not_yet_released: bg-amber-500`,
+  `upcoming: bg-amber-500`, `cancelled: bg-red-500`. Green is the airing/available
+  state; amber is announced-but-not-out; blue is finished.
+- Requests page tabs in order: `count` "Most Requested", `newest` "Recently
+  Requested", `oldest` "Longest Waiting", plus A–Z.
+- Requests markup: `<h2 class="sr-only">Requested anime</h2>`, rows in
+  `grid grid-cols-1 gap-4 md:grid-cols-2`, each a `req-cell` with a `#N` badge,
+  count, title, "Last requested …", "… people waiting", "In queue · …".
+- Request button: `fb-btn is-muted`, `title="Cancel request"` when active, label
+  `Request` ↔ `Requested`, spinner `fb-spin is-dark`.
+- Community: the read-all control is a plain `<button title="Mark all as read">`,
+  and the handler posts `/api/v1/community/mark-all-read`; there is no popover.
+
+### Realtime
+
+WebSocket opened after `POST /api/v1/user/ws-ticket`. Frames carry `kind`:
+`w2g_invite` (with `room`), chat message, chat reaction. Invite toast text:
+"{from} invited you to {title}. Click to join", 30 s lifetime.

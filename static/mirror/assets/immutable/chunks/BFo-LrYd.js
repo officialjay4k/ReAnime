@@ -1,0 +1,1 @@
+import{s as n,r as t}from"./xuh4WbRC.js";import{I as p}from"./BWcIf0bX.js";var a=new Set(["$$slots","$$events","$$legacy"]);function m(o,e){let r=t(e,a);const s=[["path",{d:"m6 9 6 6 6-6"}]];p(o,n({name:"chevron-down"},()=>r,{get iconNode(){return s}}))}export{m as C};

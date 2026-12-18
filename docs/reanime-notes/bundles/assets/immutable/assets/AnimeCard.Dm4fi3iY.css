@@ -1,0 +1,1 @@
+@keyframes c-yufc76-marquee{0%,10%{transform:translate(0)}45%,55%{transform:translate(var(--overflow))}90%,to{transform:translate(0)}}.marquee.c-yufc76{animation:c-yufc76-marquee 4s ease-in-out infinite}.preserve-3d.c-yufc76{transform-style:preserve-3d}.backface-hidden.c-yufc76{backface-visibility:hidden}.rotate-y-180.c-yufc76{transform:rotateY(180deg)}

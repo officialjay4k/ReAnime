@@ -1,0 +1,1 @@
+let u=null;async function r(n){return n?.user?n.user:n?.isAuthed?(u||(u=fetch("/api/v1/user",{headers:{Accept:"application/json"}}).then(e=>e.ok?e.json():null).then(e=>e?.user??null).catch(()=>null).finally(()=>{u=null})),u):null}function i(n){return n?.error!=="Unauthorized Access"}export{r as g,i};

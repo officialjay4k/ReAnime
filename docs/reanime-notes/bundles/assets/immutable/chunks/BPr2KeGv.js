@@ -1,0 +1,1 @@
+import{E as t,F as i,G as c,ah as f}from"./BS3vYRdV.js";import{B as y}from"./CBygonsi.js";const h=Symbol("NaN");function b(r,e,n){i&&c();var o=new y(r),s=!f();t(()=>{var a=e();a!==a&&(a=h),s&&a!==null&&typeof a=="object"&&(a={}),o.ensure(a,n)})}export{b as k};

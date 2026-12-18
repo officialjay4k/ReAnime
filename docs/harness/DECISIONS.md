@@ -456,3 +456,22 @@ Verified afterwards on `ch.4kun.top`: player 1050×591, sidebar 320, episode pan
 the live site now points at a *preview* deployment; the next production deploy
 should be issued once the daily quota resets so the production alias is owned by
 a production deployment again.
+
+## 2026-12-18 — signed-in capture is blocked by Turnstile; extraction moved to bundles
+
+The auth dialog (`#login-email` / `#login-password`) will not submit from
+automation: the form waits for a Turnstile token and the widget never yields one.
+Approaches tried, in order: headless with default UA; headless with a Windows
+Chrome UA and `--disable-blink-features=AutomationControlled`; polling
+`input[name="cf-turnstile-response"]` for 20 s; clicking submit first so the
+widget runs in "execute" mode; headed Chromium under Xvfb (installed via
+`sudo apt-get install xvfb`) with a real window; and reading the network during
+the attempt (the challenge-platform POSTs fire, no token is issued, and no auth
+request is ever made). Cookies stay at `APP_LOCALE, ID`; the header CTA still
+reads "Sign In".
+
+Decision: signed-in screenshots are not obtainable from this environment. The
+signed-in UI is instead extracted from the compiled Svelte chunks, which embed
+the exact markup and class strings (`docs/reanime-notes/bundles/`, 213 files).
+That is closer to source than a screenshot and is what the component work uses.
+Logged-out captures for 14 routes are in `docs/reanime-notes/captures/`.

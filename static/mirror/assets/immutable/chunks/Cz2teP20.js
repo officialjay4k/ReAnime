@@ -1,0 +1,1 @@
+import{s as o,r as t}from"./xuh4WbRC.js";import{I as p}from"./BWcIf0bX.js";var n=new Set(["$$slots","$$events","$$legacy"]);function $(e,s){let a=t(s,n);const r=[["path",{d:"M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"}]];p(e,o({name:"message-square"},()=>a,{get iconNode(){return r}}))}export{$ as M};

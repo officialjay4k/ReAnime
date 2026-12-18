@@ -1,0 +1,1 @@
+import{s as o,r as s}from"./xuh4WbRC.js";import{I as p}from"./BWcIf0bX.js";var n=new Set(["$$slots","$$events","$$legacy"]);function d(e,r){let t=s(r,n);const a=[["path",{d:"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"}],["path",{d:"M12 9v4"}],["path",{d:"M12 17h.01"}]];p(e,o({name:"triangle-alert"},()=>t,{get iconNode(){return a}}))}export{d as T};

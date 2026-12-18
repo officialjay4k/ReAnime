@@ -1,0 +1,1 @@
+import{s as t,r as c}from"./xuh4WbRC.js";import{I as a}from"./BWcIf0bX.js";var p=new Set(["$$slots","$$events","$$legacy"]);function m(e,r){let s=c(r,p);const o=[["path",{d:"m21 21-4.34-4.34"}],["circle",{cx:"11",cy:"11",r:"8"}]];a(e,t({name:"search"},()=>s,{get iconNode(){return o}}))}export{m as S};

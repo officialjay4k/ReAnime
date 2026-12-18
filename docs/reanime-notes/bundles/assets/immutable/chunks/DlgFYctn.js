@@ -1,0 +1,1 @@
+import{O as d,v as n,P as u,aG as c,aH as p}from"./BS3vYRdV.js";function v(s,o,r){d(()=>{var a=n(()=>o(s,r?.())||{});if(r&&a?.update){var t=!1,f={};u(()=>{var e=r();c(e),t&&p(f,e)&&(f=e,a.update(e))}),t=!0}if(a?.destroy)return()=>a.destroy()})}export{v as a};

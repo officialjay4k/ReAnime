@@ -1,0 +1,1 @@
+function r(e){return e?e==="/rover.jpg"?"/rover-blur.webp":e.includes("anilist.co")&&/\/cover\/(?:extraLarge|large)\//.test(e)?e.replace(/\/cover\/(?:extraLarge|large)\//,"/cover/medium/"):e.includes("image.tmdb.org")?e.replace(/\/t\/p\/(?:original|w\d+)\//,"/t/p/w300/"):e:""}export{r as b};
