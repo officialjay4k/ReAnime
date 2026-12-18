@@ -482,9 +482,12 @@ The team's Vercel free plan allows 100 deployments per day and that budget is sp
 every `vercel deploy` after `1af06d8` is rejected at upload with
 `api-deployments-free-per-day`. We cannot raise the plan and we will not move the domain.
 
-Chosen: keep `main` deployable and let the reset pick it up. The project's Git integration
-was armed (`createDeployments: enabled`, repository dispatch events allowed), so the next
-push after the quota resets builds and promotes itself. Until then the live site keeps
-serving `1af06d8`, which is why owner-visible pages look stale even though the work is
-merged. Nothing in the rebuild depends on the deploy: typecheck, tests, build and local
-smoke tests all run against `localhost:12000`.
+Chosen: ship through the project's Git integration instead of the CLI. It was armed
+(`gitProviderOptions.createDeployments = enabled`, repository dispatch events allowed) and
+it does build past the CLI quota: deployment `dpl_FsJ43BkM4Y` (commit `f7f8918`) reached
+production while `vercel deploy` kept returning the cap. So the release path is "push to
+`main`", and the CLI is only a fallback that may be rate-limited. A push can take a couple
+of minutes to appear in the deployment list, and pushes without a webhook delivery are
+silently skipped, so after any push verify with
+`GET /v6/deployments?projectId=…` that a new `source: git` deployment reached `READY`
+before claiming the site is updated.

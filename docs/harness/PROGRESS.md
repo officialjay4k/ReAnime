@@ -910,13 +910,15 @@ Admin, avatars, December snow (same day)
   Guest session probe still logs one 401 by design (client re-reads `/api/v1/user`).
 
 Deployment status (blocker, tracked in DECISIONS.md)
-- Vercel free plan is out of deployments for the day: "Resource is limited - try again in
-  24 hours (more than 100, code: api-deployments-free-per-day)". Every CLI deploy since
-  fails at upload. Git-triggered builds are enabled on the project
-  (`gitProviderOptions.createDeployments = enabled`, repository dispatch events allowed),
-  but they are subject to the same quota, so `71d88a1`…`0579a1f` are pushed and not yet live.
-  Live production is still `1af06d8` (news categories + invite codes). Next push after the
-  quota resets deploys automatically; no manual step is required.
+- The CLI's own build quota is spent: "Resource is limited - try again in 24 hours (more
+  than 100, code: api-deployments-free-per-day)". `vercel deploy --prod` still fails at
+  upload, so it is no longer the release path.
+- Git deployments were armed on the project (`createDeployments: enabled`, repository
+  dispatch events allowed) and they do get through: `dpl_FsJ43BkM4Y` built commit `f7f8918`
+  to production despite the CLI cap. Verified on the live host: `/` renders with snow and no
+  page errors, `/admin` answers 303 for a guest (route exists), `/api/v1/admin/quests` 401.
+  Release procedure is now: push to `main`, then confirm a new `source: git` deployment is
+  `READY` before telling anyone the site changed.
 
 Next
 - Guides page + watch2gether interaction parity with a signed-in session; header icon-level

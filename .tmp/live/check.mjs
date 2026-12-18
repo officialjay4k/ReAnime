@@ -1,0 +1,13 @@
+import { chromium } from 'playwright';
+const b = await chromium.launch();
+const p = await (await b.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
+const errs = [];
+p.on('pageerror', (e) => errs.push(e.message.slice(0, 120)));
+await p.goto('https://ch.4kun.top/', { waitUntil: 'networkidle' });
+await p.waitForTimeout(1500);
+console.log({ snow: await p.locator('.xs').count(), h1: await p.locator('h1').first().innerText().catch(() => '-') });
+await p.screenshot({ path: '.tmp/live/home.png' });
+await p.goto('https://ch.4kun.top/guides', { waitUntil: 'networkidle' });
+await p.screenshot({ path: '.tmp/live/guides.png' });
+console.log('errors', errs.slice(0, 3));
+await b.close();
