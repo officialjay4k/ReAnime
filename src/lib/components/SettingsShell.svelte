@@ -437,7 +437,7 @@
 	});
 </script>
 
-<div class="flex-1 pb-20 lg:pb-0 c-vqvdfg">
+<div class="flex-1 c-vqvdfg">
 	<div
 		class="settings-shell rail-nav is-ready drts c-vqvdfg"
 		bind:this={root}
