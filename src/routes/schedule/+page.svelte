@@ -23,9 +23,19 @@
 			.replace(/&#39;/g, "'")
 			.replace(/\s+/g, ' ')
 			.trim();
+	/** A raw row only shows when that anime has no sub or dub release the same day. */
+	const released = $derived(
+		new Set(
+			(day?.episodes ?? [])
+				.filter((row: any) => audioOf(row) !== 'raw')
+				.map((row: any) => row.anime_id)
+		)
+	);
 	const rows = $derived(
 		(day?.episodes ?? []).filter((row: any) =>
-			audio === 'all' ? audioOf(row) !== 'raw' : audioOf(row) === audio
+			audio === 'all'
+				? audioOf(row) !== 'raw' || !released.has(row.anime_id)
+				: audioOf(row) === audio
 		)
 	);
 
@@ -141,6 +151,7 @@
 				{#each rows as row, i (row.anime_id + '-' + row.episode_number + '-' + i)}
 					{@const right = i % 2 === 0}
 					{@const delayed = row.airing_status === 'delayed' || row.status === 'delayed'}
+					{@const aired = !delayed && new Date(row.airing_at ?? row.episode_date ?? 0) < now}
 					<div
 						class="animate-fade-in-up relative z-10 mt-10 w-full {i === 0 ? 'md:mt-2' : 'md:mt-0'}"
 						style="animation-delay: {i * 60}ms;"
@@ -149,7 +160,9 @@
 							class="absolute top-[34px] left-[20px] z-20 flex flex-col items-center md:top-1/2 md:left-[50%] md:-translate-x-1/2 md:-translate-y-1/2"
 						>
 							{#if i === nextIndex}
-								<div class="absolute bottom-full left-1/2 z-30 mb-1 hidden -translate-x-1/2 md:block">
+								<div
+									class="absolute bottom-full left-1/2 z-30 mb-1 hidden -translate-x-1/2 md:block"
+								>
 									<div class="next-badge c-slfsf">Airing Next</div>
 									<div class="next-badge-stem c-slfsf"></div>
 								</div>
@@ -164,7 +177,9 @@
 						<div
 							class="timeline-item c-15rkmn1 {right ? 'align-right' : 'align-left'} {delayed
 								? 'is-delayed'
-								: ''} {i === nextIndex ? 'is-airing-next' : ''}"
+								: aired
+									? 'is-aired'
+									: ''} {i === nextIndex ? 'is-airing-next' : ''}"
 						>
 							<div class="time-section c-15rkmn1">
 								<div class="time-desktop c-15rkmn1 {right ? 'text-start' : 'text-end'}">
@@ -205,9 +220,9 @@
 											<h3 class="card-title c-15rkmn1" data-anime-title>
 												{titleOf(row, ui.romajiTitles)}
 											</h3>
-											{#if row.description}
-												<div class="card-description c-15rkmn1">{descText(row)}</div>
-											{/if}
+											<div class="card-description c-15rkmn1">
+												{row.description ? descText(row) : 'No description available'}
+											</div>
 											<div class="genres-wrap c-15rkmn1">
 												{#each (row.genres ?? []).slice(0, 3) as genre}
 													<span class="genre-tag c-15rkmn1" role="button" tabindex="0">{genre}</span
@@ -220,7 +235,9 @@
 														? 'Delayed'
 														: i === nextIndex
 															? 'Airing Next'
-															: 'Upcoming'}</span
+															: aired
+																? 'Aired'
+																: 'Upcoming'}</span
 												>
 											</div>
 										</div>
