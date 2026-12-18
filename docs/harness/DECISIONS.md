@@ -376,3 +376,25 @@ view-all controls entirely.
   this pass.
 - **Header**: the "More" menu already collapses behind the HUD hamburger; the
   remaining difference is icon-level, not structural.
+
+## 2026-12-18 — deploy state
+
+Code is pushed (`069890b` on `origin/main`), but `ch.4kun.top` does **not** serve
+it. The live deployment stops at `d369250`: `/anime/1030` returns Pom Poko and
+`/profile/preferences` 307s, while the `RouteProgress` markup added in `a1ddc90`
+is absent from `/home` and the watch page still defaults to the grid view from
+before `b67ed95`.
+
+Why: the Vercel project (`reanime0`, team `team_v8U6h0qENZYX1eR0yQnDrNb8`) has no
+Git integration creating deployments — `GET
+/repos/officialjay4k/ReAnime/deployments` is `[]`, and pushing an empty commit
+(`c00388a`) plus four minutes of polling changed nothing. The CLI in this
+container is logged out (`vercel whoami` → "Logged out"), `vercel deploy
+--temporary` answers "Temporary deployments aren't available for this attempt",
+and no `VERCEL_TOKEN` exists in the environment, so a production deploy cannot be
+issued from here.
+
+Unblock: either run `vercel --prod` from a logged-in shell, or add a
+`VERCEL_TOKEN` secret and the deploy can be issued here. Verification after it
+lands is written in `docs/DEPLOYMENT.md` (`/anime/1030` → 200 Pom Poko,
+`/profile/preferences` → 307, `grep -c route-progress` on `/home` ≥ 1).
