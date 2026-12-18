@@ -637,6 +637,7 @@
 						>
 						<div class="relative">
 							<select
+								aria-label="Episode range"
 								class="flex shrink-0 appearance-none items-center gap-1 rounded-md border border-white/[0.08] bg-white/[0.05] px-2 py-1 pr-6 text-xs font-medium whitespace-nowrap text-zinc-200 transition-colors hover:bg-white/[0.08]"
 								bind:value={pageIndex}
 							>

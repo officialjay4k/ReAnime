@@ -125,9 +125,16 @@
 	</div>
 
 	<div class="mx-auto max-w-7xl px-4 pt-6 pb-12">
-		<div class="lobby-tabs">
+		<div class="lobby-tabs" role="tablist" aria-label="Room filters">
 			{#each tabs as t}
-				<button class="lobby-tab" class:is-active={tab === t} onclick={() => fetchFeed(1, t)}>
+				<button
+					class="lobby-tab"
+					class:is-active={tab === t}
+					role="tab"
+					aria-selected={tab === t}
+					tabindex={tab === t ? 0 : -1}
+					onclick={() => fetchFeed(1, t)}
+				>
 					{labels[t]}
 				</button>
 			{/each}
@@ -139,7 +146,11 @@
 			<div class="py-24 text-center">
 				<p class="text-sm text-zinc-500">No rooms in this view right now.</p>
 				<p class="mt-2 text-xs text-zinc-600">Rooms appear here as soon as somebody opens one.</p>
-				<a class="mt-6 inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition hover:brightness-110" style="background:#a3e635;color:#0a0a0a" href="/search">Find something to watch</a>
+				<a
+					class="mt-6 inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition hover:brightness-110"
+					style="background:#a3e635;color:#0a0a0a"
+					href="/search">Find something to watch</a
+				>
 			</div>
 		{:else}
 			<div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">

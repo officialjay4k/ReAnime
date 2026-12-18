@@ -391,30 +391,32 @@
 					</div>
 				{:else}
 					<div
-						class="swap-pane flex cursor-text items-center gap-2 rounded-xl border border-border bg-card p-3 transition-colors hover:border-primary/50 lg:gap-3 lg:p-4"
-						role="button"
-						tabindex="0"
-						onclick={() => (composerOpen = true)}
-						onkeydown={(e) => e.key === 'Enter' && (composerOpen = true)}
+						class="swap-pane flex items-center gap-2 rounded-xl border border-border bg-card p-3 transition-colors hover:border-primary/50 lg:gap-3 lg:p-4"
 					>
-						<div
-							class="relative flex size-8 h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-muted text-sm text-muted-foreground lg:h-10 lg:w-10"
+						<button
+							type="button"
+							class="flex min-w-0 flex-1 cursor-text items-center gap-2 text-left lg:gap-3"
+							onclick={() => (composerOpen = true)}
 						>
-							{#if session.user?.pfp}
-								<img
-									alt={session.user.username}
-									class="h-full w-full object-cover"
-									src={session.user.pfp}
-								/>
-							{:else}
-								<span>?</span>
-							{/if}
-						</div>
-						<div
-							class="pointer-events-none flex h-10 flex-1 items-center rounded-xl border-none bg-muted/50 px-3 text-sm text-muted-foreground transition-colors hover:bg-muted/80"
-						>
-							Create a post...
-						</div>
+							<div
+								class="relative flex size-8 h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-muted text-sm text-muted-foreground lg:h-10 lg:w-10"
+							>
+								{#if session.user?.pfp}
+									<img
+										alt={session.user.username}
+										class="h-full w-full object-cover"
+										src={session.user.pfp}
+									/>
+								{:else}
+									<span>?</span>
+								{/if}
+							</div>
+							<div
+								class="pointer-events-none flex h-10 flex-1 items-center rounded-xl border-none bg-muted/50 px-3 text-sm text-muted-foreground transition-colors hover:bg-muted/80"
+							>
+								Create a post...
+							</div>
+						</button>
 						<button
 							aria-label="Create a post with an image"
 							class="grid size-8 h-9 w-9 place-items-center rounded-lg text-muted-foreground transition hover:bg-muted hover:text-foreground lg:h-10 lg:w-10"
