@@ -678,10 +678,53 @@ const animeCharacters: Handler = (ctx) => {
 	return json(mirrored);
 };
 
+const titleKey = (value: unknown) =>
+	String(value ?? '')
+		.toLowerCase()
+		.normalize('NFKD')
+		.replace(/[^a-z0-9]+/g, '');
+
+/** Maps AniList recommendation entries onto titles this deployment actually lists. */
+const catalogueByTitle = () => {
+	const index = new Map<string, string>();
+	for (const a of catalog().anime) {
+		for (const name of [
+			a.title?.english,
+			a.title?.romaji,
+			a.title?.native,
+			a.title?.user_preferred
+		]) {
+			const key = titleKey(name);
+			if (key && !index.has(key)) index.set(key, a.anime_id);
+		}
+	}
+	return index;
+};
+
+const resolveRecommendations = (payload: any) => {
+	const list: any[] = payload?.recommendations ?? payload?.data ?? [];
+	if (!list.length) return [];
+	const index = catalogueByTitle();
+	const resolved: any[] = [];
+	for (const rec of list) {
+		const key =
+			titleKey(rec?.title?.english) ||
+			titleKey(rec?.title?.romaji) ||
+			titleKey(rec?.title?.user_preferred) ||
+			titleKey(typeof rec?.title === 'string' ? rec.title : '');
+		const anime_id = key ? index.get(key) : undefined;
+		if (anime_id) resolved.push({ ...rec, id: anime_id, anime_id });
+	}
+	return resolved;
+};
+
 const animeRecommendations: Handler = (ctx) => {
 	const mirrored =
 		relatedFor(ctx.params.slug)?.recommendations ?? remoteRelated(ctx.params.slug)?.recommendations;
-	if (mirrored) return json(mirrored);
+	if (mirrored) {
+		const resolved = resolveRecommendations(mirrored);
+		if (resolved.length) return json({ ...mirrored, recommendations: resolved });
+	}
 	const anime = byId(ctx.params.slug) ?? resolveAnime(ctx.params.slug);
 	if (!anime) return json({ success: false }, { status: 404 });
 	const data = catalog()
@@ -2273,15 +2316,25 @@ const adminSaveSite: Handler = async (ctx) => {
 	requireAdmin(ctx);
 	const body = (await ctx.request.json().catch(() => ({}))) as { notice?: Record<string, unknown> };
 	const raw = body.notice ?? {};
-	const text = String(raw.text ?? '').trim().slice(0, 240);
+	const text = String(raw.text ?? '')
+		.trim()
+		.slice(0, 240);
 	const notice = {
 		enabled: Boolean(raw.enabled) && text.length > 0,
 		dismissible: raw.dismissible === undefined ? true : Boolean(raw.dismissible),
-		eyebrow: String(raw.eyebrow ?? '').trim().slice(0, 48),
+		eyebrow: String(raw.eyebrow ?? '')
+			.trim()
+			.slice(0, 48),
 		text,
-		href: String(raw.href ?? '').trim().slice(0, 400),
-		ctaLabel: String(raw.ctaLabel ?? '').trim().slice(0, 32),
-		ctaHref: String(raw.ctaHref ?? '').trim().slice(0, 400)
+		href: String(raw.href ?? '')
+			.trim()
+			.slice(0, 400),
+		ctaLabel: String(raw.ctaLabel ?? '')
+			.trim()
+			.slice(0, 32),
+		ctaHref: String(raw.ctaHref ?? '')
+			.trim()
+			.slice(0, 400)
 	};
 	db().site = { notice };
 	save();
@@ -2302,13 +2355,17 @@ const adminSaveShop: Handler = async (ctx) => {
 		.map((row) => {
 			const item = row as Record<string, unknown>;
 			const name = String(item.name ?? '').trim();
-			const type = String(item.type ?? 'frame') as 'frame' | 'nameplate' | 'profile_effect' | 'boost';
+			const type = String(item.type ?? 'frame') as
+				'frame' | 'nameplate' | 'profile_effect' | 'boost';
 			if (!name || !TYPES.has(type)) return null;
 			const price = Math.max(0, Math.min(100000, Math.round(Number(item.price) || 0)));
 			return {
 				id:
 					String(item.id ?? '').trim() ||
-					`${type}_${name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '')}`,
+					`${type}_${name
+						.toLowerCase()
+						.replace(/[^a-z0-9]+/g, '_')
+						.replace(/^_|_$/g, '')}`,
 				type,
 				name: name.slice(0, 60),
 				description: String(item.description ?? '').slice(0, 160),

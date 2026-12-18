@@ -776,3 +776,19 @@ certification and an unknown episode count shows `?` without a dangling slash.
 The home rail fetched continue-watching before it knew whether anyone was
 signed in, which is a guaranteed 401 in the console on every first visit. The
 loader now reads the session from the layout first and skips that request.
+
+### Recommendations point only at titles this deployment lists
+
+The mirrored recommendation payload carries AniList media that the catalogue
+does not hold, so every card linked to a slug that 404s. The endpoint now maps
+each entry onto a catalogue title (normalised English, romaji, native or
+preferred name) and drops the rest; when nothing maps it falls back to the
+genre-based catalogue list, which always resolves. Cast and relation cards got
+the same treatment: an entry without artwork or a title is not rendered at all.
+
+### Sidebar facts are omitted rather than filled with `N/A`
+
+The watch page printed `Start Date .01.01`, `Country N/A`, an empty `Studios`
+row and `Source N/A` for titles whose snapshot lacked those fields. The list is
+now built from the fields that exist, so a sparse title shows a shorter list
+instead of a column of placeholders.

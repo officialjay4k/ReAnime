@@ -140,7 +140,13 @@
 		}).catch(() => {});
 	}
 
-	const relations = $derived<any[]>(data.relations ?? anime?.relations ?? []);
+	// Relations arrive as bare AniList links; ones we have no artwork or title for
+	// would render as an empty thumbnail, so they are left out.
+	const relations = $derived<any[]>(
+		(data.relations ?? anime?.relations ?? []).filter(
+			(rel: any) => (rel.cover_image?.large ?? rel.cover_image?.extra_large) && titleOf(rel)
+		)
+	);
 	let showAllRelations = $state(false);
 	const relationLabel = (rel: any) => {
 		const raw = String(rel.relation_type ?? rel.format ?? '').replace(/_/g, ' ');
@@ -148,30 +154,36 @@
 		if (/^season$/i.test(raw)) return `Season ${rel.season_number ?? 1}`;
 		return raw.replace(/\b\w/g, (c: string) => c.toUpperCase());
 	};
-	const info = $derived(
-		anime
-			? [
-					[
-						'Start Date',
-						`${anime.start_date?.year ?? ''}.${String(anime.start_date?.month ?? 1).padStart(2, '0')}.${String(anime.start_date?.day ?? 1).padStart(2, '0')}`
-					],
-					['Country', anime.country_of_origin ?? 'N/A'],
-					['Genres', (anime.genres ?? []).join(', ')],
-					[
-						'Premiered',
-						anime.season ? `${anime.season} ${anime.season_year ?? ''}`.toUpperCase() : 'N/A'
-					],
-					['Duration', anime.duration ? `${anime.duration} min` : 'N/A'],
-					['Score', anime.average_score ? (anime.average_score / 10).toFixed(1) : 'N/A'],
-					['Studios', (anime.studios ?? []).map((s: any) => s.name).join(', ')],
-					['Format', anime.format ?? 'N/A'],
-					[
-						'Source',
-						anime.source ? anime.source.charAt(0) + anime.source.slice(1).toLowerCase() : 'N/A'
-					]
-				]
-			: []
-	);
+	const info = $derived.by(() => {
+		if (!anime) return [] as [string, string][];
+		const rows: [string, string][] = [];
+		const add = (label: string, value: string | undefined | null) => {
+			if (value && value.trim()) rows.push([label, value]);
+		};
+		const { year, month, day } = anime.start_date ?? {};
+		if (year) {
+			const stamp = [year, month, day]
+				.filter(Boolean)
+				.map((n: number, i: number) => (i ? String(n).padStart(2, '0') : n));
+			add('Start Date', stamp.join('.'));
+		}
+		add('Country', anime.country_of_origin);
+		add('Genres', (anime.genres ?? []).join(', '));
+		if (anime.season)
+			add('Premiered', `${anime.season} ${anime.season_year ?? ''}`.trim().toUpperCase());
+		if (anime.duration) add('Duration', `${anime.duration} min`);
+		if (anime.average_score) add('Score', (anime.average_score / 10).toFixed(1));
+		add(
+			'Studios',
+			(anime.studios ?? [])
+				.map((s: any) => s.name)
+				.filter(Boolean)
+				.join(', ')
+		);
+		add('Format', anime.format);
+		if (anime.source) add('Source', anime.source.charAt(0) + anime.source.slice(1).toLowerCase());
+		return rows;
+	});
 
 	const toolbar = [
 		{ id: 'theater', label: 'Theater', icon: 'M2 6h20v12H2zM7 6v12M17 6v12' },
@@ -221,19 +233,19 @@
 						: false;
 
 	const audioRows = $derived<[string, string][]>(
-	(data.servers ?? []).some((entry: any) => entry.language === 'hsub')
-		? [
-				['SUB', 'sub'],
-				['DUB', 'dub'],
-				['H-SUB', 'hsub']
-			]
-		: [
-				['SUB', 'sub'],
-				['DUB', 'dub']
-			]
-);
+		(data.servers ?? []).some((entry: any) => entry.language === 'hsub')
+			? [
+					['SUB', 'sub'],
+					['DUB', 'dub'],
+					['H-SUB', 'hsub']
+				]
+			: [
+					['SUB', 'sub'],
+					['DUB', 'dub']
+				]
+	);
 
-const serverNames = $derived<string[]>(
+	const serverNames = $derived<string[]>(
 		Array.from(
 			new Set(
 				((data.servers ?? []) as any[])
@@ -588,105 +600,20 @@ const serverNames = $derived<string[]>(
 					</div>
 				</div>
 
-			<div class="my-3 border-t border-solid border-gray-300/10"></div>
+				<div class="my-3 border-t border-solid border-gray-300/10"></div>
 
-			<div class="watch-servers-enter lg:hidden">
-				<div
-					class="bg-card-background flex w-full flex-col items-center justify-center gap-2.5 rounded-lg px-4 py-3"
-				>
-					<div class="flex flex-col items-center gap-1 pb-0.5">
-						<span class="text-sm font-bold text-white"
-							>You are watching <span class="text-primary">Episode {epNumber}</span></span
-						>
-						<span class="text-center text-[11px] leading-relaxed text-zinc-500"
-							>If the current server is not working, please try switching to other servers.</span
-						>
-					</div>
-					{#each audioRows as [label, audio] (audio)}
-						<div class="flex w-full flex-row items-center gap-3">
-							<span
-								class="flex w-[70px] flex-shrink-0 flex-row items-center gap-1.5 text-xs font-bold tracking-wider whitespace-nowrap text-zinc-400"
+				<div class="watch-servers-enter lg:hidden">
+					<div
+						class="bg-card-background flex w-full flex-col items-center justify-center gap-2.5 rounded-lg px-4 py-3"
+					>
+						<div class="flex flex-col items-center gap-1 pb-0.5">
+							<span class="text-sm font-bold text-white"
+								>You are watching <span class="text-primary">Episode {epNumber}</span></span
 							>
-								{#if audio === 'dub'}
-									<svg
-										viewBox="0 0 24 24"
-										fill="none"
-										stroke="currentColor"
-										stroke-width="2"
-										stroke-linecap="round"
-										stroke-linejoin="round"
-										aria-hidden="true"
-										class="h-4 w-4"
-										><path d="M12 19v3" /><path d="M19 10v2a7 7 0 0 1-14 0v-2" /><rect
-											x="9"
-											y="2"
-											width="6"
-											height="13"
-											rx="3"
-										/></svg
-									>
-								{:else}
-									<svg
-										viewBox="0 0 24 24"
-										fill="none"
-										stroke="currentColor"
-										stroke-width="2"
-										stroke-linecap="round"
-										stroke-linejoin="round"
-										aria-hidden="true"
-										class="h-4 w-4"
-										><rect width="18" height="14" x="3" y="5" rx="2" ry="2" /><path
-											d="M7 15h4M15 15h2M7 11h2M13 11h4"
-										/></svg
-									>
-								{/if}
-								{label}:
-							</span>
-							<div class="flex flex-1 flex-wrap items-center gap-2">
-								{#if audio === 'hsub'}
-									<a
-										href={link(epNumber, { lang: 'hsub', server: 'H-SUB' })}
-										class="server-btn-enhanced cursor-pointer rounded-md border px-5 py-1.5 text-xs font-semibold tracking-wide transition duration-200 {lang ===
-										'hsub'
-											? 'border-primary/50 bg-primary text-black shadow-md'
-											: 'border-white/5 bg-white/[0.06] text-zinc-400 hover:bg-white/10 hover:text-white'}"
-										aria-label="Switch to H-SUB server">H-SUB</a
-									>
-								{:else}
-									{#each serverNames as option (option)}
-										<a
-											href={link(epNumber, { lang: audio, server: option })}
-											class="server-btn-enhanced cursor-pointer rounded-md border px-5 py-1.5 text-xs font-semibold tracking-wide transition duration-200 {lang ===
-												audio && server === option
-												? 'border-primary/50 bg-primary text-black shadow-md'
-												: 'border-white/5 bg-white/[0.06] text-zinc-400 hover:bg-white/10 hover:text-white'}"
-											aria-label="Switch to {option} server">{option}</a
-										>
-									{/each}
-								{/if}
-							</div>
+							<span class="text-center text-[11px] leading-relaxed text-zinc-500"
+								>If the current server is not working, please try switching to other servers.</span
+							>
 						</div>
-					{/each}
-				</div>
-			</div>
-
-			<div class="watch-servers-enter hidden h-auto lg:block">
-				<div
-					class="flex h-full flex-col items-start gap-3 rounded-lg xl:flex-row xl:items-center xl:gap-2"
-				>
-					<div
-						class="bg-card-background hidden h-full flex-col items-center justify-center rounded-lg p-4 xl:flex xl:w-2/6"
-					>
-						<span class="text-xs text-zinc-400 xl:text-sm">You are Watching</span>
-						<span class="mt-0.5 text-sm font-medium md:text-white">Episode {epNumber}</span>
-						<span
-							class="mt-1 flex flex-col items-center justify-center text-center text-xs !leading-tight text-zinc-500 xl:text-sm"
-							>If current server doesn't work please try other servers beside.</span
-						>
-					</div>
-					<div
-						class="bg-card-background flex h-full w-full flex-col justify-center gap-2.5 rounded-lg px-4 py-3 md:w-fit md:flex-shrink-0 lg:px-6 xl:px-8"
-					>
 						{#each audioRows as [label, audio] (audio)}
 							<div class="flex w-full flex-row items-center gap-3">
 								<span
@@ -754,8 +681,92 @@ const serverNames = $derived<string[]>(
 						{/each}
 					</div>
 				</div>
-			</div>
 
+				<div class="watch-servers-enter hidden h-auto lg:block">
+					<div
+						class="flex h-full flex-col items-start gap-3 rounded-lg xl:flex-row xl:items-center xl:gap-2"
+					>
+						<div
+							class="bg-card-background hidden h-full flex-col items-center justify-center rounded-lg p-4 xl:flex xl:w-2/6"
+						>
+							<span class="text-xs text-zinc-400 xl:text-sm">You are Watching</span>
+							<span class="mt-0.5 text-sm font-medium md:text-white">Episode {epNumber}</span>
+							<span
+								class="mt-1 flex flex-col items-center justify-center text-center text-xs !leading-tight text-zinc-500 xl:text-sm"
+								>If current server doesn't work please try other servers beside.</span
+							>
+						</div>
+						<div
+							class="bg-card-background flex h-full w-full flex-col justify-center gap-2.5 rounded-lg px-4 py-3 md:w-fit md:flex-shrink-0 lg:px-6 xl:px-8"
+						>
+							{#each audioRows as [label, audio] (audio)}
+								<div class="flex w-full flex-row items-center gap-3">
+									<span
+										class="flex w-[70px] flex-shrink-0 flex-row items-center gap-1.5 text-xs font-bold tracking-wider whitespace-nowrap text-zinc-400"
+									>
+										{#if audio === 'dub'}
+											<svg
+												viewBox="0 0 24 24"
+												fill="none"
+												stroke="currentColor"
+												stroke-width="2"
+												stroke-linecap="round"
+												stroke-linejoin="round"
+												aria-hidden="true"
+												class="h-4 w-4"
+												><path d="M12 19v3" /><path d="M19 10v2a7 7 0 0 1-14 0v-2" /><rect
+													x="9"
+													y="2"
+													width="6"
+													height="13"
+													rx="3"
+												/></svg
+											>
+										{:else}
+											<svg
+												viewBox="0 0 24 24"
+												fill="none"
+												stroke="currentColor"
+												stroke-width="2"
+												stroke-linecap="round"
+												stroke-linejoin="round"
+												aria-hidden="true"
+												class="h-4 w-4"
+												><rect width="18" height="14" x="3" y="5" rx="2" ry="2" /><path
+													d="M7 15h4M15 15h2M7 11h2M13 11h4"
+												/></svg
+											>
+										{/if}
+										{label}:
+									</span>
+									<div class="flex flex-1 flex-wrap items-center gap-2">
+										{#if audio === 'hsub'}
+											<a
+												href={link(epNumber, { lang: 'hsub', server: 'H-SUB' })}
+												class="server-btn-enhanced cursor-pointer rounded-md border px-5 py-1.5 text-xs font-semibold tracking-wide transition duration-200 {lang ===
+												'hsub'
+													? 'border-primary/50 bg-primary text-black shadow-md'
+													: 'border-white/5 bg-white/[0.06] text-zinc-400 hover:bg-white/10 hover:text-white'}"
+												aria-label="Switch to H-SUB server">H-SUB</a
+											>
+										{:else}
+											{#each serverNames as option (option)}
+												<a
+													href={link(epNumber, { lang: audio, server: option })}
+													class="server-btn-enhanced cursor-pointer rounded-md border px-5 py-1.5 text-xs font-semibold tracking-wide transition duration-200 {lang ===
+														audio && server === option
+														? 'border-primary/50 bg-primary text-black shadow-md'
+														: 'border-white/5 bg-white/[0.06] text-zinc-400 hover:bg-white/10 hover:text-white'}"
+													aria-label="Switch to {option} server">{option}</a
+												>
+											{/each}
+										{/if}
+									</div>
+								</div>
+							{/each}
+						</div>
+					</div>
+				</div>
 			</div>
 
 			{#if anime}
@@ -1222,103 +1233,126 @@ const serverNames = $derived<string[]>(
 		<div class="mt-6 grid gap-6 lg:grid-cols-[1fr_440px]">
 			<div class="min-w-0">
 				<CommentsSection
-							targetType="episode"
-							targetId={String(anime.anime_id)}
-							episode={epNumber}
-							title="Comments"
-						/>
+					targetType="episode"
+					targetId={String(anime.anime_id)}
+					episode={epNumber}
+					title="Comments"
+				/>
 			</div>
 
 			{#if relations.length || recommendations.length}
-						<aside class="min-w-0 space-y-5">
-							{#if relations.length}
-								<div class="scrollbar-hide hidden flex-col overflow-hidden rounded-lg lg:flex">
-									<div class="mb-3 flex items-center gap-2 leading-tight">
-										<span class="ml-0.5 h-6 w-[.35rem] rounded-md bg-white md:w-[.3rem]"></span>
-										<h2 class="text-lg font-medium xl:text-xl">Related Anime</h2>
-									</div>
-									<div class="relative min-h-[100px] w-full">
-										<div class="related-list space-y-2 transition duration-300">
-											{#each relations.slice(0, showAllRelations ? relations.length : 5) as rel (rel.anime_id)}
-												<a href="/anime/{rel.anime_id}">
-													<div class="bg-card-background mb-3 flex h-[5.4rem] gap-2 overflow-hidden rounded-lg pr-1 transition duration-300 ease-out hover:scale-[0.975] hover:bg-[#27272c] md:gap-3">
-														<div class="h-full w-[65px] flex-shrink-0 rounded-lg">
-															<img
-																width="70"
-																height="90"
-																alt={titleOf(rel, ui.romajiTitles)}
-																class="h-full w-full rounded-lg object-cover"
-																src={rel.cover_image?.large ?? rel.cover_image?.extra_large}
-																loading="lazy"
-																referrerpolicy="no-referrer"
-															/>
-														</div>
-														<div class="flex h-full min-w-0 flex-grow flex-col justify-center gap-0.5">
-															<p data-anime-title="" class="line-clamp-2 text-sm font-medium opacity-90">
-																{titleOf(rel, ui.romajiTitles)}
-															</p>
-															<p class="mt-1 flex items-center text-[10px] font-medium text-zinc-400">
-																<span class="line-clamp-1 tracking-widest text-primary uppercase drop-shadow-sm">
-																	{relationLabel(rel)}
-																</span>
-																<span class="mx-1.5 opacity-40">•</span>
-																<span class="shrink-0">{rel.format}{rel.season_year ? ` • ${rel.season_year}` : ''}</span>
-															</p>
-														</div>
-													</div>
-												</a>
-											{/each}
-										</div>
-										{#if relations.length > 5 && !showAllRelations}
-											<button
-												class="mt-2 w-full rounded-lg border border-zinc-800/80 bg-zinc-900/30 py-2.5 text-xs font-semibold tracking-wide text-zinc-400 transition-colors hover:bg-zinc-800 hover:text-white"
-												onclick={() => (showAllRelations = true)}
-												>Show {relations.length - 5} More</button
+				<aside class="min-w-0 space-y-5">
+					{#if relations.length}
+						<div class="scrollbar-hide hidden flex-col overflow-hidden rounded-lg lg:flex">
+							<div class="mb-3 flex items-center gap-2 leading-tight">
+								<span class="ml-0.5 h-6 w-[.35rem] rounded-md bg-white md:w-[.3rem]"></span>
+								<h2 class="text-lg font-medium xl:text-xl">Related Anime</h2>
+							</div>
+							<div class="relative min-h-[100px] w-full">
+								<div class="related-list space-y-2 transition duration-300">
+									{#each relations.slice(0, showAllRelations ? relations.length : 5) as rel (rel.anime_id)}
+										<a href="/anime/{rel.anime_id}">
+											<div
+												class="bg-card-background mb-3 flex h-[5.4rem] gap-2 overflow-hidden rounded-lg pr-1 transition duration-300 ease-out hover:scale-[0.975] hover:bg-[#27272c] md:gap-3"
 											>
-										{/if}
-									</div>
-								</div>
-							{/if}
-							{#if recommendations.length}
-							<div class="scrollbar-hide flex-col overflow-y-hidden rounded-lg">
-								<div class="mb-3 flex items-center gap-2 leading-tight">
-									<span class="ml-0.5 h-6 w-[.35rem] rounded-md bg-white md:w-[.3rem]"></span>
-									<h2 class="text-lg font-medium xl:text-xl">Recommendations</h2>
-								</div>
-								<div class="relative min-h-[100px] w-full">
-									<div class="no-scrollbar flex w-full flex-col transition duration-300 lg:max-h-[25rem] lg:overflow-y-scroll">
-										{#each recommendations.slice(0, 8) as rec (rec.id)}
-											<a href="/anime/{rec.anime_id}">
-												<div class="bg-card-background mb-3 flex h-[5.4rem] gap-2 overflow-hidden rounded-lg pr-1 transition duration-300 ease-out hover:scale-[0.975] hover:bg-[#27272c] md:gap-3">
-													<div class="h-full w-[65px] flex-shrink-0 rounded-lg">
-														<img
-															width="70"
-															height="90"
-															loading="lazy"
-															class="h-full w-full rounded-lg object-cover"
-															alt={titleOf(rec, ui.romajiTitles)}
-															src={rec.cover_image?.large ?? rec.cover ?? "/rover.jpg"}
-														/>
-													</div>
-													<div class="flex h-full flex-grow flex-col justify-center gap-0.5">
-														<p class="line-clamp-2 text-sm font-medium opacity-90" data-anime-title="">
-															{titleOf(rec, ui.romajiTitles)}
-														</p>
-														<p class="flex items-center text-xs text-[#ffffffb2]">
-															{rec.format || "TV"} <span class="mx-1">•</span>
-															<svg class="mr-0.5 h-3 w-3 text-yellow-500" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-																<path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
-															</svg>
-															{(((rec.average_score ?? rec.score ?? 0) as number) / 10).toFixed(1)}
-														</p>
-													</div>
+												<div class="h-full w-[65px] flex-shrink-0 rounded-lg">
+													<img
+														width="70"
+														height="90"
+														alt={titleOf(rel, ui.romajiTitles)}
+														class="h-full w-full rounded-lg object-cover"
+														src={rel.cover_image?.large ?? rel.cover_image?.extra_large}
+														loading="lazy"
+														referrerpolicy="no-referrer"
+													/>
 												</div>
-											</a>
-										{/each}
-									</div>
+												<div class="flex h-full min-w-0 flex-grow flex-col justify-center gap-0.5">
+													<p
+														data-anime-title=""
+														class="line-clamp-2 text-sm font-medium opacity-90"
+													>
+														{titleOf(rel, ui.romajiTitles)}
+													</p>
+													<p class="mt-1 flex items-center text-[10px] font-medium text-zinc-400">
+														<span
+															class="line-clamp-1 tracking-widest text-primary uppercase drop-shadow-sm"
+														>
+															{relationLabel(rel)}
+														</span>
+														<span class="mx-1.5 opacity-40">•</span>
+														<span class="shrink-0"
+															>{rel.format}{rel.season_year ? ` • ${rel.season_year}` : ''}</span
+														>
+													</p>
+												</div>
+											</div>
+										</a>
+									{/each}
+								</div>
+								{#if relations.length > 5 && !showAllRelations}
+									<button
+										class="mt-2 w-full rounded-lg border border-zinc-800/80 bg-zinc-900/30 py-2.5 text-xs font-semibold tracking-wide text-zinc-400 transition-colors hover:bg-zinc-800 hover:text-white"
+										onclick={() => (showAllRelations = true)}
+										>Show {relations.length - 5} More</button
+									>
+								{/if}
+							</div>
+						</div>
+					{/if}
+					{#if recommendations.length}
+						<div class="scrollbar-hide flex-col overflow-y-hidden rounded-lg">
+							<div class="mb-3 flex items-center gap-2 leading-tight">
+								<span class="ml-0.5 h-6 w-[.35rem] rounded-md bg-white md:w-[.3rem]"></span>
+								<h2 class="text-lg font-medium xl:text-xl">Recommendations</h2>
+							</div>
+							<div class="relative min-h-[100px] w-full">
+								<div
+									class="no-scrollbar flex w-full flex-col transition duration-300 lg:max-h-[25rem] lg:overflow-y-scroll"
+								>
+									{#each recommendations.slice(0, 8) as rec (rec.id)}
+										<a href="/anime/{rec.anime_id}">
+											<div
+												class="bg-card-background mb-3 flex h-[5.4rem] gap-2 overflow-hidden rounded-lg pr-1 transition duration-300 ease-out hover:scale-[0.975] hover:bg-[#27272c] md:gap-3"
+											>
+												<div class="h-full w-[65px] flex-shrink-0 rounded-lg">
+													<img
+														width="70"
+														height="90"
+														loading="lazy"
+														class="h-full w-full rounded-lg object-cover"
+														alt={titleOf(rec, ui.romajiTitles)}
+														src={rec.cover_image?.large ?? rec.cover ?? '/rover.jpg'}
+													/>
+												</div>
+												<div class="flex h-full flex-grow flex-col justify-center gap-0.5">
+													<p
+														class="line-clamp-2 text-sm font-medium opacity-90"
+														data-anime-title=""
+													>
+														{titleOf(rec, ui.romajiTitles)}
+													</p>
+													<p class="flex items-center text-xs text-[#ffffffb2]">
+														{rec.format || 'TV'} <span class="mx-1">•</span>
+														<svg
+															class="mr-0.5 h-3 w-3 text-yellow-500"
+															viewBox="0 0 24 24"
+															fill="currentColor"
+															aria-hidden="true"
+														>
+															<path
+																d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"
+															/>
+														</svg>
+														{(((rec.average_score ?? rec.score ?? 0) as number) / 10).toFixed(1)}
+													</p>
+												</div>
+											</div>
+										</a>
+									{/each}
 								</div>
 							</div>
-							{/if}
+						</div>
+					{/if}
 				</aside>
 			{/if}
 		</div>
