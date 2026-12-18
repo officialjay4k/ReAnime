@@ -2571,30 +2571,82 @@ const requestsMine: Handler = (ctx) => {
 	return json(myRequests(user.id));
 };
 
+const QUEUE_PAGE_SIZE = 24;
+const queueCache = new Map<string, any[]>();
+
+/** Mirrored queue rows, one upstream page per entry; pages the sync script did
+ *  not prefetch are read from upstream's public browse route and cached. */
+const queueRows = async (sort: RequestSort, page: number): Promise<any[]> => {
+	const key: string = sort === 'recent' ? 'newest' : sort;
+	const mirrorPages = (requestsMirror as any).tabs?.[key] as any[][] | undefined;
+	const prefetched = mirrorPages?.[page - 1];
+	if (prefetched) return prefetched;
+	const cacheKey = `${key}:${page}`;
+	const cached = queueCache.get(cacheKey);
+	if (cached) return cached;
+	const url = `https://reanime.cz/api/v1/requests/browse?page=${page}${
+		key === 'count' ? '' : `&sort=${key}`
+	}`;
+	try {
+		const res = await fetch(url, { headers: { accept: 'application/json' } });
+		if (!res.ok) return [];
+		const body = await res.json();
+		const rows = (body.requests ?? []) as any[];
+		queueCache.set(cacheKey, rows);
+		return rows;
+	} catch {
+		return [];
+	}
+};
+
+const queueRow = (row: any) => ({ ...row, count: row.pending, requested: false });
+
+const mirrorQueuePage = async (ctx: Ctx, sort: RequestSort, q: string) => {
+	const page = Math.max(1, Number(ctx.url.searchParams.get('page') ?? 1) || 1);
+	if (q) {
+		const all: any[] = [];
+		for (let p = 1; p <= 40; p++) {
+			const rows = await queueRows(sort, p);
+			if (!rows.length) break;
+			all.push(...rows);
+		}
+		const needle = q.toLowerCase();
+		const hits = all.filter((row) => String(row.title ?? '').toLowerCase().includes(needle));
+		const start = (page - 1) * QUEUE_PAGE_SIZE;
+		return ok({
+			success: true,
+			anime_count: hits.length,
+			pending_total: hits.reduce((sum, row) => sum + Number(row.pending ?? 0), 0),
+			page,
+			has_more: start + QUEUE_PAGE_SIZE < hits.length,
+			requests: hits.slice(start, start + QUEUE_PAGE_SIZE).map(queueRow)
+		});
+	}
+	const rows = await queueRows(sort, page);
+	return ok({
+		success: true,
+		anime_count: (requestsMirror as any).titles,
+		pending_total: (requestsMirror as any).pending,
+		page,
+		has_more: rows.length >= QUEUE_PAGE_SIZE,
+		requests: rows.map(queueRow)
+	});
+};
+
+const requestsBrowse: Handler = (ctx) => {
+	const sort = (ctx.url.searchParams.get('sort') ?? 'count') as RequestSort;
+	const q = (ctx.url.searchParams.get('q') ?? '').trim();
+	if (!db().requests.length) return mirrorQueuePage(ctx, sort, q);
+	return requestsPool(ctx);
+};
+
 const requestsPool: Handler = (ctx) => {
 	// Reading the pool is where the release sweep runs: a title whose air date
 	// has passed is settled, its requests turn SOLVED and the askers get told.
 	settleRequests();
 	const sort = (ctx.url.searchParams.get('sort') ?? 'most') as RequestSort;
 	const q = (ctx.url.searchParams.get('q') ?? '').trim();
-	const mirrored = (requestsMirror as any).tabs;
-	if (!db().requests.length && mirrored) {
-		const key =
-			sort === 'most' ? 'count' : sort === 'az' ? 'az' : sort === 'recent' ? 'recent' : 'oldest';
-		const rows = (mirrored[key] ?? mirrored.count ?? []).map((row: any) => ({
-			...row,
-			count: row.pending,
-			requested: false
-		}));
-		return ok({
-			success: true,
-			anime_count: (requestsMirror as any).titles,
-			pending_total: (requestsMirror as any).pending,
-			page: 1,
-			has_more: false,
-			requests: rows
-		});
-	}
+	if (!db().requests.length) return mirrorQueuePage(ctx, sort, q);
 	const user = currentUser(ctx.cookies)?.user;
 	const totals = poolTotals();
 	const mine = new Set(
@@ -3283,6 +3335,7 @@ const ROUTES: [RegExp, Record<string, Handler>][] = [
 	[/^\/support\/tickets$/, { GET: tickets, POST: createTicket }],
 	[/^\/requests\/$/, { GET: requestsMine }],
 	[/^\/requests$/, { GET: requestsMine }],
+	[/^\/requests\/browse$/, { GET: requestsBrowse }],
 	[/^\/requests\/list$/, { GET: requestsPool }],
 	[/^\/requests\/([^/]+)$/, { POST: requestAdd }],
 	[/^\/admin\/quests$/, { GET: adminQuests, PUT: adminSaveQuests, POST: adminSaveQuests }],

@@ -1,43 +1,50 @@
 /**
  * Mirrors the anime-request queue.
  *
- * `GET /api/v1/requests` needs a session, but `/requests` server-renders the
- * whole page payload (counters plus 24 rows) into `__data.json`, so the four
- * sort orders are read from there and unflattened with devalue.
+ * `/requests` server-renders its first page into `__data.json`, and every
+ * further page comes from the public `GET /api/v1/requests/browse` endpoint
+ * (page, q, sort). Both are captured here so the local queue can page without
+ * touching upstream at runtime.
  */
 import { writeFile } from 'node:fs/promises';
 import { unflatten } from 'devalue';
 
-const sorts = ['count', 'recent', 'oldest', 'az'];
+const sorts = ['count', 'newest', 'oldest', 'az'];
+const PAGES = 8;
 const out = { pending: 0, titles: 0, tabs: {} };
 
-for (const sort of sorts) {
-const res = await fetch(`https://reanime.cz/requests/__data.json?sort=${sort}`, {
-headers: { 'user-agent': 'Mozilla/5.0', accept: 'application/json' }
+const row = (r) => ({
+anime_id: r.anime_id,
+slug: r.slug,
+title: r.title,
+title_romaji: r.title_romaji,
+cover: r.cover,
+banner: r.banner ?? null,
+anilist_id: r.anilist_id,
+pending: r.pending,
+rank: r.rank,
+first_requested_at: r.first_requested_at,
+last_requested_at: r.last_requested_at
 });
+
+for (const sort of sorts) {
+out.tabs[sort] = [];
+for (let page = 1; page <= PAGES; page++) {
+const url = `https://reanime.cz/api/v1/requests/browse?page=${page}${
+sort === 'count' ? '' : `&sort=${sort}`
+}`;
+const res = await fetch(url, { headers: { accept: 'application/json' } });
 if (!res.ok) {
-console.log(`${sort}: HTTP ${res.status}`);
-continue;
+console.log(`${sort} p${page}: HTTP ${res.status}`);
+break;
 }
 const body = await res.json();
-const data = unflatten(body.nodes.at(-1).data);
-const initial = data.initial ?? data;
-out.pending = initial.pending_total ?? out.pending;
-out.titles = initial.anime_count ?? out.titles;
-out.tabs[sort] = (initial.requests ?? []).map((row) => ({
-anime_id: row.anime_id,
-slug: row.slug,
-title: row.title,
-title_romaji: row.title_romaji,
-cover: row.cover,
-banner: row.banner ?? null,
-anilist_id: row.anilist_id,
-pending: row.pending,
-rank: row.rank,
-first_requested_at: row.first_requested_at,
-last_requested_at: row.last_requested_at
-}));
-console.log(`${sort}: ${out.tabs[sort].length} rows`);
+out.pending = body.pending_total ?? out.pending;
+out.titles = body.anime_count ?? out.titles;
+out.tabs[sort].push((body.requests ?? []).map(row));
+console.log(`${sort} p${page}: ${body.requests?.length ?? 0} rows, more=${body.has_more}`);
+if (!body.has_more) break;
+}
 }
 
 await writeFile('data/requests.json', JSON.stringify(out));

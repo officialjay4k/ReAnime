@@ -36,6 +36,9 @@
 	let sort = $state<(typeof tabs)[number]['id']>('most');
 	let q = $state('');
 	let rows = $state<QueueRow[]>(initial);
+	let pageNo = $state(Number(data.requests?.page ?? 1));
+	let hasMore = $state(Boolean(data.requests?.has_more));
+	let loadingMore = $state(false);
 	let hero = $state(initial[0]?.cover ?? '');
 	let busy = $state<Record<string, boolean>>({});
 	let done = $state<Record<string, boolean>>({});
@@ -61,10 +64,34 @@
 		return 'just now';
 	}
 
-	async function reload() {
-		const res = await fetch(`/api/v1/requests/list?sort=${sort}&q=${encodeURIComponent(q)}`);
+	const sortKey = $derived(
+		sort === 'most' ? 'count' : sort === 'recent' ? 'newest' : sort === 'waiting' ? 'oldest' : 'az'
+	);
+
+	async function load(next: number, append: boolean) {
+		const res = await fetch(
+			`/api/v1/requests/browse?page=${next}&sort=${sortKey}&q=${encodeURIComponent(q)}`
+		);
 		const json = await res.json();
-		rows = json.requests ?? [];
+		const incoming: QueueRow[] = json.requests ?? [];
+		rows = append ? [...rows, ...incoming] : incoming;
+		pageNo = json.page ?? next;
+		hasMore = Boolean(json.has_more);
+		hero = rows[0]?.cover ?? '';
+	}
+
+	async function reload() {
+		await load(1, false);
+	}
+
+	async function loadMore() {
+		if (loadingMore || !hasMore) return;
+		loadingMore = true;
+		try {
+			await load(pageNo + 1, true);
+		} finally {
+			loadingMore = false;
+		}
 	}
 
 	async function request(row: QueueRow) {
@@ -261,5 +288,10 @@
 				</div>
 			{/each}
 		</div>
+		{#if hasMore}
+			<div class="mt-8 flex justify-center">
+				<button class="req-more c-91qbdj" onclick={loadMore} disabled={loadingMore}>Load more</button>
+			</div>
+		{/if}
 	</div>
 </div>
