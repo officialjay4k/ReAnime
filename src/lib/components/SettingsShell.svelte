@@ -479,7 +479,8 @@
 					<span class="stat-value stat-value-small">{user.id ?? '—'}</span>
 				</div>
 				<div class="stat-item">
-					<span class="stat-label">Email</span> <span class="stat-value">{user.email ?? 'Guest'}</span>
+					<span class="stat-label">Email</span>
+					<span class="stat-value">{user.email ?? 'Guest'}</span>
 				</div>
 				<div class="stat-item">
 					<span class="stat-label">Status <span class="status-dot"></span></span>
@@ -507,7 +508,7 @@
 				class="settings-section"
 				style="position: relative;"
 			>
-				<div class="section-inner">
+				<div class="section-inner" class:blur-content={!signedIn}>
 					<h2 class="section-heading animate-fade-in-up" style="animation-delay: 100ms;">
 						Account
 					</h2>
@@ -673,7 +674,7 @@
 				</div>
 			</section>
 			<section data-section="preferences" id="section-preferences" class="settings-section">
-				<div class="section-inner">
+				<div class="section-inner" class:blur-content={!signedIn}>
 					<h2 class="section-heading animate-fade-in-up" style="animation-delay: 100ms;">
 						Preferences
 					</h2>
@@ -1130,7 +1131,7 @@
 				class="settings-section"
 				style="position: relative;"
 			>
-				<div class="section-inner">
+				<div class="section-inner" class:blur-content={!signedIn}>
 					<div class="sync-heading-row animate-fade-in-up" style="animation-delay: 100ms;">
 						<h2 class="section-heading" style="margin-bottom: 0;">Sync</h2>
 						<div class="relative inline-block">
@@ -1425,7 +1426,7 @@
 				class="settings-section"
 				style="position: relative;"
 			>
-				<div class="section-inner">
+				<div class="section-inner" class:blur-content={!signedIn}>
 					<h2 class="section-heading animate-fade-in-up" style="animation-delay: 100ms;">
 						Security
 					</h2>
@@ -1629,9 +1630,9 @@
 			<div style="height: 80px;"></div>
 		</div>
 		{#if !signedIn}
-			<div class="settings-gate">
-				<div class="settings-gate-card">
-					<div class="settings-gate-icon">
+			<div class="login-overlay-wrap">
+				<div class="login-overlay">
+					<div class="lock-icon-container">
 						<svg
 							xmlns="http://www.w3.org/2000/svg"
 							width="18"
@@ -1648,7 +1649,7 @@
 							<path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
 						</svg>
 					</div>
-					<h2>Sign in required</h2>
+					<h3>Sign in required</h3>
 					<p>Please connect your account to edit your profile.</p>
 					<button class="btn-primary c-vqvdfg" onclick={() => (ui.authOpen = true)}>Sign In</button>
 				</div>
