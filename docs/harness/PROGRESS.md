@@ -1307,3 +1307,28 @@ refuse to sign them in; with no mailer configured nobody could ever log in. When
 `RESEND_API_KEY` is absent (or `MAIL_DISABLED=1`) signups are verified inline.
 The first account to register is an Admin. Login is throttled at 10 attempts per
 15 minutes per client.
+
+
+## Opening-up pass (2026-12-16, second)
+
+Production had exactly one account: `demo@reanime.local` with the Admin role and
+the password published in the notes. Removed it and its sessions, so the store is
+genuinely empty and the owner's first signup takes the Admin role. Verified the
+store afterwards: 0 users.
+
+Found and fixed while testing that flow: signup returned 502 for every
+registration because `RESEND_API_KEY` is set in the environment but `MAIL_FROM`
+is not, so Resend got `no-reply@localhost` and rejected it. Mail now requires
+both variables, and a failed send confirms the account inline instead of
+deleting it.
+
+Also in this pass: news view counters moved from `news-views.json` to
+`news_views` in the document; `/admin` gained a Members card (list, one-time
+password reset that drops sessions, snapshot download) with
+`GET /api/v1/admin/users`, `POST /api/v1/admin/users/:id/password` and
+`GET /api/v1/admin/backup` behind it; `hydrate()` promotes the oldest account
+when a store has members but no admin; `scripts/create-admin.mjs` was pointing at
+the `cloudhub` schema and now targets `reanime`.
+
+Checks: `npm run check` 0 errors, 33 tests, `npm run build` and
+`ADAPTER=node npm run build` both green.

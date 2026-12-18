@@ -1,3 +1,34 @@
+## The store ships empty and the first account runs the site
+
+Production carried a seeded `demo@reanime.local` / `demo1234` account with the
+Admin role. That is two problems at once: a fake member in a site whose whole
+premise is that the numbers are real, and a published admin password on a public
+origin. It is deleted, along with its sessions.
+
+What replaces it:
+
+- **No seeded users.** `seed()` creates no accounts, and `hydrate()` promotes the
+  oldest account to Admin when a document has members but no admin, so a store
+  can never be left with nobody able to open `/admin`. The change is written back
+  on the next read.
+- **First signup is Admin.** Registering on an empty store makes you the operator;
+  everyone after that is a member.
+- **`scripts/create-admin.mjs`** stays as the out-of-band path (it pointed at the
+  CloudHub schema until now, so it had silently stopped working).
+- **Password recovery without a mailer.** `/admin` has a Members card: the list,
+  a reset that returns a generated password once and drops that member's
+  sessions, and a full-document snapshot download. This is the only recovery
+  path when `RESEND_API_KEY` is unset, which is the default for a friends site.
+- **Mail is optional, and a broken mailer cannot block signup.** `mailEnabled()`
+  requires both the key and an explicit `MAIL_FROM`; when mail is unavailable or
+  the send fails, the account is confirmed inline instead of being rolled back.
+  Signup is already gated by the human check and the optional invite code, so
+  this does not open a door — it just stops an unverified Resend domain from
+  turning registration into a 502.
+- **News read counts live in the document** (`news_views`) rather than a JSON file
+  in the instance's runtime directory, which on Vercel is ephemeral and per
+  lambda.
+
 # Harness decisions log
 
 Every judgement call the harness made without asking. Newest last.
