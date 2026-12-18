@@ -74,6 +74,7 @@ import {
 	pool,
 	poolTotals,
 	requestState,
+	settleRequests,
 	type RequestSort
 } from './requests';
 import { availability } from './availability';
@@ -2282,6 +2283,9 @@ const requestsMine: Handler = (ctx) => {
 };
 
 const requestsPool: Handler = (ctx) => {
+	// Reading the pool is where the release sweep runs: a title whose air date
+	// has passed is settled, its requests turn SOLVED and the askers get told.
+	settleRequests();
 	const sort = (ctx.url.searchParams.get('sort') ?? 'most') as RequestSort;
 	const q = (ctx.url.searchParams.get('q') ?? '').trim();
 	const user = currentUser(ctx.cookies)?.user;
@@ -2322,7 +2326,17 @@ const requestAdd: Handler = (ctx) => {
 	if (flags.canWatch) return json({ error: 'This title is already available' }, { status: 400 });
 	if (flags.upcoming)
 		return json({ error: 'This title has not been released yet' }, { status: 400 });
-	return ok(addRequest({ id: user.id, username: user.username }, anime));
+	const result = addRequest({ id: user.id, username: user.username }, anime);
+	notify(
+		user.id,
+		'anime',
+		'Request added',
+		`${anime.title.english || anime.title.romaji || anime.anime_id} joined the request queue. We will tell you the moment it is playable.`,
+		`/anime/${anime.anime_id}`,
+		anime.cover_image?.large ?? null
+	);
+	save();
+	return ok(result);
 };
 
 const guidelines: Handler = () =>

@@ -20,6 +20,29 @@ describe('availability', () => {
 		});
 	});
 
+	it('turns requestable once its air date has passed', () => {
+		expect(
+			availability({
+				status: 'Not Yet Released',
+				subbed: 0,
+				dubbed: 0,
+				start_date: { year: 2020, month: 1, day: 5 }
+			})
+		).toEqual({ canWatch: false, canRequest: true, upcoming: false });
+	});
+
+	it('stays upcoming while the air date is still ahead', () => {
+		const nextYear = new Date().getUTCFullYear() + 1;
+		expect(
+			availability({
+				status: 'Not Yet Released',
+				subbed: 0,
+				dubbed: 0,
+				start_date: { year: nextYear, month: 1, day: 1 }
+			}).upcoming
+		).toBe(true);
+	});
+
 	it('is upcoming, never requestable, before release', () => {
 		expect(availability({ status: 'Not Yet Released', subbed: 0, dubbed: 0 })).toEqual({
 			canWatch: false,
