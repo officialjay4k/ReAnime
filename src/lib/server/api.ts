@@ -1696,15 +1696,30 @@ const getPost: Handler = (ctx) => {
 };
 
 const postComments: Handler = (ctx) => {
-	const mirrored = (communityMirror.details as Record<string, any>)[ctx.params.slug];
-	if (!db().posts.length && mirrored) return ok({ comments: mirrored.comments });
 	const local = db().comments.filter(
 		(c) =>
 			c.target_type === 'post' &&
 			(c.target_id === ctx.params.slug ||
 				c.target_id === db().posts.find((p) => p.slug === ctx.params.slug)?.id)
 	);
-	return ok({ comments: local.map(commentShape) });
+	const rows = local.map(commentShape);
+	const live = {
+		success: true,
+		comments: rows,
+		total: rows.length,
+		page: 1,
+		totalPages: 1
+	};
+	// Upstream keeps the thread JSON behind a session; the mirrored copy fills in.
+	const mirrored = (commentsMirror as unknown as Record<string, any>)[`post:${ctx.params.slug}`];
+	if (!rows.length && !mirrored?.length) {
+		const detail = (communityMirror.details as Record<string, any>)[ctx.params.slug];
+		if (detail?.comments?.length) {
+			const detailRows = [].concat(detail.comments).map(upstreamCommentShape);
+			return ok({ ...live, comments: detailRows, total: detailRows.length });
+		}
+	}
+	return ok(mirroredThread(`post:${ctx.params.slug}`, live));
 };
 
 const createPost: Handler = async (ctx) => {
@@ -1802,6 +1817,42 @@ const commentShape = (c: ReturnType<typeof db>['comments'][number]) => {
 	};
 };
 
+/** Maps a row captured off an upstream thread (any target type) onto our shape. */
+const upstreamCommentShape = (c: any) => ({
+	id: c.id,
+	body: c.body ?? c.content ?? '',
+	parent_id: c.parent_id ?? null,
+	likes: Number(c.votes ?? c.likes ?? 0),
+	created_at: c.created_at ?? null,
+	time: c.time ?? '',
+	pinned: Boolean(c.pinned),
+	hidden: false,
+	spoiler: Boolean(c.spoiler),
+	author: c.author_display_name || c.handle || c.author || 'deleted',
+	author_id: c.authorId || c.handle || c.author || '',
+	author_avatar: c.avatar || c.authorPfp || c.author_avatar || '',
+	author_frame: c.authorFrame || c.author_frame || '',
+	author_plate: c.authorPlate || c.author_plate || '',
+	author_level: Number(c.level ?? c.author_level ?? 1),
+	author_role: c.rank ? `${c.rank} rank` : (c.author_role ?? 'User')
+});
+
+/** Serves a mirrored thread when nobody has written to it locally yet. */
+const mirroredThread = (key: string, live: { total: number } & Record<string, any>) => {
+	const rows: any[] = (commentsMirror as unknown as Record<string, any[]>)[key] ?? [];
+	if (live.total || !rows.length) return live;
+	const mapped = rows.map(upstreamCommentShape);
+	const totals = (commentsMirror as Record<string, any>).__totals ?? {};
+	const total = Number(totals[key] ?? mapped.length);
+	return {
+		success: true,
+		comments: mapped,
+		total,
+		page: 1,
+		totalPages: Math.max(1, Math.ceil(total / mapped.length))
+	};
+};
+
 const commentsFor = (targetType: string, targetId: string, page = 1) => {
 	const all = db()
 		.comments.filter((c) => c.target_type === targetType && c.target_id === targetId && !c.hidden)
@@ -1822,41 +1873,7 @@ const commentsFor = (targetType: string, targetId: string, page = 1) => {
 const episodeComments: Handler = (ctx) => {
 	const key = `${ctx.params.slug}:${ctx.params.episode}`;
 	const page = Number(ctx.url.searchParams.get('page') ?? 1);
-	const live = commentsFor('episode', key, page);
-	// Upstream's comment API is session-only but the thread is public in the
-	// rendered page, so a thread nobody has written to yet is filled from the
-	// mirrored copy instead of showing an empty state upstream does not show.
-	const mirror = (commentsMirror as unknown as Record<string, any[]>)[key];
-	if (!live.total && mirror?.length) {
-		const rows = mirror.map((c) => ({
-			id: c.id,
-			body: c.body,
-			parent_id: null,
-			likes: c.votes ?? 0,
-			created_at: null,
-			time: c.time ?? '',
-			pinned: false,
-			hidden: false,
-			spoiler: false,
-			author: c.handle || c.author,
-			author_id: c.handle || c.author,
-			author_avatar: c.avatar ?? '',
-			author_frame: '',
-			author_plate: '',
-			author_level: c.level ?? 1,
-			author_role: c.rank ? `${c.rank} rank` : 'User'
-		}));
-		const totals = (commentsMirror as Record<string, any>).__totals ?? {};
-		const total = Number(totals[key] ?? rows.length);
-		return ok({
-			success: true,
-			comments: rows,
-			total,
-			page: 1,
-			totalPages: Math.max(1, Math.ceil(total / rows.length))
-		});
-	}
-	return ok(live);
+	return ok(mirroredThread(key, commentsFor('episode', key, page)));
 };
 
 const animeComments: Handler = (ctx) =>
@@ -1988,7 +2005,12 @@ const newsDetail: Handler = async (ctx) => {
 };
 
 const newsComments: Handler = (ctx) =>
-	ok(commentsFor('news', ctx.params.slug, Number(ctx.url.searchParams.get('page') ?? 1)));
+	ok(
+		mirroredThread(
+			`news:${ctx.params.slug}`,
+			commentsFor('news', ctx.params.slug, Number(ctx.url.searchParams.get('page') ?? 1))
+		)
+	);
 
 /* --------------------------------------------------------- notifications -- */
 

@@ -1,41 +1,52 @@
 /**
- * Mirrors the first episode's comment thread for the titles people actually open.
+ * Mirrors comment threads that upstream renders server-side but keeps behind a
+ * session in its JSON API, so the same rows can be served to our own readers.
  *
- * `/api/v1/comments` answers 401 for everyone, but the watch page renders the
- * thread server-side, so the rows are read off the DOM (author, handle, avatar,
- * rank, level, relative time, body, votes). Keys are `<slug>:<episode>`, the
- * same key `episodeComments` uses. Run with `node scripts/sync-comments.mjs [n]`.
+ * Covered targets:
+ *   `<slug>:1`     first episode of every trending title (watch page)
+ *   `news:<slug>`  article threads
+ *   `post:<id>`    community post threads
+ *
+ * Usage: `node scripts/sync-comments.mjs [episodeLimit] [newsLimit] [postLimit]`
  */
 import { readFile, writeFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
 
-const LIMIT = Number(process.argv[2] ?? 24);
+const [EPISODES = 24, NEWS = 12, POSTS = 12] = process.argv.slice(2).map(Number);
+
 const trending = JSON.parse(await readFile('data/trending-order.json', 'utf8'));
-const slugs = [
+const news = JSON.parse(await readFile('data/news.json', 'utf8'));
+const community = JSON.parse(await readFile('data/community.json', 'utf8'));
+
+const episodeSlugs = [
 	...new Set([...(trending.day ?? []), ...(trending.week ?? []), ...(trending.month ?? [])])
-].slice(0, LIMIT);
+].slice(0, EPISODES);
+
+const newsSlugs = Object.keys(news.articles ?? {})
+	.map((href) => href.replace(/^\/news\//, ''))
+	.slice(0, NEWS);
+
+const postIds = Object.keys(community.details ?? {}).slice(0, POSTS);
 
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1440, height: 1200 } });
 const out = {};
 const totals = {};
 
-for (const slug of slugs) {
-	await page.goto(`https://reanime.cz/watch/${slug}?ep=1`, {
-		waitUntil: 'domcontentloaded',
-		timeout: 60000
-	});
+/** Reads the mounted thread: the page streams rows in as you scroll. */
+async function grab(key, url) {
+	await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60000 });
 	await page.waitForTimeout(2000);
-	if (!page.url().includes(`/watch/${slug}`)) {
-		console.log(slug, 'redirected');
-		continue;
-	}
-	// The thread sits below the fold and mounts once scrolled into view.
-	for (let i = 0; i < 2; i++) {
-		await page.mouse.wheel(0, 900);
-		await page.waitForTimeout(400);
-	}
 	await page.waitForSelector('.comment-container', { timeout: 8000 }).catch(() => {});
+	// Rows mount lazily while scrolling, so keep going until the count settles.
+	let seen = -1;
+	for (let i = 0; i < 18; i++) {
+		await page.mouse.wheel(0, 1200);
+		await page.waitForTimeout(600);
+		const count = await page.evaluate(() => document.querySelectorAll('.comment-container').length);
+		if (count === seen) break;
+		seen = count;
+	}
 	const comments = await page.evaluate(() => {
 		const clean = (value) =>
 			String(value ?? '')
@@ -68,18 +79,24 @@ for (const slug of slugs) {
 			.filter((row) => row.body)
 			.slice(0, 15);
 	});
-	if (comments.length) {
-out[`${slug}:1`] = comments;
-const stated = await page.evaluate(() => {
-const label = [...document.querySelectorAll('h2')]
-.map((node) => node.innerText.trim())
-.find((text) => /^[\d,]+\s+comments?$/i.test(text));
-return label ? Number(label.replace(/[^\d]/g, '')) : 0;
-});
-totals[`${slug}:1`] = Math.max(stated, comments.length);
+	if (!comments.length) {
+		console.log(key, 0);
+		return;
+	}
+	const stated = await page.evaluate(() => {
+		const label = [...document.querySelectorAll('h2')]
+			.map((node) => node.innerText.trim())
+			.find((text) => /^[\d,]+\s+comments?$/i.test(text));
+		return label ? Number(label.replace(/[^\d]/g, '')) : 0;
+	});
+	out[key] = comments;
+	totals[key] = Math.max(stated, comments.length);
+	console.log(key, comments.length, '/', totals[key]);
 }
-	console.log(slug, comments.length);
-}
+
+for (const slug of episodeSlugs) await grab(`${slug}:1`, `https://reanime.cz/watch/${slug}?ep=1`);
+for (const slug of newsSlugs) await grab(`news:${slug}`, `https://reanime.cz/news/${slug}`);
+for (const id of postIds) await grab(`post:${id}`, `https://reanime.cz/community/${id}`);
 
 await browser.close();
 await writeFile('data/comments.json', JSON.stringify({ __totals: totals, ...out }, null, '\t') + '\n');

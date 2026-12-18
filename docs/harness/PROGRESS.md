@@ -1096,3 +1096,31 @@ Skipped/known:
 
 Next: keep re-diffing the remaining routes (`/news/<slug>`, `/community/<post>`,
 `/watch2gether/<room>`, `/parties`, `/messages`) and refresh snapshots daily.
+
+## Session — thread mirrors + community post page rebuild
+
+Done:
+- `scripts/sync-comments.mjs` now mirrors three thread families into
+  `data/comments.json`: `<slug>:1` (episode), `news:<slug>` (article) and
+  `post:<id>` (community post). Rows scroll in lazily upstream, so the script
+  keeps scrolling until the row count settles, then stores the stated total
+  under `__totals` (e.g. post `6b24a21f…` = 11 rows visible of 21).
+- `api.ts`: extracted `upstreamCommentShape()` + `mirroredThread()` and pointed
+  `episodeComments`, `newsComments` and `postComments` at them, so any thread
+  with no local rows serves the mirrored copy plus upstream's real total.
+- `CommentsSection` gained a `post` target (`/api/v1/community/posts/<id>/comments`).
+- `/community/[slug]` rebuilt against upstream: two-column 12-col grid, author
+  row with level + category badge, flair chip, inline media capped at 320px
+  (upstream `.content-image-frame`), vote/comment/share pills, COMMENTS header
+  with count badge and Best/Newest/Oldest sorts, and the hub's right rail
+  (ANIMEHUB card, TOPICS with counts, TOP THIS WEEK). Article load also fetches
+  categories, stats and the leaderboard for that rail.
+- Embedded threads mount rows 4 at a time via IntersectionObserver so the
+  first paint matches upstream's lazy list (watch/news threads still render fully).
+
+Parity at 1440: `/news/the-one-piece-remake…` 7239 vs 7301 px with identical
+headings; `/community/6b24a21f…` 2165 vs 1950 px (upstream mounts more rows at
+measurement time). Mobile 390: 2349 vs 2065 px, no horizontal overflow.
+
+Next: refresh mirrors for the remaining post ids (script caps at 6/run), then
+`/watch2gether/<room>`, `/parties`, `/messages`.

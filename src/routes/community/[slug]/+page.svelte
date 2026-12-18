@@ -2,42 +2,73 @@
 	import { page } from '$app/state';
 	import { post } from '$lib/api';
 	import { session } from '$lib/stores/session.svelte';
-	import Markdown from '$lib/components/Markdown.svelte';
 	import { toasts } from '$lib/stores/app.svelte';
+	import { renderMarkdown } from '$lib/markdown';
+	import { decorUrl } from '$lib/decor';
+	import CommentsSection from '$lib/components/CommentsSection.svelte';
 
 	const data = $derived(page.data as any);
 	const thread = $derived(data.post ?? data.thread ?? data);
-	const comments = $derived(data.comments ?? thread?.comments_list ?? []);
+	const categories = $derived((data.categories ?? []) as { name: string; count?: number }[]);
+	const topWeek = $derived((data.topWeek ?? []) as any[]);
 
-	const timeAgo = (value?: string) => {
-		if (!value) return '';
-		if (!/^\d{4}-\d{2}-\d{2}T/.test(value)) return value;
-		const secs = Math.max(1, Math.round((Date.now() - +new Date(value)) / 1000));
-		if (secs < 60) return `${secs}s ago`;
-		if (secs < 3600) return `${Math.round(secs / 60)}m ago`;
-		if (secs < 86400) return `${Math.round(secs / 3600)}h ago`;
-		return `${Math.round(secs / 86400)}d ago`;
-	};
+	const formatCount = (n: number) =>
+		n >= 1_000_000
+			? `${(n / 1_000_000).toFixed(1)}M`
+			: n >= 1000
+				? `${(n / 1000).toFixed(1)}k`
+				: String(n);
 
-	let body = $state('');
-	let votes = $state(0);
+	const body = $derived(renderMarkdown(thread?.content ?? ''));
+	const avatar = $derived(thread?.author_avatar || thread?.authorPfp || '/rover.jpg');
+	const level = $derived(Number(thread?.author_level ?? 1));
+	const rankName = $derived(
+		level >= 100
+			? 'Transcendent'
+			: level >= 80
+				? 'Platinum'
+				: level >= 70
+					? 'Diamond'
+					: level >= 60
+						? 'Gold'
+						: level >= 50
+							? 'Silver'
+							: level >= 40
+								? 'Bronze'
+								: level >= 30
+									? 'Iron'
+									: level >= 20
+										? 'Amethyst'
+										: level >= 10
+											? 'Sapphire'
+											: 'Ruby'
+	);
+
 	let voted = $state(false);
+	let votes = $state(0);
+	$effect(() => {
+		voted = Boolean(Number(thread?.user_vote ?? 0));
+		votes = Number(thread?.votes ?? 0);
+	});
 
-	async function reply() {
-		if (!session.user) return toasts.push('Sign in', 'Sign in to reply.', 'error');
-		if (!body.trim()) return;
-		try {
-			await post('/api/v1/anime/comment', { targetType: 'post', targetId: thread.id, body });
-			body = '';
-			toasts.push('Reply', 'Posted.', 'success');
-		} catch {
-			toasts.push('Reply', 'Could not post that.', 'error');
+	async function upvote() {
+		const res = await post(`/api/v1/community/posts/${thread.id}/vote`, {}).catch(() => null);
+		if (!res || (res as any).success === false) {
+			toasts.push('Sign in to vote', 'error');
+			return;
 		}
+		voted = !voted;
+		votes = Number(thread.votes ?? 0) + (voted ? 1 : 0);
 	}
 
-	function upvote() {
-		voted = !voted;
-		votes = (thread.votes ?? 0) + (voted ? 1 : 0);
+	async function share() {
+		const url = `${location.origin}/community/${thread.id}`;
+		if (navigator.share) {
+			await navigator.share({ title: thread.title, url }).catch(() => {});
+			return;
+		}
+		await navigator.clipboard.writeText(url).catch(() => {});
+		toasts.push('Link copied', 'success');
 	}
 </script>
 
@@ -45,54 +76,212 @@
 	<title>{thread?.title} — ReAnime Community</title>
 </svelte:head>
 
-<article class="mx-auto max-w-3xl px-4 pt-20 pb-10">
-	<a href="/community" class="mb-4 inline-flex items-center gap-1 text-xs font-semibold text-zinc-400 hover:text-white">← Back to community</a>
+<div class="mx-auto max-w-[1240px] px-4 pt-20 pb-16 sm:px-6">
+	<div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+		<div class="min-w-0 lg:col-span-8">
+			<a
+				href="/community"
+				aria-label="Back to community"
+				class="mb-4 inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/10 text-zinc-400 transition hover:border-white/25 hover:text-white"
+			>
+				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-4 w-4" aria-hidden="true"
+					><path d="m12 19-7-7 7-7" /><path d="M19 12H5" /></svg
+				>
+			</a>
 
-	<div class="rounded-xl border border-white/5 bg-white/[0.02] p-5">
-		<div class="mb-2 flex items-center gap-2 text-[11px] text-zinc-500">
-			{#if thread.flair}<span class="rounded border border-white/10 px-1.5">{thread.flair}</span>{/if}
-			<span>u/{thread.author}</span>
-			<span>·</span>
-			<span>{timeAgo(thread.time)}</span>
-			{#if thread.pinned}<span class="rounded bg-primary/15 px-1.5 text-primary">Pinned</span>{/if}
-		</div>
-		<h1 class="text-xl leading-tight font-black text-white sm:text-2xl">{thread.title}</h1>
-		<Markdown class="mt-3 text-sm leading-relaxed text-zinc-300" text={thread.content} />
-
-		<div class="mt-4 flex items-center gap-4 border-t border-white/5 pt-3 text-xs text-zinc-500">
-			<button class="flex items-center gap-1 rounded border border-white/10 px-2 py-1 transition-colors hover:text-primary {voted ? 'text-primary' : ''}" onclick={upvote}>
-				▲ {votes || thread.votes}
-			</button>
-			<span>{comments.length} comments</span>
-			<span class="ml-auto">{thread.views ?? 0} views</span>
-		</div>
-	</div>
-
-	<div class="mt-6 flex gap-3">
-		<img src={session.user?.pfp || '/rover.jpg'} alt="" class="size-8 rounded-full border border-white/10 bg-zinc-800 object-cover" />
-		<div class="flex-1">
-			<textarea bind:value={body} rows="2" placeholder="Add a comment…" class="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-sm text-white outline-none focus:border-primary/60"></textarea>
-			<div class="mt-2 flex justify-end">
-				<button class="rounded bg-primary px-3 py-1.5 text-xs font-bold text-black disabled:opacity-40" disabled={!body.trim()} onclick={reply}>Comment</button>
-			</div>
-		</div>
-	</div>
-
-	<ul class="mt-6 space-y-4">
-		{#each comments as c (c.id)}
-			<li class="flex gap-3">
-				<img src={c.author_avatar || c.authorPfp || '/rover.jpg'} alt="" class="size-8 rounded-full border border-white/10 bg-zinc-800 object-cover" />
-				<div>
-					<div class="flex items-center gap-2 text-[11px] text-zinc-500">
-						<span class="font-semibold text-zinc-300">{c.author_display_name || c.author}</span>
-						<span>·</span>
-						<span>{timeAgo(c.time ?? c.created_at)}</span>
+			<article class="rounded-xl border border-white/5 bg-white/[0.02] p-5 sm:p-6">
+				<header class="flex items-start gap-3">
+					<img
+						src={avatar}
+						alt=""
+						class="h-11 w-11 rounded-full border border-white/10 bg-zinc-800 object-cover"
+					/>
+					<div class="min-w-0">
+						<div class="flex flex-wrap items-center gap-2">
+							<a
+								href={`/@${thread?.author}`}
+								class="text-sm font-bold text-white transition hover:text-primary"
+								>{thread?.author}</a
+							>
+							<span class="text-[10px] font-black tracking-wider text-primary/80 uppercase"
+								>{level} {rankName}</span
+							>
+							{#if thread?.category}
+								<span
+									class="rounded-full border border-white/10 bg-white/5 px-2 py-0.5 text-[10px] font-bold tracking-wider text-zinc-300 uppercase"
+									>{thread.category}</span
+								>
+							{/if}
+						</div>
+						<p class="mt-0.5 text-[11px] text-zinc-500">{thread?.time ?? ''}</p>
 					</div>
-					<Markdown class="mt-1 text-sm leading-relaxed text-zinc-300" text={c.body ?? c.content ?? ''} />
+					<button
+						type="button"
+						aria-label="More actions"
+						class="ml-auto rounded-md px-2 py-1 text-zinc-500 transition hover:text-white">···</button
+					>
+				</header>
+
+				<h1 class="mt-4 text-xl leading-tight font-black text-white sm:text-2xl">{thread?.title}</h1>
+				{#if thread?.flair}
+					<span
+						class="mt-3 inline-flex rounded-md bg-primary/15 px-2 py-1 text-[11px] font-bold text-primary"
+						>{thread.flair}</span
+					>
+				{/if}
+
+				<div class="prose prose-invert mt-4 max-w-none text-sm leading-relaxed text-zinc-300">
+					{@html body}
 				</div>
-			</li>
-		{:else}
-			<p class="py-6 text-center text-xs text-zinc-500">No comments yet.</p>
-		{/each}
-	</ul>
-</article>
+
+				<div class="mt-5 flex items-center gap-2 border-t border-white/5 pt-4">
+					<button
+						type="button"
+						onclick={upvote}
+						class="flex items-center gap-1.5 rounded-full border border-white/10 px-3 py-1.5 text-xs font-semibold transition hover:border-white/25 {voted
+							? 'text-primary'
+							: 'text-zinc-300'}"
+					>
+						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-3.5 w-3.5" aria-hidden="true"
+							><path d="m5 12 7-7 7 7" /><path d="M12 19V5" /></svg
+						>
+						{votes || 0}
+					</button>
+					<a
+						href="#comments"
+						class="flex items-center gap-1.5 rounded-full border border-white/10 px-3 py-1.5 text-xs font-semibold text-zinc-300 transition hover:border-white/25"
+					>
+						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-3.5 w-3.5" aria-hidden="true"
+							><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /></svg
+						>
+						{thread?.comments ?? 0}
+					</a>
+					<button
+						type="button"
+						onclick={share}
+						class="flex items-center gap-1.5 rounded-full border border-white/10 px-3 py-1.5 text-xs font-semibold text-zinc-300 transition hover:border-white/25"
+					>
+						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-3.5 w-3.5" aria-hidden="true"
+							><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7" /><path d="M16 6l-4-4-4 4" /><path
+								d="M12 2v13"
+							/></svg
+						>
+						Share
+					</button>
+				</div>
+			</article>
+
+			<section id="comments" class="mt-6">
+				<CommentsSection targetType="post" targetId={thread?.id ?? ''} title="Comments" embedded />
+			</section>
+		</div>
+
+		<aside class="hidden space-y-6 lg:col-span-4 lg:block">
+			<div
+				class="relative overflow-hidden rounded-xl border border-primary/20 bg-gradient-to-br from-primary/10 via-card to-card p-6 shadow-lg shadow-primary/5"
+			>
+				<div class="mb-3 flex items-center gap-2">
+					<span class="h-2 w-2 rounded-full bg-primary"></span>
+					<span class="text-[10px] font-black tracking-widest text-primary uppercase">Online</span>
+				</div>
+				<h2 class="mb-2 text-2xl font-black tracking-tight uppercase italic">
+					Anime<span class="text-primary">Hub</span>
+				</h2>
+				<p class="mb-6 text-sm font-medium text-muted-foreground">
+					The best place to discuss your favorite series, share art, and connect with fans.
+				</p>
+				<div class="grid grid-cols-2 gap-4">
+					<div>
+						<span class="block text-2xl font-black text-foreground"
+							>{formatCount(Number(data.stats?.online ?? 0))}</span
+						>
+						<span class="text-[10px] font-bold tracking-widest text-muted-foreground uppercase"
+							>Online Now</span
+						>
+					</div>
+					<div>
+						<span class="block text-2xl font-black text-foreground"
+							>{formatCount(Number(data.stats?.members ?? 0))}</span
+						>
+						<span class="text-[10px] font-bold tracking-widest text-muted-foreground uppercase">Members</span>
+					</div>
+				</div>
+			</div>
+
+			<div class="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
+				<div class="border-b border-border/40 bg-muted/20 p-5">
+					<span class="flex items-center gap-2 text-xs font-black tracking-widest text-muted-foreground uppercase"
+						><span class="text-primary">#</span> Topics</span
+					>
+				</div>
+				<div class="space-y-1 p-2">
+					<a
+						href="/community"
+						class="flex items-center justify-between rounded-lg border border-transparent p-3 text-muted-foreground transition hover:border-border hover:bg-muted/30 hover:text-foreground"
+					>
+						<span class="flex items-center gap-3 text-sm font-bold">All Posts</span>
+					</a>
+					{#each categories as topic}
+						<a
+							href={`/community?category=${encodeURIComponent(topic.name)}`}
+							class="flex items-center justify-between rounded-lg border border-transparent p-3 text-muted-foreground transition hover:border-border hover:bg-muted/30 hover:text-foreground"
+						>
+							<span class="flex items-center gap-3 text-sm font-bold">
+								<span
+									class="flex h-8 w-8 items-center justify-center rounded-lg bg-muted text-xs font-bold">#</span
+								>
+								{topic.name}
+							</span>
+							{#if topic.count}<span class="text-[10px] font-bold opacity-70">{topic.count}</span>{/if}
+						</a>
+					{/each}
+				</div>
+			</div>
+
+			{#if topWeek.length}
+				<div class="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
+					<div
+						class="flex h-14 items-center justify-between border-b border-border/40 bg-gradient-to-r from-amber-500/10 via-transparent to-transparent px-5"
+					>
+						<span class="flex items-center gap-2 text-xs font-black tracking-widest uppercase">
+							<span class="text-amber-400">👑</span> Top This Week
+						</span>
+						<a href="/leaderboard" class="text-[10px] font-bold text-muted-foreground uppercase hover:text-white"
+							>Hall of Fame</a
+						>
+					</div>
+					<ol class="divide-y divide-border/30">
+						{#each topWeek as person (person.rank)}
+							<li class="flex items-center gap-3 px-5 py-3">
+								<span class="w-4 text-sm font-black text-muted-foreground">{person.rank}</span>
+								<img
+									src={decorUrl(person.avatar) || '/rover.jpg'}
+									alt=""
+									class="h-9 w-9 rounded-full border border-white/10 bg-zinc-800 object-cover"
+								/>
+								<a href={`/@${person.username}`} class="min-w-0 flex-1">
+									<span class="block truncate text-sm font-bold text-white">{person.display}</span>
+									<span class="block text-[10px] text-muted-foreground uppercase">{person.username}</span>
+								</a>
+								<span class="text-xs font-bold text-primary">{person.xp}</span>
+							</li>
+						{/each}
+					</ol>
+				</div>
+			{/if}
+		</aside>
+	</div>
+</div>
+
+<style>
+	/* Upstream frames article media at 320px tall and centres it in the flow. */
+	.prose :global(img) {
+		display: block;
+		margin: 1rem auto 0;
+		max-height: 320px;
+		width: auto;
+		max-width: 100%;
+		border-radius: 12px;
+		object-fit: contain;
+	}
+</style>

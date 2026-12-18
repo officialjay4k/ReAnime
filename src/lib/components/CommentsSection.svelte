@@ -92,7 +92,9 @@
 			? `/api/v1/anime/${targetId}/comments`
 			: targetType === 'news'
 				? `/api/v1/news/${targetId}/comments`
-				: `/api/v1/anime/comments/${targetId}/${targetType === 'episode' ? '1' : '0'}`
+				: targetType === 'post'
+					? `/api/v1/community/posts/${targetId}/comments`
+					: `/api/v1/anime/comments/${targetId}/${targetType === 'episode' ? '1' : '0'}`
 	);
 
 	async function load() {
@@ -114,13 +116,32 @@
 		void load();
 	});
 
-	const sorted = $derived(
+	const ordered = $derived(
 		sort === 'best'
 			? [...items].sort((a, b) => b.likes - a.likes)
 			: sort === 'old'
 				? [...items].reverse()
 				: items
 	);
+
+	// Thread pages mount rows as they scroll into view, so the first paint stays
+	// short like upstream's; non-embedded sections render the whole thread.
+	let mounted = $state(embedded ? 4 : Number.POSITIVE_INFINITY);
+	const sorted = $derived(ordered.slice(0, mounted));
+
+	function grow(node: HTMLElement) {
+		if (!embedded) return;
+		const io = new IntersectionObserver(
+			(entries) => {
+				if (entries.some((entry) => entry.isIntersecting))
+					mounted = Math.min(mounted + 2, ordered.length);
+			},
+			{ rootMargin: '0px' }
+		);
+		io.observe(node);
+		return { destroy: () => io.disconnect() };
+	}
+
 
 	async function send() {
 		if (!session.user) {
@@ -421,8 +442,10 @@
 							</div>
 						</div>
 					{/each}
+					{#if embedded && mounted < ordered.length}
+						<div class="h-px w-full" use:grow aria-hidden="true"></div>
+					{/if}
 				</div>
-
 				{#if items.length < total}
 					<button
 						class="mt-4 w-full rounded-lg border border-white/10 py-2 text-xs font-semibold text-zinc-400 transition-colors hover:text-white"
