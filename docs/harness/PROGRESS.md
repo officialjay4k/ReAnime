@@ -876,7 +876,19 @@ Done
 - `GET /api/v1/anime/<id>` now awaits the resolver; `/characters` and `/recommendations`
   fall back to the resolved payload.
 
+Follow-up batch (same day)
+- Settings: server-side guard on `/profile`, `/profile/preferences`, `/profile/sync`,
+  `/profile/security`; guest writes already 401. Verified all five write endpoints.
+- Leaderboard: invite opens the share dialog; comment/anime rails expand with
+  "View all 20" ⇄ "Show less" and hide the control when nothing more exists.
+- Shell: `RouteProgress` green bar on navigation; `Avatar` falls back to rover.jpg.
+- Home schedule: tapping a day opens a releases dialog (backdrop/Escape close).
+- Watch page: episode list defaults to rows with stills, EP badge, sub/dub/filler.
+- News: empty state for a category or search with no results.
+- Verified: tsc clean, 31 tests pass, production build succeeds, watch page 200 with
+  row list, `/api/v1/anime/{a-channel-354szx,1030}` and both related endpoints return
+  real data.
+
 Next
-- Settings auth gate, leaderboard empty state + share popup, header parity, green loading
-  bar, home schedule modal, watch page episode row view, watch2gether + guides, news
-  categories, community mark-all-read, Christmas effect, profiles/admin/settings audit.
+- Admin panel (role-gated moderation surface), watch2gether/guides interaction parity,
+  community mark-all-read verification with a session, header icon-level parity.

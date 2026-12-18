@@ -320,3 +320,59 @@ category chips at zero, and real presence counts.
   live page rather than a zeroed dashboard.
 - **Shop claims read `Claim · N Selenite`.** The live action label uses the
   middot separator; ours said "Claim for N Selenite".
+
+## 2026-12-18 — previews, settings gating, shell polish
+
+**Unmirrored titles resolve from AniList at request time.** The mirror holds 273
+detail payloads against 21 265 catalogue rows, so most linked titles had no
+synopsis, cast or relations. `anime-resolve.ts` maps an AniList `Media` onto the
+mirrored shape and caches it in `data/runtime/`, keyed by the same slug the site
+links to. Slug→search strips the six-character suffix (`a-channel-354szx` →
+`a channel`); a bare number is treated as an AniList id, which is how
+`/anime/1030` returns Pom Poko instead of a 404. Mirrored rows keep their
+`anime_id`, sub/dub counters and rating so availability is unchanged; only the
+sparse fields are replaced.
+
+**Availability precedence: unreleased status wins.** `Not yet aired`,
+`Not Yet Released` and `Unannounced` are all in the `UNRELEASED` set, and the
+check runs before the episode counters. That is what makes Dandadan S3 and
+Mashle read `Upcoming` while Attack on Titan reads `Watch Now`.
+
+**Settings are member-only at three layers.** `hooks.server.ts` already
+redirected `/profile*`; the four settings routes now also guard in a server
+`load`, and every write endpoint answers `401` for a guest. The live site renders
+a "Sign in required" panel plus a device-local profile form; we do not, because
+a guest editing a username that cannot be saved is the bug that was reported.
+
+**Schedule day taps open a dialog.** The home widget keeps its day strip; tapping
+a tile selects the day and opens a modal listing that day's releases (time,
+title, sub/dub, episode). Backdrop click and Escape close it. Live does the same
+and the widget alone was not enough.
+
+**Episode list defaults to rows.** Rows carry a 16:9 still (`ep.thumbnail`, with
+the cover as fallback), an `EP n` badge, the title and sub/dub/filler chips. The
+grid stays behind the existing toggle.
+
+**Loading bar is a 2px primary rule.** `RouteProgress` listens to
+`$app/state`'s `navigating` and animates width; it is `aria-hidden`, ignores
+pointer events and drops the transition under `prefers-reduced-motion`.
+
+**Avatars never render broken.** `Avatar.svelte` swaps to `/rover.jpg` when the
+source is missing or fails to load, matching the site's default face.
+
+**Leaderboard rails expand in place.** "View all 20" only renders when the API
+returned more rows than the rail shows, and it toggles to "Show less". The empty
+state keeps the three "Open slot" cards (live behaviour) and drops the rails'
+view-all controls entirely.
+
+## Known gaps (logged, not silently skipped)
+
+- **Admin panel**: the store models `Role = 'User' | 'Mod' | 'Admin'` but there is
+  no `/admin` surface. Needs: role-gated server load, user list with role/ban
+  actions, comment moderation using the existing `hidden` flag, request
+  approval. Tracked in `docs/reanime-notes/COVERAGE.md`.
+- **Watch2gether / Guides**: routes exist and render, but their live interaction
+  parity (room presence, playback sync, guide deep links) was not re-verified in
+  this pass.
+- **Header**: the "More" menu already collapses behind the HUD hamburger; the
+  remaining difference is icon-level, not structural.
