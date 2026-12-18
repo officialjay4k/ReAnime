@@ -4,6 +4,7 @@
 	import { decorUrl } from '$lib/decor';
 	import Avatar from '$lib/components/Avatar.svelte';
 	import ShareDialog from '$lib/components/ShareDialog.svelte';
+	import RangeSelect from '$lib/components/RangeSelect.svelte';
 	import '$lib/vendor/leaderboard.css';
 	import '$lib/vendor/ranked-name.css';
 	import '$lib/vendor/AvatarFrame.BkaCuedQ.css';
@@ -16,7 +17,26 @@
 	}
 
 	const data = page.data as any;
-	const rank = data.rankings ?? {};
+
+	/** Range options are the ones the site ships: day / week / month. */
+	const RANGES = [
+		{ id: 'day', label: 'Today' },
+		{ id: 'week', label: 'This Week' },
+		{ id: 'month', label: 'This Month' }
+	] as const;
+	let range = $state<(typeof RANGES)[number]['id']>('week');
+	let rangeOpen = $state(false);
+	let rankings = $state<any>(data.rankings ?? {});
+	const rangeLabel = $derived(RANGES.find((r) => r.id === range)?.label ?? 'This Week');
+
+	async function setRange(id: (typeof RANGES)[number]['id']) {
+		range = id;
+		rangeOpen = false;
+		const res = await fetch(`/api/v1/leaderboard?range=${id}`).catch(() => null);
+		if (res?.ok) rankings = await res.json();
+	}
+
+	const rank = $derived(rankings);
 	const podium: (Name & {
 		order: number;
 		rank: number;
@@ -32,10 +52,10 @@
 		avatar: string;
 		frame?: string;
 	})[] = rank.contenders ?? [];
-	const comments = rank.top_comments ?? [];
-	const topAnime = rank.top_anime ?? [];
+	const comments = $derived(rank.top_comments ?? []);
+	const topAnime = $derived(rank.top_anime ?? []);
 
-	const commentsGap = (175.5 / Math.max(1, comments.length - 1)).toFixed(1);
+	const commentsGap = $derived((175.5 / Math.max(1, comments.length - 1)).toFixed(1));
 
 	const podiumOrder = [2, 1, 3];
 	const tone: Record<number, { border: string; bg: string; shadow: string; text: string }> = {
@@ -133,28 +153,7 @@
 					</h2>
 				</div>
 				<div class="mt-1">
-					<div class="relative inline-block">
-						<button
-							type="button"
-							class="rs-trigger flex items-center gap-1.5 px-2.5 py-1 font-mono tracking-widest uppercase text-xs"
-							aria-expanded="false"
-							aria-haspopup="listbox"
-						>
-							<span>This Week</span>
-							<svg
-								class="size-3 shrink-0"
-								viewBox="0 0 20 20"
-								fill="currentColor"
-								aria-hidden="true"
-							>
-								<path
-									fill-rule="evenodd"
-									d="M5.23 7.21a.75.75 0 011.06.02L10 11.17l3.71-3.94a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z"
-									clip-rule="evenodd"
-								></path>
-							</svg>
-						</button>
-					</div>
+<RangeSelect value={range} onchange={setRange} />
 				</div>
 			</div>
 
@@ -559,28 +558,7 @@
 					</h2>
 				</div>
 				<div class="mt-1">
-					<div class="relative inline-block">
-						<button
-							type="button"
-							class="rs-trigger flex items-center gap-1.5 px-2.5 py-1 font-mono tracking-widest uppercase text-xs"
-							aria-expanded="false"
-							aria-haspopup="listbox"
-						>
-							<span>This Week</span>
-							<svg
-								class="size-3 shrink-0"
-								viewBox="0 0 20 20"
-								fill="currentColor"
-								aria-hidden="true"
-							>
-								<path
-									fill-rule="evenodd"
-									d="M5.23 7.21a.75.75 0 011.06.02L10 11.17l3.71-3.94a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z"
-									clip-rule="evenodd"
-								></path>
-							</svg>
-						</button>
-					</div>
+<RangeSelect value={range} onchange={setRange} />
 				</div>
 			</div>
 

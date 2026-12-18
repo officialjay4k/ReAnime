@@ -5,6 +5,7 @@
 	import ShareDialog from '$lib/components/ShareDialog.svelte';
 	import { titleOf, post } from '$lib/api';
 	import { ui, toasts } from '$lib/stores/app.svelte';
+	import { session } from '$lib/stores/session.svelte';
 
 	const data = $derived(page.data as any);
 	const anime = $derived(data.anime);
@@ -13,6 +14,7 @@
 	const DESCRIPTION_LIMIT = 150;
 	const TABS = ['Overview', 'Cast', 'Related', 'Recommendations'];
 
+	const signedIn = $derived(Boolean(session.user));
 	const flags = $derived(data.flags ?? { canWatch: true, canRequest: false, upcoming: false });
 	const requests = $derived(
 		data.requests ?? { requested: false, request_rank: 0, request_count: 0 }
@@ -467,24 +469,46 @@
 									Requested{requestRank ? ` · #${requestRank}` : ''}
 								</button>
 							{:else if flags.upcoming}
-								<button
-									type="button"
-									disabled
-									class="watch-now-btn inline-flex h-9 cursor-not-allowed items-center gap-2 rounded-md px-4 py-2 text-sm font-medium opacity-50"
-									style="background: var(--primary); color: black;"
-								>
-									<svg
-										viewBox="0 0 24 24"
-										fill="none"
-										stroke="currentColor"
-										stroke-width="2"
-										class="h-4 w-4"
-										aria-hidden="true"
-										><circle cx="12" cy="12" r="10" /><polyline points="12,6 12,12 16,14" /></svg
-									>
-									Upcoming
-								</button>
-							{:else if flags.canWatch}
+                                                                {#if signedIn}
+                                                                        <button
+                                                                                type="button"
+                                                                                onclick={askForTitle}
+                                                                                disabled={requestBusy}
+                                                                                class="watch-now-btn inline-flex h-9 items-center gap-2 rounded-md px-4 py-2 text-sm font-medium shadow transition hover:shadow-lg disabled:opacity-50"
+                                                                                style="background: var(--primary); color: black;"
+                                                                                title="Ask for this title to be added when it airs."
+                                                                        >
+                                                                                <svg
+                                                                                        viewBox="0 0 24 24"
+                                                                                        fill="none"
+                                                                                        stroke="currentColor"
+                                                                                        stroke-width="2"
+                                                                                        class="h-4 w-4"
+                                                                                        aria-hidden="true"
+                                                                                        ><circle cx="12" cy="12" r="10" /><polyline points="12,6 12,12 16,14" /></svg
+                                                                                >
+                                                                                {requestBusy ? 'Requesting…' : 'Upcoming · Request'}
+                                                                        </button>
+                                                                {:else}
+                                                                        <a
+                                                                                href="/?auth=login&next={encodeURIComponent(`/anime/${anime.anime_id}`)}"
+                                                                                class="watch-now-btn inline-flex h-9 items-center gap-2 rounded-md px-4 py-2 text-sm font-medium shadow transition hover:shadow-lg"
+                                                                                style="background: var(--primary); color: black;"
+                                                                                title="Sign in to ask for this title."
+                                                                        >
+                                                                                <svg
+                                                                                        viewBox="0 0 24 24"
+                                                                                        fill="none"
+                                                                                        stroke="currentColor"
+                                                                                        stroke-width="2"
+                                                                                        class="h-4 w-4"
+                                                                                        aria-hidden="true"
+                                                                                        ><circle cx="12" cy="12" r="10" /><polyline points="12,6 12,12 16,14" /></svg
+                                                                                >
+                                                                                Upcoming
+                                                                        </a>
+                                                                {/if}
+                                                        {:else if flags.canWatch}
 								<a
 									href="/watch/{anime.anime_id}"
 									class="watch-now-btn inline-flex h-9 items-center gap-2 rounded-md px-4 py-2 text-sm font-medium shadow transition"

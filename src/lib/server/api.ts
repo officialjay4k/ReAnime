@@ -2319,7 +2319,14 @@ const chessTables: Handler = () =>
 
 const chessQueue: Handler = () => ok({ success: true, queued: false, position: 0, waiting: 3 });
 
-const leaderboard: Handler = () => {
+const leaderboard: Handler = (ctx) => {
+	// Range is the selector the board carries: day / week / month. Anything the
+	// store has no timestamp for (total XP, lifetime views) stays lifetime.
+	const range = ctx.url.searchParams.get('range') ?? 'week';
+	const span = range === 'day' ? 86_400_000 : range === 'month' ? 30 * 86_400_000 : 7 * 86_400_000;
+	const since = Date.now() - span;
+	const inRange = (iso?: string | null) => !iso || Date.parse(iso) >= since;
+
 	// A member with no XP has not done anything yet; ranking them is noise.
 	const rankedUsers = db()
 		.users.filter((u) => u.xp > 0)
