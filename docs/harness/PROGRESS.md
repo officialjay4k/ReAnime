@@ -1158,3 +1158,7 @@ Done:
 
 Next:
 - `/community` initial render is 263px shorter than upstream (sidebar/pinned widgets) - diff next.
+
+### Settings shell parity (2026-12-16)
+- `/profile`, `/profile/preferences`, `/profile/sync`, `/profile/security` now clip the document to the viewport like upstream: `body.has-settings-tabs` gets `height: 100dvh; overflow: hidden` on desktop (released under 1024px, where upstream scrolls the page), and `.settings-main` is the internal scroller with hidden scrollbar. This removes the 400px+ document-height delta measured earlier.
+- Verified section/label structure on `/profile` matches upstream 1:1 (Account, Preferences incl. Playback/Display/Notifications/Privacy/Tracking, Sync, Security). Remaining known delta: upstream sections are ~1.3k px taller overall (larger inter-group spacing); rows themselves are 45px vs our 48px. Logged, not blocking.

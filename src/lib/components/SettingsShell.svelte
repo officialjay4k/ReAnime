@@ -78,6 +78,7 @@
 	});
 
 	onMount(() => {
+		document.body.classList.add('has-settings-tabs');
 		try {
 			const raw = localStorage.getItem('project_r_settings');
 			if (raw) Object.assign(deviceState, JSON.parse(raw));
@@ -90,6 +91,7 @@
 		wireSignOut();
 		const target = document.getElementById(`section-${initial}`);
 		if (target) requestAnimationFrame(() => target.scrollIntoView({ block: 'start' }));
+		return () => document.body.classList.remove('has-settings-tabs');
 	});
 
 	function saveDevice() {
@@ -1659,6 +1661,16 @@
 </div>
 
 <style>
+	:global(body.has-settings-tabs) {
+		height: 100dvh;
+		overflow: hidden;
+	}
+	@media (max-width: 1023px) {
+		:global(body.has-settings-tabs) {
+			height: auto;
+			overflow: visible;
+		}
+	}
 	.settings-shell {
 		position: relative;
 		display: flex;

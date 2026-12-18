@@ -138,8 +138,7 @@
 	const mediaUrls = (item: any): string[] =>
 		(item.images ?? item.media ?? [])
 			.map((entry: any) => (typeof entry === 'string' ? entry : (entry?.url ?? entry?.src)))
-			.filter(Boolean)
-			.slice(0, 4);
+			.filter(Boolean);
 
 	async function vote(item: any, direction: 1 | -1) {
 		const res = await fetch(`/api/v1/community/posts/${item.id}/vote`, {
