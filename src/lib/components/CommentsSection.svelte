@@ -7,7 +7,11 @@
 		targetType,
 		targetId,
 		title = 'Comments'
-	}: { targetType: 'anime' | 'episode' | 'news' | 'post'; targetId: string; title?: string } = $props();
+	}: {
+		targetType: 'anime' | 'episode' | 'news' | 'post';
+		targetId: string;
+		title?: string;
+	} = $props();
 
 	let items = $state<any[]>([]);
 	let total = $state(0);
@@ -46,9 +50,7 @@
 		void load();
 	});
 
-	const sorted = $derived(
-		sort === 'top' ? [...items].sort((a, b) => b.likes - a.likes) : items
-	);
+	const sorted = $derived(sort === 'top' ? [...items].sort((a, b) => b.likes - a.likes) : items);
 
 	async function send() {
 		if (!session.user) {
@@ -84,14 +86,35 @@
 </script>
 
 <section class="rounded-xl border border-white/5 bg-white/[0.02] p-4">
+	<div class="mb-4 rounded-lg bg-zinc-900/50 p-2">
+		<p class="text-xs text-zinc-500 italic">
+			Please leave a comment and share your thoughts, it makes the site even more lively! Just
+			remember to properly read the <a
+				href="/guidelines"
+				class="text-primary/80 underline underline-offset-2 transition-colors hover:text-primary"
+				>community guidelines</a
+			> first. 😊
+		</p>
+	</div>
 	<div class="mb-4 flex items-center justify-between">
 		<h2 class="flex items-center gap-2 text-sm font-bold text-white">
-			<span class="h-4 w-1 rounded-full bg-primary"></span> {title}
+			<span class="h-4 w-1 rounded-full bg-primary"></span>
+			{title}
 			<span class="text-xs font-normal text-zinc-500">{total}</span>
 		</h2>
 		<div class="flex items-center gap-1 text-xs font-medium">
-			<button class="rounded px-2 py-1 {sort === 'new' ? 'bg-white/10 text-white' : 'text-zinc-500 hover:text-white'}" onclick={() => (sort = 'new')}>Newest</button>
-			<button class="rounded px-2 py-1 {sort === 'top' ? 'bg-white/10 text-white' : 'text-zinc-500 hover:text-white'}" onclick={() => (sort = 'top')}>Top</button>
+			<button
+				class="rounded px-2 py-1 {sort === 'new'
+					? 'bg-white/10 text-white'
+					: 'text-zinc-500 hover:text-white'}"
+				onclick={() => (sort = 'new')}>Newest</button
+			>
+			<button
+				class="rounded px-2 py-1 {sort === 'top'
+					? 'bg-white/10 text-white'
+					: 'text-zinc-500 hover:text-white'}"
+				onclick={() => (sort = 'top')}>Top</button
+			>
 		</div>
 	</div>
 
@@ -142,11 +165,17 @@
 		<ul class="space-y-4">
 			{#each sorted as comment (comment.id)}
 				<li class="flex gap-3">
-					<img src={comment.author_avatar || '/placeholder.svg'} alt="" class="size-8 shrink-0 rounded-full border border-white/10 bg-zinc-800 object-cover" />
+					<img
+						src={comment.author_avatar || '/placeholder.svg'}
+						alt=""
+						class="size-8 shrink-0 rounded-full border border-white/10 bg-zinc-800 object-cover"
+					/>
 					<div class="min-w-0 flex-1">
 						<div class="flex items-center gap-2 text-xs">
 							<span class="font-semibold text-zinc-200">{comment.author}</span>
-							<span class="rounded bg-white/5 px-1 text-[10px] text-zinc-500">Lv {comment.author_level}</span>
+							<span class="rounded bg-white/5 px-1 text-[10px] text-zinc-500"
+								>Lv {comment.author_level}</span
+							>
 							<span class="text-zinc-600">{comment.time}</span>
 							{#if comment.pinned}<span class="text-primary">pinned</span>{/if}
 						</div>
@@ -154,7 +183,8 @@
 							{#if comment.spoiler && !liked.includes('reveal-' + comment.id)}
 								<button
 									class="rounded bg-white/5 px-2 py-1 text-xs text-zinc-400 hover:text-white"
-									onclick={() => (liked = [...liked, 'reveal-' + comment.id])}>Spoiler — click to reveal</button
+									onclick={() => (liked = [...liked, 'reveal-' + comment.id])}
+									>Spoiler — click to reveal</button
 								>
 							{:else}
 								{comment.body}
@@ -162,11 +192,22 @@
 						</p>
 						<div class="mt-1.5 flex items-center gap-3 text-[11px] text-zinc-500">
 							<button
-								class="flex items-center gap-1 transition-colors hover:text-primary {liked.includes(comment.id) ? 'text-primary' : ''}"
+								class="flex items-center gap-1 transition-colors hover:text-primary {liked.includes(
+									comment.id
+								)
+									? 'text-primary'
+									: ''}"
 								onclick={() => like(comment.id)}
 								aria-pressed={liked.includes(comment.id)}
 							>
-								<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="size-3.5" aria-hidden="true"><use href="#pr-icon-heart"></use></svg>
+								<svg
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="2"
+									class="size-3.5"
+									aria-hidden="true"><use href="#pr-icon-heart"></use></svg
+								>
 								{comment.likes}
 							</button>
 							<button class="hover:text-white">Reply</button>
@@ -177,7 +218,13 @@
 		</ul>
 
 		{#if items.length < total}
-			<button class="mt-4 w-full rounded-lg border border-white/10 py-2 text-xs font-semibold text-zinc-400 transition-colors hover:text-white" onclick={() => { page += 1; void load(); }}>
+			<button
+				class="mt-4 w-full rounded-lg border border-white/10 py-2 text-xs font-semibold text-zinc-400 transition-colors hover:text-white"
+				onclick={() => {
+					page += 1;
+					void load();
+				}}
+			>
 				Load more
 			</button>
 		{/if}

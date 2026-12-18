@@ -104,7 +104,10 @@
 					['Score', anime.average_score ? (anime.average_score / 10).toFixed(1) : 'N/A'],
 					['Studios', (anime.studios ?? []).map((s: any) => s.name).join(', ')],
 					['Format', anime.format ?? 'N/A'],
-					['Source', anime.source ? anime.source.charAt(0) + anime.source.slice(1).toLowerCase() : 'N/A']
+					[
+						'Source',
+						anime.source ? anime.source.charAt(0) + anime.source.slice(1).toLowerCase() : 'N/A'
+					]
 				]
 			: []
 	);
@@ -118,8 +121,27 @@
 		{ id: 'autoskip', label: 'Auto Skip', icon: 'M5 4v16l10-8zM19 5v14' }
 	];
 
+	async function createParty() {
+		if (!anime) return;
+		try {
+			const res = await post<{ success: boolean; room?: { slug: string } }>(
+				'/api/v1/watch2gether/create',
+				{
+					anime_id: anime.anime_id,
+					name: `${title} E${epNumber}`,
+					episode_id: String(epNumber)
+				}
+			);
+			if (res?.room?.slug) location.href = `/watch2gether/${res.room.slug}`;
+			else toasts.push('Watch party', 'Could not open a room.', 'error');
+		} catch {
+			toasts.push('Watch party', 'Sign in to host a party.', 'error');
+		}
+	}
+
 	function toggle(id: string) {
 		if (id === 'theater') theatre = !theatre;
+		else if (id === 'w2g') void createParty();
 		else if (id === 'autoplay') autoplay = !autoplay;
 		else if (id === 'autonext') autonext = !autonext;
 		else if (id === 'autoskip') autoskip = !autoskip;
@@ -127,15 +149,25 @@
 	}
 
 	const active = (id: string) =>
-		id === 'theater' ? theatre : id === 'autoplay' ? autoplay : id === 'autonext' ? autonext : id === 'autoskip' ? autoskip : false;
+		id === 'theater'
+			? theatre
+			: id === 'autoplay'
+				? autoplay
+				: id === 'autonext'
+					? autonext
+					: id === 'autoskip'
+						? autoskip
+						: false;
 
 	const serverNames = $derived<string[]>(
 		Array.from(
 			new Set(
 				((data.servers ?? []) as any[])
-					.map((entry) => (typeof entry === 'string' ? entry : (entry.label ?? entry.serverName ?? entry.id)))
+					.map((entry) =>
+						typeof entry === 'string' ? entry : (entry.label ?? entry.serverName ?? entry.id)
+					)
 					.filter(Boolean)
-			.concat(embed ? [embed.label] : [])
+					.concat(embed ? [embed.label] : [])
 			)
 		).slice(0, 4)
 	);
@@ -149,7 +181,10 @@
 
 <svelte:head>
 	<title>Watch {title} Episode {epNumber} Online Free | ReAnime</title>
-	<meta name="description" content="Watch {title} episode {epNumber} online in HD, subbed and dubbed, on ReAnime." />
+	<meta
+		name="description"
+		content="Watch {title} episode {epNumber} online in HD, subbed and dubbed, on ReAnime."
+	/>
 </svelte:head>
 
 <h1 class="sr-only">Watch {title} Episode {epNumber}</h1>
@@ -165,12 +200,15 @@
 				>
 					<div
 						class="absolute inset-x-0 top-0 z-0 h-[320px] scale-110 bg-cover bg-center bg-no-repeat opacity-40 blur-[16px]"
-						style="background-image: url('{anime.cover_image?.extra_large ?? anime.cover_image?.large}')"
+						style="background-image: url('{anime.cover_image?.extra_large ??
+							anime.cover_image?.large}')"
 					></div>
 					<div
 						class="from-card-background/30 via-card-background/95 to-card-background absolute inset-0 z-0 bg-gradient-to-b"
 					></div>
-					<div class="relative z-10 flex h-full min-h-0 w-full flex-1 flex-col gap-3 p-4 xl:gap-4 xl:p-5">
+					<div
+						class="relative z-10 flex h-full min-h-0 w-full flex-1 flex-col gap-3 p-4 xl:gap-4 xl:p-5"
+					>
 						<div class="relative z-10 flex shrink-0 flex-col items-center gap-4">
 							<div
 								class="relative aspect-[2/3] w-full max-w-[170px] overflow-hidden rounded-lg border border-white/10 shadow-2xl xl:max-w-[200px]"
@@ -182,13 +220,19 @@
 								/>
 							</div>
 							<div class="w-full text-center">
-								<h2 data-anime-title="" class="line-clamp-2 text-lg leading-tight font-bold text-white xl:text-xl" title={title}>
+								<h2
+									data-anime-title=""
+									class="line-clamp-2 text-lg leading-tight font-bold text-white xl:text-xl"
+									{title}
+								>
 									{title}
 								</h2>
 							</div>
 						</div>
 
-						<div class="relative z-10 flex shrink-0 flex-wrap justify-center gap-2 border-b border-white/5 pb-4">
+						<div
+							class="relative z-10 flex shrink-0 flex-wrap justify-center gap-2 border-b border-white/5 pb-4"
+						>
 							{#each [anime.type, anime.format, anime.status].filter(Boolean) as badge}
 								<div
 									class="relative flex -skew-x-12 items-center justify-center border border-white/10 bg-black/80 px-3 py-1 shadow-sm transition duration-300 hover:-translate-y-0.5 hover:border-primary/40"
@@ -211,7 +255,9 @@
 							</div>
 						</div>
 
-						<div class="relative z-10 flex shrink-0 flex-col gap-2.5 border-t border-white/5 pt-4 text-[13px]">
+						<div
+							class="relative z-10 flex shrink-0 flex-col gap-2.5 border-t border-white/5 pt-4 text-[13px]"
+						>
 							{#each info as [label, value] (label)}
 								<div class="flex gap-2">
 									<span class="w-[70px] shrink-0 font-medium text-zinc-500">{label}:</span>
@@ -222,7 +268,9 @@
 
 						{#if (anime.tags ?? []).length}
 							<div class="relative z-10 shrink-0 border-t border-white/5 pt-4">
-								<span class="text-[11px] font-bold tracking-wider text-zinc-500 uppercase">Tags</span>
+								<span class="text-[11px] font-bold tracking-wider text-zinc-500 uppercase"
+									>Tags</span
+								>
 								<div class="mt-2 flex flex-wrap gap-1.5">
 									{#each anime.tags.slice(0, 8) as tag (tag.id)}
 										<a
@@ -243,8 +291,13 @@
 						>
 							<span class="flex items-center gap-2" style="transform: skew(10deg);">
 								View Details
-								<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-3.5 w-3.5" aria-hidden="true"
-									><path d="M5 12h14M13 6l6 6-6 6" /></svg
+								<svg
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="2"
+									class="h-3.5 w-3.5"
+									aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg
 								>
 							</span>
 						</a>
@@ -253,27 +306,47 @@
 			</aside>
 		{/if}
 
-		<div class="flex w-full min-w-0 flex-1 flex-col lg:max-w-[calc((100lvh_/_var(--vz)_-_9rem)_*_16_/_9)]">
-			<nav aria-label="Breadcrumb" class="mb-2.5 flex min-w-0 items-center gap-1.5 text-xs text-zinc-500">
+		<div
+			class="flex w-full min-w-0 flex-1 flex-col lg:max-w-[calc((100lvh_/_var(--vz)_-_9rem)_*_16_/_9)]"
+		>
+			<nav
+				aria-label="Breadcrumb"
+				class="mb-2.5 flex min-w-0 items-center gap-1.5 text-xs text-zinc-500"
+			>
 				<a href="/" class="shrink-0 transition-colors hover:text-primary">Home</a>
-				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-3 w-3 shrink-0" aria-hidden="true"
-					><path d="m9 18 6-6-6-6" /></svg
+				<svg
+					viewBox="0 0 24 24"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="2"
+					class="h-3 w-3 shrink-0"
+					aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg
 				>
 				<a
 					data-anime-title=""
 					href="/anime/{anime?.anime_id ?? '#'}"
 					class="truncate text-zinc-300 transition-colors hover:text-primary">{title}</a
 				>
-				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-3 w-3 shrink-0" aria-hidden="true"
-					><path d="m9 18 6-6-6-6" /></svg
+				<svg
+					viewBox="0 0 24 24"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="2"
+					class="h-3 w-3 shrink-0"
+					aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg
 				>
 				<span class="shrink-0 font-semibold text-primary">Episode {epNumber}</span>
 			</nav>
 
-			<div class="relative aspect-video w-full overflow-hidden rounded-lg bg-black">
+			<div
+				class="relative aspect-video w-full overflow-hidden rounded-lg bg-black"
+				class:z-40={theater}
+				class:!aspect-auto={theater}
+				class:h-[80vh]={theater}
+			>
 				<div id="player-wrapper" class="absolute inset-0 overflow-hidden rounded-lg bg-black">
 					{#if anime}
-					{#if onEmbed && embed}
+						{#if onEmbed && embed}
 							<iframe
 								src={embed.url}
 								title="{title} episode {epNumber} on {embed.label}"
@@ -281,20 +354,27 @@
 								allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
 								allowfullscreen
 							></iframe>
-					{:else}
-						<Player
-							src={STREAM}
-							kind={selectedServer?.kind ?? 'hls'}
-							tracks={selectedServer?.subtitles ?? []}
-							fallback={STREAM_FALLBACK !== STREAM ? STREAM_FALLBACK : ''}
-							poster={episode?.thumbnail || anime.banner_image || anime.cover_image?.large}
-							title="{title} episode {epNumber}"
-							onprogress={save}
-							onended={() => {
-								if (autonext && epNumber < episodes.length) location.href = link(epNumber + 1);
-							}}
-						/>
-					{/if}
+						{:else}
+							<Player
+								src={STREAM}
+								kind={selectedServer?.kind ?? 'hls'}
+								tracks={selectedServer?.subtitles ?? []}
+								fallback={STREAM_FALLBACK !== STREAM ? STREAM_FALLBACK : ''}
+								poster={episode?.thumbnail || anime.banner_image || anime.cover_image?.large}
+								title="{title} episode {epNumber}"
+								onprogress={save}
+								onended={() => {
+									if (autonext && epNumber < episodes.length) location.href = link(epNumber + 1);
+								}}
+								onnext={() => {
+									if (epNumber < episodes.length) location.href = link(epNumber + 1);
+								}}
+								onprev={() => {
+									if (epNumber > 1) location.href = link(epNumber - 1);
+								}}
+								ontheater={() => (theatre = !theatre)}
+							/>
+						{/if}
 					{:else}
 						<div class="grid h-full place-items-center">
 							<div class="text-center">
@@ -307,34 +387,60 @@
 			</div>
 
 			<div class="mt-1.5 flex flex-col">
-				<div class="mt-1 mb-2.5 flex items-center gap-2 rounded-md border border-border/60 border-l-2 border-l-primary/70 bg-primary/[0.06] px-3 py-2 text-xs text-zinc-300 lg:text-sm">
-					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-4 w-4 shrink-0" aria-hidden="true"
-						><path d="M4 4h13l3 3v13H4z" /><path d="M8 9h8M8 13h8M8 17h5" /></svg
+				<div
+					class="mt-1 mb-2.5 flex items-center gap-2 rounded-md border border-border/60 border-l-2 border-l-primary/70 bg-primary/[0.06] px-3 py-2 text-xs text-zinc-300 lg:text-sm"
+				>
+					<svg
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2"
+						class="h-4 w-4 shrink-0"
+						aria-hidden="true"><path d="M4 4h13l3 3v13H4z" /><path d="M8 9h8M8 13h8M8 17h5" /></svg
 					>
-					<p>If episode is not working, please report it, and we will fix it as soon as possible.</p>
+					<p>
+						If episode is not working, please report it, and we will fix it as soon as possible.
+					</p>
 				</div>
 
 				<div class="tb-row @container flex w-full flex-row items-center justify-between">
-					<div class="tb-group watch-controls-enter flex w-full flex-row flex-wrap items-center justify-end gap-1 sm:gap-1.5 md:gap-2 lg:flex-nowrap xl:gap-1.5">
+					<div
+						class="tb-group watch-controls-enter flex w-full flex-row flex-wrap items-center justify-end gap-1 sm:gap-1.5 md:gap-2 lg:flex-nowrap xl:gap-1.5"
+					>
 						<div class="tb-slot relative mr-auto flex">
-							<div class="tb-pill bg-card-background relative flex items-center justify-center gap-2 overflow-hidden rounded-md px-2.5 py-1 sm:px-3">
-								<div class="absolute bottom-0 left-0 h-[2px] w-full bg-gradient-to-r from-transparent via-primary/60 to-transparent"></div>
+							<div
+								class="tb-pill bg-card-background relative flex items-center justify-center gap-2 overflow-hidden rounded-md px-2.5 py-1 sm:px-3"
+							>
+								<div
+									class="absolute bottom-0 left-0 h-[2px] w-full bg-gradient-to-r from-transparent via-primary/60 to-transparent"
+								></div>
 								<div class="relative flex h-1.5 w-1.5 items-center justify-center">
-									<span class="absolute inline-flex h-full w-full animate-ping bg-primary opacity-60"></span>
+									<span
+										class="absolute inline-flex h-full w-full animate-ping bg-primary opacity-60"
+									></span>
 									<span class="relative inline-flex h-1 w-1 bg-primary"></span>
 								</div>
 								<div class="flex items-baseline font-mono tracking-wider">
 									<span class="text-[11px] font-bold text-primary sm:text-xs">{watchers}</span>
-									<span class="ml-1 text-[9px] font-semibold tracking-widest text-zinc-500 uppercase">watching</span>
+									<span
+										class="ml-1 text-[9px] font-semibold tracking-widest text-zinc-500 uppercase"
+										>watching</span
+									>
 								</div>
 							</div>
 						</div>
 
 						{#each toolbar as tool (tool.id)}
-							<div class="tb-slot relative {tool.id === 'theater' || tool.id === 'keys' ? 'hidden lg:flex' : 'flex'}">
+							<div
+								class="tb-slot relative {tool.id === 'theater' || tool.id === 'keys'
+									? 'hidden lg:flex'
+									: 'flex'}"
+							>
 								<button
 									type="button"
-									class="tb-btn bg-card-background flex items-center justify-center gap-1 rounded-md px-2 py-1 transition-colors hover:bg-card-background/80 sm:px-2.5 {active(tool.id)
+									class="tb-btn bg-card-background flex items-center justify-center gap-1 rounded-md px-2 py-1 transition-colors hover:bg-card-background/80 sm:px-2.5 {active(
+										tool.id
+									)
 										? 'text-primary'
 										: 'text-zinc-300'}"
 									title={tool.label}
@@ -342,10 +448,16 @@
 									aria-pressed={active(tool.id)}
 									onclick={() => toggle(tool.id)}
 								>
-									<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-4 w-4" aria-hidden="true"
-										><path d={tool.icon} /></svg
+									<svg
+										viewBox="0 0 24 24"
+										fill="none"
+										stroke="currentColor"
+										stroke-width="2"
+										class="h-4 w-4"
+										aria-hidden="true"><path d={tool.icon} /></svg
 									>
-									<span class="tb-label hidden text-[11px] leading-none font-semibold tracking-tight uppercase @[920px]:inline"
+									<span
+										class="tb-label hidden text-[11px] leading-none font-semibold tracking-tight uppercase @[920px]:inline"
 										>{tool.label}</span
 									>
 								</button>
@@ -359,10 +471,16 @@
 								title="Add to watchlist"
 								aria-label="Add to watchlist"
 							>
-								<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-4 w-4" aria-hidden="true"
-									><path d="M6 3h12v18l-6-4-6 4z" /></svg
+								<svg
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="2"
+									class="h-4 w-4"
+									aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z" /></svg
 								>
-								<span class="tb-label hidden text-[11px] leading-none font-semibold tracking-tight uppercase @[920px]:inline"
+								<span
+									class="tb-label hidden text-[11px] leading-none font-semibold tracking-tight uppercase @[920px]:inline"
 									>Watchlist</span
 								>
 							</a>
@@ -375,10 +493,16 @@
 								title="Report a problem"
 								aria-label="Report a problem"
 							>
-								<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-4 w-4" aria-hidden="true"
-									><path d="M4 22V4h12l-2 4 2 4H4" /></svg
+								<svg
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="2"
+									class="h-4 w-4"
+									aria-hidden="true"><path d="M4 22V4h12l-2 4 2 4H4" /></svg
 								>
-								<span class="tb-label hidden text-[11px] leading-none font-semibold tracking-tight uppercase @[920px]:inline"
+								<span
+									class="tb-label hidden text-[11px] leading-none font-semibold tracking-tight uppercase @[920px]:inline"
 									>Report</span
 								>
 							</a>
@@ -390,7 +514,9 @@
 			<div class="my-3 border-t border-solid border-gray-300/10"></div>
 
 			<div class="watch-servers-enter lg:hidden">
-				<div class="bg-card-background flex w-full flex-col items-center justify-center gap-2.5 rounded-lg px-4 py-3">
+				<div
+					class="bg-card-background flex w-full flex-col items-center justify-center gap-2.5 rounded-lg px-4 py-3"
+				>
 					<div class="flex flex-col items-center gap-1 pb-0.5">
 						<span class="text-sm font-bold text-white"
 							>You are watching <span class="text-primary">Episode {epNumber}</span></span
@@ -401,15 +527,18 @@
 					</div>
 					{#each [['SUB', 'sub'], ['DUB', 'dub']] as [label, audio] (audio)}
 						<div class="flex w-full flex-row items-center gap-3">
-							<span class="flex min-w-[65px] flex-row items-center gap-1.5 text-xs font-bold tracking-wider text-zinc-400"
+							<span
+								class="flex min-w-[65px] flex-row items-center gap-1.5 text-xs font-bold tracking-wider text-zinc-400"
 								>{label}:</span
 							>
-							<div class="flex flex-1 flex-row items-center rounded-lg bg-black/40 p-1 ring-1 ring-white/5">
+							<div
+								class="flex flex-1 flex-row items-center rounded-lg bg-black/40 p-1 ring-1 ring-white/5"
+							>
 								{#each serverNames as option (option)}
 									<a
 										href={link(epNumber, { lang: audio, server: option })}
-										class="server-btn-enhanced flex-1 cursor-pointer rounded-md py-1.5 text-center text-[11px] font-semibold tracking-wide transition duration-200 {lang === audio &&
-										server === option
+										class="server-btn-enhanced flex-1 cursor-pointer rounded-md py-1.5 text-center text-[11px] font-semibold tracking-wide transition duration-200 {lang ===
+											audio && server === option
 											? 'bg-primary text-black'
 											: 'bg-white/[0.04] text-zinc-300 hover:bg-white/10'}">{option}</a
 									>
@@ -421,15 +550,22 @@
 			</div>
 
 			<div class="watch-servers-enter hidden h-auto lg:block">
-				<div class="flex h-full flex-col items-start gap-3 rounded-lg xl:flex-row xl:items-center xl:gap-2">
-					<div class="bg-card-background hidden h-full flex-col items-center justify-center rounded-lg p-4 xl:flex xl:w-2/6">
+				<div
+					class="flex h-full flex-col items-start gap-3 rounded-lg xl:flex-row xl:items-center xl:gap-2"
+				>
+					<div
+						class="bg-card-background hidden h-full flex-col items-center justify-center rounded-lg p-4 xl:flex xl:w-2/6"
+					>
 						<span class="text-xs text-zinc-400 xl:text-sm">You are Watching</span>
 						<span class="mt-0.5 text-sm font-medium md:text-white">Episode {epNumber}</span>
 					</div>
-					<div class="bg-card-background flex h-full w-full flex-col justify-center gap-2.5 rounded-lg px-4 py-3 md:w-fit md:flex-shrink-0 lg:px-6 xl:px-5">
+					<div
+						class="bg-card-background flex h-full w-full flex-col justify-center gap-2.5 rounded-lg px-4 py-3 md:w-fit md:flex-shrink-0 lg:px-6 xl:px-5"
+					>
 						{#each [['SUB', 'sub'], ['DUB', 'dub']] as [label, audio] (audio)}
 							<div class="flex w-full flex-row items-center gap-3">
-								<span class="flex w-[70px] flex-shrink-0 flex-row items-center gap-1.5 text-xs font-bold tracking-wider text-zinc-400"
+								<span
+									class="flex w-[70px] flex-shrink-0 flex-row items-center gap-1.5 text-xs font-bold tracking-wider text-zinc-400"
 									>{label}:</span
 								>
 								<div class="flex flex-1 flex-wrap items-center gap-2">
@@ -437,9 +573,10 @@
 										<a
 											href={link(epNumber, { lang: audio, server: option })}
 											class="server-btn-enhanced cursor-pointer rounded-md border px-5 py-1.5 text-xs font-semibold tracking-wide transition duration-200 {lang ===
-											audio && server === option
+												audio && server === option
 												? 'border-primary bg-primary text-black'
-												: 'border-white/10 text-zinc-300 hover:border-white/30 hover:text-white'}">{option}</a
+												: 'border-white/10 text-zinc-300 hover:border-white/30 hover:text-white'}"
+											>{option}</a
 										>
 									{/each}
 								</div>
@@ -471,8 +608,11 @@
 										loading="lazy"
 									/>
 								</div>
-								<div class="pointer-events-none relative z-20 w-full max-w-full overflow-hidden px-2.5 text-center">
-									<span class="block truncate text-[8px] font-bold tracking-widest text-primary drop-shadow-lg"
+								<div
+									class="pointer-events-none relative z-20 w-full max-w-full overflow-hidden px-2.5 text-center"
+								>
+									<span
+										class="block truncate text-[8px] font-bold tracking-widest text-primary drop-shadow-lg"
 										>{rel.format}</span
 									>
 									<h4 class="mt-0.5 line-clamp-1 text-[11px] font-semibold text-zinc-100">
@@ -491,7 +631,8 @@
 				<div class="flex flex-row flex-wrap items-center justify-between gap-2">
 					<div class="flex items-center gap-2">
 						<h2 class="text-lg font-medium xl:text-xl">Episodes</h2>
-						<span class="rounded-md border border-white/[0.07] bg-white/[0.05] px-2 py-0.5 text-xs font-semibold text-white/70"
+						<span
+							class="rounded-md border border-white/[0.07] bg-white/[0.05] px-2 py-0.5 text-xs font-semibold text-white/70"
 							>{episodes.length}</span
 						>
 						<div class="relative">
@@ -508,7 +649,9 @@
 						</div>
 					</div>
 					<div class="ml-auto flex flex-row items-center justify-center gap-2">
-						<div class="mr-1 flex items-center overflow-hidden rounded-md border border-zinc-700/60 bg-zinc-800/40">
+						<div
+							class="mr-1 flex items-center overflow-hidden rounded-md border border-zinc-700/60 bg-zinc-800/40"
+						>
 							{#each [['All', 'all'], ['SUB', 'sub'], ['DUB', 'dub']] as [label, value] (value)}
 								<button
 									class="px-1.5 py-1 text-[10px] font-bold tracking-wide uppercase transition-colors {audioFilter ===
@@ -529,17 +672,33 @@
 							title={gridView ? 'Switch to list view' : 'Switch to grid view'}
 							onclick={() => (gridView = !gridView)}
 						>
-							<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-5 w-5" aria-hidden="true"
-								><rect width="18" height="18" x="3" y="3" rx="2" /><path d="M21 9H3" /><path d="M21 15H3" /></svg
+							<svg
+								viewBox="0 0 24 24"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="2"
+								class="h-5 w-5"
+								aria-hidden="true"
+								><rect width="18" height="18" x="3" y="3" rx="2" /><path d="M21 9H3" /><path
+									d="M21 15H3"
+								/></svg
 							>
 						</button>
 						<button
-							class="transition-colors {shields ? 'text-primary' : 'text-zinc-400 hover:text-white'}"
+							class="transition-colors {shields
+								? 'text-primary'
+								: 'text-zinc-400 hover:text-white'}"
 							aria-label="Toggle spoiler shield"
 							title={shields ? 'Disable spoiler shield' : 'Enable spoiler shield'}
 							onclick={() => (shields = !shields)}
 						>
-							<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-5 w-5" aria-hidden="true"
+							<svg
+								viewBox="0 0 24 24"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="2"
+								class="h-5 w-5"
+								aria-hidden="true"
 								><path
 									d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"
 								/><circle cx="12" cy="12" r="3" /></svg
@@ -557,8 +716,13 @@
 						type="text"
 					/>
 					<div class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 transform">
-						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-4 w-4 text-zinc-400" aria-hidden="true"
-							><path d="m21 21-6-6M17 11a7 7 0 1 1-14 0 7 7 0 0 1 14 0" /></svg
+						<svg
+							viewBox="0 0 24 24"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="2"
+							class="h-4 w-4 text-zinc-400"
+							aria-hidden="true"><path d="m21 21-6-6M17 11a7 7 0 1 1-14 0 7 7 0 0 1 14 0" /></svg
 						>
 					</div>
 				</div>
@@ -572,7 +736,11 @@
 								<a
 									href={link(ep.number)}
 									data-episode={ep.number}
-									title={(ep.subbed ?? ep.sub) && (ep.dubbed ?? ep.dub) ? 'Sub • Dub' : (ep.dubbed ?? ep.dub) ? 'Dub' : 'Sub'}
+									title={(ep.subbed ?? ep.sub) && (ep.dubbed ?? ep.dub)
+										? 'Sub • Dub'
+										: (ep.dubbed ?? ep.dub)
+											? 'Dub'
+											: 'Sub'}
 									class="episode-grid-stagger grid-ep-hover relative flex h-10 w-full items-center justify-center border text-[12px] font-bold tracking-widest {ep.number ===
 									epNumber
 										? 'episode-playing pointer-events-none border-primary bg-primary text-black shadow-[0_0_15px_rgba(var(--primary-rgb),0.3)]'
@@ -581,8 +749,12 @@
 											: 'border-white/[0.06] bg-black text-zinc-400 hover:border-primary/40 hover:bg-white/[0.04] hover:text-white'}"
 									style="clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);"
 								>
-									<div class="absolute top-0 left-0 h-1 w-1 border-t border-l border-black/50"></div>
-									<div class="absolute right-0 bottom-0 h-1 w-1 border-r border-b border-black/50"></div>
+									<div
+										class="absolute top-0 left-0 h-1 w-1 border-t border-l border-black/50"
+									></div>
+									<div
+										class="absolute right-0 bottom-0 h-1 w-1 border-r border-b border-black/50"
+									></div>
 									{shields && ep.number > epNumber ? '•' : ep.number}
 								</a>
 							{/each}
@@ -622,7 +794,9 @@
 
 	{#if recommendations.length}
 		<section class="mt-8">
-			<h2 class="mb-4 text-sm font-semibold tracking-wider text-white uppercase">Recommendations</h2>
+			<h2 class="mb-4 text-sm font-semibold tracking-wider text-white uppercase">
+				Recommendations
+			</h2>
 			<div
 				class="grid grid-cols-2 gap-4 sm:grid-cols-[repeat(auto-fill,minmax(130px,1fr))] md:grid-cols-[repeat(auto-fill,minmax(150px,1fr))] xl:grid-cols-[repeat(auto-fill,minmax(165px,1fr))]"
 			>

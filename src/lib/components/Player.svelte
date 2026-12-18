@@ -195,41 +195,87 @@
 	function onKey(e: KeyboardEvent) {
 		const tag = (e.target as HTMLElement)?.tagName;
 		if (tag === 'INPUT' || tag === 'TEXTAREA') return;
-		switch (e.key.toLowerCase()) {
-			case ' ':
-			case 'k':
-				e.preventDefault();
-				toggle();
-				break;
-			case 'arrowright':
-			case 'l':
-				seek(5);
-				break;
-			case 'arrowleft':
-			case 'j':
-				seek(-5);
-				break;
-			case 'f':
-				void fullscreen();
-				break;
-			case 'm':
-				if (video) video.muted = !video.muted;
-				break;
-			case 'c':
-				toggleSubs();
-				break;
-			case 'p':
-				void pip();
-				break;
-			case 'arrowup':
-				if (video) video.volume = Math.min(1, video.volume + 0.05);
-				break;
-			case 'arrowdown':
-				if (video) video.volume = Math.max(0, video.volume - 0.05);
-				break;
+		if (e.metaKey || e.ctrlKey || e.altKey) return;
+		const key = e.key;
+		const lower = key.toLowerCase();
+		if (key === ' ') {
+			e.preventDefault();
+			toggle();
+		} else if (lower === 'k') {
+			e.preventDefault();
+			toggle();
+		} else if (lower === 'j') {
+			seek(-10);
+		} else if (lower === 'l') {
+			seek(10);
+		} else if (key === 'ArrowRight') {
+			e.preventDefault();
+			seek(5);
+		} else if (key === 'ArrowLeft') {
+			e.preventDefault();
+			seek(-5);
+		} else if (key === 'ArrowUp') {
+			e.preventDefault();
+			if (video) video.volume = Math.min(1, video.volume + 0.05);
+		} else if (key === 'ArrowDown') {
+			e.preventDefault();
+			if (video) video.volume = Math.max(0, video.volume - 0.05);
+		} else if (lower === 'm') {
+			if (video) video.muted = !video.muted;
+		} else if (lower === 'c') {
+			toggleSubs();
+		} else if (lower === 'f') {
+			void fullscreen();
+		} else if (lower === 't') {
+			dispatch('theater');
+		} else if (lower === 'n') {
+			dispatch('next');
+		} else if (lower === 'p') {
+			dispatch('prev');
+		} else if (lower === 'i') {
+			void pip();
+		} else if (key === 'Home') {
+			if (video) video.currentTime = 0;
+		} else if (key === 'End') {
+			if (video) video.currentTime = Math.max(0, (video.duration || 0) - 0.1);
+		} else if (/^[0-9]$/.test(key)) {
+			if (video && video.duration) video.currentTime = (Number(key) / 10) * video.duration;
+		} else if (key === ',') {
+			if (video && video.paused) {
+				video.currentTime = Math.max(0, video.currentTime - 1 / 30);
+			} else {
+				setSpeed(Math.max(0.25, Number((speed - 0.25).toFixed(2))));
+			}
+		} else if (key === '.') {
+			if (video && video.paused) {
+				video.currentTime = Math.min(video.duration || 0, video.currentTime + 1 / 30);
+			} else {
+				setSpeed(Math.min(3, Number((speed + 0.25).toFixed(2))));
+			}
+		} else if (key === '<') {
+			setSpeed(Math.max(0.25, Number((speed - 0.25).toFixed(2))));
+		} else if (key === '>') {
+			setSpeed(Math.min(3, Number((speed + 0.25).toFixed(2))));
 		}
 		bump();
 	}
+
+	const SHORTCUTS: [string, string][] = [
+		['Space / K', 'Play / Pause'],
+		['← →', 'Seek 5s'],
+		['J L', 'Seek 10s'],
+		['0–9', 'Jump to 0–90%'],
+		['Home / End', 'Start / End'],
+		['↑ ↓', 'Volume'],
+		['M', 'Mute'],
+		['C', 'Subtitles on / off'],
+		['< >', 'Slower / Faster'],
+		[', .', 'Frame step (paused)'],
+		['F', 'Fullscreen'],
+		['T', 'Theater mode'],
+		['N / P', 'Next / Previous episode']
+	];
+	let keysOpen = $state(false);
 
 	const skipIntro = () => {
 		if (video) video.currentTime = Math.min(90, (video.duration || 0) * 0.1);
@@ -430,6 +476,35 @@
 							{/each}
 						</div>
 					{/if}
+				</div>
+
+				<div class="group relative">
+					<button
+						class="hidden items-center gap-1 rounded p-1.5 transition-colors hover:bg-white/10 sm:flex"
+						onclick={() => (keysOpen = !keysOpen)}
+						aria-label="Keyboard Shortcuts"
+						aria-expanded={keysOpen}
+					>
+						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="size-5" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2" /><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h.01M12 12h.01M16 12h.01M7 16h10" /></svg>
+						<span class="hidden text-[11px] font-semibold tracking-tight uppercase xl:inline">Keys</span>
+					</button>
+					<div
+						class="pointer-events-none absolute right-0 bottom-full z-50 mb-2 rounded-lg border border-zinc-700 bg-black px-3.5 py-3 text-left opacity-0 transition-opacity duration-200 group-focus-within:pointer-events-auto group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100"
+						class:opacity-100={keysOpen}
+					>
+						<p class="mb-2 text-[10px] font-semibold tracking-wider text-zinc-500 uppercase">Keyboard Shortcuts</p>
+						<div class="grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-1.5 text-xs whitespace-nowrap text-zinc-300">
+							{#each SHORTCUTS as [keys, label] (keys)}
+								<span class="flex gap-1">
+									{#each keys.split(' / ') as part, index (part)}
+										{#if index > 0}<span class="text-zinc-600">/</span>{/if}
+										<kbd class="rounded border border-zinc-700 bg-zinc-900 px-1.5 py-0.5 font-mono text-[10px] text-zinc-200">{part}</kbd>
+									{/each}
+								</span>
+								<span>{label}</span>
+							{/each}
+						</div>
+					</div>
 				</div>
 
 				<button class="hidden rounded p-1.5 transition-colors hover:bg-white/10 sm:block" onclick={pip} aria-label="Picture in picture">
