@@ -31,11 +31,11 @@ html.xmas a[class*='bg-primary']::after {
 	content: '';
 	position: absolute;
 	inset: 0 0 auto 0;
-	height: 38%;
+	height: 24%;
 	pointer-events: none;
-	background: linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0));
+	background: linear-gradient(180deg, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0));
 	border-radius: inherit;
-	opacity: 0.5;
+	opacity: 0.42;
 }
 
 @media (prefers-reduced-motion: reduce) {

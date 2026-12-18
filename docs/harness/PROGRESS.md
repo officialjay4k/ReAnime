@@ -914,10 +914,21 @@ Deployment status (blocker, tracked in DECISIONS.md)
   24 hours (more than 100, code: api-deployments-free-per-day)". Every CLI deploy since
   fails at upload. Git-triggered builds are enabled on the project
   (`gitProviderOptions.createDeployments = enabled`, repository dispatch events allowed),
-  but they are subject to the same quota, so `ch1`…`0579a1f` are pushed and not yet live.
+  but they are subject to the same quota, so `71d88a1`…`0579a1f` are pushed and not yet live.
   Live production is still `1af06d8` (news categories + invite codes). Next push after the
   quota resets deploys automatically; no manual step is required.
 
 Next
 - Guides page + watch2gether interaction parity with a signed-in session; header icon-level
   parity; axe pass on the new `/admin` route once it can be reached in production.
+
+Verification sweep (signed in as the maintenance demo account, local only)
+- `/quests`, `/shop`, `/xp`, `/notifications`, `/friends`, `/messages`, `/schedule`,
+  `/search?q=one` all 200 with no page errors. `/parties` is 404 by design — the original
+  has no such route; the harness checklist item came from the brief, not the site.
+- `/guides`: rows are native `<details>`; opening the first one reveals its body (verified).
+- `/watch2gether`: tabs (All, Live, Waiting, Ended, Friends' Rooms, My Rooms), empty state
+  and the "Find something to watch" CTA render for both guests and members.
+- Quest progress is computed from real rows (progress rows touched today, today's comments,
+  `last_claim`, watchlist adds, rated entries), so a fresh member legitimately sees 0/N.
+  Admin-edited quests reuse the same ids for mapping; an id with no mapping reads 0.
