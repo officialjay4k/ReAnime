@@ -1,0 +1,34 @@
+/* Input for scripts/build-gap-css.mjs. Tailwind compiles this against the
+   markup in src/, and the script keeps only the rules the vendored upstream
+   sheet does not already define, so nothing here can override upstream values. */
+@layer theme, base, components, utilities;
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities);
+
+@source './**/*.{svelte,html,ts}';
+
+/* The vendored sheet names its palette differently from the variables it
+   publishes (`bg-card-background` reads `var(--card)`), so map the names our
+   markup uses onto the same variables. Utilities that the vendored sheet already
+   defines are dropped later; this only gives the missing ones a value. */
+@theme {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-background: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+}
