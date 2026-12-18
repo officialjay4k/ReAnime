@@ -71,6 +71,7 @@ import {
 	upcomingPayload
 } from './home';
 import { bumpViews, feedArticle, feedArticles } from './news-feed';
+import { mirrorCards, mirrorArticle, mirrorTabs } from './news-mirror';
 import {
 	addRequest,
 	myRequests,
@@ -1796,6 +1797,17 @@ const likeComment: Handler = async (ctx) => {
 const newsList: Handler = async (ctx) => {
 	const page = Number(ctx.url.searchParams.get('page') ?? 1);
 	const perPage = 32;
+	const mirrored = mirrorCards();
+	if (mirrored.length) {
+		return ok({
+			success: true,
+			data: mirrored.slice((page - 1) * perPage, page * perPage),
+			tabs: mirrorTabs(),
+			total: mirrored.length,
+			page,
+			totalPages: Math.max(1, Math.ceil(mirrored.length / perPage))
+		});
+	}
 	const articles = await feedArticles();
 	const rows = articles.map((entry) => ({
 		slug: entry.slug,
@@ -1820,6 +1832,26 @@ const newsList: Handler = async (ctx) => {
 };
 
 const newsDetail: Handler = async (ctx) => {
+	const mirrored = mirrorArticle(ctx.params.slug);
+	if (mirrored) {
+		const related = mirrored.related.map((rel) => {
+			const id = rel.href.replace(/^\/anime\//, '');
+			const anime = animeFor(id);
+			return {
+				...rel,
+				slug: id,
+				score: anime?.score ?? null,
+				year: anime?.year ?? null,
+				format: anime?.format ?? null,
+				episodes: anime?.episodes ?? null,
+				genres: anime?.genres ?? []
+			};
+		});
+		return ok({
+			success: true,
+			article: { ...mirrored, related, views: bumpViews(mirrored.slug) }
+		});
+	}
 	const article = await feedArticle(ctx.params.slug);
 	if (!article) return json({ success: false }, { status: 404 });
 	return ok({ success: true, article: { ...article, views: bumpViews(article.slug) } });

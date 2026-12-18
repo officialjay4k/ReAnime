@@ -6,14 +6,22 @@
 	const articles = $derived<any[]>(data.data ?? []);
 
 	/** Public is everything the site pulls from outside newsrooms. */
-	const TABS = ['All', 'Announcements', 'Updates', 'Public'] as const;
+	const TABS = [
+		'All',
+		'Announcements',
+		'Updates',
+		'Features',
+		'Seasonal',
+		'Community',
+		'Guides'
+	] as const;
 	const SORTS = ['Newest first', 'Oldest first'] as const;
 
 	let tab = $state<(typeof TABS)[number]>('All');
 	let query = $state('');
 	let sort = $state<(typeof SORTS)[number]>('Newest first');
 	let sortOpen = $state(false);
-	let shown = $state(12);
+	let shown = $state(40);
 
 	const visible = $derived(
 		articles
@@ -171,7 +179,9 @@
 		<h2 class="sr-only">Articles</h2>
 		{#if !page_.length}
 			<p class="py-16 text-center text-sm text-muted-foreground/75">
-				{#if query.trim()}No articles match that.{:else}No {tab === 'All' ? 'articles' : tab.toLowerCase()} yet.{/if}
+				{#if query.trim()}No articles match that.{:else}No {tab === 'All'
+						? 'articles'
+						: tab.toLowerCase()} yet.{/if}
 			</p>
 		{/if}
 		<ul class="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 2xl:grid-cols-5">
@@ -183,6 +193,8 @@
 								<div class="news-thumb-blur" style={`background-image: url(${article.hero})`}></div>
 								<img
 									src={article.hero}
+									srcset={article.srcset || undefined}
+									sizes={article.sizes || undefined}
 									alt=""
 									class="news-thumb-img"
 									loading="eager"
