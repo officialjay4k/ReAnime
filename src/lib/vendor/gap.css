@@ -204,6 +204,7 @@
       scale: var(--tw-scale-x) var(--tw-scale-y);}
 :is(:where(.group\/cw):hover .group-hover\/cw\:opacity-100){opacity: 100%;}
 :is(:where(.group\/gallery):hover .group-hover\/gallery\:opacity-100){opacity: 100%;}
+:is(:where(.group\/more):hover .group-hover\/more\:text-zinc-200){color: var(--color-zinc-200);}
 :is(:where(.group\/title):hover .group-hover\/title\:text-primary){color: var(--color-primary);}}
 :is(:where(.group\/tabs)[data-horizontal] .group-data-horizontal\/tabs\:h-8){height: calc(var(--spacing) * 8);}
 :is(:where(.group\/tabs)[data-orientation="vertical"] .group-data-\[orientation\=vertical\]\/tabs\:h-fit){height: fit-content;}

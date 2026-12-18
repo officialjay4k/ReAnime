@@ -67,7 +67,7 @@
 		</div>
 
 		<div class="mt-8">
-			<CommentsSection targetType="news" targetId={article.slug} title="Comments" />
+			<CommentsSection targetType="news" targetId={article.slug} title="Comments" embedded />
 		</div>
 
 		{#if data.more?.length}

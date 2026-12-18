@@ -2,16 +2,38 @@
 	import { get, post } from '$lib/api';
 	import { session } from '$lib/stores/session.svelte';
 	import { toasts } from '$lib/stores/app.svelte';
+	import RankedName from '$lib/components/RankedName.svelte';
+	import RankTag from '$lib/components/RankTag.svelte';
+	import '$lib/vendor/rank-tag.css';
+	import '$lib/vendor/ranked-name.css';
 
 	let {
 		targetType,
 		targetId,
-		title = 'Comments'
+		title = 'Comments',
+		embedded = false
 	}: {
 		targetType: 'anime' | 'episode' | 'news' | 'post';
 		targetId: string;
 		title?: string;
+		embedded?: boolean;
 	} = $props();
+
+	const RANK_COLORS: [number, string][] = [
+		[100, '#dbeafe'],
+		[80, '#fbbf24'],
+		[70, '#d946ef'],
+		[60, '#ef4444'],
+		[50, '#10b981'],
+		[40, '#14b8a6'],
+		[30, '#eab308'],
+		[20, '#06b6d4'],
+		[10, '#f97316'],
+		[0, '#a3e635']
+	];
+	const rankColor = (level = 1) => RANK_COLORS.find(([min]) => level >= min)?.[1] ?? '#a3e635';
+
+	let replyingTo = $state<string | null>(null);
 
 	let items = $state<any[]>([]);
 	let total = $state(0);
@@ -133,189 +155,286 @@
 	}
 </script>
 
-	<section class="@container flex w-full flex-col" style="--thread-base: #000">
-		<div class="flex items-center justify-between border-b border-zinc-800/50 bg-black p-4">
-			<div class="flex items-center">
-				<h2 class="text-xl font-bold text-zinc-100">{title.toUpperCase()}</h2>
-				<span class="ml-2 rounded-full bg-primary px-2 py-0.5 text-xs font-bold text-black">{total}</span>
-			</div>
-			<div class="hidden space-x-2 sm:flex">
-				{#each SORTS as option (option.value)}
-					<button
-						class="flex items-center gap-1.5 rounded-md px-3 py-1 text-sm transition-colors disabled:opacity-70 {sort ===
-						option.value
-							? 'bg-primary text-black'
-							: 'text-zinc-400 hover:text-white'}"
-						onclick={() => (sort = option.value)}
-					>
-						{option.label}
-					</button>
-				{/each}
-			</div>
-			<div class="custom-dropdown-container relative flex sm:hidden">
-				<button
-					class="flex items-center gap-1.5 rounded-md bg-zinc-800 px-3 py-1.5 text-sm text-zinc-200 transition-colors hover:bg-zinc-700"
-					onclick={() => (sort = sort === 'best' ? 'new' : sort === 'new' ? 'old' : 'best')}
-				>
-					<span class="capitalize">{sort === 'best' ? 'best' : sort === 'new' ? 'newest' : 'oldest'}</span>
-					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="size-4" aria-hidden="true"
-						><path d="m6 9 6 6 6-6" /></svg
-					>
-				</button>
-			</div>
+<section class="@container flex w-full flex-col" style="--thread-base: #000">
+	<div
+		class="flex items-center justify-between border-b border-zinc-800/50 p-4 {embedded
+			? 'bg-transparent'
+			: 'bg-black'}"
+	>
+		<div class="flex items-center">
+			<h2 class="text-sm font-semibold tracking-wider text-zinc-400 uppercase">{title}</h2>
+			<span class="ml-2 rounded-full bg-primary px-2 py-0.5 text-xs font-bold text-black"
+				>{total}</span
+			>
 		</div>
-		<div class="flex-1 bg-black">
-			<div class="space-y-4 p-4 pt-4">
-				<div class="rounded-lg bg-zinc-900/50 p-2">
-					<p class="text-xs text-zinc-500 italic">
-						Please leave a comment and share your thoughts, it makes the site even more lively! Just
-						remember to properly read the <a
-							href="/guidelines"
-							class="text-primary/80 underline underline-offset-2 transition-colors hover:text-primary"
-							>community guidelines</a
-						> first. 😊
-					</p>
-				</div>
-				<div class="flex items-center justify-between">
-					<h2 class="text-sm font-normal text-zinc-400">{total} comments</h2>
-					<div class="flex items-center gap-3"></div>
-				</div>
-
-		<div class="flex gap-3">
-		<img
-			src={session.user?.pfp || '/rover.jpg'}
-			alt=""
-			class="size-8 shrink-0 rounded-full border border-white/10 bg-zinc-800 object-cover"
-		/>
-		<div class="min-w-0 flex-1">
-			<textarea
-				bind:value={body}
-				rows="2"
-				placeholder={session.user ? 'Add a comment…' : 'Sign in to comment'}
-				class="w-full resize-y rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-sm text-white outline-none placeholder:text-zinc-600 focus:border-primary/60"
-			></textarea>
-			<div class="mt-2 flex items-center justify-between">
-				<label class="flex cursor-pointer items-center gap-1.5 text-xs text-zinc-500">
-					<input type="checkbox" bind:checked={spoiler} class="size-3.5 accent-primary" />
-					Spoiler
-				</label>
+		<div class="hidden space-x-2 sm:flex">
+			{#each SORTS as option (option.value)}
 				<button
-					class="rounded bg-primary px-3 py-1.5 text-xs font-bold text-black transition hover:brightness-110 disabled:opacity-50"
-					disabled={sending || !body.trim()}
-					onclick={send}
+					class="flex items-center gap-1.5 rounded-md px-3 py-1 text-sm transition-colors disabled:opacity-70 {sort ===
+					option.value
+						? 'bg-primary text-black'
+						: 'text-zinc-400 hover:text-white'}"
+					onclick={() => (sort = option.value)}
 				>
-					{sending ? 'Posting…' : 'Post'}
+					{option.label}
 				</button>
-			</div>
+			{/each}
+		</div>
+		<div class="custom-dropdown-container relative flex sm:hidden">
+			<button
+				class="flex items-center gap-1.5 rounded-md bg-zinc-800 px-3 py-1.5 text-sm text-zinc-200 transition-colors hover:bg-zinc-700"
+				onclick={() => (sort = sort === 'best' ? 'new' : sort === 'new' ? 'old' : 'best')}
+			>
+				<span class="capitalize"
+					>{sort === 'best' ? 'best' : sort === 'new' ? 'newest' : 'oldest'}</span
+				>
+				<svg
+					viewBox="0 0 24 24"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="2"
+					class="size-4"
+					aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg
+				>
+			</button>
 		</div>
 	</div>
+	<div class="flex-1 bg-black">
+		<div class="space-y-4 p-4 pt-4">
+			<div class="rounded-lg bg-zinc-900/50 p-2">
+				<p class="text-xs text-zinc-500 italic">
+					Please leave a comment and share your thoughts, it makes the site even more lively! Just
+					remember to properly read the <a
+						href="/guidelines"
+						class="text-primary/80 underline underline-offset-2 transition-colors hover:text-primary"
+						>community guidelines</a
+					> first. 😊
+				</p>
+			</div>
+			<div class="flex items-center justify-between">
+				<h2 class="text-sm font-normal text-zinc-400">{total} comments</h2>
+				<div class="flex items-center gap-3"></div>
+			</div>
 
-	{#if loading && !items.length}
-		<div class="space-y-3">
-			{#each Array(3) as _}
-				<div class="flex animate-pulse gap-3">
-					<div class="size-8 rounded-full bg-white/5"></div>
-					<div class="flex-1 space-y-2">
-						<div class="h-2.5 w-24 rounded bg-white/5"></div>
-						<div class="h-2.5 w-full rounded bg-white/5"></div>
-					</div>
-				</div>
-			{/each}
-		</div>
-	{:else if !sorted.length}
-		<p class="py-6 text-center text-xs text-zinc-500">No comments yet. Be the first.</p>
-	{:else}
-		<ul class="space-y-4">
-			{#each sorted as comment (comment.id)}
-				<li class="flex gap-3">
-					<img
-						src={comment.author_avatar || '/rover.jpg'}
-						alt=""
-						class="size-8 shrink-0 rounded-full border border-white/10 bg-zinc-800 object-cover"
-					/>
-					<div class="min-w-0 flex-1">
-						<div class="flex items-center gap-2 text-xs">
-							<a href={`/@${comment.author}`} class="font-semibold text-zinc-200 hover:text-primary"
-								>{comment.author}</a
+			<div class="flex gap-3">
+				<a
+					class="relative h-10 w-10 flex-shrink-0"
+					href={session.user ? `/@${session.user.username}` : '/login'}
+				>
+					<span
+						class="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full bg-zinc-800 text-zinc-400"
+					>
+						<img
+							src={session.user?.pfp || '/rover.jpg'}
+							alt="Profile"
+							class="h-full w-full object-cover"
+						/>
+					</span>
+				</a>
+				<div class="relative flex-1">
+					<textarea
+						data-slot="textarea"
+						bind:value={body}
+						rows="3"
+						placeholder="Write your comment..."
+						class="field-sizing-content min-h-16 w-full resize-none rounded-lg border border-white/5 bg-zinc-900/60 px-3 py-2.5 text-sm text-zinc-200 outline-none placeholder:text-zinc-500 focus:border-primary/40 focus:ring-0 focus-visible:ring-0 focus-visible:ring-offset-0"
+					></textarea>
+					{#if session.user || body.trim()}
+						<div class="mt-2 flex items-center justify-between">
+							<label class="flex cursor-pointer items-center gap-1.5 text-xs text-zinc-500">
+								<input type="checkbox" bind:checked={spoiler} class="size-3.5 accent-primary" />
+								Spoiler
+							</label>
+							<button
+								class="rounded bg-primary px-3 py-1.5 text-xs font-bold text-black transition hover:brightness-110 disabled:opacity-50"
+								disabled={sending || !body.trim()}
+								onclick={send}
 							>
-							<span class="rounded bg-white/5 px-1 text-[10px] text-zinc-500"
-								>Lv {comment.author_level}</span
-							>
-							<span class="text-zinc-600">{comment.time}</span>
-							{#if comment.pinned}<span class="text-primary">pinned</span>{/if}
+								{sending ? 'Posting…' : 'Post'}
+							</button>
 						</div>
-						{#if editingId === comment.id}
-							<div class="mt-1">
-								<textarea
-									class="w-full rounded-lg border border-white/10 bg-black/40 p-2 text-sm text-zinc-200"
-									rows="3"
-									bind:value={editBody}
-								></textarea>
-								<div class="mt-1.5 flex gap-2 text-[11px]">
-									<button class="font-bold text-primary" onclick={saveEdit}>Save</button>
-									<button class="text-zinc-500 hover:text-white" onclick={() => (editingId = null)}
-										>Cancel</button
+					{/if}
+				</div>
+			</div>
+
+			{#if loading && !items.length}
+				<div class="space-y-3">
+					{#each Array(3) as _}
+						<div class="flex animate-pulse gap-3">
+							<div class="size-8 rounded-full bg-white/5"></div>
+							<div class="flex-1 space-y-2">
+								<div class="h-2.5 w-24 rounded bg-white/5"></div>
+								<div class="h-2.5 w-full rounded bg-white/5"></div>
+							</div>
+						</div>
+					{/each}
+				</div>
+			{:else if !sorted.length}
+				<p class="py-6 text-center text-xs text-zinc-500">No comments yet. Be the first.</p>
+			{:else}
+				<div class="comment-list space-y-6">
+					{#each sorted as comment (comment.id)}
+						<div
+							id="comment-{comment.id}"
+							class="comment-container group relative rounded-lg transition duration-1000"
+						>
+							<div class="relative z-10 flex items-start gap-2 @md:gap-3">
+								<div class="relative flex-shrink-0">
+									<a
+										class="block transition-transform hover:scale-110"
+										href={comment.author ? `/@${comment.author}` : '/login'}
 									>
+										<img
+											src={comment.author_avatar || '/rover.jpg'}
+											class="relative z-10 h-6 w-6 rounded-full bg-zinc-800 object-cover @md:h-8 @md:w-8"
+											alt={comment.author}
+										/>
+									</a>
+								</div>
+								<div class="min-w-0 flex-1 space-y-1 pt-0.5">
+									<div class="flex items-center gap-1.5">
+										<a
+											class="max-w-[16rem] min-w-0 truncate text-[13px] font-bold text-zinc-200 transition-colors hover:text-primary"
+											href={comment.author ? `/@${comment.author}` : '/login'}
+											title={comment.author}
+										>
+											<RankedName
+												name={comment.author ?? 'Guest'}
+												color={rankColor(comment.author_level)}
+											/>
+										</a>
+										<RankTag level={comment.author_level ?? 1} />
+										<span class="text-[11px] text-zinc-500">{comment.time}</span>
+										{#if comment.pinned}
+											<span class="text-[11px] text-primary">pinned</span>
+										{/if}
+									</div>
+									<div class="w-full">
+										{#if editingId === comment.id}
+											<div class="mt-1">
+												<textarea
+													class="w-full rounded-lg border border-white/10 bg-black/40 p-2 text-sm text-zinc-200"
+													rows="3"
+													bind:value={editBody}
+												></textarea>
+												<div class="mt-1.5 flex gap-2 text-[11px]">
+													<button class="font-bold text-primary" onclick={saveEdit}>Save</button>
+													<button
+														class="text-zinc-500 hover:text-white"
+														onclick={() => (editingId = null)}>Cancel</button
+													>
+												</div>
+											</div>
+										{:else}
+											<div
+												class="prose dark:prose-invert max-w-none overflow-hidden text-[0.875rem] leading-relaxed break-words text-zinc-200/90 @md:text-[0.93rem]"
+												role="button"
+												tabindex="0"
+											>
+												{#if comment.spoiler && !liked.includes('reveal-' + comment.id)}
+													<button
+														class="rounded bg-white/5 px-2 py-1 text-xs text-zinc-400 hover:text-white"
+														onclick={() => (liked = [...liked, 'reveal-' + comment.id])}
+														>Spoiler — click to reveal</button
+													>
+												{:else}
+													<p>{comment.body}</p>
+												{/if}
+											</div>
+										{/if}
+									</div>
+									<div class="flex flex-wrap items-center gap-2 pt-1 @md:gap-4">
+										<div class="group flex items-center gap-1 @md:gap-2">
+											<button
+												class="rounded-full p-1.5 transition duration-300 {liked.includes(
+													comment.id
+												)
+													? 'text-primary'
+													: 'text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200'}"
+												aria-label="Like"
+												aria-pressed={liked.includes(comment.id)}
+												onclick={() => like(comment.id)}
+											>
+												<svg
+													viewBox="0 0 24 24"
+													fill="none"
+													stroke="currentColor"
+													stroke-width="2"
+													class="size-4"
+													aria-hidden="true"
+													><path
+														d="M7 10v12M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"
+													/></svg
+												>
+											</button>
+											{#if comment.likes}<span class="text-xs text-zinc-500">{comment.likes}</span
+												>{/if}
+										</div>
+										<div class="group flex items-center gap-1 @md:gap-2">
+											<button
+												class="rounded-full p-1.5 text-zinc-400 transition duration-300 hover:bg-zinc-800 hover:text-zinc-200"
+												aria-label="Dislike"
+											>
+												<svg
+													viewBox="0 0 24 24"
+													fill="none"
+													stroke="currentColor"
+													stroke-width="2"
+													class="size-4"
+													aria-hidden="true"
+													><path
+														d="M17 14V2M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z"
+													/></svg
+												>
+											</button>
+										</div>
+										<button
+											class="flex items-center gap-1 text-xs font-bold text-zinc-400 transition-colors hover:text-zinc-200"
+											onclick={() => (replyingTo = comment.id)}
+										>
+											Reply
+										</button>
+										<div class="custom-dropdown-container relative ml-auto">
+											<button
+												class="group/more flex items-center text-zinc-400 transition-colors hover:text-zinc-200"
+											>
+												<span
+													class="text-xs font-medium tracking-widest group-hover/more:text-zinc-200"
+													>••• More</span
+												>
+											</button>
+											{#if session.user && session.user.id === comment.author_id}
+												<div class="mt-1 flex gap-2 text-[11px]">
+													<button
+														class="text-zinc-400 hover:text-white"
+														onclick={() => startEdit(comment)}>Edit</button
+													>
+													<button
+														class="text-red-400 hover:text-red-300"
+														onclick={() => removeComment(comment)}>Delete</button
+													>
+												</div>
+											{/if}
+										</div>
+									</div>
 								</div>
 							</div>
-						{:else}
-							<p class="mt-1 text-sm leading-relaxed break-words text-zinc-300">
-								{#if comment.spoiler && !liked.includes('reveal-' + comment.id)}
-									<button
-										class="rounded bg-white/5 px-2 py-1 text-xs text-zinc-400 hover:text-white"
-										onclick={() => (liked = [...liked, 'reveal-' + comment.id])}
-										>Spoiler — click to reveal</button
-									>
-								{:else}
-									{comment.body}
-								{/if}
-							</p>
-						{/if}
-						<div class="mt-1.5 flex items-center gap-3 text-[11px] text-zinc-500">
-							<button
-								class="flex items-center gap-1 transition-colors hover:text-primary {liked.includes(
-									comment.id
-								)
-									? 'text-primary'
-									: ''}"
-								onclick={() => like(comment.id)}
-								aria-pressed={liked.includes(comment.id)}
-							>
-								<svg
-									viewBox="0 0 24 24"
-									fill="none"
-									stroke="currentColor"
-									stroke-width="2"
-									class="size-3.5"
-									aria-hidden="true"><use href="#pr-icon-heart"></use></svg
-								>
-								{comment.likes}
-							</button>
-							<button class="hover:text-white">Reply</button>
-							{#if session.user && session.user.id === comment.author_id}
-								<button class="hover:text-white" onclick={() => startEdit(comment)}>Edit</button>
-								<button class="hover:text-red-400" onclick={() => removeComment(comment)}
-									>Delete</button
-								>
-							{/if}
 						</div>
-					</div>
-				</li>
-			{/each}
-		</ul>
+					{/each}
+				</div>
 
-		{#if items.length < total}
-			<button
-				class="mt-4 w-full rounded-lg border border-white/10 py-2 text-xs font-semibold text-zinc-400 transition-colors hover:text-white"
-				onclick={() => {
-					page += 1;
-					void load();
-				}}
-			>
-				Load more
-			</button>
-		{/if}
-	{/if}
-			</div>
+				{#if items.length < total}
+					<button
+						class="mt-4 w-full rounded-lg border border-white/10 py-2 text-xs font-semibold text-zinc-400 transition-colors hover:text-white"
+						onclick={() => {
+							page += 1;
+							void load();
+						}}
+					>
+						Load more
+					</button>
+				{/if}
+			{/if}
 		</div>
+	</div>
 </section>
