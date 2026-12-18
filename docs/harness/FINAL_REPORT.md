@@ -180,3 +180,73 @@ more feeds than our two sources; `/settings` returns 404 to anonymous visitors o
 the live site, so the signed-in settings surface remains inferred from the
 profile menu; the watch page's related-rail labels fall back to format prefixes
 where the live rail prints the related entry's own title.
+
+## Addendum — 2026-12-18
+
+### What changed in this pass
+
+**Every linked title now opens with real content.** 47 slugs that the sitemap
+links but the mirror never captured (plus bare numeric ids like `/anime/1030`)
+used to 404 or render an empty preview. `src/lib/server/anime-resolve.ts` resolves
+them against AniList once, maps the record onto the mirrored shape (title, cover,
+banner, synopsis, dates, relations, characters with Japanese voice actors, staff,
+studios, external links, next airing episode, recommendation ids) and caches it in
+`data/runtime/anime-cache.json` + `anime-related-cache.json`. `GET
+/api/v1/anime/<id>` awaits the resolver; `/characters` and `/recommendations`
+fall back to the cached payload.
+
+**Availability is decided by status, not counters.** `Not yet aired`,
+`Not Yet Released` and `Unannounced` all read `Upcoming`, and that check runs
+before the episode counters, so Dandadan S3 and Mashle read `Upcoming` while
+Attack on Titan reads `Watch Now` and the Madoka film reads `Request to be
+Added`.
+
+**Settings are member-only.** `/profile`, `/profile/preferences`,
+`/profile/sync` and `/profile/security` each guard in a server `load` (in
+addition to the existing `hooks.server.ts` redirect), and the five write
+endpoints answer `401` for a guest. A signed-out visitor can no longer reach a
+form that edits a username it cannot save.
+
+**Shell polish.** A 2px primary-green `RouteProgress` bar paints on every client
+navigation (reduced-motion aware); `Avatar` falls back to `rover.jpg` instead of
+a broken image; the leaderboard's "Invite a friend" opens the share dialog and
+its rails expand in place, hiding "View all 20" when there is nothing more to
+show; tapping a day in the home schedule opens a releases dialog; the watch page
+defaults to an episode *row* list with stills and keeps the grid behind its
+toggle; the news grid explains an empty category or search.
+
+### Verification (this pass)
+
+- `npx tsc --noEmit` — clean.
+- `npm run lint` — 0 errors, 22 pre-existing warnings.
+- `npm test` — 5 files, 31 tests passing.
+- `npm run build` — succeeds (client + server).
+- Route sweep on the dev server: `/`, `/home`, `/search`, `/schedule`, `/news`,
+  `/community`, `/watch2gether`, `/leaderboard`, `/guides`, `/requests`, `/shop`,
+  `/quests`, `/notifications`, `/friends`, `/messages`, `/lists`,
+  `/anime/attack-on-titan`, `/anime/a-channel-354szx`, `/anime/1030`,
+  `/watch/attack-on-titan-p9y2p9` → 200; `/parties` → 404 by design (upstream has
+  no parties surface); `/continue-watching` → 302 (auth); `/profile/preferences`
+  → 307 (auth).
+- `/api/v1/anime/a-channel-354szx/characters` and `/recommendations` return real
+  AniList records; `/api/v1/anime/1030` resolves Pom Poko.
+
+### Still open
+
+- **Admin panel**: `Role = 'User' | 'Mod' | 'Admin'` exists in the store, but no
+  `/admin` surface. Planned shape: role-gated server load, user table with role
+  and ban actions, comment moderation through the existing `hidden` flag, request
+  approval.
+- **Watch2gether / Guides interaction parity** (room presence, playback sync,
+  guide deep links) was not re-verified this pass; the routes render.
+- **Community "Mark all read"** calls `POST /api/v1/community/mark-all-read`; the
+  endpoint exists but the signed-in round trip was not re-tested.
+- **Christmas look**: the header toggle flips `html.xmas`, writes the
+  `xmasTheme` cookie and mounts the snow layer; the visual result was not
+  verified in a real browser this pass (no headless browser in this container).
+
+Completion statement: the preview, availability, settings-gating, shell,
+schedule, watch-list and news gaps reported in this session are fixed and
+verified by typecheck, lint, unit tests, build and a route sweep. The admin panel
+and the three interaction-parity items above remain open and are logged here and
+in `docs/harness/DECISIONS.md` rather than left implicit.
