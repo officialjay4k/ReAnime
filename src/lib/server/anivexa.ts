@@ -66,8 +66,29 @@ export interface StreamSource {
 export type ResolveResult =
 	{ ok: true; provider: string; sources: StreamSource[] } | { ok: false; reason: string };
 
+// Workers expose bindings per request, so the deployment passes the origin in
+// instead of relying on process.env being populated at module scope.
+let baseOverride: string | null = null;
+
+export const setAnivexaBase = (url?: string): void => {
+	baseOverride = url?.trim() || null;
+};
+
+// A Worker cannot subrequest another Worker's workers.dev hostname (Cloudflare
+// answers 1042 "same zone"), so the deployment hands in a service binding.
+type UpstreamFetch = (input: string, init?: RequestInit) => Promise<Response>;
+
+let upstreamFetch: UpstreamFetch | null = null;
+
+export const setAnivexaFetch = (fn?: UpstreamFetch): void => {
+	upstreamFetch = fn ?? null;
+};
+
+const call = (url: string, init?: RequestInit): Promise<Response> =>
+	upstreamFetch ? upstreamFetch(url, init) : fetch(url, init);
+
 const base = (): string =>
-	(process.env.ANIVEXA_API_URL?.trim() || DEFAULT_BASE).replace(/\/+$/, '');
+	(baseOverride || process.env.ANIVEXA_API_URL?.trim() || DEFAULT_BASE).replace(/\/+$/, '');
 
 const BUDGET_MS = Number(process.env.STREAM_RESOLVE_BUDGET_MS ?? 25_000);
 const PROVIDER_TIMEOUT_MS = Number(process.env.STREAM_PROVIDER_TIMEOUT_MS ?? 12_000);
@@ -93,7 +114,7 @@ const mediaHeaders = (referer?: string): Record<string, string> => {
 };
 
 async function getJson(url: string, timeout = 25_000): Promise<any> {
-	const res = await fetch(url, {
+	const res = await call(url, {
 		headers: { accept: 'application/json', 'user-agent': 'ReAnime/1.0 (+stream resolver)' },
 		signal: AbortSignal.timeout(timeout)
 	});
@@ -108,12 +129,14 @@ let upValue = false;
 export async function isUp(): Promise<boolean> {
 	if (Date.now() < upUntil) return upValue;
 	try {
-		const res = await fetch(`${base()}/`, { signal: AbortSignal.timeout(2500) });
+		// A cold sibling Worker answers in seconds; 2.5 s marked it down and
+		// then served that verdict for a minute.
+		const res = await call(`${base()}/`, { signal: AbortSignal.timeout(8000) });
 		upValue = res.status < 500;
 	} catch {
 		upValue = false;
 	}
-	upUntil = Date.now() + 60_000;
+	upUntil = Date.now() + (upValue ? 60_000 : 10_000);
 	return upValue;
 }
 
@@ -292,9 +315,7 @@ export async function resolveStreams(
 	if (!(await isUp())) {
 		const value: ResolveResult = {
 			ok: false,
-			reason: process.env.ANIVEXA_API_URL?.trim()
-				? `The episode resolver at ${base()} is not answering.`
-				: 'No episode resolver is configured for this deployment. Set ANIVEXA_API_URL to the Anivexa API origin.'
+			reason: `The episode resolver at ${base()} is not answering.`
 		};
 		cache.set(cacheKey, { at: Date.now(), value });
 		return value;

@@ -14,8 +14,17 @@ import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
  * which keeps local dev working without configuration.
  */
 let ephemeral = '';
+let secretOverride: string | null = null;
+
+// Workers keep secrets out of process.env at module scope, so the request hands
+// the value in. Without a shared key every isolate signs with its own random one
+// and relay URLs fail verification with 403.
+export const setStreamSecret = (value?: string): void => {
+	secretOverride = value?.trim() || null;
+};
 
 const key = (): string =>
+	secretOverride ||
 	process.env.STREAM_TOKEN_SECRET?.trim() ||
 	process.env.STREAM_SIGNING_SECRET?.trim() ||
 	process.env.DATABASE_URL?.trim() ||

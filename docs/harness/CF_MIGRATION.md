@@ -110,3 +110,19 @@ There is no purge API for `*.workers.dev`, so the path is moved instead:
 `/assets/vendor.css` is a fresh URL, and the old path answers `301` to it for any
 document still holding the old link. `ch.4kun.top` has its own empty cache, so the
 stale entry cannot follow the cutover.
+
+## Streaming on the Worker (2026-12-19)
+
+Two Workers-specific faults, both now fixed and verified by playing a video:
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| `/api/v1/stream/resolve` → "No episode resolver is configured" | `process.env` is empty at module scope on Workers, and a Worker cannot subrequest another Worker's `*.workers.dev` hostname (Cloudflare answers 1042, same zone) | `ANIVEXA_API_URL` in `[vars]` plus a `[[services]]` binding (`ANIVEXA` → `cloudhubv2-anivexa`); `anivexa.ts` takes the origin and a `fetch` from the request and falls back to global `fetch` off Workers |
+| manifest/segment requests → 403 "Bad stream token" | relay URLs are HMAC-signed with `STREAM_TOKEN_SECRET`, falling back to `DATABASE_URL`, which the Worker does not set — so each isolate signed with its own random key and verification never matched | `STREAM_TOKEN_SECRET` uploaded as a Worker secret (not in the repo) and handed to the module per request |
+| the up-probe reported a cold resolver as down for a minute | 2.5 s timeout, 60 s cache of the failure | 8 s probe, 10 s cache when down |
+
+Evidence: `/api/v1/stream/resolve?anime=attack-on-titan-p9y2p9&ep=1&lang=sub` → 200,
+provider `anikoto`, 4 servers; the relayed master playlist → 200 `#EXTM3U` with a
+1080p variant; Chromium on `/watch/...` → `readyState 4`, `currentTime 95.35`,
+`1920x1080`, `buffered 175.9`, manifest/segment/subtitle all 200
+(`docs/parity/cf-watch-playing.png`).

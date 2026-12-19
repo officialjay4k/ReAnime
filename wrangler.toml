@@ -6,6 +6,7 @@ workers_dev = true
 
 [vars]
 PG_SCHEMA = "cloudhub"
+ANIVEXA_API_URL = "https://cloudhubv2-anivexa.itzjay4kyt.workers.dev"
 
 [assets]
 binding = "ASSETS"
@@ -17,3 +18,7 @@ directory = ".svelte-kit/cloudflare"
 [[hyperdrive]]
 binding = "HYPERDRIVE"
 id = "919b13bc3d1d49ab9428ca9c745dafd2"
+
+[[services]]
+binding = "ANIVEXA"
+service = "cloudhubv2-anivexa"
