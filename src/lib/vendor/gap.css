@@ -106,6 +106,8 @@
     --tw-gradient-stops: var(--tw-gradient-via-stops, var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-to) var(--tw-gradient-to-position));}
 .to-\[\#080808\]{--tw-gradient-to: #080808;
     --tw-gradient-stops: var(--tw-gradient-via-stops, var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-to) var(--tw-gradient-to-position));}
+.px-\[5px\]{padding-inline: 5px;}
+.py-\[2px\]{padding-block: 2px;}
 .pb-\[295px\]{padding-bottom: 295px;}
 .pb-px{padding-bottom: 1px;}
 .text-\[0\.62rem\]{font-size: 0.62rem;}
