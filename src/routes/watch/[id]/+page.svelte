@@ -31,6 +31,14 @@
 		}
 	};
 	const prefs = { ...DEFAULT_PREFS, ...storedPrefs() };
+	const storedShield = () => {
+		if (typeof localStorage === 'undefined') return false;
+		try {
+			return localStorage.getItem('project_r_shield') === '1';
+		} catch {
+			return false;
+		}
+	};
 
 	const server = $derived<string>(data.server ?? 'HD-2');
 
@@ -133,7 +141,8 @@
 
 	let query = $state('');
 	let gridView = $state(false);
-	let shields = $state(false);
+	let shields = $state(storedShield());
+	const SHIELD_KEY = 'project_r_shield';
 	let theatre = $state(false);
 	let autoplay = $state(prefs.autoPlay);
 	let autonext = $state(prefs.autoNext);
@@ -1139,7 +1148,14 @@
 								: 'text-zinc-400 hover:text-white'}"
 							aria-label="Toggle spoiler shield"
 							title={shields ? 'Disable spoiler shield' : 'Enable spoiler shield'}
-							onclick={() => (shields = !shields)}
+							onclick={() => {
+								shields = !shields;
+								try {
+									localStorage.setItem(SHIELD_KEY, shields ? '1' : '0');
+								} catch {
+									/* private mode */
+								}
+							}}
 						>
 							<svg
 								viewBox="0 0 24 24"
@@ -1204,7 +1220,7 @@
 									<div
 										class="absolute right-0 bottom-0 h-1 w-1 border-r border-b border-black/50"
 									></div>
-									{shields && ep.number > epNumber ? '•' : ep.number}
+									{ep.number}
 								</a>
 							{/each}
 						</div>
@@ -1227,13 +1243,12 @@
 											<div class="ep-inner">
 												<div class="ep-thumb">
 													<img
-														alt={shields && ep.number > epNumber
-															? ''
-															: (ep.title ?? `Episode ${ep.number}`)}
-														class="h-full w-full object-cover transition-opacity duration-200 opacity-100"
-														src={shields && ep.number > epNumber
-															? '/rover-blur.webp'
-															: (ep.thumbnail ?? anime?.cover_image?.large ?? '/rover.jpg')}
+														alt={ep.title ?? `Episode ${ep.number}`}
+														class="h-full w-full object-cover transition-opacity duration-200 opacity-100 {shields &&
+												ep.number > epNumber
+													? 'scale-110 blur-md'
+													: ''}"
+														src={ep.thumbnail ?? anime?.cover_image?.large ?? '/rover.jpg'}
 														loading="lazy"
 													/>
 													<div class="ep-play">
@@ -1251,16 +1266,17 @@
 													<div class="ep-head">
 														<h3 class="ep-title">
 															<span class="ep-title-num">{pad2(ep.number)}.</span>
-															{shields && ep.number > epNumber
-																? 'Hidden until you watch'
-																: (ep.title ?? `Episode ${ep.number}`)}
+															{ep.title ?? `Episode ${ep.number}`}
 														</h3>
 													</div>
-													<p class="ep-desc {ep.description ? '' : 'is-empty'}">
-														{shields && ep.number > epNumber
-															? 'Spoiler shield is on.'
-															: ep.description || 'No synopsis yet.'}
-													</p>
+													<p
+												class="ep-desc {ep.description ? '' : 'is-empty'} {shields &&
+												ep.number > epNumber
+													? 'is-shielded'
+													: ''}"
+											>
+												{ep.description || 'No synopsis yet.'}
+											</p>
 													<div class="ep-foot">
 														<div class="ep-tags">
 															{#if ep.subbed ?? ep.sub}
