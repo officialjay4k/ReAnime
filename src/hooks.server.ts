@@ -2,7 +2,7 @@ import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
 import type { Handle, HandleServerError } from '@sveltejs/kit';
 import { redirect } from '@sveltejs/kit';
 import { initStore, refreshStore, flush, setInlineWrites } from '$lib/server/db';
-import { closePool, setDatabaseUrl, setSchema } from '$lib/server/pg';
+import { setDatabaseUrl, setSchema } from '$lib/server/pg';
 import { setAnivexaBase, setAnivexaFetch } from '$lib/server/anivexa';
 import { setStreamSecret } from '$lib/server/stream-token';
 import { compressesUpstream } from '$lib/server/runtime';
@@ -84,7 +84,11 @@ export const handle: Handle = async ({ event, resolve }) => {
 	// body, and both edges compress on the way out, so only a bare origin compresses.
 	const sent =
 		event.platform || compressesUpstream() ? response : await compress(event.request, response);
-	if (event.platform?.ctx) await closePool();
+	// No per-request `closePool()` on the Worker: the module-scope pool is shared
+	// by every request in the isolate, so the first response to finish used to
+	// end sockets that concurrent requests were still awaiting — which surfaced as
+	// 500s on /rating, /comments and /watchlist for any page that fans out. Idle
+	// clients time out on their own and Hyperdrive pools the server side.
 	// A visitor with no cookies gets the same document as the next one, so let the
 	// CDN hold it briefly. Anything personal already carries a session cookie.
 	if (
