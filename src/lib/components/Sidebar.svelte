@@ -377,8 +377,7 @@
 					onclick={() => copy('Email', String(session.user?.email ?? ''))}
 				>
 					<span class="sb-acct-label c-1ivvt36">Email</span>
-					<span class="sb-acct-value c-1ivvt36">{session.user?.email ?? 'guest@local'}</span
-					>
+					<span class="sb-acct-value c-1ivvt36">{session.user?.email ?? 'guest@local'}</span>
 				</button>
 				<div class="sb-acct-row is-static c-1ivvt36">
 					<span class="sb-acct-label c-1ivvt36">Status <span aria-hidden="true"></span></span>
@@ -391,8 +390,8 @@
 			<div class="sb-list sb-foot c-1ivvt36">
 				<span class="sb-rule c-1ivvt36" aria-hidden="true"></span>
 				{#if staff}
-					<button
-						type="button"
+					<a
+						href="/admin"
 						class="sb-item is-mod c-1ivvt36"
 						aria-label="Mod Panel"
 						data-tip="Mod Panel"
@@ -414,7 +413,7 @@
 							/><path d="m9 12 2 2 4-4" /></svg
 						>
 						<span class="sb-label c-1ivvt36">Mod Panel</span>
-					</button>
+					</a>
 				{/if}
 				<a
 					class="sb-item c-1ivvt36"

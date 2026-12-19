@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { toasts } from '$lib/stores/app.svelte';
+	import { session } from '$lib/stores/session.svelte';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
@@ -63,11 +64,17 @@
 			});
 			const body = await res.json().catch(() => ({}));
 			if (!res.ok) {
-				alert(body?.message ?? 'Could not save');
+				toasts.push('Admin', body?.message ?? 'Could not save that.', 'error');
 				return;
 			}
 			regMode = body.registration?.mode ?? regMode;
-			alert(regMode === 'open' ? 'Registration is open to everyone.' : 'Registration now needs the invite code.');
+			toasts.push(
+				'Admin',
+				regMode === 'open'
+					? 'Registration is open to everyone.'
+					: 'Registration now needs the invite code.',
+				'success'
+			);
 		} finally {
 			savingReg = false;
 		}
@@ -75,19 +82,65 @@
 
 	$effect(() => {
 		if (!regLoaded) void loadRegistration();
+		if (!membersLoaded) {
+			membersLoaded = true;
+			void loadMembers();
+		}
 	});
 
-	type Member = { id: string; username: string; role: string; level: number };
+	type Member = {
+		id: string;
+		username: string;
+		email: string;
+		role: string;
+		level: number;
+		xp: number;
+		email_verified: boolean;
+	};
 	let members = $state<Member[]>([]);
+	let membersLoaded = $state(false);
+	let memberQuery = $state('');
 	let resetting = $state('');
 	let lastPassword = $state('');
 	let lastUser = $state('');
 
+	const canChangeRoles = $derived(session.user?.role === 'Admin');
+	const visibleMembers = $derived.by(() => {
+		const needle = memberQuery.trim().toLowerCase();
+		if (!needle) return members;
+		return members.filter(
+			(member) =>
+				member.username.toLowerCase().includes(needle) ||
+				(member.email ?? '').toLowerCase().includes(needle)
+		);
+	});
+
 	async function loadMembers() {
-		const res = await fetch('/api/v1/admin/users');
-		if (res.ok) members = ((await res.json()).users ?? []) as Member[];
+		const res = await fetch('/api/v1/admin/users', { credentials: 'include' }).catch(() => null);
+		if (res?.ok) members = ((await res.json()).users ?? []) as Member[];
 	}
-	loadMembers();
+
+	async function setRole(member: Member, role: string) {
+		const previous = member.role;
+		members = members.map((row) => (row.id === member.id ? { ...row, role } : row));
+		const res = await fetch(`/api/v1/admin/users/${member.id}/role`, {
+			method: 'PATCH',
+			credentials: 'include',
+			headers: { 'content-type': 'application/json' },
+			body: JSON.stringify({ role })
+		}).catch(() => null);
+		const body = await res?.json().catch(() => ({}));
+		if (!res?.ok || body?.success === false) {
+			members = members.map((row) => (row.id === member.id ? { ...row, role: previous } : row));
+			toasts.push('Admin', body?.message ?? 'Could not change that role.', 'error');
+			return;
+		}
+		toasts.push(
+			'Admin',
+			`${member.username} is now ${role === 'User' ? 'a member' : role}.`,
+			'success'
+		);
+	}
 
 	async function resetPassword(member: Member) {
 		resetting = member.id;
@@ -536,38 +589,90 @@
 		{/if}
 	</div>
 
-	<div class="mt-8 rounded-xl border border-white/[0.08] bg-white/[0.02] p-4">
-		<h2 class="text-sm font-bold text-white">Members</h2>
-		<p class="mt-1 text-xs text-zinc-500">
-			There is no mailer here, so this is the only way back in for someone who forgets a password. A
-			reset signs them out everywhere and shows the new password once.
-		</p>
-		<ul class="mt-3 divide-y divide-white/[0.06]">
-			{#each members as member (member.id)}
-				<li class="flex items-center justify-between gap-3 py-2">
-					<span class="min-w-0 truncate text-xs text-zinc-300">
-						{member.username}
-						<span class="ml-1 text-[10px] tracking-wider text-zinc-600 uppercase">{member.role}</span>
-					</span>
+	<div class="mt-8 rounded-xl border border-white/[0.08] bg-white/[0.02]">
+		<div
+			class="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.06] px-4 py-3"
+		>
+			<div>
+				<h2 class="text-sm font-bold text-white">Members</h2>
+				<p class="mt-0.5 text-xs text-zinc-500">
+					{members.length}
+					{members.length === 1 ? 'account' : 'accounts'}. A password reset signs them out
+					everywhere and shows the new password once — there is no mailer here.
+				</p>
+			</div>
+			<div class="flex items-center gap-2">
+				<input
+					class="w-40 rounded-md border border-white/10 bg-black/40 px-2 py-1.5 text-xs text-white placeholder:text-zinc-600"
+					placeholder="Filter members"
+					aria-label="Filter members"
+					bind:value={memberQuery}
+				/>
+				<button
+					type="button"
+					class="rounded-md border border-white/10 px-3 py-1.5 text-xs font-semibold text-zinc-300 hover:bg-white/[0.06]"
+					onclick={loadMembers}>Refresh</button
+				>
+			</div>
+		</div>
+		{#if !canChangeRoles}
+			<p
+				class="border-b border-white/[0.06] bg-amber-500/[0.06] px-4 py-2 text-xs text-amber-200/80"
+			>
+				Only an Admin can change roles. You are signed in as {session.user?.role ?? 'unknown'}.
+			</p>
+		{/if}
+		<ul class="divide-y divide-white/[0.05]">
+			{#each visibleMembers as member (member.id)}
+				<li class="grid gap-3 px-4 py-3 sm:grid-cols-[minmax(0,1fr)_7.5rem_auto] sm:items-center">
+					<div class="min-w-0">
+						<a
+							class="block truncate text-sm font-semibold text-white hover:text-primary"
+							href={`/@${member.username}`}>{member.username}</a
+						>
+						<span class="text-[11px] text-zinc-500">
+							{member.email || 'no email'} · level {member.level} · {member.xp} XP{member.email_verified
+								? ''
+								: ' · unverified'}{member.id === session.user?.id ? ' · you' : ''}
+						</span>
+					</div>
+					<label class="text-[10px] tracking-wider text-zinc-500 uppercase">
+						Role
+						<select
+							class="mt-1 w-full rounded-md border border-white/10 bg-black/40 px-2 py-1.5 text-xs text-white disabled:opacity-40"
+							value={member.role}
+							disabled={!canChangeRoles || member.id === session.user?.id}
+							onchange={(event) =>
+								setRole(member, (event.currentTarget as HTMLSelectElement).value)}
+						>
+							<option value="User">User</option>
+							<option value="Mod">Mod</option>
+							<option value="Admin">Admin</option>
+						</select>
+					</label>
 					<button
 						type="button"
-						class="shrink-0 rounded-md border border-white/10 px-2.5 py-1 text-[11px] font-semibold text-zinc-300 hover:bg-white/[0.06] disabled:opacity-50"
+						class="justify-self-start rounded-md border border-white/10 px-2.5 py-1 text-[11px] font-semibold text-zinc-300 hover:bg-white/[0.06] disabled:opacity-50 sm:justify-self-end"
 						onclick={() => resetPassword(member)}
 						disabled={resetting === member.id}
 						>{resetting === member.id ? 'Resetting…' : 'Reset password'}</button
 					>
 				</li>
 			{:else}
-				<li class="py-2 text-xs text-zinc-500">No members yet.</li>
+				<li class="px-4 py-6 text-center text-xs text-zinc-500">
+					{memberQuery.trim() ? 'No member matches that filter.' : 'No members yet.'}
+				</li>
 			{/each}
 		</ul>
 		{#if lastPassword}
-			<p class="mt-3 rounded-md border border-emerald-500/20 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-200">
+			<p
+				class="mx-4 mt-3 rounded-md border border-emerald-500/20 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-200"
+			>
 				New password for {lastUser}: <code class="font-mono">{lastPassword}</code> — copy it now, it is
 				not shown again.
 			</p>
 		{/if}
-		<div class="mt-4 flex flex-wrap gap-2">
+		<div class="flex flex-wrap gap-2 px-4 py-3">
 			<button
 				type="button"
 				class="rounded-md border border-white/10 px-3 py-1.5 text-xs font-semibold text-zinc-300 hover:bg-white/[0.06]"
@@ -575,8 +680,9 @@
 			>
 			<button
 				type="button"
-				class="rounded-md border border-white/10 px-3 py-1.5 text-xs font-semibold text-zinc-300 hover:bg-white/[0.06]"
-				onclick={loadMembers}>Refresh</button
+				class="rounded-md border border-white/10 px-3 py-1.5 text-xs font-semibold text-zinc-300 hover:bg-white/[0.06] disabled:opacity-50"
+				onclick={exportData}
+				disabled={busy}>Export JSON</button
 			>
 		</div>
 	</div>

@@ -43,6 +43,7 @@ import {
 	defaultSettings,
 	COLLECTIONS,
 	type User,
+	type Role,
 	type WatchlistEntry,
 	type MediaRow,
 	type Progress,
@@ -119,7 +120,11 @@ const authed = (ctx: Ctx): User => {
  *  rather than authed(). */
 const viewerId = (ctx: Ctx): string | null => currentUser(ctx.cookies)?.user.id ?? null;
 
-const voteOf = (targetType: 'post' | 'comment', targetId: string, userId: string | null): number => {
+const voteOf = (
+	targetType: 'post' | 'comment',
+	targetId: string,
+	userId: string | null
+): number => {
 	if (!userId) return 0;
 	const store = db();
 	// Stores written before votes existed have no array; backfill on first touch.
@@ -524,7 +529,6 @@ const resetPassword: Handler = async (ctx) => {
 	return ok({ message: 'Password updated, you can sign in', success: true });
 };
 
-
 /** Per-anime notification preference: off | new | all. */
 const getAnimeNotify: Handler = (ctx) => {
 	const user = authed(ctx);
@@ -668,7 +672,9 @@ const userProfile: Handler = (ctx) => {
 	// The route captures the name into `slug`; reading `username` here answered
 	// every request with a 500.
 	const username = String(ctx.params.slug ?? ctx.params.username ?? '').replace(/^@/, '');
-	const user = db().users.find((u) => String(u.username ?? '').toLowerCase() === username.toLowerCase());
+	const user = db().users.find(
+		(u) => String(u.username ?? '').toLowerCase() === username.toLowerCase()
+	);
 	if (!user) return json({ success: false, message: 'Not found' }, { status: 404 });
 	return ok({
 		success: true,
@@ -832,31 +838,30 @@ const resolveRecommendations = (payload: any) => {
 };
 
 const animeRecommendations: Handler = (ctx) => {
-        const anime = byId(ctx.params.slug) ?? resolveAnime(ctx.params.slug);
-        const mirrored =
-                relatedFor(ctx.params.slug)?.recommendations ?? remoteRelated(ctx.params.slug)?.recommendations;
-        const resolved = mirrored ? resolveRecommendations(mirrored) : [];
-        // Mirrored recs only survive when the title is in our catalogue, which can
-        // leave the row short; top it up with genre neighbours to the usual twelve.
-        const genres = anime?.genres ?? [];
-        if (anime && genres.length && resolved.length < 12) {
-                const seen = new Set(resolved.map((r: any) => r.anime_id));
-                for (const candidate of catalog()
-                        .anime.filter(
-                                (a) =>
-                                        a.anime_id !== anime.anime_id &&
-                                        (a.genres ?? []).some((g) => genres.includes(g))
-                        )
-                        .sort((a, b) => (b.popularity ?? 0) - (a.popularity ?? 0))) {
-                        if (resolved.length >= 12) break;
-                        if (seen.has(candidate.anime_id)) continue;
-                        seen.add(candidate.anime_id);
-                        resolved.push(cardShape(candidate));
-                }
-        }
-        if (resolved.length) return json({ ...(mirrored ?? { success: true }), recommendations: resolved });
-        if (!anime) return json({ success: false }, { status: 404 });
-        return ok({ success: true, data: [] });
+	const anime = byId(ctx.params.slug) ?? resolveAnime(ctx.params.slug);
+	const mirrored =
+		relatedFor(ctx.params.slug)?.recommendations ?? remoteRelated(ctx.params.slug)?.recommendations;
+	const resolved = mirrored ? resolveRecommendations(mirrored) : [];
+	// Mirrored recs only survive when the title is in our catalogue, which can
+	// leave the row short; top it up with genre neighbours to the usual twelve.
+	const genres = anime?.genres ?? [];
+	if (anime && genres.length && resolved.length < 12) {
+		const seen = new Set(resolved.map((r: any) => r.anime_id));
+		for (const candidate of catalog()
+			.anime.filter(
+				(a) => a.anime_id !== anime.anime_id && (a.genres ?? []).some((g) => genres.includes(g))
+			)
+			.sort((a, b) => (b.popularity ?? 0) - (a.popularity ?? 0))) {
+			if (resolved.length >= 12) break;
+			if (seen.has(candidate.anime_id)) continue;
+			seen.add(candidate.anime_id);
+			resolved.push(cardShape(candidate));
+		}
+	}
+	if (resolved.length)
+		return json({ ...(mirrored ?? { success: true }), recommendations: resolved });
+	if (!anime) return json({ success: false }, { status: 404 });
+	return ok({ success: true, data: [] });
 };
 
 const typeaheadShape = (a: Anime) => ({
@@ -1881,7 +1886,12 @@ const commentShape = (
 };
 
 /** Maps a row captured off an upstream thread (any target type) onto our shape. */
-const commentsFor = (targetType: string, targetId: string, page = 1, viewer: string | null = null) => {
+const commentsFor = (
+	targetType: string,
+	targetId: string,
+	page = 1,
+	viewer: string | null = null
+) => {
 	const all = db()
 		.comments.filter((c) => c.target_type === targetType && c.target_id === targetId && !c.hidden)
 		.sort(
@@ -1962,7 +1972,7 @@ const postComment: Handler = async (ctx) => {
 };
 
 /** Shared by the legacy `/anime/comment/like` shape (body id + like flag) and
-	 *  the path-based vote endpoint, so both keep the same counters. */
+ *  the path-based vote endpoint, so both keep the same counters. */
 const commentVote = (c: CommentRow, userId: string, want: 1 | -1 | 0) => {
 	const prev = voteOf('comment', c.id, userId);
 	const { state } = applyVote('comment', c.id, userId, want);
@@ -2042,7 +2052,14 @@ const newsDetail: Handler = async (ctx) => {
 };
 
 const newsComments: Handler = (ctx) =>
-	ok(commentsFor('news', ctx.params.slug, Number(ctx.url.searchParams.get('page') ?? 1), viewerId(ctx)));
+	ok(
+		commentsFor(
+			'news',
+			ctx.params.slug,
+			Number(ctx.url.searchParams.get('page') ?? 1),
+			viewerId(ctx)
+		)
+	);
 
 /* --------------------------------------------------------- notifications -- */
 
@@ -2497,6 +2514,32 @@ const adminResetPassword: Handler = async (ctx) => {
 	return ok({ success: true, username: user.username, password });
 };
 
+/**
+ * Change a member's role. Reserved to Admins — a Mod can use the rest of the
+ * panel but cannot promote itself — and the instance always keeps one Admin, so
+ * demoting the only one is refused instead of locking everyone out.
+ */
+const adminSetRole: Handler = async (ctx) => {
+	const actor = requireAdmin(ctx);
+	if (actor.role !== 'Admin') throw error(403, 'Admins only');
+	const body = (await ctx.request.json().catch(() => ({}))) as { role?: unknown };
+	const role = String(body.role ?? '') as Role;
+	if (role !== 'User' && role !== 'Mod' && role !== 'Admin') throw error(400, 'Unknown role');
+	const target = db().users.find((entry) => entry.id === (ctx.params.id ?? ctx.params.slug));
+	if (!target) return json({ success: false, message: 'No such member' }, { status: 404 });
+	const admins = db().users.filter((entry) => entry.role === 'Admin').length;
+	if (target.role === 'Admin' && role !== 'Admin' && admins === 1) {
+		return json(
+			{ success: false, message: 'The instance needs at least one Admin' },
+			{ status: 409 }
+		);
+	}
+	if (target.role === role) return ok({ success: true, id: target.id, role });
+	target.role = role;
+	save();
+	return ok({ success: true, id: target.id, username: target.username, role });
+};
+
 /** Whole document as a download, for a snapshot before opening the site up. */
 const adminBackup: Handler = (ctx) => {
 	requireAdmin(ctx);
@@ -2565,7 +2608,7 @@ const adminAddMedia: Handler = async (ctx) => {
 
 const adminDeleteMedia: Handler = (ctx) => {
 	requireAdmin(ctx);
-	const id = (ctx.params.id ?? ctx.params.slug);
+	const id = ctx.params.id ?? ctx.params.slug;
 	const before = db().media.length;
 	db().media = db().media.filter((row) => row.id !== id);
 	if (db().media.length === before)
@@ -2650,9 +2693,14 @@ const adminSaveRegistration: Handler = async (ctx) => {
 	requireAdmin(ctx);
 	const body = (await ctx.request.json().catch(() => ({}))) as { mode?: string; code?: string };
 	const mode = body.mode === 'invite' ? 'invite' : 'open';
-	const code = String(body.code ?? '').trim().slice(0, 64);
+	const code = String(body.code ?? '')
+		.trim()
+		.slice(0, 64);
 	if (mode === 'invite' && code.length < 3) {
-		return json({ message: 'An invite code needs at least 3 characters', success: false }, { status: 400 });
+		return json(
+			{ message: 'An invite code needs at least 3 characters', success: false },
+			{ status: 400 }
+		);
 	}
 	db().site = { ...db().site, registration: { mode, code: mode === 'invite' ? code : '' } };
 	save();
@@ -2962,7 +3010,11 @@ const leaderboard: Handler = (ctx) => {
 				ago: timeAgo(c.created_at),
 				body: c.body.slice(0, 160),
 				likes: String(c.likes),
-				dislikes: String((db().votes ?? []).filter((v) => v.target_type === 'comment' && v.target_id === c.id && v.direction === -1).length),
+				dislikes: String(
+					(db().votes ?? []).filter(
+						(v) => v.target_type === 'comment' && v.target_id === c.id && v.direction === -1
+					).length
+				),
 				replies: String(db().comments.filter((r) => r.parent_id === c.id).length),
 				href: c.target_type === 'post' ? `/community/${c.target_id}` : `/watch/${c.target_id}`
 			};
@@ -3011,7 +3063,9 @@ const leaderboard: Handler = (ctx) => {
 	const fallbackAnime = liveAnime.length
 		? liveAnime
 		: searchCatalog()
-				.anime.filter((a) => a.popularity > 0 && a.anime_id && Boolean(byId(a.anime_id) || animeFor(a.anime_id)))
+				.anime.filter(
+					(a) => a.popularity > 0 && a.anime_id && Boolean(byId(a.anime_id) || animeFor(a.anime_id))
+				)
 				.sort((a, b) => b.popularity - a.popularity)
 				.slice(0, 5)
 				.map((a, i) => cardFor(a.anime_id, i));
@@ -3450,6 +3504,7 @@ const ROUTES: [RegExp, Record<string, Handler>][] = [
 	[/^\/requests\/([^/]+)$/, { POST: requestAdd }],
 	[/^\/admin\/users$/, { GET: adminUsers }],
 	[/^\/admin\/users\/([^/]+)\/password$/, { POST: adminResetPassword }],
+	[/^\/admin\/users\/([^/]+)\/role$/, { PATCH: adminSetRole, POST: adminSetRole }],
 	[/^\/admin\/backup$/, { GET: adminBackup }],
 	[/^\/admin\/media$/, { GET: adminMedia, POST: adminAddMedia }],
 	[/^\/admin\/media\/([^/]+)$/, { DELETE: adminDeleteMedia }],

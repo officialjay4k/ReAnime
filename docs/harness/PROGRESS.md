@@ -1984,3 +1984,29 @@ One real find behind the last error: `src/lib/server/radio.ts` kept a `history`
 array that nothing ever appended to, so the chat dock's "Just played" list was
 permanently empty. The station now rolls a finished track into history when the
 state is read (capped at 20) and only plays what members requested.
+
+## Session log — 2026-12-16 (admin panel is a real panel)
+
+- `Sidebar.svelte`: the staff "Mod Panel" entry was a `<button>` with no handler;
+  it is now an anchor to `/admin`, so the entry actually opens the panel
+  (checked in a browser: click lands on `/admin`, member rows render).
+- `src/lib/server/api.ts`: new `PATCH /api/v1/admin/users/:id/role`
+  (`adminSetRole`). Admin-only, accepts `User | Mod | Admin`, refuses to demote
+  the last remaining Admin (409), and treats a no-op change as success.
+- `src/routes/admin/+page.svelte`: the Members card is now a real member table —
+  live count, name filter, profile link, email/level/XP/verified line, a role
+  select per row (disabled for your own account and for non-Admins, with a note
+  explaining why), and the existing password reset. Members load after mount
+  instead of during SSR, and `alert()` feedback for the registration gate is now
+  a toast.
+- Verified end to end against a local server (`HUMAN_CHECK=off`): 24/24 endpoint
+  checks (login, admin-only gating, promote/demote, unknown role 400, last-admin
+  409, password reset invalidating the member session, notice save → public
+  read → hide, quests, shop stock, registration gate, backup, export) and 8/8
+  browser checks (Mod Panel link → panel, role select persists to the server,
+  own row disabled, notice written in the panel renders on `/home`), with no
+  console errors.
+- Test accounts and smoke stock were removed from the local store afterwards;
+  nothing seeded or fixture-like is committed.
+- Still open in this panel: no UI for the operator media rows
+  (`/admin/media`) — see DECISIONS D-021.

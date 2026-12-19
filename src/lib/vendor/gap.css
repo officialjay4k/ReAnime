@@ -3,6 +3,7 @@
 @layer utilities{.\!visible{visibility: visible !important;}
 .top-24{top: calc(var(--spacing) * 24);}
 .bottom-3{bottom: calc(var(--spacing) * 3);}
+.mx-4{margin-inline: calc(var(--spacing) * 4);}
 .-mb-px{margin-bottom: -1px;}
 .\!aspect-auto{aspect-ratio: auto !important;}
 .size-\[7px\]{width: 7px;
@@ -91,6 +92,7 @@
     border-top-width: calc(1px * var(--tw-divide-y-reverse));
     border-bottom-width: calc(1px * calc(1 - var(--tw-divide-y-reverse)));}
 :where(.divide-y-reverse > :not(:last-child)){--tw-divide-y-reverse: 1;}
+.justify-self-start{justify-self: flex-start;}
 .rounded-\[3px\]{border-radius: 3px;}
 .rounded-t-md{border-top-left-radius: var(--radius-md);
     border-top-right-radius: var(--radius-md);}
@@ -338,6 +340,8 @@
 @media (width >= 40rem){.sm\:col-span-2{grid-column: span 2 / span 2;}
 .sm\:grid-cols-\[1fr_4rem_4rem_6rem_2rem\]{grid-template-columns: 1fr 4rem 4rem 6rem 2rem;}
 .sm\:grid-cols-\[1fr_9rem_4\.5rem_8rem_2rem\]{grid-template-columns: 1fr 9rem 4.5rem 8rem 2rem;}
+.sm\:grid-cols-\[minmax\(0\,1fr\)_7\.5rem_auto\]{grid-template-columns: minmax(0,1fr) 7.5rem auto;}
+.sm\:justify-self-end{justify-self: flex-end;}
 @media (hover: hover){:is(:where(.group):hover .sm\:group-hover\:opacity-100){opacity: 100%;}}}
 @media (width >= 48rem){.md\:size-16{width: calc(var(--spacing) * 16);
       height: calc(var(--spacing) * 16);}

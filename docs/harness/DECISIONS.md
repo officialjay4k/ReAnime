@@ -1048,3 +1048,16 @@ better on a `CloudHubV2-` bucket than in the JSON store:
 
 Deferred with the rest of the migration work; noted so the bucket decision is
 not lost.
+
+## D-021 — The admin panel manages people, not playback
+
+`/api/v1/admin/media` exists and the panel could list operator-supplied sources,
+but the panel deliberately exposes no media UI: the product rule is that the
+streaming path is not something this rebuild implements, and an admin screen
+that writes playback URLs is exactly that path. Members, roles, quests, shop
+stock, the home notice, the registration gate, snapshot/export/import and the
+password-reset recovery flow are all wired and tested.
+
+Role changes are Admin-only even though the rest of the panel accepts Mods: a
+Mod that could promote itself is an escalation hole, and the last Admin cannot be
+demoted so the panel can never be locked out.
