@@ -2,6 +2,44 @@
 
 Living log. Read this first if the session restarts.
 
+## 2026-12-19 — the store scheduler was holding every request for 2.5 s
+
+Writes kept "not landing" in the audit while the document version advanced, and
+pages took 5–30 s on a warm server. Both were one bug.
+
+- **Root cause.** `schedule()` in `src/lib/server/db.ts` assigned `pending`
+  *after* the async body had already re-queued a follow-up run. The outer
+  assignment then overwrote the live promise with the finished one, so
+  `pending` stayed truthy forever. `schedule()` returned early on every later
+  call (`if (pending) return`), no new write was ever queued, and `flush()`
+  waited out its full 2.5 s deadline on every single request. Measured: sign-in
+  5.6 s, settings PATCH 8.4 s, document version frozen at 169 across three runs.
+- **Fix.** `pending` is cleared and the follow-up is queued from `.finally()`,
+  never from the body. Retry delay moved to `retryDelay` so a conflict re-queues
+  250 ms later without touching `pending`.
+- **Writes that were simply missing.** `postProgress`, `createPost`,
+  `postComment` and `voteComment` mutated the document and never called
+  `save()`. They do now, and `flush()` also commits once directly if the
+  scheduler still holds the change when its wait expires.
+- **Cold isolate.** `initStore()` is single-flight again, and
+  `recoverFromEdge()` serves the colo copy of the last document when Postgres
+  cannot be reached. `hooks.server.ts` bounds the cold start at 3 s and then
+  falls back, instead of waiting out a 10 s deadline and painting an empty page.
+- **Postgres.** Every statement carries a hard 4 s deadline (`withDeadline`)
+  that drops the pool and retries on a fresh socket; `query_timeout` is set on
+  the pool; the `SET statement_timeout` fired from `pool.on('connect')` is gone
+  (it queued ahead of the request's own statement on the single pooled client).
+- **Module identity.** Every `./x` import inside `src/lib/server` is now
+  `$lib/server/x`, so a process holds one copy of the store rather than one per
+  resolved specifier.
+- **Verified.** `audit-persistence.mjs` 9/9 five runs in a row (was 3/8–5/8),
+  `/home` 23 ms median, ten parallel 164 ms max, watch page 2–11 ms, 173 unit
+  tests pass, `svelte-check` 0 errors, node and Cloudflare builds succeed.
+- **Deploy blocked.** The Cloudflare API token in this environment is rejected
+  (`Invalid access token`, code 9109 / 1000). `ADAPTER=cloudflare npx vite build`
+  succeeds, so the cutover is one `wrangler deploy` away once a valid token is
+  present. See DEPLOYMENT_STATUS.md.
+
 D## 2026-12-19 — writes that vanished were never framed
 
 The report was "settings toggles revert, votes revert, watchlist status

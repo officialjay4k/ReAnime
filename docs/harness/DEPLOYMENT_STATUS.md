@@ -1,42 +1,45 @@
-# Deployment status (2026-12-16)
+# Deployment status
 
-The dub availability fix (`4706009` on `main`, `0e05d9e`/`d8d2f2a` on `cf-migration`)
-is committed and pushed, verified on a local `adapter-node` build, and **not yet on
-`ch.4kun.top`**: every deployment path is closed by credentials or quota, not by code.
+Updated 2026-12-19, 6:56 PM EST.
 
-| Path | State | Evidence |
-| --- | --- | --- |
-| Vercel REST deploy (`POST /v13/deployments`) | **quota spent for the day** | `payment_required`, `api-deployments-free-per-day` `{total:100, remaining:0, reset:1797786352671}` |
-| Vercel git integration | **not linked** — pushes create no deployment | after pushing `0e05d9e` and an empty trigger commit, `/v6/deployments` still lists `bd88f410` as newest |
-| Vercel deploy hook | none exists | `deployHooks` absent from the project object; every `deploy-hooks` path answers `not_found` |
-| Cloudflare DNS (cutover) | token invalid | `GET /user/tokens/verify` → `Invalid API Token` |
-| `wrangler deploy` (Worker) | not authenticated | `wrangler whoami` → "You are not authenticated" |
+## Target
 
-Production still runs `bd88f410`, which predates the fix, so
-`https://ch.4kun.top/api/v1/watch/one-piece-xamk74` keeps answering `dubbed: 0`.
+Cloudflare Worker `cloudhubv2-app`, zone `4kun.top`, production host
+`https://ch.4kun.top`. Vercel is cold rollback only and is not used for deploy or
+verification.
 
-## Recovery, once the quota resets (or a token is supplied)
+## Current state: build ready, deploy blocked
+
+| Step | State |
+|------|-------|
+| `ADAPTER=node npx vite build` | passes (exit 0) |
+| `ADAPTER=cloudflare npx vite build` | passes (exit 0) |
+| `npx wrangler deploy` | **blocked**: `Invalid access token` (9109 / 1000) |
+| Live verification on `ch.4kun.top` | not possible until the token is replaced |
+
+The `Cloudflare_API_Token` in this environment is rejected by
+`GET /user/tokens/verify` (`success:false`, code 1000) and by `wrangler whoami`
+(code 9109). Nothing else in the deploy path is missing: the Worker build
+completes and the runtime configuration (Hyperdrive binding, `DATABASE_URL`
+secret, R2 binding) is already in `wrangler.toml`.
+
+## Once a valid token is available
 
 ```bash
 cd /workspace/project/ReAnime
-git fetch origin && git checkout cf-migration && git pull --ff-only
-
-# 1. Deploy the branch production already tracks.
-npx vercel deploy --prod --token "$VERCEL_TOKEN" --yes
-
-# 2. Verify.
-curl -s https://ch.4kun.top/api/v1/watch/one-piece-xamk74 \
-  | jq '{sub: .anime.subbed, dub: .anime.dubbed, flagged: [.episodes[] | select(.dub)] | length}'
-# expected: {"sub":1180,"dub":1164,"flagged":1164}
+ADAPTER=cloudflare npx vite build
+CLOUDFLARE_API_TOKEN=<valid token> npx wrangler deploy
+curl -sI https://ch.4kun.top | grep -i '^server:'   # expect: server: cloudflare
 ```
 
-`cf-migration` is the branch every recent production deployment carries; `main` holds
-the same fix for the canonical line.
-
-Local proof that the code is right (both runs on the same commit):
+Then confirm the two things this session changed, against the live host:
 
 ```bash
-ADAPTER=node npm run build && PORT=12001 node build
-curl -s localhost:12001/api/v1/watch/one-piece-xamk74 | jq '.anime.dubbed'   # 1164
-curl -s localhost:12001/watch/one-piece-xamk74 | grep -o 'DUB [0-9]*'        # DUB 1164
+node scripts/audit-persistence.mjs https://ch.4kun.top
+for i in 1 2 3; do curl -s -o /dev/null -w '%{time_starttransfer}\n' https://ch.4kun.top/; done
 ```
+
+The persistence audit should report 9/9 and the first byte should land under a
+second on a cold isolate, because `hooks.server.ts` now bounds the cold start at
+3 s and falls back to the colo copy instead of waiting out a 10 s deadline.
+
