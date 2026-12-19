@@ -998,3 +998,14 @@ order is stable across episodes).
 Also decided: a provider that throws is retried once, sequentially, only when
 the parallel sweep produced nothing. The retry is bounded by the same
 `STREAM_RESOLVE_BUDGET_MS` deadline, so worst case is unchanged.
+
+## 2026-12-19 — keep unreachable origins in the menu, but behind the working ones
+
+Anikoto returns the same episode from several CDNs, and which of them answers
+depends on where the request comes from: this container is blocked by the
+Cloudflare challenge on `fetch1.nexabloom.top`, while Vercel's egress is not.
+Dropping the blocked origins would have made the production menu differ from
+what the sandbox sees, so `resolveStreams` only *orders* sources — reachable
+first — and leaves the rest in the list. The player starts on a server that
+answered during the probe, and the menu still shows everything the provider
+offered, which is what upstream does.

@@ -1654,3 +1654,27 @@ Browser proof (Chromium 1440x900, local build)
 - `watch/bleach-p76y5k?ep=1&lang=sub`: `readyState 4`, 00:20 / 23:14, zero
   failed relay responses. Screenshots: `docs/parity/watch-dub-1440.png`,
   `docs/parity/watch-bleach-1440.png`.
+
+### Deployed and verified on ch.4kun.top, 2026-12-19 04:xx UTC
+
+The Vercel free-tier deployment quota had reset, so `vercel deploy --prod`
+went through (build 3m). Production re-measured with the same 30-title
+sub+dub sweep:
+
+- SUB 29/30 — providers: anikoto 19, mmani 10.
+- DUB 22/30 — providers: anikoto 19, animegg 3.
+
+Production resolves more through anikoto than the sandbox does (19 vs 10 sub),
+because Vercel's egress reaches `fetch1.nexabloom.top` where this container gets
+the Cloudflare 403. The eight dub misses all carry `dubbed: 0` in the catalog
+(`i-m-dating-a-dark-summoner`, `a-wild-last-boss-appeared-season-2`,
+`chitose-is-in-the-ramune-bottle-2nd-cour`, …), i.e. no dub track exists for
+them at the source either.
+
+Chromium 1440x900 against `https://ch.4kun.top`, both `readyState 4` and zero
+failed `/api/v1/stream/*` responses:
+
+- `/watch/attack-on-titan-season-2-nn7gs9?ep=3&lang=dub` — 00:20 / 24:33
+  (`docs/parity/prod-watch-dub-1440.png`).
+- `/watch/bleach-p76y5k?ep=1&lang=sub` — 00:20 / 23:14
+  (`docs/parity/prod-watch-bleach-1440.png`).
