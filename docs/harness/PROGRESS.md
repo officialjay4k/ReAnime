@@ -1773,3 +1773,33 @@ could not be run from here. Production still serves the pre-change bundle:
 `/api/v1/watch/attack-on-titan-season-2-nn7gs9` answers `dubbed: 0` with all
 dub flags false, while the local server answers `dubbed: 12` with every flag
 true. The next `vercel --prod` from this tree picks both up.
+
+### Player preferences wired (watch page)
+
+`SettingsShell` writes `autoPlay`, `autoNext`, `skipIntro`, `skipOutro` and
+`preferDub` to `localStorage.project_r_settings`; nothing read them, so all five
+were dead. Now:
+
+- `src/routes/watch/[id]/+page.ts` returns `langExplicit`, so an explicit
+  `?lang=` can be told apart from the default.
+- `src/routes/watch/[id]/+page.svelte` reads the key on init and seeds Auto Play,
+  Auto Next, Auto Skip and the default audio from it. AUTO SKIP drives both
+  markers; the toolbar toggles stay authoritative for the session. The dub
+  preference applies only without an explicit `?lang=` and drops back to sub
+  when the dub resolves to nothing.
+- `src/lib/components/Player.svelte` takes `autoPlay`, `skipIntro` and
+  `skipOutro`, and skips once per load on the 85 s marker heuristic the overlay
+  code already assumed.
+
+Local evidence (Playwright, AoT S2 ep 1): `autoPlay:false` → paused at 0 s;
+`autoPlay:true` → playing, and with `skipIntro:true` already at 86.6 s;
+`skipIntro:false` → still at 3 s; `preferDub:true` → DUB row active,
+`preferDub:false` → SUB, explicit `?lang=sub` → SUB even with the preference on;
+`skipOutro:true` → `?ep=2` once inside the last 85 s; `autoNext:false` → stays
+on ep 1 and `ended` fires, `autoNext:true` → `?ep=2`.
+
+Deploy blocked: the team has spent its 100 free deployments for the day —
+`vercel deploy --prod` answers `api-deployments-free-per-day`, twice. The live
+site therefore still runs the previous bundle (a live probe with
+`autoPlay:false, preferDub:true` autoplays and leaves the SUB row active). Code
+is on `main` at `1783243`; redeploy after the quota resets.
