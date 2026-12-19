@@ -617,6 +617,8 @@
 								<div class="relative inline-block">
 									<button
 										aria-label="Notification settings for this anime"
+										onclick={() => (notifyMenu = !notifyMenu)}
+										aria-expanded={notifyMenu}
 										title="Notifications for this anime"
 										class="inline-flex h-full items-center gap-2 rounded-r-[calc(0.375rem-1px)] border-l border-zinc-700 bg-transparent px-3 text-sm font-medium text-white transition hover:bg-zinc-800 disabled:opacity-50"
 									>

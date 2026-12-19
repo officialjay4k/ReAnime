@@ -4,8 +4,8 @@ const b=await chromium.launch(); const p=await (await b.newContext({viewport:{wi
 await p.goto(base+'/',{waitUntil:'networkidle'});
 await p.evaluate(async()=>fetch('/api/v1/auth/login',{method:'POST',credentials:'include',headers:{'content-type':'application/json'},body:JSON.stringify({identifier:'owner',password:'bztSuSQ0lrNL'})}));
 await p.goto(base+'/anime/attack-on-titan-p9y2p9',{waitUntil:'networkidle'}); await p.waitForTimeout(2000);
-const api=await p.evaluate(async()=>({get:(await (await fetch('/api/v1/anime/notify?anime_id=attack-on-titan-p9y2p9',{credentials:'include'})).json()).mode,
- post:(await (await fetch('/api/v1/anime/notify',{method:'POST',credentials:'include',headers:{'content-type':'application/json'},body:JSON.stringify({anime_id:'attack-on-titan-p9y2p9',mode:'new'})})).json()).mode}));
+const api=await p.evaluate(async()=>({get:(await (await fetch('/api/v1/user/anime-notify?anime_id=attack-on-titan-p9y2p9',{credentials:'include'})).json()).mode,
+ post:(await (await fetch('/api/v1/user/anime-notify',{method:'POST',credentials:'include',headers:{'content-type':'application/json'},body:JSON.stringify({anime_id:'attack-on-titan-p9y2p9',mode:'new'})})).json()).mode}));
 console.log('api get/post:',JSON.stringify(api));
 const expanded=await p.locator('button[aria-label="Notification settings for this anime"]').getAttribute('aria-expanded');
 await p.locator('button[aria-label="Notification settings for this anime"]').click(); await p.waitForTimeout(800);
