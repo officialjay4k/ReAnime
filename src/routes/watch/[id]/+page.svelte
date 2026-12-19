@@ -21,7 +21,7 @@ import CommentsSection from '$lib/components/CommentsSection.svelte';
 		autoNext: true,
 		skipIntro: true,
 		skipOutro: true,
-		preferDub: true
+		preferDub: false
 	};
 	const storedPrefs = (): Partial<typeof DEFAULT_PREFS> => {
 		if (typeof localStorage === 'undefined') return {};
@@ -71,6 +71,39 @@ import CommentsSection from '$lib/components/CommentsSection.svelte';
 	);
 	// A dub the resolver could not fill must not strand the page, so a failed dub
 	// resolution falls back to the sub track.
+	// The catalogue's dub flags are stale (One Piece reports none while the resolver
+	// fills a dub track), so a resolved dub row is the better signal.
+	const dubEntry = $derived(
+		resolvedByKey.find((entry) => entry.key === `${anime?.anime_id}:${epNumber}:dub`)
+	);
+	// Once a dub track has been seen for a title, remember it: a later probe that the
+	// provider CDNs refuse should not make the toggle disappear again.
+	let dubSeen = $state(false);
+	$effect(() => {
+		const id = anime?.anime_id;
+		if (!id) return;
+		try {
+			dubSeen = sessionStorage.getItem(`dub:${id}`) === '1';
+		} catch {
+			dubSeen = false;
+		}
+	});
+	$effect(() => {
+		const id = anime?.anime_id;
+		if (!id || (dubEntry?.servers.length ?? 0) === 0) return;
+		dubSeen = true;
+		try {
+			sessionStorage.setItem(`dub:${id}`, '1');
+		} catch {
+			/* storage may be unavailable */
+		}
+	});
+	const dubAvailable = $derived(
+		Number(anime?.dubbed ?? 0) > 0 ||
+			episodes.some((ep: any) => Boolean(ep.dubbed ?? ep.dub)) ||
+			(dubEntry?.servers.length ?? 0) > 0 ||
+			dubSeen
+	);
 	const dubEmpty = $derived(
 		resolvedByKey.find((entry) => entry.key === `${anime?.anime_id}:${epNumber}:dub`)
 			?.servers.length === 0
@@ -79,7 +112,7 @@ import CommentsSection from '$lib/components/CommentsSection.svelte';
 		pickedLang ??
 			(data.langExplicit
 				? (data.lang ?? 'sub')
-				: prefs.preferDub && Number(anime?.dubbed ?? 0) > 0 && !dubEmpty
+				: prefs.preferDub && dubAvailable && !dubEmpty
 					? 'dub'
 					: 'sub')
 	);
@@ -148,7 +181,7 @@ import CommentsSection from '$lib/components/CommentsSection.svelte';
 		epNumber;
 		lang;
 		void resolveLang(lang);
-		if (lang !== 'dub' && Number(anime?.dubbed ?? 0) > 0) void resolveLang('dub');
+		if (lang !== 'dub') void resolveLang('dub');
 	});
 	const STREAM = $derived(selectedServer?.hls ?? data.hls ?? data.hlsFallback ?? '');
 	const STREAM_FALLBACK = $derived(data.hlsFallback ?? '');
@@ -214,7 +247,7 @@ import CommentsSection from '$lib/components/CommentsSection.svelte';
 	const filtered = $derived(
 		episodes.filter((ep: any) => {
 			if (audioFilter === 'sub' && !(ep.subbed ?? ep.sub)) return false;
-			if (audioFilter === 'dub' && !(ep.dubbed ?? ep.dub)) return false;
+			if (audioFilter === 'dub' && !(ep.dubbed ?? ep.dub) && !dubAvailable) return false;
 			return !query.trim() || String(ep.number).includes(query.trim());
 		})
 	);
@@ -715,7 +748,7 @@ import CommentsSection from '$lib/components/CommentsSection.svelte';
 											</div>
 										</div>
 									{/if}
-									{#if anime.dubbed}
+									{#if dubAvailable}
 										<div
 											class="relative flex -skew-x-12 items-center justify-center border border-white/10 bg-black/80 px-2 py-0.5 shadow-sm transition duration-300 hover:-translate-y-0.5 hover:border-primary/50 hover:bg-black"
 										>
@@ -726,7 +759,7 @@ import CommentsSection from '$lib/components/CommentsSection.svelte';
 												<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="size-3" aria-hidden="true"
 													><path d="M12 19v3" /><path d="M19 10v2a7 7 0 0 1-14 0v-2" /><rect x="9" y="2" width="6" height="13" rx="3" /></svg
 												>
-												<span>{anime.dubbed}</span>
+												<span>DUB</span>
 											</div>
 										</div>
 									{/if}
@@ -860,7 +893,7 @@ import CommentsSection from '$lib/components/CommentsSection.svelte';
 						<div
 							class="relative z-10 flex shrink-0 flex-wrap justify-center gap-2 border-b border-white/5 pb-4"
 						>
-							{#each [`SUB ${anime.subbed ?? 0}`, `DUB ${anime.dubbed ?? 0}`, anime.status].filter(Boolean) as badge}
+							{#each [`SUB ${anime.subbed ?? 0}`, dubAvailable ? 'DUB' : '', anime.status].filter(Boolean) as badge}
 								<div
 									class="relative flex -skew-x-12 items-center justify-center border border-white/10 bg-black/80 px-3 py-1 shadow-sm transition duration-300 hover:-translate-y-0.5 hover:border-primary/40"
 								>
@@ -1623,7 +1656,7 @@ import CommentsSection from '$lib/components/CommentsSection.svelte';
 																	Sub
 																</span>
 															{/if}
-															{#if ep.dubbed ?? ep.dub}
+															{#if (ep.dubbed ?? ep.dub) || dubAvailable}
 																<span class="ep-tag dub" title="Dubbed">
 																	<svg
 																		viewBox="0 0 24 24"

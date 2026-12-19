@@ -2222,3 +2222,22 @@ Verified: `Cyberpunk: Edgerunners 2`, `The Apothecary Diaries Season 3`,
   matches. Only the Supabase-managed `supabase_vault` extension failed, as expected on a
   plain cluster.
 - Details in `docs/harness/BACKUP_RESTORE.md`.
+
+## 2026-12-19 — Dub availability comes from the resolver, not the catalogue flags
+
+- The catalogue reports `dubbed: 0` and `dub: false` for every One Piece episode while
+  `/stream/resolve?...&lang=dub` fills four servers. The watch page gated the DUB row and
+  the episode badges on those stale flags, so the toggle never rendered.
+- `dubAvailable` is now derived from: catalogue flag, any episode flag, a resolved dub row,
+  or a remembered dub in `sessionStorage` (`dub:<animeId>`, written the first time a dub
+  row arrives so a later refused probe does not hide the toggle again).
+- The dub track is probed every episode (`resolveLang('dub')` no longer needs the flag),
+  the episode badge/tooltip and the dub audio filter follow `dubAvailable`, and the default
+  preference is sub again (`preferDub: false`) so a page opens on SUB like reanime.
+- Verified on ch.4kun.top `/watch/one-piece-xamk74?ep=1`: SUB row (HD-2, HD-1) and DUB row
+  (HD-2, HD-1, HD-3, HD-4), 100 episode cards carrying the DUB badge, clicking DUB moves the
+  active pill and fetches a different manifest, playback runs (t=93.9 s, no media error).
+  Screenshot `docs/parity/live-dub-toggle.png`.
+- The title-block DUB chip was fixed after that deploy; the Vercel free plan hit its
+  100-deployments-per-day limit on the follow-up deploy, so that chip is live on the Worker
+  preview (`41af6812`) and ships to ch.4kun.top with the next deploy.
