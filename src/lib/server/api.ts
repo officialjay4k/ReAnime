@@ -831,22 +831,31 @@ const resolveRecommendations = (payload: any) => {
 };
 
 const animeRecommendations: Handler = (ctx) => {
-	const mirrored =
-		relatedFor(ctx.params.slug)?.recommendations ?? remoteRelated(ctx.params.slug)?.recommendations;
-	if (mirrored) {
-		const resolved = resolveRecommendations(mirrored);
-		if (resolved.length) return json({ ...mirrored, recommendations: resolved });
-	}
-	const anime = byId(ctx.params.slug) ?? resolveAnime(ctx.params.slug);
-	if (!anime) return json({ success: false }, { status: 404 });
-	const data = catalog()
-		.anime.filter(
-			(a) => a.anime_id !== anime.anime_id && a.genres.some((g) => anime.genres.includes(g))
-		)
-		.sort((a, b) => b.popularity - a.popularity)
-		.slice(0, 12)
-		.map(cardShape);
-	return ok({ success: true, data });
+        const anime = byId(ctx.params.slug) ?? resolveAnime(ctx.params.slug);
+        const mirrored =
+                relatedFor(ctx.params.slug)?.recommendations ?? remoteRelated(ctx.params.slug)?.recommendations;
+        const resolved = mirrored ? resolveRecommendations(mirrored) : [];
+        // Mirrored recs only survive when the title is in our catalogue, which can
+        // leave the row short; top it up with genre neighbours to the usual twelve.
+        const genres = anime?.genres ?? [];
+        if (anime && genres.length && resolved.length < 12) {
+                const seen = new Set(resolved.map((r: any) => r.anime_id));
+                for (const candidate of catalog()
+                        .anime.filter(
+                                (a) =>
+                                        a.anime_id !== anime.anime_id &&
+                                        (a.genres ?? []).some((g) => genres.includes(g))
+                        )
+                        .sort((a, b) => (b.popularity ?? 0) - (a.popularity ?? 0))) {
+                        if (resolved.length >= 12) break;
+                        if (seen.has(candidate.anime_id)) continue;
+                        seen.add(candidate.anime_id);
+                        resolved.push(cardShape(candidate));
+                }
+        }
+        if (resolved.length) return json({ ...(mirrored ?? { success: true }), recommendations: resolved });
+        if (!anime) return json({ success: false }, { status: 404 });
+        return ok({ success: true, data: [] });
 };
 
 const typeaheadShape = (a: Anime) => ({

@@ -152,6 +152,11 @@ import CommentsSection from '$lib/components/CommentsSection.svelte';
 	let autoskip = $state(prefs.skipIntro || prefs.skipOutro);
 	let audioFilter = $state<'all' | 'sub' | 'dub'>('all');
 	let recommendations = $state<any[]>([]);
+	// Upstream lists five recs and expands the rest behind a toggle.
+	let recExpanded = $state(false);
+	const shownRecs = $derived(
+		recommendations.slice(0, recExpanded ? recommendations.length : 5)
+	);
 	let recsLoaded = $state(false);
 
 	const filtered = $derived(
@@ -238,7 +243,7 @@ import CommentsSection from '$lib/components/CommentsSection.svelte';
 			.then((body) => {
 				recommendations = (body?.recommendations ?? []).map((rec: any) => ({
 					...rec,
-					anime_id: rec.id,
+					anime_id: rec.id ?? rec.anime_id,
 					episodes: rec.episodeCount ?? 0,
 					rating: rec.rating ?? '',
 					duration: parseInt(String(rec.duration ?? '0'), 10) || 0
@@ -1608,7 +1613,7 @@ import CommentsSection from '$lib/components/CommentsSection.svelte';
 								<div
 									class="no-scrollbar flex w-full flex-col transition duration-300 lg:max-h-[25rem] lg:overflow-y-scroll"
 								>
-									{#each recommendations.slice(0, 8) as rec (rec.id)}
+									{#each shownRecs as rec (rec.anime_id)}
 										<a href="/anime/{rec.anime_id}">
 											<div
 												class="bg-card-background mb-3 flex h-[5.4rem] gap-2 overflow-hidden rounded-lg pr-1 transition duration-300 ease-out hover:scale-[0.975] hover:bg-[#27272c] md:gap-3"
@@ -1649,6 +1654,15 @@ import CommentsSection from '$lib/components/CommentsSection.svelte';
 										</a>
 									{/each}
 								</div>
+									{#if recommendations.length > 5}
+										<button
+											type="button"
+											class="bg-card-background mb-3 w-full rounded-lg py-2.5 text-sm font-medium text-[#ffffffb2] transition-colors duration-200 hover:bg-[#27272c] hover:text-white"
+											onclick={() => (recExpanded = !recExpanded)}
+										>
+											{recExpanded ? 'Show less' : `Show ${recommendations.length - 5} more`}
+										</button>
+									{/if}
 							</div>
 						</div>
 					{/if}
