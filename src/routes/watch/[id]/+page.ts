@@ -36,6 +36,8 @@ anime: data.anime ?? unknownAnime(),
 // Without an explicit episode the server resolves where the viewer left off.
 ep: String(data.episode?.number ?? ep ?? '1'),
 lang: url.searchParams.get('lang') ?? 'sub',
+// Only an explicit choice outranks the "Default to Dubbed" preference.
+langExplicit: url.searchParams.has('lang'),
 server: url.searchParams.get('server') ?? 'HD-2'
 };
 };

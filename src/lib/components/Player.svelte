@@ -17,7 +17,10 @@
 		onnext,
 		onprev,
 		ontheater,
-		forceSubs = false
+		forceSubs = false,
+		autoPlay = true,
+		skipIntro = false,
+		skipOutro = false
 	}: {
 		src: string;
 		fallback?: string;
@@ -34,11 +37,20 @@
 		ontheater?: () => void;
 		/** Hard-sub servers have no separate caption track: captions start on. */
 		forceSubs?: boolean;
+		/** Device preference: start playing once the manifest is ready. */
+		autoPlay?: boolean;
+		/** Device preferences: seek past the intro, jump ahead at the outro. */
+		skipIntro?: boolean;
+		skipOutro?: boolean;
 	} = $props();
 
 	// Upstream hands playback to a third-party iframe; the clone runs its own
 	// player, themed with the site's accent so the chrome reads as one piece.
 	const THEME = 'var(--primary)';
+	// The marker heuristic the overlays have always used: an intro inside the
+	// first 85 seconds, an outro inside the last 85.
+	const INTRO_END = 85;
+	const OUTRO_TAIL = 85;
 	const ICON = {
 		backward:
 			'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor"><path d="M480-80q-75 0-140.5-28.5t-114-77q-48.5-48.5-77-114T120-440h80q0 117 81.5 198.5T480-160q117 0 198.5-81.5T760-440q0-117-81.5-198.5T480-720h-6l62 62-56 58-160-160 160-160 56 58-62 62h6q75 0 140.5 28.5t114 77q48.5 48.5 77 114T840-440q0 75-28.5 140.5t-77 114q-48.5 48.5-114 77T480-80ZM360-320v-180h-60v-60h120v240h-60Zm140 0q-17 0-28.5-11.5T460-360v-160q0-17 11.5-28.5T500-560h80q17 0 28.5 11.5T620-520v160q0 17-11.5 28.5T580-320h-80Zm20-60h40v-120h-40v120Z"></path></svg>',
@@ -141,6 +153,10 @@
 
 	onMount(() => {
 		let disposed = false;
+		// Auto-skip fires once per load, so scrubbing back into the intro does
+		// not pull the viewer forward again.
+		let skippedIntro = false;
+		let skippedOutro = false;
 		void (async () => {
 			const { default: ArtplayerCtor } = await import('artplayer');
 			if (disposed || !shell) return;
@@ -258,7 +274,7 @@
 				theme: THEME,
 				volume: 0,
 				muted: true,
-				autoplay: true,
+				autoplay: autoPlay,
 				autoSize: false,
 				autoMini: false,
 				loop: false,
@@ -365,10 +381,21 @@
 				const total = fmt(art.duration);
 				onprogress?.(time, total, total ? (time / total) * 100 : 0);
 
+				const inIntro = time > 1 && time < INTRO_END;
+				const inOutro = total > 120 && total - time <= OUTRO_TAIL;
+				if (skipIntro && inIntro && !skippedIntro && total > INTRO_END + 60) {
+					skippedIntro = true;
+					art.currentTime = INTRO_END;
+				}
+				if (skipOutro && inOutro && !skippedOutro) {
+					skippedOutro = true;
+					if (onnext) onnext();
+					else art.currentTime = total;
+				}
 				const intro = art.layers.skipIntro;
 				const outro = art.layers.skipOutro;
-				if (intro) intro.style.display = time > 1 && time < 85 ? 'block' : 'none';
-				if (outro) outro.style.display = total > 120 && total - time <= 85 ? 'block' : 'none';
+				if (intro) intro.style.display = inIntro && !skipIntro ? 'block' : 'none';
+				if (outro) outro.style.display = inOutro && !skipOutro ? 'block' : 'none';
 			});
 			art.on('video:ended', () => onended?.());
 
@@ -386,6 +413,11 @@
 			art?.destroy(false);
 			art = null;
 		};
+	});
+
+	$effect(() => {
+		// Flipping Auto Play mid-episode should start it, not wait for a reload.
+		if (autoPlay && art && !art.playing) void art.play().catch(() => {});
 	});
 
 	onDestroy(() => {

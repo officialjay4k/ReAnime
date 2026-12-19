@@ -13,7 +13,25 @@
 	const episodes = $derived<any[]>(data.episodes ?? []);
 	const epNumber = $derived(Number(data.ep) || 1);
 	const episode = $derived(episodes.find((e: any) => e.number === epNumber) ?? episodes[0]);
-	const lang = $derived<string>(data.lang ?? 'sub');
+	// The settings shell writes device preferences to localStorage; they are read
+	// synchronously so the player knows about them before it mounts.
+	const DEFAULT_PREFS = {
+		autoPlay: false,
+		autoNext: true,
+		skipIntro: true,
+		skipOutro: true,
+		preferDub: true
+	};
+	const storedPrefs = (): Partial<typeof DEFAULT_PREFS> => {
+		if (typeof localStorage === 'undefined') return {};
+		try {
+			return JSON.parse(localStorage.getItem('project_r_settings') ?? '{}') ?? {};
+		} catch {
+			return {};
+		}
+	};
+	const prefs = { ...DEFAULT_PREFS, ...storedPrefs() };
+
 	const server = $derived<string>(data.server ?? 'HD-2');
 
 	// The manifest comes from the server: an operator-configured edge (the Cloudflare
@@ -35,7 +53,22 @@
 			servers.find((s: any) => s.language === lang) ??
 			null
 	);
+	// A dub the resolver could not fill must not strand the page, so a failed dub
+	// resolution falls back to the sub track.
+	const dubEmpty = $derived(
+		resolvedByKey.find((entry) => entry.key === `${anime?.anime_id}:${epNumber}:dub`)
+			?.servers.length === 0
+	);
+	const lang = $derived<string>(
+		data.langExplicit
+			? (data.lang ?? 'sub')
+			: prefs.preferDub && Number(anime?.dubbed ?? 0) > 0 && !dubEmpty
+				? 'dub'
+				: 'sub'
+	);
+
 	const resolving = $derived(pendingKeys.includes(`${anime?.anime_id}:${epNumber}:${lang}`));
+
 
 	// Every audio track is resolved once per episode, so the servers card can list
 	// SUB and DUB side by side the way the site does.
@@ -98,9 +131,11 @@
 	let gridView = $state(false);
 	let shields = $state(false);
 	let theatre = $state(false);
-	let autoplay = $state(true);
-	let autonext = $state(true);
-	let autoskip = $state(false);
+	let autoplay = $state(prefs.autoPlay);
+	let autonext = $state(prefs.autoNext);
+	let skipIntroOn = $state(prefs.skipIntro);
+	let skipOutroOn = $state(prefs.skipOutro);
+	let autoskip = $state(prefs.skipIntro || prefs.skipOutro);
 	let audioFilter = $state<'all' | 'sub' | 'dub'>('all');
 	let recommendations = $state<any[]>([]);
 	let recsLoaded = $state(false);
@@ -285,7 +320,11 @@
 		else if (id === 'w2g') void createParty();
 		else if (id === 'autoplay') autoplay = !autoplay;
 		else if (id === 'autonext') autonext = !autonext;
-		else if (id === 'autoskip') autoskip = !autoskip;
+		else if (id === 'autoskip') {
+			autoskip = !autoskip;
+			skipIntroOn = autoskip;
+			skipOutroOn = autoskip;
+		}
 		else toasts.push('ReAnime', 'This control is not wired in the local build.', 'default');
 	}
 
@@ -592,6 +631,9 @@
 							<Player
 								src={STREAM}
 								forceSubs={lang === 'hsub'}
+					autoPlay={autoplay}
+					skipIntro={autoskip && skipIntroOn}
+					skipOutro={autoskip && skipOutroOn}
 								kind={selectedServer?.kind ?? 'hls'}
 								tracks={selectedServer?.subtitles ?? []}
 								fallback={STREAM_FALLBACK !== STREAM ? STREAM_FALLBACK : ''}
