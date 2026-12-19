@@ -2265,6 +2265,21 @@ Verified: `Cyberpunk: Edgerunners 2`, `The Apothecary Diaries Season 3`,
   `npx wrangler deploy --domain ch.4kun.top`, then run the checklist in the
   runbook. Rollback is re-creating the CNAME.
 
+
+## 2026-12-16 — Selenite earning enforced
+
+- **Done.** `aura.ts` + `applyAura`/`auraLedger` pay the spend table the guide
+  publishes: watchlist 1 (first per anime, 10/day), rating 1 (first per anime,
+  10/day), comment 1 (≥20 chars, uncapped), post 2, like received 1 (never self,
+  never from accounts <3 days old or with no episodes).
+- The wallet is `selenite` with `seleniteEarned`/`seleniteSpent` moving alongside,
+  so `aura − spent` stays consistent for the shop page.
+- `/api/v1/user/xp` history now merges both ledgers: XP lines carry hundreds,
+  Selenite lines carry ones, exactly as the original's feed mixes "Episode 2 —
+  +1,000" with "Added to watchlist — +1".
+- Verified live: add + rate one anime → wallet +2, repeat rating → refused.
+- Tests: `tests/aura.test.ts` 9 cases; suite 140 passed, `tsc` 0 errors.
+
 ## 2026-12-16 — XP economy enforced (earning rules, not just display)
 
 - **Done.** `xp-award.ts` (pure rules) + `applyAward`/`awardLedger` (ledger) now

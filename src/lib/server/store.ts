@@ -583,6 +583,27 @@ export function applyAward(user: User, decision: import('./xp-award').Decision):
         else save();
 }
 
+export function applyAura(user: User, decision: import('./aura').AuraDecision): void {
+        const store = db();
+        if (!store.aura_awards) store.aura_awards = [];
+        store.aura_awards.unshift({
+                user_id: user.id,
+                key: decision.key,
+                amount: decision.amount,
+                reason: decision.reason,
+                at: new Date().toISOString()
+        });
+        if (store.aura_awards.length > 2000) store.aura_awards.length = 2000;
+        if (decision.amount > 0) {
+                user.selenite += decision.amount;
+                user.seleniteEarned = (user.seleniteEarned ?? 0) + decision.amount;
+        }
+        save();
+}
+
+export const auraLedger = (userId: string): import('./aura').AuraRow[] =>
+        (db().aura_awards ?? []).filter((row) => row.user_id === userId);
+
 export const awardLedger = (userId: string): import('./xp-award').AwardRow[] =>
         (db().xp_awards ?? []).filter((row) => row.user_id === userId);
 

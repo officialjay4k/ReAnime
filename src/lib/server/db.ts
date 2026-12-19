@@ -317,6 +317,8 @@ export interface DB {
 	chess_games?: import('./chess').ChessGame[];
 	/** Every XP award, paid or refused; the history feed reads this. */
 	xp_awards?: import('./xp-award').AwardRow[];
+	/** Every Selenite payment, paid or refused. */
+	aura_awards?: import('./aura').AuraRow[];
 }
 
 export interface NewsViewRow {

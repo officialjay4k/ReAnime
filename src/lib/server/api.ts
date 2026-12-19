@@ -71,6 +71,8 @@ import {
 	grantXp,
 	applyAward,
 	awardLedger,
+	applyAura,
+	auraLedger,
 	rankFor,
 	titleFor,
 	type Anime
@@ -107,6 +109,7 @@ import { sendMail, verificationEmail, resetEmail, mailEnabled } from './mail';
 import { rateLimit, clientKey } from './ratelimit';
 import { challenge, solutionValid, issueToken, tokenValid } from './human';
 import { completionAward, episodeAward, socialAward, streakAward } from './xp-award';
+import { auraComment, auraLike, auraPost, auraRating, auraWatchlist } from './aura';
 import { registrationGate } from './registration';
 import { notify } from './notify';
 import {
@@ -1611,6 +1614,9 @@ const watchlistUpsert: Handler = async (ctx) => {
 		updated_at: now
 	};
 	row.status = status;
+	if (body.score !== undefined && row.score !== score && score > 0) {
+		applyAura(user, auraRating({ ledger: auraLedger(user.id), animeId: String(row.anime_id), at: now }));
+	}
 	if (body.score !== undefined) row.score = score;
 	if (body.progress !== undefined) {
 		const total = episodesFor(resolveAnime(animeId) ?? ({ episodes: [] } as never)).length;
@@ -1620,7 +1626,13 @@ const watchlistUpsert: Handler = async (ctx) => {
 	if (body.rewatch_count !== undefined)
 		row.rewatch_count = Math.max(0, Number(body.rewatch_count) || 0);
 	row.updated_at = now;
-	if (!existing) store.watchlist.push(row);
+	if (!existing) {
+		store.watchlist.push(row);
+		applyAura(
+			user,
+			auraWatchlist({ ledger: auraLedger(user.id), animeId: String(row.anime_id), at: now })
+		);
+	}
 	if (status === 'Completed' && existing?.status !== 'Completed') {
 		const hasHistory = store.progress.some(
 			(p) => p.user_id === user.id && p.anime_id === String(row.anime_id)
@@ -2291,6 +2303,7 @@ const createPost: Handler = async (ctx) => {
 			at: post.created_at
 		})
 	);
+	applyAura(user, auraPost({ ledger: auraLedger(user.id), id: post.id, at: post.created_at }));
 	return ok({ success: true, post: postShape(post, viewerId(ctx)) });
 };
 
@@ -2482,6 +2495,7 @@ const postComment: Handler = async (ctx) => {
 			at: c.created_at
 		})
 	);
+	applyAura(user, auraComment({ ledger: auraLedger(user.id), id: c.id, length: String(c.body ?? '').length, at: c.created_at }));
 	return ok({ success: true, comment: commentShape(c, viewerId(ctx)) });
 };
 
@@ -2528,6 +2542,26 @@ const voteComment: Handler = async (ctx) => {
 	const raw = body.direction ?? (body.like === false ? 0 : 1);
 	const want: 1 | -1 | 0 = raw === 0 ? 0 : raw === -1 ? -1 : 1;
 	const { likes, dislikes, state } = commentVote(c, user.id, want);
+	if (state === 1 && c.user_id !== user.id) {
+		// A like pays the author one Selenite; accounts that never watched pay none.
+		const author = db().users.find((u) => u.id === c.user_id);
+		if (author) {
+			const createdAt = Date.parse(user.created_at);
+			const ageDays = Number.isFinite(createdAt) ? (Date.now() - createdAt) / 86_400_000 : 0;
+			const episodes = db().progress.filter((p) => p.user_id === user.id).length;
+			applyAura(
+				author,
+				auraLike({
+					ledger: auraLedger(author.id),
+					id: `${c.id}:${user.id}:${state}`,
+					selfLike: false,
+					likerAgeDays: ageDays,
+					likerEpisodes: episodes,
+					at: new Date().toISOString()
+				})
+			);
+		}
+	}
 	return ok({ success: true, likes, dislikes, user_vote: state, user_like: state === 1 });
 };
 

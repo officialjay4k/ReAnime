@@ -137,6 +137,16 @@ export function xpPage(user: User) {
 	// Once awards are recorded, the ledger is the history; the derived lines below
 	// only cover accounts that predate it.
 	const ledger = (store.xp_awards ?? []).filter((row) => row.user_id === user.id);
+	const auraRows = (store.aura_awards ?? []).filter((row) => row.user_id === user.id);
+	for (const row of auraRows) {
+		const animeId = row.key.split(':')[2];
+		history.push({
+			time: row.at,
+			reason: row.reason,
+			delta: row.amount,
+			anime: row.key.startsWith('aura:watchlist:') && animeId ? card(animeId) : undefined
+		});
+	}
 	for (const row of ledger) {
 		const animeId = row.key.split(':')[1];
 		history.push({

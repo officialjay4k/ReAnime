@@ -175,3 +175,16 @@ Refusals are recorded rather than dropped, so the feed reads like the original's
 paid today"). A refusal does not consume the award key, so finishing an episode
 after a partial save still pays. `tests/xp-award.test.ts` pins the whole table,
 including the level-80 doubling and both caps.
+
+### Selenite, enforced the same way
+
+`src/lib/server/aura.ts` mirrors the spend table; `applyAura` writes to
+`db().aura_awards` and moves `selenite` and `seleniteEarned` together. Paid by:
+first add of an anime to the watchlist (1, ten a day), first rating of an anime
+(1, ten a day), a comment of twenty characters or more (1, no cap), a community
+post (2), and a like received on a comment (1, once per liker, never self, never
+from an account under three days old or with no episodes behind it). Quest
+rewards and shop spending write the wallet directly, which is why
+`selenite = aura − spent` stays true: earning raises both sides' inputs, spending
+raises only `spent`. Verified live: adding and rating one anime moves the wallet
+by two, and a second rating of the same anime pays nothing.
