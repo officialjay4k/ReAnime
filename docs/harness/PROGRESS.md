@@ -2257,3 +2257,19 @@ Verified: `Cyberpunk: Edgerunners 2`, `The Apothecary Diaries Season 3`,
 - The title-block DUB chip was fixed after that deploy; the Vercel free plan hit its
   100-deployments-per-day limit on the follow-up deploy, so that chip is live on the Worker
   preview (`41af6812`) and ships to ch.4kun.top with the next deploy.
+
+## 2026-12-19 — Per-episode dub flags in the initial payload
+
+- Research (`docs/reanime-notes/WATCH-EPISODE-DATA.md`): reanime.cz ships all 1180
+  episodes inline in the watch document as `episodes:[{number, dubbed, subbed, episodeId, …}]`;
+  the only per-episode call is `/api/flix/{mal}/{ep}` for sources. Badges are per episode,
+  not per title.
+- `episodesFor()` now passes `ep.subbed` / `ep.dubbed` through from the mirrored list instead
+  of computing `number <= catalogue.dubbed` (0 for One Piece). Synthetic fallback no longer
+  invents 60% dubs. `/api/v1/watch` header counters are counted from the episode list.
+- Watch page reads `ep.dub` per card, `epDub` for the DUB row, `dubCount` for the header chip,
+  and drops the probe/session-memory gating.
+- Live ch.4kun.top: `?ep=1` → 100 badges + DUB row in the HTML; `?ep=1180` → 64 badges
+  (1101–1164), no badge on 1165/1180, no DUB row; counts identical at first paint and after
+  12 s. Clicking DUB HD-2 switches the manifest host from `play.anien.top` to
+  `fetch1.nexabloom.top`.

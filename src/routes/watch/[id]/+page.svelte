@@ -76,34 +76,11 @@ import CommentsSection from '$lib/components/CommentsSection.svelte';
 	const dubEntry = $derived(
 		resolvedByKey.find((entry) => entry.key === `${anime?.anime_id}:${epNumber}:dub`)
 	);
-	// Once a dub track has been seen for a title, remember it: a later probe that the
-	// provider CDNs refuse should not make the toggle disappear again.
-	let dubSeen = $state(false);
-	$effect(() => {
-		const id = anime?.anime_id;
-		if (!id) return;
-		try {
-			dubSeen = sessionStorage.getItem(`dub:${id}`) === '1';
-		} catch {
-			dubSeen = false;
-		}
-	});
-	$effect(() => {
-		const id = anime?.anime_id;
-		if (!id || (dubEntry?.servers.length ?? 0) === 0) return;
-		dubSeen = true;
-		try {
-			sessionStorage.setItem(`dub:${id}`, '1');
-		} catch {
-			/* storage may be unavailable */
-		}
-	});
-	const dubAvailable = $derived(
-		Number(anime?.dubbed ?? 0) > 0 ||
-			episodes.some((ep: any) => Boolean(ep.dubbed ?? ep.dub)) ||
-			(dubEntry?.servers.length ?? 0) > 0 ||
-			dubSeen
-	);
+	// Every episode carries its own audio flags in the initial payload, so badges and
+	// the DUB row are decided before the first paint and never wait on a resolve.
+	const epDub = $derived(Boolean((episode as any)?.dub));
+	const dubCount = $derived(episodes.filter((ep: any) => ep.dub).length);
+	const dubAvailable = $derived(dubCount > 0);
 	const dubEmpty = $derived(
 		resolvedByKey.find((entry) => entry.key === `${anime?.anime_id}:${epNumber}:dub`)
 			?.servers.length === 0
@@ -112,7 +89,7 @@ import CommentsSection from '$lib/components/CommentsSection.svelte';
 		pickedLang ??
 			(data.langExplicit
 				? (data.lang ?? 'sub')
-				: prefs.preferDub && dubAvailable && !dubEmpty
+				: prefs.preferDub && epDub && !dubEmpty
 					? 'dub'
 					: 'sub')
 	);
@@ -181,7 +158,7 @@ import CommentsSection from '$lib/components/CommentsSection.svelte';
 		epNumber;
 		lang;
 		void resolveLang(lang);
-		if (lang !== 'dub') void resolveLang('dub');
+		if (lang !== 'dub' && epDub) void resolveLang('dub');
 	});
 	const STREAM = $derived(selectedServer?.hls ?? data.hls ?? data.hlsFallback ?? '');
 	const STREAM_FALLBACK = $derived(data.hlsFallback ?? '');
@@ -247,7 +224,7 @@ import CommentsSection from '$lib/components/CommentsSection.svelte';
 	const filtered = $derived(
 		episodes.filter((ep: any) => {
 			if (audioFilter === 'sub' && !(ep.subbed ?? ep.sub)) return false;
-			if (audioFilter === 'dub' && !(ep.dubbed ?? ep.dub) && !dubAvailable) return false;
+			if (audioFilter === 'dub' && !ep.dub) return false;
 			return !query.trim() || String(ep.number).includes(query.trim());
 		})
 	);
@@ -621,7 +598,7 @@ import CommentsSection from '$lib/components/CommentsSection.svelte';
 {#snippet serverRows(pills: boolean)}
 	{#each audioRows as [label, audio] (audio)}
 		{@const options = audio === 'hsub' ? ['H-SUB'] : namesFor(audio)}
-		{#if options.length || audio === lang}
+		{#if options.length || audio === lang || (audio === 'dub' && epDub)}
 			<div class="flex w-full flex-row items-center gap-3">
 				<span
 					class="flex w-[70px] flex-shrink-0 flex-row items-center gap-1.5 text-xs font-bold tracking-wider whitespace-nowrap text-zinc-400"
@@ -893,7 +870,7 @@ import CommentsSection from '$lib/components/CommentsSection.svelte';
 						<div
 							class="relative z-10 flex shrink-0 flex-wrap justify-center gap-2 border-b border-white/5 pb-4"
 						>
-							{#each [`SUB ${anime.subbed ?? 0}`, dubAvailable ? 'DUB' : '', anime.status].filter(Boolean) as badge}
+							{#each [`SUB ${anime.subbed ?? 0}`, dubAvailable ? `DUB ${dubCount}` : '', anime.status].filter(Boolean) as badge}
 								<div
 									class="relative flex -skew-x-12 items-center justify-center border border-white/10 bg-black/80 px-3 py-1 shadow-sm transition duration-300 hover:-translate-y-0.5 hover:border-primary/40"
 								>
@@ -1656,7 +1633,7 @@ import CommentsSection from '$lib/components/CommentsSection.svelte';
 																	Sub
 																</span>
 															{/if}
-															{#if (ep.dubbed ?? ep.dub) || dubAvailable}
+															{#if ep.dub}
 																<span class="ep-tag dub" title="Dubbed">
 																	<svg
 																		viewBox="0 0 24 24"
