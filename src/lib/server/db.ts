@@ -3,7 +3,15 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync, statSync } from 'no
 import { dirname, join } from 'node:path';
 import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 
-import { pgEnabled, ensureSchema, loadDoc, writeDoc, insertDoc, currentVersion } from './pg';
+import {
+	pgEnabled,
+	ensureSchema,
+	loadDoc,
+	writeDoc,
+	insertDoc,
+	currentVersion,
+	closePool
+} from './pg';
 import { getEdgeCache } from './edge-cache';
 
 const STORE_CACHE_KEY = 'https://ch.4kun.top/__store-cache/doc';
@@ -1137,14 +1145,22 @@ export async function flush(): Promise<void> {
 	// have none, so they were the rows that vanished. Commit the delta instead —
 	// it replays onto whatever is committed and keeps rows this isolate did not touch.
 	const delta = diffDoc(base, origin);
-	try {
-		if (!delta.empty && !(await commit(delta, origin))) {
+	// A stalled handshake can eat the whole budget, and a session that never landed
+	// is a 401 on the next request, so one failure is retried on a fresh socket.
+	const land = async (): Promise<boolean> => {
+		try {
+			return await commit(delta, origin);
+		} catch (err) {
+			console.error('[db] commit failed:', (err as Error)?.message ?? err);
+			return false;
+		}
+	};
+	if (!delta.empty && !(await land())) {
+		await closePool();
+		if (!(await land())) {
 			dirty = true;
 			return;
 		}
-	} catch (err) {
-		dirty = true;
-		throw err;
 	}
 	const edge = getEdgeCache();
 	if (edge) {

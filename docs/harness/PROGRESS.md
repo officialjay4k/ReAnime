@@ -2580,3 +2580,21 @@ Verified: `Cyberpunk: Edgerunners 2`, `The Apothecary Diaries Season 3`,
   nothing to fix.
 - Separate, still open: `scripts/qa-ui.mjs` cannot pass the register step
   (submit stays disabled) — the QA UI run is parked.
+## Player parity pass (this session)
+
+- Audio rows: SUB and DUB now render unconditionally; unresolved rows say
+  `Resolving…`, empty ones `No source`.
+- Previews: sprite VTT from the provider is attached after the resolver answers
+  (`attachPreviews`), and reset per source swap. Hover paints a 160×90 frame.
+- Chapters: spans refresh on `video:loadedmetadata` and after each resolve, and
+  the active block is highlighted like the reference.
+- Bar: quality moved into the gear; added skip-85 and download controls; both
+  clusters are single pills on desktop; mobile keeps gear + fullscreen.
+- Volume slider verified by pointer drag (0.27 at 75 %), PiP verified, shortcuts
+  verified, download verified (`*.m3u8`), screenshot verified (`*.png`).
+- Report: `docs/parity/PLAYER-PARITY.md`. Deployed as worker version
+  `94936f8f` (then re-deployed after the final screenshot refresh).
+
+**Next**
+- Fatal-error card with retry (CSS exists, DOM does not).
+- Camera/download icon order in the right pill.

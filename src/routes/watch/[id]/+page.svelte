@@ -671,87 +671,91 @@
 {#snippet serverRows(pills: boolean)}
 	{#each audioRows as [label, audio] (audio)}
 		{@const options = audio === 'hsub' ? ['H-SUB'] : namesFor(audio)}
-		{#if options.length || audio === lang || (audio === 'dub' && epDub)}
-			<div class="flex w-full flex-row items-center gap-3">
-				<span
-					class="flex w-[70px] flex-shrink-0 flex-row items-center gap-1.5 text-xs font-bold tracking-wider whitespace-nowrap text-zinc-400"
+		{@const answered = resolvedByKey.some(
+			(entry) => entry.key === `${anime?.anime_id}:${epNumber}:${audio}`
+		)}
+		{@const empty = answered && options.length === 0}
+		<div class="flex w-full flex-row items-center gap-3">
+			<span
+				class="flex w-[70px] flex-shrink-0 flex-row items-center gap-1.5 text-xs font-bold tracking-wider whitespace-nowrap text-zinc-400"
+			>
+				{#if audio === 'dub'}
+					<svg
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						aria-hidden="true"
+						class="h-4 w-4"
+						><path d="M12 19v3" /><path d="M19 10v2a7 7 0 0 1-14 0v-2" /><rect
+							x="9"
+							y="2"
+							width="6"
+							height="13"
+							rx="3"
+						/></svg
+					>
+				{:else}
+					<svg
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						aria-hidden="true"
+						class="h-4 w-4"
+						><rect width="18" height="14" x="3" y="5" rx="2" ry="2" /><path
+							d="M7 15h4M15 15h2M7 11h2M13 11h4"
+						/></svg
+					>
+				{/if}
+				{label}:
+			</span>
+			{#if pills}
+				<div
+					class="flex flex-1 flex-row items-center rounded-lg bg-black/40 p-1 ring-1 ring-white/5"
 				>
-					{#if audio === 'dub'}
-						<svg
-							viewBox="0 0 24 24"
-							fill="none"
-							stroke="currentColor"
-							stroke-width="2"
-							stroke-linecap="round"
-							stroke-linejoin="round"
-							aria-hidden="true"
-							class="h-4 w-4"
-							><path d="M12 19v3" /><path d="M19 10v2a7 7 0 0 1-14 0v-2" /><rect
-								x="9"
-								y="2"
-								width="6"
-								height="13"
-								rx="3"
-							/></svg
+					{#each options as option (option)}
+						<button
+							type="button"
+							onclick={() => pickSource(audio, option)}
+							class="server-btn-enhanced flex-1 cursor-pointer rounded-md py-1.5 text-center text-[11px] font-semibold tracking-wide transition duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary {lang ===
+								audio && server === option
+								? 'bg-primary text-black shadow-md'
+								: 'bg-white/[0.06] text-zinc-400 hover:bg-white/10 hover:text-white'}"
+							aria-pressed={lang === audio && server === option}
+							aria-label="Switch to {option} server">{option}</button
 						>
 					{:else}
-						<svg
-							viewBox="0 0 24 24"
-							fill="none"
-							stroke="currentColor"
-							stroke-width="2"
-							stroke-linecap="round"
-							stroke-linejoin="round"
-							aria-hidden="true"
-							class="h-4 w-4"
-							><rect width="18" height="14" x="3" y="5" rx="2" ry="2" /><path
-								d="M7 15h4M15 15h2M7 11h2M13 11h4"
-							/></svg
+						<span class="flex-1 py-1.5 text-center text-[11px] font-semibold text-zinc-500"
+							>{empty ? 'No source' : 'Resolving…'}</span
 						>
-					{/if}
-					{label}:
-				</span>
-				{#if pills}
-					<div
-						class="flex flex-1 flex-row items-center rounded-lg bg-black/40 p-1 ring-1 ring-white/5"
-					>
-						{#each options as option (option)}
-							<button
-								type="button"
-								onclick={() => pickSource(audio, option)}
-								class="server-btn-enhanced flex-1 cursor-pointer rounded-md py-1.5 text-center text-[11px] font-semibold tracking-wide transition duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary {lang ===
-									audio && server === option
-									? 'bg-primary text-black shadow-md'
-									: 'bg-white/[0.06] text-zinc-400 hover:bg-white/10 hover:text-white'}"
-								aria-pressed={lang === audio && server === option}
-								aria-label="Switch to {option} server">{option}</button
-							>
-						{:else}
-							<span class="flex-1 py-1.5 text-center text-[11px] font-semibold text-zinc-500"
-								>Resolving…</span
-							>
-						{/each}
-					</div>
-				{:else}
-					<div class="flex flex-1 flex-wrap items-center gap-2">
-						{#each options as option (option)}
-							<button
-								type="button"
-								onclick={() => pickSource(audio, option)}
-								class="server-btn-enhanced cursor-pointer rounded-md border px-5 py-1.5 text-xs font-semibold tracking-wide transition duration-200 focus-visible:border-primary/60 {lang ===
-									audio && server === option
-									? 'border-primary/50 bg-primary text-black shadow-md'
-									: 'border-white/5 bg-white/[0.06] text-zinc-400 hover:bg-white/10 hover:text-white'}"
-								aria-pressed={lang === audio && server === option}
-								aria-label="Switch to {option} server">{option}</button
-							>
-						{:else}
-							<span class="px-1 py-1.5 text-xs font-semibold text-zinc-500">Resolving…</span>
-						{/each}
-					</div>
-				{/if}
-			</div>
-		{/if}
+					{/each}
+				</div>
+			{:else}
+				<div class="flex flex-1 flex-wrap items-center gap-2">
+					{#each options as option (option)}
+						<button
+							type="button"
+							onclick={() => pickSource(audio, option)}
+							class="server-btn-enhanced cursor-pointer rounded-md border px-5 py-1.5 text-xs font-semibold tracking-wide transition duration-200 focus-visible:border-primary/60 {lang ===
+								audio && server === option
+								? 'border-primary/50 bg-primary text-black shadow-md'
+								: 'border-white/5 bg-white/[0.06] text-zinc-400 hover:bg-white/10 hover:text-white'}"
+							aria-pressed={lang === audio && server === option}
+							aria-label="Switch to {option} server">{option}</button
+						>
+					{:else}
+						<span class="px-1 py-1.5 text-xs font-semibold text-zinc-500"
+							>{empty ? 'No source' : 'Resolving…'}</span
+						>
+					{/each}
+				</div>
+			{/if}
+		</div>
 	{/each}
 {/snippet}
 

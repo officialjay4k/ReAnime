@@ -22,7 +22,7 @@
 		autoPlay = true,
 		skipIntro = false,
 		skipOutro = false,
-	hasNext = false,
+		hasNext = false,
 		intro = null,
 		outro = null,
 		thumbnails = '',
@@ -48,7 +48,7 @@
 		/** Device preferences: seek past the intro, jump ahead at the outro. */
 		skipIntro?: boolean;
 		skipOutro?: boolean;
-	hasNext?: boolean;
+		hasNext?: boolean;
 		/** Measured intro and outro spans; the heuristic fills in when absent. */
 		intro?: { start: number; end: number } | null;
 		outro?: { start: number; end: number } | null;
@@ -84,6 +84,8 @@
 			'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor"><path d="M300-560h140v240H300V-560ZM340-460h60v-60h-60v60ZM340-360h60v-60h-60v60ZM480-560h140v40h-100v80h100v120H480v-40h100v-40H480v-160ZM339.5-108.5q-65.5-28.5-114-77t-77-114Q120-365 120-440t28.5-140.5q28.5-65.5 77-114t114-77Q405-800 480-800h6l-62-62 56-58 160 160-160 160-56-58 62-62h-6q-117 0-198.5 81.5T200-440q0 117 81.5 198.5T480-160q117 0 198.5-81.5T760-440h80q0 75-28.5 140.5t-77 114q-48.5 48.5-114 77T480-80q-75 0-140.5-28.5Z"></path></svg>',
 		screenshot:
 			'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor"><path d="M480-260q75 0 127.5-52.5T660-440q0-75-52.5-127.5T480-620q-75 0-127.5 52.5T300-440q0 75 52.5 127.5T480-260Zm0-80q-42 0-71-29t-29-71q0-42 29-71t71-29q42 0 71 29t29 71q0 42-29 71t-71 29ZM160-120q-33 0-56.5-23.5T80-200v-480q0-33 23.5-56.5T160-760h126l74-80h240l74 80h126q33 0 56.5 23.5T880-680v480q0 33-23.5 56.5T800-120H160Zm0-80h640v-480H638l-73-80H395l-73 80H160v480Zm320-240Z"></path></svg>',
+		download:
+			'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor"><path d="M480-320 280-520l56-58 104 104v-326h80v326l104-104 56 58-200 200ZM240-160q-33 0-56.5-23.5T160-240v-120h80v120h480v-120h80v120q0 33-23.5 56.5T720-160H240Z"></path></svg>',
 		setting:
 			'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor"><path d="m370-80-16-128q-13-5-24.5-12T307-235l-119 50L78-375l103-78q-1-7-1-13.5v-27q0-6.5 1-13.5L78-585l110-190 119 50q11-8 23-15t24-12l16-128h220l16 128q13 5 24.5 12t22.5 15l119-50 110 190-103 78q1 7 1 13.5v27q0 6.5-2 13.5l103 78-110 190-118-50q-11 8-23 15t-24 12L590-80H370Zm70-80h79l14-106q31-8 57.5-23.5T639-327l99 41 39-68-86-65q5-14 7-29.5t2-31.5q0-16-2-31.5t-7-29.5l86-65-39-68-99 42q-22-23-48.5-38.5T533-694l-13-106h-79l-14 106q-31 8-57.5 23.5T321-633l-99-41-39 68 86 64q-5 15-7 30t-2 32q0 16 2 31t7 30l-86 65 39 68 99-42q22 23 48.5 38.5T427-266l13 106Zm42-180q58 0 99-41t41-99q0-58-41-99t-99-41q-59 0-99.5 41T342-480q0 58 40.5 99t99.5 41Zm-2-140Z"></path></svg>',
 		pip: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor"><path d="M160-160q-33 0-56.5-23.5T80-240v-480q0-33 23.5-56.5T160-800h640q33 0 56.5 23.5T880-720v480q0 33-23.5 56.5T800-160H160Zm0-80h640v-480H160v480Zm0 0v-480 480Zm280-40h320v-240H440v240Zm80-80v-80h160v80H520Z"></path></svg>',
@@ -109,7 +111,10 @@
 
 	// Menu order follows the reference player: quality first, then subtitle controls,
 	// then audio tracks, then speed.
-	const settingEntries = (levels: { html: string; value: number }[], audio: { html: string; value: number }[]) => {
+	const settingEntries = (
+		levels: { html: string; value: number }[],
+		audio: { html: string; value: number }[]
+	) => {
 		const entries: Setting[] = [];
 		if (levels.length) {
 			entries.push({
@@ -149,7 +154,10 @@
 				default: size === 100
 			})),
 			onSelect(item: SettingOption) {
-				shell?.style.setProperty('--art-subtitle-font-size', `${(20 * Number(item.value)) / 100}px`);
+				shell?.style.setProperty(
+					'--art-subtitle-font-size',
+					`${(20 * Number(item.value)) / 100}px`
+				);
 				return item.html;
 			}
 		} as Setting);
@@ -233,7 +241,11 @@
 		} as Setting);
 		return entries;
 	};
-	const applySettings = (target: Artplayer, levels: { html: string; value: number }[], audio: { html: string; value: number }[]) => {
+	const applySettings = (
+		target: Artplayer,
+		levels: { html: string; value: number }[],
+		audio: { html: string; value: number }[]
+	) => {
 		for (const name of [
 			'Quality',
 			'Subtitles',
@@ -245,10 +257,10 @@
 			'Playback Speed'
 		])
 			try {
-			target.setting.remove(name);
-		} catch {
-			// The base set has no Quality entry until a manifest lists levels.
-		}
+				target.setting.remove(name);
+			} catch {
+				// The base set has no Quality entry until a manifest lists levels.
+			}
 		for (const entry of settingEntries(levels, audio)) target.setting.add(entry);
 	};
 
@@ -312,7 +324,55 @@
 	// The reference player trims its bar to transport controls on phones, so the
 	// extra menus are dropped there too. Inline priority is needed: the skin's own
 	// control rules outrank a stylesheet-level display declaration.
-	const MOBILE_HIDDEN = ['quality', 'subtitle', 'screenshot', 'setting', 'pip', 'fullscreen'];
+	// The resolver answers a moment behind the shell, so the preview sheet and the
+	// chapter spans it carries are attached once they arrive instead of at build time.
+	let previewsAttached = false;
+	const attachPreviews = (url: string): void => {
+		if (!art || previewsAttached || !url) return;
+		previewsAttached = true;
+		void import('artplayer-plugin-vtt-thumbnail')
+			.then(({ default: vttThumbnailPlugin }) => art?.plugins.add(vttThumbnailPlugin({ vtt: url })))
+			.catch(() => {
+				previewsAttached = false;
+			});
+	};
+	// The reference saves the source the player is already streaming.
+	const downloadSource = async (): Promise<void> => {
+		try {
+			const res = await fetch(src);
+			if (!res.ok) throw new Error(String(res.status));
+			const blob = await res.blob();
+			const name = `${(title || 'episode').replace(/[^\w]+/g, '-').toLowerCase()}.${kind === 'mp4' ? 'mp4' : 'm3u8'}`;
+			const href = URL.createObjectURL(blob);
+			const anchor = document.createElement('a');
+			anchor.href = href;
+			anchor.download = name;
+			anchor.click();
+			setTimeout(() => URL.revokeObjectURL(href), 10_000);
+			if (art) art.notice.show = 'Download started';
+		} catch {
+			if (art) art.notice.show = 'Download failed';
+		}
+	};
+	const refreshChapters = (): void => {
+		const plugin = (
+			art?.plugins as unknown as Record<string, { update?: (i: unknown) => void }> | null
+		)?.artplayerPluginChapter;
+		if (!art || !art.duration || !plugin?.update) return;
+		plugin.update({ chapters: chapterMarks() });
+	};
+	$effect(() => {
+		const url = thumbnails;
+		if (url) attachPreviews(url);
+	});
+	$effect(() => {
+		void intro;
+		void outro;
+		void chapters;
+		refreshChapters();
+	});
+
+	const MOBILE_HIDDEN = ['quality', 'subtitle', 'screenshot', 'pip'];
 	const syncControlVisibility = (): void => {
 		if (!shell) return;
 		const hide = window.innerWidth <= 768;
@@ -336,7 +396,11 @@
 		loadHls()
 			.then((HlsCtor) => {
 				if (generation !== playerGeneration) return;
-				const engine = new HlsCtor({ enableWorker: true, lowLatencyMode: false, backBufferLength: 90 });
+				const engine = new HlsCtor({
+					enableWorker: true,
+					lowLatencyMode: false,
+					backBufferLength: 90
+				});
 				hls = engine;
 				engine.loadSource(url);
 				engine.attachMedia(video);
@@ -356,7 +420,7 @@
 							html: 'Auto',
 							selector: [{ html: 'Auto', value: -1, default: true }, ...levels]
 						});
-						syncControlVisibility();
+					syncControlVisibility();
 				});
 				engine.on(HlsCtor.Events.ERROR, (_e, data) => {
 					if (!data.fatal) return;
@@ -427,7 +491,8 @@
 
 		const seek = (delta: number) => {
 			const duration = art?.duration ?? 0;
-			if (art && duration) art.currentTime = Math.min(duration, Math.max(0, art.currentTime + delta));
+			if (art && duration)
+				art.currentTime = Math.min(duration, Math.max(0, art.currentTime + delta));
 		};
 		const volume = (delta: number) => {
 			if (!art) return;
@@ -526,21 +591,23 @@
 	$effect(() => {
 		const source = src;
 		const generation = ++playerGeneration;
+		previewsAttached = false;
 		let disposed = false;
 		// Auto-skip fires once per load, so scrubbing back into the intro does
 		// not pull the viewer forward again.
 		let skippedIntro = false;
 		let skippedOutro = false;
 		void (async () => {
-			const [{ default: ArtplayerCtor }, { default: chapterPlugin }, { default: vttThumbnailPlugin }] =
-				await Promise.all([
-					import('artplayer'),
-					import('artplayer-plugin-chapter'),
-					import('artplayer-plugin-vtt-thumbnail')
-				]);
+			const [
+				{ default: ArtplayerCtor },
+				{ default: chapterPlugin },
+				{ default: vttThumbnailPlugin }
+			] = await Promise.all([
+				import('artplayer'),
+				import('artplayer-plugin-chapter'),
+				import('artplayer-plugin-vtt-thumbnail')
+			]);
 			if (disposed || !shell || generation !== playerGeneration) return;
-
-
 
 			art = new ArtplayerCtor({
 				container: shell,
@@ -615,19 +682,6 @@
 				],
 				controls: [
 					{
-						name: 'quality',
-						position: 'right',
-						index: 10,
-						html: 'Auto',
-						style: { marginRight: '10px' },
-						selector: [{ html: 'Auto', value: -1, default: true }],
-						onSelect(item: unknown) {
-							const choice = item as SettingOption;
-							if (hls) hls.currentLevel = Number(choice.value);
-							return choice.html;
-						}
-					},
-					{
 						name: 'backward',
 						position: 'right',
 						index: 5,
@@ -648,6 +702,26 @@
 						}
 					},
 					{
+						name: 'forward85',
+						position: 'right',
+						index: 7,
+						html: ICON.forward85,
+						tooltip: 'Skip 85s',
+						click: () => {
+							if (art) art.currentTime = Math.min(art.duration, art.currentTime + 85);
+						}
+					},
+					{
+						name: 'download',
+						position: 'right',
+						index: 11,
+						html: ICON.download,
+						tooltip: 'Download',
+						click: () => {
+							void downloadSource();
+						}
+					},
+					{
 						name: 'playAndPauseCenter',
 						position: 'left',
 						index: 1,
@@ -658,13 +732,13 @@
 					{
 						name: 'subtitle',
 						position: 'right',
-						index: 7,
+						index: 8,
 						html: ICON.subtitle,
 						tooltip: 'Subtitles',
 						click: () => openSubtitleMenu()
 					}
 				]
-				});
+			});
 
 			mountChromeSkin();
 
@@ -676,7 +750,7 @@
 				// Seek once the duration is known; a swapped source has no metadata at
 				// ready, and seeking then is clamped back to zero.
 				const resume = carryTime > 0 ? carryTime : startAt;
-					const shouldPlay = carryPlaying || autoPlay;
+				const shouldPlay = carryPlaying || autoPlay;
 				carryTime = 0;
 				carryPlaying = false;
 				if (resume > 0) {
@@ -691,15 +765,15 @@
 				}
 				if (tracks.length) switchSubtitle(tracks[0].url, tracks[0].label);
 				else if (!forceSubs) art.subtitle.show = false;
-					// A blocked unmuted autoplay falls back to muted playback so the episode
-					// still starts, and the volume control is one click away.
-					if (autoPlay && !shouldPlay) {
-						void art.play().catch(() => {
-							if (!art) return;
-							art.muted = true;
-							void art.play().catch(() => {});
-						});
-					}
+				// A blocked unmuted autoplay falls back to muted playback so the episode
+				// still starts, and the volume control is one click away.
+				if (autoPlay && !shouldPlay) {
+					void art.play().catch(() => {
+						if (!art) return;
+						art.muted = true;
+						void art.play().catch(() => {});
+					});
+				}
 
 				const paintSkipProgress = () => {
 					const t = art?.currentTime ?? 0;
@@ -733,15 +807,20 @@
 				const time = fmt(art.currentTime);
 				const total = fmt(art.duration);
 				onprogress?.(time, total, total ? (time / total) * 100 : 0);
+				// The reference paints the chapter under the playhead, so the marker for
+				// the segment being watched lights up instead of the whole rail.
+				const now = art.currentTime;
+				for (const block of shell?.querySelectorAll<HTMLElement>('.art-chapters .art-chapter') ??
+					[]) {
+					const start = Number(block.dataset.start ?? 0);
+					const end = Number(block.dataset.end ?? 0);
+					block.dataset.highlight = String(now >= start && now < end);
+				}
 
 				const introSpan = introRange();
 				const outroSpan = outroRange();
-				const inIntro = Boolean(
-					introSpan && time > introSpan.start + 1 && time < introSpan.end
-				);
-				const inOutro = Boolean(
-					outroSpan && time >= outroSpan.start && time < outroSpan.end
-				);
+				const inIntro = Boolean(introSpan && time > introSpan.start + 1 && time < introSpan.end);
+				const inOutro = Boolean(outroSpan && time >= outroSpan.start && time < outroSpan.end);
 				if (skipIntro && inIntro && !skippedIntro && introSpan) {
 					skippedIntro = true;
 					art.currentTime = introSpan.end;
@@ -762,6 +841,8 @@
 			art.on('video:play', syncCenterIcon);
 			art.on('video:pause', syncCenterIcon);
 			art.on('video:ended', () => onended?.());
+			// Chapters need a duration, which lands after the resolver's spans do.
+			art.on('video:loadedmetadata', refreshChapters);
 
 			art.hotkey.add('n', () => onnext?.());
 			art.hotkey.add('p', () => onprev?.());
@@ -833,8 +914,6 @@
 		text-shadow: var(--art-subtitle-shadow);
 	}
 
-
-
 	.player-shell :global(.sound-prompt) {
 		display: inline-flex;
 		align-items: center;
@@ -886,7 +965,4 @@
 			transform: rotate(360deg);
 		}
 	}
-
-
-
 </style>

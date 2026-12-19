@@ -126,7 +126,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 		event.request.method === 'GET' &&
 		(event.request.headers.get('accept') ?? '').includes('text/html');
 	const response = await resolve(event);
-	await deadline(flush(), 'flush', 12_000);
+	await deadline(flush(), 'flush', 25_000);
 	// Workers drop a `content-encoding` a Worker sets while keeping the compressed
 	// body, and both edges compress on the way out, so only a bare origin compresses.
 	const sent =
