@@ -1032,3 +1032,19 @@ right now; a one-line edit there would collide. The wiring is one line each in
 (skipIntro/skipOutro/preferDub) reading `JSON.parse(localStorage.project_r_settings)`.
 Logged as the handoff for the streaming lane; the defaults it must fall back to
 are `autoPlay: false, autoNext: true, skipIntro: true, skipOutro: true, preferDub: true`.
+
+## R2 v2 bucket: where it would pay off (not started)
+
+Nothing here touches streaming delivery. Three non-streaming things would be
+better on a `CloudHubV2-` bucket than in the JSON store:
+
+1. **Profile pictures.** There is no upload endpoint — `pfp` is whatever URL the
+   user pastes (`src/lib/avatar.ts` just falls back to `/rover.jpg`), and
+   `/user/pfp-token` only mints a token. Uploaded avatars want object storage
+   plus a CDN URL, not a base64 blob inside `cloudhub.state`.
+2. **Community post images**, for the same reason.
+3. **Admin media posters/backdrops** if the catalogue ever caches art locally
+   instead of hot-linking AniList and TMDB.
+
+Deferred with the rest of the migration work; noted so the bucket decision is
+not lost.
