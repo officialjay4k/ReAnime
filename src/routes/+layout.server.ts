@@ -1,6 +1,6 @@
 import type { LayoutServerLoad } from './$types';
 import { currentUser, rankFor, titleFor } from '$lib/server/store';
-import { publicUser, levelFromXp } from '$lib/server/db';
+import { selfUser, levelFromXp, projectSettings } from '$lib/server/db';
 
 /**
  * Resolves the signed-in user for the shell. The original exposes the same
@@ -14,8 +14,8 @@ export const load: LayoutServerLoad = ({ cookies }) => {
 	}
 	const { into, need } = levelFromXp(session.user.xp);
 	return {
-		user: publicUser(session.user),
-		settings: session.user.settings,
+		user: selfUser(session.user),
+		settings: projectSettings(session.user.settings),
 		progress: { into, need },
 		rank: rankFor(session.user.level),
 		title: titleFor(session.user.level)

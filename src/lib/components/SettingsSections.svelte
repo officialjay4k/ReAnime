@@ -109,13 +109,14 @@
 	}
 
 	const joined = $derived(
-		user?.created_at
+		(user?.joinDate ?? user?.created_at)
 			? new Date(user.created_at).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
 			: 'Recently'
 	);
 	const joinedAgo = $derived.by(() => {
-		if (!user?.created_at) return '';
-		const days = Math.max(1, Math.round((Date.now() - new Date(user.created_at).getTime()) / 86400000));
+		const joinedAt = user?.joinDate ?? user?.created_at;
+		if (!joinedAt) return '';
+		const days = Math.max(1, Math.round((Date.now() - new Date(joinedAt).getTime()) / 86400000));
 		if (days < 31) return `${days} day${days === 1 ? '' : 's'} ago`;
 		const months = Math.round(days / 30);
 		return `${months} month${months === 1 ? '' : 's'} ago`;
@@ -148,8 +149,8 @@
 		<div class="account-card animate-fade-in-up c-vqvdfg" style="animation-delay:120ms">
 			<div class="account-avatar-wrap c-vqvdfg">
 				<div class="account-avatar c-vqvdfg">
-					{#if user?.avatar}
-						<img src={user.avatar} alt="" />
+					{#if user?.pfp}
+							<img src={user.pfp || '/rover.jpg'} alt="" />
 					{:else}
 						<span class="account-avatar-initial c-vqvdfg">{(user?.username ?? '?').slice(0, 2).toUpperCase()}</span>
 					{/if}

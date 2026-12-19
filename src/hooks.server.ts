@@ -7,6 +7,7 @@ import { setAnivexaBase, setAnivexaFetch } from '$lib/server/anivexa';
 import { setEdgeCache } from '$lib/server/edge-cache';
 import { setStreamSecret } from '$lib/server/stream-token';
 import { compressesUpstream } from '$lib/server/runtime';
+import { dev } from '$app/environment';
 import { initSentry, captureError } from '$lib/server/sentry';
 import { setInlineFeeds } from '$lib/server/news-feed';
 
@@ -41,6 +42,9 @@ const COMPRESSIBLE =
  */
 const compress = async (request: Request, response: Response): Promise<Response> => {
 	if (request.method === 'HEAD') return response;
+	// The dev server frames responses itself and ignores content-encoding, which
+	// leaves the browser waiting for a length it was never sent.
+	if (dev) return response;
 	if (compressesUpstream()) return response;
 	if (response.headers.has('content-encoding')) return response;
 	const type = response.headers.get('content-type') ?? '';
@@ -55,7 +59,9 @@ const compress = async (request: Request, response: Response): Promise<Response>
 		: gzipSync(raw, { level: 6 });
 	const headers = new Headers(response.headers);
 	headers.set('content-encoding', brotli ? 'br' : 'gzip');
-	headers.delete('content-length');
+	// Declare the framed length: a body shorter than the header promises is
+	// dropped by the browser mid-response.
+	headers.set('content-length', String(body.byteLength));
 	const vary = headers.get('vary');
 	headers.set(
 		'vary',

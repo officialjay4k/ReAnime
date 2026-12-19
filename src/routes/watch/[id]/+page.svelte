@@ -3,7 +3,7 @@
 	import { cleanText } from '$lib/utils/text';
 	import AnimeCard from '$lib/components/AnimeCard.svelte';
 	import AnimeRating from '$lib/components/AnimeRating.svelte';
-import CommentsSection from '$lib/components/CommentsSection.svelte';
+	import CommentsSection from '$lib/components/CommentsSection.svelte';
 	import Player from '$lib/components/Player.svelte';
 	import { titleOf, post, get, del } from '$lib/api';
 	import { ui, toasts } from '$lib/stores/app.svelte';
@@ -32,6 +32,10 @@ import CommentsSection from '$lib/components/CommentsSection.svelte';
 		}
 	};
 	const prefs = { ...DEFAULT_PREFS, ...storedPrefs() };
+	const watched = $derived<number[]>((data.watched ?? []) as number[]);
+	const showComments = $derived<boolean>(data.settings?.showComments !== false);
+	const dimWatched = (n: number) => ui.dimWatched && watched.includes(n);
+
 	const storedShield = () => {
 		if (typeof localStorage === 'undefined') return false;
 		try {
@@ -70,7 +74,9 @@ import CommentsSection from '$lib/components/CommentsSection.svelte';
 			// reference player's own source does.
 			servers
 				.filter((s: any) => s.language === lang)
-				.sort((a: any, b: any) => Number(Boolean(b.thumbnails)) - Number(Boolean(a.thumbnails)))[0] ??
+				.sort(
+					(a: any, b: any) => Number(Boolean(b.thumbnails)) - Number(Boolean(a.thumbnails))
+				)[0] ??
 			null
 	);
 	// A dub the resolver could not fill must not strand the page, so a failed dub
@@ -86,8 +92,8 @@ import CommentsSection from '$lib/components/CommentsSection.svelte';
 	const dubCount = $derived(episodes.filter((ep: any) => ep.dub).length);
 	const dubAvailable = $derived(dubCount > 0);
 	const dubEmpty = $derived(
-		resolvedByKey.find((entry) => entry.key === `${anime?.anime_id}:${epNumber}:dub`)
-			?.servers.length === 0
+		resolvedByKey.find((entry) => entry.key === `${anime?.anime_id}:${epNumber}:dub`)?.servers
+			.length === 0
 	);
 	const lang = $derived<string>(
 		pickedLang ??
@@ -99,7 +105,6 @@ import CommentsSection from '$lib/components/CommentsSection.svelte';
 	);
 
 	const resolving = $derived(pendingKeys.includes(`${anime?.anime_id}:${epNumber}:${lang}`));
-
 
 	// Every audio track is resolved once per episode, so the servers card can list
 	// SUB and DUB side by side the way the site does.
@@ -118,31 +123,31 @@ import CommentsSection from '$lib/components/CommentsSection.svelte';
 		let rows: any[] = [];
 		let reason = '';
 		try {
-		        // A provider can miss on the first sweep and land on a retry, so the player
-		        // asks again instead of giving up on one empty answer.
-		        for (let attempt = 0; attempt < 3 && !rows.length; attempt++) {
-		                if (attempt) await new Promise((r) => setTimeout(r, 700));
-		                const res = await get<any>(
-		                        `/api/v1/stream/resolve?anime=${encodeURIComponent(id)}&ep=${epNumber}&lang=${target}`
-		                );
-		                rows = res?.servers ?? [];
-		                reason = res?.error || '';
-		        }
-		        resolvedByKey = [
-		                ...resolvedByKey.filter((entry) => entry.key !== key),
-		                { key, servers: rows }
-		        ];
-		        if (target === lang && !rows.length)
-		                failure = reason || 'No provider returned a playable source for this episode.';
+			// A provider can miss on the first sweep and land on a retry, so the player
+			// asks again instead of giving up on one empty answer.
+			for (let attempt = 0; attempt < 3 && !rows.length; attempt++) {
+				if (attempt) await new Promise((r) => setTimeout(r, 700));
+				const res = await get<any>(
+					`/api/v1/stream/resolve?anime=${encodeURIComponent(id)}&ep=${epNumber}&lang=${target}`
+				);
+				rows = res?.servers ?? [];
+				reason = res?.error || '';
+			}
+			resolvedByKey = [
+				...resolvedByKey.filter((entry) => entry.key !== key),
+				{ key, servers: rows }
+			];
+			if (target === lang && !rows.length)
+				failure = reason || 'No provider returned a playable source for this episode.';
 		} catch (err) {
-		        resolvedByKey = [...resolvedByKey.filter((entry) => entry.key !== key), { key, servers: [] }];
-		        if (target === lang)
-		                failure = (err as { message?: string })?.message || 'The resolver did not answer.';
+			resolvedByKey = [...resolvedByKey.filter((entry) => entry.key !== key), { key, servers: [] }];
+			if (target === lang)
+				failure = (err as { message?: string })?.message || 'The resolver did not answer.';
 		} finally {
-		        // A failed resolve stays open so the next server pick asks again.
-		        if (rows.length) done.add(key);
-		        inflight.delete(key);
-		        pendingKeys = pendingKeys.filter((entry) => entry !== key);
+			// A failed resolve stays open so the next server pick asks again.
+			if (rows.length) done.add(key);
+			inflight.delete(key);
+			pendingKeys = pendingKeys.filter((entry) => entry !== key);
 		}
 	}
 
@@ -174,9 +179,7 @@ import CommentsSection from '$lib/components/CommentsSection.svelte';
 		void (async () => {
 			try {
 				const dur = Number(episode?.duration) || 0;
-				const res = await get<any>(
-					`/api/v1/skip-times?mal=${mal}&ep=${ep}&dur=${dur}`
-				);
+				const res = await get<any>(`/api/v1/skip-times?mal=${mal}&ep=${ep}&dur=${dur}`);
 				if (cancelled) return;
 				skipSpans = { intro: res?.intro ?? null, outro: res?.outro ?? null };
 			} catch {
@@ -226,9 +229,7 @@ import CommentsSection from '$lib/components/CommentsSection.svelte';
 	let recommendations = $state<any[]>([]);
 	// Upstream lists five recs and expands the rest behind a toggle.
 	let recExpanded = $state(false);
-	const shownRecs = $derived(
-		recommendations.slice(0, recExpanded ? recommendations.length : 5)
-	);
+	const shownRecs = $derived(recommendations.slice(0, recExpanded ? recommendations.length : 5));
 	let recsLoaded = $state(false);
 
 	const RANGE = 100;
@@ -243,7 +244,8 @@ import CommentsSection from '$lib/components/CommentsSection.svelte';
 	});
 	// Without a manual pick the window follows the episode being watched.
 	const activeRange = $derived(
-		rangeIndex ?? Math.min(ranges.length - 1, Math.max(0, Math.floor((Number(epNumber) - 1) / RANGE)))
+		rangeIndex ??
+			Math.min(ranges.length - 1, Math.max(0, Math.floor((Number(epNumber) - 1) / RANGE)))
 	);
 	let scrolledFor = '';
 	$effect(() => {
@@ -488,7 +490,11 @@ import CommentsSection from '$lib/components/CommentsSection.svelte';
 			wlStatus = status;
 			wlOpen = false;
 		} catch (err) {
-			toasts.push('Watchlist', err instanceof Error ? err.message : 'Could not update watchlist', 'error');
+			toasts.push(
+				'Watchlist',
+				err instanceof Error ? err.message : 'Could not update watchlist',
+				'error'
+			);
 		} finally {
 			wlBusy = false;
 		}
@@ -502,7 +508,11 @@ import CommentsSection from '$lib/components/CommentsSection.svelte';
 			wlStatus = null;
 			wlOpen = false;
 		} catch (err) {
-			toasts.push('Watchlist', err instanceof Error ? err.message : 'Could not update watchlist', 'error');
+			toasts.push(
+				'Watchlist',
+				err instanceof Error ? err.message : 'Could not update watchlist',
+				'error'
+			);
 		} finally {
 			wlBusy = false;
 		}
@@ -515,7 +525,9 @@ import CommentsSection from '$lib/components/CommentsSection.svelte';
 			.then((res) => {
 				if (!live) return;
 				const row = res.watchlist?.find((w) => w.anime_id === anime.anime_id);
-				wlStatus = row ? row.status.charAt(0).toUpperCase() + row.status.slice(1).toLowerCase() : null;
+				wlStatus = row
+					? row.status.charAt(0).toUpperCase() + row.status.slice(1).toLowerCase()
+					: null;
 			})
 			.catch(() => null);
 		return () => {
@@ -550,11 +562,26 @@ import CommentsSection from '$lib/components/CommentsSection.svelte';
 
 	const toolbar = [
 		{ id: 'theater', label: 'Theater', aria: 'Theater Mode', icon: 'M2 6h20v12H2zM7 6v12M17 6v12' },
-		{ id: 'keys', label: 'Keys', aria: 'Keyboard Shortcuts', icon: 'M4 4h16v16H4zM8 8h.01M12 8h.01M16 8h.01M8 12h8M8 16h5' },
-		{ id: 'w2g', label: 'W2G', aria: 'Create Watch2Gether Room', icon: 'M16 21v-2a4 4 0 0 0-8 0v2M12 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8' },
+		{
+			id: 'keys',
+			label: 'Keys',
+			aria: 'Keyboard Shortcuts',
+			icon: 'M4 4h16v16H4zM8 8h.01M12 8h.01M16 8h.01M8 12h8M8 16h5'
+		},
+		{
+			id: 'w2g',
+			label: 'W2G',
+			aria: 'Create Watch2Gether Room',
+			icon: 'M16 21v-2a4 4 0 0 0-8 0v2M12 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8'
+		},
 		{ id: 'autoplay', label: 'Auto Play', aria: 'Auto Play', icon: 'm6 4 12 8-12 8z' },
 		{ id: 'autonext', label: 'Auto Next', aria: 'Auto Next', icon: 'm6 4 12 8-12 8zM18 4v16' },
-		{ id: 'autoskip', label: 'Auto Skip', aria: 'Auto Skip Intro & Outro', icon: 'M5 4v16l10-8zM19 5v14' }
+		{
+			id: 'autoskip',
+			label: 'Auto Skip',
+			aria: 'Auto Skip Intro & Outro',
+			icon: 'M5 4v16l10-8zM19 5v14'
+		}
 	];
 
 	async function createParty() {
@@ -584,8 +611,7 @@ import CommentsSection from '$lib/components/CommentsSection.svelte';
 			autoskip = !autoskip;
 			skipIntroOn = autoskip;
 			skipOutroOn = autoskip;
-		}
-		else toasts.push('ReAnime', 'This control is not wired in the local build.', 'default');
+		} else toasts.push('ReAnime', 'This control is not wired in the local build.', 'default');
 	}
 
 	const active = (id: string) =>
@@ -691,14 +717,14 @@ import CommentsSection from '$lib/components/CommentsSection.svelte';
 					>
 						{#each options as option (option)}
 							<button
-	type="button"
-	onclick={() => pickSource(audio, option)}
-																class="server-btn-enhanced flex-1 cursor-pointer rounded-md py-1.5 text-center text-[11px] font-semibold tracking-wide transition duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary {lang ===
+								type="button"
+								onclick={() => pickSource(audio, option)}
+								class="server-btn-enhanced flex-1 cursor-pointer rounded-md py-1.5 text-center text-[11px] font-semibold tracking-wide transition duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary {lang ===
 									audio && server === option
 									? 'bg-primary text-black shadow-md'
 									: 'bg-white/[0.06] text-zinc-400 hover:bg-white/10 hover:text-white'}"
 								aria-pressed={lang === audio && server === option}
-	aria-label="Switch to {option} server">{option}</button
+								aria-label="Switch to {option} server">{option}</button
 							>
 						{:else}
 							<span class="flex-1 py-1.5 text-center text-[11px] font-semibold text-zinc-500"
@@ -710,14 +736,14 @@ import CommentsSection from '$lib/components/CommentsSection.svelte';
 					<div class="flex flex-1 flex-wrap items-center gap-2">
 						{#each options as option (option)}
 							<button
-	type="button"
-	onclick={() => pickSource(audio, option)}
-																class="server-btn-enhanced cursor-pointer rounded-md border px-5 py-1.5 text-xs font-semibold tracking-wide transition duration-200 focus-visible:border-primary/60 {lang ===
+								type="button"
+								onclick={() => pickSource(audio, option)}
+								class="server-btn-enhanced cursor-pointer rounded-md border px-5 py-1.5 text-xs font-semibold tracking-wide transition duration-200 focus-visible:border-primary/60 {lang ===
 									audio && server === option
 									? 'border-primary/50 bg-primary text-black shadow-md'
 									: 'border-white/5 bg-white/[0.06] text-zinc-400 hover:bg-white/10 hover:text-white'}"
 								aria-pressed={lang === audio && server === option}
-	aria-label="Switch to {option} server">{option}</button
+								aria-label="Switch to {option} server">{option}</button
 							>
 						{:else}
 							<span class="px-1 py-1.5 text-xs font-semibold text-zinc-500">Resolving…</span>
@@ -730,147 +756,163 @@ import CommentsSection from '$lib/components/CommentsSection.svelte';
 {/snippet}
 
 {#snippet aboutCard()}
-					<div class="mb-3 flex items-center gap-2 px-1">
-						<h2 class="text-lg font-medium text-white">About Anime</h2>
-					</div>
-					<div
-						class="flex w-full flex-col gap-4 rounded-lg border border-white/5 bg-zinc-900/40 p-4 lg:grid lg:grid-cols-[minmax(0,1fr)_300px] lg:grid-rows-[auto_auto] lg:gap-x-6 lg:gap-y-4 lg:p-5"
-					>
-						<div class="flex flex-row items-start gap-4 lg:col-start-1 lg:row-start-1 lg:gap-5">
-							<div
-								class="aspect-[2/3] w-24 shrink-0 overflow-hidden rounded-md border border-white/10 lg:w-36 lg:shadow-xl"
-							>
-								<img
-									src={anime.cover_image?.large ?? anime.cover_image?.extra_large}
-									alt={title}
-									class="h-full w-full object-cover"
-									loading="lazy"
-								/>
-							</div>
-							<div class="flex min-w-0 flex-1 flex-col">
-								<h3 class="line-clamp-2 text-base leading-tight font-bold text-white lg:text-xl">
-									{title}
-								</h3>
-								{#if anime.title?.romaji && anime.title.romaji !== title}
-									<p class="mt-1 line-clamp-2 text-xs text-zinc-400 lg:text-sm">
-										{anime.title.romaji}
-									</p>
-								{/if}
-								<div class="mt-3 flex flex-wrap gap-1.5">
-									{#if anime.subbed}
-										<div
-											class="relative flex -skew-x-12 items-center justify-center border border-white/10 bg-black/80 px-2 py-0.5 shadow-sm transition duration-300 hover:-translate-y-0.5 hover:border-primary/50 hover:bg-black"
-										>
-											<div class="absolute top-0 right-0 h-full w-1 bg-white/10"></div>
-											<div
-												class="relative z-10 flex skew-x-12 items-center gap-1.5 text-[10px] font-black tracking-wider text-primary uppercase"
-											>
-												<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="size-3" aria-hidden="true"
-													><rect width="18" height="14" x="3" y="5" rx="2" /><path d="M7 15h4M15 15h2M7 11h2M13 11h4" /></svg
-												>
-												<span>{anime.subbed}</span>
-											</div>
-										</div>
-									{/if}
-									{#if dubAvailable}
-										<div
-											class="relative flex -skew-x-12 items-center justify-center border border-white/10 bg-black/80 px-2 py-0.5 shadow-sm transition duration-300 hover:-translate-y-0.5 hover:border-primary/50 hover:bg-black"
-										>
-											<div class="absolute top-0 right-0 h-full w-1 bg-white/10"></div>
-											<div
-												class="relative z-10 flex skew-x-12 items-center gap-1.5 text-[10px] font-black tracking-wider text-primary uppercase"
-											>
-												<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="size-3" aria-hidden="true"
-													><path d="M12 19v3" /><path d="M19 10v2a7 7 0 0 1-14 0v-2" /><rect x="9" y="2" width="6" height="13" rx="3" /></svg
-												>
-												<span>DUB</span>
-											</div>
-										</div>
-									{/if}
-									{#if anime.status}
-										<div
-											class="relative flex -skew-x-12 items-center justify-center border border-white/10 bg-black/80 px-2 py-0.5 shadow-sm transition duration-300 hover:-translate-y-0.5 hover:border-primary/50 hover:bg-black"
-										>
-											<div class="absolute top-0 right-0 h-full w-1 bg-white/10"></div>
-											<div
-												class="relative z-10 flex skew-x-12 items-center justify-center text-[10px] font-black tracking-wider text-primary uppercase"
-											>
-												{statusLabel}
-											</div>
-										</div>
-									{/if}
-								</div>
-								<p
-									class="mt-3 line-clamp-4 text-xs leading-relaxed whitespace-pre-line text-zinc-400 lg:text-sm"
-								>
-									{aboutText}
-								</p>
-							</div>
-						</div>
-						<div class="mt-1 flex w-full flex-col gap-3 text-sm text-zinc-300 lg:contents">
-							<div
-								class="flex flex-col gap-2 rounded border border-white/5 bg-black/40 p-3 text-[12px] lg:col-start-1 lg:row-start-2 lg:flex-row lg:flex-wrap lg:gap-x-8 lg:gap-y-2 lg:text-[13px]"
-							>
-								<div class="flex gap-2">
-									<span class="w-[60px] shrink-0 font-medium text-zinc-500">Studio:</span>
-									<span class="line-clamp-1 text-zinc-200">
-										{#each studios as studio, index (studio.id + '-' + index)}
-											{#if index > 0}<span>,</span>{/if}
-											<a
-												href="/search?studio={encodeURIComponent(studio.name)}"
-												class="transition-colors hover:text-primary">{studio.name}</a
-											>
-										{:else}
-											<span class="text-zinc-500">—</span>
-										{/each}
-									</span>
-								</div>
-								<div class="flex gap-2">
-									<span class="w-[60px] shrink-0 font-medium text-zinc-500">Aired:</span>
-									<span class="truncate text-zinc-200">
-										{#if airedYear}
-											<a
-												href="/search?year={airedYear}"
-												class="transition-colors hover:text-primary">{airedYear}</a
-											>
-										{:else}
-											<span class="text-zinc-500">—</span>
-										{/if}
-									</span>
-								</div>
-								<div class="flex gap-2">
-									<span class="w-[60px] shrink-0 font-medium text-zinc-500">Genres:</span>
-									<span class="line-clamp-1 text-zinc-200">
-										{#each anime.genres ?? [] as genre, index (genre)}
-											{#if index > 0}<span>,</span>{/if}
-											<a
-												href="/search?genre={encodeURIComponent(genre)}"
-												class="transition-colors hover:text-primary">{genre}</a
-											>
-										{/each}
-									</span>
-								</div>
-							</div>
-							<div class="lg:col-start-2 lg:row-start-1">
-								<AnimeRating animeId={anime.anime_id} fallbackScore={score10 === '—' ? null : Number(score10)} />
-							</div>
-						</div>
-						<a
-							href="/anime/{anime.anime_id}"
-							class="flex items-center justify-center gap-2 rounded-md border border-white/10 bg-white/[0.03] px-4 py-2.5 text-xs font-bold tracking-[0.15em] text-zinc-300 uppercase transition hover:border-primary/60 hover:text-white lg:col-start-2 lg:row-start-2"
+	<div class="mb-3 flex items-center gap-2 px-1">
+		<h2 class="text-lg font-medium text-white">About Anime</h2>
+	</div>
+	<div
+		class="flex w-full flex-col gap-4 rounded-lg border border-white/5 bg-zinc-900/40 p-4 lg:grid lg:grid-cols-[minmax(0,1fr)_300px] lg:grid-rows-[auto_auto] lg:gap-x-6 lg:gap-y-4 lg:p-5"
+	>
+		<div class="flex flex-row items-start gap-4 lg:col-start-1 lg:row-start-1 lg:gap-5">
+			<div
+				class="aspect-[2/3] w-24 shrink-0 overflow-hidden rounded-md border border-white/10 lg:w-36 lg:shadow-xl"
+			>
+				<img
+					src={anime.cover_image?.large ?? anime.cover_image?.extra_large}
+					alt={title}
+					class="h-full w-full object-cover"
+					loading="lazy"
+				/>
+			</div>
+			<div class="flex min-w-0 flex-1 flex-col">
+				<h3 class="line-clamp-2 text-base leading-tight font-bold text-white lg:text-xl">
+					{title}
+				</h3>
+				{#if anime.title?.romaji && anime.title.romaji !== title}
+					<p class="mt-1 line-clamp-2 text-xs text-zinc-400 lg:text-sm">
+						{anime.title.romaji}
+					</p>
+				{/if}
+				<div class="mt-3 flex flex-wrap gap-1.5">
+					{#if anime.subbed}
+						<div
+							class="relative flex -skew-x-12 items-center justify-center border border-white/10 bg-black/80 px-2 py-0.5 shadow-sm transition duration-300 hover:-translate-y-0.5 hover:border-primary/50 hover:bg-black"
 						>
-							View details
-							<svg
-								viewBox="0 0 24 24"
-								fill="none"
-								stroke="currentColor"
-								stroke-width="2"
-								class="size-4"
+							<div class="absolute top-0 right-0 h-full w-1 bg-white/10"></div>
+							<div
+								class="relative z-10 flex skew-x-12 items-center gap-1.5 text-[10px] font-black tracking-wider text-primary uppercase"
 							>
-								<path d="m9 18 6-6-6-6" />
-							</svg>
-						</a>
-					</div>
+								<svg
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="2"
+									class="size-3"
+									aria-hidden="true"
+									><rect width="18" height="14" x="3" y="5" rx="2" /><path
+										d="M7 15h4M15 15h2M7 11h2M13 11h4"
+									/></svg
+								>
+								<span>{anime.subbed}</span>
+							</div>
+						</div>
+					{/if}
+					{#if dubAvailable}
+						<div
+							class="relative flex -skew-x-12 items-center justify-center border border-white/10 bg-black/80 px-2 py-0.5 shadow-sm transition duration-300 hover:-translate-y-0.5 hover:border-primary/50 hover:bg-black"
+						>
+							<div class="absolute top-0 right-0 h-full w-1 bg-white/10"></div>
+							<div
+								class="relative z-10 flex skew-x-12 items-center gap-1.5 text-[10px] font-black tracking-wider text-primary uppercase"
+							>
+								<svg
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="2"
+									class="size-3"
+									aria-hidden="true"
+									><path d="M12 19v3" /><path d="M19 10v2a7 7 0 0 1-14 0v-2" /><rect
+										x="9"
+										y="2"
+										width="6"
+										height="13"
+										rx="3"
+									/></svg
+								>
+								<span>DUB</span>
+							</div>
+						</div>
+					{/if}
+					{#if anime.status}
+						<div
+							class="relative flex -skew-x-12 items-center justify-center border border-white/10 bg-black/80 px-2 py-0.5 shadow-sm transition duration-300 hover:-translate-y-0.5 hover:border-primary/50 hover:bg-black"
+						>
+							<div class="absolute top-0 right-0 h-full w-1 bg-white/10"></div>
+							<div
+								class="relative z-10 flex skew-x-12 items-center justify-center text-[10px] font-black tracking-wider text-primary uppercase"
+							>
+								{statusLabel}
+							</div>
+						</div>
+					{/if}
+				</div>
+				<p
+					class="mt-3 line-clamp-4 text-xs leading-relaxed whitespace-pre-line text-zinc-400 lg:text-sm"
+				>
+					{aboutText}
+				</p>
+			</div>
+		</div>
+		<div class="mt-1 flex w-full flex-col gap-3 text-sm text-zinc-300 lg:contents">
+			<div
+				class="flex flex-col gap-2 rounded border border-white/5 bg-black/40 p-3 text-[12px] lg:col-start-1 lg:row-start-2 lg:flex-row lg:flex-wrap lg:gap-x-8 lg:gap-y-2 lg:text-[13px]"
+			>
+				<div class="flex gap-2">
+					<span class="w-[60px] shrink-0 font-medium text-zinc-500">Studio:</span>
+					<span class="line-clamp-1 text-zinc-200">
+						{#each studios as studio, index (studio.id + '-' + index)}
+							{#if index > 0}<span>,</span>{/if}
+							<a
+								href="/search?studio={encodeURIComponent(studio.name)}"
+								class="transition-colors hover:text-primary">{studio.name}</a
+							>
+						{:else}
+							<span class="text-zinc-500">—</span>
+						{/each}
+					</span>
+				</div>
+				<div class="flex gap-2">
+					<span class="w-[60px] shrink-0 font-medium text-zinc-500">Aired:</span>
+					<span class="truncate text-zinc-200">
+						{#if airedYear}
+							<a href="/search?year={airedYear}" class="transition-colors hover:text-primary"
+								>{airedYear}</a
+							>
+						{:else}
+							<span class="text-zinc-500">—</span>
+						{/if}
+					</span>
+				</div>
+				<div class="flex gap-2">
+					<span class="w-[60px] shrink-0 font-medium text-zinc-500">Genres:</span>
+					<span class="line-clamp-1 text-zinc-200">
+						{#each anime.genres ?? [] as genre, index (genre)}
+							{#if index > 0}<span>,</span>{/if}
+							<a
+								href="/search?genre={encodeURIComponent(genre)}"
+								class="transition-colors hover:text-primary">{genre}</a
+							>
+						{/each}
+					</span>
+				</div>
+			</div>
+			<div class="lg:col-start-2 lg:row-start-1">
+				<AnimeRating
+					animeId={anime.anime_id}
+					fallbackScore={score10 === '—' ? null : Number(score10)}
+				/>
+			</div>
+		</div>
+		<a
+			href="/anime/{anime.anime_id}"
+			class="flex items-center justify-center gap-2 rounded-md border border-white/10 bg-white/[0.03] px-4 py-2.5 text-xs font-bold tracking-[0.15em] text-zinc-300 uppercase transition hover:border-primary/60 hover:text-white lg:col-start-2 lg:row-start-2"
+		>
+			View details
+			<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="size-4">
+				<path d="m9 18 6-6-6-6" />
+			</svg>
+		</a>
+	</div>
 {/snippet}
 
 <div class="watch-page-enter mt-4 px-2 lg:px-4 xl:px-8">
@@ -1042,15 +1084,15 @@ import CommentsSection from '$lib/components/CommentsSection.svelte';
 							<Player
 								src={STREAM}
 								forceSubs={lang === 'hsub'}
-					autoPlay={autoplay}
-					skipIntro={autoskip && skipIntroOn}
-					skipOutro={autoskip && skipOutroOn}
-					intro={skipSpans.intro ?? selectedServer?.intro ?? null}
-					outro={skipSpans.outro ?? selectedServer?.outro ?? null}
-					chapters={selectedServer?.chapters ?? []}
-					thumbnails={selectedServer?.thumbnails ??
-						servers.find((s: any) => s.language === lang && s.thumbnails)?.thumbnails ??
-						''}
+								autoPlay={autoplay}
+								skipIntro={autoskip && skipIntroOn}
+								skipOutro={autoskip && skipOutroOn}
+								intro={skipSpans.intro ?? selectedServer?.intro ?? null}
+								outro={skipSpans.outro ?? selectedServer?.outro ?? null}
+								chapters={selectedServer?.chapters ?? []}
+								thumbnails={selectedServer?.thumbnails ??
+									servers.find((s: any) => s.language === lang && s.thumbnails)?.thumbnails ??
+									''}
 								kind={selectedServer?.kind ?? 'hls'}
 								tracks={selectedServer?.subtitles ?? []}
 								fallback={STREAM_FALLBACK !== STREAM ? STREAM_FALLBACK : ''}
@@ -1061,7 +1103,7 @@ import CommentsSection from '$lib/components/CommentsSection.svelte';
 									if (autonext && epNumber < episodes.length) location.href = link(epNumber + 1);
 								}}
 								hasNext={epNumber < episodes.length}
-							onnext={() => {
+								onnext={() => {
 									if (epNumber < episodes.length) location.href = link(epNumber + 1);
 								}}
 								onprev={() => {
@@ -1160,152 +1202,158 @@ import CommentsSection from '$lib/components/CommentsSection.svelte';
 									: 'flex'}"
 							>
 								<div class="group relative">
+									<button
+										type="button"
+										class="tb-btn bg-card-background flex items-center justify-center gap-1 rounded-md px-2 py-1 transition-colors hover:bg-card-background/80 sm:px-2.5 {active(
+											tool.id
+										)
+											? 'text-primary'
+											: 'text-zinc-300'}"
+										title={tool.aria ?? tool.label}
+										aria-label={tool.aria ?? tool.label}
+										aria-pressed={active(tool.id)}
+										onclick={() => toggle(tool.id)}
+									>
+										<svg
+											viewBox="0 0 24 24"
+											fill="none"
+											stroke="currentColor"
+											stroke-width="2"
+											class="h-4 w-4"
+											aria-hidden="true"><path d={tool.icon} /></svg
+										>
+										<span
+											class="tb-label hidden text-[11px] leading-none font-semibold tracking-tight uppercase @[920px]:inline"
+											>{tool.label}</span
+										>
+									</button>
+									{#if tool.id === 'keys'}
+										<div
+											class="pointer-events-none absolute right-0 bottom-full z-50 mb-2 w-max rounded-lg border border-zinc-700 bg-black px-3.5 py-3 text-left opacity-0 transition-opacity duration-200 group-focus-within:opacity-100 group-hover:opacity-100"
+										>
+											<p
+												class="mb-2 text-[10px] font-semibold tracking-wider text-zinc-500 uppercase"
+											>
+												Keyboard Shortcuts
+											</p>
+											<div
+												class="grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-1.5 text-xs whitespace-nowrap text-zinc-300"
+											>
+												{#each SHORTCUTS as row (row.label)}
+													<span>
+														{#each row.keys as key, i (key)}
+															{#if i > 0}<span class="text-zinc-600">{row.sep ?? ' '}</span
+																>{/if}<kbd
+																class="inline-block rounded border border-zinc-700 bg-zinc-900 px-[5px] py-[2px] font-mono text-[10px] leading-none text-zinc-200"
+																>{key}</kbd
+															>
+														{/each}
+													</span>
+													<span>{row.label}</span>
+												{/each}
+											</div>
+											<p
+												class="mt-2.5 max-w-[230px] text-[10px] leading-snug whitespace-normal text-zinc-500"
+											>
+												Shortcuts pause after clicking inside the player. Click anywhere on the page
+												to get them back.
+											</p>
+										</div>
+									{:else}
+										<div
+											class="pointer-events-none absolute bottom-full left-1/2 z-50 mb-2 hidden -translate-x-1/2 rounded-lg border border-zinc-700 bg-black px-3 py-2 text-sm whitespace-nowrap text-white opacity-0 transition-opacity duration-200 group-hover:opacity-100 sm:block"
+										>
+											{tip(tool.id)}
+										</div>
+									{/if}
+								</div>
+							</div>
+						{/each}
+
+						<div class="tb-slot relative flex">
+							<div class="relative inline-block">
 								<button
 									type="button"
-									class="tb-btn bg-card-background flex items-center justify-center gap-1 rounded-md px-2 py-1 transition-colors hover:bg-card-background/80 sm:px-2.5 {active(
-										tool.id
-									)
+									class="tb-btn bg-card-background flex items-center justify-center gap-1 rounded-md px-2 py-1 transition-colors hover:bg-card-background/80 sm:px-2.5 {wlStatus
 										? 'text-primary'
 										: 'text-zinc-300'}"
-									title={tool.aria ?? tool.label}
-									aria-label={tool.aria ?? tool.label}
-									aria-pressed={active(tool.id)}
-									onclick={() => toggle(tool.id)}
+									title="Add to Watchlist"
+									aria-label="Add to Watchlist"
+									aria-expanded={wlOpen}
+									onclick={() => (wlOpen = !wlOpen)}
 								>
 									<svg
 										viewBox="0 0 24 24"
 										fill="none"
 										stroke="currentColor"
 										stroke-width="2"
-										class="h-4 w-4"
-										aria-hidden="true"><path d={tool.icon} /></svg
+										class="h-3.5 w-3.5 sm:size-4"
+										aria-hidden="true"
+										><path
+											d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0z"
+										/></svg
 									>
 									<span
 										class="tb-label hidden text-[11px] leading-none font-semibold tracking-tight uppercase @[920px]:inline"
-										>{tool.label}</span
+										>Add to List</span
+									>
+									<svg
+										viewBox="0 0 24 24"
+										fill="none"
+										stroke="currentColor"
+										stroke-width="2"
+										class="tb-chev hidden h-3 w-3 transition-transform @[920px]:block {wlOpen
+											? 'rotate-180'
+											: ''}"
+										aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg
 									>
 								</button>
-								{#if tool.id === 'keys'}
-									<div
-										class="pointer-events-none absolute right-0 bottom-full z-50 mb-2 w-max rounded-lg border border-zinc-700 bg-black px-3.5 py-3 text-left opacity-0 transition-opacity duration-200 group-focus-within:opacity-100 group-hover:opacity-100"
-									>
-										<p class="mb-2 text-[10px] font-semibold tracking-wider text-zinc-500 uppercase"
-											>Keyboard Shortcuts</p
-										>
-										<div
-											class="grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-1.5 text-xs whitespace-nowrap text-zinc-300"
-										>
-											{#each SHORTCUTS as row (row.label)}
-												<span>
-													{#each row.keys as key, i (key)}
-														{#if i > 0}<span class="text-zinc-600">{row.sep ?? ' '}</span>{/if}<kbd
-															class="inline-block rounded border border-zinc-700 bg-zinc-900 px-[5px] py-[2px] font-mono text-[10px] leading-none text-zinc-200"
-															>{key}</kbd
-														>
-													{/each}
-												</span>
-												<span>{row.label}</span>
-											{/each}
-										</div>
-										<p class="mt-2.5 max-w-[230px] text-[10px] leading-snug whitespace-normal text-zinc-500"
-											>Shortcuts pause after clicking inside the player. Click anywhere on the page to get
-											them back.</p
-										>
-									</div>
-								{:else}
-									<div
-										class="pointer-events-none absolute bottom-full left-1/2 z-50 mb-2 hidden -translate-x-1/2 rounded-lg border border-zinc-700 bg-black px-3 py-2 text-sm whitespace-nowrap text-white opacity-0 transition-opacity duration-200 group-hover:opacity-100 sm:block"
-										>{tip(tool.id)}</div
-									>
-								{/if}
-								</div>
-							</div>
-						{/each}
 
-										<div class="tb-slot relative flex">
-											<div class="relative inline-block">
-												<button
-													type="button"
-													class="tb-btn bg-card-background flex items-center justify-center gap-1 rounded-md px-2 py-1 transition-colors hover:bg-card-background/80 sm:px-2.5 {wlStatus
-														? 'text-primary'
-														: 'text-zinc-300'}"
-													title="Add to Watchlist"
-													aria-label="Add to Watchlist"
-													aria-expanded={wlOpen}
-													onclick={() => (wlOpen = !wlOpen)}
-												>
+								{#if wlOpen}
+									<div
+										class="absolute top-full right-0 z-50 mt-2 w-44 rounded-lg border border-zinc-700 bg-black py-1 text-sm text-zinc-300 shadow-xl"
+										role="menu"
+										aria-label="Watchlist status"
+									>
+										{#each WATCH_STATUSES as option (option)}
+											<button
+												type="button"
+												role="menuitemradio"
+												aria-checked={wlStatus === option}
+												class="flex w-full items-center justify-between px-3 py-1.5 text-left transition-colors hover:bg-white/10 {wlStatus ===
+												option
+													? 'text-primary'
+													: ''}"
+												disabled={wlBusy}
+												onclick={() => setWatchStatus(option)}
+											>
+												<span>{option}</span>
+												{#if wlStatus === option}
 													<svg
 														viewBox="0 0 24 24"
 														fill="none"
 														stroke="currentColor"
 														stroke-width="2"
-														class="h-3.5 w-3.5 sm:size-4"
-														aria-hidden="true"
-														><path
-															d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0z"
-														/></svg
+														class="h-3.5 w-3.5"
+														aria-hidden="true"><path d="m5 13 4 4L19 7" /></svg
 													>
-													<span
-														class="tb-label hidden text-[11px] leading-none font-semibold tracking-tight uppercase @[920px]:inline"
-														>Add to List</span
-													>
-													<svg
-														viewBox="0 0 24 24"
-														fill="none"
-														stroke="currentColor"
-														stroke-width="2"
-														class="tb-chev hidden h-3 w-3 transition-transform @[920px]:block {wlOpen
-															? 'rotate-180'
-															: ''}"
-														aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg
-													>
-												</button>
-
-												{#if wlOpen}
-													<div
-														class="absolute top-full right-0 z-50 mt-2 w-44 rounded-lg border border-zinc-700 bg-black py-1 text-sm text-zinc-300 shadow-xl"
-														role="menu"
-														aria-label="Watchlist status"
-													>
-														{#each WATCH_STATUSES as option (option)}
-															<button
-																type="button"
-																role="menuitemradio"
-																aria-checked={wlStatus === option}
-																class="flex w-full items-center justify-between px-3 py-1.5 text-left transition-colors hover:bg-white/10 {wlStatus ===
-																option
-																	? 'text-primary'
-																	: ''}"
-																disabled={wlBusy}
-																onclick={() => setWatchStatus(option)}
-															>
-																<span>{option}</span>
-																{#if wlStatus === option}
-																	<svg
-																		viewBox="0 0 24 24"
-																		fill="none"
-																		stroke="currentColor"
-																		stroke-width="2"
-																		class="h-3.5 w-3.5"
-																		aria-hidden="true"><path d="m5 13 4 4L19 7" /></svg
-																	>
-																{/if}
-															</button>
-														{/each}
-														{#if wlStatus}
-															<div class="my-1 border-t border-zinc-800"></div>
-															<button
-																type="button"
-																role="menuitem"
-																class="flex w-full items-center px-3 py-1.5 text-left text-zinc-400 transition-colors hover:bg-white/10"
-																disabled={wlBusy}
-																onclick={removeFromWatchlist}>Remove</button
-															>
-														{/if}
-													</div>
 												{/if}
-											</div>
-										</div>
+											</button>
+										{/each}
+										{#if wlStatus}
+											<div class="my-1 border-t border-zinc-800"></div>
+											<button
+												type="button"
+												role="menuitem"
+												class="flex w-full items-center px-3 py-1.5 text-left text-zinc-400 transition-colors hover:bg-white/10"
+												disabled={wlBusy}
+												onclick={removeFromWatchlist}>Remove</button
+											>
+										{/if}
+									</div>
+								{/if}
+							</div>
+						</div>
 
 						<div class="tb-slot relative flex">
 							<a
@@ -1596,8 +1644,11 @@ import CommentsSection from '$lib/components/CommentsSection.svelte';
 										: (ep.dubbed ?? ep.dub)
 											? 'Dub'
 											: 'Sub'}
-									class="episode-grid-stagger grid-ep-hover relative flex h-10 w-full items-center justify-center border text-[12px] font-bold tracking-widest {ep.number ===
-									epNumber
+									class="episode-grid-stagger grid-ep-hover relative flex h-10 w-full items-center justify-center border text-[12px] font-bold tracking-widest {dimWatched(
+										ep.number
+									)
+										? 'is-watched opacity-50'
+										: ''} {ep.number === epNumber
 										? 'episode-playing pointer-events-none border-primary bg-primary text-black shadow-[0_0_15px_rgba(var(--primary-rgb),0.3)]'
 										: ep.filler
 											? 'border-amber-500/40 bg-amber-500/10 text-amber-300 hover:border-amber-400/70 hover:bg-amber-500/20 hover:text-amber-200'
@@ -1623,7 +1674,9 @@ import CommentsSection from '$lib/components/CommentsSection.svelte';
 								<div class="ep-collapse episode-stagger w-full shrink-0">
 									<div class="ep-collapse-inner">
 										<a
-											class="ep-card group mb-2 w-full {ep.number === epNumber ? 'is-playing' : ''}"
+											class="ep-card group mb-2 w-full {ep.number === epNumber
+												? 'is-playing'
+												: ''} {dimWatched(ep.number) ? 'opacity-50' : ''}"
 											href={link(ep.number)}
 											data-episode={ep.number}
 										>
@@ -1635,9 +1688,9 @@ import CommentsSection from '$lib/components/CommentsSection.svelte';
 													<img
 														alt={ep.title ?? `Episode ${ep.number}`}
 														class="h-full w-full object-cover transition-opacity duration-200 opacity-100 {shields &&
-												ep.number > epNumber
-													? 'scale-110 blur-md'
-													: ''}"
+														ep.number > epNumber
+															? 'scale-110 blur-md'
+															: ''}"
 														src={ep.thumbnail ?? anime?.cover_image?.large ?? '/rover.jpg'}
 														loading="lazy"
 													/>
@@ -1660,13 +1713,13 @@ import CommentsSection from '$lib/components/CommentsSection.svelte';
 														</h3>
 													</div>
 													<p
-												class="ep-desc {ep.description ? '' : 'is-empty'} {shields &&
-												ep.number > epNumber
-													? 'is-shielded'
-													: ''}"
-											>
-												{ep.description || 'No synopsis yet.'}
-											</p>
+														class="ep-desc {ep.description ? '' : 'is-empty'} {shields &&
+														ep.number > epNumber
+															? 'is-shielded'
+															: ''}"
+													>
+														{ep.description || 'No synopsis yet.'}
+													</p>
 													<div class="ep-foot">
 														<div class="ep-tags">
 															{#if ep.subbed ?? ep.sub}
@@ -1735,12 +1788,14 @@ import CommentsSection from '$lib/components/CommentsSection.svelte';
 		<div class="my-5 border-t border-solid border-gray-300/10"></div>
 		<div class="mt-6 grid gap-6 lg:grid-cols-[1fr_360px] xl:grid-cols-[1fr_440px]">
 			<div class="min-w-0">
-				<CommentsSection
-					targetType="episode"
-					targetId={String(anime.anime_id)}
-					episode={epNumber}
-					title="Comments"
-				/>
+				{#if showComments}
+					<CommentsSection
+						targetType="episode"
+						targetId={String(anime.anime_id)}
+						episode={epNumber}
+						title="Comments"
+					/>
+				{/if}
 			</div>
 
 			{#if relations.length || recommendations.length}
@@ -1853,15 +1908,15 @@ import CommentsSection from '$lib/components/CommentsSection.svelte';
 										</a>
 									{/each}
 								</div>
-									{#if recommendations.length > 5}
-										<button
-											type="button"
-											class="bg-card-background mb-3 w-full rounded-lg py-2.5 text-sm font-medium text-[#ffffffb2] transition-colors duration-200 hover:bg-[#27272c] hover:text-white"
-											onclick={() => (recExpanded = !recExpanded)}
-										>
-											{recExpanded ? 'Show less' : `Show ${recommendations.length - 5} more`}
-										</button>
-									{/if}
+								{#if recommendations.length > 5}
+									<button
+										type="button"
+										class="bg-card-background mb-3 w-full rounded-lg py-2.5 text-sm font-medium text-[#ffffffb2] transition-colors duration-200 hover:bg-[#27272c] hover:text-white"
+										onclick={() => (recExpanded = !recExpanded)}
+									>
+										{recExpanded ? 'Show less' : `Show ${recommendations.length - 5} more`}
+									</button>
+								{/if}
 							</div>
 						</div>
 					{/if}

@@ -156,7 +156,7 @@
 						{@const player = seat.side === 'black' ? game.black_player : game.white_player}
 						{@const rating = seat.side === 'black' ? game.black_rating : game.white_rating}
 						<div class="seat c-ynvv9a">
-							{#if player?.pfp}<img class="chx-avatar" src={player.pfp} alt="" />{/if}
+							<img class="chx-avatar" src={player?.pfp || '/rover.jpg'} alt="" />
 							<div class="min-w-0 flex-1">
 								<p class="seat-name c-ynvv9a">
 									<span class="seat-side c-ynvv9a" title={seat.side === 'black' ? 'Black' : 'White'}>

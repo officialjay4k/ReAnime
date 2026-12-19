@@ -218,7 +218,7 @@
 				{#each hall.ladder as row (row.name)}
 					<li class="lad c-maz6hp">
 						<span class="lad-rank chx-num c-maz6hp">{row.rank}</span>
-						{#if row.pfp}<img class="chx-avatar is-small" src={row.pfp} alt="" loading="lazy" />{/if}
+						<img class="chx-avatar is-small" src={row.pfp || '/rover.jpg'} alt="" loading="lazy" />
 						<span class="lad-name c-maz6hp">{row.name}</span>
 						<span class="lad-rec chx-num c-maz6hp" title="Won, lost, drawn">{row.wins} / {row.losses} / {row.draws}</span>
 						<span class="lad-n chx-num c-maz6hp">{row.rating}</span>

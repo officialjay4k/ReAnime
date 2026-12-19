@@ -1,3 +1,4 @@
+import { avatarOf } from '$lib/avatar';
 import { readFileSync, writeFileSync, mkdirSync, existsSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
@@ -12,13 +13,11 @@ export type Role = 'User' | 'Mod' | 'Admin';
 
 export interface Settings {
 	defaultLang: boolean;
-	preferDub: boolean;
 	skipIntro: boolean;
 	skipOutro: boolean;
 	autoNext: boolean;
 	autoPlay: boolean;
 	showComments: boolean;
-	dimWatched: boolean;
 	publicWatchlist: boolean;
 	syncPercentage: number;
 	notifLang: 'all' | 'sub' | 'dub';
@@ -26,15 +25,16 @@ export interface Settings {
 	hideWatching: boolean;
 	watchingVisibility: 'public' | 'friends' | 'private';
 	watchlistVisibility: 'public' | 'friends' | 'private';
-	syncService?: 'anilist' | 'mal';
-	syncAnilist?: boolean;
-	syncMal?: boolean;
 	notifFriends: boolean;
 	notifNews: boolean;
 	friendActivity: boolean;
-	romajiTitles?: boolean;
-	zoom?: number;
-	xmasTheme?: boolean;
+}
+
+/** Tracker connections live beside the settings, not inside them. */
+export interface SyncState {
+	service: 'anilist' | 'mal';
+	anilist: boolean;
+	mal: boolean;
 }
 
 export interface User {
@@ -59,6 +59,7 @@ export interface User {
 	isPrivate: boolean;
 	showOnlineStatus: boolean;
 	settings: Settings;
+	sync?: Partial<SyncState>;
 	badges: string[];
 	streak: number;
 	seleniteEarned?: number;
@@ -285,6 +286,8 @@ export interface SiteSettings {
 	 * environment so registration reopens without a redeploy.
 	 */
 	registration?: { mode: 'open' | 'invite'; code?: string };
+	/** One-shot data fixes already applied to this document, keyed by name. */
+	migrations?: Record<string, number>;
 }
 
 export interface DB {
@@ -319,6 +322,10 @@ export interface DB {
 	/** Open chess seats in The Hall, and every board that has been played. */
 	chess_tables?: import('./chess').ChessTable[];
 	chess_games?: import('./chess').ChessGame[];
+	/** Every XP award, paid or refused; the history feed reads this. */
+	xp_awards?: import('./xp-award').AwardRow[];
+	/** Every Selenite payment, paid or refused. */
+	aura_awards?: import('./aura').AuraRow[];
 }
 
 export interface NewsViewRow {
@@ -397,32 +404,68 @@ export const verifyPassword = (password: string, stored: string): boolean => {
 
 export const uid = (bytes = 10): string => randomBytes(bytes).toString('hex');
 
+/**
+ * A settings PATCH only carries the preferences the settings screen exposes, so
+ * anything else in the body is dropped rather than merged into the account.
+ */
+export const mergeSettings = (current: Partial<Settings> | undefined, patch: unknown): Settings => {
+	const base = { ...defaultSettings(), ...(current ?? {}) } as Record<string, unknown>;
+	const incoming = (patch && typeof patch === 'object' ? patch : {}) as Record<string, unknown>;
+	for (const [key, value] of Object.entries(incoming)) {
+		if (!(key in base)) continue;
+		if (typeof value !== typeof base[key]) continue;
+		if (Array.isArray(base[key]) !== Array.isArray(value)) continue;
+		base[key] = value;
+	}
+	return base as unknown as Settings;
+};
+
 export const defaultSettings = (): Settings => ({
-	defaultLang: true,
-	preferDub: false,
-	skipIntro: true,
-	skipOutro: true,
-	autoNext: true,
-	autoPlay: true,
-	showComments: false,
-	dimWatched: true,
+	defaultLang: false,
+	skipIntro: false,
+	skipOutro: false,
+	autoNext: false,
+	autoPlay: false,
+	showComments: true,
 	publicWatchlist: false,
 	syncPercentage: 80,
 	notifLang: 'all',
-	notifFolders: ['PAUSED', 'PLANNING', 'WATCHING'],
+	notifFolders: ['WATCHING', 'REWATCHING', 'PLANNING', 'PAUSED'],
 	hideWatching: false,
 	watchingVisibility: 'public',
-	watchlistVisibility: 'private',
+	watchlistVisibility: 'public',
 	notifFriends: true,
 	notifNews: true,
-	friendActivity: false,
-	romajiTitles: false,
-	zoom: 1,
-	xmasTheme: false,
-	syncService: 'anilist',
-	syncAnilist: false,
-	syncMal: false
+	friendActivity: false
 });
+
+/**
+ * A response carries only the keys the live API returns, so a row that still
+ * holds device-era extras (zoom, xmasTheme, tracker flags) is trimmed on read.
+ */
+export const projectSettings = (settings: Partial<Settings> | undefined): Settings => {
+	const merged = { ...defaultSettings(), ...(settings ?? {}) };
+	return Object.fromEntries(SETTINGS_KEYS.map((key) => [key, merged[key]])) as unknown as Settings;
+};
+
+export const SETTINGS_KEYS = [
+	'defaultLang',
+	'skipIntro',
+	'skipOutro',
+	'autoNext',
+	'autoPlay',
+	'showComments',
+	'publicWatchlist',
+	'syncPercentage',
+	'notifLang',
+	'notifFolders',
+	'hideWatching',
+	'watchingVisibility',
+	'watchlistVisibility',
+	'notifFriends',
+	'notifNews',
+	'friendActivity'
+] as const;
 
 /**
  * XP curve lifted from the upstream XP module: cost(level) = 20 + round(2.4*level),
@@ -446,6 +489,21 @@ export const levelFromXp = (xp: number): { level: number; into: number; need: nu
 	}
 	return { level, into: remaining, need: xpForLevel(level) };
 };
+
+/** The bar the profile renders is capped at 9,999,999 displayed XP. */
+export const MAX_XP = 9_999_999;
+
+/** Total XP needed to stand at the level cap, i.e. what level 100 costs. */
+export const XP_TO_LEVEL_CAP = Array.from({ length: MAX_LEVEL - 1 }, (_, index) =>
+	xpForLevel(index + 1)
+).reduce((total, cost) => total + cost, 0);
+
+/** XP earned past the cap is shown on its own, never folded into the bar. */
+export const xpPastCap = (xp: number): number => Math.max(0, xp - XP_TO_LEVEL_CAP);
+
+/** Progress fraction of the capped bar, 0 to 1. */
+export const xpFraction = (xp: number): number =>
+	Math.max(0, Math.min(1, (xp * XP_DISPLAY_SCALE) / MAX_XP));
 
 export const xpIntoLevel = (xp: number): number => {
 	const { into } = levelFromXp(xp);
@@ -527,6 +585,9 @@ function seed(): DB {
 }
 
 let cache: DB | null = null;
+/** The document as last read from or written to Postgres, which is what a diff
+ *  is measured against. */
+let base: DB | null = null;
 /** Set when hydrate() had to promote an account, so the change is written back. */
 let promoted = false;
 let cacheStamp = 0;
@@ -550,6 +611,17 @@ let lastRefresh = 0;
  */
 function hydrate(doc: DB): DB {
 	if (!doc.news_views) doc.news_views = [];
+	// "Show comments" used to ship with a false default that nothing read, so every
+	// account carries an off value it never chose. Turn the section on once; the
+	// toggle owns it from here.
+	const migrations = (doc.site.migrations ??= {});
+	if (!migrations.showCommentsDefault) {
+		for (const user of doc.users ?? []) {
+			user.settings = { ...defaultSettings(), ...(user.settings ?? {}), showComments: true };
+		}
+		migrations.showCommentsDefault = 1;
+		promoted = true;
+	}
 	// A document with members but no admin is unreachable: nobody can open the
 	// shop, quests or site settings. The oldest account takes the role.
 	if (doc.users?.length && !doc.users.some((u) => u.role === 'Admin')) {
@@ -629,8 +701,7 @@ export async function initStore(): Promise<void> {
 	const edge = getEdgeCache();
 	if (edge) {
 		try {
-			const hit =
-				(await edge.match(STORE_CACHE_KEY)) ?? (await edge.match(STORE_LAST_KEY));
+			const hit = (await edge.match(STORE_CACHE_KEY)) ?? (await edge.match(STORE_LAST_KEY));
 			if (hit) {
 				const stored = (await hit.json()) as { doc: DB; version: number };
 				cache = stored.doc;
@@ -695,23 +766,24 @@ export async function refreshStore(): Promise<void> {
 	// A fresh isolate just read the document; a second read in the same breath only
 	// adds a round trip to the first paint.
 	if (Date.now() - lastInit < 1000) return;
+	if (!pgEnabled() || !cache) return;
 	// Inline mode has no background write to protect, and skipping the check while
 	// dirty left an isolate serving its own stale copy forever.
-	if (!pgEnabled() || !cache) return;
 	if (!inlineWrites && (dirty || pending)) return;
 	const now = Date.now();
 	if (now - lastRefresh < 200) return;
 	lastRefresh = now;
 	try {
-		// The version is a 4-byte read; the document is a few hundred kilobytes.
-		const version = await currentVersion();
-		if (version > pgVersion) {
-			const row = await loadDoc<DB>();
-			if (row && row.version > pgVersion) {
-				cache = dirty ? mergeDocs(row.doc, cache) : row.doc;
-				if (!cache.chat) cache.chat = [];
-				pgVersion = row.version;
-			}
+		const row = await loadDoc<DB>();
+		// The awaits above are real interleaving points: a handler in this isolate
+		// may have started mutating while the read was in flight.
+		if (!row) return;
+		if (!inlineWrites && (dirty || pending)) return;
+		if (row.version > pgVersion) {
+			adopt(dirty ? mergeDocs(row.doc, cache) : row.doc);
+			// What is committed is the remote copy, so our unsaved rows still diff out.
+			base = cloneDoc(row.doc);
+			pgVersion = row.version;
 		}
 	} catch (err) {
 		console.error('[db] refresh failed:', (err as Error).message);
@@ -759,6 +831,145 @@ function mergeDocs(remote: DB, local: DB): DB {
 	}
 	return merged;
 }
+
+/**
+ * Row identity inside a collection.
+ *
+ * Every write used to replace the whole document, and a conflict was resolved by
+ * appending only local rows whose `id` the committed copy lacked. Rows with no
+ * `id` — sessions, votes, watchlist entries — were therefore dropped on every
+ * conflict, and no updated row ever won. Conflicts are constant (chat, presence
+ * and notification rows are written continuously), so a vote or a setting change
+ * looked like it saved — the document version went up — and then vanished.
+ *
+ * Rows are now matched by a stable key and the intent is replayed onto whatever
+ * another instance committed, so adds, edits and removals all survive.
+ */
+const ROW_KEY: Record<string, (row: Record<string, any>) => string> = {
+	sessions: (r) => String(r.token ?? ''),
+	votes: (r) => `${r.user_id}|${r.target_type}|${r.target_id}`,
+	watchlist: (r) => `${r.user_id}|${r.anime_id}`,
+	progress: (r) => String(r.id ?? `${r.user_id}|${r.anime_id}|${r.episode_id}`),
+	news_views: (r) => String(r.id ?? r.slug ?? ''),
+	chess_games: (r) => String(r.id ?? r.table_id ?? ''),
+	chess_tables: (r) => String(r.id ?? r.code ?? '')
+};
+
+const rowKey = (collection: string, row: Record<string, any>): string => {
+	const named = ROW_KEY[collection];
+	if (named) return named(row);
+	if (row && typeof row.id === 'string' && row.id) return row.id;
+	// Add-only rows without an id collapse when identical, which is the
+	// cheapest stable answer for append-only collections.
+	return JSON.stringify(row, Object.keys(row ?? {}).sort());
+};
+
+/** Collections are whatever array-valued keys the document carries, so a new
+ *  collection cannot be forgotten here the way `votes` was. */
+const collectionNames = (...docs: (DB | null)[]): string[] => {
+	const names = new Set<string>(COLLECTIONS);
+	for (const doc of docs) {
+		if (!doc) continue;
+		for (const [key, value] of Object.entries(doc as unknown as Record<string, unknown>)) {
+			if (Array.isArray(value)) names.add(key);
+		}
+	}
+	return [...names];
+};
+
+export interface Delta {
+	collections: Record<string, { upsert: Record<string, any>[]; remove: string[] }>;
+	top: Record<string, unknown>;
+	empty: boolean;
+}
+
+/** What changed between the committed document and ours: per-collection upserts
+ *  and removals, plus any non-array top-level value that moved. */
+export function diffDoc(base: DB | null, local: DB): Delta {
+	const delta: Delta = { collections: {}, top: {}, empty: true };
+	if (!base) {
+		delta.empty = false;
+		for (const name of collectionNames(local)) {
+			const rows = (local as unknown as Record<string, any>)[name];
+			if (Array.isArray(rows)) delta.collections[name] = { upsert: rows, remove: [] };
+		}
+		for (const [key, value] of Object.entries(local as unknown as Record<string, unknown>)) {
+			if (!Array.isArray(value)) delta.top[key] = value;
+		}
+		return delta;
+	}
+	for (const name of collectionNames(base, local)) {
+		const before = (base as unknown as Record<string, any>)[name];
+		const after = (local as unknown as Record<string, any>)[name];
+		if (!Array.isArray(after) && !Array.isArray(before)) continue;
+		const oldRows = Array.isArray(before) ? before : [];
+		const newRows = Array.isArray(after) ? after : [];
+		const oldKeys = new Map(oldRows.map((row: any) => [rowKey(name, row), row]));
+		const newKeys = new Set(newRows.map((row: any) => rowKey(name, row)));
+		const upsert: Record<string, any>[] = [];
+		for (const row of newRows) {
+			const key = rowKey(name, row);
+			const prev = oldKeys.get(key);
+			if (!prev || JSON.stringify(prev) !== JSON.stringify(row)) upsert.push(row);
+		}
+		const remove = [...oldKeys.keys()].filter((key) => !newKeys.has(key));
+		if (upsert.length || remove.length) {
+			delta.collections[name] = { upsert, remove };
+			delta.empty = false;
+		}
+	}
+	for (const [key, value] of Object.entries(local as unknown as Record<string, unknown>)) {
+		if (Array.isArray(value)) continue;
+		if (
+			JSON.stringify((base as unknown as Record<string, unknown>)[key]) !== JSON.stringify(value)
+		) {
+			delta.top[key] = value;
+			delta.empty = false;
+		}
+	}
+	for (const key of Object.keys(base as unknown as Record<string, unknown>)) {
+		if (Array.isArray((local as unknown as Record<string, unknown>)[key])) continue;
+		if (!(key in (local as unknown as Record<string, unknown>))) {
+			delta.top[key] = undefined;
+			delta.empty = false;
+		}
+	}
+	return delta;
+}
+
+/** Replays a diff onto the freshly committed document. */
+export function applyDelta(remote: DB, delta: Delta): DB {
+	const merged = { ...(remote as unknown as Record<string, any>) };
+	for (const [name, change] of Object.entries(delta.collections)) {
+		const rows: Record<string, any>[] = Array.isArray(merged[name]) ? [...merged[name]] : [];
+		const index = new Map(rows.map((row, i) => [rowKey(name, row), i]));
+		const removed = new Set(change.remove);
+		const kept = rows.filter((row) => {
+			const key = rowKey(name, row);
+			return !removed.has(key) || change.upsert.some((next) => rowKey(name, next) === key);
+		});
+		index.clear();
+		kept.forEach((row, i) => index.set(rowKey(name, row), i));
+		for (const row of change.upsert) {
+			const key = rowKey(name, row);
+			const at = index.get(key);
+			if (at === undefined) {
+				index.set(key, kept.length);
+				kept.push({ ...row });
+			} else {
+				kept[at] = { ...row };
+			}
+		}
+		merged[name] = kept;
+	}
+	for (const [key, value] of Object.entries(delta.top)) {
+		if (value === undefined) delete merged[key];
+		else merged[key] = value;
+	}
+	return merged as DB;
+}
+
+const cloneDoc = (doc: DB): DB => JSON.parse(JSON.stringify(doc)) as DB;
 
 /**
  * Keeps the synced document inside the limits of its single Postgres row.
@@ -824,6 +1035,52 @@ export function save(): void {
 	schedule();
 }
 
+/**
+ * Commits the difference between the last committed document and ours.
+ *
+ * The delta is captured once and replayed onto whatever is committed, which is
+ * what makes a retry safe: another instance's unrelated rows stay, ours land,
+ * and an update to a row both of us touched resolves to the newest writer.
+ */
+const MAX_WRITE_ATTEMPTS = 6;
+
+async function commit(delta: Delta, origin: DB): Promise<boolean> {
+	if (delta.empty) return true;
+	for (let attempt = 0; attempt < MAX_WRITE_ATTEMPTS; attempt++) {
+		const remote = await loadDoc<DB>();
+		const source = remote ? remote.doc : cache!;
+		const next = applyDelta(source, delta);
+		const version = remote ? await writeDoc(next, remote.version) : await insertDoc(next);
+		if (version !== null) {
+			// Anything a handler changed while this write was in flight
+			// is not in `next`; re-apply it so it is queued, not lost.
+			const leftover = diffDoc(origin, cache!);
+			base = cloneDoc(next);
+			adopt(applyDelta(next, leftover));
+			pgVersion = version;
+			return true;
+		}
+		// Someone committed first: reload and replay onto their document.
+		await new Promise((r) => setTimeout(r, 15 * (attempt + 1)));
+	}
+	return false;
+}
+
+/** Replaces the live document in place, so a handler holding a reference to it
+ *  keeps seeing the current state instead of a detached copy. */
+function adopt(next: DB): void {
+	if (!cache) {
+		cache = next;
+		return;
+	}
+	const target = cache as unknown as Record<string, unknown>;
+	for (const key of Object.keys(target)) {
+		if (!(key in (next as unknown as Record<string, unknown>))) delete target[key];
+	}
+	Object.assign(target, next);
+	cache = hydrate(cache);
+}
+
 function schedule(): void {
 	if (pending) return;
 	pending = (async () => {
@@ -831,24 +1088,15 @@ function schedule(): void {
 		try {
 			while (dirty) {
 				dirty = false;
-				const snapshot = cache!;
-				let next = await writeDoc(snapshot, pgVersion);
-				if (next === null) {
-					// Another instance committed first: re-read, merge our new rows in,
-					// then retry so nothing we just created is lost.
-					const remote = await loadDoc<DB>();
-					if (remote) {
-						cache = mergeDocs(remote.doc, snapshot);
-						pgVersion = remote.version;
-						next = await writeDoc(cache, pgVersion);
-					}
-					if (next === null) {
-						console.warn('[db] write conflict: another writer is active');
-						dirty = true;
-						break;
-					}
+				const origin = cloneDoc(cache!);
+				const delta = diffDoc(base, origin);
+				if (delta.empty) continue;
+				const committed = await commit(delta, origin);
+				if (!committed) {
+					console.warn('[db] write conflict: another writer is active');
+					dirty = true;
+					break;
 				}
-				pgVersion = next;
 			}
 		} catch (err) {
 			failed = true;
@@ -857,10 +1105,8 @@ function schedule(): void {
 		} finally {
 			pending = null;
 		}
-		if (dirty && failed) {
-			await new Promise((r) => setTimeout(r, 250));
-			schedule();
-		} else if (dirty) {
+		if (dirty) {
+			if (failed) await new Promise((r) => setTimeout(r, 250));
 			schedule();
 		}
 	})();
@@ -947,6 +1193,7 @@ export const publicUser = (u: User) => ({
 	displayName: u.username,
 	bio: u.bio,
 	pfp: u.pfp,
+	avatar: avatarOf(u),
 	banner: u.banner,
 	avatarFrame: u.avatarFrame,
 	nameplate: u.nameplate,

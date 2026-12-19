@@ -42,6 +42,8 @@ import {
 	tierFor,
 	MAX_LEVEL,
 	defaultSettings,
+	projectSettings,
+	mergeSettings,
 	COLLECTIONS,
 	type User,
 	type Role,
@@ -51,7 +53,7 @@ import {
 	type Comment as CommentRow
 } from './db';
 import { randomBytes } from 'node:crypto';
-import { DEFAULT_AVATAR } from '$lib/avatar';
+import { DEFAULT_AVATAR, avatarOf } from '$lib/avatar';
 import { nextLikeCount, resolveVote, type Vote } from './comment-votes';
 import { xpPage } from './xp';
 import scheduleData from '../../../data/schedule.json';
@@ -68,6 +70,10 @@ import {
 	createSession,
 	destroySession,
 	grantXp,
+	applyAward,
+	awardLedger,
+	applyAura,
+	auraLedger,
 	rankFor,
 	titleFor,
 	type Anime
@@ -103,6 +109,8 @@ import { chat } from './chat';
 import { sendMail, verificationEmail, resetEmail, mailEnabled } from './mail';
 import { rateLimit, clientKey } from './ratelimit';
 import { challenge, solutionValid, issueToken, tokenValid } from './human';
+import { completionAward, episodeAward, socialAward, streakAward } from './xp-award';
+import { auraComment, auraLike, auraPost, auraRating, auraWatchlist } from './aura';
 import { registrationGate } from './registration';
 import { notify } from './notify';
 import {
@@ -629,7 +637,6 @@ const health: Handler = async () => {
 	// the last measurement and lets the database answer on its own schedule.
 	if (lastHealth && Date.now() - lastHealth.at < 20_000) return reply(lastHealth.payload);
 
-
 	let dbOk: boolean | null = null;
 	if (pgEnabled()) {
 		const probe = currentVersion().then(
@@ -677,16 +684,16 @@ const getUser: Handler = (ctx) => {
 
 const getSettings: Handler = (ctx) => {
 	const user = authed(ctx);
-	return ok(user.settings);
+	// Mirrors the upstream response: the whole settings object, never a partial one.
+	return ok(projectSettings(user.settings));
 };
 
 const patchSettings: Handler = async (ctx) => {
 	const user = authed(ctx);
 	const body = await ctx.request.json().catch(() => ({}));
-	user.settings = { ...user.settings, ...body };
-	if (typeof body.zoom === 'number') user.settings.zoom = body.zoom;
+	user.settings = mergeSettings(user.settings, body);
 	save();
-	return ok({ success: true, settings: user.settings });
+	return ok({ success: true, settings: projectSettings(user.settings) });
 };
 
 const updateProfile: Handler = async (ctx) => {
@@ -720,14 +727,15 @@ const updatePassword: Handler = async (ctx) => {
 };
 
 const syncState = (user: User) => {
-	const settings = user.settings ?? defaultSettings();
+	const settings = projectSettings(user.settings);
+	const sync = user.sync ?? {};
 	return {
 		success: true,
-		anilist: Boolean(settings.syncAnilist),
-		mal: Boolean(settings.syncMal),
-		service: settings.syncService === 'mal' ? 'mal' : 'anilist',
+		anilist: Boolean(sync.anilist),
+		mal: Boolean(sync.mal),
+		service: sync.service === 'mal' ? 'mal' : 'anilist',
 		interval: 30,
-		percentage: settings.syncPercentage ?? 80
+		percentage: settings.syncPercentage
 	};
 };
 
@@ -738,10 +746,10 @@ const postSync: Handler = async (ctx) => {
 	const body = (await ctx.request.json().catch(() => ({}))) as Record<string, unknown>;
 	const service = body.service === 'mal' ? 'mal' : 'anilist';
 	const connected = body.connected === undefined ? true : Boolean(body.connected);
-	user.settings = {
-		...(user.settings ?? defaultSettings()),
-		syncService: service,
-		...(service === 'mal' ? { syncMal: connected } : { syncAnilist: connected })
+	user.sync = {
+		...(user.sync ?? {}),
+		service,
+		...(service === 'mal' ? { mal: connected } : { anilist: connected })
 	};
 	save();
 	return ok(syncState(user));
@@ -790,6 +798,12 @@ const uploadAvatar: Handler = async (ctx) => {
 	const body = (await ctx.request.json().catch(() => ({}))) as Record<string, unknown>;
 	const dataUrl = String(body.dataUrl ?? '');
 	const url = String(body.url ?? '');
+	// Going back to the mascot is a real choice, so it needs a way to be said.
+	if (body.clear === true) {
+		user.pfp = '';
+		save();
+		return ok({ success: true, pfp: '' });
+	}
 	if (url) {
 		if (!/^https?:\/\//i.test(url)) {
 			return json({ success: false, message: 'Avatar links must be http(s)' }, { status: 400 });
@@ -1473,8 +1487,36 @@ const postProgress: Handler = async (ctx) => {
 	};
 	if (existing) Object.assign(existing, row);
 	else store.progress.push(row);
-	grantXp(user, 2);
-	return ok({ success: true, progress: row });
+
+	const at = new Date().toISOString();
+	const fraction = row.duration > 0 ? row.current_time / row.duration : 0;
+	const episode = episodeAward({
+		ledger: awardLedger(user.id),
+		animeId: row.anime_id,
+		episodeId: row.episode_id,
+		watchedFraction: fraction,
+		seconds: row.duration,
+		level: user.level,
+		at
+	});
+	applyAward(user, episode);
+	if (episode.amount > 0) {
+		const lastPaidDay =
+			awardLedger(user.id)
+				.filter((r) => r.amount > 0 && r.key.startsWith('streak:'))
+				.map((r) => r.at.slice(0, 10))
+				.sort()
+				.pop() ?? null;
+		const streak = streakAward({
+			ledger: awardLedger(user.id),
+			streak: user.streak,
+			lastPaidDay,
+			at
+		});
+		user.streak = streak.streak;
+		applyAward(user, streak.decision);
+	}
+	return ok({ success: true, progress: row, xp: episode.amount });
 };
 
 /* ------------------------------------------------------- watchlist + lists -- */
@@ -1605,6 +1647,12 @@ const watchlistUpsert: Handler = async (ctx) => {
 		updated_at: now
 	};
 	row.status = status;
+	if (body.score !== undefined && row.score !== score && score > 0) {
+		applyAura(
+			user,
+			auraRating({ ledger: auraLedger(user.id), animeId: String(row.anime_id), at: now })
+		);
+	}
 	if (body.score !== undefined) row.score = score;
 	if (body.progress !== undefined) {
 		const total = episodesFor(resolveAnime(animeId) ?? ({ episodes: [] } as never)).length;
@@ -1614,8 +1662,27 @@ const watchlistUpsert: Handler = async (ctx) => {
 	if (body.rewatch_count !== undefined)
 		row.rewatch_count = Math.max(0, Number(body.rewatch_count) || 0);
 	row.updated_at = now;
-	if (!existing) store.watchlist.push(row);
-	grantXp(user, 2);
+	if (!existing) {
+		store.watchlist.push(row);
+		applyAura(
+			user,
+			auraWatchlist({ ledger: auraLedger(user.id), animeId: String(row.anime_id), at: now })
+		);
+	}
+	if (status === 'Completed' && existing?.status !== 'Completed') {
+		const hasHistory = store.progress.some(
+			(p) => p.user_id === user.id && p.anime_id === String(row.anime_id)
+		);
+		applyAward(
+			user,
+			completionAward({
+				ledger: awardLedger(user.id),
+				animeId: String(row.anime_id),
+				hasHistory,
+				at: now
+			})
+		);
+	}
 	save();
 	return ok({ success: true, entry: watchlistEntry(row), rewatchCount: row.rewatch_count });
 };
@@ -1963,9 +2030,23 @@ const watchData: Handler = async (ctx) => {
 		start_date: animeFor(card.anime_id)?.start_date ?? null,
 		relations: animeFor(card.anime_id)?.relations ?? [],
 		next: eps.find((e) => e.number === Number(ep) + 1) ?? null,
-		prev: eps.find((e) => e.number === Number(ep) - 1) ?? null
+		prev: eps.find((e) => e.number === Number(ep) - 1) ?? null,
+		// Episode numbers the viewer has finished, so the list can dim them.
+		watched: watchedEpisodes(anime.anime_id, user)
 	});
 };
+
+/** Episodes whose saved position reached the end, as episode numbers. */
+function watchedEpisodes(animeId: string, user: User | null | undefined): number[] {
+	if (!user) return [];
+	const numbers = new Set<number>();
+	for (const row of db().progress) {
+		if (row.user_id !== user.id || row.anime_id !== animeId) continue;
+		const fraction = row.duration > 0 ? row.current_time / row.duration : 0;
+		if (fraction >= 0.9) numbers.add(Number(row.episode_id));
+	}
+	return [...numbers].filter((n) => Number.isFinite(n));
+}
 
 /* ------------------------------------------------------------- community -- */
 
@@ -1995,7 +2076,7 @@ const postShape = (
 		author: author?.username ?? 'deleted',
 		author_display_name: author?.display_name ?? author?.username ?? 'deleted',
 		author_id: p.user_id,
-		author_avatar: (author?.pfp ?? '').replace('/api/v1/user/pfp-token', ''),
+		author_avatar: avatarOf(author),
 		author_frame: author?.avatarFrame ?? '',
 		author_plate: author?.nameplate ?? '',
 		author_aura: author?.level ?? 1,
@@ -2276,7 +2357,18 @@ const createPost: Handler = async (ctx) => {
 		slug
 	};
 	db().posts.push(post);
-	grantXp(user, 15);
+	applyAward(
+		user,
+		socialAward({
+			ledger: awardLedger(user.id),
+			id: post.id,
+			kind: 'post',
+			length: content.length,
+			level: user.level,
+			at: post.created_at
+		})
+	);
+	applyAura(user, auraPost({ ledger: auraLedger(user.id), id: post.id, at: post.created_at }));
 	return ok({ success: true, post: postShape(post, viewerId(ctx)) });
 };
 
@@ -2335,7 +2427,7 @@ const commentShape = (
 		spoiler: c.spoiler,
 		author: user?.username ?? 'deleted',
 		author_id: c.user_id,
-		author_avatar: user?.pfp ?? '',
+		author_avatar: avatarOf(user),
 		author_frame: user?.avatarFrame ?? '',
 		author_plate: user?.nameplate ?? '',
 		author_level: user?.level ?? 1,
@@ -2457,7 +2549,26 @@ const postComment: Handler = async (ctx) => {
 				user.id
 			);
 	}
-	grantXp(user, 5);
+	applyAward(
+		user,
+		socialAward({
+			ledger: awardLedger(user.id),
+			id: c.id,
+			kind: 'comment',
+			length: String(c.body ?? '').length,
+			level: user.level,
+			at: c.created_at
+		})
+	);
+	applyAura(
+		user,
+		auraComment({
+			ledger: auraLedger(user.id),
+			id: c.id,
+			length: String(c.body ?? '').length,
+			at: c.created_at
+		})
+	);
 	return ok({ success: true, comment: commentShape(c, viewerId(ctx)) });
 };
 
@@ -2504,6 +2615,26 @@ const voteComment: Handler = async (ctx) => {
 	const raw = body.direction ?? (body.like === false ? 0 : 1);
 	const want: 1 | -1 | 0 = raw === 0 ? 0 : raw === -1 ? -1 : 1;
 	const { likes, dislikes, state } = commentVote(c, user.id, want);
+	if (state === 1 && c.user_id !== user.id) {
+		// A like pays the author one Selenite; accounts that never watched pay none.
+		const author = db().users.find((u) => u.id === c.user_id);
+		if (author) {
+			const createdAt = Date.parse(user.created_at);
+			const ageDays = Number.isFinite(createdAt) ? (Date.now() - createdAt) / 86_400_000 : 0;
+			const episodes = db().progress.filter((p) => p.user_id === user.id).length;
+			applyAura(
+				author,
+				auraLike({
+					ledger: auraLedger(author.id),
+					id: `${c.id}:${user.id}:${state}`,
+					selfLike: false,
+					likerAgeDays: ageDays,
+					likerEpisodes: episodes,
+					at: new Date().toISOString()
+				})
+			);
+		}
+	}
 	return ok({ success: true, likes, dislikes, user_vote: state, user_like: state === 1 });
 };
 
@@ -3322,7 +3453,6 @@ const claimQuest: Handler = async (ctx) => {
 		return json({ success: false, message: 'Quest not finished' }, { status: 409 });
 	user.claimed_quests.push(quest.id);
 	user.selenite += quest.reward;
-	grantXp(user, 25);
 	save();
 	return ok({ success: true, selenite: user.selenite });
 };
@@ -3504,7 +3634,7 @@ const leaderboard: Handler = (ctx) => {
 		rank: i + 1,
 		name: nameOf(u),
 		xp: u.xp.toLocaleString('en-US'),
-		avatar: u.pfp || ''
+		avatar: avatarOf(u)
 	}));
 
 	const contenders = rankedUsers.slice(3, limit).map((u, i) => ({
@@ -3513,7 +3643,7 @@ const leaderboard: Handler = (ctx) => {
 		name: nameOf(u),
 		xp: u.xp.toLocaleString('en-US'),
 		lvl: String(u.level),
-		avatar: u.pfp || ''
+		avatar: avatarOf(u)
 	}));
 
 	const liveComments = [...db().comments]
@@ -3527,7 +3657,7 @@ const leaderboard: Handler = (ctx) => {
 				user_vote: voteOf('comment', c.id, viewerId(ctx)),
 				rank: i + 1,
 				author: author?.username ?? 'deleted',
-				avatar: author?.pfp || '',
+				avatar: avatarOf(author),
 				ago: timeAgo(c.created_at),
 				body: c.body.slice(0, 160),
 				likes: String(c.likes),
@@ -3919,7 +4049,11 @@ const streamThumb: Handler = async (ctx) => {
 	if (!url) return json({ success: false, message: 'Missing sprite url' }, { status: 400 });
 	try {
 		const { body, type } = await fetchSegment(url, MEDIA_HEADERS.referer);
-		return mediaResponse(body, type.startsWith('image/') ? type : 'image/jpeg', 'public, max-age=86400, immutable');
+		return mediaResponse(
+			body,
+			type.startsWith('image/') ? type : 'image/jpeg',
+			'public, max-age=86400, immutable'
+		);
 	} catch (err) {
 		return json(
 			{ success: false, message: err instanceof Error ? err.message : 'Sprite failed' },

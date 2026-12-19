@@ -7,7 +7,10 @@ import {
 	verifyPassword,
 	levelFromXp,
 	xpForLevel,
-	defaultSettings
+	defaultSettings,
+	mergeSettings,
+	projectSettings,
+	SETTINGS_KEYS
 } from '../src/lib/server/db';
 
 beforeEach(() => {
@@ -39,6 +42,36 @@ describe('level curve', () => {
 });
 
 describe('settings defaults', () => {
+	// Extracted from the live client bundle: the object the preferences screen seeds
+	// itself with before the account payload arrives. A new account must land on these.
+	const upstreamDefaults: Record<string, unknown> = {
+		defaultLang: false,
+		skipIntro: false,
+		skipOutro: false,
+		autoNext: false,
+		autoPlay: false,
+		// The guest seed in the upstream bundle says false, but their watch page
+		// renders the thread regardless of it. Making the toggle real means
+		// defaulting it on, so nobody loses comments they can see today.
+		showComments: true,
+		publicWatchlist: false,
+		syncPercentage: 80,
+		notifLang: 'all',
+		notifFolders: ['WATCHING', 'REWATCHING', 'PLANNING', 'PAUSED'],
+		watchlistVisibility: 'public',
+		watchingVisibility: 'public',
+		notifFriends: true,
+		friendActivity: false,
+		notifNews: true
+	};
+
+	it('matches the upstream default for every preference', () => {
+		const settings = defaultSettings() as unknown as Record<string, unknown>;
+		for (const [key, value] of Object.entries(upstreamDefaults)) {
+			expect(settings[key], key).toEqual(value);
+		}
+	});
+
 	it('ships the preference keys the settings UI binds to', () => {
 		const s = defaultSettings();
 		for (const key of [
@@ -46,9 +79,8 @@ describe('settings defaults', () => {
 			'autoNext',
 			'skipIntro',
 			'skipOutro',
-			'preferDub',
 			'showComments',
-			'dimWatched'
+			'notifFolders'
 		]) {
 			expect(s).toHaveProperty(key);
 		}
@@ -84,4 +116,76 @@ describe('seed data', () => {
 		const ids = db().users.map((u) => u.id);
 		expect(new Set(ids).size).toBe(ids.length);
 	});
+});
+
+describe('settings writes', () => {
+        it('keeps every preference a settings PATCH sends', () => {
+                const merged = mergeSettings(undefined, {
+                        autoPlay: true,
+                        skipIntro: true,
+                        defaultLang: true,
+                        notifNews: false,
+                        notifLang: 'dub',
+                        notifFolders: ['WATCHING', 'COMPLETED'],
+                        syncPercentage: 95
+                });
+                expect(merged.autoPlay).toBe(true);
+                expect(merged.skipIntro).toBe(true);
+                expect(merged.defaultLang).toBe(true);
+                expect(merged.notifNews).toBe(false);
+                expect(merged.notifLang).toBe('dub');
+                expect(merged.notifFolders).toEqual(['WATCHING', 'COMPLETED']);
+                expect(merged.syncPercentage).toBe(95);
+        });
+
+        it('drops unknown keys and wrongly typed values', () => {
+                const merged = mergeSettings(undefined, {
+                        role: 'Admin',
+                        xp: 999999,
+                        autoPlay: 'yes',
+                        notifFolders: 'WATCHING'
+                });
+                expect(merged).not.toHaveProperty('role');
+                expect(merged).not.toHaveProperty('xp');
+                expect(merged.autoPlay).toBe(false);
+                expect(merged.notifFolders).toEqual(['WATCHING', 'REWATCHING', 'PLANNING', 'PAUSED']);
+        });
+});
+
+describe('settings payload', () => {
+        it('returns exactly the keys the live endpoint returns', () => {
+                const live = [
+                        'defaultLang',
+                        'skipIntro',
+                        'skipOutro',
+                        'autoNext',
+                        'autoPlay',
+                        'showComments',
+                        'publicWatchlist',
+                        'syncPercentage',
+                        'notifLang',
+                        'notifFolders',
+                        'hideWatching',
+                        'watchingVisibility',
+                        'watchlistVisibility',
+                        'notifFriends',
+                        'notifNews',
+                        'friendActivity'
+                ];
+                expect([...SETTINGS_KEYS].sort()).toEqual([...live].sort());
+                expect(Object.keys(projectSettings(undefined)).sort()).toEqual([...live].sort());
+        });
+
+        it('trims keys a row still carries but the endpoint does not return', () => {
+                const projected = projectSettings({
+                        autoPlay: true,
+                        zoom: 2,
+                        xmasTheme: true,
+                        syncAnilist: true
+                } as never);
+                expect(projected.autoPlay).toBe(true);
+                expect(projected).not.toHaveProperty('zoom');
+                expect(projected).not.toHaveProperty('xmasTheme');
+                expect(projected).not.toHaveProperty('syncAnilist');
+        });
 });

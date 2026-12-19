@@ -2,7 +2,94 @@
 
 Living log. Read this first if the session restarts.
 
-## 2026-12-16 — dub availability reported as 0
+D## 2026-12-19 — writes that vanished were never framed
+
+The report was "settings toggles revert, votes revert, watchlist status
+reverts". The store was fine. The **transport** was not.
+
+- **Root cause.** `src/hooks.server.ts` compressed text responses by hand and
+  deleted `content-length` after setting `content-encoding`. The Vite dev
+  middleware then re-added the *uncompressed* length and dropped the encoding,
+  so a 150-byte gzip body arrived under `content-length: 376`. Chrome aborts
+  that as `net::ERR_CONTENT_LENGTH_MISMATCH`, the app's `fetch` rejects, and
+  every write looks like a no-op. `curl` hid it because curl tolerates the
+  mismatch. Production was unaffected: the Worker path returns early through
+  `compressesUpstream()`.
+- **Fix.** Compression is skipped under `dev`, and the framed response now
+  states its own `content-length`. Verified with `accept-encoding: gzip`:
+  376 bytes declared, 376 received.
+- **Settings.** A refused `PATCH` now reports itself and reverts the control:
+  `saveAccount()` returns a boolean, `paint(on)` redraws a toggle, and the
+  folder checkboxes restore their box. Toggles previously stayed flipped on a
+  failure, which is what made the bug look like lost state.
+- **Scroll.** Arriving at any settings pane scrolls the window and
+  `.settings-main` to the top on mount, again on the next frame and once at
+  60 ms, so a restored scroll position cannot leave the page mid-document.
+- **`dimWatched` is real.** `GET /api/v1/watch/:id` now carries
+  `watched: number[]` (episode numbers whose saved position passed 90%), and
+  both episode layouts fade those tiles. Verified: `1:on 2:dim 3:on 4:on`.
+- **`showComments` is real.** The watch page renders the thread only when the
+  account's preference is on; verified 2 headings on, 0 off. The preference
+  defaults to on: the upstream bundle seeds it `false` and then ignores it, so
+  honouring `false` verbatim would hide a thread nobody asked to hide. Accounts
+  written before this change are flipped once by
+  `site.migrations.showCommentsDefault`. See DECISIONS.md.
+- **Verified.** 156 unit tests pass, `tsc` clean, `svelte-check` 0 errors,
+  build succeeds, and a Playwright pass on the audit schema confirms: settings
+  PATCH persists across reload (`true → false`, toggle inactive), scroll lands
+  at 0, a comment vote returns `user_vote: 1` with `likes: 1`, and a watchlist
+  write reads back `Completed`.
+
+## 2026-12-19 (later) — the account picture can be taken off again
+
+- **Gap.** `POST /api/v1/user/avatar` could set a picture and never clear one:
+  an empty body value fell through to a 400, and the account pane offered only
+  the pencil. The mascot fallback existed (`avatarOf`) with no way to reach it.
+- **Fix.** `{ clear: true }` sets `pfp` back to `''`; a small × on the avatar
+  frame calls it and the per-user sheet refreshes. The listener sits in the
+  component because `{#if user.pfp}` means the button does not exist at mount
+  time, which is also why the first attempt at wiring it from
+  `settings-wiring.ts` silently did nothing.
+- **Verified in a browser.** Upload (16 px PNG) → `data:image/png;base64,…`
+  stored and painted; × → `""`; reload → `/rover.jpg` and the × is gone.
+
+## 2026-12-16 — preferences walked one setting at a time
+
+- **Done.** Every control on `/profile/preferences` was compared with the live
+  account and the live client bundle, then moved to the storage the original
+  uses. `docs/harness/SETTINGS_MATRIX.md` holds the table: label, control,
+  default, sink, effect, status. Summary:
+  - playback prefs (`autoPlay`, `autoNext`, `skipIntro`, `skipOutro`,
+    `defaultLang`) are account keys, not localStorage; the settings screen also
+    mirrors them into the player's `project_r_settings` key so the player agrees
+    on a device that has never opened settings;
+  - `notifNews` / `friendActivity` / `notifFolders` / `notifLang` /
+    `watchlistVisibility` / `watchingVisibility` persist to
+    `PATCH /api/v1/user/settings`; the six Watchlist Folders checkboxes were
+    inert and now write `notifFolders`;
+  - `Disable Ads` uses the device key `disable_ads`, matching the live bundle;
+  - Browser Notifications is driven by `Notification.permission`, because the
+    live account payload has no push key at all.
+- **Payload parity.** `GET /api/v1/user/settings` now returns exactly the
+  sixteen keys the live endpoint returns — `defaultLang`, `skipIntro`,
+  `skipOutro`, `autoNext`, `autoPlay`, `showComments`, `publicWatchlist`,
+  `syncPercentage`, `notifLang`, `notifFolders`, `hideWatching`,
+  `watchingVisibility`, `watchlistVisibility`, `notifFriends`, `notifNews`,
+  `friendActivity`. `preferDub` and `pushNotifications` were dropped from the
+  contract; tracker connections moved to `user.sync` behind `/api/v1/user/sync`.
+- **Write filter.** Settings PATCHes go through `mergeSettings`, so unknown keys
+  and wrongly typed values cannot land on an account.
+- **Account pane.** The layout hands the shell the signed-in user's own record
+  (email included, same shape as `GET /api/v1/user`) and the joined line reads
+  `joinDate`.
+- **Test isolation bug found and fixed.** Three unit-test files imported server
+  modules without pointing `REANIME_DATA_DIR` at a temp directory, so a test run
+  rewrote the dev server's `data/runtime/db.json` and wiped accounts. Isolation
+  is now a global `setupFiles` entry in `vite.config.ts`.
+- **Verified.** 106 unit tests pass, `tsc` clean, `svelte-check` 0 errors,
+  production build succeeds, and a Playwright pass flips account toggles
+  (`Auto play`, `Skip intro automatically`), a folder checkbox and the radio
+  groups, confirming each lands on the server and survives a reload.## 2026-12-16 — dub availability reported as 0
 
 - **Done.** `dubbed: 0` with 0/1180 episode flags traced to four discarding sites
   (`anime-detail.ts` forced the counter, `watchData` clamped it against
@@ -2041,7 +2128,7 @@ state is read (capped at 20) and only plays what members requested.
   restarts the dev server so the in-memory rate-limit buckets are fresh). All
   `zz*` accounts and their rows removed from the local store afterwards.
 - News index follow-up: the category tabs now come from the feed (`All ·
-  Release · News`) instead of upstream's editorial list, which left six of seven
+Release · News`) instead of upstream's editorial list, which left six of seven
   tabs empty because the API never sent `badge`; a tab writes `?category=` so the
   category link on an article page lands filtered. Video embeds in
   `media:content`/`enclosure` were being used as card artwork and rendered as
@@ -2049,8 +2136,6 @@ state is read (capped at 20) and only plays what members requested.
   `og:image` (six parallel fetches, per-slug memo, neutral tile as the last
   resort). Verified 32/32 cards with art, 0 broken thumbs, 6/6 tab checks,
   badges render, 84 unit tests, lint 0 errors, build clean.
-
-
 
 ## Payload-weight pass (schedule + home + shared assets)
 
@@ -2061,7 +2146,7 @@ sat in server payloads and third-party artwork.
 
 - **`/api/v1/schedule`** — slim projection (9 keys per episode, one cover size),
   `cache-control: public, max-age=60, s-maxage=300,
-  stale-while-revalidate=600`. Payload 357 kB → 135 kB; `/schedule/+page.ts` and
+stale-while-revalidate=600`. Payload 357 kB → 135 kB; `/schedule/+page.ts` and
   the home schedule rail read it through `cachedGet`/`getCached`, so an SPA hop
   between home and schedule no longer refetches.
 - **TMDB artwork** — every URL now carries the size the element actually paints.
@@ -2122,7 +2207,7 @@ episode snapshot holds 1 180 rows for the same id.
 
 ### P0: intermittent empties were a poisoned memo
 
-`src/lib/server/store.ts` cached a *failed* snapshot read as `{}`
+`src/lib/server/store.ts` cached a _failed_ snapshot read as `{}`
 (`catch { mirrored = {} }`). One transient gunzip/parse failure — memory
 pressure on a Worker, a short CPU budget — left that isolate with no episodes and
 no airing data for the rest of its life, which is exactly "works on reload,
@@ -2136,20 +2221,20 @@ retries.
 Measured with `node scripts/ttfb.mjs <base> <routes> <runs>` (cold = first
 request on a fresh process, then p50/p95 of the warm series).
 
-| route | before (cold / p50) | after (cold / p50) |
-| --- | --- | --- |
-| `/home` | 1 581 ms / 21 ms | 252 ms / 22 ms |
-| `/community` | 1 467 ms / **932 ms** | 35 ms / **6 ms** |
-| `/search` | 106 ms / 24 ms | 366 ms / 14 ms |
-| `/news` | 4 002 ms / 7 ms | 1 397 ms / 12 ms (warm) |
-| `/anime/one-piece-xamk74` | 52 ms / 38 ms | 81 ms / 38 ms |
-| `/watch/one-piece-xamk74` | 113 ms / 120 ms | 113 ms / 122 ms |
+| route                     | before (cold / p50)   | after (cold / p50)      |
+| ------------------------- | --------------------- | ----------------------- |
+| `/home`                   | 1 581 ms / 21 ms      | 252 ms / 22 ms          |
+| `/community`              | 1 467 ms / **932 ms** | 35 ms / **6 ms**        |
+| `/search`                 | 106 ms / 24 ms        | 366 ms / 14 ms          |
+| `/news`                   | 4 002 ms / 7 ms       | 1 397 ms / 12 ms (warm) |
+| `/anime/one-piece-xamk74` | 52 ms / 38 ms         | 81 ms / 38 ms           |
+| `/watch/one-piece-xamk74` | 113 ms / 120 ms       | 113 ms / 122 ms         |
 
 What was actually wrong:
 
 1. **`/api/v1/leaderboard` cost ~1 s per request.** Its `top_anime` fallback
    (used whenever nobody has watched anything, which is every request on this
-   deployment) filtered the 21 k catalogue and resolved *every* row through the
+   deployment) filtered the 21 k catalogue and resolved _every_ row through the
    4.4 MB detail snapshot. It is now memoised for five minutes and walks the
    popularity ranking only until five titles resolve. `/community`, which loads
    the board, went 932 ms → 5 ms.
@@ -2332,4 +2417,123 @@ Verified: `Cyberpunk: Edgerunners 2`, `The Apothecary Diaries Season 3`,
   with a token minted seconds earlier from `kaa.al` on the same host — it is an
   edge/ASN block, not a header or token problem.
 - Skip Outro now has a `hasNext` fallback: on the last episode it seeks to the end
-  instead of calling a no-op next-episode handler.
+  instead of calling a no-op next-episode handler.## 2026-12-19 — Worker verification, shared-pool bug, cutover blocker
+
+**Done**
+
+- Merged `main` into `cf-migration` (`3c36573`) and deployed it through the
+  Worker pipeline: the preview now serves the episode fix, the "New on site"
+  ranking, the trimmed catalogue and the 1.2 s bounded feed wait.
+- Found and fixed a Worker-only 500 class: the request hook closed the shared
+  Postgres pool after every response, so on a page that fans out API calls the
+  first response ended sockets the others still awaited. `/api/v1/anime/:id/rating`,
+  `/api/v1/anime/:id/comments` and `/api/v1/watchlist` answered 1101 because of it.
+  The close is gone (`495f2d3`); a Chromium pass over the watch page now shows
+  zero 5xx.
+- Verified playback on the Worker end to end: `stream/status` up, `stream/resolve`
+  returns 4 anikoto servers, the relayed master playlist is 1029 bytes of
+  `#EXTM3U`, the relayed subtitle is `text/vtt`, and Chromium advances to 85 s at
+  1440x1080.
+- Measured TTFB with both targets on the same code: Worker p50 132 ms, Vercel p50
+  118 ms on `/home`.
+
+**Blocked**
+
+- `ch.4kun.top` still resolves to Vercel. The `ch` record on `4kun.top` is a plain
+  CNAME to `cname.vercel-dns.com`; the `Cloudflare_API_Token` in this environment
+  is rejected by every endpoint (`9109`, `1000`, `10000`), there is no wrangler
+  OAuth session, and the dashboard sits behind Turnstile. Declaring the custom
+  domain in `wrangler.toml` cannot work either, because an attach will not replace
+  a record it does not manage, so that attempt was reverted in `44c1dcb`.
+  The two commands that finish it are in `docs/harness/CF_CUTOVER.md`.
+
+**Next**
+
+- Whoever holds Zone.DNS Edit on `4kun.top`: delete the `ch` CNAME, then
+  `npx wrangler deploy --domain ch.4kun.top`, then run the checklist in the
+  runbook. Rollback is re-creating the CNAME.
+
+
+
+## 2026-12-16 — Preferences smoke green; deploy blocked on credentials
+
+- **Done.** The preferences Playwright smoke that previously exited 1 now passes
+  end to end: all 17 rows render, three toggles flip and persist, zero console
+  errors. Root cause was the settings payload work (rows keyed to the live
+  sixteen-key contract) landing in the same batch.
+- **Blocked.** Canonical deploy. `ADAPTER=cloudflare npm run build` succeeds and
+  produces `.svelte-kit/cloudflare/_worker.js`, but `wrangler deploy` hangs with
+  no output and the only Cloudflare secret present verifies as
+  `Invalid API Token` (it is the R2/S3 bundle). Logged in DECISIONS.md with the
+  command for the owner to run.
+
+## 2026-12-16 — Selenite earning enforced
+
+- **Done.** `aura.ts` + `applyAura`/`auraLedger` pay the spend table the guide
+  publishes: watchlist 1 (first per anime, 10/day), rating 1 (first per anime,
+  10/day), comment 1 (≥20 chars, uncapped), post 2, like received 1 (never self,
+  never from accounts <3 days old or with no episodes).
+- The wallet is `selenite` with `seleniteEarned`/`seleniteSpent` moving alongside,
+  so `aura − spent` stays consistent for the shop page.
+- `/api/v1/user/xp` history now merges both ledgers: XP lines carry hundreds,
+  Selenite lines carry ones, exactly as the original's feed mixes "Episode 2 —
+  +1,000" with "Added to watchlist — +1".
+- Verified live: add + rate one anime → wallet +2, repeat rating → refused.
+- Tests: `tests/aura.test.ts` 9 cases; suite 140 passed, `tsc` 0 errors.
+
+## 2026-12-16 — XP economy enforced (earning rules, not just display)
+
+- **Done.** `xp-award.ts` (pure rules) + `applyAward`/`awardLedger` (ledger) now
+  drive every XP payment. Removed the placeholder grants (+2 per progress save,
+  +2 per watchlist add, +15 per post, +5 flat per comment, +25 per quest claim)
+  that let any save farm XP.
+  Episode pays 10 once per episode at ≥50% played with a 240 s floor; 8 full per
+  UTC day then 32 at 2; streak 20→50 by +5; completion 50 twice a day with history
+  required; social 5 (10 at level 80) under a shared 20/day cap (40 boosted);
+  quests pay Selenite only.
+- Refusals are logged with amount 0 and never consume the award key, so a partial
+  watch followed by a finished one still pays — verified live: 40% → refused,
+  62% → 1,000 XP, replay → "Episode already paid".
+- History feed now reads `db().xp_awards`; derived lines remain for accounts with
+  no ledger rows.
+- Tests: `tests/xp-award.test.ts` 17 cases. Suite 131 passed, `tsc` 0 errors,
+  svelte-check 0 errors, build green.
+
+## Profile pictures (task 80d601d4) — 2026-12-19
+
+**Done**
+- Pipeline traced end to end. `POST /api/v1/user/avatar` stores the upload in
+  `user.pfp` (https URL or a data URL capped at 400 KB). A local probe uploaded a
+  PNG and both `/api/v1/profile/<name>` and `/api/v1/leaderboard` returned it, so
+  the store and the read path are sound — there is no data gap.
+- Live read before the fix: `ch.4kun.top` leaderboard has two members (`owner`,
+  `J5rdyn`) and both carry `pfp: ''`; the single community post carries
+  `author_avatar: ''`. Neither account ever uploaded a picture, so the payload
+  was honest and the *renderers* were the defect.
+- Server: `author_avatar` (posts, threads, news, comments) goes through
+  `avatarOf`; leaderboard rows, the live-comment strip, watch2gether hosts and
+  `publicUser` now carry a resolved `avatar` beside the raw `pfp`.
+- Client: every `{#if pfp}` guard removed, raw `<img>` sites fall back to
+  `/rover.jpg` inline (community feed and thread, home, anime detail, news list
+  and article, chess lobby and table, watch2gether, settings, profile, header,
+  search palette, comments). `Avatar.svelte` only shows an initial if the mascot
+  itself fails.
+- Proof: two throwaway accounts on the local server (one uploaded a 1×1 PNG, one
+  did not). Leaderboard 6/6 images load, community 18 avatar images load, thread
+  and profile show mascot + PNG, payloads answer `/rover.jpg` and the data URL
+  respectively. Screenshots at 1440 in `docs/parity/pfp/`.
+- `tests/avatar.test.ts` (5 checks) pins `avatarOf` and the
+  `pfp`-raw / `avatar`-resolved contract. Suite 145 passed, `tsc` 0 errors,
+  `svelte-check` 0 errors, adapter build green.
+- Written up in `docs/reanime-notes/PROFILE-PICTURES.md`.
+
+**Next / open**
+- Deployment: still blocked, `Cloudflare_API_Token` fails `/user/tokens/verify`
+  with code 1000 again today. The fix is committed and pushed
+  (`32b190e`) but the live worker keeps serving the old bundle until someone
+  deploys through the canonical path.
+- Observation (not this task): `avatar-decorations/*.avif` frames come from
+  `static.anicdn.cc` and are simply slow on a cold headless profile — they load,
+  nothing to fix.
+- Separate, still open: `scripts/qa-ui.mjs` cannot pass the register step
+  (submit stays disabled) — the QA UI run is parked.

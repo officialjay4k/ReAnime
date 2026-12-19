@@ -20,30 +20,31 @@ import { wireSettings, loadSyncState, requestVerification } from '$lib/settings-
 	/** Device preferences are written to localStorage and the ui store; the rest
 	 *  go to the account so they follow the user between devices. */
 	const device: Record<string, string> = {
-		'Auto play': 'autoPlay',
-		'Auto next episode': 'autoNext',
-		'Skip intro automatically': 'skipIntro',
-		'Skip outro automatically': 'skipOutro',
-		'Default to Dubbed': 'preferDub',
 		'Dim watched episodes': 'dimWatched',
 		'Global chat': 'globalChat',
 		Sidebar: 'sidebar',
 		'Anime titles': 'romaji'
 	};
+	// Playback preferences belong to the account so they follow the user between
+	// devices; they are mirrored into the player's localStorage fast path.
 	const account: Record<string, string> = {
+		'Auto play': 'autoPlay',
+		'Auto next episode': 'autoNext',
+		'Skip intro automatically': 'skipIntro',
+		'Skip outro automatically': 'skipOutro',
+		'Default to Dubbed': 'defaultLang',
 		'Show comments': 'showComments',
-		'Disable Ads': 'disableAds',
 		'Friend activity': 'friendActivity',
-		News: 'news',
-		'Browser Notifications': 'push'
+		News: 'notifNews'
 	};
+	const playbackKeys = new Set(['autoPlay', 'autoNext', 'skipIntro', 'skipOutro', 'preferDub']);
 
 	const deviceState = $state<Record<string, boolean>>({
-		autoPlay: false,
-		autoNext: true,
-		skipIntro: true,
-		skipOutro: true,
-		preferDub: true,
+		autoPlay: Boolean(serverSettings.autoPlay),
+		autoNext: Boolean(serverSettings.autoNext),
+		skipIntro: Boolean(serverSettings.skipIntro),
+		skipOutro: Boolean(serverSettings.skipOutro),
+		preferDub: Boolean(serverSettings.defaultLang),
 		dimWatched: ui.dimWatched,
 		globalChat: ui.chatVisible,
 		sidebar: !ui.sidebarHidden,
@@ -51,12 +52,10 @@ import { wireSettings, loadSyncState, requestVerification } from '$lib/settings-
 	});
 	const accountState = $state<Record<string, any>>({
 		showComments: false,
-		disableAds: false,
 		friendActivity: false,
-		news: true,
-		push: false,
-		notifFolders: ['PAUSED', 'PLANNING', 'WATCHING'],
-		watchlistVisibility: 'private',
+		notifNews: true,
+		notifFolders: ['WATCHING', 'REWATCHING', 'PLANNING', 'PAUSED'],
+		watchlistVisibility: 'public',
 		watchingVisibility: 'public',
 		syncPercentage: 80,
 		...serverSettings
@@ -69,8 +68,8 @@ import { wireSettings, loadSyncState, requestVerification } from '$lib/settings-
 
 	let root: HTMLElement | undefined;
 	const joinedDate = $derived(
-		user?.created_at
-			? new Date(user.created_at).toLocaleDateString('en-US', {
+		(user?.joinDate ?? user?.created_at)
+			? new Date(user?.joinDate ?? user?.created_at).toLocaleDateString('en-US', {
 					month: 'long',
 					day: 'numeric',
 					year: 'numeric'
@@ -78,10 +77,10 @@ import { wireSettings, loadSyncState, requestVerification } from '$lib/settings-
 			: 'Recently'
 	);
 	const joinedAgo = $derived.by(() => {
-		if (!user?.created_at) return '';
+		if (!(user?.joinDate ?? user?.created_at)) return '';
 		const days = Math.max(
 			1,
-			Math.round((Date.now() - new Date(user.created_at).getTime()) / 86400000)
+			Math.round((Date.now() - new Date(user?.joinDate ?? user?.created_at).getTime()) / 86400000)
 		);
 		if (days < 31) return `${days} day${days === 1 ? '' : 's'} ago`;
 		const months = Math.round(days / 30);
@@ -94,6 +93,9 @@ import { wireSettings, loadSyncState, requestVerification } from '$lib/settings-
 			const raw = localStorage.getItem('project_r_settings');
 			if (raw) Object.assign(deviceState, JSON.parse(raw));
 		} catch {}
+		// The player reads the device mirror, so seed it with the account's
+		// playback preferences the first time this device opens settings.
+		saveDevice();
 		if (signedIn) {
 			wireProfile();
 			wireSecurity();
@@ -101,6 +103,17 @@ import { wireSettings, loadSyncState, requestVerification } from '$lib/settings-
 		void loadSyncState(sync);
 			wireSignOut();
 		}
+
+		// A settings page is a fresh page: open it at the top instead of
+		// inheriting whatever scroll position the browser restored.
+		const toTop = () => {
+			window.scrollTo(0, 0);
+			const main = document.querySelector<HTMLElement>('.settings-main');
+			if (main) main.scrollTop = 0;
+		};
+		toTop();
+		requestAnimationFrame(toTop);
+		setTimeout(toTop, 60);
 
 			if (initial !== 'account') {
 				const jump = () => {
@@ -117,7 +130,7 @@ import { wireSettings, loadSyncState, requestVerification } from '$lib/settings-
 		return () => document.body.classList.remove('has-settings-tabs');
 	});
 
-	function saveDevice() {
+		function saveDevice() {
 		ui.sidebarHidden = !deviceState.sidebar;
 		ui.romajiTitles = deviceState.romaji;
 		ui.chatVisible = deviceState.globalChat;
@@ -128,18 +141,67 @@ import { wireSettings, loadSyncState, requestVerification } from '$lib/settings-
 		} catch {}
 	}
 
-	async function saveAccount(key: string) {
-		if (!signedIn) return;
+	// The button only renders once an account has a picture, so the listener lives
+// with the markup instead of the mount-time wiring.
+async function removeAvatar() {
+	const res = await fetch('/api/v1/user/avatar', {
+		method: 'POST',
+		headers: { 'content-type': 'application/json' },
+		body: JSON.stringify({ clear: true })
+	}).catch(() => null);
+	const body = res && res.ok ? await res.json().catch(() => null) : null;
+	if (!body?.success) return toasts.push('Account', 'Could not remove that image.', 'error');
+	toasts.push('Account', 'Avatar removed.', 'success');
+	await session.refresh();
+}
+
+async function saveAccount(key: string): Promise<boolean> {
+		if (!signedIn) {
+			toasts.push('Settings', 'Sign in to keep this preference on your account.', 'error');
+			return false;
+		}
 		const res = await fetch('/api/v1/user/settings', {
 			method: 'PATCH',
 			headers: { 'content-type': 'application/json' },
 			body: JSON.stringify({ [key]: accountState[key] })
 		}).catch(() => null);
-		if (!res?.ok) toasts.push('Settings', 'Could not save that preference.', 'error');
+		if (!res?.ok) {
+			toasts.push('Settings', 'Could not save that preference.', 'error');
+			return false;
+		}
+		if (playbackKeys.has(key)) saveDevice();
+		return true;
 	}
 
 	/** The markup is the original's, so the controls are found by their copy and
 	 *  bound here instead of being re-rendered. */
+	/** Watchlist folders are a set of uppercase names; the account keeps the list. */
+	function wireFolders() {
+		const shell = root ?? document.querySelector('.settings-shell');
+		if (!shell) return;
+		const boxes = shell.querySelectorAll<HTMLInputElement>('input[data-folder]');
+		if (!boxes.length) return;
+		const current = () =>
+			Array.from(shell.querySelectorAll<HTMLInputElement>('input[data-folder]'))
+				.filter((box) => box.checked)
+				.map((box) => box.dataset.folder ?? '')
+				.filter(Boolean);
+		for (const box of boxes) {
+			box.checked = (accountState.notifFolders as string[]).includes(box.dataset.folder ?? '');
+			if (box.dataset.wired) continue;
+			box.dataset.wired = '1';
+			box.addEventListener('change', () => {
+				const previous = [...(accountState.notifFolders as string[])];
+				accountState.notifFolders = current();
+				void saveAccount('notifFolders').then((saved) => {
+					if (saved) return;
+					accountState.notifFolders = previous;
+					box.checked = previous.includes(box.dataset.folder ?? '');
+				});
+			});
+		}
+	}
+
 	function wireToggles() {
 		const shell = root ?? document.querySelector('.settings-shell');
 		if (!shell) return;
@@ -157,18 +219,59 @@ import { wireSettings, loadSyncState, requestVerification } from '$lib/settings-
 			button.querySelector('.toggle-thumb')?.classList.toggle('active', on);
 			button.addEventListener('click', () => {
 				const next = !button.classList.contains('active');
-				button.classList.toggle('active', next);
-				button.setAttribute('aria-pressed', String(next));
-				button.querySelector('.toggle-thumb')?.classList.toggle('active', next);
+				const paint = (on: boolean) => {
+					button.classList.toggle('active', on);
+					button.setAttribute('aria-pressed', String(on));
+					button.querySelector('.toggle-thumb')?.classList.toggle('active', on);
+				};
+				paint(next);
 				if (isDevice) {
 					deviceState[key] = next;
 					saveDevice();
 				} else {
+					const previous = Boolean(accountState[key]);
 					accountState[key] = next;
-					void saveAccount(key);
+					// The player reads the mirrored device state first.
+					if (key === 'defaultLang') deviceState.preferDub = next;
+					else if (key in deviceState) deviceState[key] = next;
+					void saveAccount(key).then((saved) => {
+						if (saved) return;
+						accountState[key] = previous;
+						if (key === 'defaultLang') deviceState.preferDub = previous;
+						else if (key in deviceState) deviceState[key] = previous;
+						paint(previous);
+					});
 				}
 			});
 		}
+		// Push permission is the browser's, so the toggle mirrors Notification.permission.
+		const pushItem = Array.from(shell.querySelectorAll<HTMLElement>('.pref-item')).find(
+			(item) => item.querySelector('.pref-desc h3')?.textContent?.trim() === 'Browser Notifications'
+		);
+		const pushButton = pushItem?.querySelector<HTMLButtonElement>('.toggle-switch');
+		if (pushButton && !pushButton.dataset.permission) {
+			pushButton.dataset.permission = '1';
+			const supported = typeof window !== 'undefined' && 'Notification' in window;
+			const setPush = (on: boolean) => {
+				pushButton.classList.toggle('active', on);
+				pushButton.setAttribute('aria-pressed', String(on));
+				pushButton.querySelector('.toggle-thumb')?.classList.toggle('active', on);
+			};
+			setPush(supported && Notification.permission === 'granted');
+			pushButton.addEventListener('click', async () => {
+				if (!supported) return;
+				if (Notification.permission === 'granted') {
+					setPush(false);
+					return;
+				}
+				try {
+					setPush((await Notification.requestPermission()) === 'granted');
+				} catch {
+					setPush(false);
+				}
+			});
+		}
+
 		for (const input of shell.querySelectorAll<HTMLInputElement>(
 			'input[type="radio"][name="notifLang"], input[name="watchlistVisibility"], input[name="watchingVisibility"]'
 		)) {
@@ -577,6 +680,15 @@ import { wireSettings, loadSyncState, requestVerification } from '$lib/settings-
 								{#if FRAME_ART[user.avatarFrame ?? '']}
 									<img src={FRAME_ART[user.avatarFrame ?? '']} alt="" aria-hidden="true" class="pointer-events-none absolute inset-0 size-full scale-[1.35] object-contain" />
 								{/if}
+								{#if user.pfp}
+									<button
+										type="button"
+										class="avatar-remove-btn c-vqvdfg"
+										title="Remove avatar"
+										aria-label="Remove avatar"
+										onclick={removeAvatar}>×</button
+									>
+								{/if}
 								<button
 									class="avatar-upload-btn c-vqvdfg"
 									title="Edit avatar"
@@ -881,17 +993,6 @@ import { wireSettings, loadSyncState, requestVerification } from '$lib/settings-
 								> <span class="pref-label c-vqvdfg">Romaji titles</span>
 							</div>
 						</div>
-						<div class="pref-item c-vqvdfg">
-							<div class="pref-desc c-vqvdfg">
-								<h3>Disable Ads</h3>
-								<p>We only show ads to keep the site running.</p>
-							</div>
-							<div class="pref-control c-vqvdfg">
-								<button type="button" aria-label="Toggle Disable Ads" class="toggle-switch c-vqvdfg"
-									><span class="toggle-thumb c-vqvdfg"></span></button
-								> <span class="pref-label c-vqvdfg">Disable Ads</span>
-							</div>
-						</div>
 						<h3 class="pref-group-title c-vqvdfg">Notifications</h3>
 						<div class="pref-item c-vqvdfg">
 							<div class="pref-desc c-vqvdfg">
@@ -974,23 +1075,23 @@ import { wireSettings, loadSyncState, requestVerification } from '$lib/settings-
 								>
 									<label
 										style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--foreground); cursor: pointer;"
-										><input type="checkbox" class="custom-checkbox c-vqvdfg" /> <span>Watching</span></label
+										><input type="checkbox" class="custom-checkbox c-vqvdfg" data-folder="WATCHING" /> <span>Watching</span></label
 									><label
 										style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--foreground); cursor: pointer;"
-										><input type="checkbox" class="custom-checkbox c-vqvdfg" />
+										><input type="checkbox" class="custom-checkbox c-vqvdfg" data-folder="REWATCHING" />
 										<span>Rewatching</span></label
 									><label
 										style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--foreground); cursor: pointer;"
-										><input type="checkbox" class="custom-checkbox c-vqvdfg" /> <span>Planning</span></label
+										><input type="checkbox" class="custom-checkbox c-vqvdfg" data-folder="PLANNING" /> <span>Planning</span></label
 									><label
 										style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--foreground); cursor: pointer;"
-										><input type="checkbox" class="custom-checkbox c-vqvdfg" /> <span>Paused</span></label
+										><input type="checkbox" class="custom-checkbox c-vqvdfg" data-folder="PAUSED" /> <span>Paused</span></label
 									><label
 										style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--foreground); cursor: pointer;"
-										><input type="checkbox" class="custom-checkbox c-vqvdfg" /> <span>Completed</span></label
+										><input type="checkbox" class="custom-checkbox c-vqvdfg" data-folder="COMPLETED" /> <span>Completed</span></label
 									><label
 										style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--foreground); cursor: pointer;"
-										><input type="checkbox" class="custom-checkbox c-vqvdfg" /> <span>Dropped</span></label
+										><input type="checkbox" class="custom-checkbox c-vqvdfg" data-folder="DROPPED" /> <span>Dropped</span></label
 									>
 								</div>
 							</div>
@@ -1362,7 +1463,7 @@ import { wireSettings, loadSyncState, requestVerification } from '$lib/settings-
 											>
 										</div>
 										<div class="fc-info c-vqvdfg">
-											<div class="fc-title c-vqvdfg">JSON (ReAnime)</div>
+											<div class="fc-title c-vqvdfg">JSON (Re:ANIME)</div>
 											<div class="fc-desc c-vqvdfg">Native format with full profile data.</div>
 										</div>
 									</div>
@@ -1459,7 +1560,7 @@ import { wireSettings, loadSyncState, requestVerification } from '$lib/settings-
 										</div>
 										<div class="fc-info c-vqvdfg">
 											<div class="fc-title c-vqvdfg">Plain Text</div>
-											<div class="fc-desc c-vqvdfg">Simple list format (legacy ReAnime).</div>
+											<div class="fc-desc c-vqvdfg">Simple list format (legacy Re:ANIME).</div>
 										</div>
 									</div>
 									<div
@@ -2558,6 +2659,32 @@ import { wireSettings, loadSyncState, requestVerification } from '$lib/settings-
 		font-weight: 500;
 		color: #ffffff80;
 		line-height: 1.5;
+	}
+
+	/* Sits beside the pencil: a small, low-contrast chip so it never outranks it. */
+	.avatar-remove-btn {
+		position: absolute;
+		top: -2px;
+		right: -2px;
+		z-index: 20;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 16px;
+		height: 16px;
+		padding: 0;
+		font-size: 12px;
+		line-height: 1;
+		color: #d4d4d8;
+		background: var(--card, #121318);
+		border: 1px solid rgb(255 255 255 / 0.14);
+		border-radius: 50%;
+		cursor: pointer;
+		transition: color 0.2s ease, border-color 0.2s ease;
+	}
+	.avatar-remove-btn:hover {
+		color: #f87171;
+		border-color: rgb(248 113 113 / 0.5);
 	}
 
 	.settings-main input:not([type='file']):not([type='checkbox']):not([type='radio']),

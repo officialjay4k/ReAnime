@@ -3,6 +3,7 @@
  * Shop stock is not here — it lives in the store and is written by an admin.
  */
 import { save, type User } from './db';
+import { applyAward } from './store';
 
 export interface Quest {
 	id: string;
@@ -51,7 +52,14 @@ export function claimDaily(user: User) {
 	user.streak = (user.streak ?? 0) + 1;
 	user.last_claim = dayKey();
 	user.selenite += reward.selenite;
-	user.xp += reward.xp;
+	user.seleniteEarned = (user.seleniteEarned ?? 0) + reward.selenite;
+	// The claim pays XP through the award ledger, so it can level the account up
+	// and shows in the history like every other payment.
+	applyAward(user, {
+		amount: reward.xp,
+		reason: `Daily claim · day ${rewardIndex + 1}`,
+		key: `daily:${dayKey()}`
+	});
 	save();
 	return {
 		success: true,

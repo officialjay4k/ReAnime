@@ -563,6 +563,50 @@ export function destroySession(token: string): void {
 	save();
 }
 
+/**
+ * Records a decision from `xp-award` and pays it. A refusal is still recorded, so
+ * the history feed can explain why an action paid nothing.
+ */
+export function applyAward(user: User, decision: import('./xp-award').Decision): void {
+        const store = db();
+        if (!store.xp_awards) store.xp_awards = [];
+        store.xp_awards.unshift({
+                user_id: user.id,
+                key: decision.key,
+                amount: decision.amount,
+                reason: decision.reason,
+                at: new Date().toISOString()
+        });
+        // The feed is a window, not an archive.
+        if (store.xp_awards.length > 5000) store.xp_awards.length = 5000;
+        if (decision.amount > 0) grantXp(user, decision.amount);
+        else save();
+}
+
+export function applyAura(user: User, decision: import('./aura').AuraDecision): void {
+        const store = db();
+        if (!store.aura_awards) store.aura_awards = [];
+        store.aura_awards.unshift({
+                user_id: user.id,
+                key: decision.key,
+                amount: decision.amount,
+                reason: decision.reason,
+                at: new Date().toISOString()
+        });
+        if (store.aura_awards.length > 2000) store.aura_awards.length = 2000;
+        if (decision.amount > 0) {
+                user.selenite += decision.amount;
+                user.seleniteEarned = (user.seleniteEarned ?? 0) + decision.amount;
+        }
+        save();
+}
+
+export const auraLedger = (userId: string): import('./aura').AuraRow[] =>
+        (db().aura_awards ?? []).filter((row) => row.user_id === userId);
+
+export const awardLedger = (userId: string): import('./xp-award').AwardRow[] =>
+        (db().xp_awards ?? []).filter((row) => row.user_id === userId);
+
 export function grantXp(user: User, amount: number): void {
 	const before = user.level;
 	user.xp += amount;

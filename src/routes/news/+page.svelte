@@ -245,9 +245,7 @@
 									>{article.date_display || shortDate(article.published_at)}</span
 								>
 								<span class="news-author">
-									{#if article.author_avatar}
-										<img src={article.author_avatar} alt="" loading="lazy" />
-									{/if}
+									<img src={article.author_avatar || '/rover.jpg'} alt="" loading="lazy" />
 									<span class="news-author-name">{article.author}</span>
 								</span>
 							</div>

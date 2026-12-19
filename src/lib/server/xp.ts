@@ -134,13 +134,38 @@ export function xpPage(user: User) {
 	};
 
 	const history: XpHistoryLine[] = [];
-	for (const row of watchlist) {
+	// Once awards are recorded, the ledger is the history; the derived lines below
+	// only cover accounts that predate it.
+	const ledger = (store.xp_awards ?? []).filter((row) => row.user_id === user.id);
+	const auraRows = (store.aura_awards ?? []).filter((row) => row.user_id === user.id);
+	for (const row of auraRows) {
+		const animeId = row.key.split(':')[2];
+		history.push({
+			time: row.at,
+			reason: row.reason,
+			delta: row.amount,
+			anime: row.key.startsWith('aura:watchlist:') && animeId ? card(animeId) : undefined
+		});
+	}
+	for (const row of ledger) {
+		const animeId = row.key.split(':')[1];
+		history.push({
+			time: row.at,
+			reason: row.reason,
+			delta: row.amount * XP_RULES.displayMultiplier,
+			anime: animeId ? card(animeId) : undefined,
+			episode: row.key.startsWith('episode:')
+				? Number(row.key.split(':')[2]?.split(':').pop()) || undefined
+				: undefined
+		});
+	}
+	for (const row of ledger.length ? [] : watchlist) {
 		history.push({ time: row.added_at, reason: 'aura_watchlist_add', delta: 1, anime: card(row.anime_id) });
 	}
-	for (const c of comments) {
+	for (const c of ledger.length ? [] : comments) {
 		history.push({ time: c.created_at, reason: 'social_xp', delta: 0 });
 	}
-	for (const p of watched) {
+	for (const p of ledger.length ? [] : watched) {
 		history.push({
 			time: p.updated_at,
 			reason: 'episode_xp',
