@@ -1053,7 +1053,7 @@
 
 		{#if !theatre}
 			<aside
-				class="watch-episodes-enter relative flex w-full shrink-0 flex-col gap-3 lg:max-h-[calc(100vh-7rem)] lg:w-[clamp(300px,calc(26vw_/_var(--vz)),380px)] lg:self-stretch 2xl:w-[clamp(300px,calc(28vw_/_var(--vz)),420px)]"
+				class="watch-episodes-enter relative flex w-full shrink-0 flex-col gap-3 pr-2 lg:max-h-[calc(100vh-7rem)] lg:w-[clamp(300px,calc(26vw_/_var(--vz)),380px)] lg:self-stretch 2xl:w-[clamp(300px,calc(28vw_/_var(--vz)),420px)]"
 			>
 				<div class="flex flex-row flex-wrap items-center justify-between gap-2">
 					<div class="flex items-center gap-2">
