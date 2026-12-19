@@ -7,6 +7,7 @@
 	let messages = $state<any[]>(data.thread?.messages ?? []);
 	let text = $state('');
 	let peer = $state<string | null>(data.peer ?? null);
+	let peerField = $state('');
 
 	// The thread is replaced by the loader whenever the peer changes, so the
 	// local copy is re-seeded on navigation rather than merged.
@@ -87,7 +88,27 @@
 				<button class="rounded-lg bg-primary px-4 text-xs font-bold text-black disabled:opacity-40" disabled={!text.trim()}>Send</button>
 			</form>
 		{:else}
-			<p class="grid flex-1 place-items-center text-sm text-zinc-500">Pick a conversation.</p>
+			<div class="grid flex-1 place-items-center p-6">
+				<form
+					class="w-full max-w-xs space-y-2 text-center"
+					onsubmit={(e) => {
+						e.preventDefault();
+						const name = peerField.trim().replace(/^@/, '');
+						if (name) goto(`/messages?to=${encodeURIComponent(name)}`, { invalidateAll: true });
+					}}
+				>
+					<p class="text-sm text-zinc-500">Pick a conversation, or start one.</p>
+					<input
+						bind:value={peerField}
+						placeholder="Username"
+						aria-label="Start a conversation with"
+						class="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-center text-sm text-white outline-none focus:border-primary/60"
+					/>
+					<button class="w-full rounded-lg bg-primary px-4 py-2 text-xs font-bold text-black disabled:opacity-40" disabled={!peerField.trim()}>
+						Open conversation
+					</button>
+				</form>
+			</div>
 		{/if}
 	</section>
 </div>

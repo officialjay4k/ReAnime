@@ -1,0 +1,16 @@
+import { chromium } from 'playwright';
+const origin = 'https://ch.4kun.top';
+const browser = await chromium.launch();
+const ctx = await browser.newContext();
+const page = await ctx.newPage();
+const reqs = [];
+page.on('response', (r) => { if (r.url().includes('/api/')) reqs.push(`${r.status()} ${r.request().method()} ${r.url().replace(origin,'')}`); });
+await page.goto(origin + '/', { waitUntil: 'networkidle' });
+await page.evaluate(async () => fetch('/api/v1/auth/login', { method:'POST', credentials:'include', headers:{'content-type':'application/json'}, body: JSON.stringify({ identifier:'qa-bot', password:'qa-bot-pass' }) }));
+console.log('before:', await page.evaluate(async () => (await fetch('/api/v1/user', { credentials:'include' })).status));
+await page.goto(origin + '/xp', { waitUntil: 'networkidle' });
+await page.waitForTimeout(1200);
+console.log('after :', await page.evaluate(async () => { const r = await fetch('/api/v1/user', { credentials:'include' }); return r.status + ' ' + (await r.text()).slice(0,80); }));
+console.log('cookies:', (await ctx.cookies()).map(c => c.name + '=' + c.value.slice(0,6) + '…').join(' '));
+console.log('api traffic on /xp:'); reqs.filter(r => !r.includes('/api/v1/user?') ).forEach(r => console.log('  ' + r));
+await browser.close();

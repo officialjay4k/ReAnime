@@ -16,6 +16,8 @@ export interface ShopItem {
 	claims?: number;
 	seasonId?: string;
 	brand?: string;
+	/** Two colours for a cosmetic's ring/plate gradient. */
+	ring?: [string, string];
 }
 
 export interface ShopCategory {
@@ -83,11 +85,49 @@ const CATEGORY_COPY: Record<ShopItem['type'], { name: string; description: strin
 const ORDER: ShopItem['type'][] = ['frame', 'nameplate', 'profile_effect', 'boost'];
 
 /**
+ * Cosmetics that ship with the site. Prices follow the bands observed on the
+ * reference build (common 25, rare 50, legendary 75-125, mythic 90-200,
+ * boost 350); names are ours, except `aurora_ice_fox`, which was observed. The
+ * store wins whenever an admin has shelved something, so this is only the
+ * default a fresh install opens with.
+ */
+const DEFAULT_CATALOG: ShopItem[] = [
+// frames
+{ type: 'frame', id: 'frame-frost', name: 'Frost Ring', description: 'A cold blue ring that never melts.', price: 25, rarity: 'common', ring: ['#7dd3fc', '#0ea5e9'] },
+{ type: 'frame', id: 'frame-ember', name: 'Ember Ring', description: 'Coals behind your avatar.', price: 50, rarity: 'rare', ring: ['#fbbf24', '#ef4444'] },
+{ type: 'frame', id: 'frame-sakura', name: 'Sakura Ring', description: 'Petals on a spring wind.', price: 50, rarity: 'rare', ring: ['#fbcfe8', '#ec4899'] },
+{ type: 'frame', id: 'frame-void', name: 'Void Halo', description: 'Light bent around nothing.', price: 75, rarity: 'legendary', ring: ['#a78bfa', '#1e1b4b'] },
+{ type: 'frame', id: 'aurora_ice_fox', name: 'Aurora Ice Fox', description: 'The winter drop frame: aurora over ice.', price: 100, rarity: 'mythic', ring: ['#22d3ee', '#a855f7'] },
+{ type: 'frame', id: 'frame-gilded', name: 'Gilded Halo', description: 'Gold, plainly.', price: 125, rarity: 'legendary', ring: ['#fde68a', '#b45309'] },
+// nameplates
+{ type: 'nameplate', id: 'plate-static', name: 'Static', description: 'The plain bar.', price: 25, rarity: 'common', ring: ['#3f3f46', '#18181b'] },
+{ type: 'nameplate', id: 'plate-neon', name: 'Neon', description: 'Sign-light pink.', price: 50, rarity: 'rare', ring: ['#f472b6', '#7c3aed'] },
+{ type: 'nameplate', id: 'plate-inferno', name: 'Inferno', description: 'A bar on fire.', price: 75, rarity: 'legendary', ring: ['#f97316', '#7f1d1d'] },
+{ type: 'nameplate', id: 'plate-celestial', name: 'Celestial', description: 'Night sky behind your name.', price: 125, rarity: 'mythic', ring: ['#60a5fa', '#1e3a8a'] },
+{ type: 'nameplate', id: 'plate-tide', name: 'Tide', description: 'Deep water green.', price: 50, rarity: 'rare', ring: ['#34d399', '#065f46'] },
+// profile effects
+{ type: 'profile_effect', id: 'effect-snowfall', name: 'Snowfall', description: 'Slow snow across your header.', price: 125, rarity: 'legendary', ring: ['#e0f2fe', '#38bdf8'] },
+{ type: 'profile_effect', id: 'effect-embers', name: 'Embers', description: 'Sparks drifting upward.', price: 125, rarity: 'legendary', ring: ['#fca5a5', '#7c2d12'] },
+{ type: 'profile_effect', id: 'effect-starfield', name: 'Starfield', description: 'A slow field of stars.', price: 150, rarity: 'legendary', ring: ['#c7d2fe', '#312e81'] },
+{ type: 'profile_effect', id: 'effect-aurora', name: 'Aurora', description: 'Ribbons of polar light.', price: 175, rarity: 'mythic', ring: ['#34d399', '#6366f1'] },
+{ type: 'profile_effect', id: 'effect-rain', name: 'Rain', description: 'Steady rain on glass.', price: 200, rarity: 'mythic', ring: ['#94a3b8', '#0f172a'] },
+// boost
+{ type: 'boost', id: 'boost-xp', name: 'XP Boost', description: 'Double XP for a day.', price: 350, rarity: 'mythic', ring: ['#facc15', '#a16207'] }
+];
+
+/** Store stock when an admin has shelved any, otherwise the default catalogue. */
+const stock = (): ShopItem[] => {
+const items = db().shop ?? [];
+return items.length ? items : DEFAULT_CATALOG;
+};
+
+
+/**
  * Stock is whatever an admin has put on the shelves, so a fresh install has an
  * empty storefront rather than a catalogue of somebody else's cosmetics.
  */
 export function shopPayload(): ShopPayload {
-	const items = db().shop ?? [];
+	const items = stock();
 	const claims = db().shop_claims ?? [];
 	const withClaims = items.map((item) => ({
 		...item,
@@ -129,7 +169,8 @@ export function shopPayload(): ShopPayload {
 	};
 }
 
-export const shopItems = (): ShopItem[] => db().shop ?? [];
+export const shopItems = (): ShopItem[] => stock();
+export const defaultCatalog = (): ShopItem[] => DEFAULT_CATALOG;
 
 export const SLOT_OF: Record<ShopItem['type'], 'frame' | 'nameplate' | 'effect' | 'boost'> = {
 	frame: 'frame',
