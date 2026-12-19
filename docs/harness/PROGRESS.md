@@ -1423,3 +1423,13 @@ throwaway `qa` schema: open mode → signup with no code → `200 role:User`;
 invite mode → no code → `403`; invite mode → correct code → `200 role:User`.
 
 **Docs:** rationale and the gate truth table in `docs/harness/DECISIONS.md`.
+
+**Live verification (2026-12-19T00:2xZ, after `ec0642a` deployed):**
+
+- `GET /api/v1/registration` on `ch.4kun.top` -> `{"success":true,"mode":"open","requires_code":false}`.
+- Real signup through `POST /api/v1/auth/signup` with a solved human check ->
+  `200 {"role":"User"}`. The probe account was deleted straight after, so the
+  store is `owner:Admin` only.
+- `site.registration` survived a page load, which is the proof the `hydrate()`
+  fix holds: before it, the live process rewrote `site` to `{notice}` within
+  seconds of any write.

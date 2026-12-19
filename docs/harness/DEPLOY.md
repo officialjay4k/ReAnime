@@ -50,7 +50,13 @@ after that is a member. `node scripts/create-admin.mjs` (with `DATABASE_URL`,
    (build minutes, memory, or a paused project) and the dashboard has the log.
 4. `Redeploy` from the dashboard after fixing, or push an empty commit.
 
-## Deploy rate limit (2026-12-19)
+## Deploy rate limit (2026-12-19) — resolved by the next window
+
+**Outcome:** the window reopened. `ec0642a` deployed at 00:21:48Z and the live
+site now answers `/api/v1/registration` with `{"mode":"open"}`, so the gate is
+stored and signup works for anyone. A probe account created through the real
+form came back `role: "User"` and was deleted immediately, leaving `owner:Admin`
+as the only account.
 
 Pushes after `af228e4` did **not** ship. GitHub reports the Vercel deployment
 status for every commit since as:
