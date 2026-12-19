@@ -99,3 +99,14 @@ Verification used, in order: `curl` magic-byte check on `vendor.css` (`@layer`, 
 Chromium render of `/home`, `/watch/...`, `/news` at 1440 and `/home` at 390 (4,341 CSS
 rules, `Inter Variable`, black body, screenshots in `docs/parity/cf-*.png`), and a live
 signup/delete round trip (2 → 3 → 2 users).
+
+### The bare `/vendor.css` path is a poisoned edge cache entry
+
+The first broken deploy answered `/vendor.css` with a year-long `immutable` cache
+header, so Cloudflare stored the gzip body under that exact URL. The origin now serves
+plain CSS, but `curl https://cloudhubv2-app.itzjay4kyt.workers.dev/vendor.css` still
+returns `cf-cache-status: HIT`, `age: 1200+`, `1f8b` — the stored copy, not our code.
+There is no purge API for `*.workers.dev`, so the path is moved instead:
+`/assets/vendor.css` is a fresh URL, and the old path answers `301` to it for any
+document still holding the old link. `ch.4kun.top` has its own empty cache, so the
+stale entry cannot follow the cutover.

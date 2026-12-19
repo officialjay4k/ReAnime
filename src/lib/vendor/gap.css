@@ -277,6 +277,10 @@
 .hover\:bg-zinc-200:hover{background-color: var(--color-zinc-200);}
 .hover\:bg-zinc-900:hover{background-color: var(--color-zinc-900);}}
 :is(.not-data-\[variant\=destructive\]\:focus\:\*\*\:text-accent-foreground:not([data-variant="destructive"]):focus *){color: var(--color-accent-foreground);}
+.focus-visible\:outline-2:focus-visible{outline-style: var(--tw-outline-style);
+    outline-width: 2px;}
+.focus-visible\:outline-offset-2:focus-visible{outline-offset: 2px;}
+.focus-visible\:outline-primary:focus-visible{outline-color: var(--color-primary);}
 :where([data-slot="button-group"]) .in-data-\[slot\=button-group\]\:rounded-lg{border-radius: var(--radius-lg);}
 :where([data-slot="card-content"]) .in-data-\[slot\=card-content\]\:bg-transparent{background-color: transparent;}
 :where([data-slot="popover-content"]) .in-data-\[slot\=popover-content\]\:bg-transparent{background-color: transparent;}
