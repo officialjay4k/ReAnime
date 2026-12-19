@@ -235,7 +235,11 @@
 						if (section && sectionTop(section, main) - main.scrollTop <= 140) current = id;
 					}
 					setActiveNav(current);
-				});
+
+					if (location.pathname.startsWith('/profile')) {
+						const path = current === 'account' ? '/profile' : `/profile/${current}`;
+						if (location.pathname !== path) history.replaceState(history.state, '', path);
+					}				});
 			},
 			{ passive: true }
 		);
