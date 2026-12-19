@@ -18,10 +18,10 @@ import CommentsSection from '$lib/components/CommentsSection.svelte';
 	// synchronously so the player knows about them before it mounts.
 	const DEFAULT_PREFS = {
 		autoPlay: false,
-		autoNext: true,
-		skipIntro: true,
-		skipOutro: true,
-		preferDub: true
+		autoNext: false,
+		skipIntro: false,
+		skipOutro: false,
+		preferDub: false
 	};
 	const storedPrefs = (): Partial<typeof DEFAULT_PREFS> => {
 		if (typeof localStorage === 'undefined') return {};

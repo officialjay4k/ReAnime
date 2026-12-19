@@ -26,6 +26,7 @@ export interface Settings {
 	syncAnilist?: boolean;
 	syncMal?: boolean;
 	notifFriends: boolean;
+	pushNotifications: boolean;
 	notifNews: boolean;
 	friendActivity: boolean;
 	romajiTitles?: boolean;
@@ -393,23 +394,40 @@ export const verifyPassword = (password: string, stored: string): boolean => {
 
 export const uid = (bytes = 10): string => randomBytes(bytes).toString('hex');
 
+/**
+ * A settings PATCH only carries the preferences the settings screen exposes, so
+ * anything else in the body is dropped rather than merged into the account.
+ */
+export const mergeSettings = (current: Partial<Settings> | undefined, patch: unknown): Settings => {
+        const base = { ...defaultSettings(), ...(current ?? {}) } as Record<string, unknown>;
+        const incoming = (patch && typeof patch === 'object' ? patch : {}) as Record<string, unknown>;
+        for (const [key, value] of Object.entries(incoming)) {
+                if (!(key in base)) continue;
+                if (typeof value !== typeof base[key]) continue;
+                if (Array.isArray(base[key]) !== Array.isArray(value)) continue;
+                base[key] = value;
+        }
+        return base as unknown as Settings;
+};
+
 export const defaultSettings = (): Settings => ({
-	defaultLang: true,
+	defaultLang: false,
 	preferDub: false,
-	skipIntro: true,
-	skipOutro: true,
-	autoNext: true,
+	skipIntro: false,
+	skipOutro: false,
+	autoNext: false,
 	autoPlay: false,
 	showComments: false,
 	dimWatched: true,
 	publicWatchlist: false,
 	syncPercentage: 80,
 	notifLang: 'all',
-	notifFolders: ['PAUSED', 'PLANNING', 'WATCHING'],
+	notifFolders: ['WATCHING', 'REWATCHING', 'PLANNING', 'PAUSED'],
 	hideWatching: false,
 	watchingVisibility: 'public',
-	watchlistVisibility: 'private',
+	watchlistVisibility: 'public',
 	notifFriends: true,
+	pushNotifications: false,
 	notifNews: true,
 	friendActivity: false,
 	romajiTitles: false,

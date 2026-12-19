@@ -20,43 +20,46 @@ import { wireSettings, loadSyncState, requestVerification } from '$lib/settings-
 	/** Device preferences are written to localStorage and the ui store; the rest
 	 *  go to the account so they follow the user between devices. */
 	const device: Record<string, string> = {
+		'Dim watched episodes': 'dimWatched',
+		'Global chat': 'globalChat',
+		Sidebar: 'sidebar',
+		'Anime titles': 'romaji',
+		'Disable Ads': 'disableAds'
+	};
+	// Playback preferences belong to the account so they follow the user between
+	// devices; they are mirrored into the player's localStorage fast path.
+	const account: Record<string, string> = {
 		'Auto play': 'autoPlay',
 		'Auto next episode': 'autoNext',
 		'Skip intro automatically': 'skipIntro',
 		'Skip outro automatically': 'skipOutro',
-		'Default to Dubbed': 'preferDub',
-		'Dim watched episodes': 'dimWatched',
-		'Global chat': 'globalChat',
-		Sidebar: 'sidebar',
-		'Anime titles': 'romaji'
-	};
-	const account: Record<string, string> = {
+		'Default to Dubbed': 'defaultLang',
 		'Show comments': 'showComments',
-		'Disable Ads': 'disableAds',
 		'Friend activity': 'friendActivity',
-		News: 'news',
-		'Browser Notifications': 'push'
+		News: 'notifNews',
+		'Browser Notifications': 'pushNotifications'
 	};
+	const playbackKeys = new Set(['autoPlay', 'autoNext', 'skipIntro', 'skipOutro', 'preferDub']);
 
 	const deviceState = $state<Record<string, boolean>>({
-		autoPlay: false,
-		autoNext: true,
-		skipIntro: true,
-		skipOutro: true,
-		preferDub: true,
+		autoPlay: Boolean(serverSettings.autoPlay),
+		autoNext: Boolean(serverSettings.autoNext),
+		skipIntro: Boolean(serverSettings.skipIntro),
+		skipOutro: Boolean(serverSettings.skipOutro),
+		preferDub: Boolean(serverSettings.defaultLang ?? serverSettings.preferDub),
 		dimWatched: ui.dimWatched,
 		globalChat: ui.chatVisible,
 		sidebar: !ui.sidebarHidden,
-		romaji: ui.romajiTitles
+		romaji: ui.romajiTitles,
+		disableAds: readDisableAds()
 	});
 	const accountState = $state<Record<string, any>>({
 		showComments: false,
-		disableAds: false,
 		friendActivity: false,
-		news: true,
-		push: false,
-		notifFolders: ['PAUSED', 'PLANNING', 'WATCHING'],
-		watchlistVisibility: 'private',
+		notifNews: true,
+		pushNotifications: false,
+		notifFolders: ['WATCHING', 'REWATCHING', 'PLANNING', 'PAUSED'],
+		watchlistVisibility: 'public',
 		watchingVisibility: 'public',
 		syncPercentage: 80,
 		...serverSettings
@@ -69,8 +72,8 @@ import { wireSettings, loadSyncState, requestVerification } from '$lib/settings-
 
 	let root: HTMLElement | undefined;
 	const joinedDate = $derived(
-		user?.created_at
-			? new Date(user.created_at).toLocaleDateString('en-US', {
+		(user?.joinDate ?? user?.created_at)
+			? new Date(user?.joinDate ?? user?.created_at).toLocaleDateString('en-US', {
 					month: 'long',
 					day: 'numeric',
 					year: 'numeric'
@@ -78,10 +81,10 @@ import { wireSettings, loadSyncState, requestVerification } from '$lib/settings-
 			: 'Recently'
 	);
 	const joinedAgo = $derived.by(() => {
-		if (!user?.created_at) return '';
+		if (!(user?.joinDate ?? user?.created_at)) return '';
 		const days = Math.max(
 			1,
-			Math.round((Date.now() - new Date(user.created_at).getTime()) / 86400000)
+			Math.round((Date.now() - new Date(user?.joinDate ?? user?.created_at).getTime()) / 86400000)
 		);
 		if (days < 31) return `${days} day${days === 1 ? '' : 's'} ago`;
 		const months = Math.round(days / 30);
@@ -94,6 +97,9 @@ import { wireSettings, loadSyncState, requestVerification } from '$lib/settings-
 			const raw = localStorage.getItem('project_r_settings');
 			if (raw) Object.assign(deviceState, JSON.parse(raw));
 		} catch {}
+		// The player reads the device mirror, so seed it with the account's
+		// playback preferences the first time this device opens settings.
+		saveDevice();
 		if (signedIn) {
 			wireProfile();
 			wireSecurity();
@@ -117,6 +123,15 @@ import { wireSettings, loadSyncState, requestVerification } from '$lib/settings-
 		return () => document.body.classList.remove('has-settings-tabs');
 	});
 
+	function readDisableAds(): boolean {
+		if (typeof localStorage === 'undefined') return false;
+		try {
+			return localStorage.getItem('disable_ads') === 'true';
+		} catch {
+			return false;
+		}
+	}
+
 	function saveDevice() {
 		ui.sidebarHidden = !deviceState.sidebar;
 		ui.romajiTitles = deviceState.romaji;
@@ -124,6 +139,7 @@ import { wireSettings, loadSyncState, requestVerification } from '$lib/settings-
 		ui.dimWatched = deviceState.dimWatched;
 		ui.persist();
 		try {
+			localStorage.setItem('disable_ads', String(deviceState.disableAds));
 			localStorage.setItem('project_r_settings', JSON.stringify(deviceState));
 		} catch {}
 	}
@@ -136,10 +152,33 @@ import { wireSettings, loadSyncState, requestVerification } from '$lib/settings-
 			body: JSON.stringify({ [key]: accountState[key] })
 		}).catch(() => null);
 		if (!res?.ok) toasts.push('Settings', 'Could not save that preference.', 'error');
+		if (playbackKeys.has(key)) saveDevice();
 	}
 
 	/** The markup is the original's, so the controls are found by their copy and
 	 *  bound here instead of being re-rendered. */
+	/** Watchlist folders are a set of uppercase names; the account keeps the list. */
+	function wireFolders() {
+		const shell = root ?? document.querySelector('.settings-shell');
+		if (!shell) return;
+		const boxes = shell.querySelectorAll<HTMLInputElement>('input[data-folder]');
+		if (!boxes.length) return;
+		const current = () =>
+			Array.from(shell.querySelectorAll<HTMLInputElement>('input[data-folder]'))
+				.filter((box) => box.checked)
+				.map((box) => box.dataset.folder ?? '')
+				.filter(Boolean);
+		for (const box of boxes) {
+			box.checked = (accountState.notifFolders as string[]).includes(box.dataset.folder ?? '');
+			if (box.dataset.wired) continue;
+			box.dataset.wired = '1';
+			box.addEventListener('change', () => {
+				accountState.notifFolders = current();
+				void saveAccount('notifFolders');
+			});
+		}
+	}
+
 	function wireToggles() {
 		const shell = root ?? document.querySelector('.settings-shell');
 		if (!shell) return;
@@ -165,6 +204,9 @@ import { wireSettings, loadSyncState, requestVerification } from '$lib/settings-
 					saveDevice();
 				} else {
 					accountState[key] = next;
+					// The player reads the mirrored device state first.
+					if (key === 'defaultLang') deviceState.preferDub = next;
+					else if (key in deviceState) deviceState[key] = next;
 					void saveAccount(key);
 				}
 			});
@@ -974,23 +1016,23 @@ import { wireSettings, loadSyncState, requestVerification } from '$lib/settings-
 								>
 									<label
 										style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--foreground); cursor: pointer;"
-										><input type="checkbox" class="custom-checkbox c-vqvdfg" /> <span>Watching</span></label
+										><input type="checkbox" class="custom-checkbox c-vqvdfg" data-folder="WATCHING" /> <span>Watching</span></label
 									><label
 										style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--foreground); cursor: pointer;"
-										><input type="checkbox" class="custom-checkbox c-vqvdfg" />
+										><input type="checkbox" class="custom-checkbox c-vqvdfg" data-folder="REWATCHING" />
 										<span>Rewatching</span></label
 									><label
 										style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--foreground); cursor: pointer;"
-										><input type="checkbox" class="custom-checkbox c-vqvdfg" /> <span>Planning</span></label
+										><input type="checkbox" class="custom-checkbox c-vqvdfg" data-folder="PLANNING" /> <span>Planning</span></label
 									><label
 										style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--foreground); cursor: pointer;"
-										><input type="checkbox" class="custom-checkbox c-vqvdfg" /> <span>Paused</span></label
+										><input type="checkbox" class="custom-checkbox c-vqvdfg" data-folder="PAUSED" /> <span>Paused</span></label
 									><label
 										style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--foreground); cursor: pointer;"
-										><input type="checkbox" class="custom-checkbox c-vqvdfg" /> <span>Completed</span></label
+										><input type="checkbox" class="custom-checkbox c-vqvdfg" data-folder="COMPLETED" /> <span>Completed</span></label
 									><label
 										style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--foreground); cursor: pointer;"
-										><input type="checkbox" class="custom-checkbox c-vqvdfg" /> <span>Dropped</span></label
+										><input type="checkbox" class="custom-checkbox c-vqvdfg" data-folder="DROPPED" /> <span>Dropped</span></label
 									>
 								</div>
 							</div>
@@ -1362,7 +1404,7 @@ import { wireSettings, loadSyncState, requestVerification } from '$lib/settings-
 											>
 										</div>
 										<div class="fc-info c-vqvdfg">
-											<div class="fc-title c-vqvdfg">JSON (ReAnime)</div>
+											<div class="fc-title c-vqvdfg">JSON (Re:ANIME)</div>
 											<div class="fc-desc c-vqvdfg">Native format with full profile data.</div>
 										</div>
 									</div>
@@ -1459,7 +1501,7 @@ import { wireSettings, loadSyncState, requestVerification } from '$lib/settings-
 										</div>
 										<div class="fc-info c-vqvdfg">
 											<div class="fc-title c-vqvdfg">Plain Text</div>
-											<div class="fc-desc c-vqvdfg">Simple list format (legacy ReAnime).</div>
+											<div class="fc-desc c-vqvdfg">Simple list format (legacy Re:ANIME).</div>
 										</div>
 									</div>
 									<div

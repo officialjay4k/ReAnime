@@ -24,3 +24,5 @@ workers/resolver/.build
 playwright-report/
 test-results/
 blob-report/
+.tmp-intel/
+nohup.out

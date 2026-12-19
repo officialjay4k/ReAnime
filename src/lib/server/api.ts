@@ -41,6 +41,7 @@ import {
 	tierFor,
 	MAX_LEVEL,
 	defaultSettings,
+	mergeSettings,
 	COLLECTIONS,
 	type User,
 	type Role,
@@ -654,14 +655,14 @@ const getUser: Handler = (ctx) => {
 
 const getSettings: Handler = (ctx) => {
 	const user = authed(ctx);
-	return ok(user.settings);
+	// Mirrors the upstream response: the whole settings object, never a partial one.
+	return ok(user.settings ?? defaultSettings());
 };
 
 const patchSettings: Handler = async (ctx) => {
 	const user = authed(ctx);
 	const body = await ctx.request.json().catch(() => ({}));
-	user.settings = { ...user.settings, ...body };
-	if (typeof body.zoom === 'number') user.settings.zoom = body.zoom;
+	user.settings = mergeSettings(user.settings, body);
 	save();
 	return ok({ success: true, settings: user.settings });
 };

@@ -109,13 +109,14 @@
 	}
 
 	const joined = $derived(
-		user?.created_at
+		(user?.joinDate ?? user?.created_at)
 			? new Date(user.created_at).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
 			: 'Recently'
 	);
 	const joinedAgo = $derived.by(() => {
-		if (!user?.created_at) return '';
-		const days = Math.max(1, Math.round((Date.now() - new Date(user.created_at).getTime()) / 86400000));
+		const joinedAt = user?.joinDate ?? user?.created_at;
+		if (!joinedAt) return '';
+		const days = Math.max(1, Math.round((Date.now() - new Date(joinedAt).getTime()) / 86400000));
 		if (days < 31) return `${days} day${days === 1 ? '' : 's'} ago`;
 		const months = Math.round(days / 30);
 		return `${months} month${months === 1 ? '' : 's'} ago`;

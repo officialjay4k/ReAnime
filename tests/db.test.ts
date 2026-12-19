@@ -7,7 +7,8 @@ import {
 	verifyPassword,
 	levelFromXp,
 	xpForLevel,
-	defaultSettings
+	defaultSettings,
+	mergeSettings
 } from '../src/lib/server/db';
 
 beforeEach(() => {
@@ -39,6 +40,35 @@ describe('level curve', () => {
 });
 
 describe('settings defaults', () => {
+	// Extracted from the live client bundle: the object the preferences screen seeds
+	// itself with before the account payload arrives. A new account must land on these.
+	const upstreamDefaults: Record<string, unknown> = {
+		defaultLang: false,
+		preferDub: false,
+		skipIntro: false,
+		skipOutro: false,
+		autoNext: false,
+		autoPlay: false,
+		showComments: false,
+		publicWatchlist: false,
+		syncPercentage: 80,
+		notifLang: 'all',
+		notifFolders: ['WATCHING', 'REWATCHING', 'PLANNING', 'PAUSED'],
+		watchlistVisibility: 'public',
+		watchingVisibility: 'public',
+		notifFriends: true,
+		friendActivity: false,
+		notifNews: true,
+		pushNotifications: false
+	};
+
+	it('matches the upstream default for every preference', () => {
+		const settings = defaultSettings() as unknown as Record<string, unknown>;
+		for (const [key, value] of Object.entries(upstreamDefaults)) {
+			expect(settings[key], key).toEqual(value);
+		}
+	});
+
 	it('ships the preference keys the settings UI binds to', () => {
 		const s = defaultSettings();
 		for (const key of [
@@ -84,4 +114,38 @@ describe('seed data', () => {
 		const ids = db().users.map((u) => u.id);
 		expect(new Set(ids).size).toBe(ids.length);
 	});
+});
+
+describe('settings writes', () => {
+        it('keeps every preference a settings PATCH sends', () => {
+                const merged = mergeSettings(undefined, {
+                        autoPlay: true,
+                        skipIntro: true,
+                        defaultLang: true,
+                        notifNews: false,
+                        notifLang: 'dub',
+                        notifFolders: ['WATCHING', 'COMPLETED'],
+                        syncPercentage: 95
+                });
+                expect(merged.autoPlay).toBe(true);
+                expect(merged.skipIntro).toBe(true);
+                expect(merged.defaultLang).toBe(true);
+                expect(merged.notifNews).toBe(false);
+                expect(merged.notifLang).toBe('dub');
+                expect(merged.notifFolders).toEqual(['WATCHING', 'COMPLETED']);
+                expect(merged.syncPercentage).toBe(95);
+        });
+
+        it('drops unknown keys and wrongly typed values', () => {
+                const merged = mergeSettings(undefined, {
+                        role: 'Admin',
+                        xp: 999999,
+                        autoPlay: 'yes',
+                        notifFolders: 'WATCHING'
+                });
+                expect(merged).not.toHaveProperty('role');
+                expect(merged).not.toHaveProperty('xp');
+                expect(merged.autoPlay).toBe(false);
+                expect(merged.notifFolders).toEqual(['WATCHING', 'REWATCHING', 'PLANNING', 'PAUSED']);
+        });
 });
