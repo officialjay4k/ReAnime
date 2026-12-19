@@ -2210,3 +2210,15 @@ Verified: `Cyberpunk: Edgerunners 2`, `The Apothecary Diaries Season 3`,
   show, and the current episode is scrolled into view.
 - Verified on the preview: AoT ep1 sub plays (t=87.1, readyState 4), One Piece ep1 dub
   plays (t=105.6), ranges `1-100`→`101-200` switch the list, `?ep=150` opens `101-200`.
+
+## 2026-12-19 — Backup and restore drill (v2)
+
+- `scripts/backup-restore-drill.sh`: pg_dump the v2 database (vault excluded), upload to
+  `r2://cloudhub-backups/dumps/`, restore into a throwaway PostgreSQL 17 cluster, print
+  counts. Refuses to run against v1 (`xddljjtxbssmyyzvhxcm`); confirmed the URL was v2
+  (`aws-1-us-east-2.pooler.supabase.com`) before running.
+- Result: 316 KB dump, restored, 2 users, 4 watchlist rows, 1 comment, wallet balance 615
+  across 2 wallets, 75 spent, 1 shop claim, 9 level-up events. R2 round trip SHA-256
+  matches. Only the Supabase-managed `supabase_vault` extension failed, as expected on a
+  plain cluster.
+- Details in `docs/harness/BACKUP_RESTORE.md`.
