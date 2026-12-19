@@ -4,7 +4,7 @@
  * an empty lobby rather than somebody else's.
  */
 import { db, timeAgo } from './db';
-import { byId } from './store';
+import { byId, episodesFor } from './store';
 
 export interface LobbyRoom {
 	animeBanner: string;
@@ -41,7 +41,14 @@ const shape = (room: ReturnType<typeof db>['rooms'][number]): LobbyRoom => {
 		animeTitleRomaji: anime?.title?.romaji,
 		createdAt: room.created_at,
 		currentEpisode: room.episode_id,
-		dubbed: false,
+		// The room plays one episode; whether that episode has a dub comes from the
+		// same list the watch page uses.
+		dubbed: Boolean(
+			anime &&
+			episodesFor(anime).find(
+				(ep) => ep.episode_id === room.episode_id || String(ep.number) === String(room.episode_id)
+			)?.dub
+		),
 		duration: room.duration ?? 0,
 		hostAvatar: host?.pfp ?? '',
 		hostUsername: host?.username ?? room.host_name ?? 'host',

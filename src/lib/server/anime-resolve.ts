@@ -7,6 +7,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { dataDir } from './db';
 import { availability } from './availability';
+import { byId } from './store';
 
 const ENDPOINT = 'https://graphql.anilist.co';
 
@@ -180,7 +181,14 @@ function toAnime(media: any, id: string): any {
 		user_preferred: media.title?.english ?? media.title?.romaji ?? media.title?.native ?? id
 	};
 	const status = STATUS[String(media.status ?? '')] ?? 'Finished';
-	const flags = availability({ status, subbed: 0, dubbed: 0 });
+	// A resolved title can still be one the catalogue captured, so its availability
+	// counters come from there rather than from a blank slate.
+	const captured = byId(id);
+	const flags = availability({
+		status,
+		subbed: captured?.subbed ?? 0,
+		dubbed: captured?.dubbed ?? 0
+	});
 	return {
 		anime_id: id,
 		anilist_id: media.id ?? null,
@@ -221,8 +229,8 @@ function toAnime(media: any, id: string): any {
 		favourites: 0,
 		is_adult: Boolean(media.isAdult),
 		is_locked: false,
-		subbed: 0,
-		dubbed: 0,
+		subbed: captured?.subbed ?? 0,
+		dubbed: captured?.dubbed ?? 0,
 		rating: null,
 		last_episode: null,
 		last_episode_aired_at: null,

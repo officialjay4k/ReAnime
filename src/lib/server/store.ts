@@ -6,7 +6,7 @@ import type { Cookies } from '@sveltejs/kit';
 import catalogData from '../../../data/catalog.json';
 import slugAliases from '../../../data/slug-aliases.json';
 import { db, save, uid, levelFromXp, type User } from './db';
-import { searchCatalog } from './search-catalog';
+import { countersFor, searchCatalog } from './search-catalog';
 import { animeHas, hasTags } from './filters';
 
 export interface Anime {
@@ -73,9 +73,26 @@ const dedupe = (rows: Anime[]): Anime[] => {
 export function catalog(): Snapshot {
 	if (!snapshot) {
 		const data = catalogData as unknown as Snapshot;
-		snapshot = { ...data, anime: dedupe(data.anime) };
+		snapshot = { ...data, anime: dedupe(data.anime).map(withCapturedCounters) };
 	}
 	return snapshot;
+}
+
+/**
+ * The curated home snapshot was captured before the full catalogue, and its
+ * episode counters disagree with it (One Piece: 324 against the 1 164 rows that
+ * actually carry a dub). Where the full snapshot knows the title its counters win,
+ * so a card and the watch page cannot contradict each other.
+ */
+function withCapturedCounters(anime: Anime): Anime {
+	const fresh = countersFor(anime.anime_id);
+	if (!fresh) return anime;
+	return {
+		...anime,
+		subbed: fresh.subbed || anime.subbed,
+		dubbed: fresh.dubbed || anime.dubbed,
+		episodes: anime.episodes || fresh.episodes
+	};
 }
 
 let indexCache: Map<string, Anime> | null = null;
@@ -431,7 +448,13 @@ export function episodesFor(anime: Anime) {
 	// Callers can hand in a trimmed record (the detail payload drops the counter), so
 	// read the dub count from the catalogue. The mirrored counter overshoots the
 	// episode count, so it is read as "how many episodes carry a dub".
-	const dubbed = Math.min(byId(anime.anime_id)?.dubbed ?? anime.dubbed ?? 0, anime.episodes || 0);
+	// Not clamped to `anime.episodes`: an airing show reports a total of 0 while its
+	// dub rows already exist, and clamping turned a real count into none.
+	const dubbed = byId(anime.anime_id)?.dubbed ?? anime.dubbed ?? 0;
+	// The mirrored rows carry their own per-episode flags; the counter is only the
+	// fallback for lists that arrived without them.
+	const hasDub = (number: number, flag: unknown) =>
+		typeof flag === 'boolean' ? flag : dubbed > 0 && number <= dubbed;
 	const source = mirroredEpisodes()[anime.anime_id];
 	const meta = episodeMeta()[anime.anime_id];
 	const metaFor = (number: number) => meta?.episodes?.find((ep) => ep.number === number) ?? null;
@@ -449,8 +472,8 @@ export function episodesFor(anime: Anime) {
 				aired_at: ep.aired ?? extra?.aired ?? null,
 				filler: Boolean(ep.filler),
 				recap: Boolean(ep.recap),
-				sub: true,
-				dub: ep.number <= dubbed
+				sub: ep.subbed !== false,
+				dub: hasDub(ep.number, ep.dubbed)
 			};
 		});
 	}
@@ -470,7 +493,7 @@ export function episodesFor(anime: Anime) {
 				filler: false,
 				recap: false,
 				sub: true,
-				dub: ep.number <= dubbed
+				dub: hasDub(ep.number, undefined)
 			}));
 	}
 	const total = anime.episodes || 12;
@@ -486,7 +509,9 @@ export function episodesFor(anime: Anime) {
 			filler: false,
 			recap: false,
 			sub: true,
-			dub: number <= Math.max(1, Math.floor(total * 0.6))
+			// Nothing captured for this title, so the catalogue counter is the only claim
+			// that can be made, and nothing is invented beyond it.
+			dub: hasDub(number, undefined)
 		};
 	});
 }

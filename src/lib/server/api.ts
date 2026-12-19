@@ -195,10 +195,9 @@ const cardShape = (a: Anime) => ({
 	season_year: a.season_year,
 	episodes: a.episodes,
 	duration: a.duration,
-	// Counters describe what this deployment lists: subtitled episodes from the
-	// catalogue, and no dub audio.
-	subbed: a.episodes ?? 0,
-	dubbed: 0,
+	// Counters are the captured availability of the title, not a guess.
+	subbed: a.subbed || a.episodes || 0,
+	dubbed: a.dubbed || 0,
 	average_score: a.average_score,
 	mal_score: a.mal_score,
 	popularity: a.popularity,
@@ -1074,6 +1073,12 @@ const animeDetail: Handler = async (ctx) => {
 	if (!anime) return json({ error: 'Anime not found' }, { status: 404 });
 	const store = db();
 	const detailEpisodes = episodesFor(anime);
+	// Count the dub from the rows the page will actually list, so the counter and the
+	// per-episode badges cannot disagree; fall back to the captured total when the
+	// list came without flags.
+	const dubCount =
+		detailEpisodes.filter((ep) => ep.dub).length ||
+		Math.min(Number((anime as { dubbed?: number }).dubbed ?? 0) || 0, detailEpisodes.length);
 	const genres = anime.genres ?? [];
 	const related = catalog()
 		.anime.filter(
@@ -1099,7 +1104,7 @@ const animeDetail: Handler = async (ctx) => {
 			average: anime.average_score
 		},
 		subbed: detailEpisodes.length,
-		dubbed: 0,
+		dubbed: dubCount,
 		watchlist:
 			store.watchlist.find(
 				(w) => w.anime_id === anime.anime_id && w.user_id === currentUser(ctx.cookies)?.user.id
@@ -1868,6 +1873,9 @@ const watchData: Handler = async (ctx) => {
 	const anime = resolveAnime(ctx.params.slug) ?? animeFor(ctx.params.slug) ?? undefined;
 	if (!anime) return ok({ success: true, anime: null, episodes: [], servers: [], subtitles: [] });
 	const eps = episodesFor(anime);
+	// The counter is the number of rows this list marks as dubbed, so the header and
+	// the per-episode badges cannot disagree.
+	const dubTotal = eps.filter((e) => e.dub).length;
 	const user = currentUser(ctx.cookies)?.user;
 	const lang = ctx.url.searchParams.get('lang') === 'dub' ? 'dub' : 'sub';
 	const requested = ctx.params.episode ?? ctx.url.searchParams.get('ep');
@@ -1898,12 +1906,10 @@ const watchData: Handler = async (ctx) => {
 	}[];
 	return ok({
 		success: true,
-		// The card shape drops the dub counter; the servers card needs it to know
-		// whether a DUB row exists at all.
-		anime: {
-			...card,
-			dubbed: Math.min(byId(card.anime_id)?.dubbed ?? card.dubbed ?? 0, card.episodes || 0)
-		},
+		subbed: eps.length,
+		// The card shape drops the counters; the servers card needs the dub count to
+		// know whether a DUB row exists at all.
+		anime: { ...card, subbed: eps.length, dubbed: dubTotal },
 		episode,
 		episodes: eps,
 		// Nothing plays unless the operator uploaded it (or STREAM_DEMO=1); the

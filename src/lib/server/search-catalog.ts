@@ -84,3 +84,18 @@ export function searchCatalog(): { total: number; anime: Anime[] } {
 	}
 	return { total, anime: cache };
 }
+
+let counterIndex: Map<string, { subbed: number; dubbed: number; episodes: number }> | null = null;
+
+/**
+ * Captured availability for one title, read from the full catalogue rather than
+ * from the curated home snapshot, whose counters were taken earlier and drift.
+ */
+export function countersFor(animeId: string) {
+	if (!counterIndex) {
+		counterIndex = new Map();
+		for (const a of searchCatalog().anime)
+			counterIndex.set(a.anime_id, { subbed: a.subbed, dubbed: a.dubbed, episodes: a.episodes });
+	}
+	return counterIndex.get(animeId) ?? null;
+}
