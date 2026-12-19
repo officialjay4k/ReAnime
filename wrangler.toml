@@ -4,9 +4,11 @@ compatibility_date = "2025-09-01"
 compatibility_flags = ["nodejs_compat"]
 workers_dev = true
 
-# ch.4kun.top is served by this Worker; Cloudflare owns the record for a custom
-# domain, so the Vercel CNAME that used to sit on the name has to be gone first.
-routes = [{ pattern = "ch.4kun.top", custom_domain = true }]
+# ch.4kun.top is attached to this Worker as a custom domain from the dashboard or
+# with `npx wrangler deploy --domain ch.4kun.top`, not from here: a custom-domain
+# attach refuses to replace a record it does not manage, and the plain CNAME to
+# Vercel that sits on the name today is exactly that. Declaring it in this file
+# would only make every deploy on this branch fail.
 
 [vars]
 PG_SCHEMA = "cloudhub"
