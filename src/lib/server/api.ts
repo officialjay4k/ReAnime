@@ -41,6 +41,7 @@ import {
 	tierFor,
 	MAX_LEVEL,
 	defaultSettings,
+	projectSettings,
 	mergeSettings,
 	COLLECTIONS,
 	type User,
@@ -656,7 +657,7 @@ const getUser: Handler = (ctx) => {
 const getSettings: Handler = (ctx) => {
 	const user = authed(ctx);
 	// Mirrors the upstream response: the whole settings object, never a partial one.
-	return ok(user.settings ?? defaultSettings());
+	return ok(projectSettings(user.settings));
 };
 
 const patchSettings: Handler = async (ctx) => {
@@ -664,7 +665,7 @@ const patchSettings: Handler = async (ctx) => {
 	const body = await ctx.request.json().catch(() => ({}));
 	user.settings = mergeSettings(user.settings, body);
 	save();
-	return ok({ success: true, settings: user.settings });
+	return ok({ success: true, settings: projectSettings(user.settings) });
 };
 
 const updateProfile: Handler = async (ctx) => {
@@ -698,14 +699,15 @@ const updatePassword: Handler = async (ctx) => {
 };
 
 const syncState = (user: User) => {
-	const settings = user.settings ?? defaultSettings();
+	const settings = projectSettings(user.settings);
+	const sync = user.sync ?? {};
 	return {
 		success: true,
-		anilist: Boolean(settings.syncAnilist),
-		mal: Boolean(settings.syncMal),
-		service: settings.syncService === 'mal' ? 'mal' : 'anilist',
+		anilist: Boolean(sync.anilist),
+		mal: Boolean(sync.mal),
+		service: sync.service === 'mal' ? 'mal' : 'anilist',
 		interval: 30,
-		percentage: settings.syncPercentage ?? 80
+		percentage: settings.syncPercentage
 	};
 };
 
@@ -716,10 +718,10 @@ const postSync: Handler = async (ctx) => {
 	const body = (await ctx.request.json().catch(() => ({}))) as Record<string, unknown>;
 	const service = body.service === 'mal' ? 'mal' : 'anilist';
 	const connected = body.connected === undefined ? true : Boolean(body.connected);
-	user.settings = {
-		...(user.settings ?? defaultSettings()),
-		syncService: service,
-		...(service === 'mal' ? { syncMal: connected } : { syncAnilist: connected })
+	user.sync = {
+		...(user.sync ?? {}),
+		service,
+		...(service === 'mal' ? { mal: connected } : { anilist: connected })
 	};
 	save();
 	return ok(syncState(user));

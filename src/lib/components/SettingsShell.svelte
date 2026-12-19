@@ -36,8 +36,7 @@ import { wireSettings, loadSyncState, requestVerification } from '$lib/settings-
 		'Default to Dubbed': 'defaultLang',
 		'Show comments': 'showComments',
 		'Friend activity': 'friendActivity',
-		News: 'notifNews',
-		'Browser Notifications': 'pushNotifications'
+		News: 'notifNews'
 	};
 	const playbackKeys = new Set(['autoPlay', 'autoNext', 'skipIntro', 'skipOutro', 'preferDub']);
 
@@ -46,7 +45,7 @@ import { wireSettings, loadSyncState, requestVerification } from '$lib/settings-
 		autoNext: Boolean(serverSettings.autoNext),
 		skipIntro: Boolean(serverSettings.skipIntro),
 		skipOutro: Boolean(serverSettings.skipOutro),
-		preferDub: Boolean(serverSettings.defaultLang ?? serverSettings.preferDub),
+		preferDub: Boolean(serverSettings.defaultLang),
 		dimWatched: ui.dimWatched,
 		globalChat: ui.chatVisible,
 		sidebar: !ui.sidebarHidden,
@@ -57,7 +56,6 @@ import { wireSettings, loadSyncState, requestVerification } from '$lib/settings-
 		showComments: false,
 		friendActivity: false,
 		notifNews: true,
-		pushNotifications: false,
 		notifFolders: ['WATCHING', 'REWATCHING', 'PLANNING', 'PAUSED'],
 		watchlistVisibility: 'public',
 		watchingVisibility: 'public',
@@ -211,6 +209,34 @@ import { wireSettings, loadSyncState, requestVerification } from '$lib/settings-
 				}
 			});
 		}
+		// Push permission is the browser's, so the toggle mirrors Notification.permission.
+		const pushItem = Array.from(shell.querySelectorAll<HTMLElement>('.pref-item')).find(
+			(item) => item.querySelector('.pref-desc h3')?.textContent?.trim() === 'Browser Notifications'
+		);
+		const pushButton = pushItem?.querySelector<HTMLButtonElement>('.toggle-switch');
+		if (pushButton && !pushButton.dataset.permission) {
+			pushButton.dataset.permission = '1';
+			const supported = typeof window !== 'undefined' && 'Notification' in window;
+			const setPush = (on: boolean) => {
+				pushButton.classList.toggle('active', on);
+				pushButton.setAttribute('aria-pressed', String(on));
+				pushButton.querySelector('.toggle-thumb')?.classList.toggle('active', on);
+			};
+			setPush(supported && Notification.permission === 'granted');
+			pushButton.addEventListener('click', async () => {
+				if (!supported) return;
+				if (Notification.permission === 'granted') {
+					setPush(false);
+					return;
+				}
+				try {
+					setPush((await Notification.requestPermission()) === 'granted');
+				} catch {
+					setPush(false);
+				}
+			});
+		}
+
 		for (const input of shell.querySelectorAll<HTMLInputElement>(
 			'input[type="radio"][name="notifLang"], input[name="watchlistVisibility"], input[name="watchingVisibility"]'
 		)) {

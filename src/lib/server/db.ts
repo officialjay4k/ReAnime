@@ -7,31 +7,29 @@ import { pgEnabled, ensureSchema, loadDoc, writeDoc, insertDoc, currentVersion }
 export type Role = 'User' | 'Mod' | 'Admin';
 
 export interface Settings {
-	defaultLang: boolean;
-	preferDub: boolean;
-	skipIntro: boolean;
-	skipOutro: boolean;
-	autoNext: boolean;
-	autoPlay: boolean;
-	showComments: boolean;
-	dimWatched: boolean;
-	publicWatchlist: boolean;
-	syncPercentage: number;
-	notifLang: 'all' | 'sub' | 'dub';
-	notifFolders: string[];
-	hideWatching: boolean;
-	watchingVisibility: 'public' | 'friends' | 'private';
-	watchlistVisibility: 'public' | 'friends' | 'private';
-	syncService?: 'anilist' | 'mal';
-	syncAnilist?: boolean;
-	syncMal?: boolean;
-	notifFriends: boolean;
-	pushNotifications: boolean;
-	notifNews: boolean;
-	friendActivity: boolean;
-	romajiTitles?: boolean;
-	zoom?: number;
-	xmasTheme?: boolean;
+        defaultLang: boolean;
+        skipIntro: boolean;
+        skipOutro: boolean;
+        autoNext: boolean;
+        autoPlay: boolean;
+        showComments: boolean;
+        publicWatchlist: boolean;
+        syncPercentage: number;
+        notifLang: 'all' | 'sub' | 'dub';
+        notifFolders: string[];
+        hideWatching: boolean;
+        watchingVisibility: 'public' | 'friends' | 'private';
+        watchlistVisibility: 'public' | 'friends' | 'private';
+        notifFriends: boolean;
+        notifNews: boolean;
+        friendActivity: boolean;
+}
+
+/** Tracker connections live beside the settings, not inside them. */
+export interface SyncState {
+        service: 'anilist' | 'mal';
+        anilist: boolean;
+        mal: boolean;
 }
 
 export interface User {
@@ -56,6 +54,7 @@ export interface User {
 	isPrivate: boolean;
 	showOnlineStatus: boolean;
 	settings: Settings;
+	sync?: Partial<SyncState>;
 	badges: string[];
 	streak: number;
 	seleniteEarned?: number;
@@ -411,32 +410,51 @@ export const mergeSettings = (current: Partial<Settings> | undefined, patch: unk
 };
 
 export const defaultSettings = (): Settings => ({
-	defaultLang: false,
-	preferDub: false,
-	skipIntro: false,
-	skipOutro: false,
-	autoNext: false,
-	autoPlay: false,
-	showComments: false,
-	dimWatched: true,
-	publicWatchlist: false,
-	syncPercentage: 80,
-	notifLang: 'all',
-	notifFolders: ['WATCHING', 'REWATCHING', 'PLANNING', 'PAUSED'],
-	hideWatching: false,
-	watchingVisibility: 'public',
-	watchlistVisibility: 'public',
-	notifFriends: true,
-	pushNotifications: false,
-	notifNews: true,
-	friendActivity: false,
-	romajiTitles: false,
-	zoom: 1,
-	xmasTheme: false,
-	syncService: 'anilist',
-	syncAnilist: false,
-	syncMal: false
+        defaultLang: false,
+        skipIntro: false,
+        skipOutro: false,
+        autoNext: false,
+        autoPlay: false,
+        showComments: false,
+        publicWatchlist: false,
+        syncPercentage: 80,
+        notifLang: 'all',
+        notifFolders: ['WATCHING', 'REWATCHING', 'PLANNING', 'PAUSED'],
+        hideWatching: false,
+        watchingVisibility: 'public',
+        watchlistVisibility: 'public',
+        notifFriends: true,
+        notifNews: true,
+        friendActivity: false
 });
+
+/**
+ * A response carries only the keys the live API returns, so a row that still
+ * holds device-era extras (zoom, xmasTheme, tracker flags) is trimmed on read.
+ */
+export const projectSettings = (settings: Partial<Settings> | undefined): Settings => {
+        const merged = { ...defaultSettings(), ...(settings ?? {}) };
+        return Object.fromEntries(SETTINGS_KEYS.map((key) => [key, merged[key]])) as unknown as Settings;
+};
+
+export const SETTINGS_KEYS = [
+        'defaultLang',
+        'skipIntro',
+        'skipOutro',
+        'autoNext',
+        'autoPlay',
+        'showComments',
+        'publicWatchlist',
+        'syncPercentage',
+        'notifLang',
+        'notifFolders',
+        'hideWatching',
+        'watchingVisibility',
+        'watchlistVisibility',
+        'notifFriends',
+        'notifNews',
+        'friendActivity'
+] as const;
 
 /**
  * XP curve lifted from the upstream XP module: cost(level) = 20 + round(2.4*level),

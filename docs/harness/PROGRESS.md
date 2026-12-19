@@ -2,6 +2,44 @@
 
 Living log. Read this first if the session restarts.
 
+## 2026-12-16 — preferences walked one setting at a time
+
+- **Done.** Every control on `/profile/preferences` was compared with the live
+  account and the live client bundle, then moved to the storage the original
+  uses. `docs/harness/SETTINGS_MATRIX.md` holds the table: label, control,
+  default, sink, effect, status. Summary:
+  - playback prefs (`autoPlay`, `autoNext`, `skipIntro`, `skipOutro`,
+    `defaultLang`) are account keys, not localStorage; the settings screen also
+    mirrors them into the player's `project_r_settings` key so the player agrees
+    on a device that has never opened settings;
+  - `notifNews` / `friendActivity` / `notifFolders` / `notifLang` /
+    `watchlistVisibility` / `watchingVisibility` persist to
+    `PATCH /api/v1/user/settings`; the six Watchlist Folders checkboxes were
+    inert and now write `notifFolders`;
+  - `Disable Ads` uses the device key `disable_ads`, matching the live bundle;
+  - Browser Notifications is driven by `Notification.permission`, because the
+    live account payload has no push key at all.
+- **Payload parity.** `GET /api/v1/user/settings` now returns exactly the
+  sixteen keys the live endpoint returns — `defaultLang`, `skipIntro`,
+  `skipOutro`, `autoNext`, `autoPlay`, `showComments`, `publicWatchlist`,
+  `syncPercentage`, `notifLang`, `notifFolders`, `hideWatching`,
+  `watchingVisibility`, `watchlistVisibility`, `notifFriends`, `notifNews`,
+  `friendActivity`. `preferDub` and `pushNotifications` were dropped from the
+  contract; tracker connections moved to `user.sync` behind `/api/v1/user/sync`.
+- **Write filter.** Settings PATCHes go through `mergeSettings`, so unknown keys
+  and wrongly typed values cannot land on an account.
+- **Account pane.** The layout hands the shell the signed-in user's own record
+  (email included, same shape as `GET /api/v1/user`) and the joined line reads
+  `joinDate`.
+- **Test isolation bug found and fixed.** Three unit-test files imported server
+  modules without pointing `REANIME_DATA_DIR` at a temp directory, so a test run
+  rewrote the dev server's `data/runtime/db.json` and wiped accounts. Isolation
+  is now a global `setupFiles` entry in `vite.config.ts`.
+- **Verified.** 106 unit tests pass, `tsc` clean, `svelte-check` 0 errors,
+  production build succeeds, and a Playwright pass flips account toggles
+  (`Auto play`, `Skip intro automatically`), a folder checkbox and the radio
+  groups, confirming each lands on the server and survives a reload.
+
 ## 2026-12-16 — dub availability reported as 0
 
 - **Done.** `dubbed: 0` with 0/1180 episode flags traced to four discarding sites

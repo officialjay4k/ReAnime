@@ -8,7 +8,9 @@ import {
 	levelFromXp,
 	xpForLevel,
 	defaultSettings,
-	mergeSettings
+	mergeSettings,
+	projectSettings,
+	SETTINGS_KEYS
 } from '../src/lib/server/db';
 
 beforeEach(() => {
@@ -44,7 +46,6 @@ describe('settings defaults', () => {
 	// itself with before the account payload arrives. A new account must land on these.
 	const upstreamDefaults: Record<string, unknown> = {
 		defaultLang: false,
-		preferDub: false,
 		skipIntro: false,
 		skipOutro: false,
 		autoNext: false,
@@ -58,8 +59,7 @@ describe('settings defaults', () => {
 		watchingVisibility: 'public',
 		notifFriends: true,
 		friendActivity: false,
-		notifNews: true,
-		pushNotifications: false
+		notifNews: true
 	};
 
 	it('matches the upstream default for every preference', () => {
@@ -76,9 +76,8 @@ describe('settings defaults', () => {
 			'autoNext',
 			'skipIntro',
 			'skipOutro',
-			'preferDub',
 			'showComments',
-			'dimWatched'
+			'notifFolders'
 		]) {
 			expect(s).toHaveProperty(key);
 		}
@@ -147,5 +146,43 @@ describe('settings writes', () => {
                 expect(merged).not.toHaveProperty('xp');
                 expect(merged.autoPlay).toBe(false);
                 expect(merged.notifFolders).toEqual(['WATCHING', 'REWATCHING', 'PLANNING', 'PAUSED']);
+        });
+});
+
+describe('settings payload', () => {
+        it('returns exactly the keys the live endpoint returns', () => {
+                const live = [
+                        'defaultLang',
+                        'skipIntro',
+                        'skipOutro',
+                        'autoNext',
+                        'autoPlay',
+                        'showComments',
+                        'publicWatchlist',
+                        'syncPercentage',
+                        'notifLang',
+                        'notifFolders',
+                        'hideWatching',
+                        'watchingVisibility',
+                        'watchlistVisibility',
+                        'notifFriends',
+                        'notifNews',
+                        'friendActivity'
+                ];
+                expect([...SETTINGS_KEYS].sort()).toEqual([...live].sort());
+                expect(Object.keys(projectSettings(undefined)).sort()).toEqual([...live].sort());
+        });
+
+        it('trims keys a row still carries but the endpoint does not return', () => {
+                const projected = projectSettings({
+                        autoPlay: true,
+                        zoom: 2,
+                        xmasTheme: true,
+                        syncAnilist: true
+                } as never);
+                expect(projected.autoPlay).toBe(true);
+                expect(projected).not.toHaveProperty('zoom');
+                expect(projected).not.toHaveProperty('xmasTheme');
+                expect(projected).not.toHaveProperty('syncAnilist');
         });
 });

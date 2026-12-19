@@ -99,7 +99,7 @@
 	});
 
 	$effect(() => {
-		const zoom = Number(data.settings?.zoom ?? ui.zoom ?? 1);
+		const zoom = Number(ui.zoom ?? 1);
 			document.documentElement.style.setProperty('--vz', String(Number.isFinite(zoom) && zoom > 0 ? zoom : 1));
 	});
 

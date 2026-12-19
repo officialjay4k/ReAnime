@@ -22,10 +22,33 @@ watchlistVisibility:"public", watchingVisibility:"public",
 notifFriends:true, friendActivity:false, notifNews:true, pushNotifications:false
 ```
 
-`src/lib/server/db.ts#defaultSettings` returns exactly this, plus the extras this
-build needs (`dimWatched`, `romajiTitles`, `zoom`, `xmasTheme`, `syncService`,
-`syncAnilist`, `syncMal`). `tests/db.test.ts` asserts the shared keys, so a default
-cannot drift silently.
+That object is also the exact shape of `GET /api/v1/user/settings` for this
+account: sixteen keys, no `pushNotifications`, no `preferDub`.
+
+```
+GET /api/v1/user/settings  →  {
+  defaultLang, skipIntro, skipOutro, autoNext, autoPlay, showComments,
+  publicWatchlist, syncPercentage, notifLang, notifFolders, hideWatching,
+  watchingVisibility, watchlistVisibility, notifFriends, notifNews, friendActivity
+}
+```
+
+`src/lib/server/db.ts#defaultSettings` returns exactly those keys.
+`projectSettings()` trims anything else a stored row may still hold, and
+`tests/db.test.ts` asserts the key set, so the payload cannot drift silently.
+
+Things the screen shows that are *not* account keys, and where they live instead:
+
+| Screen control | Lives in |
+|---|---|
+| Browser Notifications | `Notification.permission` (the browser's own flag) |
+| Disable Ads | `localStorage.disable_ads` |
+| Anime titles (EN/JP) | `localStorage.project_r_romaji_titles` |
+| Dim watched episodes | `localStorage.project_r_dim_watched` |
+| Sidebar, Global chat | `localStorage.project_r_sidebar*`, `project_r_global_chat` |
+| Tracker connections | `user.sync` behind `GET/POST /api/v1/user/sync` |
+| Player zoom / christmas look | device state (`--vz`, `xmasTheme` cookie) |
+| Local playback mirror | `localStorage.project_r_settings` |
 
 ## Playback
 
@@ -35,7 +58,7 @@ cannot drift silently.
 | Auto next episode | toggle | `false` | server `autoNext` | next episode after the end card | matched |
 | Skip intro automatically | toggle | `false` | server `skipIntro` | intro button pressed automatically | matched |
 | Skip outro automatically | toggle | `false` | server `skipOutro` | outro jumped | matched |
-| Default to Dubbed | toggle | `false` | server `defaultLang` | dubbed track preselected | matched |
+| Default to Dubbed | toggle | `false` | server `defaultLang` | dubbed track preselected (there is no separate `preferDub` key) | matched |
 
 The player itself reads `project_r_settings` from `localStorage` (that is what the
 original does too), so the settings screen mirrors the account values into that key
@@ -56,7 +79,7 @@ on save and once on mount for a device that has never opened settings.
 
 | Label | Control | Default | Sink / key | Notes | Status |
 |---|---|---|---|---|---|
-| Browser Notifications | toggle | `false` | server `pushNotifications` | permission prompt on enable | matched |
+| Browser Notifications | toggle | off unless granted | browser permission | toggle mirrors `Notification.permission`, asks on enable | matched |
 | Friend activity | toggle | `false` | server `friendActivity` | requests, room invites, friend posts | matched |
 | News | toggle | `true` | server `notifNews` | news about titles on your list | matched |
 | Episode Notifications → Language Preference | radios `all`/`sub`/`dub` | `all` | server `notifLang` | "All (Sub & Dub)", "Subbed Only", "Dubbed Only" | matched |
@@ -79,8 +102,8 @@ keeps it in the payload for shape parity and derives it from
 | Label | Control | Default | Sink / key | Notes | Status |
 |---|---|---|---|---|---|
 | Sync threshold | range slider 0–100 | `80` | server `syncPercentage` | label reads "80%" and the note names AniList and MyAnimeList | matched |
-| AniList Sync | connect / unlink card | not connected | server `syncAnilist`, `syncService` | `Connect` opens the OAuth hand-off | matched |
-| MyAnimeList | connect / unlink card | not connected | server `syncMal` | device key `sync_service` mirrors the active one | matched |
+| AniList Sync | connect / unlink card | not connected | `user.sync.anilist` via `/api/v1/user/sync` | `Connect` posts `{service:'anilist',connected:true}` | matched |
+| MyAnimeList | connect / unlink card | not connected | `user.sync.mal` | device key `sync_service` mirrors the active one | matched |
 
 ## Data management
 
@@ -130,4 +153,5 @@ key that never existed.
 * Per-anime notification overrides are stored server-side; the live write shape
   (`/api/v1/notifications/overrides`) is `INFERRED` from the manage dialog.
 * Push notifications need a real service worker push subscription; this build
-  stores the preference and requests permission but never fires a push.
+  reflects `Notification.permission` and requests it, but never fires a push.
+  The live account payload has no push key, so there is nothing to persist.

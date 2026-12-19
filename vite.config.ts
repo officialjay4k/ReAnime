@@ -5,5 +5,11 @@ export default defineConfig({
 plugins: [sveltekit()],
 server: { host: '0.0.0.0', port: 12000, strictPort: false },
 preview: { host: '0.0.0.0', port: 12000, strictPort: false },
-test: { include: ['tests/**/*.test.ts'], environment: 'node' }
+test: {
+		include: ['tests/**/*.test.ts'],
+		environment: 'node',
+		// Every worker gets its own data dir: a unit test must never touch the
+		// runtime database a dev server is serving from.
+		setupFiles: ['tests/isolate-data-dir.ts']
+	}
 });
