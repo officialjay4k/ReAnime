@@ -141,7 +141,21 @@ import { wireSettings, loadSyncState, requestVerification } from '$lib/settings-
 		} catch {}
 	}
 
-	async function saveAccount(key: string): Promise<boolean> {
+	// The button only renders once an account has a picture, so the listener lives
+// with the markup instead of the mount-time wiring.
+async function removeAvatar() {
+	const res = await fetch('/api/v1/user/avatar', {
+		method: 'POST',
+		headers: { 'content-type': 'application/json' },
+		body: JSON.stringify({ clear: true })
+	}).catch(() => null);
+	const body = res && res.ok ? await res.json().catch(() => null) : null;
+	if (!body?.success) return toasts.push('Account', 'Could not remove that image.', 'error');
+	toasts.push('Account', 'Avatar removed.', 'success');
+	await session.refresh();
+}
+
+async function saveAccount(key: string): Promise<boolean> {
 		if (!signedIn) {
 			toasts.push('Settings', 'Sign in to keep this preference on your account.', 'error');
 			return false;
@@ -665,6 +679,15 @@ import { wireSettings, loadSyncState, requestVerification } from '$lib/settings-
 								<img src={user.pfp || '/rover.jpg'} alt={user.username} class="user-avatar c-vqvdfg" />
 								{#if FRAME_ART[user.avatarFrame ?? '']}
 									<img src={FRAME_ART[user.avatarFrame ?? '']} alt="" aria-hidden="true" class="pointer-events-none absolute inset-0 size-full scale-[1.35] object-contain" />
+								{/if}
+								{#if user.pfp}
+									<button
+										type="button"
+										class="avatar-remove-btn c-vqvdfg"
+										title="Remove avatar"
+										aria-label="Remove avatar"
+										onclick={removeAvatar}>×</button
+									>
 								{/if}
 								<button
 									class="avatar-upload-btn c-vqvdfg"
@@ -2636,6 +2659,32 @@ import { wireSettings, loadSyncState, requestVerification } from '$lib/settings-
 		font-weight: 500;
 		color: #ffffff80;
 		line-height: 1.5;
+	}
+
+	/* Sits beside the pencil: a small, low-contrast chip so it never outranks it. */
+	.avatar-remove-btn {
+		position: absolute;
+		top: -2px;
+		right: -2px;
+		z-index: 20;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 16px;
+		height: 16px;
+		padding: 0;
+		font-size: 12px;
+		line-height: 1;
+		color: #d4d4d8;
+		background: var(--card, #121318);
+		border: 1px solid rgb(255 255 255 / 0.14);
+		border-radius: 50%;
+		cursor: pointer;
+		transition: color 0.2s ease, border-color 0.2s ease;
+	}
+	.avatar-remove-btn:hover {
+		color: #f87171;
+		border-color: rgb(248 113 113 / 0.5);
 	}
 
 	.settings-main input:not([type='file']):not([type='checkbox']):not([type='radio']),

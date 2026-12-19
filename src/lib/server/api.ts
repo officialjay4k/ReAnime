@@ -776,6 +776,12 @@ const uploadAvatar: Handler = async (ctx) => {
 	const body = (await ctx.request.json().catch(() => ({}))) as Record<string, unknown>;
 	const dataUrl = String(body.dataUrl ?? '');
 	const url = String(body.url ?? '');
+	// Going back to the mascot is a real choice, so it needs a way to be said.
+	if (body.clear === true) {
+		user.pfp = '';
+		save();
+		return ok({ success: true, pfp: '' });
+	}
 	if (url) {
 		if (!/^https?:\/\//i.test(url)) {
 			return json({ success: false, message: 'Avatar links must be http(s)' }, { status: 400 });
