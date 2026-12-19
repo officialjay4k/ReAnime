@@ -2,7 +2,50 @@
 
 Living log. Read this first if the session restarts.
 
-D## 2026-12-19 — writes that vanished were never framed
+## 2026-12-20 — faces that never reached the screen
+
+The avatar work stopped at the payload. Three surfaces still showed initials or
+nothing at all.
+
+- **Chat.** `GET /chat/messages` resolved each face on read, but `ChatDock`
+  drew the first letter and never looked at `avatar`. Bubbles and the composer
+  now draw the picture over the initial, which stays as the failure state.
+- **Friend requests never rendered.** `+page.ts` read `requests` from the
+  payload while `GET /friends/requests` answers `incoming`/`outgoing`; the tab
+  was always empty, so no request row (and no requester face) could appear.
+  The loader now maps `incoming` and keeps `outgoing` as `sent`.
+- **Accepting was broken.** The Accept button replayed `POST /friends/add`,
+  which only pushed another pending row and toasted a success that never
+  happened. Added `POST /friends/accept { id | username }`: only the member who
+  was asked may accept, and only while the row is pending. `/friends/add` is
+  now one row per pair — a mutual ask is a yes, a second press is a no-op.
+  The page reloads through `invalidateAll()` so the new friend (with its face)
+  appears immediately.
+- **Messages.** `GET /messages/thread` now returns the peer object; the header
+  uses its `pfp` before falling back to the conversation list and the mascot.
+- **Notifications** answer `is_person` (any folder but `anime`); the media
+  slot turns circular for people and keeps the 2:3 poster shape for episodes.
+- **Admin** member rows show the face next to the name (mascot fallback).
+- **Logic is testable.** `src/lib/server/friends.ts` holds `pairOf`, `askKind`
+  and `canAccept` as a type guard; both handlers use them, and
+  `tests/friends.test.ts` (11 checks) pins the self-ask refusal, the mutual-ask
+  acceptance, the duplicate-ask no-op and the "only the asked member may
+  accept" rule.
+- **Proof.** Throwaway pair on the audit schema, driven through the browser:
+  the ask lands as `pending`, the target's tab reads `Requests (1)`, the row
+  shows the asker's face, Accept answers *is now your friend* and a reload
+  lists the friend with a face. `GET /notifications` carries
+  `avatar` + `is_person: true`; `GET /chat/messages` and `/admin/users` carry
+  faces. Headless run at 1440 counts 4 data-URI faces on `/friends`, 3 on
+  `/messages`, 3 on `/notifications`, 4 on `/leaderboard` and 2 in the dock.
+- **Store hygiene.** The dev runtime store still held accounts created by
+  earlier smoke scripts (`smoke-white`, `smoke-black`, `p7643`, `pfpnone…`,
+  `pfpuser…`). They are not people, so they and their rows were deleted from
+  `data/runtime/db.json`; the site now starts with no members and the first
+  registrant becomes Admin, which is the honest state of a fresh install.
+- Checks: 167 unit tests pass, `svelte-check` 0 errors, adapter build green.
+
+## 2026-12-19 — writes that vanished were never framed
 
 The report was "settings toggles revert, votes revert, watchlist status
 reverts". The store was fine. The **transport** was not.

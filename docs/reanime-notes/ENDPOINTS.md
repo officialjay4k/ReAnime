@@ -112,11 +112,12 @@ the same credentials; fonts are the site's variable Inter, drawn by the native
 |---|---|---|---|---|---|---|
 | GET | `/api/v1/friends` | `/friends` | cookie | – | `{friends:[{user,status,last_seen}], requests:[...]}` | OBSERVED |
 | POST | `/api/v1/friends/add` | add friend | cookie | `{username}` | `{success,status}` | OBSERVED |
+| POST | `/api/v1/friends/accept` | requests tab “Accept” | cookie | `{id?|username?}` | `{success}` | OURS |
 | GET/POST | `/api/v1/friends/requests` | request inbox | cookie | `{id,action:accept\|decline}` | `{success}` | OBSERVED |
 | POST | `/api/v1/friends/presence-grant` | presence channel | cookie | – | `{success,token}` | INFERRED |
 | GET | `/api/v1/messages` | `/messages` | cookie | `?thread` | `{threads:[...], messages:[{id,from,body,at,read}]}` | OBSERVED |
 | POST | `/api/v1/messages/send` | composer | cookie | `{to,body,thread_id?}` | `{success,message}` | OBSERVED |
-| GET/POST | `/api/v1/messages/thread` | thread open | cookie | `{with}` | `{thread,messages}` | OBSERVED |
+| GET/POST | `/api/v1/messages/thread` | thread open | cookie | `{with}` | `{thread,peer,messages}` | OBSERVED + `peer` OURS |
 | GET | `/api/v1/notifications` | `/notifications` | cookie | `?folder=community\|anime\|system` | `[{id,folder,title,body,href,created_at,read,thumb}]` | OBSERVED |
 | GET | `/api/v1/notifications/count` | header bell | cookie | – | `{success,count}` | OBSERVED |
 | POST | `/api/v1/notifications/mark-all-read` | list action | cookie | – | `{success}` | OBSERVED |
