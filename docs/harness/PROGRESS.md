@@ -2025,7 +2025,7 @@ state is read (capped at 20) and only plays what members requested.
   restarts the dev server so the in-memory rate-limit buckets are fresh). All
   `zz*` accounts and their rows removed from the local store afterwards.
 - News index follow-up: the category tabs now come from the feed (`All ·
-  Release · News`) instead of upstream's editorial list, which left six of seven
+Release · News`) instead of upstream's editorial list, which left six of seven
   tabs empty because the API never sent `badge`; a tab writes `?category=` so the
   category link on an article page lands filtered. Video embeds in
   `media:content`/`enclosure` were being used as card artwork and rendered as
@@ -2033,8 +2033,6 @@ state is read (capped at 20) and only plays what members requested.
   `og:image` (six parallel fetches, per-slug memo, neutral tile as the last
   resort). Verified 32/32 cards with art, 0 broken thumbs, 6/6 tab checks,
   badges render, 84 unit tests, lint 0 errors, build clean.
-
-
 
 ## Payload-weight pass (schedule + home + shared assets)
 
@@ -2045,7 +2043,7 @@ sat in server payloads and third-party artwork.
 
 - **`/api/v1/schedule`** — slim projection (9 keys per episode, one cover size),
   `cache-control: public, max-age=60, s-maxage=300,
-  stale-while-revalidate=600`. Payload 357 kB → 135 kB; `/schedule/+page.ts` and
+stale-while-revalidate=600`. Payload 357 kB → 135 kB; `/schedule/+page.ts` and
   the home schedule rail read it through `cachedGet`/`getCached`, so an SPA hop
   between home and schedule no longer refetches.
 - **TMDB artwork** — every URL now carries the size the element actually paints.
@@ -2106,7 +2104,7 @@ episode snapshot holds 1 180 rows for the same id.
 
 ### P0: intermittent empties were a poisoned memo
 
-`src/lib/server/store.ts` cached a *failed* snapshot read as `{}`
+`src/lib/server/store.ts` cached a _failed_ snapshot read as `{}`
 (`catch { mirrored = {} }`). One transient gunzip/parse failure — memory
 pressure on a Worker, a short CPU budget — left that isolate with no episodes and
 no airing data for the rest of its life, which is exactly "works on reload,
@@ -2120,20 +2118,20 @@ retries.
 Measured with `node scripts/ttfb.mjs <base> <routes> <runs>` (cold = first
 request on a fresh process, then p50/p95 of the warm series).
 
-| route | before (cold / p50) | after (cold / p50) |
-| --- | --- | --- |
-| `/home` | 1 581 ms / 21 ms | 252 ms / 22 ms |
-| `/community` | 1 467 ms / **932 ms** | 35 ms / **6 ms** |
-| `/search` | 106 ms / 24 ms | 366 ms / 14 ms |
-| `/news` | 4 002 ms / 7 ms | 1 397 ms / 12 ms (warm) |
-| `/anime/one-piece-xamk74` | 52 ms / 38 ms | 81 ms / 38 ms |
-| `/watch/one-piece-xamk74` | 113 ms / 120 ms | 113 ms / 122 ms |
+| route                     | before (cold / p50)   | after (cold / p50)      |
+| ------------------------- | --------------------- | ----------------------- |
+| `/home`                   | 1 581 ms / 21 ms      | 252 ms / 22 ms          |
+| `/community`              | 1 467 ms / **932 ms** | 35 ms / **6 ms**        |
+| `/search`                 | 106 ms / 24 ms        | 366 ms / 14 ms          |
+| `/news`                   | 4 002 ms / 7 ms       | 1 397 ms / 12 ms (warm) |
+| `/anime/one-piece-xamk74` | 52 ms / 38 ms         | 81 ms / 38 ms           |
+| `/watch/one-piece-xamk74` | 113 ms / 120 ms       | 113 ms / 122 ms         |
 
 What was actually wrong:
 
 1. **`/api/v1/leaderboard` cost ~1 s per request.** Its `top_anime` fallback
    (used whenever nobody has watched anything, which is every request on this
-   deployment) filtered the 21 k catalogue and resolved *every* row through the
+   deployment) filtered the 21 k catalogue and resolved _every_ row through the
    4.4 MB detail snapshot. It is now memoised for five minutes and walks the
    popularity ranking only until five titles resolve. `/community`, which loads
    the board, went 932 ms → 5 ms.
@@ -2176,3 +2174,39 @@ which is popularity, hence Attack on Titan / Death Note.
 popularity breaking ties, requiring `episodes > 0`, and paginates on `anime_id`.
 Verified: `Cyberpunk: Edgerunners 2`, `The Apothecary Diaries Season 3`,
 `Overgeared`, `Firefly Wedding` … all 2026 FALL, 12 cards plus a working cursor.
+
+## 2026-12-19 — Worker verification, shared-pool bug, cutover blocker
+
+**Done**
+
+- Merged `main` into `cf-migration` (`3c36573`) and deployed it through the
+  Worker pipeline: the preview now serves the episode fix, the "New on site"
+  ranking, the trimmed catalogue and the 1.2 s bounded feed wait.
+- Found and fixed a Worker-only 500 class: the request hook closed the shared
+  Postgres pool after every response, so on a page that fans out API calls the
+  first response ended sockets the others still awaited. `/api/v1/anime/:id/rating`,
+  `/api/v1/anime/:id/comments` and `/api/v1/watchlist` answered 1101 because of it.
+  The close is gone (`495f2d3`); a Chromium pass over the watch page now shows
+  zero 5xx.
+- Verified playback on the Worker end to end: `stream/status` up, `stream/resolve`
+  returns 4 anikoto servers, the relayed master playlist is 1029 bytes of
+  `#EXTM3U`, the relayed subtitle is `text/vtt`, and Chromium advances to 85 s at
+  1440x1080.
+- Measured TTFB with both targets on the same code: Worker p50 132 ms, Vercel p50
+  118 ms on `/home`.
+
+**Blocked**
+
+- `ch.4kun.top` still resolves to Vercel. The `ch` record on `4kun.top` is a plain
+  CNAME to `cname.vercel-dns.com`; the `Cloudflare_API_Token` in this environment
+  is rejected by every endpoint (`9109`, `1000`, `10000`), there is no wrangler
+  OAuth session, and the dashboard sits behind Turnstile. Declaring the custom
+  domain in `wrangler.toml` cannot work either, because an attach will not replace
+  a record it does not manage, so that attempt was reverted in `44c1dcb`.
+  The two commands that finish it are in `docs/harness/CF_CUTOVER.md`.
+
+**Next**
+
+- Whoever holds Zone.DNS Edit on `4kun.top`: delete the `ch` CNAME, then
+  `npx wrangler deploy --domain ch.4kun.top`, then run the checklist in the
+  runbook. Rollback is re-creating the CNAME.
