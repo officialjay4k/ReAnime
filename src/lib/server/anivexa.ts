@@ -19,7 +19,7 @@
 import { Buffer } from 'node:buffer';
 import { b64, signQuery } from './stream-token';
 
-const DEFAULT_BASE = 'http://127.0.0.1:4000';
+const DEFAULT_BASE = "https://cloudhubv2-anivexa.itzjay4kyt.workers.dev";
 
 /** Providers, most reliable first; `STREAM_PROVIDERS` overrides the list. */
 export const PROVIDERS: string[] = process.env.STREAM_PROVIDERS?.split(',')
