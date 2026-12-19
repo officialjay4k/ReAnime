@@ -37,6 +37,17 @@ Living log. Read this first if the session restarts.
 - **Tencent TRTC Watch2gether media path.** The signalling shape is documented;
   the SFU itself is a paid third-party SDK and is replaced by a local stub.
 
+## Session log — 2026-12-16 (continue watching shows one card per series)
+
+Progress is stored per episode, so a series watched across three episodes
+produced three rows and three identical cards on the shelf and on
+`/continue-watching`. The handler now keeps the most recently updated row per
+`anime_id` before sorting and slicing, so `total` and pagination agree with what
+is rendered.
+
+Verified on the dev store: three progress posts for one series →
+`cards 1, unique 1, total 1`, and the surviving card points at episode 3.
+
 ## Session log — 2026-12-16 (votes and likes are per-user now)
 
 **Gap closed:** post votes and comment likes had no per-user record. `POST

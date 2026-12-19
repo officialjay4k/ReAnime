@@ -1006,9 +1006,18 @@ const scheduleHandler: Handler = (ctx) => {
 const continueWatching: Handler = (ctx) => {
 	const user = authed(ctx);
 	const limit = Number(ctx.url.searchParams.get('limit') ?? 10);
-	const rows = db()
-		.progress.filter((p) => p.user_id === user.id && byId(p.anime_id))
-		.sort((a, b) => +new Date(b.updated_at) - +new Date(a.updated_at));
+	// Progress is tracked per episode, so a series you have watched three
+	// episodes of has three rows. The shelf shows one card per series, taken
+	// from the most recent episode.
+	const latest = new Map<string, (typeof db)['progress'][number]>();
+	for (const p of db().progress) {
+		if (p.user_id !== user.id || !byId(p.anime_id)) continue;
+		const seen = latest.get(p.anime_id);
+		if (!seen || +new Date(p.updated_at) > +new Date(seen.updated_at)) latest.set(p.anime_id, p);
+	}
+	const rows = [...latest.values()].sort(
+		(a, b) => +new Date(b.updated_at) - +new Date(a.updated_at)
+	);
 	return ok({
 		data: rows.slice(0, limit).map((p) => {
 			const anime = byId(p.anime_id);
