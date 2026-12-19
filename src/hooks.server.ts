@@ -1,8 +1,9 @@
 import type { Handle, HandleServerError } from '@sveltejs/kit';
 import { redirect } from '@sveltejs/kit';
-import { initStore, refreshStore, flush } from '$lib/server/db';
+import { initStore, refreshStore, flush, setInlineWrites } from '$lib/server/db';
+import { closePool, setDatabaseUrl } from '$lib/server/pg';
 import { initSentry, captureError } from '$lib/server/sentry';
-import { feedArticles } from '$lib/server/news-feed';
+import { feedArticles, setInlineFeeds } from '$lib/server/news-feed';
 import { currentUser, episodesFor, search } from '$lib/server/store';
 import { searchCatalog } from '$lib/server/search-catalog';
 import { detailFor, detailIds } from '$lib/server/anime-detail';
@@ -15,13 +16,27 @@ let warmed = false;
  * leaves, so a serverless instance can be recycled at any point.
  */
 export const handle: Handle = async ({ event, resolve }) => {
+	// Workers reach Postgres through Hyperdrive; the pool cannot read a binding.
+	const binding = (event.platform?.env as { HYPERDRIVE?: { connectionString?: string } } | undefined)
+		?.HYPERDRIVE;
+	if (binding?.connectionString) setDatabaseUrl(binding.connectionString);
+	if (binding?.connectionString) setInlineWrites(true);
+	if (binding?.connectionString) setInlineFeeds(true);
 	initSentry();
 	await initStore();
 	await refreshStore();
 	if (!warmed) {
 		warmed = true;
 		// The newsroom feeds take seconds to answer; warm them off the request path.
-		void feedArticles();
+		// Background work must be declared to a Worker, otherwise its leftover I/O is
+		// attributed to whichever request comes next and cancels that one.
+		const bg = (work: Promise<unknown>) => {
+			const done = work.catch(() => {});
+			const ctx = event.platform?.ctx;
+			if (ctx) ctx.waitUntil(done);
+			else void done;
+		};
+		bg(feedArticles());
 		// The catalogue indexes build lazily and a cold build costs seconds, which the
 		// first visitor would otherwise pay on /watch or /anime.
 		const first = searchCatalog().anime[0];
@@ -29,7 +44,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 			search('a');
 			episodesFor(first);
 			const [id] = detailIds();
-			if (id) void detailFor(id);
+			if (id) bg(Promise.resolve(detailFor(id)));
 		}
 	}
 	// Settings is open to guests: playback and display options are per device, and
@@ -45,6 +60,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 	}
 	const response = await resolve(event);
 	await flush();
+	if (event.platform?.ctx) await closePool();
 	return response;
 };
 

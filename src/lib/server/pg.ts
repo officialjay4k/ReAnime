@@ -10,29 +10,55 @@
  */
 import { Pool } from 'pg';
 
-const url = process.env.DATABASE_URL;
 const SCHEMA = process.env.PG_SCHEMA ?? 'reanime';
 
+// On Workers the origin comes from the Hyperdrive binding, which the request
+// hook hands over; everywhere else it is plain DATABASE_URL.
+let boundUrl: string | null = null;
 let pool: Pool | null = null;
 
-export const pgEnabled = (): boolean => Boolean(url);
+export const setDatabaseUrl = (next: string | null): void => {
+	if (!next || next === boundUrl) return;
+	boundUrl = next;
+	void pool?.end().catch(() => {});
+	pool = null;
+};
+
+const url = (): string => boundUrl ?? process.env.DATABASE_URL ?? '';
+
+export const pgEnabled = (): boolean => Boolean(url());
+
+/**
+ * Workers scope sockets to the request that opened them, so a pooled connection
+ * cannot be handed to the next one. Close it once the response is written.
+ */
+export const closePool = async (): Promise<void> => {
+	const open = pool;
+	pool = null;
+	if (open) await open.end().catch(() => {});
+};
 
 // pg-connection-string reads sslmode=require as verify-full, which rejects the
 // pooler's chain; drop it and set ssl explicitly below.
 function connectionString(): string {
-if (!url) return '';
-const parsed = new URL(url);
+const raw = url();
+if (!raw) return '';
+const parsed = new URL(raw);
 parsed.searchParams.delete('sslmode');
 return parsed.toString();
 }
 
 function getPool(): Pool {
 if (!pool) {
+// Hyperdrive already terminates TLS for the origin; a local or plain socket
+// connection must not ask for it.
+const host = new URL(connectionString()).hostname;
+const local = host === 'localhost' || host === '127.0.0.1' || host === '::1';
 pool = new Pool({
 connectionString: connectionString(),
 max: Number(process.env.PG_POOL_MAX ?? 5),
 idleTimeoutMillis: 10_000,
-ssl: url?.includes('sslmode=disable') ? false : { rejectUnauthorized: false }
+ssl: local || url().includes('sslmode=disable') ? false : { rejectUnauthorized: false }
 });
 pool.on('error', (err) => console.error('[pg] idle client error', err.message));
 }

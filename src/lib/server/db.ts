@@ -518,6 +518,14 @@ let cacheStamp = 0;
 let pgVersion = 0;
 let pending: Promise<void> | null = null;
 let dirty = false;
+
+// Workers cancel a request's I/O once it has answered, so a write that is still
+// in flight there never settles. Each request persists its own snapshot inline
+// instead of awaiting a promise another request started.
+let inlineWrites = false;
+export const setInlineWrites = (on: boolean): void => {
+	inlineWrites = on;
+};
 let initialised = false;
 let lastRefresh = 0;
 
@@ -568,7 +576,13 @@ export function db(): DB {
 		}
 		return doc;
 	}
-	mkdirSync(DATA_DIR, { recursive: true });
+	// Workers have no filesystem; the document lives in Postgres there.
+	try {
+		mkdirSync(DATA_DIR, { recursive: true });
+	} catch {
+		cache ??= seed();
+		return cache;
+	}
 	const stamp = existsSync(DB_FILE) ? statSync(DB_FILE).mtimeMs : 0;
 	if (cache && stamp <= cacheStamp) return cache;
 	if (existsSync(DB_FILE)) {
@@ -673,12 +687,17 @@ function mergeDocs(remote: DB, local: DB): DB {
 export function save(): void {
 	if (!cache) return;
 	if (!pgEnabled()) {
-		mkdirSync(dirname(DB_FILE), { recursive: true });
-		writeFileSync(DB_FILE, JSON.stringify(cache, null, 1));
-		cacheStamp = statSync(DB_FILE).mtimeMs;
+		try {
+			mkdirSync(dirname(DB_FILE), { recursive: true });
+			writeFileSync(DB_FILE, JSON.stringify(cache, null, 1));
+			cacheStamp = statSync(DB_FILE).mtimeMs;
+		} catch {
+			// Read-only runtime: the in-memory copy serves this instance.
+		}
 		return;
 	}
 	dirty = true;
+	if (inlineWrites) return;
 	schedule();
 }
 
@@ -726,7 +745,27 @@ function schedule(): void {
 
 /** Await any scheduled write. Called before a response leaves the server. */
 export async function flush(): Promise<void> {
-	if (pending) await pending;
+	if (!inlineWrites) {
+		if (pending) await pending;
+		return;
+	}
+	if (!dirty || !cache) return;
+	dirty = false;
+	let next = await writeDoc(cache, pgVersion);
+	if (next === null) {
+		// Another instance committed first: merge their rows in and retry once.
+		const remote = await loadDoc<DB>();
+		if (remote) {
+			cache = mergeDocs(remote.doc, cache);
+			pgVersion = remote.version;
+			next = await writeDoc(cache, pgVersion);
+		}
+	}
+	if (next === null) {
+		dirty = true;
+		return;
+	}
+	pgVersion = next;
 }
 
 export function timeAgo(iso: string): string {

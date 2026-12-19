@@ -1,0 +1,18 @@
+name = "cloudhubv2-app"
+main = ".svelte-kit/cloudflare/_worker.js"
+compatibility_date = "2025-09-01"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = true
+
+[assets]
+binding = "ASSETS"
+directory = ".svelte-kit/cloudflare"
+
+# Postgres goes through Hyperdrive, so the Worker never holds a TCP pool of its
+# own. Create the config once and paste its id here:
+#   npx wrangler hyperdrive create reanime-supabase --connection-string="$DATABASE_URL"
+[[hyperdrive]]
+binding = "HYPERDRIVE"
+id = "REPLACE_WITH_HYPERDRIVE_ID"
+# Local emulation only; production uses the Hyperdrive config id above.
+localConnectionString = "postgres://postgres:devpass@127.0.0.1:5432/reanime"

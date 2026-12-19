@@ -30,9 +30,14 @@ candidate = join(root(), name);
 } catch {
 continue;
 }
+try {
 if (existsSync(candidate)) {
 resolved.set(name, candidate);
 return candidate;
+}
+} catch {
+// No filesystem (Workers): the caller falls back to its bundled copy.
+break;
 }
 }
 

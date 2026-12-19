@@ -37,6 +37,13 @@ const EMPTY_TTL_MS = 30 * 1000;
 let cache: { at: number; items: FeedArticle[] } = { at: 0, items: [] };
 let inflight: Promise<FeedArticle[]> | null = null;
 
+// Workers cancel the I/O of a finished request, so a refresh promise handed to a
+// later request never settles. There each request refreshes for itself.
+let inlineFeeds = false;
+export const setInlineFeeds = (on: boolean): void => {
+        inlineFeeds = on;
+};
+
 const ENTITIES: Record<string, string> = {
 	amp: '&',
 	apos: "'",
@@ -226,6 +233,21 @@ export const feedArticles = async (): Promise<FeedArticle[]> => {
                         });
                 return inflight;
         };
+        if (inlineFeeds) {
+                if (cache.items.length && age <= TTL_MS) return cache.items;
+                // A Worker cannot hold a request open for a slow feed: answer with
+                // what is cached and let the refresh land for the next visitor.
+                const pending = load().then((items) => {
+                        cache = { at: Date.now(), items: items.length ? items : cache.items };
+                        return cache.items;
+                });
+                pending.catch(() => {});
+                const raced = await Promise.race([
+                        pending,
+                        new Promise<FeedArticle[]>((r) => setTimeout(() => r(cache.items), 2500))
+                ]);
+                return raced;
+        }
         if (cache.items.length) {
                 // Serve what we have and refresh behind the request once it ages out,
                 // so a slow feed never shows up as a slow page.
