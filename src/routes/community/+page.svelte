@@ -19,7 +19,12 @@
 	let loadingMore = $state(false);
 	let exhausted = $state(false);
 
-	const posts = $derived([...(data.posts ?? []), ...more] as any[]);
+	// Pagination can hand back a post the first page already showed; the feed keys on id.
+	const posts = $derived(
+		([...(data.posts ?? []), ...more] as any[]).filter(
+			(p, i, all) => all.findIndex((other) => other.id === p.id) === i
+		)
+	);
 	const pinned = $derived(
 		(data.trending?.length ? data.trending : posts.filter((p) => p.pinned)).slice(0, 5)
 	);
