@@ -473,6 +473,28 @@ const resetPassword: Handler = async (ctx) => {
 	return ok({ message: 'Password updated, you can sign in', success: true });
 };
 
+
+/** Per-anime notification preference: off | new | all. */
+const getAnimeNotify: Handler = (ctx) => {
+	const user = authed(ctx);
+	const id = new URL(ctx.request.url).searchParams.get('anime_id') ?? '';
+	const prefs = (user.notifyPrefs ?? {}) as Record<string, string>;
+	return ok({ success: true, anime_id: id, mode: prefs[id] ?? 'off', prefs });
+};
+
+const setAnimeNotify: Handler = async (ctx) => {
+	const user = authed(ctx);
+	const body = await ctx.request.json().catch(() => ({}));
+	const id = String(body.anime_id ?? '');
+	const mode = String(body.mode ?? 'off');
+	if (!id) return json({ success: false, message: 'anime_id is required' }, { status: 400 });
+	if (!['off', 'new', 'all'].includes(mode))
+		return json({ success: false, message: 'mode must be off, new or all' }, { status: 400 });
+	user.notifyPrefs = { ...(user.notifyPrefs ?? {}), [id]: mode };
+	save();
+	return ok({ success: true, anime_id: id, mode });
+};
+
 const health: Handler = async () => {
 	const started = Date.now();
 	let dbOk = true;
@@ -3184,6 +3206,7 @@ const ROUTES: [RegExp, Record<string, Handler>][] = [
 	[/^\/auth\/human$/, { GET: humanChallenge, POST: humanVerify }],
 	[/^\/registration$/, { GET: registrationInfo }],
 	[/^\/auth\/logout$/, { POST: logout }],
+	[/^\/anime\/notify$/, { GET: getAnimeNotify, POST: setAnimeNotify }],
 	[/^\/auth\/forgot-password$/, { POST: forgotPassword }],
 	[/^\/auth\/reset-password$/, { POST: resetPassword }],
 	[

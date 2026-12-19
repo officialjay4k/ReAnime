@@ -203,6 +203,8 @@
 	let recsLoaded = $state(false);
 	let watchlistMenu = $state(false);
 	let savedStatus = $state<string | null>(null);
+	let notifyMenu = $state(false);
+	let notifyMode = $state<'off' | 'new' | 'all'>('off');
 	$effect(() => {
 		if (!anime?.anime_id) return;
 		let live = true;
@@ -214,10 +216,33 @@
 				savedStatus = rows.find((r) => r.anime_id === anime.anime_id)?.status ?? null;
 			})
 			.catch(() => {});
+		fetch(`/api/v1/anime/notify?anime_id=${encodeURIComponent(anime.anime_id)}`, {
+			credentials: 'include'
+		})
+			.then((r) => (r.ok ? r.json() : null))
+			.then((res: { mode?: 'off' | 'new' | 'all' } | null) => {
+				if (live && res?.mode) notifyMode = res.mode;
+			})
+			.catch(() => {});
 		return () => {
 			live = false;
 		};
 	});
+
+	async function setNotify(mode: 'off' | 'new' | 'all') {
+		notifyMode = mode;
+		notifyMenu = false;
+		try {
+			await post('/api/v1/anime/notify', { anime_id: anime.anime_id, mode });
+			toasts.push(
+				'Notifications',
+				mode === 'off' ? 'Muted for this anime.' : mode === 'new' ? 'Notifying on new episodes.' : 'Notifying on every episode.',
+				'success'
+			);
+		} catch {
+			toasts.push('Notifications', 'Could not save that.', 'error');
+		}
+	}
 
 	async function loadCast() {
 		if (castLoaded || !anime) return;
@@ -607,6 +632,20 @@
 											/></svg
 										>
 									</button>
+										{#if notifyMenu}
+											<div class="absolute top-full right-0 z-50 mt-1 w-52 overflow-hidden rounded-md border border-zinc-700 bg-zinc-900 py-1 shadow-xl">
+												<p class="px-3 py-1.5 text-xs text-zinc-500">Notify me about</p>
+												{#each [{ mode: 'off', label: 'Nothing' }, { mode: 'new', label: 'New episodes' }, { mode: 'all', label: 'Every episode' }] as opt (opt.mode)}
+													<button
+														type="button"
+														class="block w-full px-3 py-1.5 text-left text-sm text-zinc-200 hover:bg-zinc-800 {notifyMode === opt.mode ? 'text-white font-medium' : ''}"
+														onclick={() => setNotify(opt.mode as 'off' | 'new' | 'all')}
+													>
+														{opt.label}{notifyMode === opt.mode ? ' ✓' : ''}
+													</button>
+												{/each}
+											</div>
+										{/if}
 								</div>
 							</div>
 

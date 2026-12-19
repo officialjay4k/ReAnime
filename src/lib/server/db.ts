@@ -62,6 +62,7 @@ export interface User {
 	verify_token?: string | null;
 	verify_expires?: string | null;
 	reset_token?: string | null;
+	notifyPrefs?: Record<string, string>;
 	reset_expires?: string | null;
 	rn_class?: string;
 	rn_color?: string;
