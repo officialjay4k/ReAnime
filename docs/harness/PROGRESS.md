@@ -1511,3 +1511,23 @@ isPublic}` and answers `{listId}`.
 streaming work, explicitly out of scope for this agent), the checkout path
 (there is no payment integration — the shop is selenite-only), and email
 delivery (`/auth/forgot-password` still answers with a stub message).
+
+**Live check (2026-12-19T00:5xZ, `ch.4kun.top` on `ad862a9`):**
+
+`/watch/attack-on-titan-p9y2p9?ep=1` renders the player shell and then
+`Playback failed | The resolver at http://127.0.0.1:4000 is not answering. |
+Retry`. The old "Not streamed here" panel and the Crunchyroll/Netflix/YouTube
+link list are gone from the live build, which was the complaint that started
+this pass. `/api/v1/stream/status` answers `{"base":"http://127.0.0.1:4000",
+"up":false}` — the deployment has the resolver client but nothing to talk to.
+
+**What still has to happen for live playback** (no credential in this session
+can do either):
+
+1. Host the Anivexa API somewhere the Vercel function can reach —
+   `git clone https://github.com/walterwhite-69/Anivexa-API && npm install &&
+   node server.js` on any always-on host, or `vercel deploy` inside that repo.
+2. Set `ANIVEXA_API_URL` to that origin on the `reanime0` project and redeploy.
+
+Until both are done the failure screen is the honest state: the app resolves
+every episode through a service that is not running yet.
