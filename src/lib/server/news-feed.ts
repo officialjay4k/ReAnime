@@ -57,13 +57,16 @@ const ENTITIES: Record<string, string> = {
 	aacute: '\u00e1',
 	eacute: '\u00e9',
 	ouml: '\u00f6',
-	uuml: '\u00fc',
+	uuml: '\u00fc'
 };
 
 const decode = (s: string) =>
 	s
 		.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
-		.replace(/&([a-z][a-z0-9]{1,8});/gi, (match, name: string) => ENTITIES[name.toLowerCase()] ?? match)
+		.replace(
+			/&([a-z][a-z0-9]{1,8});/gi,
+			(match, name: string) => ENTITIES[name.toLowerCase()] ?? match
+		)
 		.replace(/&lt;/g, '<')
 		.replace(/&gt;/g, '>')
 		.replace(/&quot;/g, '"')
@@ -116,6 +119,13 @@ const categorize = (title: string, body: string): FeedArticle['category'] => {
 	return 'News';
 };
 
+const looksLikeImage = (url: string): boolean => {
+	if (!/^https?:\/\//i.test(url)) return false;
+	// Feeds put video embeds in media:content, so the url alone proves nothing.
+	if (/(youtube|youtu\.be|vimeo|dailymotion|embed)/i.test(url)) return false;
+	return /\.(png|jpe?g|webp|avif|gif|svg)(\?|#|$)/i.test(url) || /[?&](image|img)=/i.test(url);
+};
+
 const parseRss = (xml: string, source: string): FeedArticle[] => {
 	const chunks = xml.split(/<item[\s>]/i).slice(1);
 	const out: FeedArticle[] = [];
@@ -127,12 +137,17 @@ const parseRss = (xml: string, source: string): FeedArticle[] => {
 		const rawBody =
 			pick(item, 'content:encoded') || pick(item, 'description') || pick(item, 'summary');
 		const text = stripTags(rawBody);
-		const paragraphs = text.split(/\n{1,}/).map((p) => p.trim()).filter((p) => p.length > 0);
-		const image =
+		const paragraphs = text
+			.split(/\n{1,}/)
+			.map((p) => p.trim())
+			.filter((p) => p.length > 0);
+		const candidate =
 			pickAttr(item, 'media:content', 'url') ||
 			pickAttr(item, 'media:thumbnail', 'url') ||
 			pickAttr(item, 'enclosure', 'url') ||
 			(rawBody.match(/<img[^>]+(?:data-src|data-lazy-src|srcset|src)=["']([^"'\s]+)/i)?.[1] ?? '');
+		// An embed link is not artwork; leaving it empty lets og:image fill it.
+		const image = looksLikeImage(candidate) ? candidate : '';
 		const published = pick(item, 'pubDate') || pick(item, 'published') || pick(item, 'updated');
 		const when = published ? new Date(published) : new Date();
 		const excerpt = (paragraphs[0] ?? '').slice(0, 240);
@@ -168,19 +183,40 @@ const ogImage = async (url: string): Promise<string> => {
 			html.match(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i) ??
 			html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']/i) ??
 			html.match(/<meta[^>]+name=["']twitter:image["'][^>]+content=["']([^"']+)["']/i);
-		return m ? decode(m[1]) : '';
+		const found = m ? decode(m[1]) : '';
+		return looksLikeImage(found) ? found : '';
 	} catch {
 		return '';
 	}
 };
 
+/**
+ * Artwork resolved from an article page is remembered for the life of the
+ * process: a cache refresh costs no network for stories already seen, and the
+ * first page of the index is filled in one pass instead of sixteen.
+ */
+const imageMemo = new Map<string, string>();
+
 const enrich = async (items: FeedArticle[]): Promise<FeedArticle[]> => {
-	const missing = items.filter((a) => !a.image).slice(0, 16);
-	await Promise.all(
-		missing.map(async (a) => {
-			a.image = await ogImage(a.link);
-		})
-	);
+	const queue = items.filter((a) => {
+		if (a.image) return false;
+		const known = imageMemo.get(a.slug);
+		if (known) {
+			a.image = known;
+			return false;
+		}
+		return Boolean(a.link);
+	});
+	const lanes = Array.from({ length: 6 }, async () => {
+		for (let next = queue.shift(); next; next = queue.shift()) {
+			const found = await ogImage(next.link);
+			if (found) {
+				next.image = found;
+				imageMemo.set(next.slug, found);
+			}
+		}
+	});
+	await Promise.all(lanes);
 	return items;
 };
 
@@ -209,31 +245,31 @@ const load = async (): Promise<FeedArticle[]> => {
 };
 
 export const feedArticles = async (): Promise<FeedArticle[]> => {
-        const age = Date.now() - cache.at;
-        const refresh = () => {
-                if (inflight) return inflight;
-                inflight = load()
-                        .then((items) => {
-                                cache = { at: Date.now(), items: items.length ? items : cache.items };
-                                return cache.items;
-                        })
-                        .catch(() => {
-                                cache = { at: Date.now(), items: cache.items };
-                                return cache.items;
-                        })
-                        .finally(() => {
-                                inflight = null;
-                        });
-                return inflight;
-        };
-        if (cache.items.length) {
-                // Serve what we have and refresh behind the request once it ages out,
-                // so a slow feed never shows up as a slow page.
-                if (age > TTL_MS) void refresh();
-                return cache.items;
-        }
-        if (age < EMPTY_TTL_MS) return [];
-        return refresh();
+	const age = Date.now() - cache.at;
+	const refresh = () => {
+		if (inflight) return inflight;
+		inflight = load()
+			.then((items) => {
+				cache = { at: Date.now(), items: items.length ? items : cache.items };
+				return cache.items;
+			})
+			.catch(() => {
+				cache = { at: Date.now(), items: cache.items };
+				return cache.items;
+			})
+			.finally(() => {
+				inflight = null;
+			});
+		return inflight;
+	};
+	if (cache.items.length) {
+		// Serve what we have and refresh behind the request once it ages out,
+		// so a slow feed never shows up as a slow page.
+		if (age > TTL_MS) void refresh();
+		return cache.items;
+	}
+	if (age < EMPTY_TTL_MS) return [];
+	return refresh();
 };
 
 /**
@@ -281,12 +317,15 @@ const saveFull = (cache: FullCache) => {
 	}
 };
 
-const JUNK = /^(share|tweet|follow us|read more|advertisement|subscribe|sign up|related|source:|tags?:|image:|photo:)/i;
+const JUNK =
+	/^(share|tweet|follow us|read more|advertisement|subscribe|sign up|related|source:|tags?:|image:|photo:)/i;
 
 const paragraphsFrom = (html: string): string[] => {
 	const scope =
 		html.match(/<article[^>]*>([\s\S]*?)<\/article>/i)?.[1] ??
-		html.match(/<div[^>]+class="[^"]*(?:entry-content|post-content|article-body)[^"]*"[^>]*>([\s\S]*?)<\/div>\s*<\/(?:article|div)>/i)?.[1] ??
+		html.match(
+			/<div[^>]+class="[^"]*(?:entry-content|post-content|article-body)[^"]*"[^>]*>([\s\S]*?)<\/div>\s*<\/(?:article|div)>/i
+		)?.[1] ??
 		html;
 	const blocks = [...scope.matchAll(/<(p|h2|h3|li)[^>]*>([\s\S]*?)<\/\1>/gi)]
 		.map((m) => stripTags(m[2]).replace(/\s+/g, ' ').trim())
@@ -356,4 +395,3 @@ export const bumpViews = (slug: string): number => {
 /** Current read count for an article, without touching it. */
 export const viewsOf = (slug: string): number =>
 	db().news_views.find((entry) => entry.id === slug)?.views ?? 0;
-

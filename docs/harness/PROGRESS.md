@@ -2024,4 +2024,14 @@ state is read (capped at 20) and only plays what members requested.
   28/28 settings UI checks and 9/9 friends/folder checks (`.tmp/run-ui-checks.sh`
   restarts the dev server so the in-memory rate-limit buckets are fresh). All
   `zz*` accounts and their rows removed from the local store afterwards.
+- News index follow-up: the category tabs now come from the feed (`All ·
+  Release · News`) instead of upstream's editorial list, which left six of seven
+  tabs empty because the API never sent `badge`; a tab writes `?category=` so the
+  category link on an article page lands filtered. Video embeds in
+  `media:content`/`enclosure` were being used as card artwork and rendered as
+  broken images; non-image URLs are rejected and the art now comes from
+  `og:image` (six parallel fetches, per-slug memo, neutral tile as the last
+  resort). Verified 32/32 cards with art, 0 broken thumbs, 6/6 tab checks,
+  badges render, 84 unit tests, lint 0 errors, build clean.
+
 

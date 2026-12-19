@@ -1,23 +1,21 @@
 <script lang="ts">
 	import { page } from '$app/state';
+	import { replaceState } from '$app/navigation';
 	import '$lib/vendor/news.css';
 
 	const data = $derived(page.data as any);
 	const articles = $derived<any[]>(data.data ?? []);
 
-	/** Public is everything the site pulls from outside newsrooms. */
-	const TABS = [
-		'All',
-		'Announcements',
-		'Updates',
-		'Features',
-		'Seasonal',
-		'Community',
-		'Guides'
-	] as const;
 	const SORTS = ['Newest first', 'Oldest first'] as const;
 
-	let tab = $state<(typeof TABS)[number]>('All');
+	/** The tabs are the categories the feed actually publishes; upstream's
+	 *  fixed list would leave six of seven tabs permanently empty. */
+	const tabs = $derived<string[]>([
+		'All',
+		...new Set(articles.map((a) => String(a.badge ?? a.category ?? '').trim()).filter(Boolean))
+	]);
+	const wanted = page.url.searchParams.get('category') ?? '';
+	let tab = $state(wanted ? wanted[0].toUpperCase() + wanted.slice(1) : 'All');
 	let query = $state('');
 	let sort = $state<(typeof SORTS)[number]>('Newest first');
 	let sortOpen = $state(false);
@@ -91,12 +89,18 @@
 	<div class="px-4 pt-2 pb-8 sm:px-6 md:px-8">
 		<div class="news-controls">
 			<nav class="news-tabs" aria-label="Categories">
-				{#each TABS as t}
+				{#each tabs as t}
 					<button
 						type="button"
 						class="news-tab"
 						class:is-active={tab === t}
-						onclick={() => (tab = t)}
+						onclick={() => {
+							tab = t;
+							const url = new URL(location.href);
+							if (t === 'All') url.searchParams.delete('category');
+							else url.searchParams.set('category', t.toLowerCase());
+							replaceState(url, {});
+						}}
 					>
 						{t}
 					</button>
@@ -199,6 +203,8 @@
 									class="news-thumb-img"
 									loading="eager"
 									decoding="async"
+									onerror={(e) =>
+										((e.currentTarget as HTMLImageElement).style.visibility = 'hidden')}
 								/>
 							{:else}
 								<div class="news-thumb-empty"></div>

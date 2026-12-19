@@ -2349,6 +2349,8 @@ const newsList: Handler = async (ctx) => {
 		hero: entry.image,
 		byline: entry.source,
 		category: entry.category,
+		// The list cards render a badge; it is the article's category.
+		badge: entry.category,
 		source: entry.source,
 		published_at: entry.published_at,
 		excerpt: entry.excerpt,

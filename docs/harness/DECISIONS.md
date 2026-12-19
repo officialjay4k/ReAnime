@@ -1087,3 +1087,24 @@ knock-on effects:
   state instead of reloading on a guess.
 - **Resend confirmation** is rate limited to 5 per 15 minutes per client; with no
   mailer configured the response carries the link so the flow is testable.
+
+## D-023 — The news tabs follow the feed, and embeds are not artwork
+
+Two dead ends in the news index, both invisible from the captured markup:
+
+- The captured tab bar lists upstream's editorial categories (Announcements,
+  Updates, Features, Seasonal, Community, Guides), but the cards filter on
+  `article.badge`, which the API never sent. Every tab other than "All" was
+  therefore empty, and the badge the cards draw was never rendered. The rows now
+  carry `badge` (= the article's category) and the tabs are built from the
+  categories that exist in the feed, so the strip reads `All · Release · News`
+  instead of six permanently empty pills. Picking a tab writes
+  `?category=<slug>` through SvelteKit's `replaceState`, so the category link on
+  an article page (`/news?category=release`) lands on a filtered list.
+- Feeds put video links in `media:content`/`enclosure`. Those arrived as
+  `image`, so cards rendered an `<img src="https://www.youtube.com/embed/…">`
+  and showed a broken-image icon. Non-image URLs are now rejected and the
+  artwork is resolved from the article's `og:image` instead, with six parallel
+  fetches, a per-slug memo for the life of the process and a neutral tile for
+  stories that genuinely have no art. Measured: 32/32 cards with artwork, cold
+  index 3.3s, zero broken thumbs.
