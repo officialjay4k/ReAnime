@@ -44,10 +44,12 @@ import {
 	type User,
 	type WatchlistEntry,
 	type MediaRow,
-	type Progress
+	type Progress,
+	type Comment as CommentRow
 } from './db';
 import { randomBytes } from 'node:crypto';
 import { DEFAULT_AVATAR } from '$lib/avatar';
+import { nextLikeCount, resolveVote, type Vote } from './comment-votes';
 import { xpPage } from './xp';
 import scheduleData from '../../../data/schedule.json';
 import {
@@ -141,7 +143,7 @@ const applyVote = (
 		(v) => v.user_id === userId && v.target_type === targetType && v.target_id === targetId
 	);
 	const prev = idx >= 0 ? store.votes[idx].direction : 0;
-	const next = want === 0 || want === prev ? 0 : want;
+	const next = resolveVote(prev as Vote, want);
 	if (next === 0) {
 		if (idx >= 0) store.votes.splice(idx, 1);
 	} else if (idx >= 0) {
@@ -1949,15 +1951,26 @@ const postComment: Handler = async (ctx) => {
 	return ok({ success: true, comment: commentShape(c, viewerId(ctx)) });
 };
 
+/** Shared by the legacy `/anime/comment/like` shape (body id + like flag) and
+	 *  the path-based vote endpoint, so both keep the same counters. */
+const commentVote = (c: CommentRow, userId: string, want: 1 | -1 | 0) => {
+	const prev = voteOf('comment', c.id, userId);
+	const { state } = applyVote('comment', c.id, userId, want);
+	c.likes = nextLikeCount(c.likes, prev as Vote, state as Vote);
+	save();
+	const dislikes = (db().votes ?? []).filter(
+		(v) => v.target_type === 'comment' && v.target_id === c.id && v.direction === -1
+	).length;
+	return { likes: c.likes, dislikes, state };
+};
+
 const likeComment: Handler = async (ctx) => {
 	const user = authed(ctx);
 	const body = await ctx.request.json().catch(() => ({}));
 	const c = db().comments.find((x) => x.id === body.id);
 	if (!c) return json({ success: false }, { status: 404 });
-	const { state, delta } = applyVote('comment', c.id, user.id, body.like === false ? 0 : 1);
-	c.likes = Math.max(0, c.likes + delta);
-	save();
-	return ok({ success: true, likes: c.likes, user_like: state === 1 });
+	const { likes, dislikes, state } = commentVote(c, user.id, body.like === false ? 0 : 1);
+	return ok({ success: true, likes, dislikes, user_vote: state, user_like: state === 1 });
 };
 
 const votePost: Handler = async (ctx) => {
@@ -1977,11 +1990,11 @@ const voteComment: Handler = async (ctx) => {
 	const c = db().comments.find((x) => x.id === ctx.params.slug);
 	if (!c) return json({ success: false, message: 'No such comment' }, { status: 404 });
 	const body = await ctx.request.json().catch(() => ({}));
-	const want = Number(body.direction) === -1 ? -1 : 1;
-	const { state, delta } = applyVote('comment', c.id, user.id, want);
-	c.likes = Math.max(0, c.likes + delta);
-	save();
-	return ok({ success: true, likes: c.likes, user_vote: state, user_like: state === 1 });
+	// 1 like, -1 dislike, 0 clear. `like: false` keeps working for old callers.
+	const raw = body.direction ?? (body.like === false ? 0 : 1);
+	const want: 1 | -1 | 0 = raw === 0 ? 0 : raw === -1 ? -1 : 1;
+	const { likes, dislikes, state } = commentVote(c, user.id, want);
+	return ok({ success: true, likes, dislikes, user_vote: state, user_like: state === 1 });
 };
 
 /* ------------------------------------------------------------------ news -- */
@@ -2931,13 +2944,15 @@ const leaderboard: Handler = (ctx) => {
 		.map((c, i) => {
 			const author = db().users.find((u) => u.id === c.user_id);
 			return {
+				id: c.id,
+				user_vote: voteOf('comment', c.id, viewerId(ctx)),
 				rank: i + 1,
 				author: author?.username ?? 'deleted',
 				avatar: author?.pfp || '',
 				ago: timeAgo(c.created_at),
 				body: c.body.slice(0, 160),
 				likes: String(c.likes),
-				dislikes: '0',
+				dislikes: String((db().votes ?? []).filter((v) => v.target_type === 'comment' && v.target_id === c.id && v.direction === -1).length),
 				replies: String(db().comments.filter((r) => r.parent_id === c.id).length),
 				href: c.target_type === 'post' ? `/community/${c.target_id}` : `/watch/${c.target_id}`
 			};

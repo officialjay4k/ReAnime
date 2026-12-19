@@ -47,22 +47,53 @@
 		await load();
 	}
 
+	type Vote = 0 | 1 | -1;
+	interface CommentVote {
+		id: string;
+		likes: string;
+		dislikes: string;
+		user_vote?: Vote;
+	}
+
+	/** Optimistic so the tap lands instantly; the server's counters win once they
+	 *  arrive, and a failed request puts everything back. */
+	async function vote(c: CommentVote, want: 1 | -1) {
+		if (!c.id) return;
+		const prev = c.user_vote ?? 0;
+		const next: Vote = prev === want ? 0 : want;
+		const set = (likes: number, dislikes: number, vote: Vote) => {
+			c.likes = String(Math.max(0, likes));
+			c.dislikes = String(Math.max(0, dislikes));
+			c.user_vote = vote;
+			rankings = { ...rankings };
+		};
+		set(
+			Number(c.likes) + (next === 1 ? 1 : 0) - (prev === 1 ? 1 : 0),
+			Number(c.dislikes) + (next === -1 ? 1 : 0) - (prev === -1 ? 1 : 0),
+			next
+		);
+		const res = await fetch(`/api/v1/community/comments/${c.id}/vote`, {
+			method: 'POST',
+			headers: { 'content-type': 'application/json' },
+			body: JSON.stringify({ direction: next })
+		}).catch(() => null);
+		if (!res?.ok) return set(Number(c.likes), Number(c.dislikes), prev);
+		const saved = await res.json().catch(() => null);
+		if (saved?.success) set(saved.likes, saved.dislikes, saved.user_vote ?? 0);
+	}
+
 	const rank = $derived(rankings);
-	const podium: (Name & {
-		order: number;
-		rank: number;
-		xp: string;
-		avatar: string;
-		frame?: string;
-	})[] = rank.podium ?? [];
-	const contenders: (Name & {
+	type Podium = Name & { order: number; rank: number; xp: string; avatar: string; frame?: string };
+	type Contender = Name & {
 		rank: number;
 		xp: string;
 		lvl: string;
 		href: string;
 		avatar: string;
 		frame?: string;
-	})[] = rank.contenders ?? [];
+	};
+	const podium = $derived<(Podium[])>(rank.podium ?? []);
+	const contenders = $derived<(Contender[])>(rank.contenders ?? []);
 	const comments = $derived(rank.top_comments ?? []);
 	const topAnime = $derived(rank.top_anime ?? []);
 
@@ -272,8 +303,10 @@
 								<button
 									type="button"
 									aria-label={`${c.likes} likes. Like this comment`}
-									aria-pressed="false"
+									aria-pressed={c.user_vote === 1}
+									onclick={() => vote(c, 1)}
 									class="relative z-10 flex items-center gap-1.5 transition-colors text-[#9ca3af] hover:text-primary"
+									class:text-primary={c.user_vote === 1}
 								>
 									<span class="p-1.5 rounded-md transition-colors hover:bg-primary/10">
 										<svg class="size-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"
@@ -287,8 +320,10 @@
 								<button
 									type="button"
 									aria-label={`${c.dislikes} dislikes. Dislike this comment`}
-									aria-pressed="false"
+									aria-pressed={c.user_vote === -1}
+									onclick={() => vote(c, -1)}
 									class="relative z-10 flex items-center gap-1.5 transition-colors text-[#9ca3af] hover:text-rose-400"
+									class:text-rose-400={c.user_vote === -1}
 								>
 									<span class="p-1.5 rounded-md transition-colors hover:bg-rose-400/10">
 										<svg class="size-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"
