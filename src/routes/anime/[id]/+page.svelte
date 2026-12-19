@@ -216,7 +216,7 @@
 				savedStatus = rows.find((r) => r.anime_id === anime.anime_id)?.status ?? null;
 			})
 			.catch(() => {});
-		fetch(`/api/v1/anime/notify?anime_id=${encodeURIComponent(anime.anime_id)}`, {
+		fetch(`/api/v1/user/anime-notify?anime_id=${encodeURIComponent(anime.anime_id)}`, {
 			credentials: 'include'
 		})
 			.then((r) => (r.ok ? r.json() : null))
@@ -233,7 +233,7 @@
 		notifyMode = mode;
 		notifyMenu = false;
 		try {
-			await post('/api/v1/anime/notify', { anime_id: anime.anime_id, mode });
+			await post('/api/v1/user/anime-notify', { anime_id: anime.anime_id, mode });
 			toasts.push(
 				'Notifications',
 				mode === 'off' ? 'Muted for this anime.' : mode === 'new' ? 'Notifying on new episodes.' : 'Notifying on every episode.',

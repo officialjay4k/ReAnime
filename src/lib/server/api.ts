@@ -3206,7 +3206,7 @@ const ROUTES: [RegExp, Record<string, Handler>][] = [
 	[/^\/auth\/human$/, { GET: humanChallenge, POST: humanVerify }],
 	[/^\/registration$/, { GET: registrationInfo }],
 	[/^\/auth\/logout$/, { POST: logout }],
-	[/^\/anime\/notify$/, { GET: getAnimeNotify, POST: setAnimeNotify }],
+	[/^\/user\/anime-notify$/, { GET: getAnimeNotify, POST: setAnimeNotify }],
 	[/^\/auth\/forgot-password$/, { POST: forgotPassword }],
 	[/^\/auth\/reset-password$/, { POST: resetPassword }],
 	[
