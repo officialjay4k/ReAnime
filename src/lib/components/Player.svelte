@@ -162,6 +162,114 @@
 		}
 	}
 
+	// The shortcut sheet is the contract: every key it lists has to work without
+	// first clicking the player, so the handler sits on window in the capture phase
+	// and swallows the keys Artplayer binds to the element itself.
+	const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
+	const FRAME = 1 / 30;
+
+	function onWindowKeydown(event: KeyboardEvent) {
+		if (!art || event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
+		const target = event.target as HTMLElement | null;
+		if (target?.closest('input, textarea, select, [contenteditable="true"]')) return;
+		if (event.key === ' ') event.preventDefault();
+
+		const seek = (delta: number) => {
+			const duration = art?.duration ?? 0;
+			if (art && duration) art.currentTime = Math.min(duration, Math.max(0, art.currentTime + delta));
+		};
+		const volume = (delta: number) => {
+			if (!art) return;
+			if (art.muted && delta > 0) art.muted = false;
+			art.volume = Math.min(1, Math.max(0, Number((art.volume + delta).toFixed(2))));
+		};
+		const speed = (direction: number) => {
+			if (!art) return;
+			const index = SPEEDS.findIndex((value) => value >= art!.playbackRate - 0.001);
+			const next = Math.min(SPEEDS.length - 1, Math.max(0, (index < 0 ? 2 : index) + direction));
+			art.playbackRate = SPEEDS[next];
+			art.notice.show = `${SPEEDS[next]}x`;
+		};
+		const step = (direction: number) => {
+			if (!art) return;
+			if (art.playing) art.pause();
+			seek(direction * FRAME);
+		};
+
+		const key = event.key;
+		let handled = true;
+		switch (true) {
+			case key === ' ' || key === 'k' || key === 'K':
+				if (art.playing) art.pause();
+				else void art.play();
+				break;
+			case key === 'ArrowLeft':
+				seek(-5);
+				break;
+			case key === 'ArrowRight':
+				seek(5);
+				break;
+			case key === 'j' || key === 'J':
+				seek(-10);
+				break;
+			case key === 'l' || key === 'L':
+				seek(10);
+				break;
+			case key === 'ArrowUp':
+				volume(0.1);
+				break;
+			case key === 'ArrowDown':
+				volume(-0.1);
+				break;
+			case key === 'm' || key === 'M':
+				art.muted = !art.muted;
+				break;
+			case key === 'c' || key === 'C':
+				art.subtitle.show = !art.subtitle.show;
+				break;
+			case key === '<' || key === ',':
+				if (key === ',') step(-1);
+				else speed(-1);
+				break;
+			case key === '>' || key === '.':
+				if (key === '.') step(1);
+				else speed(1);
+				break;
+			case key === 'f' || key === 'F':
+				art.fullscreen = !art.fullscreen;
+				break;
+			case key === 't' || key === 'T':
+				ontheater?.();
+				break;
+			case key === 'n' || key === 'N':
+				onnext?.();
+				break;
+			case key === 'p' || key === 'P':
+				onprev?.();
+				break;
+			case key === 'Home':
+				art.currentTime = 0;
+				break;
+			case key === 'End':
+				art.currentTime = art.duration;
+				break;
+			case /^[0-9]$/.test(key):
+				art.currentTime = (Number(key) / 10) * art.duration;
+				break;
+			default:
+				handled = false;
+		}
+		if (handled) {
+			event.preventDefault();
+			event.stopPropagation();
+		}
+	}
+
+	onMount(() => {
+		window.addEventListener('keydown', onWindowKeydown, true);
+		return () => window.removeEventListener('keydown', onWindowKeydown, true);
+	});
+
 	// The route swaps episodes without a reload, so the player is rebuilt whenever
 	// the source changes instead of being bound once at mount.
 	$effect(() => {
