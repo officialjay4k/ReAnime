@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { etTime } from '$lib/format/time';
 	import { ui } from '$lib/stores/app.svelte';
 	import { post } from '$lib/api';
 	import { toasts } from '$lib/stores/app.svelte';
@@ -90,7 +91,7 @@
 	}
 
 	function timeOf(at: number) {
-		return new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+		return etTime(at);
 	}
 
 	interface Track {

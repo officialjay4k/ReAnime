@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { etLongDate } from '$lib/format/time';
 	import { FRAME_ART } from '$lib/cosmetics';
 	import { page } from '$app/state';
 	import AnimeCard from '$lib/components/AnimeCard.svelte';
@@ -8,15 +9,7 @@
 	const user = $derived(data.user);
 	const xp = $derived(data.xpPublic ?? { level: 1, xpIntoLevel: 0, xpLevelCost: 22 });
 	const counts = $derived(data.counts ?? { completed: 0, watching: 0, planning: 0 });
-	const joined = $derived(
-		user?.joinDate
-			? new Date(user.joinDate).toLocaleDateString('en-US', {
-					month: 'long',
-					day: 'numeric',
-					year: 'numeric'
-				})
-			: ''
-	);
+	const joined = $derived(user?.joinDate ? etLongDate(user.joinDate) : '');
 	const into = $derived(Math.max(0, xp.xpIntoLevel ?? 0));
 	const need = $derived(Math.max(1, xp.xpLevelCost ?? 1));
 	const intoLabel = $derived((into * 100).toLocaleString('en-US'));
@@ -54,7 +47,13 @@
 				<div class="pf-avatar">
 					<img src={user?.pfp || '/rover.jpg'} alt="" />
 					{#if FRAME_ART[user?.avatarFrame ?? '']}
-						<img src={FRAME_ART[user?.avatarFrame ?? '']} alt="" aria-hidden="true" class="pf-frame absolute object-contain pointer-events-none" style="inset:-18%;width:136%;height:136%" />
+						<img
+							src={FRAME_ART[user?.avatarFrame ?? '']}
+							alt=""
+							aria-hidden="true"
+							class="pf-frame absolute object-contain pointer-events-none"
+							style="inset:-18%;width:136%;height:136%"
+						/>
 					{/if}
 					<span class="pf-lv" aria-label="Level {xp.level}"
 						><span class="pf-lv-label">LV</span><span class="pf-lv-num">{xp.level}</span></span

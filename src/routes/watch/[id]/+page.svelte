@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { cleanText } from '$lib/utils/text';
+	import { etDate, etDateTime } from '$lib/format/time';
 	import AnimeCard from '$lib/components/AnimeCard.svelte';
 	import AnimeRating from '$lib/components/AnimeRating.svelte';
 	import CommentsSection from '$lib/components/CommentsSection.svelte';
@@ -293,8 +294,7 @@
 		if (!iso) return '';
 		const d = new Date(iso);
 		if (Number.isNaN(d.getTime())) return '';
-		const month = d.toLocaleString('en-US', { month: 'short', timeZone: 'UTC' }).toUpperCase();
-		return `${month} ${d.getUTCDate()}, ${d.getUTCFullYear()}`;
+		return etDate(d).toUpperCase();
 	};
 
 	const studios = $derived<any[]>(data.studios ?? anime?.studios ?? []);
@@ -317,19 +317,7 @@
 		const timer = setInterval(() => (clock = Date.now()), 1000);
 		return () => clearInterval(timer);
 	});
-	const airDate = $derived(
-		nextAiring
-			? new Date(nextAiring.airing_at).toLocaleString('en-US', {
-					month: '2-digit',
-					day: '2-digit',
-					year: 'numeric',
-					hour: 'numeric',
-					minute: '2-digit',
-					second: '2-digit',
-					hour12: true
-				})
-			: ''
-	);
+	const airDate = $derived(nextAiring ? etDateTime(new Date(nextAiring.airing_at)) : '');
 	const airCountdown = $derived.by(() => {
 		if (!nextAiring) return '';
 		let left = Math.max(0, Math.floor((Date.parse(nextAiring.airing_at) - clock) / 1000));
@@ -1095,7 +1083,10 @@
 								outro={skipSpans.outro ?? selectedServer?.outro ?? null}
 								chapters={selectedServer?.chapters ?? []}
 								thumbnails={selectedServer?.thumbnails ??
-									servers.find((s: any) => s.language === lang && s.thumbnails)?.thumbnails ??
+									servers.find((s: any) => s.thumbnails)?.thumbnails ??
+									resolvedByKey
+										.flatMap((entry) => entry.servers ?? [])
+										.find((s: any) => s.thumbnails)?.thumbnails ??
 									''}
 								kind={selectedServer?.kind ?? 'hls'}
 								tracks={selectedServer?.subtitles ?? []}

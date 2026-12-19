@@ -1,4 +1,5 @@
 <script lang="ts" module>
+	import { etLongDate } from '$lib/format/time';
 	export type SectionId = 'account' | 'preferences' | 'sync' | 'security';
 </script>
 
@@ -109,9 +110,7 @@
 	}
 
 	const joined = $derived(
-		(user?.joinDate ?? user?.created_at)
-			? new Date(user.created_at).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
-			: 'Recently'
+		(user?.joinDate ?? user?.created_at) ? etLongDate(user.created_at) : 'Recently'
 	);
 	const joinedAgo = $derived.by(() => {
 		const joinedAt = user?.joinDate ?? user?.created_at;
@@ -144,33 +143,66 @@
 
 <section class="settings-section c-vqvdfg" data-section="account" id="section-account">
 	<div class="section-inner c-vqvdfg">
-		<h2 class="section-heading animate-fade-in-up c-vqvdfg" style="animation-delay:80ms">Account</h2>
+		<h2 class="section-heading animate-fade-in-up c-vqvdfg" style="animation-delay:80ms">
+			Account
+		</h2>
 
 		<div class="account-card animate-fade-in-up c-vqvdfg" style="animation-delay:120ms">
 			<div class="account-avatar-wrap c-vqvdfg">
 				<div class="account-avatar c-vqvdfg">
 					{#if user?.pfp}
-							<img src={user.pfp || '/rover.jpg'} alt="" />
+						<img src={user.pfp || '/rover.jpg'} alt="" />
 					{:else}
-						<span class="account-avatar-initial c-vqvdfg">{(user?.username ?? '?').slice(0, 2).toUpperCase()}</span>
+						<span class="account-avatar-initial c-vqvdfg"
+							>{(user?.username ?? '?').slice(0, 2).toUpperCase()}</span
+						>
 					{/if}
 				</div>
 				<span class="account-avatar-badge c-vqvdfg" title="Change avatar">±</span>
 			</div>
 			<div class="account-body c-vqvdfg">
-				<span class="account-sync c-vqvdfg"><span class="account-sync-dot c-vqvdfg"></span> Synced To Cloud</span>
+				<span class="account-sync c-vqvdfg"
+					><span class="account-sync-dot c-vqvdfg"></span> Synced To Cloud</span
+				>
 				<h3 class="account-username c-vqvdfg">{user?.username ?? 'Guest'}</h3>
 				<div class="account-meta c-vqvdfg">
 					<span class="account-meta-item c-vqvdfg">
-						<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg>
+						<svg
+							xmlns="http://www.w3.org/2000/svg"
+							width="14"
+							height="14"
+							viewBox="0 0 24 24"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="2"
+							stroke-linecap="round"
+							stroke-linejoin="round"
+							aria-hidden="true"
+							><path d="M8 2v4" /><path d="M16 2v4" /><rect
+								width="18"
+								height="18"
+								x="3"
+								y="4"
+								rx="2"
+							/><path d="M3 10h18" /></svg
+						>
 						Joined {joined}
 					</span>
 					<span class="account-meta-item c-vqvdfg">· {joinedAgo}</span>
 				</div>
 				<p class="account-hint c-vqvdfg">Max upload size 1MB (JPEG, PNG, GIF, WEBP)</p>
 				<div class="account-actions c-vqvdfg">
-					<button class="btn-primary btn-verify c-vqvdfg" type="button" onclick={() => toasts.push('Account', 'Verification email sent.', 'success')}>Verify Email</button>
-					<button class="btn-danger c-vqvdfg" type="button" onclick={() => (window.location.href = '/logout')}>Sign Out</button>
+					<button
+						class="btn-primary btn-verify c-vqvdfg"
+						type="button"
+						onclick={() => toasts.push('Account', 'Verification email sent.', 'success')}
+						>Verify Email</button
+					>
+					<button
+						class="btn-danger c-vqvdfg"
+						type="button"
+						onclick={() => (window.location.href = '/logout')}>Sign Out</button
+					>
 				</div>
 			</div>
 		</div>
@@ -179,22 +211,49 @@
 			<div class="form-field c-vqvdfg">
 				<label for="edit-username" class="c-vqvdfg">Username</label>
 				<p class="form-hint c-vqvdfg">3-10 characters, letters and numbers only.</p>
-				<input id="edit-username" type="text" maxlength="10" placeholder="username" class="c-vqvdfg" bind:value={username} />
+				<input
+					id="edit-username"
+					type="text"
+					maxlength="10"
+					placeholder="username"
+					class="c-vqvdfg"
+					bind:value={username}
+				/>
 			</div>
 			<div class="form-field c-vqvdfg">
 				<label for="edit-displayname" class="c-vqvdfg">Display Name</label>
 				<p class="form-hint c-vqvdfg">How others see your name. Up to 32 characters.</p>
-				<input id="edit-displayname" type="text" maxlength="32" placeholder="Display Name" class="c-vqvdfg" bind:value={displayName} />
+				<input
+					id="edit-displayname"
+					type="text"
+					maxlength="32"
+					placeholder="Display Name"
+					class="c-vqvdfg"
+					bind:value={displayName}
+				/>
 			</div>
 			<div class="form-field c-vqvdfg">
 				<label for="edit-bio" class="c-vqvdfg">Bio</label>
 				<p class="form-hint c-vqvdfg">Tell others a bit about you.</p>
-				<textarea id="edit-bio" rows="3" maxlength="500" placeholder="Write something about yourself..." class="c-vqvdfg" bind:value={bio}></textarea>
+				<textarea
+					id="edit-bio"
+					rows="3"
+					maxlength="500"
+					placeholder="Write something about yourself..."
+					class="c-vqvdfg"
+					bind:value={bio}
+				></textarea>
 				<span class="char-count c-vqvdfg">{bio.length}/500</span>
 			</div>
 			<div class="form-field c-vqvdfg">
 				<label for="edit-website" class="c-vqvdfg">Website</label>
-				<input id="edit-website" type="url" placeholder="https://yoursite.com" class="c-vqvdfg" bind:value={website} />
+				<input
+					id="edit-website"
+					type="url"
+					placeholder="https://yoursite.com"
+					class="c-vqvdfg"
+					bind:value={website}
+				/>
 			</div>
 			<div class="form-actions c-vqvdfg">
 				<button class="btn-primary c-vqvdfg" onclick={saveProfile}>Save Changes</button>
@@ -205,7 +264,9 @@
 
 <section class="settings-section c-vqvdfg" data-section="preferences" id="section-preferences">
 	<div class="section-inner c-vqvdfg">
-		<h2 class="section-heading animate-fade-in-up c-vqvdfg" style="animation-delay:100ms">Preferences</h2>
+		<h2 class="section-heading animate-fade-in-up c-vqvdfg" style="animation-delay:100ms">
+			Preferences
+		</h2>
 		<div class="pref-grid animate-fade-in-up c-vqvdfg" style="animation-delay:150ms">
 			<h3 class="pref-group-title c-vqvdfg">Playback</h3>
 			{#each playback as pref}
@@ -215,7 +276,14 @@
 						<p class="c-vqvdfg">{pref.hint}</p>
 					</div>
 					<div class="pref-control c-vqvdfg">
-						<button type="button" aria-label="Toggle {pref.title}" aria-pressed={!!settings[pref.key]} class="toggle-switch c-vqvdfg" class:active={!!settings[pref.key]} onclick={() => toggle(pref.key)}>
+						<button
+							type="button"
+							aria-label="Toggle {pref.title}"
+							aria-pressed={!!settings[pref.key]}
+							class="toggle-switch c-vqvdfg"
+							class:active={!!settings[pref.key]}
+							onclick={() => toggle(pref.key)}
+						>
 							<span class="toggle-thumb c-vqvdfg" class:active={!!settings[pref.key]}></span>
 						</button>
 						<span class="pref-label c-vqvdfg">{pref.label}</span>
@@ -231,7 +299,14 @@
 						<p class="c-vqvdfg">{pref.hint}</p>
 					</div>
 					<div class="pref-control c-vqvdfg">
-						<button type="button" aria-label="Toggle {pref.title}" aria-pressed={!!settings[pref.key]} class="toggle-switch c-vqvdfg" class:active={!!settings[pref.key]} onclick={() => toggle(pref.key)}>
+						<button
+							type="button"
+							aria-label="Toggle {pref.title}"
+							aria-pressed={!!settings[pref.key]}
+							class="toggle-switch c-vqvdfg"
+							class:active={!!settings[pref.key]}
+							onclick={() => toggle(pref.key)}
+						>
 							<span class="toggle-thumb c-vqvdfg" class:active={!!settings[pref.key]}></span>
 						</button>
 						<span class="pref-label c-vqvdfg">{pref.label}</span>
@@ -256,42 +331,69 @@
 						</div>
 					</div>
 					<div class="integrator-actions c-vqvdfg">
-						<span class="sync-state c-vqvdfg" class:is-on={service.connected}>{service.connected ? 'Connected' : 'Not connected'}</span>
-						<button class="btn-outline c-vqvdfg" onclick={() => toggleSync(service.id)}>{service.connected ? 'Disconnect' : 'Connect'}</button>
+						<span class="sync-state c-vqvdfg" class:is-on={service.connected}
+							>{service.connected ? 'Connected' : 'Not connected'}</span
+						>
+						<button class="btn-outline c-vqvdfg" onclick={() => toggleSync(service.id)}
+							>{service.connected ? 'Disconnect' : 'Connect'}</button
+						>
 					</div>
 				</div>
 			{/each}
 		</div>
 		<p class="form-hint c-vqvdfg" style="margin-top:24px">
-			Sync runs every {sync.interval ?? 30} minutes while you are online. Progress is pushed from your watch history.
+			Sync runs every {sync.interval ?? 30} minutes while you are online. Progress is pushed from your
+			watch history.
 		</p>
 	</div>
 </section>
 
 <section class="settings-section c-vqvdfg" data-section="security" id="section-security">
 	<div class="section-inner c-vqvdfg">
-		<h2 class="section-heading animate-fade-in-up c-vqvdfg" style="animation-delay:100ms">Security</h2>
+		<h2 class="section-heading animate-fade-in-up c-vqvdfg" style="animation-delay:100ms">
+			Security
+		</h2>
 		<div class="profile-form animate-fade-in-up c-vqvdfg">
 			<form onsubmit={changePassword}>
 				<div class="form-field c-vqvdfg">
 					<label for="current-password" class="c-vqvdfg">Current password</label>
 					<p class="form-hint c-vqvdfg">Confirm it is really you before changing anything.</p>
-					<input id="current-password" type="password" autocomplete="current-password" class="c-vqvdfg" bind:value={current} />
+					<input
+						id="current-password"
+						type="password"
+						autocomplete="current-password"
+						class="c-vqvdfg"
+						bind:value={current}
+					/>
 				</div>
 				<div class="form-row c-vqvdfg">
 					<div class="form-field c-vqvdfg">
 						<label for="new-password" class="c-vqvdfg">New password</label>
 						<p class="form-hint c-vqvdfg">At least 8 characters.</p>
-						<input id="new-password" type="password" autocomplete="new-password" class="c-vqvdfg" bind:value={next} />
+						<input
+							id="new-password"
+							type="password"
+							autocomplete="new-password"
+							class="c-vqvdfg"
+							bind:value={next}
+						/>
 					</div>
 					<div class="form-field c-vqvdfg">
 						<label for="confirm-password" class="c-vqvdfg">Confirm new password</label>
 						<p class="form-hint c-vqvdfg">Repeat the new password.</p>
-						<input id="confirm-password" type="password" autocomplete="new-password" class="c-vqvdfg" bind:value={confirm} />
+						<input
+							id="confirm-password"
+							type="password"
+							autocomplete="new-password"
+							class="c-vqvdfg"
+							bind:value={confirm}
+						/>
 					</div>
 				</div>
 				<div class="form-actions c-vqvdfg">
-					<button class="btn-primary c-vqvdfg" type="submit" disabled={saving}>{saving ? 'Saving…' : 'Update password'}</button>
+					<button class="btn-primary c-vqvdfg" type="submit" disabled={saving}
+						>{saving ? 'Saving…' : 'Update password'}</button
+					>
 				</div>
 			</form>
 		</div>

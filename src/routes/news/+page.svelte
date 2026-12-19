@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { etDate } from '$lib/format/time';
 	import { page } from '$app/state';
 	import { replaceState } from '$app/navigation';
 	import '$lib/vendor/news.css';
@@ -40,11 +41,7 @@
 	const heroOf = (a: any) => a?.hero ?? articles[0]?.hero ?? '';
 
 	function shortDate(iso: string) {
-		return new Date(iso).toLocaleDateString('en-US', {
-			month: 'short',
-			day: 'numeric',
-			year: 'numeric'
-		});
+		return etDate(iso);
 	}
 </script>
 

@@ -58,6 +58,16 @@
 		chapters?: { start: number; end: number; title: string }[];
 	} = $props();
 
+	type SpriteCue = {
+		start: number;
+		end: number;
+		url: string;
+		x: number;
+		y: number;
+		w: number;
+		h: number;
+	};
+
 	// Upstream hands playback to a third-party iframe; the clone runs its own
 	// player, themed with the site's accent so the chrome reads as one piece.
 	function mountChromeSkin() {
@@ -108,6 +118,43 @@
 	const loadHls = () => (hlsModule ??= import('hls.js').then((m) => m.default));
 
 	const fmt = (n: number) => (Number.isFinite(n) ? n : 0);
+
+	const clock = (seconds: number): string => {
+		const total = Math.max(0, Math.floor(seconds));
+		return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+	};
+
+	const stampSeconds = (value: string): number => {
+		const parts = value.split(':').map((part) => Number(part.replace(',', '.')));
+		return parts.reduce((total, part) => total * 60 + (Number.isFinite(part) ? part : 0), 0);
+	};
+
+	/** Provider preview sheets are WebVTT cues whose payload is a sprite URL plus `#xywh`. */
+	const parseSprite = (text: string): SpriteCue[] => {
+		const cues: SpriteCue[] = [];
+		let pending: { start: number; end: number } | null = null;
+		for (const raw of text.split(/\r?\n/)) {
+			const line = raw.trim();
+			if (line.includes('-->')) {
+				const [from, to] = line.split('-->').map((part) => part.trim().split(/\s+/)[0]);
+				pending = { start: stampSeconds(from), end: stampSeconds(to) };
+				continue;
+			}
+			if (!pending || !/^(https?:)?\//.test(line)) continue;
+			const [url, hash = ''] = line.split('#');
+			const box = /xywh=(\d+),(\d+),(\d+),(\d+)/.exec(hash);
+			cues.push({
+				...pending,
+				url,
+				x: Number(box?.[1] ?? 0),
+				y: Number(box?.[2] ?? 0),
+				w: Number(box?.[3] ?? 160),
+				h: Number(box?.[4] ?? 90)
+			});
+			pending = null;
+		}
+		return cues;
+	};
 
 	// Menu order follows the reference player: quality first, then subtitle controls,
 	// then audio tracks, then speed.
@@ -324,17 +371,31 @@
 	// The reference player trims its bar to transport controls on phones, so the
 	// extra menus are dropped there too. Inline priority is needed: the skin's own
 	// control rules outrank a stylesheet-level display declaration.
-	// The resolver answers a moment behind the shell, so the preview sheet and the
-	// chapter spans it carries are attached once they arrive instead of at build time.
-	let previewsAttached = false;
-	const attachPreviews = (url: string): void => {
-		if (!art || previewsAttached || !url) return;
-		previewsAttached = true;
-		void import('artplayer-plugin-vtt-thumbnail')
-			.then(({ default: vttThumbnailPlugin }) => art?.plugins.add(vttThumbnailPlugin({ vtt: url })))
-			.catch(() => {
-				previewsAttached = false;
-			});
+	// The resolver answers a moment behind the shell, so the sprite sheet it carries
+	// is parsed once it arrives instead of at build time.
+	let spriteCues: SpriteCue[] | null = null;
+	const spriteSize = { w: 0, h: 0 };
+	const loadSprite = async (url: string): Promise<void> => {
+		if (!url) {
+			spriteCues = null;
+			return;
+		}
+		try {
+			const res = await fetch(url);
+			if (!res.ok) throw new Error(String(res.status));
+			spriteCues = parseSprite(await res.text());
+			const sheet = spriteCues[0]?.url;
+			if (sheet) {
+				const image = new Image();
+				image.onload = () => {
+					spriteSize.w = image.naturalWidth;
+					spriteSize.h = image.naturalHeight;
+				};
+				image.src = sheet;
+			}
+		} catch {
+			spriteCues = null;
+		}
 	};
 	// The reference saves the source the player is already streaming.
 	const downloadSource = async (): Promise<void> => {
@@ -362,8 +423,7 @@
 		plugin.update({ chapters: chapterMarks() });
 	};
 	$effect(() => {
-		const url = thumbnails;
-		if (url) attachPreviews(url);
+		void loadSprite(thumbnails);
 	});
 	$effect(() => {
 		void intro;
@@ -371,6 +431,244 @@
 		void chapters;
 		refreshChapters();
 	});
+
+	// The bar lays the volume panel out horizontally, so Artplayer's own vertical
+	// drag math cannot reach the right value; drive it from clientX instead.
+	let volumeBound = false;
+	const paintVolume = (): void => {
+		const control = shell?.querySelector<HTMLElement>('.art-control-volume');
+		if (!control || !art) return;
+		const pct = Math.round((art.muted ? 0 : art.volume) * 100);
+		const loaded = control.querySelector<HTMLElement>('.art-volume-loaded');
+		const indicator = control.querySelector<HTMLElement>('.art-volume-indicator');
+		if (loaded) {
+			loaded.style.width = `${pct}%`;
+			loaded.style.top = '0';
+			loaded.style.height = '100%';
+		}
+		if (indicator) {
+			indicator.style.left = `${pct}%`;
+			indicator.style.top = '50%';
+			indicator.style.marginTop = '-7px';
+			indicator.style.marginLeft = '-7px';
+		}
+	};
+	const bindVolume = (): void => {
+		if (volumeBound || !shell) return;
+		const root = shell;
+		volumeBound = true;
+		const sliderOf = () => root.querySelector<HTMLElement>('.art-volume-slider');
+		const controlOf = () => root.querySelector<HTMLElement>('.art-control-volume');
+		const apply = (value: number): void => {
+			if (!art) return;
+			const next = Math.min(1, Math.max(0, Number(value.toFixed(2))));
+			art.volume = next;
+			if (next > 0 && art.muted) art.muted = false;
+			paintVolume();
+		};
+		const ratioAt = (clientX: number): number | null => {
+			const box = sliderOf()?.getBoundingClientRect();
+			if (!box || box.width < 4) return null;
+			return (clientX - box.left) / box.width;
+		};
+		const inside = (box: DOMRect | undefined, clientX: number, clientY: number, pad: number) =>
+			Boolean(
+				box &&
+				clientX >= box.left - pad &&
+				clientX <= box.right + pad &&
+				clientY >= box.top - pad &&
+				clientY <= box.bottom + pad
+			);
+		let dragging = false;
+		const move = (event: PointerEvent): void => {
+			if (!dragging) return;
+			const ratio = ratioAt(event.clientX);
+			if (ratio === null) return;
+			event.preventDefault();
+			apply(ratio);
+		};
+		const release = (): void => {
+			dragging = false;
+			window.removeEventListener('pointermove', move, true);
+			window.removeEventListener('pointerup', release, true);
+		};
+		// The bar lays the panel out horizontally, so Artplayer's vertical drag math
+		// cannot reach the right value. This capture-phase handler owns the slider and
+		// keeps working while the panel is still collapsed, when the slider is clipped.
+		const press = (event: PointerEvent): void => {
+			if (event.button !== 0) return;
+			const slider = sliderOf()?.getBoundingClientRect();
+			const control = controlOf()?.getBoundingClientRect();
+			const onSlider = inside(slider, event.clientX, event.clientY, 14);
+			const onIcon = Boolean(control && event.clientX <= control.left + control.width * 0.45);
+			if (!onSlider && !(inside(control, event.clientX, event.clientY, 0) && !onIcon)) return;
+			if (onIcon && !onSlider) return;
+			event.preventDefault();
+			event.stopPropagation();
+			dragging = true;
+			const ratio = ratioAt(event.clientX);
+			if (ratio !== null) apply(ratio);
+			window.addEventListener('pointermove', move, true);
+			window.addEventListener('pointerup', release, true);
+		};
+		window.addEventListener('pointerdown', press, true);
+		root.addEventListener('keydown', (event: KeyboardEvent) => {
+			if (!art) return;
+			if (event.key === 'ArrowRight' || event.key === 'ArrowUp') apply(art.volume + 0.05);
+			else if (event.key === 'ArrowLeft' || event.key === 'ArrowDown') apply(art.volume - 0.05);
+			else return;
+			event.preventDefault();
+		});
+		paintVolume();
+	};
+
+	// Provider sprite sheets are not available for every episode, so a frame of
+	// the hovered timestamp is also sampled off the video element as it plays.
+	const frameCache = new Map<number, string>();
+	const FRAME_STEP = 10;
+	const captureFrame = (): void => {
+		const player = art;
+		const video = player?.video;
+		if (!player || !video || !video.videoWidth || !Number.isFinite(player.currentTime)) return;
+		const bucket = Math.floor(player.currentTime / FRAME_STEP) * FRAME_STEP;
+		if (frameCache.has(bucket)) return;
+		const canvas = document.createElement('canvas');
+		canvas.width = 160;
+		canvas.height = 90;
+		const context = canvas.getContext('2d');
+		if (!context) return;
+		try {
+			context.drawImage(video, 0, 0, canvas.width, canvas.height);
+			frameCache.set(bucket, canvas.toDataURL('image/webp', 0.6));
+			if (frameCache.size > 240) frameCache.delete(frameCache.keys().next().value as number);
+		} catch {
+			/* a protected stream taints the canvas */
+		}
+	};
+	const nearestFrame = (time: number): string | undefined => {
+		let best: string | undefined;
+		let distance = Infinity;
+		for (const [bucket, url] of frameCache) {
+			const gap = Math.abs(bucket - time);
+			if (gap < distance) {
+				distance = gap;
+				best = url;
+			}
+		}
+		return best;
+	};
+	const bindPreview = (): void => {
+		const root = shell;
+		if (!root || !art) return;
+		// Artplayer reserves .art-control-thumbnails for its sprite preview but leaves it
+		// collapsed unless option.thumbnails is set. The core rebuilds that node on bar
+		// updates, so it is resolved and repaired on every hover instead of cached.
+		const tileFor = (): HTMLElement => {
+			const stale = [...root.querySelectorAll<HTMLElement>('.art-control-thumbnails')];
+			const owned = stale.find((node) => node.dataset.preview === 'ours');
+			for (const node of stale) if (node !== owned) node.remove();
+			const tile = owned ?? document.createElement('div');
+			if (!owned) {
+				tile.className = 'art-control-thumbnails';
+				tile.dataset.preview = 'ours';
+				tile.setAttribute('aria-hidden', 'true');
+			}
+			if (tile.parentElement !== root) root.append(tile);
+			tile.classList.add('preview-tile');
+			if (!tile.querySelector('img.preview-shot-img')) {
+				const shot = document.createElement('img');
+				shot.className = 'preview-shot-img';
+				shot.alt = '';
+				shot.decoding = 'async';
+				tile.prepend(shot);
+			}
+			if (!tile.querySelector('.preview-stamp')) {
+				const stamp = document.createElement('span');
+				stamp.className = 'preview-stamp';
+				tile.append(stamp);
+			}
+			return tile;
+		};
+		const open = (tile: HTMLElement): void => {
+			tile.style.setProperty('display', 'block', 'important');
+			tile.style.setProperty('width', '160px', 'important');
+			tile.style.setProperty('height', '90px', 'important');
+			tile.style.setProperty('opacity', '1', 'important');
+			tile.style.setProperty('visibility', 'visible', 'important');
+			tile.style.setProperty('pointer-events', 'none', 'important');
+			tile.classList.add('is-open');
+		};
+		const close = (): void => {
+			for (const node of root.querySelectorAll<HTMLElement>(
+				'.art-control-thumbnails[data-preview="ours"]'
+			)) {
+				node.classList.remove('is-open');
+				node.style.setProperty('display', 'none', 'important');
+			}
+		};
+		const show = (rail: HTMLElement, clientX: number): void => {
+			if (!art || !Number.isFinite(art.duration) || art.duration <= 0) return;
+			const railBox = rail.getBoundingClientRect();
+			const shellBox = root.getBoundingClientRect();
+			if (!railBox.width) return;
+			const tile = tileFor();
+			const shot = tile.querySelector<HTMLImageElement>('img.preview-shot-img');
+			const stamp = tile.querySelector<HTMLElement>('.preview-stamp');
+			if (!shot || !stamp) return;
+			const ratio = Math.min(1, Math.max(0, (clientX - railBox.left) / railBox.width));
+			const time = ratio * art.duration;
+			const cue = spriteCues?.find((entry) => time >= entry.start && time < entry.end);
+			if (cue) {
+				tile.style.setProperty('background-image', `url("${cue.url}")`, 'important');
+				tile.style.setProperty('background-repeat', 'no-repeat', 'important');
+				tile.style.setProperty('background-position', `-${cue.x}px -${cue.y}px`, 'important');
+				tile.style.setProperty('background-size', 'auto', 'important');
+				shot.src = cue.url;
+				const width = spriteSize.w ? `${spriteSize.w}px` : 'auto';
+				const height = spriteSize.h ? `${spriteSize.h}px` : 'auto';
+				shot.style.cssText =
+					`position:absolute;left:${-cue.x}px;top:${-cue.y}px;max-width:none;max-height:none;` +
+					`width:${width};height:${height};`;
+			} else {
+				const frame = nearestFrame(time) || poster;
+				if (!frame) return;
+				tile.style.setProperty('background-image', `url("${frame}")`, 'important');
+				tile.style.setProperty('background-position', 'center', 'important');
+				tile.style.setProperty('background-size', 'cover', 'important');
+				shot.src = frame;
+				shot.style.cssText =
+					'position:absolute;inset:0;left:0;top:0;width:100%;height:100%;object-fit:cover;max-width:none;';
+			}
+			stamp.textContent = clock(time);
+			const left = Math.min(
+				Math.max(8, clientX - shellBox.left - 80),
+				Math.max(8, shellBox.width - 168)
+			);
+			tile.style.setProperty('left', `${left}px`, 'important');
+			tile.style.setProperty('bottom', `${shellBox.bottom - railBox.top + 10}px`, 'important');
+			tile.style.setProperty('top', 'auto', 'important');
+			tile.style.setProperty('right', 'auto', 'important');
+			open(tile);
+		};
+		const railOf = (event: Event): HTMLElement | null => {
+			const target = event.target as HTMLElement | null;
+			return target?.closest<HTMLElement>('.art-progress') ?? null;
+		};
+		root.addEventListener(
+			'pointermove',
+			(event: PointerEvent) => {
+				const rail = railOf(event);
+				if (rail) show(rail, event.clientX);
+			},
+			true
+		);
+		root.addEventListener('pointerleave', close, true);
+		root.addEventListener('pointerdown', (event: PointerEvent) => {
+			const rail = railOf(event);
+			if (rail) show(rail, event.clientX);
+		});
+		close();
+	};
 
 	const MOBILE_HIDDEN = ['quality', 'subtitle', 'screenshot', 'pip'];
 	const syncControlVisibility = (): void => {
@@ -591,21 +889,18 @@
 	$effect(() => {
 		const source = src;
 		const generation = ++playerGeneration;
-		previewsAttached = false;
+		volumeBound = false;
+		frameCache.clear();
+		shell?.querySelector('.preview-tile')?.remove();
 		let disposed = false;
 		// Auto-skip fires once per load, so scrubbing back into the intro does
 		// not pull the viewer forward again.
 		let skippedIntro = false;
 		let skippedOutro = false;
 		void (async () => {
-			const [
-				{ default: ArtplayerCtor },
-				{ default: chapterPlugin },
-				{ default: vttThumbnailPlugin }
-			] = await Promise.all([
+			const [{ default: ArtplayerCtor }, { default: chapterPlugin }] = await Promise.all([
 				import('artplayer'),
-				import('artplayer-plugin-chapter'),
-				import('artplayer-plugin-vtt-thumbnail')
+				import('artplayer-plugin-chapter')
 			]);
 			if (disposed || !shell || generation !== playerGeneration) return;
 
@@ -676,10 +971,7 @@
 					}
 				],
 				customType: { m3u8: playM3u8 },
-				plugins: [
-					chapterPlugin({ chapters: chapterMarks() }),
-					...(thumbnails ? [vttThumbnailPlugin({ vtt: thumbnails })] : [])
-				],
+				plugins: [chapterPlugin({ chapters: chapterMarks() })],
 				controls: [
 					{
 						name: 'backward',
@@ -741,12 +1033,19 @@
 			});
 
 			mountChromeSkin();
+			bindVolume();
 
 			syncControlVisibility();
 
 			applySettings(art, [], []);
 			art.on('ready', () => {
 				if (!art) return;
+				// The sheet may already be known when the shell mounts, in which case the
+				// reactive attach ran before there was a player to attach to.
+				void loadSprite(thumbnails);
+				bindPreview();
+				bindVolume();
+				paintVolume();
 				// Seek once the duration is known; a swapped source has no metadata at
 				// ready, and seeking then is clamped back to zero.
 				const resume = carryTime > 0 ? carryTime : startAt;
@@ -790,9 +1089,12 @@
 					}
 				};
 				art.on('video:timeupdate', paintSkipProgress);
+				art.on('video:timeupdate', captureFrame);
+				art.on('video:seeked', captureFrame);
 				paintSkipProgress();
 				art.on('video:volumechange', () => {
 					if (!art) return;
+					paintVolume();
 					try {
 						localStorage.setItem(VOLUME_KEY, String(art.volume));
 						localStorage.setItem(MUTED_KEY, art.muted ? '1' : '0');

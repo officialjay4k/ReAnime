@@ -620,9 +620,32 @@ export function decodeManifest(body: Buffer, playlistKey?: string): string {
 	return decoded;
 }
 
-/** Strip the image wrapper and un-XOR a segment when the provider wraps them. */
+const RIFF_WEBP = (payload: Buffer): Buffer => {
+	const head = Buffer.alloc(12);
+	head.write('RIFF', 0, 'latin1');
+	head.writeUInt32LE(4 + payload.length, 4);
+	head.write('WEBP', 8, 'latin1');
+	return Buffer.concat([head, payload]);
+};
+
+const looksLikeMedia = (buf: Buffer): boolean =>
+	buf.length >= 4 &&
+	(buf[0] === 0x47 ||
+		['VP8 ', 'VP8L', 'VP8X'].includes(buf.subarray(0, 4).toString('latin1')) ||
+		(buf.length >= 8 && buf.subarray(4, 8).toString('latin1') === 'ftyp'));
+
+const unxor = (buf: Buffer): Buffer => {
+	const out = Buffer.from(buf);
+	for (let i = 0; i < out.length; i++) out[i] ^= FLIX_XOR[i % FLIX_XOR.length];
+	return out;
+};
+
+/**
+ * Strip the wrapper and un-XOR a segment when the provider obfuscates it.
+ * Sprite sheets arrive as a headerless VP8 payload, so their RIFF container is
+ * rebuilt; anything already playable is passed through untouched.
+ */
 export function unwrapSegment(body: Buffer): Buffer {
-	let offset = 0;
 	const isWebp =
 		body.length > 12 &&
 		body.subarray(0, 4).toString('latin1') === 'RIFF' &&
@@ -630,12 +653,10 @@ export function unwrapSegment(body: Buffer): Buffer {
 	const isPng =
 		body.length > 8 &&
 		body.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
-	if (isWebp) offset = 12;
-	else if (isPng) offset = 8;
-	if (!offset) return body;
-	const out = Buffer.from(body.subarray(offset));
-	if (out[0] !== 0x47) for (let i = 0; i < out.length; i++) out[i] ^= FLIX_XOR[i % FLIX_XOR.length];
-	return out;
+	const payload = isWebp ? body.subarray(12) : isPng ? body.subarray(8) : null;
+	const candidates = payload ? [payload, unxor(payload)] : [body, unxor(body)];
+	const decoded = candidates.find(looksLikeMedia) ?? body;
+	return decoded.subarray(0, 4).toString('latin1').startsWith('VP8') ? RIFF_WEBP(decoded) : decoded;
 }
 
 const rewrite = (

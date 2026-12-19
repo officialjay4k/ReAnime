@@ -298,12 +298,12 @@
 								<span class="notif-kind {n.folder === 'anime' ? 'is-primary' : ''}"
 									>{n.label ?? n.kind}</span
 								>
-								<span class="notif-time is-head">{n.time}</span>
+								<span class="notif-time is-head" title={n.clock}>{n.time}</span>
 							</div>
 							<p class="notif-msg"><strong>{n.title}</strong></p>
 						</div>
 						<div class="notif-side">
-							<span class="notif-time is-side">{n.time}</span>
+							<span class="notif-time is-side" title={n.clock}>{n.time}</span>
 							<span class="notif-action"
 								>{n.folder === 'anime' ? 'Watch' : 'View'}
 								<span class="notif-action-arrow">→</span></span

@@ -1,12 +1,13 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { titleOf } from '$lib/api';
+	import { etDayIndex, etDayOfMonth, etTime } from '$lib/format/time';
 	import { ui } from '$lib/stores/app.svelte';
 
 	const data = $derived(page.data as any);
 
 	const now = new Date();
-	const today = (now.getUTCDay() + 6) % 7;
+	const today = etDayIndex(now);
 	let selected = $state(today);
 	let audio = $state<'all' | 'sub' | 'dub'>('all');
 
@@ -39,20 +40,12 @@
 		)
 	);
 
-	const at = (offset: number) => {
-		const d = new Date(now);
-		d.setUTCDate(d.getUTCDate() + offset);
-		return d.getUTCDate();
-	};
+	const at = (offset: number) => etDayOfMonth(now, offset);
 
 	const timeLabel = (row: any) => {
 		const iso = row.airing_at ?? row.episode_date;
 		if (!iso) return '--:--';
-		return new Date(iso).toLocaleTimeString('en-US', {
-			hour: 'numeric',
-			minute: '2-digit',
-			timeZone: 'UTC'
-		});
+		return etTime(iso);
 	};
 
 	const nextIndex = $derived(

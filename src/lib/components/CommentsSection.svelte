@@ -342,7 +342,7 @@
 											/>
 										</a>
 										<RankTag level={comment.author_level ?? 1} />
-										<span class="text-[11px] text-zinc-500">{comment.time}</span>
+										<span class="text-[11px] text-zinc-500" title={comment.time}>{comment.clock ?? comment.time}</span>
 										{#if comment.pinned}
 											<span class="text-[11px] text-primary">pinned</span>
 										{/if}

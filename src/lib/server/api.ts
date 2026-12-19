@@ -22,6 +22,7 @@ import {
 	toVtt,
 	MEDIA_HEADERS
 } from '$lib/server/anivexa';
+import { etTime } from '$lib/format/time';
 import { b64, signQuery, unb64, verifyQuery } from '$lib/server/stream-token';
 import { clearartFor } from '$lib/hero-art';
 import { leave, touch, watchingEpisode, watchingTitle, isViewerId } from '$lib/server/presence';
@@ -2101,6 +2102,7 @@ const postShape = (
 		views: p.views,
 		viewed: false,
 		time: timeAgo(p.created_at),
+		clock: etTime(p.created_at),
 		created_at: p.created_at,
 		pinned: p.pinned,
 		locked: p.locked,
@@ -2423,6 +2425,7 @@ const commentShape = (
 		user_like: voteOf('comment', c.id, viewer) === 1,
 		created_at: c.created_at,
 		time: timeAgo(c.created_at),
+		clock: etTime(c.created_at),
 		pinned: c.pinned,
 		hidden: c.hidden,
 		spoiler: c.spoiler,
@@ -2724,6 +2727,7 @@ const notificationList: Handler = (ctx) => {
 			return {
 				...n,
 				time: timeAgoLong(n.created_at),
+				clock: etTime(n.created_at),
 				kind: n.folder === 'anime' ? 'episode' : n.folder === 'community' ? 'reply' : 'system',
 				// Social notifications are about a person, so they carry that person's face;
 				// episode alerts carry the show's cover.
@@ -2981,7 +2985,7 @@ const thread: Handler = (ctx) => {
 				(m.from_id === peerId && m.to_id === user.id)
 		)
 		.sort((a, b) => +new Date(a.created_at) - +new Date(b.created_at))
-		.map((m) => ({ ...m, mine: m.from_id === user.id, time: timeAgo(m.created_at) }));
+		.map((m) => ({ ...m, mine: m.from_id === user.id, time: timeAgo(m.created_at), clock: etTime(m.created_at) }));
 	msgs.forEach((m) => {
 		const raw = store.messages.find((x) => x.id === m.id);
 		if (raw && raw.to_id === user.id) raw.read = true;
@@ -4127,7 +4131,7 @@ const streamThumb: Handler = async (ctx) => {
 		return mediaResponse(
 			body,
 			type.startsWith('image/') ? type : 'image/jpeg',
-			'public, max-age=86400, immutable'
+			'public, max-age=3600'
 		);
 	} catch (err) {
 		return json(

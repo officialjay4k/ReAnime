@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { etClock, etDayIndex, etDayOfMonth, etStamp } from '$lib/format/time';
 	import { ui } from '$lib/stores/app.svelte';
 
 	let { days = [] }: { days: any[] } = $props();
@@ -13,7 +14,7 @@
 	};
 
 	const now = new Date();
-	const todayIndex = (now.getUTCDay() + 6) % 7;
+	const todayIndex = etDayIndex(now);
 	let selected = $state(todayIndex);
 	let expanded = $state(false);
 
@@ -46,11 +47,7 @@
 	const labels = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
 	const day = $derived(days[selected]);
 
-	const at = (offset: number) => {
-		const d = new Date(now);
-		d.setUTCDate(d.getUTCDate() + offset);
-		return d.getUTCDate();
-	};
+	const at = (offset: number) => etDayOfMonth(now, offset);
 
 	const tileDate = (i: number) => at(i - todayIndex);
 	const dayWindow = $derived(
@@ -105,100 +102,89 @@
 		});
 	});
 
-	const clock = (iso: string) => {
-		if (!iso) return '13:01';
-		const d = new Date(iso);
-		return `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`;
-	};
+	const clock = (iso: string) => (iso ? etClock(iso) : etClock(new Date()));
 
 	// Upstream renders the first nine releases with the usual 8px rhythm and appends
 	// the rest in a `space-y-0` block, so the expanded list is denser.
 	const visibleRows = $derived(allRows.slice(0, 9));
 	const extraRows = $derived(expanded ? allRows.slice(9) : []);
-	const stamp = $derived(
-		`${now.toISOString().slice(0, 10).replace(/-/g, '/')} ${now.toTimeString().slice(0, 8)}`
-	);
+	const stamp = $derived(etStamp(now));
 </script>
 
 {#snippet rowLink(row: Row)}
-<a
-				href="/anime/{row.anime_id}"
-				class="group sched-row relative mx-2 flex h-[40px] items-center justify-between px-2 transition duration-300 c-1146xe6 {row.delayed
-					? 'is-delayed'
-					: ''}"
+	<a
+		href="/anime/{row.anime_id}"
+		class="group sched-row relative mx-2 flex h-[40px] items-center justify-between px-2 transition duration-300 c-1146xe6 {row.delayed
+			? 'is-delayed'
+			: ''}"
+	>
+		{#if row.delayed}
+			<div
+				class="pointer-events-none absolute inset-0 z-20 flex items-center justify-center rounded-xl bg-black/60"
 			>
-				{#if row.delayed}
-					<div
-						class="pointer-events-none absolute inset-0 z-20 flex items-center justify-center rounded-xl bg-black/60"
-					>
-						<span
-							class="rotate-[-2deg] rounded border border-red-500/40 bg-black px-3 py-0.5 text-[10px] font-black tracking-[0.2em] text-red-500 uppercase shadow-lg drop-shadow-md"
-							>Delayed</span
-						>
-					</div>
-				{/if}
-				<div
-					class="flex h-full min-w-0 flex-1 items-center gap-0 {row.delayed
-						? 'opacity-60'
-						: ''}"
+				<span
+					class="rotate-[-2deg] rounded border border-red-500/40 bg-black px-3 py-0.5 text-[10px] font-black tracking-[0.2em] text-red-500 uppercase shadow-lg drop-shadow-md"
+					>Delayed</span
 				>
-					<span
-						class="w-12 shrink-0 text-right font-mono text-[12.5px] font-medium transition-colors duration-300 {row.delayed
-							? 'text-red-400 line-through decoration-red-500/50'
-							: row.past
-								? 'text-zinc-600 group-hover:text-primary/80'
-								: 'text-zinc-500 group-hover:text-primary'}">{clock(row.at)}</span
-					>
-					<div class="relative flex h-full w-8 shrink-0 items-center justify-center">
-						<div
-							class="absolute top-0 bottom-0 left-1/2 -ml-[0.5px] w-[1px] {row.delayed
-								? 'bg-white/10'
-								: row.past
-									? 'bg-primary/40'
-									: 'bg-white/10'}"
-						></div>
-						<div
-							class="absolute top-1/2 left-1/2 -mt-[0.5px] -ml-[6px] h-[1px] w-[12px] scale-x-[0.42] transition duration-300 group-hover:scale-x-100 z-10 {row.delayed
-								? 'bg-red-500/30 shadow-red-500 group-hover:bg-red-500 group-hover:shadow-[0_0_8px]'
-								: row.past
-									? 'bg-primary/60 shadow-primary group-hover:bg-primary group-hover:shadow-[0_0_8px]'
-									: 'bg-white/20 shadow-primary group-hover:bg-primary group-hover:shadow-[0_0_8px]'}"
-						></div>
-					</div>
-					<span
-						data-anime-title=""
-						class="truncate text-[13.5px] font-medium transition duration-300 group-hover:translate-x-1 {row.delayed
-							? 'text-red-400 line-through decoration-red-500/50'
-							: row.past
-								? 'text-zinc-500 group-hover:text-zinc-300'
-								: 'text-zinc-200 group-hover:text-white'}"
-						>{titleText(row.title)}</span
-					>
-				</div>
+			</div>
+		{/if}
+		<div class="flex h-full min-w-0 flex-1 items-center gap-0 {row.delayed ? 'opacity-60' : ''}">
+			<span
+				class="w-12 shrink-0 text-right font-mono text-[12.5px] font-medium transition-colors duration-300 {row.delayed
+					? 'text-red-400 line-through decoration-red-500/50'
+					: row.past
+						? 'text-zinc-600 group-hover:text-primary/80'
+						: 'text-zinc-500 group-hover:text-primary'}">{clock(row.at)}</span
+			>
+			<div class="relative flex h-full w-8 shrink-0 items-center justify-center">
 				<div
-					class="ml-4 flex shrink-0 items-center gap-2 transition-opacity duration-300 opacity-50 group-hover:opacity-100"
+					class="absolute top-0 bottom-0 left-1/2 -ml-[0.5px] w-[1px] {row.delayed
+						? 'bg-white/10'
+						: row.past
+							? 'bg-primary/40'
+							: 'bg-white/10'}"
+				></div>
+				<div
+					class="absolute top-1/2 left-1/2 -mt-[0.5px] -ml-[6px] h-[1px] w-[12px] scale-x-[0.42] transition duration-300 group-hover:scale-x-100 z-10 {row.delayed
+						? 'bg-red-500/30 shadow-red-500 group-hover:bg-red-500 group-hover:shadow-[0_0_8px]'
+						: row.past
+							? 'bg-primary/60 shadow-primary group-hover:bg-primary group-hover:shadow-[0_0_8px]'
+							: 'bg-white/20 shadow-primary group-hover:bg-primary group-hover:shadow-[0_0_8px]'}"
+				></div>
+			</div>
+			<span
+				data-anime-title=""
+				class="truncate text-[13.5px] font-medium transition duration-300 group-hover:translate-x-1 {row.delayed
+					? 'text-red-400 line-through decoration-red-500/50'
+					: row.past
+						? 'text-zinc-500 group-hover:text-zinc-300'
+						: 'text-zinc-200 group-hover:text-white'}">{titleText(row.title)}</span
+			>
+		</div>
+		<div
+			class="ml-4 flex shrink-0 items-center gap-2 transition-opacity duration-300 opacity-50 group-hover:opacity-100"
+		>
+			{#if row.dub}
+				<span
+					class="rounded-md bg-white/5 px-1.5 py-0.5 text-[9px] font-bold tracking-wider text-zinc-400 uppercase transition-colors duration-300 group-hover:text-zinc-300"
+					>DUB</span
 				>
-					{#if row.dub}
-						<span
-							class="rounded-md bg-white/5 px-1.5 py-0.5 text-[9px] font-bold tracking-wider text-zinc-400 uppercase transition-colors duration-300 group-hover:text-zinc-300"
-							>DUB</span
-						>
-					{/if}
-					<span
-						class="rounded-md bg-white/5 px-1.5 py-0.5 text-[9px] font-bold tracking-wider text-zinc-400 uppercase transition-colors duration-300 group-hover:text-zinc-300"
-						>{row.format ?? 'TV'}</span
-					>
-					<div
-						class="flex items-center gap-1.5 text-zinc-500 transition-colors duration-300 group-hover:text-primary"
-					>
-						<span class="font-mono text-[11px] font-medium">EP {row.episode_number}</span>
-						<svg
-							class="size-3 -translate-x-2 fill-current opacity-0 transition duration-300 group-hover:translate-x-0 group-hover:opacity-100"
-							viewBox="0 0 24 24"><path d="M8 5v14l11-7z"></path></svg
-						>
-					</div>
-				</div>
-			</a>
+			{/if}
+			<span
+				class="rounded-md bg-white/5 px-1.5 py-0.5 text-[9px] font-bold tracking-wider text-zinc-400 uppercase transition-colors duration-300 group-hover:text-zinc-300"
+				>{row.format ?? 'TV'}</span
+			>
+			<div
+				class="flex items-center gap-1.5 text-zinc-500 transition-colors duration-300 group-hover:text-primary"
+			>
+				<span class="font-mono text-[11px] font-medium">EP {row.episode_number}</span>
+				<svg
+					class="size-3 -translate-x-2 fill-current opacity-0 transition duration-300 group-hover:translate-x-0 group-hover:opacity-100"
+					viewBox="0 0 24 24"><path d="M8 5v14l11-7z"></path></svg
+				>
+			</div>
+		</div>
+	</a>
 {/snippet}
 
 <div class="hud-panel c-1asbupe">
@@ -278,12 +264,13 @@
 				</button>
 			</div>
 
-			<div class="relative min-h-[50px]"><div class="space-y-2">
-				{#each visibleRows as row (row.key)}
-					{@render rowLink(row)}
-				{:else}
-					<p class="py-6 text-center text-xs text-zinc-500">Nothing scheduled.</p>
-				{/each}
+			<div class="relative min-h-[50px]">
+				<div class="space-y-2">
+					{#each visibleRows as row (row.key)}
+						{@render rowLink(row)}
+					{:else}
+						<p class="py-6 text-center text-xs text-zinc-500">Nothing scheduled.</p>
+					{/each}
 				</div>
 				{#if extraRows.length}
 					<div class="mt-2 space-y-0">

@@ -2598,3 +2598,50 @@ Verified: `Cyberpunk: Edgerunners 2`, `The Apothecary Diaries Season 3`,
 **Next**
 - Fatal-error card with retry (CSS exists, DOM does not).
 - Camera/download icon order in the right pill.
+
+## 2026-12-18 (evening) — volume drag + seek preview fixed on live
+
+Both player features failed in a real-browser Playwright run on `ch.4kun.top`
+even though they passed earlier probes. Root causes and fixes:
+
+- **Volume.** Artplayer's own drag math maps `clientY` onto the *vertical*
+  panel height, but the skin lays the panel out horizontally, so a horizontal
+  drag produced no change. The panel was also collapsed to `width: 0` until
+  hover, which clipped the slider out of hit testing for a drag that starts
+  without hovering first.
+  - `bindVolume` now owns the gesture: a capture-phase `pointerdown` on
+    `window` maps `clientX` over `.art-volume-slider` (falling back to the
+    control rect while collapsed), calls `preventDefault`/`stopPropagation` so
+    the core's vertical handler never fights it, and tracks
+    `pointermove`/`pointerup` on `window`. Arrow keys adjust by 0.05.
+  - CSS: the panel is always laid out at `92px` with
+    `visibility/opacity/pointer-events: visible|1|auto !important`, the
+    control is `width: auto`, and both collapse back to the icon-only control
+    under `768px`.
+- **Seek preview.** Artplayer only populates `.art-control-thumbnails` when
+  `option.thumbnails` is set, and it rebuilds that node on bar updates, so a
+  cached reference went stale and the element stayed `display:none`, `0x0`,
+  with no `<img>`.
+  - `bindPreview` is now delegated: a capture `pointermove` on the shell finds
+    `.art-progress` via `closest()`, then `tileFor()` re-resolves the
+    thumbnails node each hover (removing stale duplicates, re-creating the
+    `img.preview-shot-img` and `.preview-stamp` children) before painting the
+    sprite crop. Styles are written with `setProperty(..., 'important')` so the
+    core cannot collapse it. Sprite natural size is captured on load so the
+    crop image is positioned at full sheet size behind the 160×90 window.
+
+Verified on the live site (Chrome, 1440×900, episode 2):
+
+| check | result |
+| --- | --- |
+| naive drag on `.art-volume-slider`, no hover first | `video.volume` 1 → 0.35 |
+| hover `.art-control-volume`, then drag | → 0.75 |
+| reload | volume stays 0.75 |
+| hover 25 % / 50 % / 75 % of `.art-control-progress` | tile `display:block`, `160×90`, `<img>` loaded, `background-position` −1120/−540, −480/−360, −1600/−90 |
+| pixels with `video` hidden | 22.5 kB of tile content, `z-index 70` over `.art-bottom` 60 |
+
+Worker versions: `afd1183b` (volume), `af578941` (mobile collapse),
+`5f1031a3` (delegated preview). Screenshots:
+`docs/parity/watch-preview-overlay-1440.png`,
+`docs/parity/watch-controls-verified-1440.png`,
+`docs/parity/watch-controls-390.png`.
