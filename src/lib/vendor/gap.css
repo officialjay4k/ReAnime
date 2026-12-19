@@ -359,7 +359,6 @@
 .\32 xl\:gap-4{gap: calc(var(--spacing) * 4);}
 .\32 xl\:self-stretch{align-self: stretch;}
 .\32 xl\:px-3{padding-inline: calc(var(--spacing) * 3);}}
-@container (width >= 760px){.\@\[760px\]\:inline{display: inline;}}
 .rtl\:rotate-180:where(:dir(rtl), [dir="rtl"], [dir="rtl"] *){rotate: 180deg;}
 @media (prefers-color-scheme: dark){.dark\:after\:mix-blend-lighten::after{content: var(--tw-content);
       mix-blend-mode: lighten;}

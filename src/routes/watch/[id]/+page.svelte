@@ -20,51 +20,74 @@
 	// worker in workers/stream/) with the in-repo ladder as the fallback.
 	// Episode sources are resolved on demand: the page renders at once and the
 	// player fills in when a provider answers, or shows why none did.
-	let resolved = $state<any[]>([]);
-	let resolving = $state(false);
+	let resolvedByKey = $state<{ key: string; servers: any[] }[]>([]);
+	let pendingKeys = $state<string[]>([]);
 	let failure = $state('');
-	let resolveKey = $state('');
+	const done = new Set<string>();
+	const inflight = new Set<string>();
 
-	const servers = $derived([...((data.servers ?? []) as any[]), ...resolved]);
+	const servers = $derived([
+		...((data.servers ?? []) as any[]),
+		...resolvedByKey.flatMap((entry) => entry.servers)
+	]);
 	const selectedServer = $derived(
 		servers.find((s: any) => s.id === server && s.language === lang) ??
 			servers.find((s: any) => s.language === lang) ??
 			null
 	);
+	const resolving = $derived(pendingKeys.includes(`${anime?.anime_id}:${epNumber}:${lang}`));
 
-	async function resolveSource(): Promise<void> {
+	// Every audio track is resolved once per episode, so the servers card can list
+	// SUB and DUB side by side the way the site does.
+	async function resolveLang(target: string): Promise<void> {
 		const id = anime?.anime_id;
 		if (!id) return;
-		const key = `${id}:${epNumber}:${lang}`;
-		if (resolveKey === key) return;
-		resolveKey = key;
-		if (((data.servers ?? []) as any[]).some((entry) => entry.language === lang && entry.hls))
+		const key = `${id}:${epNumber}:${target}`;
+		if (done.has(key) || inflight.has(key)) return;
+		if (((data.servers ?? []) as any[]).some((entry) => entry.language === target && entry.hls)) {
+			done.add(key);
 			return;
-		resolving = true;
-		failure = '';
+		}
+		inflight.add(key);
+		pendingKeys = [...pendingKeys, key];
+		if (target === lang) failure = '';
 		try {
 			const res = await get<any>(
-				`/api/v1/stream/resolve?anime=${encodeURIComponent(id)}&ep=${epNumber}&lang=${lang}`
+				`/api/v1/stream/resolve?anime=${encodeURIComponent(id)}&ep=${epNumber}&lang=${target}`
 			);
-			if (res?.servers?.length) resolved = res.servers;
-			else failure = res?.error || 'No provider returned a playable source for this episode.';
+			const rows = res?.servers ?? [];
+			resolvedByKey = [
+				...resolvedByKey.filter((entry) => entry.key !== key),
+				{ key, servers: rows }
+			];
+			if (target === lang && !rows.length)
+				failure = res?.error || 'No provider returned a playable source for this episode.';
 		} catch (err) {
-			failure = (err as { message?: string })?.message || 'The resolver did not answer.';
+			resolvedByKey = [...resolvedByKey.filter((entry) => entry.key !== key), { key, servers: [] }];
+			if (target === lang)
+				failure = (err as { message?: string })?.message || 'The resolver did not answer.';
 		} finally {
-			resolving = false;
+			done.add(key);
+			inflight.delete(key);
+			pendingKeys = pendingKeys.filter((entry) => entry !== key);
 		}
 	}
 
 	const retry = (): void => {
-		resolveKey = '';
-		void resolveSource();
+		const id = anime?.anime_id;
+		if (!id) return;
+		const key = `${id}:${epNumber}:${lang}`;
+		done.delete(key);
+		resolvedByKey = resolvedByKey.filter((entry) => entry.key !== key);
+		void resolveLang(lang);
 	};
 
 	$effect(() => {
 		anime?.anime_id;
 		epNumber;
 		lang;
-		void resolveSource();
+		void resolveLang(lang);
+		if (lang !== 'dub' && Number(anime?.dubbed ?? 0) > 0) void resolveLang('dub');
 	});
 	const STREAM = $derived(selectedServer?.hls ?? data.hls ?? data.hlsFallback ?? '');
 	const STREAM_FALLBACK = $derived(data.hlsFallback ?? '');
@@ -316,6 +339,89 @@
 </svelte:head>
 
 <h1 class="sr-only">Watch {title} Episode {epNumber}</h1>
+
+{#snippet serverRows(pills: boolean)}
+	{#each audioRows as [label, audio] (audio)}
+		{@const options = audio === 'hsub' ? ['H-SUB'] : namesFor(audio)}
+		{#if options.length || audio === lang}
+			<div class="flex w-full flex-row items-center gap-3">
+				<span
+					class="flex w-[70px] flex-shrink-0 flex-row items-center gap-1.5 text-xs font-bold tracking-wider whitespace-nowrap text-zinc-400"
+				>
+					{#if audio === 'dub'}
+						<svg
+							viewBox="0 0 24 24"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="2"
+							stroke-linecap="round"
+							stroke-linejoin="round"
+							aria-hidden="true"
+							class="h-4 w-4"
+							><path d="M12 19v3" /><path d="M19 10v2a7 7 0 0 1-14 0v-2" /><rect
+								x="9"
+								y="2"
+								width="6"
+								height="13"
+								rx="3"
+							/></svg
+						>
+					{:else}
+						<svg
+							viewBox="0 0 24 24"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="2"
+							stroke-linecap="round"
+							stroke-linejoin="round"
+							aria-hidden="true"
+							class="h-4 w-4"
+							><rect width="18" height="14" x="3" y="5" rx="2" ry="2" /><path
+								d="M7 15h4M15 15h2M7 11h2M13 11h4"
+							/></svg
+						>
+					{/if}
+					{label}:
+				</span>
+				{#if pills}
+					<div
+						class="flex flex-1 flex-row items-center rounded-lg bg-black/40 p-1 ring-1 ring-white/5"
+					>
+						{#each options as option (option)}
+							<a
+								href={link(epNumber, { lang: audio, server: option })}
+								class="server-btn-enhanced flex-1 cursor-pointer rounded-md py-1.5 text-center text-[11px] font-semibold tracking-wide transition duration-200 {lang ===
+									audio && server === option
+									? 'bg-primary text-black shadow-md'
+									: 'bg-white/[0.06] text-zinc-400 hover:bg-white/10 hover:text-white'}"
+								aria-label="Switch to {option} server">{option}</a
+							>
+						{:else}
+							<span class="flex-1 py-1.5 text-center text-[11px] font-semibold text-zinc-500"
+								>Resolving…</span
+							>
+						{/each}
+					</div>
+				{:else}
+					<div class="flex flex-1 flex-wrap items-center gap-2">
+						{#each options as option (option)}
+							<a
+								href={link(epNumber, { lang: audio, server: option })}
+								class="server-btn-enhanced cursor-pointer rounded-md border px-5 py-1.5 text-xs font-semibold tracking-wide transition duration-200 {lang ===
+									audio && server === option
+									? 'border-primary/50 bg-primary text-black shadow-md'
+									: 'border-white/5 bg-white/[0.06] text-zinc-400 hover:bg-white/10 hover:text-white'}"
+								aria-label="Switch to {option} server">{option}</a
+							>
+						{:else}
+							<span class="px-1 py-1.5 text-xs font-semibold text-zinc-500">Resolving…</span>
+						{/each}
+					</div>
+				{/if}
+			</div>
+		{/if}
+	{/each}
+{/snippet}
 
 <div class="watch-page-enter mt-4 px-2 lg:px-4 xl:px-8">
 	<div class="flex flex-col gap-4 lg:flex-row lg:items-stretch lg:justify-center">
@@ -614,7 +720,7 @@
 										aria-hidden="true"><path d={tool.icon} /></svg
 									>
 									<span
-										class="tb-label hidden text-[11px] leading-none font-semibold tracking-tight uppercase @[760px]:inline"
+										class="tb-label hidden text-[11px] leading-none font-semibold tracking-tight uppercase @[920px]:inline"
 										>{tool.label}</span
 									>
 								</button>
@@ -637,7 +743,7 @@
 									aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z" /></svg
 								>
 								<span
-									class="tb-label hidden text-[11px] leading-none font-semibold tracking-tight uppercase @[760px]:inline"
+									class="tb-label hidden text-[11px] leading-none font-semibold tracking-tight uppercase @[920px]:inline"
 									>Watchlist</span
 								>
 							</a>
@@ -659,7 +765,7 @@
 									aria-hidden="true"><path d="M4 22V4h12l-2 4 2 4H4" /></svg
 								>
 								<span
-									class="tb-label hidden text-[11px] leading-none font-semibold tracking-tight uppercase @[760px]:inline"
+									class="tb-label hidden text-[11px] leading-none font-semibold tracking-tight uppercase @[920px]:inline"
 									>Report</span
 								>
 							</a>
@@ -681,77 +787,7 @@
 								>If the current server is not working, please try switching to other servers.</span
 							>
 						</div>
-						{#each audioRows as [label, audio] (audio)}
-							<div class="flex w-full flex-row items-center gap-3">
-								<span
-									class="flex w-[70px] flex-shrink-0 flex-row items-center gap-1.5 text-xs font-bold tracking-wider whitespace-nowrap text-zinc-400"
-								>
-									{#if audio === 'dub'}
-										<svg
-											viewBox="0 0 24 24"
-											fill="none"
-											stroke="currentColor"
-											stroke-width="2"
-											stroke-linecap="round"
-											stroke-linejoin="round"
-											aria-hidden="true"
-											class="h-4 w-4"
-											><path d="M12 19v3" /><path d="M19 10v2a7 7 0 0 1-14 0v-2" /><rect
-												x="9"
-												y="2"
-												width="6"
-												height="13"
-												rx="3"
-											/></svg
-										>
-									{:else}
-										<svg
-											viewBox="0 0 24 24"
-											fill="none"
-											stroke="currentColor"
-											stroke-width="2"
-											stroke-linecap="round"
-											stroke-linejoin="round"
-											aria-hidden="true"
-											class="h-4 w-4"
-											><rect width="18" height="14" x="3" y="5" rx="2" ry="2" /><path
-												d="M7 15h4M15 15h2M7 11h2M13 11h4"
-											/></svg
-										>
-									{/if}
-									{label}:
-								</span>
-								<div class="flex flex-1 flex-wrap items-center gap-2">
-									{#if audio === 'hsub'}
-										<a
-											href={link(epNumber, { lang: 'hsub', server: 'H-SUB' })}
-											class="server-btn-enhanced cursor-pointer rounded-md border px-5 py-1.5 text-xs font-semibold tracking-wide transition duration-200 {lang ===
-											'hsub'
-												? 'border-primary/50 bg-primary text-black shadow-md'
-												: 'border-white/5 bg-white/[0.06] text-zinc-400 hover:bg-white/10 hover:text-white'}"
-											aria-label="Switch to H-SUB server">H-SUB</a
-										>
-									{:else}
-										{#each namesFor(audio) as option (option)}
-											<a
-												href={link(epNumber, { lang: audio, server: option })}
-												class="server-btn-enhanced cursor-pointer rounded-md border px-5 py-1.5 text-xs font-semibold tracking-wide transition duration-200 {lang ===
-													audio && server === option
-													? 'border-primary/50 bg-primary text-black shadow-md'
-													: 'border-white/5 bg-white/[0.06] text-zinc-400 hover:bg-white/10 hover:text-white'}"
-												aria-label="Switch to {option} server">{option}</a
-											>
-										{:else}
-											<a
-												href={link(epNumber, { lang: audio, server: '' })}
-												class="server-btn-enhanced cursor-pointer rounded-md border border-white/5 bg-white/[0.06] px-5 py-1.5 text-xs font-semibold tracking-wide text-zinc-400 transition duration-200 hover:bg-white/10 hover:text-white"
-												aria-label="Load the {audio} servers">{label}</a
-											>
-										{/each}
-									{/if}
-								</div>
-							</div>
-						{/each}
+						{@render serverRows(true)}
 					</div>
 				</div>
 
@@ -772,77 +808,7 @@
 						<div
 							class="bg-card-background flex h-full w-full flex-col justify-center gap-2.5 rounded-lg px-4 py-3 md:w-fit md:flex-shrink-0 lg:px-6 xl:px-8"
 						>
-							{#each audioRows as [label, audio] (audio)}
-								<div class="flex w-full flex-row items-center gap-3">
-									<span
-										class="flex w-[70px] flex-shrink-0 flex-row items-center gap-1.5 text-xs font-bold tracking-wider whitespace-nowrap text-zinc-400"
-									>
-										{#if audio === 'dub'}
-											<svg
-												viewBox="0 0 24 24"
-												fill="none"
-												stroke="currentColor"
-												stroke-width="2"
-												stroke-linecap="round"
-												stroke-linejoin="round"
-												aria-hidden="true"
-												class="h-4 w-4"
-												><path d="M12 19v3" /><path d="M19 10v2a7 7 0 0 1-14 0v-2" /><rect
-													x="9"
-													y="2"
-													width="6"
-													height="13"
-													rx="3"
-												/></svg
-											>
-										{:else}
-											<svg
-												viewBox="0 0 24 24"
-												fill="none"
-												stroke="currentColor"
-												stroke-width="2"
-												stroke-linecap="round"
-												stroke-linejoin="round"
-												aria-hidden="true"
-												class="h-4 w-4"
-												><rect width="18" height="14" x="3" y="5" rx="2" ry="2" /><path
-													d="M7 15h4M15 15h2M7 11h2M13 11h4"
-												/></svg
-											>
-										{/if}
-										{label}:
-									</span>
-									<div class="flex flex-1 flex-wrap items-center gap-2">
-										{#if audio === 'hsub'}
-											<a
-												href={link(epNumber, { lang: 'hsub', server: 'H-SUB' })}
-												class="server-btn-enhanced cursor-pointer rounded-md border px-5 py-1.5 text-xs font-semibold tracking-wide transition duration-200 {lang ===
-												'hsub'
-													? 'border-primary/50 bg-primary text-black shadow-md'
-													: 'border-white/5 bg-white/[0.06] text-zinc-400 hover:bg-white/10 hover:text-white'}"
-												aria-label="Switch to H-SUB server">H-SUB</a
-											>
-										{:else}
-											{#each namesFor(audio) as option (option)}
-												<a
-													href={link(epNumber, { lang: audio, server: option })}
-													class="server-btn-enhanced cursor-pointer rounded-md border px-5 py-1.5 text-xs font-semibold tracking-wide transition duration-200 {lang ===
-														audio && server === option
-														? 'border-primary/50 bg-primary text-black shadow-md'
-														: 'border-white/5 bg-white/[0.06] text-zinc-400 hover:bg-white/10 hover:text-white'}"
-													aria-label="Switch to {option} server">{option}</a
-												>
-											{:else}
-												<a
-													href={link(epNumber, { lang: audio, server: '' })}
-													class="server-btn-enhanced cursor-pointer rounded-md border border-white/5 bg-white/[0.06] px-5 py-1.5 text-xs font-semibold tracking-wide text-zinc-400 transition duration-200 hover:bg-white/10 hover:text-white"
-													aria-label="Load the {audio} servers">{label}</a
-												>
-											{/each}
-										{/if}
-									</div>
-								</div>
-							{/each}
+							{@render serverRows(false)}
 						</div>
 					</div>
 				</div>
@@ -1211,7 +1177,7 @@
 										>
 											<div class="ep-scrim"></div>
 											<span class="ep-arc"></span>
-											<span class="ep-notch"></span>
+											{#if ep.number === epNumber}<span class="ep-notch"></span>{/if}
 											<div class="ep-inner">
 												<div class="ep-thumb">
 													<img

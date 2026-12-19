@@ -368,7 +368,9 @@ export function search(query: string, opts: SearchOpts = {}): Anime[] {
 		case 'score_desc':
 			// "Score" ranks by the catalogue's composite score, which follows
 			// popularity — upstream returns the same order for both options.
-			return [...hits].sort((a, b) => b.popularity - a.popularity || b.average_score - a.average_score);
+			return [...hits].sort(
+				(a, b) => b.popularity - a.popularity || b.average_score - a.average_score
+			);
 		case 'newest':
 		case 'year_desc':
 			return [...hits].sort((a, b) => b.season_year - a.season_year);
@@ -423,6 +425,10 @@ function episodeMeta(): Record<string, { season: number; episodes: any[] }> {
 /** Episodes come from the mirrored list, else synthesised in the same shape. */
 export function episodesFor(anime: Anime) {
 	const thumbnail = anime.banner_image || anime.cover_image.large;
+	// Callers can hand in a trimmed record (the detail payload drops the counter), so
+	// read the dub count from the catalogue. The mirrored counter overshoots the
+	// episode count, so it is read as "how many episodes carry a dub".
+	const dubbed = Math.min(byId(anime.anime_id)?.dubbed ?? anime.dubbed ?? 0, anime.episodes || 0);
 	const source = mirroredEpisodes()[anime.anime_id];
 	const meta = episodeMeta()[anime.anime_id];
 	const metaFor = (number: number) => meta?.episodes?.find((ep) => ep.number === number) ?? null;
@@ -441,8 +447,7 @@ export function episodesFor(anime: Anime) {
 				filler: Boolean(ep.filler),
 				recap: Boolean(ep.recap),
 				sub: true,
-				// We serve subtitled streams only, so no episode is marked dubbed.
-				dub: false
+				dub: ep.number <= dubbed
 			};
 		});
 	}
@@ -462,7 +467,7 @@ export function episodesFor(anime: Anime) {
 				filler: false,
 				recap: false,
 				sub: true,
-				dub: true
+				dub: ep.number <= dubbed
 			}));
 	}
 	const total = anime.episodes || 12;

@@ -1706,3 +1706,42 @@ the other 33 were QA leftovers.
 Kept, because they are the human-written tests: J5rdyn's post "testing testing"
 and J5rdyn's comment "well, that's another issue" on the Fall 2026 news post.
 Nothing else human-authored existed.
+
+## Watch page parity pass (2026-12-19)
+
+Compared `reanime.cz/watch/attack-on-titan-season-2-nn7gs9` against the clone at
+1440 and 390 (DOM dumps, computed boxes, both variants of the servers card) and
+closed the deltas that were ours to close:
+
+- **Servers card now lists every audio track.** The page resolves `sub` and
+  `dub` for the episode in parallel, so the card shows SUB *and* DUB rows the
+  way upstream does; a row only appears when it has a source, and a resolving
+  row shows a muted pill so the card keeps its height.
+- **Server slots renamed.** `resolvePlayback` numbers sources HD-2, HD-1, HD-3,
+  HD-4 instead of leaking `provider:server` labels into the buttons
+  (`serverName()` in `src/lib/server/streams.ts`).
+- **Mobile servers card** now uses the segmented `bg-black/40 p-1 ring-white/5`
+  group with `flex-1` pills, matching the 390 capture; desktop keeps the
+  `px-5 py-1.5` bordered buttons.
+- **Toolbar labels** only appear at a 920 px container (was 760 px), so 1440 is
+  icon-only like upstream.
+- **Episode cards** show SUB **and** DUB chips, and the 3 px primary notch is
+  drawn only on the playing card (it was on every card).
+- **Dub flags are data-driven.** `episodesFor()` marks an episode dubbed while
+  the catalogue counter allows it, clamped to the episode count (the mirrored
+  counter overshoots: 315 for a 12-episode season). The watch payload now
+  carries the same clamped count, so the DUB row and the DUB filter agree.
+- **Player theme** is `var(--primary)`; the old `#23ade5` and the claim that the
+  site's own embed is ArtPlayer were both wrong (upstream embeds a third-party
+  iframe, so its chrome is out of scope).
+
+Spec: `docs/reanime-notes/WATCH-PAGE.md`. Shots: `docs/parity/our-watch-1440.png`,
+`our-watch-390.png` next to the `up-watch-*` captures.
+
+Verified locally: SUB HD-2 → HD-1/HD-3/HD-4 and DUB HD-2/HD-1/HD-3/HD-4 render
+from the resolver, clicking DUB HD-2 rewrites the URL to `lang=dub&server=HD-2`
+and plays (`readyState 4`, 7.3 s / 24:27). `vitest` 73/73, `svelte-check`
+0 errors.
+
+Known remaining deltas, both data/third-party and not layout: the watcher count
+(`177 watching` upstream, real count here) and the flixcloud iframe chrome.

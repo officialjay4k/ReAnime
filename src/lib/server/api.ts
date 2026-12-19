@@ -1422,7 +1422,12 @@ const watchData: Handler = async (ctx) => {
 	}[];
 	return ok({
 		success: true,
-		anime: card,
+		// The card shape drops the dub counter; the servers card needs it to know
+		// whether a DUB row exists at all.
+		anime: {
+			...card,
+			dubbed: Math.min(byId(card.anime_id)?.dubbed ?? card.dubbed ?? 0, card.episodes || 0)
+		},
 		episode,
 		episodes: eps,
 		// Nothing plays unless the operator uploaded it (or STREAM_DEMO=1); the

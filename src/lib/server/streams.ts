@@ -151,8 +151,8 @@ export function mediaSources(
 			(row.lang ?? 'sub') === lang
 	);
 	return rows.map((row, index) => ({
-		id: index === 0 ? 'HD-2' : `s${index + 1}`,
-		label: row.label || (index === 0 ? 'HD-2' : `HD-${index + 1}`),
+		id: serverName(index),
+		label: row.label || serverName(index),
 		quality: '1080p',
 		language: lang,
 		provider: row.provider || 'local',
@@ -284,6 +284,16 @@ export interface Playback {
  * makes every catalogue title playable; when it fails the caller gets the
  * reason, not an empty player.
  */
+/**
+ * Server slots follow the site's naming: the best source takes HD-2, the next
+ * HD-1, and anything beyond that numbers upward.
+ */
+export function serverName(index: number): string {
+	if (index === 0) return 'HD-2';
+	if (index === 1) return 'HD-1';
+	return `HD-${index + 1}`;
+}
+
 export async function resolvePlayback(
 	animeId: string,
 	anilistId: number | string | null | undefined,
@@ -306,8 +316,8 @@ export async function resolvePlayback(
 	if (!resolved.ok) return { servers: [], error: resolved.reason };
 
 	const servers: ServerOption[] = resolved.sources.map((source, index) => ({
-		id: index === 0 ? 'HD-2' : `${source.id}`,
-		label: source.server || source.provider,
+		id: serverName(index),
+		label: source.server || serverName(index),
 		quality: 'auto',
 		language: lang,
 		provider: source.provider,
