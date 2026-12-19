@@ -312,6 +312,9 @@ export interface DB {
 	media: MediaRow[];
 	/** Read counters for news articles, keyed by slug. */
 	news_views: NewsViewRow[];
+	/** Open chess seats in The Hall, and every board that has been played. */
+	chess_tables?: import('./chess').ChessTable[];
+	chess_games?: import('./chess').ChessGame[];
 }
 
 export interface NewsViewRow {
@@ -659,7 +662,9 @@ export const COLLECTIONS = [
 	'shop',
 	'quests',
 	'media',
-	'news_views'
+	'news_views',
+	'chess_tables',
+	'chess_games'
 ] as const;
 
 /** Additive merge: remote wins for known ids, our new rows are appended. */

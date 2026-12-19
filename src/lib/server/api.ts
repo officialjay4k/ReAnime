@@ -104,6 +104,17 @@ import { rateLimit, clientKey } from './ratelimit';
 import { challenge, solutionValid, issueToken, tokenValid } from './human';
 import { registrationGate } from './registration';
 import { notify } from './notify';
+import {
+	hallPayload,
+	openTable,
+	closeTable,
+	joinTable,
+	gameView,
+	playMove,
+	resign,
+	offerDraw,
+	myTable
+} from './chess';
 import { pgEnabled, currentVersion } from './pg';
 
 type Ctx = { cookies: Cookies; url: URL; request: Request; params: Record<string, string> };
@@ -301,6 +312,59 @@ const humanVerify: Handler = async (ctx) => {
 	}
 	return ok({ success: true, token: issueToken(chal), challenge: chal });
 };
+
+const chessHall: Handler = () => ok(hallPayload());
+
+const chessOpen: Handler = async (ctx) => {
+	const user = authed(ctx);
+	const body = (await ctx.request.json().catch(() => ({}))) as Record<string, unknown>;
+	const result = openTable(user, body);
+	if (result.error) return json({ message: result.error, success: false }, { status: 400 });
+	return ok({ success: true, ...result });
+};
+
+const chessClose: Handler = (ctx) => {
+	const user = authed(ctx);
+	return ok({ ...closeTable(user, (ctx.params.slug ?? ctx.params.id ?? '')), success: true });
+};
+
+const chessJoin: Handler = (ctx) => {
+	const user = authed(ctx);
+	const result = joinTable(user, (ctx.params.slug ?? ctx.params.id ?? ''));
+	if (result.error) return json({ message: result.error, success: false }, { status: 400 });
+	return ok({ success: true, ...result });
+};
+
+const chessGame: Handler = (ctx) => {
+	const viewer = currentUser(ctx.cookies)?.user ?? null;
+	const game = gameView((ctx.params.slug ?? ctx.params.id ?? ''), viewer);
+	if (!game) throw error(404, 'No such game');
+	return ok(game);
+};
+
+const chessMove: Handler = async (ctx) => {
+	const user = authed(ctx);
+	const body = (await ctx.request.json().catch(() => ({}))) as Record<string, unknown>;
+	const result = playMove(user, (ctx.params.slug ?? ctx.params.id ?? ''), body);
+	if (result.error) return json({ message: result.error, success: false }, { status: 400 });
+	return ok({ success: true, ...result });
+};
+
+const chessResign: Handler = (ctx) => {
+	const user = authed(ctx);
+	const result = resign(user, (ctx.params.slug ?? ctx.params.id ?? ''));
+	if (result.error) return json({ message: result.error, success: false }, { status: 400 });
+	return ok({ success: true, ...result });
+};
+
+const chessDraw: Handler = (ctx) => {
+	const user = authed(ctx);
+	const result = offerDraw(user, (ctx.params.slug ?? ctx.params.id ?? ''));
+	if (result.error) return json({ message: result.error, success: false }, { status: 400 });
+	return ok({ success: true, ...result });
+};
+
+const chessMine: Handler = (ctx) => ok(myTable(authed(ctx)));
 
 const registrationInfo: Handler = () => {
 	const gate = registrationGate(db().site?.registration);
@@ -675,7 +739,10 @@ const changeEmail: Handler = async (ctx) => {
 		.toLowerCase();
 	const password = String(body.password ?? '');
 	if (!EMAIL_RE.test(email)) {
-		return json({ success: false, message: 'That does not look like an email address' }, { status: 400 });
+		return json(
+			{ success: false, message: 'That does not look like an email address' },
+			{ status: 400 }
+		);
 	}
 	if (email === user.email.toLowerCase()) {
 		return json({ success: false, message: 'That is already your address' }, { status: 400 });
@@ -708,11 +775,17 @@ const uploadAvatar: Handler = async (ctx) => {
 		user.pfp = url.slice(0, 500);
 	} else if (/^data:image\/(png|jpe?g|gif|webp);base64,[A-Za-z0-9+/=]+$/.test(dataUrl)) {
 		if (dataUrl.length > 400_000) {
-			return json({ success: false, message: 'That image is too large (400 KB max)' }, { status: 413 });
+			return json(
+				{ success: false, message: 'That image is too large (400 KB max)' },
+				{ status: 413 }
+			);
 		}
 		user.pfp = dataUrl;
 	} else {
-		return json({ success: false, message: 'Send a PNG, JPEG, GIF or WebP image' }, { status: 400 });
+		return json(
+			{ success: false, message: 'Send a PNG, JPEG, GIF or WebP image' },
+			{ status: 400 }
+		);
 	}
 	save();
 	return ok({ success: true, pfp: user.pfp });
@@ -732,7 +805,9 @@ const resendVerificationForMe: Handler = async (ctx) => {
 	save();
 	const mail = verificationEmail(user.username, token);
 	const link = `${process.env.PUBLIC_SITE_URL ?? ''}/verify?token=${token}`;
-	const sent = mailEnabled() ? await sendMail(user.email, mail.subject, mail.html, mail.text) : false;
+	const sent = mailEnabled()
+		? await sendMail(user.email, mail.subject, mail.html, mail.text)
+		: false;
 	if (!sent) console.info('[auth] verification link for', user.email, '->', link);
 	return ok({ success: true, sent, link: sent ? undefined : link });
 };
@@ -822,14 +897,16 @@ const importWatchlist: Handler = async (ctx) => {
 	type Row = { anime_id: string; status?: string; progress?: number; score?: number };
 	let rows: Row[] = [];
 	if (format === 'xml') {
-		rows = [...raw.matchAll(/<anime\s+id="([^"]+)"(?:\s+status="([^"]*)")?(?:\s+progress="([^"]*)")?(?:\s+score="([^"]*)")?/g)].map(
-			(match) => ({
-				anime_id: match[1],
-				status: match[2],
-				progress: Number(match[3] ?? 0),
-				score: Number(match[4] ?? 0)
-			})
-		);
+		rows = [
+			...raw.matchAll(
+				/<anime\s+id="([^"]+)"(?:\s+status="([^"]*)")?(?:\s+progress="([^"]*)")?(?:\s+score="([^"]*)")?/g
+			)
+		].map((match) => ({
+			anime_id: match[1],
+			status: match[2],
+			progress: Number(match[3] ?? 0),
+			score: Number(match[4] ?? 0)
+		}));
 	} else if (format === 'txt') {
 		rows = raw
 			.split(/\r?\n/)
@@ -857,13 +934,16 @@ const importWatchlist: Handler = async (ctx) => {
 		});
 	}
 	rows = rows.filter((row) => row.anime_id);
-	if (!rows.length) return json({ success: false, message: 'No entries found in that file' }, { status: 400 });
+	if (!rows.length)
+		return json({ success: false, message: 'No entries found in that file' }, { status: 400 });
 	const store = db();
 	const now = new Date().toISOString();
 	let created = 0;
 	let updated = 0;
 	for (const row of rows) {
-		const existing = store.watchlist.find((w) => w.user_id === user.id && w.anime_id === row.anime_id);
+		const existing = store.watchlist.find(
+			(w) => w.user_id === user.id && w.anime_id === row.anime_id
+		);
 		if (existing) {
 			existing.status = asStatus(row.status ?? existing.status);
 			existing.progress = Math.max(0, Number(row.progress) || 0);
@@ -3822,6 +3902,14 @@ const ROUTES: [RegExp, Record<string, Handler>][] = [
 	[/^\/watch2gether\/rooms$/, { GET: rooms }],
 	[/^\/watch2gether\/create$/, { POST: createRoom }],
 	[/^\/watch2gether\/rooms\/([^/]+)$/, { GET: roomBySlug }],
+	[/^\/chess\/tables$/, { GET: chessHall, POST: chessOpen }],
+	[/^\/chess\/tables\/([^/]+)\/join$/, { POST: chessJoin }],
+	[/^\/chess\/tables\/([^/]+)$/, { DELETE: chessClose }],
+	[/^\/chess\/me$/, { GET: chessMine }],
+	[/^\/chess\/games\/([^/]+)\/move$/, { POST: chessMove }],
+	[/^\/chess\/games\/([^/]+)\/resign$/, { POST: chessResign }],
+	[/^\/chess\/games\/([^/]+)\/draw$/, { POST: chessDraw }],
+	[/^\/chess\/games\/([^/]+)$/, { GET: chessGame }],
 	[/^\/shop$/, { GET: shop }],
 	[/^\/frames$/, { GET: frames }],
 	[/^\/nameplates$/, { GET: nameplates }],
