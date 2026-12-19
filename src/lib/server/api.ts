@@ -1750,7 +1750,7 @@ const markCommunityRead: Handler = () => ok({ success: true });
 
 const commentEdit: Handler = async (ctx) => {
 	const user = authed(ctx);
-	const row = db().comments.find((c) => c.id === ctx.params.id);
+	const row = db().comments.find((c) => c.id === (ctx.params.id ?? ctx.params.slug));
 	if (!row) throw error(404, 'Comment not found');
 	if (row.user_id !== user.id && user.role === 'User') throw error(403, 'Not your comment');
 	const body = (await ctx.request.json().catch(() => ({}))) as { body?: string };
@@ -1765,7 +1765,7 @@ const commentEdit: Handler = async (ctx) => {
 const commentDelete: Handler = (ctx) => {
 	const user = authed(ctx);
 	const store = db();
-	const idx = store.comments.findIndex((c) => c.id === ctx.params.id);
+	const idx = store.comments.findIndex((c) => c.id === (ctx.params.id ?? ctx.params.slug));
 	if (idx < 0) throw error(404, 'Comment not found');
 	const row = store.comments[idx];
 	if (row.user_id !== user.id && user.role === 'User') throw error(403, 'Not your comment');
@@ -2371,7 +2371,7 @@ const adminUsers: Handler = (ctx) => {
  */
 const adminResetPassword: Handler = async (ctx) => {
 	requireAdmin(ctx);
-	const user = db().users.find((entry) => entry.id === ctx.params.id);
+	const user = db().users.find((entry) => entry.id === (ctx.params.id ?? ctx.params.slug));
 	if (!user) return json({ success: false, message: 'No such member' }, { status: 404 });
 	const body = (await ctx.request.json().catch(() => ({}))) as { password?: unknown };
 	const given = String(body.password ?? '').trim();
@@ -2450,7 +2450,7 @@ const adminAddMedia: Handler = async (ctx) => {
 
 const adminDeleteMedia: Handler = (ctx) => {
 	requireAdmin(ctx);
-	const id = ctx.params.id;
+	const id = (ctx.params.id ?? ctx.params.slug);
 	const before = db().media.length;
 	db().media = db().media.filter((row) => row.id !== id);
 	if (db().media.length === before)

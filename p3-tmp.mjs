@@ -1,0 +1,10 @@
+import { chromium } from 'playwright';
+const B='https://ch.4kun.top';
+const b=await chromium.launch(); const p=await (await b.newContext({serviceWorkers:'block'})).newPage();
+await p.goto(B+'/?v='+Date.now(),{waitUntil:'networkidle'}); await p.waitForTimeout(2500);
+console.log('hrefs:', JSON.stringify(await p.locator('a').evaluateAll(e=>[...new Set(e.map(x=>x.getAttribute('href')))].slice(0,8))));
+await p.evaluate(async()=>fetch('/api/v1/auth/login',{method:'POST',credentials:'include',headers:{'content-type':'application/json'},body:JSON.stringify({identifier:'owner',password:'bztSuSQ0lrNL'})}));
+const g=async u=>{const r=await fetch(u,{credentials:'include'});return (await r.text()).slice(0,200)};
+console.log('comments:', await p.evaluate(async()=>(await (await fetch('/api/v1/anime/attack-on-titan-p9y2p9/comments',{credentials:'include'})).text()).slice(0,180)));
+console.log('continue:', await p.evaluate(async()=>(await (await fetch('/api/v1/watch/continue',{credentials:'include'})).text()).slice(0,220)));
+await b.close();
