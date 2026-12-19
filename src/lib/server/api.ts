@@ -428,7 +428,19 @@ const forgotPassword: Handler = async (ctx) => {
 		save();
 		const mail = resetEmail(user.username, user.reset_token);
 		const sent = await sendMail(user.email, mail.subject, mail.html, mail.text);
-		if (!sent) console.info('[auth] reset link ->', user.reset_token);
+		if (!sent) {
+			// No mailer configured: admins are the delivery channel, so the link goes
+			// where somebody will actually see it.
+			console.info('[auth] reset link ->', user.reset_token);
+			for (const admin of db().users.filter((u) => u.role === 'Admin'))
+				notify(
+					admin.id,
+					'system',
+					'Password reset requested',
+					`${user.username} asked for a reset link (${user.email}). Send them /reset?token=${user.reset_token} within the hour.`,
+					'/admin'
+				);
+		}
 	}
 	return ok({
 		message: 'If that address has an account, a reset link is on its way',
