@@ -304,33 +304,65 @@ export async function resolveStreams(
 	const first = preferred.get(id);
 	const queue = first ? [first, ...PROVIDERS.filter((p) => p !== first)] : [...PROVIDERS];
 	const tried: string[] = [];
+	const flaky: string[] = [];
 	let best: { provider: string; sources: StreamSource[]; score: number } | null = null;
+
+	/** Fetch and score one provider; null when it has nothing measurable. */
+	const attempt = async (provider: string) => {
+		const sources = await fromProvider(provider, id, String(ep), language);
+		if (!sources.length) return null;
+		// Providers often list one CDN several times and a second CDN that answers
+		// where the first is blocked, so probe each distinct origin before choosing.
+		const byOrigin = new Map<string, StreamSource>();
+		for (const source of sources)
+			if (!byOrigin.has(source.origin)) byOrigin.set(source.origin, source);
+		const probes = [...byOrigin.entries()].slice(0, 4);
+		const measured = await Promise.all(probes.map(([, source]) => measure(source)));
+		const reachable = new Set(probes.filter((_, i) => measured[i].ok).map(([origin]) => origin));
+		if (!reachable.size) return null;
+		const seconds = measured.reduce(
+			(max, item) => (item.ok && item.seconds > max ? item.seconds : max),
+			0
+		);
+		const score =
+			(seconds >= FULL_EPISODE ? 1000 : 0) +
+			(sources.some((s) => s.subtitles.length) ? 200 : 0) +
+			seconds;
+		const ordered = [
+			...sources.filter((s) => reachable.has(s.origin)),
+			...sources.filter((s) => !reachable.has(s.origin))
+		];
+		return { provider, sources: ordered, score };
+	};
 
 	while (queue.length && Date.now() < deadline) {
 		const batch = queue.splice(0, 4);
 		tried.push(...batch);
-		const settled = await Promise.allSettled(
-			batch.map(async (provider) => ({
-				provider,
-				sources: await fromProvider(provider, id, String(ep), language)
-			}))
-		);
-		for (const result of settled) {
-			if (result.status !== 'fulfilled' || !result.value.sources.length) continue;
-			const { provider, sources } = result.value;
-			const measured = await Promise.all(sources.slice(0, 2).map(measure));
-			if (!measured.some((item) => item.ok)) continue;
-			const seconds = measured.reduce(
-				(max, item) => (item.ok && item.seconds > max ? item.seconds : max),
-				0
-			);
-			const score =
-				(seconds >= FULL_EPISODE ? 1000 : 0) +
-				(sources.some((s) => s.subtitles.length) ? 200 : 0) +
-				seconds;
-			if (!best || score > best.score) best = { provider, sources, score };
+		const settled = await Promise.allSettled(batch.map(attempt));
+		for (const [i, result] of settled.entries()) {
+			if (result.status === 'rejected') {
+				flaky.push(batch[i]);
+				continue;
+			}
+			const candidate = result.value;
+			if (candidate && (!best || candidate.score > best.score)) best = candidate;
 		}
 		if (best && best.score >= 1000) break;
+	}
+
+	// A provider that times out or 429s under load is worth one sequential retry;
+	// a second parallel sweep would cost the whole budget for the same coverage.
+	if (!best) {
+		for (const provider of flaky) {
+			if (Date.now() >= deadline) break;
+			try {
+				const candidate = await attempt(provider);
+				if (candidate && (!best || candidate.score > best.score)) best = candidate;
+			} catch {
+				/* still flaky; the caller reports the failure */
+			}
+			if (best && best.score >= 1000) break;
+		}
 	}
 
 	if (best) preferred.set(id, best.provider);

@@ -1604,3 +1604,53 @@ tree; it is restored to `prj_uqV4Oe4Of47gG4vKKQVSnuM7S479` /
 quota. Until then `ch.4kun.top` keeps serving the previous deployment, which
 still plays (verified: `readyState 4`, 304 cues, 1 556 s on Attack on Titan
 ep 1). Nothing in this batch is production-visible yet.
+
+## Streaming coverage pass, 2026-12-19 03:xx UTC
+
+Goal: every anime the catalog lists must resolve an episode. Measured the
+resolver against the live Anivexa worker (`cloudhubv2-anivexa`) instead of
+trusting the first provider that answered.
+
+Findings
+- A 40-title sub sweep resolved 38/40 on the first pass. The two misses were
+  not catalog gaps: `bleach-p76y5k` recovered on a retry, and only
+  `aoashi-season-2-w2wfmh` has no reachable source at all (see below).
+- The old probe only measured the first two stream rows of a provider. Anikoto
+  lists its blocked CDN (`fetch1.nexabloom.top`, 403 from our egress) three
+  times before its working one (`0arx3.crystaldrift.world`, 200), so anikoto
+  was being thrown away while it actually had a playable source. That is also
+  why every DUB request failed: mmani and animeheaven are sub-only, animegg
+  rarely has dubs, and reanime's own CDN (`fernbucket.cc`) answers 404 for
+  every segment, so anikoto was the only real dub provider.
+- Reanime provider segments (`https://fernbucket.cc/<uuid>/seg-*.webp`) return
+  `404 {"error":"Item not found"}` for both sub and dub, while the matching
+  `fetch8.flixcloud.cc/thumbnails_vtt/<uuid>` is 200. Tried referer/origin from
+  reanime.cz, alternate path prefixes (`_v8`, `v8`, `media`, `hls`, `segments`)
+  and the flixcloud host: all 404. Their media objects are gone or gated; the
+  provider stays in the queue but never wins.
+
+Changes (`src/lib/server/anivexa.ts`)
+- `attempt()` now probes every distinct origin a provider returns (up to four)
+  and orders the returned sources so the reachable origins come first. The
+  player therefore starts on a server that answers instead of the first row.
+- A provider that throws (timeout, 429, 5xx) is retried once, sequentially,
+  when no source was found in the parallel sweep. This is what recovers the
+  transient `bleach` failure without doubling the time budget.
+
+Measured after the change (30 titles x sub+dub, 2 at a time, one retry each)
+- SUB 29/30 (97%) — providers: mmani 19, anikoto 10. Miss: `aoashi-season-2`.
+- DUB 21/30 (70%) — providers: anikoto 11, animegg 10. All nine misses are
+  current-season simulcasts with no dub track anywhere (upstream's `dubbed`
+  flag is 0 for them), which is the same result the real site produces.
+
+Remaining gap: `aoashi-season-2-w2wfmh` (AniList 191788). Anikoto only lists the
+blocked nexabloom host for it, animegg/mmani report no match, the megaplay
+embed returns its own error page, and reanime's segments 404. Nothing reachable
+carries that episode today.
+
+Browser proof (Chromium 1440x900, local build)
+- `watch/attack-on-titan-season-2-nn7gs9?ep=3&lang=dub`: `readyState 4`,
+  00:23 / 24:33, zero failed `/api/v1/stream/*` responses.
+- `watch/bleach-p76y5k?ep=1&lang=sub`: `readyState 4`, 00:20 / 23:14, zero
+  failed relay responses. Screenshots: `docs/parity/watch-dub-1440.png`,
+  `docs/parity/watch-bleach-1440.png`.

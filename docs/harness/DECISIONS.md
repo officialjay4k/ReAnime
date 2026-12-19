@@ -980,3 +980,21 @@ components do not read them yet.
 once a peer is selected. A member with no history therefore had no way to start
 one. The empty state now carries a username field and an "Open conversation"
 button that navigates to `/messages?to=<user>`.
+
+## 2026-12-19 — probe every provider origin, retry flaky providers once
+
+The resolver used to measure only the first two stream rows a provider
+returned, and to drop the whole provider when neither answered. Anikoto's
+payload is ordered CDN-first, so a provider with a perfectly good second CDN
+was discarded; dub playback was impossible as a result, because every other
+provider is sub-only or dead.
+
+Decision: keep the provider as the unit of choice, but measure up to four
+distinct origins inside it and return its sources with the reachable origins
+first. Rejected alternatives: probing all rows (wasteful, they share origins)
+and re-ordering the global provider queue per title (no evidence that the
+order is stable across episodes).
+
+Also decided: a provider that throws is retried once, sequentially, only when
+the parallel sweep produced nothing. The retry is bounded by the same
+`STREAM_RESOLVE_BUDGET_MS` deadline, so worst case is unchanged.
