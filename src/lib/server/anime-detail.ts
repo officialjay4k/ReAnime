@@ -158,14 +158,22 @@ const synthesise = (id: string, row: any): Detail => {
 };
 
 /**
- * Availability counters are ours to report: every title lists subtitled
- * episodes, we serve no dub audio, and trending/favourite totals belong to
- * whichever site captured the metadata, not to this deployment.
+ * Availability counters come from the capture: how many rows carry subtitles and
+ * how many carry a dub. They are kept as captured — a title whose dub exists has to
+ * say so, because the watch page offers the dub off this number — and only a missing
+ * subtitle count is filled from the episode list. Trending and favourite totals
+ * belong to whichever site captured the metadata, not to this deployment.
  */
 function sanitise(detail: Detail): Detail {
 	const anime = detail.anime ?? {};
 	const episodes = Number(anime.episodes_total ?? anime.episodes ?? 0) || 0;
-	detail.anime = { ...anime, subbed: episodes, dubbed: 0, trending: 0, favourites: 0 };
+	detail.anime = {
+		...anime,
+		subbed: Math.max(Number(anime.subbed ?? 0) || 0, episodes),
+		dubbed: Math.max(0, Number(anime.dubbed ?? 0) || 0),
+		trending: 0,
+		favourites: 0
+	};
 	return detail;
 }
 
