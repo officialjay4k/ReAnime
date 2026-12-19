@@ -911,6 +911,7 @@ the browser after clicking the Related tab.
 ## 2026-12-18 — availability + preview resolution
 
 Done
+
 - Availability now treats every unreleased status (`Not yet aired`, `Not Yet Released`,
   `Unannounced`) as upcoming, and upcoming wins over any episode counters the source
   catalogue carries. Result: Dandadan S3 → `Upcoming`, AoT → `Watch Now`, Madoka film →
@@ -927,6 +928,7 @@ Done
   fall back to the resolved payload.
 
 Follow-up batch (same day)
+
 - Settings: server-side guard on `/profile`, `/profile/preferences`, `/profile/sync`,
   `/profile/security`; guest writes already 401. Verified all five write endpoints.
 - Leaderboard: invite opens the share dialog; comment/anime rails expand with
@@ -940,10 +942,12 @@ Follow-up batch (same day)
   real data.
 
 Next
+
 - Admin panel (role-gated moderation surface), watch2gether/guides interaction parity,
   community mark-all-read verification with a session, header icon-level parity.
 
 Admin, avatars, December snow (same day)
+
 - Quest board moved from a compiled-in array into the store. `QuestRow` added to `DB`
   (seeded empty, migrated on read), shipped defaults from `economy.ts` are used as the
   fallback while the collection is empty. `GET/PUT/POST /api/v1/admin/quests` edits it
@@ -960,6 +964,7 @@ Admin, avatars, December snow (same day)
   Guest session probe still logs one 401 by design (client re-reads `/api/v1/user`).
 
 Deployment status (blocker, tracked in DECISIONS.md)
+
 - The CLI's own build quota is spent: "Resource is limited - try again in 24 hours (more
   than 100, code: api-deployments-free-per-day)". `vercel deploy --prod` still fails at
   upload, so it is no longer the release path.
@@ -973,10 +978,12 @@ Deployment status (blocker, tracked in DECISIONS.md)
   `/watch2gether` serves `role="tablist"`, `/admin` answers 303 to a guest.
 
 Next
+
 - Guides page + watch2gether interaction parity with a signed-in session; header icon-level
   parity; axe pass on the new `/admin` route once it can be reached in production.
 
 Verification sweep (signed in as the maintenance demo account, local only)
+
 - `/quests`, `/shop`, `/xp`, `/notifications`, `/friends`, `/messages`, `/schedule`,
   `/search?q=one` all 200 with no page errors. `/parties` is 404 by design — the original
   has no such route; the harness checklist item came from the brief, not the site.
@@ -988,6 +995,7 @@ Verification sweep (signed in as the maintenance demo account, local only)
   Admin-edited quests reuse the same ids for mapping; an id with no mapping reads 0.
 
 Home schedule widget (parity pass)
+
 - Removed the invented day-tile modal; day tiles select, `More`/`LESS` expands in place.
 - Row styling now splits aired (zinc-500 title, green rail) from upcoming (zinc-200 title,
   grey rail); expanded tail renders in a `space-y-0` block with an 8px seam.
@@ -997,6 +1005,7 @@ Home schedule widget (parity pass)
   already does.
 
 Settings shell
+
 - Guests get the shell (no redirect, no auth dialog); account/notifications/privacy/sync/
   security panes are hidden for them. All controls are wired: playback/display to
   `project_r_settings` + `/api/v1/user/settings`, account fields to `/api/v1/user/profile`,
@@ -1007,11 +1016,13 @@ Settings shell
   never written to a file.
 
 Next
+
 - Guides page + watch2gether interactions signed in; watch page chrome re-check.
 
 ## Watch page chrome (2026-12-16)
 
 Done
+
 - Desktop server block now lists `SUB` / `DUB` / `H-SUB` exactly like the mobile block
   (upstream renders both; ours only had two rows on `lg+`). Rows sit at x=440 with the
   same 30px height and 12px gap as the original.
@@ -1032,6 +1043,7 @@ Done
   `data-blobs.ts` so the Vercel bundle carries it.
 
 Verified
+
 - `svelte-check`: 0 errors. `npm run build`: clean. `vitest run`: 33/33.
 - Geometry at 1440 vs upstream: player 97,107 910x511 (up 96,107 912x513), notice bar
   625/75 vs 629/36 (still tall), server rows x=440 h=30 (identical), countdown 864 vs 858.
@@ -1043,6 +1055,7 @@ Verified
   strip is unchanged. Measurements live in `docs/parity/WATCH-comparison.md`.
 
 Next
+
 - Comments heading scale (upstream: large uppercase title with a count pill; ours: a small
   bar) and the rating widget's vote count (upstream ships CSS in a chunk that never loads
   for a fresh session; documented as a deviation).
@@ -1051,6 +1064,7 @@ Next
 ## Session log — 2026-12-16 (community hub, leaderboard, settings gate)
 
 Done
+
 - Community hub now renders real data end to end: the five pinned posts (captured
   from the server-rendered carousel, each card followed to its post id), category
   chips with the server's own counts (`General 15.2k`, `News 114`, …), the
@@ -1071,18 +1085,21 @@ Done
   (`All Items (66)`, `Christmas 2026 (16)`, …), same card grid.
 
 Verified
+
 - `svelte-check`: 0 errors, 89 warnings. Hub height 4526 px with five pinned
   slides; upstream 4533 px at the same width.
 - Watch page still renders 12 episodes, the notice bar, server rows and the
   countdown; the mirrored episode stills differ from upstream's CDN copies.
 
 Next
+
 - Watch2gether signed-in interactions; Guides page; remaining `/@handle` profile
   tabs.
 
 ## Session — public profiles, lobby, request queue, guest gates
 
 Done
+
 - `/@handle` now mirrors the ranked members: `scripts/sync-users.mjs` reads the
   ten leaderboard profiles (level, XP pair, join date, friend count, watchlist
   counters, privacy flag, display name) off the server-rendered page, because
@@ -1105,17 +1122,20 @@ Done
   3860 px against upstream's 3915 px.
 
 Verified
+
 - `npm run check`: 0 errors, 89 warnings. `vitest`: 33 tests pass. `npm run build` OK.
 - Route status parity: `/messages` 404, `/quests` 404, `/lists` 302 → `/home`,
   `/continue-watching` 302 → `/home` on both hosts.
 
 Next
+
 - Watch page parity (3904 vs 3040 px), `/@handle` watchlist tab content, guides
   detail pages, and a fresh parity sweep after the next sync run.
 
 ### Session — comment mirror + guest-state parity
 
 Done:
+
 - `scripts/sync-comments.mjs` mirrors the first page (15 rows) of the episode-1
   thread for every trending title plus the total upstream states; the episode
   comments handler serves that copy until a local comment exists (D-049).
@@ -1138,6 +1158,7 @@ Done:
   `/404` all land within a few px of upstream height with the same headings.
 
 Skipped/known:
+
 - `/community` feed still differs in ordering and height because upstream's
   mirror snapshot ages and its first page holds image-heavy posts; the sort
   tabs, pinned strip, categories and sidebar all match.
@@ -1150,6 +1171,7 @@ Next: keep re-diffing the remaining routes (`/news/<slug>`, `/community/<post>`,
 ## Session — thread mirrors + community post page rebuild
 
 Done:
+
 - `scripts/sync-comments.mjs` now mirrors three thread families into
   `data/comments.json`: `<slug>:1` (episode), `news:<slug>` (article) and
   `post:<id>` (community post). Rows scroll in lazily upstream, so the script
@@ -1203,19 +1225,23 @@ Next: `/leaderboard` 3 px, `/watch/<real id>` 3794 vs 3887 (Related Anime rail),
 ## Watch page + community feed parity pass (2026-12-16)
 
 Done:
+
 - `/watch/[id]`: added "Related Anime" rail (5 rows + `Show N More`), the `my-5` divider before the comments grid, dropped our extra "next episode" banner (upstream never renders it, verified on airing + finished titles), matched comments heading (`text-xl font-bold text-zinc-100`). Watch doc height now 3757 vs upstream 3887; remaining delta is one extra upstream comment row (16 vs 15 mirrored) and 2px per comment row.
 - `/community`: mirrored feed now offset-paged (`sort&category=all&limit=10&offset=N`, 10 pages x 3 sorts) matching the real upstream request shape; API serves mirrored offsets; page uses IntersectionObserver sentinel with "Loading More..." label instead of a Load More button. Scroll growth 6428 -> 15002 vs upstream 15731.
 
 Next:
+
 - `/community` initial render is 263px shorter than upstream (sidebar/pinned widgets) - diff next.
 
 ### Settings shell parity (2026-12-16)
+
 - `/profile`, `/profile/preferences`, `/profile/sync`, `/profile/security` now clip the document to the viewport like upstream: `body.has-settings-tabs` gets `height: 100dvh; overflow: hidden` on desktop (released under 1024px, where upstream scrolls the page), and `.settings-main` is the internal scroller with hidden scrollbar. This removes the 400px+ document-height delta measured earlier.
 - Verified section/label structure on `/profile` matches upstream 1:1 (Account, Preferences incl. Playback/Display/Notifications/Privacy/Tracking, Sync, Security). Remaining known delta: upstream sections are ~1.3k px taller overall (larger inter-group spacing); rows themselves are 45px vs our 48px. Logged, not blocking.
 
 ### Settings page rebuilt as one long page (2026-12-16)
+
 - `/profile` is now exactly upstream's structure: a single scrolling `.settings-main` (clientHeight ~936, scrollHeight ~5265 vs upstream 5173) containing all four sections stacked: Account, Preferences, Sync, Security. No tab-switched panels.
-- Left rail (desktop) and mobile tab strip act as anchors *and* scroll-spy: `wireScrollSpy()` listens on `.settings-main` scroll, picks the last section whose `offsetTop - scrollTop <= 140`, and toggles `.active` on both navs. Verified Account -> Preferences -> Security while scrolling.
+- Left rail (desktop) and mobile tab strip act as anchors _and_ scroll-spy: `wireScrollSpy()` listens on `.settings-main` scroll, picks the last section whose `offsetTop - scrollTop <= 140`, and toggles `.active` on both navs. Verified Account -> Preferences -> Security while scrolling.
 - Gating is per section, matching upstream: Account / Sync / Security render `.section-inner.blur-content` (opacity .4) plus a `.login-overlay-wrap` (backdrop-filter blur 8px) with lock icon, "Sign in required", section-specific copy (`edit your profile` / `manage sync settings` / `manage security`) and a `Sign In` button that opens the auth dialog. Preferences is fully usable while signed out.
 - Added the upstream scope class `c-vqvdfg` (146 elements) so the vendored upstream stylesheet drives the settings markup: `.pref-grid` 2-column grid (456px + 456px, 48px gap), `.pref-group-title` rules, `.pref-item` 16px vertical padding, `.toggle-switch`/`.toggle-thumb` 32x18 with primary active state.
 - Typography fixes: `.pref-desc h3` 14px/600 with 4px offset, `.pref-desc p` 13px at 80% white; settings inputs/textarea/select now 46px tall, `rgba(255,255,255,.03)` fill, `.08` border, 8px radius, primary focus ring — upstream's white-on-white default is gone.
@@ -1226,6 +1252,7 @@ Next:
 - Screenshots: `docs/parity/settings/{up,our}-1440.png`, `-1440-prefs.png`, `-390.png`.
 
 ### Settings deep links, guest gates, chat dock split (2026-12-16)
+
 - Removed two stale redirect shims (`src/routes/profile/sync/+page.ts`, `.../security/+page.ts`) and the `/profile/[...rest]` catch-all that 307'd every settings sub-path to `/profile/preferences`; each of the four routes now renders `SettingsShell` with its own `initial` section.
 - `wireScrollSpy()` rewritten to measure with `getBoundingClientRect()` deltas against `.settings-main` instead of `offsetTop` (which resolved against a non-scroller ancestor). `setActiveNav()` extracted so both the spy and the deep-link jump can drive the rail and mobile tab state.
 - Deep-link scroll now runs at double-rAF plus 120ms/500ms retries so the gated sections have their final height before the jump. Verified `scrollTop`: `/profile` 0, `preferences` 853, `sync` 3160, `security` 4090 (upstream 0 / 845 / 3090 / 4020).
@@ -1237,6 +1264,7 @@ Next:
 - Verification: `svelte-check` 0 errors / 93 warnings, `vitest` 33/33, `vite build` clean.
 
 ### Route sweep + /friends gate fix (2026-12-16)
+
 - Swept document heights against upstream at 1440: `/` 2542/2542, `/search` 2768/2768, `/schedule` 7154/7154, `/news` 3110/3110, `/shop` 4351/4351, `/notifications` 1307/1309, `/messages` 404/404 (upstream has no such route). Only `/community` (+319) and `/friends` (-136) diverged.
 - `/friends`: the guest gate repeated the page subtitle ("See who is online and what they are watching") under "Sign in to see your friends" — upstream shows it once, in the header only. Removed, and the page wrapper is now `relative min-h-screen` like upstream's `sb-bleed-bg min-h-screen` instead of a `max-w-[520px] min-h-[80vh] pb-[295px]` card. Gate icon now sits at y=350 in both. Residual: document height 1491 vs 1427 (main's `pt-16` is included in our `min-h-screen`); logged.
 
@@ -1323,7 +1351,6 @@ Deployed `https://ch.4kun.top`, checked with `scripts/verify-live.mjs` and
   `/profile`, `/profile/preferences`, `/shop`, `/community`, `/leaderboard` all
   render in the signed-in state with no errors.
 
-
 ## Playback and database pass (2026-12-16)
 
 **Playback.** The scraper bridge is gone: `src/lib/server/anivexa.ts`, the
@@ -1357,7 +1384,6 @@ refuse to sign them in; with no mailer configured nobody could ever log in. When
 `RESEND_API_KEY` is absent (or `MAIL_DISABLED=1`) signups are verified inline.
 The first account to register is an Admin. Login is throttled at 10 attempts per
 15 minutes per client.
-
 
 ## Opening-up pass (2026-12-16, second)
 
@@ -1452,14 +1478,14 @@ things that don't work".
 
 **Root causes found**
 
-| # | Fault | Where | Fix |
-| --- | --- | --- | --- |
-| 1 | `SIGNUP_CODE` set in Vercel, so signup demanded an invite | `api.ts` signup | gate moved to `site.registration` (`src/lib/server/registration.ts`), env only a fallback |
-| 2 | Signup dialog had no invite field and sent no code | `AuthDialog.svelte` | field appears when `/api/v1/registration` reports invite mode; body carries `code` |
-| 3 | `hydrate()` rebuilt `doc.site` as `{notice}`, dropping every other setting | `db.ts` | spread the stored object, normalise only `notice` |
-| 4 | No way to change the gate without a redeploy | `/admin` | "Who can register" card → `PUT /api/v1/admin/registration` |
-| 5 | `/api/v1/status` required auth, page claimed "all systems operational" while the call failed | `api.ts`, `/status` | endpoint public; page reports unknown instead of healthy |
-| 6 | `adminSaveSite` replaced the whole site object, wiping siblings | `api.ts` | spreads the existing settings |
+| #   | Fault                                                                                        | Where               | Fix                                                                                       |
+| --- | -------------------------------------------------------------------------------------------- | ------------------- | ----------------------------------------------------------------------------------------- |
+| 1   | `SIGNUP_CODE` set in Vercel, so signup demanded an invite                                    | `api.ts` signup     | gate moved to `site.registration` (`src/lib/server/registration.ts`), env only a fallback |
+| 2   | Signup dialog had no invite field and sent no code                                           | `AuthDialog.svelte` | field appears when `/api/v1/registration` reports invite mode; body carries `code`        |
+| 3   | `hydrate()` rebuilt `doc.site` as `{notice}`, dropping every other setting                   | `db.ts`             | spread the stored object, normalise only `notice`                                         |
+| 4   | No way to change the gate without a redeploy                                                 | `/admin`            | "Who can register" card → `PUT /api/v1/admin/registration`                                |
+| 5   | `/api/v1/status` required auth, page claimed "all systems operational" while the call failed | `api.ts`, `/status` | endpoint public; page reports unknown instead of healthy                                  |
+| 6   | `adminSaveSite` replaced the whole site object, wiping siblings                              | `api.ts`            | spreads the existing settings                                                             |
 
 **Live QA pass** (`scripts/qa-live.mjs`, signed in as the owner, 38 routes ×
 desktop 1440 + mobile 390): every page returned 200 with rendered content and
@@ -1509,11 +1535,11 @@ The watch page now resolves on demand:
 
 **Local verification (3 confirmations, 2026-12-19T00:4xZ):**
 
-| Title | Episode | Result | First frame | Duration |
-| --- | --- | --- | --- | --- |
-| Attack on Titan (`attack-on-titan-p9y2p9`) | 1 | playing, 36 s buffered | 2.0 s | 1541 s |
-| One Piece (`one-piece-xamk74`) | 1 | playing, 20 s buffered | 2.1 s | 1500 s |
-| Jujutsu Kaisen S2 (`jujutsu-kaisen-season-2-wb8tb9`) | 3 | playing, 30 s buffered | 1.9 s | 1436 s |
+| Title                                                | Episode | Result                 | First frame | Duration |
+| ---------------------------------------------------- | ------- | ---------------------- | ----------- | -------- |
+| Attack on Titan (`attack-on-titan-p9y2p9`)           | 1       | playing, 36 s buffered | 2.0 s       | 1541 s   |
+| One Piece (`one-piece-xamk74`)                       | 1       | playing, 20 s buffered | 2.1 s       | 1500 s   |
+| Jujutsu Kaisen S2 (`jujutsu-kaisen-season-2-wb8tb9`) | 3       | playing, 30 s buffered | 1.9 s       | 1436 s   |
 
 Also resolved: `pupa-pxbepu` (anipm), `gantz-8vy6td`, `teekyuu-88sbdv`,
 `mars-of-destruction-u9z7zn`, `hen-zemi-tuj965`. A dead resolver produces
@@ -1540,13 +1566,13 @@ accounts and everything they created; the store is back to two real members
 
 Defects found by the pass and fixed:
 
-| Fault | Symptom | Fix |
-| --- | --- | --- |
-| `userProfile` read `params.username` | `/api/v1/profile/<name>` answered **500 for every user** | read `params.slug`, which is what dispatch fills; verified 200 for both members |
-| `shopItems()` never had stock | shop, frame picker, nameplate picker all empty ("All items (0)") | default cosmetics catalogue, prices in the observed bands |
-| `/messages` had no way to start a thread | "Pick a conversation." with no conversation to pick | username field + "Open conversation" in the empty state |
-| `hydrate()` rebuilt `site` from `notice` | admin settings silently reverted | spread the stored object (Phase 10) |
-| status board read `store.media.length` | `/api/v1/status` 500 for every request | `hydrate()` guarantees the array (Phase 10) |
+| Fault                                    | Symptom                                                          | Fix                                                                             |
+| ---------------------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `userProfile` read `params.username`     | `/api/v1/profile/<name>` answered **500 for every user**         | read `params.slug`, which is what dispatch fills; verified 200 for both members |
+| `shopItems()` never had stock            | shop, frame picker, nameplate picker all empty ("All items (0)") | default cosmetics catalogue, prices in the observed bands                       |
+| `/messages` had no way to start a thread | "Pick a conversation." with no conversation to pick              | username field + "Open conversation" in the empty state                         |
+| `hydrate()` rebuilt `site` from `notice` | admin settings silently reverted                                 | spread the stored object (Phase 10)                                             |
+| status board read `store.media.length`   | `/api/v1/status` 500 for every request                           | `hydrate()` guarantees the array (Phase 10)                                     |
 
 Verified live after the deploy: `/api/v1/profile/owner` 200, `/api/v1/profile/J5rdyn`
 200, `/api/v1/registration` `{mode:"open"}`, `/api/v1/status` `UP`, shop 17 items,
@@ -1576,7 +1602,7 @@ can do either):
 
 1. Host the Anivexa API somewhere the Vercel function can reach —
    `git clone https://github.com/walterwhite-69/Anivexa-API && npm install &&
-   node server.js` on any always-on host, or `vercel deploy` inside that repo.
+node server.js` on any always-on host, or `vercel deploy` inside that repo.
 2. Set `ANIVEXA_API_URL` to that origin on the `reanime0` project and redeploy.
 
 Until both are done the failure screen is the honest state: the app resolves
@@ -1589,7 +1615,7 @@ The resolver now runs on Cloudflare Workers as `cloudhubv2-anivexa`
 `ANIVEXA_API_URL` is that origin, so playback needs no configuration.
 
 - **AniList blocked the Worker**: `graphql.anilist.co` answers `403 You have
-  been manually blocked` to Cloudflare's shared egress. `GET /api/anilist/*` on
+been manually blocked` to Cloudflare's shared egress. `GET /api/anilist/*` on
   this deployment forwards to AniList (POST bodies up to 16 KB, five-minute
   cache) and the Worker's four AniList call sites point at it. Every provider
   had been failing on that one call, which is why `/watch` returned
@@ -1621,6 +1647,7 @@ titles resolved through the API in 1.8–5.0 s each.
 - Settings: all 14 controls persist — 9 device prefs in `localStorage.project_r_settings`, 5 account prefs through `PATCH /api/v1/user/settings`. Profile edits go through `PATCH /api/v1/user/profile`.
 - Leaderboard: real store data (username, XP, join date), no fixtures or hardcoded names in the component; only `RANGES` and `podiumOrder` are static.
 - News: 32 cards stable across three cold loads, article body renders, comments post and survive a reload.
+
 ## Watch page: subtitle rendering, toolbar labels, rail height, sub/dub
 
 - **Subtitle markup was printed as text.** ArtPlayer escapes cue HTML by
@@ -1629,7 +1656,7 @@ titles resolved through the API in 1.8–5.0 s each.
   player option now carries `subtitle: { escape: false }`, so the provider's
   `<i><b>…</b></i>` cues render as italics instead of showing the tags.
 - **Toolbar labels** (`THEATER KEYS W2G AUTOPLAY AUTO NEXT AUTO SKIP WATCHLIST
-  REPORT`) were hidden because the container query fired at 920 px and the
+REPORT`) were hidden because the container query fired at 920 px and the
   video column is ~908 px at 1440. Moved to 760 px, matching upstream.
 - **Episode rail** was stretching the whole page: `lg:self-stretch` with no
   height cap made the aside 25 cards tall and left a 2 000 px hole under the
@@ -1662,6 +1689,7 @@ resolver against the live Anivexa worker (`cloudhubv2-anivexa`) instead of
 trusting the first provider that answered.
 
 Findings
+
 - A 40-title sub sweep resolved 38/40 on the first pass. The two misses were
   not catalog gaps: `bleach-p76y5k` recovered on a retry, and only
   `aoashi-season-2-w2wfmh` has no reachable source at all (see below).
@@ -1680,6 +1708,7 @@ Findings
   provider stays in the queue but never wins.
 
 Changes (`src/lib/server/anivexa.ts`)
+
 - `attempt()` now probes every distinct origin a provider returns (up to four)
   and orders the returned sources so the reachable origins come first. The
   player therefore starts on a server that answers instead of the first row.
@@ -1688,6 +1717,7 @@ Changes (`src/lib/server/anivexa.ts`)
   transient `bleach` failure without doubling the time budget.
 
 Measured after the change (30 titles x sub+dub, 2 at a time, one retry each)
+
 - SUB 29/30 (97%) — providers: mmani 19, anikoto 10. Miss: `aoashi-season-2`.
 - DUB 21/30 (70%) — providers: anikoto 11, animegg 10. All nine misses are
   current-season simulcasts with no dub track anywhere (upstream's `dubbed`
@@ -1699,6 +1729,7 @@ embed returns its own error page, and reanime's segments 404. Nothing reachable
 carries that episode today.
 
 Browser proof (Chromium 1440x900, local build)
+
 - `watch/attack-on-titan-season-2-nn7gs9?ep=3&lang=dub`: `readyState 4`,
   00:23 / 24:33, zero failed `/api/v1/stream/*` responses.
 - `watch/bleach-p76y5k?ep=1&lang=sub`: `readyState 4`, 00:20 / 23:14, zero
@@ -1764,7 +1795,7 @@ Compared `reanime.cz/watch/attack-on-titan-season-2-nn7gs9` against the clone at
 closed the deltas that were ours to close:
 
 - **Servers card now lists every audio track.** The page resolves `sub` and
-  `dub` for the episode in parallel, so the card shows SUB *and* DUB rows the
+  `dub` for the episode in parallel, so the card shows SUB _and_ DUB rows the
   way upstream does; a row only appears when it has a source, and a resolving
   row shows a muted pill so the card keeps its height.
 - **Server slots renamed.** `resolvePlayback` numbers sources HD-2, HD-1, HD-3,
@@ -1889,3 +1920,67 @@ Verification: `npm run check` 0 errors, `npm test` 73 passed, `npm run build`
 ok. Temporary local users used to render the 4–7 rows were removed from
 `data/runtime/db.json` afterwards (that path is gitignored; production has no
 seeded accounts).
+
+## Interaction sweep: dead buttons
+
+Wrote `scripts/audit-buttons.mjs`, which clicks every **visible** button on a
+route and flags controls that produce no request, no navigation and no DOM
+change. Hidden duplicates matter: the sort bar and the vote pills exist twice
+(mobile and desktop copies), so the first version reported false positives —
+the sweep now checks `getBoundingClientRect` + `visibility` first.
+
+Three real dead controls turned up and are fixed:
+
+- **Friends tabs.** `Friends / Requests / Notifications / Blocked` never
+  swapped panels; the buttons had no `onclick` at all. They now set `tab` and
+  expose `aria-pressed`. Verified that all four panels render their own
+  empty state.
+- **Notifications "Load More Activity".** Same problem, plus the payload is
+  unpaged, so the button is now wired to client-side paging: 10 rows per
+  folder, `+10` per click, hidden when `hasMore` is false. Tested with 12
+  temporary notifications (10 → 12, button disappears), then deleted.
+- **Leaderboard comment votes.** `top_comments` shipped `dislikes: "0"` and no
+  id, so the like/dislike pills could not persist. The payload now carries
+  `id`, `user_vote` and a real dislike count from the votes table, and the page
+  votes optimistically against `/community/comments/:id/vote`.
+
+Everything else in the sweep — search, sort tabs, vote pills, category chips,
+XP calendar cells, shop categories, filters, carousels, chat, theme and locale
+toggles — produced a request or a DOM change.
+
+Cleanup: the audit used throwaway accounts (`zzprobe`, `zzaudit`) plus
+temporary rows; all were deleted from `data/runtime/db.json` (gitignored). The
+same file also held five leftover `probe*` accounts from earlier sessions and
+those are gone too, so the local database has no seeded users and production
+still lists only the two real members.
+
+## Production
+
+`VERCEL_TOKEN` is available now. `vercel deploy` is refused with
+`api-deployments-free-per-day` (the free plan's 100 deploys/day is spent), but
+the GitHub integration picked up every push and deployed automatically:
+`ch.4kun.top` served build `reanime0-gpjxhvf8f` two minutes after the push that
+carried the three fixes. Verified against the live site, not just the repo:
+
+- `GET /api/v1/leaderboard` → `top_comments[0]` has `id`, `user_vote: 0`,
+  `dislikes: "0"` (real count, not the old literal).
+- The leaderboard node chunk contains
+  `fetch('/api/v1/community/comments/${id}/vote', {direction})` and the
+  optimistic `likes/dislikes` reconciliation.
+- The friends chunk contains `aria-pressed` bound to the tab and
+  `C("click", a, () => S(_, r.key, !0))`.
+- The notifications chunk contains the paging deriveds
+  (`slice(0, e(B))`, `e(Z).length > e(B)`) and the handler
+  `A("click", r, () => _(B, e(B)+I))` behind `U.user && e(fe)`.
+
+## Tooling
+
+`npm run lint` used to report 130 errors and every one of them came from the
+captured upstream bundles under `docs/reanime-notes/` — reference material, not
+our source. Those paths (plus `.tmp/`) are now in `eslint.config.js`'s ignore
+list, so lint is down to 0 errors / 42 warnings.
+
+One real find behind the last error: `src/lib/server/radio.ts` kept a `history`
+array that nothing ever appended to, so the chat dock's "Just played" list was
+permanently empty. The station now rolls a finished track into history when the
+state is read (capped at 20) and only plays what members requested.
