@@ -2273,3 +2273,18 @@ Verified: `Cyberpunk: Edgerunners 2`, `The Apothecary Diaries Season 3`,
   (1101–1164), no badge on 1165/1180, no DUB row; counts identical at first paint and after
   12 s. Clicking DUB HD-2 switches the manifest host from `play.anien.top` to
   `fetch1.nexabloom.top`.
+
+## 2026-12-18 — stream resolve, health and watch-page parity
+
+- Resolve: 40/40 across Attack on Titan + One Piece, sub and dub, four servers each.
+  Warm answers 0.07–0.7 s from the colo cache; cold ones are the resolver sweep.
+- Health: dedicated route, memoised measurement, 60 ms probe budget, three retries
+  against a 1.5 s pooler connect. 20/20 UP, no 500s, no 6 s timeouts.
+  Warm traffic 0.03–0.14 s; a fresh connection occasionally pays a 0.2–0.35 s
+  Worker cold start (the bundle carries ~9 MB of base64 snapshots — moving those to
+  R2 is the fix if that matters).
+- Pages: `/news` 11.5 s -> 1.9 s, `/leaderboard` 10.4 s -> 0.15 s. The store document
+  hydrates from the colo cache, five minute window with a ten minute fallback,
+  invalidated on every write.
+- Watch page: One Piece and Attack on Titan play (`readyState` 4, `currentTime` 89.8 s).
+- Episode data: 1180 episodes in twelve ranges, dub badge on 1–1164 only.
