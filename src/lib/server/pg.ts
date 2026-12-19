@@ -70,9 +70,30 @@ pool.on('error', (err) => console.error('[pg] idle client error', err.message));
 return pool;
 }
 
+const CONNECTION_LOST = /socket has been closed|Connection terminated|ECONNRESET|EPIPE|not queryable/i;
+
 export async function query<T = unknown>(sql: string, params: unknown[] = []): Promise<T[]> {
+try {
 const res = await getPool().query(sql, params);
 return res.rows as T[];
+} catch (err) {
+// Hyperdrive recycles idle sockets under us; a pooled client that was closed
+// mid-flight fails once and the retry lands on a fresh connection.
+if (!CONNECTION_LOST.test(err instanceof Error ? err.message : String(err))) throw err;
+await dropPool();
+const res = await getPool().query(sql, params);
+return res.rows as T[];
+}
+}
+
+async function dropPool(): Promise<void> {
+const dead = pool;
+pool = null;
+try {
+await dead?.end();
+} catch {
+/* the socket is already gone */
+}
 }
 
 export async function ensureSchema(): Promise<void> {
