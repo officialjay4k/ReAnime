@@ -467,7 +467,7 @@
 						<div
 							class="relative z-10 flex shrink-0 flex-wrap justify-center gap-2 border-b border-white/5 pb-4"
 						>
-							{#each [anime.type, anime.format, anime.status].filter(Boolean) as badge}
+							{#each [`SUB ${anime.subbed ?? 0}`, `DUB ${anime.dubbed ?? 0}`, anime.status].filter(Boolean) as badge}
 								<div
 									class="relative flex -skew-x-12 items-center justify-center border border-white/10 bg-black/80 px-3 py-1 shadow-sm transition duration-300 hover:-translate-y-0.5 hover:border-primary/40"
 								>

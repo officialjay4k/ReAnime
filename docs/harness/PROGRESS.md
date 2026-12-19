@@ -1745,3 +1745,21 @@ and plays (`readyState 4`, 7.3 s / 24:27). `vitest` 73/73, `svelte-check`
 
 Known remaining deltas, both data/third-party and not layout: the watcher count
 (`177 watching` upstream, real count here) and the flixcloud iframe chrome.
+
+### 1920 / 768 captures
+
+Added `docs/parity/up-watch-768.png`, `up-watch-1920.png`, `our-watch-768.png`
+and `our-watch-1920.png`. At 768 both layouts agree (icon-only toolbar,
+segmented server pills, two-up "watch more seasons"); at 1920 both show the
+poster sidebar, the labelled toolbar and the rail.
+
+Fixed from the 1920 diff: the sidebar badges now read `SUB 12`, `DUB 12`,
+`FINISHED` like upstream (they were `TV`, `FINISHED`).
+
+Still different at 1920, and why: the sidebar omits Start Date / Country /
+Studios because the watch card shape carries no `start_date`,
+`country_of_origin` or `studios` for this title; upstream's `RATE THIS ANIME`
+box is replaced by a `VIEW DETAILS` button (we have no star-rating widget on
+this page); the toolbar's `ADD TO LIST ▾` dropdown is a plain `WATCHLIST`
+toggle. Watcher count and server count differ because they are real numbers
+here (4 mirrors) versus theirs (2 + H-SUB).
