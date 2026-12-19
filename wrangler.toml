@@ -4,6 +4,10 @@ compatibility_date = "2025-09-01"
 compatibility_flags = ["nodejs_compat"]
 workers_dev = true
 
+# ch.4kun.top is served by this Worker; Cloudflare owns the record for a custom
+# domain, so the Vercel CNAME that used to sit on the name has to be gone first.
+routes = [{ pattern = "ch.4kun.top", custom_domain = true }]
+
 [vars]
 PG_SCHEMA = "cloudhub"
 ANIVEXA_API_URL = "https://cloudhubv2-anivexa.itzjay4kyt.workers.dev"
