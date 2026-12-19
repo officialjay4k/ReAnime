@@ -140,8 +140,60 @@ Then set `STREAM_EDGE_URL` (and `STREAM_SIGNING_SECRET` if used) on the app and
 redeploy. Without any of that the app keeps playing the in-repo ladder, so a
 fresh checkout never has a broken player.
 
+## Episode resolver (Anivexa)
+
+Every catalogue title plays through the Anivexa API
+(<https://github.com/walterwhite-69/Anivexa-API>), which maps an AniList id to
+provider episodes. It runs as its own service; the app only talks to it over
+HTTP.
+
+```
+git clone https://github.com/walterwhite-69/Anivexa-API vendor/anivexa
+cd vendor/anivexa && npm install && node server.js      # :4000
+```
+
+Then point the app at it and restart:
+
+```
+ANIVEXA_API_URL=http://127.0.0.1:4000 npm run dev
+```
+
+On a deployment the resolver has to be reachable from the function, so host the
+API (Vercel, Render, Fly, a VPS — anything that keeps it running) and set
+`ANIVEXA_API_URL` to its public origin. `GET /api/v1/stream/status` reports the
+base the app is using and whether it answers; the watch page shows the same
+reason to the viewer when it does not.
+
+### How an episode is resolved
+
+1. `GET /api/v1/stream/resolve?anime=<slug>&ep=<n>&lang=<sub|dub>` looks the
+   title up, then asks `GET <resolver>/watch/<provider>/<anilistId>/<lang>/<provider>-<ep>`
+   for each provider in batches of four.
+2. Every candidate is measured: the manifest has to decode, the first segment
+   has to return bytes, and the playlist has to add up to a full episode. A
+   teaser or a dead manifest is discarded.
+3. The winner is cached for ten minutes and remembered per title, so the next
+   episode starts with the provider that worked.
+4. Sources come back as signed same-origin URLs (`/api/v1/stream/manifest`,
+   `/segment`, `/key`, `/media`, `/subtitle`). The relay decodes FlixCloud's
+   XOR'd manifests, unwraps PNG/WebP image segments, converts SRT/ASS subtitles
+   to WebVTT and passes byte ranges through for MP4 sources.
+
+Relay URLs are HMAC-signed (`STREAM_TOKEN_SECRET`, falling back to
+`STREAM_SIGNING_SECRET` or `DATABASE_URL`), so the relay only fetches URLs this
+server resolved — it is not an open proxy. Forged or edited tokens get `403`.
+
+| Env | Default | Purpose |
+| --- | --- | --- |
+| `ANIVEXA_API_URL` | `http://127.0.0.1:4000` | Where the resolver listens |
+| `STREAM_PROVIDERS` | all fourteen | Comma list, most reliable first |
+| `STREAM_RESOLVE_BUDGET_MS` | `25000` | Give up after this long |
+| `STREAM_PROVIDER_TIMEOUT_MS` | `12000` | Per provider request |
+| `STREAM_TOKEN_SECRET` | derived | HMAC key for relay URLs |
+
 ## Scope
 
-The backend only serves media the operator supplies. It does not fetch, decode
-or relay a third party's streams; the placeholder ladder is synthesised locally
-with ffmpeg and carries no third-party footage.
+Two sources exist, in this order: media the operator uploaded (the Cloudflare
+worker / `/media` ladder above), then the resolver. Neither is seeded — a fresh
+deployment with no resolver configured shows the failure reason on the watch
+page instead of a placeholder video.

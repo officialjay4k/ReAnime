@@ -268,3 +268,58 @@ export function officialEmbed(
 	if (!row?.youtube) return null;
 	return { label: 'YouTube', url: youtubeEmbed(row.youtube) };
 }
+
+/* ---------------------------------------------------------------- resolver -- */
+
+export interface Playback {
+	servers: ServerOption[];
+	provider?: string;
+	/** Human-readable reason the player has nothing to show. */
+	error?: string;
+}
+
+/**
+ * What the watch page plays for one episode: media this deployment owns, or a
+ * provider stream resolved through the Anivexa API. The second path is what
+ * makes every catalogue title playable; when it fails the caller gets the
+ * reason, not an empty player.
+ */
+export async function resolvePlayback(
+	animeId: string,
+	anilistId: number | string | null | undefined,
+	episode: number | string,
+	lang: 'sub' | 'dub'
+): Promise<Playback> {
+	const owned = await serversFor(animeId, episode, lang);
+	if (owned.length) return { servers: owned };
+
+	const { resolveStreams } = await import('./anivexa');
+	const id = String(anilistId ?? '').trim();
+	if (!/^\d+$/.test(id)) {
+		return {
+			servers: [],
+			error: 'This title has no AniList id, so no provider can be matched to it.'
+		};
+	}
+
+	const resolved = await resolveStreams(id, episode, lang);
+	if (!resolved.ok) return { servers: [], error: resolved.reason };
+
+	const servers: ServerOption[] = resolved.sources.map((source, index) => ({
+		id: index === 0 ? 'HD-2' : `${source.id}`,
+		label: source.server || source.provider,
+		quality: 'auto',
+		language: lang,
+		provider: source.provider,
+		hls: source.url,
+		kind: source.type,
+		subtitles: source.subtitles.map((track) => ({
+			label: track.label,
+			lang: track.lang,
+			url: track.url,
+			default: track.default
+		})),
+		embed: null
+	}));
+	return { servers, provider: resolved.provider };
+}

@@ -4,7 +4,7 @@
 	import AnimeCard from '$lib/components/AnimeCard.svelte';
 	import CommentsSection from '$lib/components/CommentsSection.svelte';
 	import Player from '$lib/components/Player.svelte';
-	import { titleOf, post } from '$lib/api';
+	import { titleOf, post, get } from '$lib/api';
 	import { ui, toasts } from '$lib/stores/app.svelte';
 
 	const data = $derived(page.data as any);
@@ -18,14 +18,57 @@
 
 	// The manifest comes from the server: an operator-configured edge (the Cloudflare
 	// worker in workers/stream/) with the in-repo ladder as the fallback.
+	// Episode sources are resolved on demand: the page renders at once and the
+	// player fills in when a provider answers, or shows why none did.
+	let resolved = $state<any[]>([]);
+	let resolving = $state(false);
+	let failure = $state('');
+	let resolveKey = $state('');
+
+	const servers = $derived([...((data.servers ?? []) as any[]), ...resolved]);
 	const selectedServer = $derived(
-		(data.servers ?? []).find((s: any) => s.id === server && s.language === lang) ?? null
+		servers.find((s: any) => s.id === server && s.language === lang) ??
+			servers.find((s: any) => s.language === lang) ??
+			null
 	);
+
+	async function resolveSource(): Promise<void> {
+		const id = anime?.anime_id;
+		if (!id) return;
+		const key = `${id}:${epNumber}:${lang}`;
+		if (resolveKey === key) return;
+		resolveKey = key;
+		if (((data.servers ?? []) as any[]).some((entry) => entry.language === lang && entry.hls))
+			return;
+		resolving = true;
+		failure = '';
+		try {
+			const res = await get<any>(
+				`/api/v1/stream/resolve?anime=${encodeURIComponent(id)}&ep=${epNumber}&lang=${lang}`
+			);
+			if (res?.servers?.length) resolved = res.servers;
+			else failure = res?.error || 'No provider returned a playable source for this episode.';
+		} catch (err) {
+			failure = (err as { message?: string })?.message || 'The resolver did not answer.';
+		} finally {
+			resolving = false;
+		}
+	}
+
+	const retry = (): void => {
+		resolveKey = '';
+		void resolveSource();
+	};
+
+	$effect(() => {
+		anime?.anime_id;
+		epNumber;
+		lang;
+		void resolveSource();
+	});
 	const STREAM = $derived(selectedServer?.hls ?? data.hls ?? data.hlsFallback ?? '');
 	const STREAM_FALLBACK = $derived(data.hlsFallback ?? '');
 	const embed = data.embed ?? null;
-	const availability = $derived((data.availability ?? []) as { site: string; url: string; type: string }[]);
-	const streamLinks = $derived(availability.filter((entry) => entry.type === 'stream'));
 	const onEmbed = $derived(Boolean(embed) && server === embed.label);
 
 	let query = $state('');
@@ -235,7 +278,7 @@
 						: false;
 
 	const audioRows = $derived<[string, string][]>(
-		(data.servers ?? []).some((entry: any) => entry.language === 'hsub')
+		servers.some((entry: any) => entry.language === 'hsub')
 			? [
 					['SUB', 'sub'],
 					['DUB', 'dub'],
@@ -466,27 +509,25 @@
 						{:else}
 							<div class="grid h-full place-items-center overflow-y-auto px-6 py-8">
 								<div class="max-w-md text-center">
-									<p class="text-base font-bold text-white">Not streamed here</p>
-									<p class="mt-1 text-xs leading-relaxed text-zinc-400">
-										This episode is not hosted on this site. Watch it on the official
-										service that carries it.
-									</p>
-									{#if streamLinks.length}
-										<div class="mt-4 flex flex-wrap justify-center gap-2">
-											{#each streamLinks as link}
-												<a
-													href={link.url}
-													target="_blank"
-													rel="noopener noreferrer"
-													class="rounded-md bg-white px-3 py-1.5 text-xs font-bold text-black transition hover:bg-zinc-200"
-													>{link.site}</a
-													>
-											{/each}
+									{#if resolving}
+										<p class="text-base font-bold text-white">Finding a source…</p>
+										<p class="mt-1 text-xs leading-relaxed text-zinc-400">
+											Resolving episode {epNumber} from the providers.
+										</p>
+										<div class="mx-auto mt-4 h-1 w-40 overflow-hidden rounded-full bg-white/10">
+											<div class="h-full w-1/2 animate-pulse rounded-full bg-primary"></div>
 										</div>
 									{:else}
-										<p class="mt-3 text-xs text-zinc-500">
-											No official listing recorded for this title yet.
+										<p class="text-base font-bold text-white">Playback failed</p>
+										<p class="mt-1 text-xs leading-relaxed text-zinc-400">
+											{failure || 'No source was returned for this episode.'}
 										</p>
+										<button
+											type="button"
+											onclick={retry}
+											class="mt-4 rounded-md bg-white px-3 py-1.5 text-xs font-bold text-black transition hover:bg-zinc-200"
+											>Retry</button
+										>
 									{/if}
 								</div>
 							</div>

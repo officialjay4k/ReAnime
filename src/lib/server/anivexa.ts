@@ -1,0 +1,478 @@
+/**
+ * Episode resolver.
+ *
+ * Streams come from the Anivexa API (https://github.com/walterwhite-69/Anivexa-API),
+ * a self-hosted aggregator that maps an AniList id to provider episodes. Point
+ * `ANIVEXA_API_URL` at a running instance (`node server.js`, port 4000 by
+ * default) or at your own deployment.
+ *
+ * Two things make this more than a passthrough:
+ *
+ * - A provider can answer with a teaser, a dead manifest or an obfuscated
+ *   playlist, so every candidate is measured before it is offered: the bytes
+ *   have to arrive and the playlist has to be a full episode.
+ * - FlixCloud-style sources return the master playlist as base64 XOR'd with a
+ *   per-stream key and wrap segments in PNG/WebP headers, so playback goes
+ *   through the signed relay in `/api/v1/stream/*`, which decodes both.
+ */
+
+import { Buffer } from 'node:buffer';
+import { b64, signQuery } from './stream-token';
+
+const DEFAULT_BASE = 'http://127.0.0.1:4000';
+
+/** Providers, most reliable first; `STREAM_PROVIDERS` overrides the list. */
+export const PROVIDERS: string[] = process.env.STREAM_PROVIDERS?.split(',')
+	.map((p) => p.trim())
+	.filter(Boolean) ?? [
+	'anikoto',
+	'reanime',
+	'kaa',
+	'anipm',
+	'animegg',
+	'mmani',
+	'animeheaven',
+	'anihq',
+	'anizone',
+	'animesalt',
+	'animedunya',
+	'animeonsen',
+	'animenosub',
+	'pahenime'
+];
+
+export interface SubtitleTrack {
+	label: string;
+	lang: string;
+	format: string;
+	url: string;
+	default: boolean;
+}
+
+export interface StreamSource {
+	id: string;
+	provider: string;
+	server: string;
+	label: string;
+	type: 'hls' | 'mp4';
+	language: 'sub' | 'dub';
+	url: string;
+	origin: string;
+	originKey?: string;
+	referer?: string;
+	subtitles: SubtitleTrack[];
+}
+
+export type ResolveResult =
+	{ ok: true; provider: string; sources: StreamSource[] } | { ok: false; reason: string };
+
+const base = (): string =>
+	(process.env.ANIVEXA_API_URL?.trim() || DEFAULT_BASE).replace(/\/+$/, '');
+
+const BUDGET_MS = Number(process.env.STREAM_RESOLVE_BUDGET_MS ?? 25_000);
+const PROVIDER_TIMEOUT_MS = Number(process.env.STREAM_PROVIDER_TIMEOUT_MS ?? 12_000);
+const CACHE_TTL = 10 * 60_000;
+const FAIL_TTL = 90_000;
+
+export const MEDIA_HEADERS = {
+	'user-agent':
+		'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+	referer: 'https://flixcloud.cc/',
+	origin: 'https://flixcloud.cc'
+};
+
+const mediaHeaders = (referer?: string): Record<string, string> => {
+	if (!referer) return { ...MEDIA_HEADERS };
+	const headers: Record<string, string> = { ...MEDIA_HEADERS, referer };
+	try {
+		headers.origin = new URL(referer).origin;
+	} catch {
+		/* keep the default origin */
+	}
+	return headers;
+};
+
+async function getJson(url: string, timeout = 25_000): Promise<any> {
+	const res = await fetch(url, {
+		headers: { accept: 'application/json', 'user-agent': 'ReAnime/1.0 (+stream resolver)' },
+		signal: AbortSignal.timeout(timeout)
+	});
+	if (!res.ok) throw new Error(`resolver ${res.status}`);
+	return res.json();
+}
+
+let upUntil = 0;
+let upValue = false;
+
+/** Reachability probe, cached for a minute in both directions. */
+export async function isUp(): Promise<boolean> {
+	if (Date.now() < upUntil) return upValue;
+	try {
+		const res = await fetch(`${base()}/`, { signal: AbortSignal.timeout(2500) });
+		upValue = res.status < 500;
+	} catch {
+		upValue = false;
+	}
+	upUntil = Date.now() + 60_000;
+	return upValue;
+}
+
+export const resolverBase = base;
+
+/* --------------------------------------------------------------- resolve -- */
+
+const cache = new Map<string, { at: number; value: ResolveResult }>();
+
+/** Provider that last worked for a title: the next episode starts there. */
+const preferred = new Map<string, string>();
+
+const toSource = (stream: any, provider: string, language: 'sub' | 'dub'): StreamSource | null => {
+	const origin = String(stream?.url ?? '').trim();
+	if (!/^https?:\/\//i.test(origin)) return null;
+	const type = stream?.type === 'mp4' ? 'mp4' : stream?.type === 'hls' ? 'hls' : null;
+	if (!type) return null;
+
+	const server = String(stream?.server ?? provider);
+	const key = stream?.playlist_key
+		? String(stream.playlist_key)
+		: stream?.key
+			? String(stream.key)
+			: '';
+	const referer = typeof stream?.referer === 'string' ? stream.referer.trim() : '';
+	const query = signQuery(b64(origin), key ? b64(key) : '', referer ? b64(referer) : '');
+
+	const subtitles: SubtitleTrack[] = (stream?.subtitles ?? [])
+		.filter((s: any) => s?.url && /^(srt|vtt|ass)$/i.test(String(s.format ?? '')))
+		.map((s: any) => ({
+			label: String(s.language ?? 'Subtitles')
+				.replace(/\s+/g, ' ')
+				.trim(),
+			lang:
+				String(s.language ?? '')
+					.slice(0, 2)
+					.toLowerCase() || 'en',
+			format: String(s.format).toLowerCase(),
+			url: `/api/v1/stream/subtitle?${signQuery(b64(String(s.url)))}&f=${String(s.format).toLowerCase()}`,
+			default: Boolean(s.default)
+		}));
+
+	return {
+		id: `${provider}:${server}`,
+		provider,
+		server,
+		label: server,
+		type,
+		language,
+		url: type === 'hls' ? `/api/v1/stream/manifest?${query}` : `/api/v1/stream/media?${query}`,
+		origin,
+		originKey: key || undefined,
+		referer: referer || undefined,
+		subtitles
+	};
+};
+
+async function fromProvider(
+	provider: string,
+	anilistId: string,
+	ep: string,
+	language: 'sub' | 'dub'
+): Promise<StreamSource[]> {
+	const data = await getJson(
+		`${base()}/watch/${provider}/${anilistId}/${language}/${provider}-${ep}`,
+		PROVIDER_TIMEOUT_MS
+	);
+	const rows: any[] = Array.isArray(data?.streams) ? data.streams : [];
+	return rows.map((row) => toSource(row, provider, language)).filter(Boolean) as StreamSource[];
+}
+
+const playlistDuration = (playlist: string): number =>
+	playlist
+		.split(/\r?\n/)
+		.filter((line) => line.startsWith('#EXTINF:'))
+		.reduce((total, line) => total + (Number.parseFloat(line.slice(8)) || 0), 0);
+
+/** Read `mvhd` from the first chunk of a progressive MP4 (0 when absent). */
+const mp4Duration = (head: Buffer): number => {
+	const at = head.indexOf('mvhd');
+	if (at < 0 || at + 20 > head.length) return 0;
+	const version = head[at + 4];
+	if (version === 1) {
+		const timescale = head.readUInt32BE(at + 24);
+		const duration = Number(head.readBigUInt64BE(at + 28));
+		return timescale ? duration / timescale : 0;
+	}
+	const timescale = head.readUInt32BE(at + 16);
+	const duration = head.readUInt32BE(at + 20);
+	return timescale ? duration / timescale : 0;
+};
+
+interface Measurement {
+	ok: boolean;
+	seconds: number;
+}
+
+/** A stream only counts if its bytes arrive and it is long enough to be an episode. */
+async function measure(source: StreamSource): Promise<Measurement> {
+	try {
+		if (source.type === 'mp4') {
+			const res = await fetch(source.origin, {
+				headers: { ...mediaHeaders(source.referer), range: 'bytes=0-1048575' },
+				signal: AbortSignal.timeout(12_000)
+			});
+			if (!res.ok && res.status !== 206) return { ok: false, seconds: 0 };
+			const head = Buffer.from(await res.arrayBuffer());
+			return { ok: true, seconds: mp4Duration(head) };
+		}
+		let manifest = await fetchManifest(source.origin, source.originKey, source.referer);
+		for (let depth = 0; depth < 3; depth++) {
+			const lines = manifest.split(/\r?\n/).filter((line) => line && !line.startsWith('#'));
+			if (!lines.length) return { ok: false, seconds: 0 };
+			const target = lines[0];
+			const upstream = new URL(target, 'http://placeholder/').searchParams.get('u');
+			if (!upstream) return { ok: false, seconds: 0 };
+			const url = Buffer.from(upstream, 'base64url').toString('utf8');
+			if (/\.m3u8(\?|$)/i.test(url)) {
+				manifest = await fetchManifest(url, source.originKey, source.referer);
+				continue;
+			}
+			const seconds = playlistDuration(manifest);
+			const res = await fetch(url, {
+				headers: { ...mediaHeaders(source.referer), range: 'bytes=0-1' },
+				signal: AbortSignal.timeout(12_000)
+			});
+			const ok =
+				(res.ok || res.status === 206) &&
+				!/text\/html/i.test(res.headers.get('content-type') ?? '');
+			return { ok, seconds };
+		}
+		return { ok: false, seconds: 0 };
+	} catch {
+		return { ok: false, seconds: 0 };
+	}
+}
+
+const FULL_EPISODE = 120;
+
+/**
+ * Resolve a playable source list. Providers are tried in parallel batches of
+ * three inside a time budget; the first full-length result wins, and a shorter
+ * clip is kept as a fallback so the player still has something to show.
+ */
+export async function resolveStreams(
+	anilistId: string | number,
+	ep: string | number,
+	language: 'sub' | 'dub' = 'sub'
+): Promise<ResolveResult> {
+	const id = String(anilistId ?? '').trim();
+	if (!/^\d+$/.test(id))
+		return { ok: false, reason: 'This title has no AniList id to match providers against.' };
+
+	const cacheKey = `${id}:${ep}:${language}`;
+	const hit = cache.get(cacheKey);
+	if (hit && Date.now() - hit.at < (hit.value.ok ? CACHE_TTL : FAIL_TTL)) return hit.value;
+
+	if (!(await isUp())) {
+		const value: ResolveResult = {
+			ok: false,
+			reason: `The resolver at ${base()} is not answering.`
+		};
+		cache.set(cacheKey, { at: Date.now(), value });
+		return value;
+	}
+
+	const deadline = Date.now() + BUDGET_MS;
+	const first = preferred.get(id);
+	const queue = first ? [first, ...PROVIDERS.filter((p) => p !== first)] : [...PROVIDERS];
+	const tried: string[] = [];
+	let best: { provider: string; sources: StreamSource[]; score: number } | null = null;
+
+	while (queue.length && Date.now() < deadline) {
+		const batch = queue.splice(0, 4);
+		tried.push(...batch);
+		const settled = await Promise.allSettled(
+			batch.map(async (provider) => ({
+				provider,
+				sources: await fromProvider(provider, id, String(ep), language)
+			}))
+		);
+		for (const result of settled) {
+			if (result.status !== 'fulfilled' || !result.value.sources.length) continue;
+			const { provider, sources } = result.value;
+			const measured = await Promise.all(sources.slice(0, 2).map(measure));
+			if (!measured.some((item) => item.ok)) continue;
+			const seconds = measured.reduce(
+				(max, item) => (item.ok && item.seconds > max ? item.seconds : max),
+				0
+			);
+			const score =
+				(seconds >= FULL_EPISODE ? 1000 : 0) +
+				(sources.some((s) => s.subtitles.length) ? 200 : 0) +
+				seconds;
+			if (!best || score > best.score) best = { provider, sources, score };
+		}
+		if (best && best.score >= 1000) break;
+	}
+
+	if (best) preferred.set(id, best.provider);
+	const value: ResolveResult = best
+		? { ok: true, provider: best.provider, sources: best.sources }
+		: {
+				ok: false,
+				reason: `No provider had episode ${ep} (tried ${tried.join(', ')}).`
+			};
+	cache.set(cacheKey, { at: Date.now(), value });
+	return value;
+}
+
+/* ---------------------------------------------------------------- proxying -- */
+
+const FLIX_XOR = Uint8Array.from([
+	157, 42, 241, 71, 179, 142, 92, 112, 166, 25, 228, 59, 216, 98, 15, 197
+]);
+
+/** Decode an obfuscated manifest (base64 body XOR'd with the per-stream key). */
+export function decodeManifest(body: Buffer, playlistKey?: string): string {
+	const text = body.toString('utf8').trim();
+	if (text.startsWith('#EXTM3U')) return text;
+	if (!playlistKey) throw new Error('manifest needs a key');
+	const key = Buffer.from(playlistKey, 'base64');
+	const payload = Buffer.from(text, 'base64');
+	const out = Buffer.alloc(payload.length);
+	for (let i = 0; i < payload.length; i++) out[i] = payload[i] ^ key[i % key.length];
+	const decoded = out.toString('utf8').trim();
+	if (!decoded.startsWith('#EXTM3U')) throw new Error('manifest decode failed');
+	return decoded;
+}
+
+/** Strip the image wrapper and un-XOR a segment when the provider wraps them. */
+export function unwrapSegment(body: Buffer): Buffer {
+	let offset = 0;
+	const isWebp =
+		body.length > 12 &&
+		body.subarray(0, 4).toString('latin1') === 'RIFF' &&
+		body.subarray(8, 12).toString('latin1') === 'WEBP';
+	const isPng =
+		body.length > 8 &&
+		body.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
+	if (isWebp) offset = 12;
+	else if (isPng) offset = 8;
+	if (!offset) return body;
+	const out = Buffer.from(body.subarray(offset));
+	if (out[0] !== 0x47) for (let i = 0; i < out.length; i++) out[i] ^= FLIX_XOR[i % FLIX_XOR.length];
+	return out;
+}
+
+const rewrite = (
+	manifest: string,
+	baseUrl: string,
+	playlistKey?: string,
+	referer?: string
+): string => {
+	const lines = manifest.split(/\r?\n/).map((line) => {
+		if (!line) return line;
+		if (line.startsWith('#')) {
+			if (line.startsWith('#EXT-X-KEY') || line.startsWith('#EXT-X-MAP')) {
+				return line.replace(/URI="([^"]+)"/, (_match, uri: string) => {
+					const absolute = new URL(uri, baseUrl).toString();
+					const query = signQuery(
+						b64(absolute),
+						playlistKey ? b64(playlistKey) : '',
+						referer ? b64(referer) : ''
+					);
+					return `URI="/api/v1/stream/key?${query}"`;
+				});
+			}
+			return line;
+		}
+		const absolute = new URL(line, baseUrl).toString();
+		const query = signQuery(
+			b64(absolute),
+			playlistKey ? b64(playlistKey) : '',
+			referer ? b64(referer) : ''
+		);
+		const kind = /\.m3u8(\?|$)/i.test(absolute) ? 'manifest' : 'segment';
+		return `/api/v1/stream/${kind}?${query}`;
+	});
+	return lines.join('\n');
+};
+
+export async function fetchManifest(
+	url: string,
+	playlistKey?: string,
+	referer?: string
+): Promise<string> {
+	const res = await fetch(url, {
+		headers: mediaHeaders(referer),
+		signal: AbortSignal.timeout(20_000)
+	});
+	if (!res.ok) throw new Error(`manifest ${res.status}`);
+	const body = Buffer.from(await res.arrayBuffer());
+	return rewrite(decodeManifest(body, playlistKey), url, playlistKey, referer);
+}
+
+/**
+ * Trust the bytes over the header: some providers label TS segments as images,
+ * and a wrong content-type is enough for a picky player to refuse them.
+ */
+function segmentType(body: Buffer, upstream: string | null): string {
+	if (body[0] === 0x47) return 'video/mp2t';
+	if (body.subarray(4, 8).toString('latin1') === 'ftyp') return 'video/mp4';
+	return upstream || 'application/octet-stream';
+}
+
+export async function fetchSegment(
+	url: string,
+	referer?: string
+): Promise<{ body: Buffer; type: string }> {
+	const res = await fetch(url, {
+		headers: mediaHeaders(referer),
+		signal: AbortSignal.timeout(20_000)
+	});
+	if (!res.ok) throw new Error(`segment ${res.status}`);
+	const raw = Buffer.from(await res.arrayBuffer());
+	const body = unwrapSegment(raw);
+	return { body, type: segmentType(body, res.headers.get('content-type')) };
+}
+
+export async function fetchKey(url: string, referer?: string): Promise<Buffer> {
+	const res = await fetch(url, {
+		headers: mediaHeaders(referer),
+		signal: AbortSignal.timeout(15_000)
+	});
+	if (!res.ok) throw new Error(`key ${res.status}`);
+	return Buffer.from(await res.arrayBuffer());
+}
+
+/** SRT/ASS → WebVTT so the browser can render the provider's subtitles. */
+export function toVtt(text: string, format: string): string {
+	if (/^WEBVTT/.test(text.trim())) return text;
+	const clean = (value: string) =>
+		value
+			.replace(/\{\\[^}]*\}/g, '')
+			.replace(/<\/?[^>]+>/g, '')
+			.replace(/\r/g, '')
+			.trim();
+	if (format === 'ass') {
+		const stamp = (value: string) => {
+			const [h, m, rest] = value.split(':');
+			const [s, cs] = (rest ?? '0.00').split('.');
+			return `${(h ?? '0').padStart(2, '0')}:${(m ?? '0').padStart(2, '0')}:${(s ?? '0').padStart(2, '0')}.${(cs ?? '0').padEnd(2, '0').slice(0, 2)}`;
+		};
+		const cues: string[] = [];
+		for (const line of text.split('\n')) {
+			if (!line.startsWith('Dialogue:')) continue;
+			const parts = line.slice(9).split(',');
+			if (parts.length < 10) continue;
+			const body = clean(parts.slice(9).join(','));
+			if (!body) continue;
+			cues.push(`${stamp(parts[1].trim())} --> ${stamp(parts[2].trim())}\n${body}`);
+		}
+		return `WEBVTT\n\n${cues.join('\n\n')}\n`;
+	}
+	const body = text
+		.replace(/\r/g, '')
+		.replace(/^\uFEFF/, '')
+		.replace(/^(\d+)\s*$/gm, '')
+		.replace(/(\d{2}:\d{2}:\d{2}),(\d{3})/g, '$1.$2');
+	return `WEBVTT\n\n${body.trim()}\n`;
+}

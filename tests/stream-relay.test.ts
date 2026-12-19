@@ -1,0 +1,53 @@
+import { describe, expect, it } from 'vitest';
+import { b64, signQuery, unb64, verifyQuery } from '../src/lib/server/stream-token';
+import { decodeManifest, toVtt, unwrapSegment } from '../src/lib/server/anivexa';
+
+const params = (query: string) => new URLSearchParams(query);
+
+describe('stream relay tokens', () => {
+	it('accepts a query it signed and recovers the url', () => {
+		const url = 'https://cdn.example/hls/index.m3u8?sig=1';
+		const query = signQuery(b64(url), b64('key-material'), b64('https://play.example/'));
+		expect(verifyQuery(params(query))).toBe(true);
+		expect(unb64(params(query).get('u')!)).toBe(url);
+		expect(unb64(params(query).get('k')!)).toBe('key-material');
+		expect(unb64(params(query).get('r')!)).toBe('https://play.example/');
+	});
+
+	it('rejects an unsigned or tampered url', () => {
+		const signed = signQuery(b64('https://cdn.example/a.m3u8'));
+		const tampered = signed.replace(/^u=[^&]+/, `u=${b64('https://evil.example/a.m3u8')}`);
+		expect(verifyQuery(params(signed))).toBe(true);
+		expect(verifyQuery(params(tampered))).toBe(false);
+		expect(verifyQuery(params(`u=${b64('https://evil.example/a.m3u8')}`))).toBe(false);
+		expect(verifyQuery(params('u=' + b64('https://x.example') + '&s=deadbeef'))).toBe(false);
+	});
+});
+
+describe('provider payload decoding', () => {
+	it('passes a plain playlist through and decodes a XOR payload', () => {
+		const plain = '#EXTM3U\n#EXTINF:6,\nseg.ts\n';
+		expect(decodeManifest(Buffer.from(plain))).toBe(plain.trim());
+
+		const key = Buffer.from('0123456789abcdef');
+		const payload = Buffer.from(plain);
+		const masked = Buffer.alloc(payload.length);
+		for (let i = 0; i < payload.length; i++) masked[i] = payload[i] ^ key[i % key.length];
+		const encoded = Buffer.from(masked.toString('binary'), 'binary').toString('base64');
+		expect(decodeManifest(Buffer.from(encoded), key.toString('base64'))).toBe(plain.trim());
+	});
+
+	it('strips the image wrapper and restores TS sync bytes', () => {
+		const ts = Buffer.from([0x47, 0x40, 0x11, 0x10]);
+		const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), ts]);
+		expect(unwrapSegment(png).subarray(0, 4)).toEqual(ts);
+		expect(unwrapSegment(ts)).toEqual(ts);
+	});
+
+	it('converts SRT to WebVTT', () => {
+		const vtt = toVtt('1\n00:00:01,500 --> 00:00:03,000\nHello\n', 'srt');
+		expect(vtt.startsWith('WEBVTT')).toBe(true);
+		expect(vtt).toContain('00:00:01.500 --> 00:00:03.000');
+		expect(vtt).not.toMatch(/^\d+$/m);
+	});
+});
