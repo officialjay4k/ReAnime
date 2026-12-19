@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { FRAME_ART } from '$lib/cosmetics';
 	import { page } from '$app/state';
 	import AnimeCard from '$lib/components/AnimeCard.svelte';
 	import { toasts } from '$lib/stores/app.svelte';
@@ -52,6 +53,9 @@
 			<div class="pf-id">
 				<div class="pf-avatar">
 					<img src={user?.pfp || '/rover.jpg'} alt="" />
+					{#if FRAME_ART[user?.avatarFrame ?? '']}
+						<img src={FRAME_ART[user?.avatarFrame ?? '']} alt="" aria-hidden="true" class="pf-frame absolute object-contain pointer-events-none" style="inset:-18%;width:136%;height:136%" />
+					{/if}
 					<span class="pf-lv" aria-label="Level {xp.level}"
 						><span class="pf-lv-label">LV</span><span class="pf-lv-num">{xp.level}</span></span
 					>

@@ -19,6 +19,7 @@
 		claims?: number;
 		seasonId?: string;
 		brand?: string;
+	image?: string | null;
 	};
 	type Category = {
 		type: string;
@@ -436,6 +437,7 @@
 						onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && claim(item)}
 					>
 						<div class="image-container c-1day7zy" aria-hidden="true">
+									{#if item.image}<img src={item.image} alt="" class="absolute inset-0 size-full object-contain p-2" />{/if}
 							<div class="glass-bg c-1day7zy"></div>
 							<div class="rarity-halo c-1day7zy" aria-hidden="true"></div>
 							<div class="specular-line c-1day7zy" aria-hidden="true"></div>

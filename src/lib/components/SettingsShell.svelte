@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { FRAME_ART } from '$lib/cosmetics';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import { session } from '$lib/stores/session.svelte';
@@ -576,6 +577,9 @@
 						<div class="user-card-info c-vqvdfg">
 							<div class="avatar-frame-wrapper group relative c-vqvdfg">
 								<img src={user.pfp || '/rover.jpg'} alt={user.username} class="user-avatar c-vqvdfg" />
+								{#if FRAME_ART[user.avatarFrame ?? '']}
+									<img src={FRAME_ART[user.avatarFrame ?? '']} alt="" aria-hidden="true" class="pointer-events-none absolute inset-0 size-full scale-[1.35] object-contain" />
+								{/if}
 								<button
 									class="avatar-upload-btn c-vqvdfg"
 									title="Edit avatar"
