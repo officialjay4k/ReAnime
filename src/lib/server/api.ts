@@ -22,7 +22,7 @@ import {
 	toVtt,
 	MEDIA_HEADERS
 } from '$lib/server/anivexa';
-import { unb64, verifyQuery } from '$lib/server/stream-token';
+import { b64, signQuery, unb64, verifyQuery } from '$lib/server/stream-token';
 import { clearartFor } from '$lib/hero-art';
 import { leave, touch, watchingEpisode, watchingTitle, isViewerId } from '$lib/server/presence';
 import logos from '../../../data/logos.json';
@@ -3762,8 +3762,26 @@ const streamResolve: Handler = async (ctx) => {
 	const anilist = ctx.url.searchParams.get('anilist') ?? anime?.anilist_id ?? null;
 	if (!anime && !anilist)
 		return json({ success: false, servers: [], error: 'Unknown title.' }, { status: 404 });
-	const playback = await resolvePlayback(anime?.anime_id ?? slug, anilist, ep, lang);
-	return ok({
+	const wantBoth = ctx.url.searchParams.get('lang') === 'both';
+	const id = anime?.anime_id ?? slug;
+	if (!wantBoth) {
+		const playback = await resolvePlayback(id, anilist, ep, lang);
+		return ok({
+			success: playback.servers.length > 0,
+			provider: playback.provider ?? null,
+			servers: playback.servers,
+			cache: playback.cache ?? 'miss',
+			providers: playback.providers ?? null,
+			error: playback.error ?? null
+		});
+	}
+	// Both audio tracks are offered on every episode, so a dub is one click away
+	// even when the page opened on the sub (and the other way round).
+	const [sub, dub] = await Promise.all([
+		resolvePlayback(id, anilist, ep, 'sub'),
+		resolvePlayback(id, anilist, ep, 'dub')
+	]);
+	const shape = (playback: typeof sub) => ({
 		success: playback.servers.length > 0,
 		provider: playback.provider ?? null,
 		servers: playback.servers,
@@ -3771,6 +3789,8 @@ const streamResolve: Handler = async (ctx) => {
 		providers: playback.providers ?? null,
 		error: playback.error ?? null
 	});
+	const primary = shape(lang === 'dub' ? dub : sub);
+	return ok({ ...primary, variants: { sub: shape(sub), dub: shape(dub) } });
 };
 
 /** Where the resolver points and whether it answers. */
@@ -3850,6 +3870,64 @@ const streamSubtitle: Handler = async (ctx) => {
 	}
 };
 
+/** Seek-preview sprite sheet, rewritten so the sprites load through this origin. */
+const streamThumbnails: Handler = async (ctx) => {
+	if (!signed(ctx)) return json({ success: false, message: 'Bad stream token' }, { status: 403 });
+	const url = upstreamOf(ctx);
+	if (!url) return json({ success: false, message: 'Missing sprite url' }, { status: 400 });
+	try {
+		const res = await fetch(url, {
+			headers: { 'user-agent': MEDIA_HEADERS['user-agent'], referer: MEDIA_HEADERS.referer },
+			signal: AbortSignal.timeout(15_000)
+		});
+		if (!res.ok) throw new Error(`thumbnails ${res.status}`);
+		// Cue payloads are sprite paths, absolute on some hosts and relative on others.
+		// The sheet URL carries no trailing slash but acts as a directory for its sprites.
+		const base = new URL(url.endsWith('/') ? url : `${url}/`);
+		// The thumbnail plugin walks the file two lines at a time, so header noise
+		// (NOTE/STYLE/REGION blocks) is dropped and only cues remain.
+		const raw = (await res.text()).replace(/\r/g, '').split('\n');
+		const cues: string[] = [];
+		for (const line of raw) {
+			const text = line.trim();
+			if (!text) continue;
+			if (/^(NOTE|STYLE|REGION)\b/.test(text)) continue;
+			cues.push(line);
+		}
+		const vtt = cues
+			.map((line) => {
+				const text = line.trim();
+				if (!text || text.startsWith('#') || text.startsWith('WEBVTT') || text.includes('-->'))
+					return line;
+				const [href, hash = ''] = text.split('#', 2);
+				const absolute = /^https?:\/\//i.test(href) ? href : new URL(href, base).toString();
+				return `/api/v1/stream/thumb?${signQuery(b64(absolute))}${hash ? `#${hash}` : ''}`;
+			})
+			.join('\n');
+		return mediaResponse(vtt, 'text/vtt; charset=utf-8', 'public, max-age=86400');
+	} catch (err) {
+		return json(
+			{ success: false, message: err instanceof Error ? err.message : 'Sprite sheet failed' },
+			{ status: 502 }
+		);
+	}
+};
+
+const streamThumb: Handler = async (ctx) => {
+	if (!signed(ctx)) return json({ success: false, message: 'Bad stream token' }, { status: 403 });
+	const url = upstreamOf(ctx);
+	if (!url) return json({ success: false, message: 'Missing sprite url' }, { status: 400 });
+	try {
+		const { body, type } = await fetchSegment(url, MEDIA_HEADERS.referer);
+		return mediaResponse(body, type.startsWith('image/') ? type : 'image/jpeg', 'public, max-age=86400, immutable');
+	} catch (err) {
+		return json(
+			{ success: false, message: err instanceof Error ? err.message : 'Sprite failed' },
+			{ status: 502 }
+		);
+	}
+};
+
 /** Range passthrough for progressive MP4 sources (same-origin playback). */
 const streamMedia: Handler = async (ctx) => {
 	if (!signed(ctx)) return json({ success: false, message: 'Bad stream token' }, { status: 403 });
@@ -3901,6 +3979,8 @@ const ROUTES: [RegExp, Record<string, Handler>][] = [
 	[/^\/stream\/key$/, { GET: streamKey }],
 	[/^\/stream\/media$/, { GET: streamMedia }],
 	[/^\/stream\/subtitle$/, { GET: streamSubtitle }],
+	[/^\/stream\/thumbnails$/, { GET: streamThumbnails }],
+	[/^\/stream\/thumb$/, { GET: streamThumb }],
 	[/^\/user$/, { GET: getUser }],
 	[/^\/user\/settings$/, { GET: getSettings, PATCH: patchSettings, POST: patchSettings }],
 	[/^\/user\/profile$/, { PATCH: updateProfile, POST: updateProfile }],

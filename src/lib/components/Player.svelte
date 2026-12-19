@@ -24,7 +24,9 @@
 		skipOutro = false,
 	hasNext = false,
 		intro = null,
-		outro = null
+		outro = null,
+		thumbnails = '',
+		chapters = []
 	}: {
 		src: string;
 		fallback?: string;
@@ -50,6 +52,10 @@
 		/** Measured intro and outro spans; the heuristic fills in when absent. */
 		intro?: { start: number; end: number } | null;
 		outro?: { start: number; end: number } | null;
+		/** Seek-preview sprite sheet, same shape the reference player receives. */
+		thumbnails?: string;
+		/** Chapter marks on the timeline, intro and outro included. */
+		chapters?: { start: number; end: number; title: string }[];
 	} = $props();
 
 	// Upstream hands playback to a third-party iframe; the clone runs its own
@@ -62,12 +68,14 @@
 		document.head.appendChild(style);
 	}
 
-	const THEME = 'var(--primary)';
+	const THEME = '#23ade5';
 	// The marker heuristic the overlays have always used: an intro inside the
 	// first 85 seconds, an outro inside the last 85.
 	const INTRO_END = 85;
 	const OUTRO_TAIL = 85;
 	const ICON = {
+		subtitle:
+			'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M19 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2Zm0 14H5V6h14v12ZM7 15h4v-1.5H9.5v-3H11V9H7v6Zm6 0h4v-1.5h-2.5v-3H17V9h-4v6Z"/></svg>',
 		backward:
 			'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor"><path d="M480-80q-75 0-140.5-28.5t-114-77q-48.5-48.5-77-114T120-440h80q0 117 81.5 198.5T480-160q117 0 198.5-81.5T760-440q0-117-81.5-198.5T480-720h-6l62 62-56 58-160-160 160-160 56 58-62 62h6q75 0 140.5 28.5t114 77q48.5 48.5 77 114T840-440q0 75-28.5 140.5t-77 114q-48.5 48.5-114 77T480-80ZM360-320v-180h-60v-60h120v240h-60Zm140 0q-17 0-28.5-11.5T460-360v-160q0-17 11.5-28.5T500-560h80q17 0 28.5 11.5T620-520v160q0 17-11.5 28.5T580-320h-80Zm20-60h40v-120h-40v120Z"></path></svg>',
 		forward:
@@ -279,30 +287,46 @@
 		return total > 120 ? { start: Math.max(0, total - OUTRO_TAIL), end: total } : null;
 	};
 
-	/** Intro and outro spans drawn onto the progress bar itself. */
-	const paintBands = (): void => {
-		const bar = art?.template?.$progress as HTMLElement | undefined;
+	/** Chapter marks for the timeline, shaped like the reference player's. */
+	const chapterMarks = (): { start: number; end: number; title: string }[] => {
+		if (chapters?.length) return chapters;
 		const total = art?.duration ?? 0;
-		if (!bar || !total) return;
-		let wrap = bar.querySelector<HTMLElement>('.skip-bands');
-		if (!wrap) {
-			wrap = document.createElement("div");
-			wrap.className = 'skip-bands';
-			bar.appendChild(wrap);
+		const introSpan = introRange();
+		const outroSpan = outroRange();
+		const marks: { start: number; end: number; title: string }[] = [];
+		if (introSpan) {
+			if (introSpan.start > 0) marks.push({ start: 0, end: introSpan.start, title: 'Intro' });
+			marks.push({ start: introSpan.start, end: introSpan.end, title: 'Opening' });
 		}
-		wrap.textContent = '';
-		for (const [range, kind] of [
-			[introRange(), 'intro'],
-			[outroRange(), 'outro']
-		] as const) {
-			if (!range || range.end <= range.start) continue;
-			const band = document.createElement("span");
-			band.className = `skip-band ${kind}`;
-			band.style.left = `${(range.start / total) * 100}%`;
-			band.style.width = `${((range.end - range.start) / total) * 100}%`;
-			band.title = kind === 'intro' ? 'Intro' : 'Outro';
-			wrap.appendChild(band);
+		const bodyStart = introSpan?.end ?? 0;
+		const bodyEnd = outroSpan?.start ?? total;
+		if (bodyEnd > bodyStart) marks.push({ start: bodyStart, end: bodyEnd, title: 'Episode' });
+		if (outroSpan) {
+			marks.push({ start: outroSpan.start, end: outroSpan.end, title: 'Ending' });
+			if (total > outroSpan.end) marks.push({ start: outroSpan.end, end: total, title: 'Preview' });
 		}
+		return marks;
+	};
+
+	/** The subtitle control opens the same menu the settings gear carries. */
+	// The reference player trims its bar to transport controls on phones, so the
+	// extra menus are dropped there too. Inline priority is needed: the skin's own
+	// control rules outrank a stylesheet-level display declaration.
+	const MOBILE_HIDDEN = ['quality', 'subtitle', 'screenshot', 'setting', 'pip', 'fullscreen'];
+	const syncControlVisibility = (): void => {
+		if (!shell) return;
+		const hide = window.innerWidth <= 768;
+		for (const name of MOBILE_HIDDEN)
+			for (const node of shell.querySelectorAll<HTMLElement>(`.art-control-${name}`))
+				node.style.setProperty('display', hide ? 'none' : '', hide ? 'important' : '');
+	};
+
+	const openSubtitleMenu = (): void => {
+		if (!art) return;
+		art.setting.show = true;
+		setTimeout(() => {
+			document.querySelector<HTMLElement>('.art-setting-item[data-name="Subtitles"]')?.click();
+		}, 60);
 	};
 
 	function playM3u8(this: Artplayer, video: HTMLVideoElement, url: string, player: Artplayer) {
@@ -326,6 +350,13 @@
 						value: index
 					}));
 					applySettings(player, levels, audio);
+					if (levels.length)
+						player.controls.update({
+							name: 'quality',
+							html: 'Auto',
+							selector: [{ html: 'Auto', value: -1, default: true }, ...levels]
+						});
+						syncControlVisibility();
 				});
 				engine.on(HlsCtor.Events.ERROR, (_e, data) => {
 					if (!data.fatal) return;
@@ -501,7 +532,12 @@
 		let skippedIntro = false;
 		let skippedOutro = false;
 		void (async () => {
-			const { default: ArtplayerCtor } = await import('artplayer');
+			const [{ default: ArtplayerCtor }, { default: chapterPlugin }, { default: vttThumbnailPlugin }] =
+				await Promise.all([
+					import('artplayer'),
+					import('artplayer-plugin-chapter'),
+					import('artplayer-plugin-vtt-thumbnail')
+				]);
 			if (disposed || !shell || generation !== playerGeneration) return;
 
 
@@ -543,11 +579,11 @@
 				layers: [
 					{
 						name: 'skipIntro',
-						html: '<button class="skip-button" type="button">Skip Intro</button>',
+						html: '<button class="skip-button" type="button"><span class="skip-button-progress"></span><span class="skip-button-text">Skip Intro</span></button>',
 						style: {
 							position: 'absolute',
-							right: '16px',
-							bottom: '112px',
+							left: '12px',
+							bottom: '78px',
 							display: 'none',
 							pointerEvents: 'auto'
 						},
@@ -558,11 +594,11 @@
 					},
 					{
 						name: 'skipOutro',
-						html: '<button class="skip-button" type="button">Skip Outro</button>',
+						html: '<button class="skip-button" type="button"><span class="skip-button-progress"></span><span class="skip-button-text">Skip Outro</span></button>',
 						style: {
 							position: 'absolute',
-							right: '16px',
-							bottom: '112px',
+							right: '12px',
+							bottom: '78px',
 							display: 'none',
 							pointerEvents: 'auto'
 						},
@@ -573,7 +609,24 @@
 					}
 				],
 				customType: { m3u8: playM3u8 },
+				plugins: [
+					chapterPlugin({ chapters: chapterMarks() }),
+					...(thumbnails ? [vttThumbnailPlugin({ vtt: thumbnails })] : [])
+				],
 				controls: [
+					{
+						name: 'quality',
+						position: 'right',
+						index: 10,
+						html: 'Auto',
+						style: { marginRight: '10px' },
+						selector: [{ html: 'Auto', value: -1, default: true }],
+						onSelect(item: unknown) {
+							const choice = item as SettingOption;
+							if (hls) hls.currentLevel = Number(choice.value);
+							return choice.html;
+						}
+					},
 					{
 						name: 'backward',
 						position: 'right',
@@ -603,19 +656,19 @@
 						click: () => art?.toggle()
 					},
 					{
-						name: 'forward85',
+						name: 'subtitle',
 						position: 'right',
 						index: 7,
-						html: ICON.forward85,
-						tooltip: 'Forward 85s',
-						click: () => {
-							if (art) art.currentTime = Math.min(art.duration, art.currentTime + 85);
-						}
+						html: ICON.subtitle,
+						tooltip: 'Subtitles',
+						click: () => openSubtitleMenu()
 					}
 				]
-			});
+				});
 
 			mountChromeSkin();
+
+			syncControlVisibility();
 
 			applySettings(art, [], []);
 			art.on('ready', () => {
@@ -648,9 +701,22 @@
 						});
 					}
 
-				paintBands();
-				art.on('video:durationchange', paintBands);
-				art.on('resize', paintBands);
+				const paintSkipProgress = () => {
+					const t = art?.currentTime ?? 0;
+					for (const [name, span] of [
+						['skipIntro', introRange()],
+						['skipOutro', outroRange()]
+					] as const) {
+						const fill = shell?.querySelector<HTMLElement>(
+							`.art-layer-${name} .skip-button-progress`
+						);
+						if (!fill || !span || span.end <= span.start) continue;
+						const pct = Math.min(1, Math.max(0, (t - span.start) / (span.end - span.start)));
+						fill.style.width = `${(1 - pct) * 100}%`;
+					}
+				};
+				art.on('video:timeupdate', paintSkipProgress);
+				paintSkipProgress();
 				art.on('video:volumechange', () => {
 					if (!art) return;
 					try {
@@ -687,8 +753,10 @@
 				}
 				const intro = art.layers.skipIntro;
 				const outro = art.layers.skipOutro;
-				if (intro) intro.style.display = inIntro && !skipIntro ? 'block' : 'none';
-				if (outro) outro.style.display = inOutro && !skipOutro ? 'block' : 'none';
+				// The button stays available for as long as the span lasts, whether or not
+				// auto-skip is armed, exactly like the reference player.
+				if (intro) intro.style.display = inIntro ? 'block' : 'none';
+				if (outro) outro.style.display = inOutro ? 'block' : 'none';
 			});
 			const syncCenterIcon = () => shell?.classList.toggle('is-playing', !!art?.playing);
 			art.on('video:play', syncCenterIcon);
@@ -765,27 +833,7 @@
 		text-shadow: var(--art-subtitle-shadow);
 	}
 
-	.player-shell :global(.skip-button) {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.5rem;
-		overflow: hidden;
-		border: 1px solid rgb(255 255 255 / 0.16);
-		border-radius: 6px;
-		background: rgb(0 0 0 / 0.72);
-		padding: 0.5rem 0.85rem;
-		font-size: 12px;
-		font-weight: 700;
-		letter-spacing: 0.02em;
-		color: #fff;
-		cursor: pointer;
-		backdrop-filter: blur(6px);
-		transition: background 0.15s ease;
-	}
 
-	.player-shell :global(.skip-button:hover) {
-		background: rgb(35 173 229 / 0.85);
-	}
 
 	.player-shell :global(.sound-prompt) {
 		display: inline-flex;
@@ -839,22 +887,6 @@
 		}
 	}
 
-	.player-shell :global(.skip-bands) {
-		position: absolute;
-		inset: 0;
-		pointer-events: none;
-		z-index: 25;
-	}
 
-	.player-shell :global(.skip-band) {
-		position: absolute;
-		top: 0;
-		height: 100%;
-		border-radius: 2px;
-		background: rgb(35 173 229 / 0.6);
-	}
 
-	.player-shell :global(.skip-band.outro) {
-		background: rgb(35 173 229 / 0.45);
-	}
 </style>

@@ -70,6 +70,11 @@ export interface ServerOption {
 	/** 'mp4' plays natively, 'hls' needs hls.js. */
 	kind?: 'hls' | 'mp4';
 	subtitles?: SubtitleTrack[];
+	/** WebVTT sprite sheet for the seek preview. */
+	thumbnails?: string;
+	intro?: { start: number; end: number; title?: string };
+	outro?: { start: number; end: number; title?: string };
+	chapters?: { start: number; end: number; title: string }[];
 	embed: EmbedSource | null;
 }
 
@@ -332,6 +337,10 @@ export async function resolvePlayback(
 			url: track.url,
 			default: track.default
 		})),
+		thumbnails: source.thumbnails,
+		intro: source.intro,
+		outro: source.outro,
+		chapters: source.chapters,
 		embed: null
 	}));
 	return {

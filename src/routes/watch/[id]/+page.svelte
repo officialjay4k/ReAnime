@@ -66,7 +66,11 @@ import CommentsSection from '$lib/components/CommentsSection.svelte';
 	]);
 	const selectedServer = $derived(
 		servers.find((s: any) => s.id === server && s.language === lang) ??
-			servers.find((s: any) => s.language === lang) ??
+			// The default row is the one carrying the seek-preview sheet, the way the
+			// reference player's own source does.
+			servers
+				.filter((s: any) => s.language === lang)
+				.sort((a: any, b: any) => Number(Boolean(b.thumbnails)) - Number(Boolean(a.thumbnails)))[0] ??
 			null
 	);
 	// A dub the resolver could not fill must not strand the page, so a failed dub
@@ -198,6 +202,9 @@ import CommentsSection from '$lib/components/CommentsSection.svelte';
 		epNumber;
 		lang;
 		void resolveLang(lang);
+		// The other track resolves in parallel, so switching audio never waits on a cold
+		// provider sweep and neither button is ever missing.
+		void resolveLang(lang === 'dub' ? 'sub' : 'dub');
 		if (lang !== 'dub' && epDub) void resolveLang('dub');
 	});
 	const STREAM = $derived(selectedServer?.hls ?? data.hls ?? data.hlsFallback ?? '');
@@ -1038,8 +1045,12 @@ import CommentsSection from '$lib/components/CommentsSection.svelte';
 					autoPlay={autoplay}
 					skipIntro={autoskip && skipIntroOn}
 					skipOutro={autoskip && skipOutroOn}
-					intro={skipSpans.intro}
-					outro={skipSpans.outro}
+					intro={skipSpans.intro ?? selectedServer?.intro ?? null}
+					outro={skipSpans.outro ?? selectedServer?.outro ?? null}
+					chapters={selectedServer?.chapters ?? []}
+					thumbnails={selectedServer?.thumbnails ??
+						servers.find((s: any) => s.language === lang && s.thumbnails)?.thumbnails ??
+						''}
 								kind={selectedServer?.kind ?? 'hls'}
 								tracks={selectedServer?.subtitles ?? []}
 								fallback={STREAM_FALLBACK !== STREAM ? STREAM_FALLBACK : ''}

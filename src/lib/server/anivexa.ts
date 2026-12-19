@@ -64,6 +64,11 @@ export interface StreamSource {
 	originKey?: string;
 	referer?: string;
 	subtitles: SubtitleTrack[];
+	/** WebVTT sprite sheet for the seek preview. */
+	thumbnails?: string;
+	intro?: { start: number; end: number; title?: string };
+	outro?: { start: number; end: number; title?: string };
+	chapters?: { start: number; end: number; title: string }[];
 }
 
 export interface ProviderNote {
@@ -203,6 +208,12 @@ export const subtitleFormat = (track: any): 'srt' | 'vtt' | 'ass' => {
 	return fromUrl ? (normalise(fromUrl) as 'srt' | 'vtt' | 'ass') : 'vtt';
 };
 
+const span = (raw: any): { start: number; end: number; title?: string } | undefined =>
+	Number.isFinite(raw?.start) && Number.isFinite(raw?.end)
+		? { start: Number(raw.start), end: Number(raw.end), title: raw.title ? String(raw.title) : undefined }
+		: undefined;
+
+
 const toSource = (stream: any, provider: string, language: 'sub' | 'dub'): StreamSource | null => {
 	const origin = String(stream?.url ?? '').trim();
 	if (!/^https?:\/\//i.test(origin)) return null;
@@ -248,7 +259,17 @@ const toSource = (stream: any, provider: string, language: 'sub' | 'dub'): Strea
 		origin,
 		originKey: key || undefined,
 		referer: referer || undefined,
-		subtitles
+		subtitles,
+		thumbnails: stream?.thumbnails_vtt
+			? `/api/v1/stream/thumbnails?${signQuery(b64(String(stream.thumbnails_vtt)), '', referer ? b64(referer) : '')}`
+			: undefined,
+		intro: span(stream?.intro),
+		outro: span(stream?.outro),
+		chapters: Array.isArray(stream?.chapters)
+			? stream.chapters
+					.filter((c: any) => Number.isFinite(c?.start) && Number.isFinite(c?.end))
+					.map((c: any) => ({ start: Number(c.start), end: Number(c.end), title: String(c.title ?? '') }))
+			: undefined
 	};
 };
 
