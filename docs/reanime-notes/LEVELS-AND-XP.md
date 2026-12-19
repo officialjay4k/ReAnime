@@ -30,9 +30,37 @@ Anchors published by the site, all reproduced exactly:
 | 100 | 10,916,400 | the top |
 
 The step per level grows by exactly 240 XP each level
-(`cost(L) = 120(L+1)² + 1880(L+1) − 2000 − xpForLevel(L) = 240L + 2240`), so level 2
-costs 2,240 and level 80 costs 20,960. The last stretch is flat: **10,000,000 XP**
-from 80 to 100, which the guide calls "your bar runs toward 10,000,000".
+(`cost(L) = 120(L+1)² + 1880(L+1) − 2000 − xpForLevel(L) = 240L + 2000`), so level 2
+costs 2,240 and level 80 costs 21,200. The last stretch is flat: **10,000,000 XP**
+from 80 to 100, which the guide calls "your bar runs toward 10,000,000", so
+`xpForLevel(100) = 916,400 + 10,000,000 = 10,916,400`.
+
+### The two representations, and why they agree
+
+The client never does that arithmetic. It ships the curve already divided by 100
+(`chunks/CBqDP2jE`, `c(r)`), which is the form our `xpForLevel` mirrors:
+
+```
+xpForLevel(display) = level > 80 ? 0 : level === 80 ? 100_000 : 20 + round(2.4·level)
+```
+
+`2.4L + 20` is exactly `(240L + 2000) / 100`, rounded. Cumulative rounding drifts
+by up to a couple of units per level but cancels over ten-level spans, so the
+published thresholds still reproduce to the digit from the display curve:
+
+| Level | Sum of display costs | ×100 | Published |
+|---|---|---|---|
+| 2 | 22 | 2,200 | level-1 bar reads `0 / 2,200 XP` |
+| 10 | 288 | 28,800 | 28,800 |
+| 20 | 836 | 83,600 | 83,600 |
+| 50 | 3,920 | 392,000 | 392,000 |
+| 80 | 9,164 | 916,400 | 916,400 |
+| 100 | 109,164 | 10,916,400 | 10,916,400 |
+
+`tests/xp-curve.test.ts` pins both ends: the per-level costs, the 109,164 total
+(our `XP_TO_LEVEL_CAP`), and the 9,999,999 cap on the displayed bar
+(`MAX_XP`), which is why the profile bar can only ever fill to 9,999,999 and XP
+beyond the level cap is reported separately.
 
 ## How the API reports it
 

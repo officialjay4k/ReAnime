@@ -479,6 +479,22 @@ export const levelFromXp = (xp: number): { level: number; into: number; need: nu
 	return { level, into: remaining, need: xpForLevel(level) };
 };
 
+/** The bar the profile renders is capped at 9,999,999 displayed XP. */
+export const MAX_XP = 9_999_999;
+
+/** Total XP needed to stand at the level cap, i.e. what level 100 costs. */
+export const XP_TO_LEVEL_CAP = Array.from({ length: MAX_LEVEL - 1 }, (_, index) => xpForLevel(index + 1)).reduce(
+        (total, cost) => total + cost,
+        0
+);
+
+/** XP earned past the cap is shown on its own, never folded into the bar. */
+export const xpPastCap = (xp: number): number => Math.max(0, xp - XP_TO_LEVEL_CAP);
+
+/** Progress fraction of the capped bar, 0 to 1. */
+export const xpFraction = (xp: number): number =>
+        Math.max(0, Math.min(1, (xp * XP_DISPLAY_SCALE) / MAX_XP));
+
 export const xpIntoLevel = (xp: number): number => {
 	const { into } = levelFromXp(xp);
 	return into;
