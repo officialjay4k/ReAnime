@@ -1,8 +1,96 @@
 # Cloudflare cutover runbook
 
-Status: **executed 2026-12-19**. `ch.4kun.top` is a custom domain on the Worker
-`cloudhubv2-app` (version `7fd21b03`), proxied by Cloudflare (104.21.24.179,
-172.67.219.223). The Vercel project `reanime0` is untouched and remains the rollback.
+Status: **app half complete, DNS half blocked (2026-12-19 16:45 UTC).**
+
+The Worker `cloudhubv2-app` is healthy and verified on its own hostname; the
+hostname `ch.4kun.top` still answers from Vercel because the `ch` record on the
+`4kun.top` zone is a plain CNAME to `cname.vercel-dns.com`, and nothing in this
+environment can rewrite it.
+
+### Current evidence (measured, not remembered)
+
+```
+$ getent hosts ch.4kun.top
+76.76.21.241   cname.vercel-dns.com ch.4kun.top
+$ curl -sSI https://ch.4kun.top | grep -Ei '^(server|x-vercel-id):'
+server: Vercel
+x-vercel-id: cle1::iad1::mvvvm-...
+```
+
+```
+$ curl -sS https://cloudhubv2-app.itzjay4kyt.workers.dev/api/v1/stream/status
+{"success":true,"base":"https://cloudhubv2-anivexa.itzjay4kyt.workers.dev","up":true}
+$ curl -sS 'https://cloudhubv2-app.itzjay4kyt.workers.dev/api/v1/stream/resolve?anime=one-piece-xamk74&ep=1'
+success true, provider anikoto, 4 servers
+$ curl -sS '<first server hls url>'      # relayed through the Worker
+HTTP/2 200, content-type: application/vnd.apple.mpegurl, 1029 bytes of #EXTM3U
+$ curl -sS '<first subtitle url>'        # relayed through the Worker
+HTTP/2 200, content-type: text/vtt, WEBVTT cues
+```
+
+Chromium against the Worker: `/home` computes `background-color: rgb(0,0,0)`,
+`color: rgb(255,255,255)`, `font-family: "Inter Variable", Inter, sans-serif`,
+two stylesheets applied (styled, not bare); `/watch/one-piece-xamk74` reaches
+`currentTime 85 s` at `1440x1080` after `video.play()` with every API call on the
+page returning < 400.
+
+### Why the DNS half is blocked here
+
+| Attempt                                                                           | Result                                                                                                     |
+| --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `GET /client/v4/zones?name=4kun.top` with `Cloudflare_API_Token`                  | `9109 Invalid access token`                                                                                |
+| `GET /client/v4/user/tokens/verify` same token                                    | `1000 Invalid API Token`                                                                                   |
+| `GET /client/v4/accounts/<id>/workers/scripts` same token                         | `10000 Authentication error`                                                                               |
+| `npx wrangler whoami`                                                             | no cached OAuth session, no wrangler on the box                                                            |
+| `dash.cloudflare.com` in the harness browser                                      | Turnstile "Verify you are human" — not something to solve by automation                                    |
+| `routes = [{ pattern = "ch.4kun.top", custom_domain = true }]` in `wrangler.toml` | deploy pipeline cannot take over a record it does not manage; reverted in `44c1dcb` so builds keep working |
+
+What is needed is one of: a token with **Zone.DNS Edit** on `4kun.top` (and
+**Workers Routes Edit** to attach the domain), or a `wrangler login` session, or
+a dashboard click. Any of the three finishes the cutover in under a minute:
+
+```bash
+# 1. free the name (the record is DNS-only, so Vercel is answering directly)
+curl -X DELETE -H "Authorization: Bearer $TOKEN" \
+  "https://api.cloudflare.com/client/v4/zones/$ZONE/dns_records/$RECORD"
+# 2. hand the hostname to the Worker (creates the record and the certificate)
+CLOUDFLARE_API_TOKEN=$TOKEN npx wrangler deploy --domain ch.4kun.top
+```
+
+Dashboard equivalent: 4kun.top -> DNS -> delete the `ch` CNAME, then Workers ->
+`cloudhubv2-app` -> Settings -> Domains and Routes -> Add custom domain
+`ch.4kun.top`.
+
+### Verification checklist for whoever flips it
+
+```bash
+curl -sSI https://ch.4kun.top | grep -Ei '^(server|cf-ray|x-vercel-id):'
+#   expect: server: cloudflare + cf-ray present, and no x-vercel-id
+curl -sS 'https://ch.4kun.top/api/v1/stream/resolve?anime=one-piece-xamk74&ep=1' | head -c 120
+#   expect: {"success":true, ... "servers":[...]}
+curl -sS 'https://ch.4kun.top/api/v1/anime/one-piece-xamk74' | jq '.episodes_total'
+#   expect: 1180
+```
+
+Then a browser pass: `/home` styled, `/watch/one-piece-xamk74` plays past 5 s,
+and no 5xx in the network panel while the watch page fans out its API calls.
+
+Rollback stays instant: re-create the `ch` CNAME to `cname.vercel-dns.com`
+(DNS-only) and Vercel `reanime0` answers again with whatever `main` last built.
+
+### What was already done from this side
+
+- `main` merged into `cf-migration` (`3c36573`), so the Worker carries the
+  episode fix, the "New on site" recency ranking, the trimmed catalogue and the
+  bounded feed waits.
+- The Worker no longer closes the shared Postgres pool after each response
+  (`495f2d3`): concurrent requests on a page that fans out used to lose their
+  sockets, which showed up as 1101 exceptions on `/rating`, `/comments` and
+  `/watchlist`.
+- Measured TTFB now that both targets run the same code — Worker p50 132 ms /
+  Vercel p50 118 ms on `/home`, instead of the 3.31 s the preview used to take.
+  `cloudhubv2-app` (version `7fd21b03`), proxied by Cloudflare (104.21.24.179,
+  172.67.219.223). The Vercel project `reanime0` is untouched and remains the rollback.
 
 What the cutover actually took:
 
@@ -31,15 +119,15 @@ Vercel kept building from `main` throughout, so the rollback target is whatever
 
 ## What is already in place
 
-| Piece | Value |
-| --- | --- |
-| Worker | `cloudhubv2-app` (workers.dev, `workers_dev = true`) |
-| Entry | `.svelte-kit/cloudflare/_worker.js`, built with `ADAPTER=cloudflare` |
-| Hyperdrive | `919b13bc3d1d49ab9428ca9c745dafd2` → Supabase pooler, `[[hyperdrive]]` binding `HYPERDRIVE` |
-| Database | Supabase Postgres, document row in schema `cloudhub` (`state.id = 'main'`) |
-| Schema var | `PG_SCHEMA = "cloudhub"` in `[vars]`, also applied per request via `setSchema()` |
-| Provider service | separate Worker `cloudhubv2-anivexa` (`/api/v1/stream/status` reports it as `base`) |
-| Zone | `4kun.top` already on Cloudflare (Vercel is the current origin) |
+| Piece            | Value                                                                                       |
+| ---------------- | ------------------------------------------------------------------------------------------- |
+| Worker           | `cloudhubv2-app` (workers.dev, `workers_dev = true`)                                        |
+| Entry            | `.svelte-kit/cloudflare/_worker.js`, built with `ADAPTER=cloudflare`                        |
+| Hyperdrive       | `919b13bc3d1d49ab9428ca9c745dafd2` → Supabase pooler, `[[hyperdrive]]` binding `HYPERDRIVE` |
+| Database         | Supabase Postgres, document row in schema `cloudhub` (`state.id = 'main'`)                  |
+| Schema var       | `PG_SCHEMA = "cloudhub"` in `[vars]`, also applied per request via `setSchema()`            |
+| Provider service | separate Worker `cloudhubv2-anivexa` (`/api/v1/stream/status` reports it as `base`)         |
+| Zone             | `4kun.top` already on Cloudflare (Vercel is the current origin)                             |
 
 Deploy command (from a clean tree, on the branch):
 
