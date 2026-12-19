@@ -1433,3 +1433,49 @@ invite mode → no code → `403`; invite mode → correct code → `200 role:Us
 - `site.registration` survived a page load, which is the proof the `hydrate()`
   fix holds: before it, the live process rewrote `site` to `{notice}` within
   seconds of any write.
+
+## 2026-12-19 — Episodes resolve through Anivexa
+
+The player used to stop at "Not streamed here" for every title without an
+uploaded file, because `serversFor()` only ever returned operator-owned media.
+The watch page now resolves on demand:
+
+- `src/lib/server/anivexa.ts` talks to the Anivexa API (`ANIVEXA_API_URL`,
+  default `http://127.0.0.1:4000`), tries fourteen providers in batches of four,
+  measures each candidate (manifest decodes, first segment returns bytes, the
+  playlist covers a full episode) and remembers the winner per title so the next
+  episode starts there.
+- `src/lib/server/stream-token.ts` HMAC-signs every relay URL, so
+  `/api/v1/stream/{manifest,segment,key,media,subtitle}` cannot be used as an
+  open proxy (forged token -> `403`, verified).
+- `resolvePlayback()` merges owned media with resolver output; the watch page
+  renders immediately, shows "Finding a source…" while it waits, and replaces
+  the official-provider panel with "Playback failed" plus the reason and Retry.
+- The watch route now falls back to `animeFor()` (the synthesised catalogue row),
+  so the 20,996 titles that exist only in the search index are addressable
+  instead of returning `anime: null`.
+- Subtitles now auto-select: `Player.svelte` switches the default track on at
+  `loadedmetadata` (1264 cues loaded on Attack on Titan 1).
+
+**Local verification (3 confirmations, 2026-12-19T00:4xZ):**
+
+| Title | Episode | Result | First frame | Duration |
+| --- | --- | --- | --- | --- |
+| Attack on Titan (`attack-on-titan-p9y2p9`) | 1 | playing, 36 s buffered | 2.0 s | 1541 s |
+| One Piece (`one-piece-xamk74`) | 1 | playing, 20 s buffered | 2.1 s | 1500 s |
+| Jujutsu Kaisen S2 (`jujutsu-kaisen-season-2-wb8tb9`) | 3 | playing, 30 s buffered | 1.9 s | 1436 s |
+
+Also resolved: `pupa-pxbepu` (anipm), `gantz-8vy6td`, `teekyuu-88sbdv`,
+`mars-of-destruction-u9z7zn`, `hen-zemi-tuj965`. A dead resolver produces
+`Playback failed / The resolver at http://127.0.0.1:9999 is not answering. /
+Retry` in the player.
+
+Timings: cold resolve 13-28 s depending on how far down the provider list the
+hit is, cached resolve 12 ms, next episode of the same title 7 s, segment relay
+5.1 MB in 0.15 s.
+
+**Blocked:** the live site. `ch.4kun.top` still 404s `/api/v1/stream/status`
+because this build is not deployed, and no `VERCEL_TOKEN` is present in this
+session (`env` has none, `~/.vercel` is empty), so `vercel deploy` cannot run.
+The deployed app also needs `ANIVEXA_API_URL` pointing at a reachable Anivexa
+instance, which needs hosting the user controls.

@@ -933,3 +933,21 @@ got a 401 (no cookie in SSR) and the page fell back to a hardcoded
 "All systems operational" while the browser logged a failed request. The
 endpoint is public now, and the page says "Status unavailable — treat this page
 as unknown, not healthy" when the feed does not answer.
+
+## 2026-12-19 — A failed stream shows the reason, never an outbound link list
+
+The watch page used to answer a missing source with "Not streamed here" and a
+list of official providers. That reads as a redirect away from the site, which
+is not what this deployment is for. The panel is now a failure screen: what went
+wrong (`No provider had episode 7 (tried mmani, anikoto, …)`, `The resolver at
+… is not answering.`) and a Retry button that clears the memoised key and asks
+again.
+
+## 2026-12-19 — Anivexa stays an external service
+
+The resolver is not vendored into this repo. `Anivexa-API` ships no licence
+file, so copying its source here would be a redistribution the author has not
+granted; the app therefore talks to it over HTTP and the checkout lives at
+`vendor/anivexa` (or anywhere else) with `ANIVEXA_API_URL` naming it. If the
+owner later wants it in-process, dropping a licensed copy at `vendor/anivexa`
+and importing `index.js` is the only change needed.
