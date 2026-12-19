@@ -12,6 +12,8 @@
     "format": "prettier --write .",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:e2e": "playwright test",
+    "test:e2e:update": "playwright test --update-snapshots",
     "start": "node build",
     "start:dev": "vite dev --port 12000",
     "user": "tsx scripts/create-user.ts",
@@ -21,6 +23,7 @@
     "deploy:check": "node scripts/deploy-status.mjs"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@sveltejs/adapter-node": "^5.2.12",
     "@sveltejs/adapter-vercel": "^6.3.5",
     "@sveltejs/kit": "^2.20.0",
