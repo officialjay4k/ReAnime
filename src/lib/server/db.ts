@@ -259,6 +259,12 @@ export interface SiteNotice {
 
 export interface SiteSettings {
 	notice: SiteNotice;
+	/**
+	 * Who may register. Absent means "fall back to SIGNUP_CODE", which is how a
+	 * store written before this setting behaves; storing `open` overrides the
+	 * environment so registration reopens without a redeploy.
+	 */
+	registration?: { mode: 'open' | 'invite'; code?: string };
 }
 
 export interface DB {
@@ -527,7 +533,9 @@ function hydrate(doc: DB): DB {
 		is_private: row.is_private ?? false,
 		updated_at: row.updated_at ?? row.added_at
 	}));
-	doc.site = { notice: { ...DEFAULT_SITE.notice, ...(doc.site?.notice ?? {}) } };
+	// Keep every site setting; rebuilding the object from `notice` alone silently
+	// dropped the ones added after it (registration) on every db() call.
+	doc.site = { ...doc.site, notice: { ...DEFAULT_SITE.notice, ...(doc.site?.notice ?? {}) } };
 	if (!Array.isArray(doc.lists)) doc.lists = [];
 	if (!Array.isArray(doc.invites)) doc.invites = [];
 	if (!Array.isArray(doc.quests)) doc.quests = [];

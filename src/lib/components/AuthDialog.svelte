@@ -23,6 +23,8 @@
 	let verify = $state<'idle' | 'working' | 'solved' | 'error'>('idle');
 	let human = $state<{ challenge: string; token: string } | null>(null);
 	let showRegPassword = $state(false);
+	let inviteCode = $state('');
+	let needsInvite = $state(false);
 	let showRegConfirm = $state(false);
 
 	const sha256 = async (input: string) => {
@@ -31,6 +33,20 @@
 			.map((b) => b.toString(16).padStart(2, '0'))
 			.join('');
 	};
+
+	async function checkRegistration() {
+		try {
+			const res = await fetch('/api/v1/registration');
+			const data = await res.json();
+			needsInvite = Boolean(data?.requires_code);
+		} catch {
+			needsInvite = false;
+		}
+	}
+
+	$effect(() => {
+		if (open && tab === 'register') void checkRegistration();
+	});
 
 	async function solveHuman() {
 		verify = 'working';
@@ -101,7 +117,7 @@
 		if (password !== confirm) return fail('Passwords do not match');
 		busy = true;
 		try {
-			await post('/api/v1/auth/signup', { email, username, password, human });
+			await post('/api/v1/auth/signup', { email, username, password, human, code: inviteCode.trim() });
 			await session.refresh();
 			open = false;
 			toasts.push('Account created', 'You are signed in.', 'success');
@@ -260,6 +276,14 @@
 									</button>
 									</div>
 								</div>
+
+				{#if needsInvite}
+					<div class="flex flex-col gap-1.5 c-1l8dgc0">
+						<label for="reg-invite" class="text-[11px] font-semibold tracking-widest text-gray-500 uppercase c-1l8dgc0">Invite code</label>
+						<input class="h-11 w-full rounded-md border border-white/[0.08] bg-[#0a0b10] px-3 text-white placeholder:text-gray-500 focus:border-primary/60 focus:ring-0 c-18rf843" type=text id="reg-invite" name="invite" placeholder="Ask the owner for the code" autocomplete="off" spellcheck="false" bind:value={inviteCode} />
+						<p class="form-hint c-vqvdfg">This site is invite-only right now.</p>
+					</div>
+				{/if}
 
 				<div
 					class="verify-strip c-1l8dgc0"

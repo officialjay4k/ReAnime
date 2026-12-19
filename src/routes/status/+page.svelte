@@ -15,7 +15,12 @@
 
 	<div class="mt-4 flex items-center gap-2 rounded-xl border border-primary/30 bg-primary/[0.06] px-4 py-3">
 		<span class="size-2 rounded-full bg-primary"></span>
-		<p class="text-sm font-semibold text-primary">All systems operational</p>
+		<p class="text-sm font-semibold" class:text-primary={services.length > 0} class:text-amber-400={services.length === 0}>
+			{services.length > 0 ? 'All systems operational' : 'Status unavailable'}
+		</p>
+		{#if services.length === 0}
+			<p class="mt-1 text-xs text-zinc-500">The status feed did not answer. Treat this page as unknown, not healthy.</p>
+		{/if}
 	</div>
 
 	<ul class="mt-4 divide-y divide-white/5 overflow-hidden rounded-xl border border-white/5">

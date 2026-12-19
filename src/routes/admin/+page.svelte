@@ -34,6 +34,48 @@
 	};
 	let notice = $state<Notice>({ ...emptyNotice, ...(data.notice ?? {}) });
 	let savingNotice = $state(false);
+	let regMode = $state<'open' | 'invite'>('open');
+	let regCode = $state('');
+	let savingReg = $state(false);
+	let regLoaded = $state(false);
+
+	async function loadRegistration() {
+		try {
+			const res = await fetch('/api/v1/admin/site', { credentials: 'include' });
+			if (!res.ok) return;
+			const body = await res.json();
+			const reg = body?.site?.registration;
+			regMode = reg?.mode === 'invite' ? 'invite' : 'open';
+			regCode = reg?.code ?? '';
+		} finally {
+			regLoaded = true;
+		}
+	}
+
+	async function saveRegistration() {
+		savingReg = true;
+		try {
+			const res = await fetch('/api/v1/admin/registration', {
+				method: 'PUT',
+				credentials: 'include',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify({ mode: regMode, code: regCode })
+			});
+			const body = await res.json().catch(() => ({}));
+			if (!res.ok) {
+				alert(body?.message ?? 'Could not save');
+				return;
+			}
+			regMode = body.registration?.mode ?? regMode;
+			alert(regMode === 'open' ? 'Registration is open to everyone.' : 'Registration now needs the invite code.');
+		} finally {
+			savingReg = false;
+		}
+	}
+
+	$effect(() => {
+		if (!regLoaded) void loadRegistration();
+	});
 
 	type Member = { id: string; username: string; role: string; level: number };
 	let members = $state<Member[]>([]);
@@ -359,6 +401,50 @@
 				<input type="checkbox" bind:checked={notice.dismissible} class="size-3.5 accent-primary" />
 				Members can dismiss it
 			</label>
+		</div>
+	</div>
+
+	<div class="mt-8 rounded-xl border border-white/[0.08] bg-white/[0.02]">
+		<div class="flex items-center justify-between border-b border-white/[0.06] px-4 py-3">
+			<div>
+				<h2 class="text-sm font-bold text-white">Who can register</h2>
+				<p class="mt-0.5 text-xs text-zinc-500">
+					Stored here, not in the deployment's environment, so it can be changed without a redeploy.
+				</p>
+			</div>
+			<button
+				type="button"
+				class="rounded-md bg-primary px-3 py-1.5 text-xs font-bold text-black disabled:opacity-50"
+				onclick={saveRegistration}
+				disabled={savingReg}>{savingReg ? 'Saving…' : 'Save'}</button
+			>
+		</div>
+		<div class="grid gap-3 p-4 sm:grid-cols-2">
+			<label class="text-[10px] uppercase tracking-wider text-zinc-500"
+				>Mode
+				<select
+					class="mt-1 w-full rounded-md border border-white/10 bg-black/40 px-2 py-1.5 text-sm text-white"
+					bind:value={regMode}
+				>
+					<option value="open">Open — anyone can create an account</option>
+					<option value="invite">Invite only — needs a code</option>
+				</select>
+			</label>
+			<label class="text-[10px] uppercase tracking-wider text-zinc-500"
+				>Invite code
+				<input
+					class="mt-1 w-full rounded-md border border-white/10 bg-black/40 px-2 py-1.5 text-sm text-white disabled:opacity-40"
+					bind:value={regCode}
+					maxlength="64"
+					disabled={regMode === 'open'}
+					placeholder="At least 3 characters"
+				/>
+			</label>
+			<p class="text-xs text-zinc-500 sm:col-span-2">
+				{regMode === 'open'
+					? 'The first account on an empty site becomes Admin; everyone after that is a member.'
+					: 'Share the code with the people you want in. The dialog asks for it automatically.'}
+			</p>
 		</div>
 	</div>
 

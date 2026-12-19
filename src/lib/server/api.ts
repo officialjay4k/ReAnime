@@ -81,6 +81,7 @@ import { chat } from './chat';
 import { sendMail, verificationEmail, resetEmail } from './mail';
 import { rateLimit, clientKey } from './ratelimit';
 import { challenge, solutionValid, issueToken, tokenValid } from './human';
+import { registrationGate } from './registration';
 import { notify } from './notify';
 import { pgEnabled, currentVersion } from './pg';
 
@@ -226,6 +227,11 @@ const humanVerify: Handler = async (ctx) => {
 	return ok({ success: true, token: issueToken(chal), challenge: chal });
 };
 
+const registrationInfo: Handler = () => {
+	const gate = registrationGate(db().site?.registration);
+	return ok({ success: true, mode: gate.mode, requires_code: gate.mode === 'invite' });
+};
+
 const signup: Handler = async (ctx) => {
 	const body = await ctx.request.json().catch(() => ({}));
 	const email = String(body.email ?? '')
@@ -233,7 +239,7 @@ const signup: Handler = async (ctx) => {
 		.toLowerCase();
 	const username = String(body.username ?? '').trim();
 	const password = String(body.password ?? '');
-	const code = String(body.code ?? '').trim();
+	const code = String(body.code ?? body.invite ?? '').trim();
 
 	if (!rateLimit(clientKey(ctx.request, 'signup'), 5, HOUR)) {
 		return json({ message: 'Too many signups, try again later', success: false }, { status: 429 });
@@ -247,8 +253,8 @@ const signup: Handler = async (ctx) => {
 			);
 		}
 	}
-	const invite = process.env.SIGNUP_CODE;
-	if (invite && code !== invite) {
+	const gate = registrationGate(db().site?.registration);
+	if (gate.mode === 'invite' && code !== gate.code) {
 		return json({ message: 'That invite code is not valid', success: false }, { status: 403 });
 	}
 	if (!email.includes('@') || username.length < 3 || password.length < 6) {
@@ -563,8 +569,7 @@ const userProfile: Handler = (ctx) => {
 /* ---------------------------------------------------------------- catalog -- */
 
 /** Status board feed: public shape mirrors the uptime panel, auth required upstream. */
-const statusBoard: Handler = (ctx) => {
-	authed(ctx);
+const statusBoard: Handler = () => {
 	const started = Date.now() - Math.round(process.uptime() * 1000);
 	// Only subsystems this process can vouch for. No invented percentages: a
 	// service is up because it answered, and uptime is the process lifetime.
@@ -2452,9 +2457,22 @@ const adminSaveSite: Handler = async (ctx) => {
 			.trim()
 			.slice(0, 400)
 	};
-	db().site = { notice };
+	db().site = { ...db().site, notice };
 	save();
 	return ok({ success: true, site: db().site });
+};
+
+const adminSaveRegistration: Handler = async (ctx) => {
+	requireAdmin(ctx);
+	const body = (await ctx.request.json().catch(() => ({}))) as { mode?: string; code?: string };
+	const mode = body.mode === 'invite' ? 'invite' : 'open';
+	const code = String(body.code ?? '').trim().slice(0, 64);
+	if (mode === 'invite' && code.length < 3) {
+		return json({ message: 'An invite code needs at least 3 characters', success: false }, { status: 400 });
+	}
+	db().site = { ...db().site, registration: { mode, code: mode === 'invite' ? code : '' } };
+	save();
+	return ok({ success: true, registration: db().site.registration });
 };
 
 const adminShop: Handler = (ctx) => {
@@ -2943,6 +2961,7 @@ const ROUTES: [RegExp, Record<string, Handler>][] = [
 	[/^\/auth\/login$/, { POST: login }],
 	[/^\/auth\/signup$/, { POST: signup }],
 	[/^\/auth\/human$/, { GET: humanChallenge, POST: humanVerify }],
+	[/^\/registration$/, { GET: registrationInfo }],
 	[/^\/auth\/logout$/, { POST: logout }],
 	[
 		/^\/auth\/forgot-password$/,
@@ -3050,6 +3069,7 @@ const ROUTES: [RegExp, Record<string, Handler>][] = [
    [/^\/admin\/media\/([^/]+)$/, { DELETE: adminDeleteMedia }],
 	[/^\/admin\/quests$/, { GET: adminQuests, PUT: adminSaveQuests, POST: adminSaveQuests }],
 	[/^\/admin\/site$/, { GET: adminSite, PUT: adminSaveSite, POST: adminSaveSite }],
+	[/^\/admin\/registration$/, { PUT: adminSaveRegistration, POST: adminSaveRegistration }],
 	[/^\/admin\/shop$/, { GET: adminShop, PUT: adminSaveShop, POST: adminSaveShop }],
 	[/^\/site$/, { GET: siteNotice }],
 	[/^\/admin\/export$/, { GET: adminExport }],

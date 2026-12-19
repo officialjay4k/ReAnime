@@ -877,3 +877,59 @@ Cloudflare token returns `9109 Invalid access token`, the R2 S3 keys return
 `Unauthorized`, and no Vercel token is present. Local dev, a signed worker edge
 and a production `adapter-node` build were all verified; the exact remaining
 commands are in `docs/STREAMING.md`.
+
+## 2026-12-19 — Registration is a stored setting, not an environment variable
+
+**Problem.** A real person tried to register on production and got
+`That invite code is not valid` as the first thing they saw. Two independent
+faults produced it at once:
+
+1. `SIGNUP_CODE` was set on the Vercel project, so the server required an invite.
+2. The signup dialog had no invite field and never sent one, so every attempt
+   failed with that message no matter what the visitor did.
+
+Environment variables on Vercel are baked into a deployment, so fixing this by
+unsetting the variable still needed a redeploy — which was rate limited (see
+below). The gate now lives in the store (`site.registration`) and the
+environment is only a fallback:
+
+| stored | `SIGNUP_CODE` | result |
+| --- | --- | --- |
+| `open` | set or unset | anyone can register |
+| `invite` + code | ignored | the code is required |
+| `invite` + blank code | ignored | treated as open, never a lockout |
+| absent | set | code required (behaviour of older stores) |
+| absent | unset | open |
+
+The dialog asks `/api/v1/registration` when the register tab opens and renders
+the invite field only when a code is required. `/admin` has a "Who can
+register" card that writes the setting, so opening or closing signups no longer
+needs a deployment.
+
+**Verified end to end** against a local build with `SIGNUP_CODE=letmein` still
+set: open → signup with no code → `200 {"role":"User"}`; invite → no code →
+`403`; invite → right code → `200`.
+
+## 2026-12-19 — The first account becomes Admin, and only the first
+
+`users.length === 0 ? 'Admin' : 'User'`. Friends who register on a site that
+already has an owner get `User`; the local run above confirms it. `hydrate()`
+still promotes the oldest account when a store somehow has members but no
+admin, so an install can never become unreachable.
+
+## 2026-12-19 — `hydrate()` was dropping every site setting except `notice`
+
+`db()` hydrates on every call, and hydrate rebuilt `doc.site` as
+`{ notice }`. Anything stored next to it — the registration setting, and any
+future site option — was erased on the next `db()` call and therefore never
+made it to Postgres. Site settings now spread the stored object and only
+normalise `notice`. This is the reason admin toggles could appear to save and
+then read back as unset.
+
+## 2026-12-19 — The status page may not claim health it cannot see
+
+`/api/v1/status` called `authed()`, so the server-side load on `/status` always
+got a 401 (no cookie in SSR) and the page fell back to a hardcoded
+"All systems operational" while the browser logged a failed request. The
+endpoint is public now, and the page says "Status unavailable — treat this page
+as unknown, not healthy" when the feed does not answer.

@@ -1393,3 +1393,33 @@ Re-ran everything on a clean sandbox:
   episode switch work, the English subtitle track attaches, no page errors.
 - Only non-2xx during a signed-out visit is `401 /api/v1/user`, which is the
   session probe, not playback.
+
+## Phase 10 — new-user escalation and live QA (2026-12-19)
+
+**Reported by the owner:** registering on the live site fails immediately with
+`That invite code is not valid`; friends must not all become admins; "so many
+things that don't work".
+
+**Root causes found**
+
+| # | Fault | Where | Fix |
+| --- | --- | --- | --- |
+| 1 | `SIGNUP_CODE` set in Vercel, so signup demanded an invite | `api.ts` signup | gate moved to `site.registration` (`src/lib/server/registration.ts`), env only a fallback |
+| 2 | Signup dialog had no invite field and sent no code | `AuthDialog.svelte` | field appears when `/api/v1/registration` reports invite mode; body carries `code` |
+| 3 | `hydrate()` rebuilt `doc.site` as `{notice}`, dropping every other setting | `db.ts` | spread the stored object, normalise only `notice` |
+| 4 | No way to change the gate without a redeploy | `/admin` | "Who can register" card → `PUT /api/v1/admin/registration` |
+| 5 | `/api/v1/status` required auth, page claimed "all systems operational" while the call failed | `api.ts`, `/status` | endpoint public; page reports unknown instead of healthy |
+| 6 | `adminSaveSite` replaced the whole site object, wiping siblings | `api.ts` | spreads the existing settings |
+
+**Live QA pass** (`scripts/qa-live.mjs`, signed in as the owner, 38 routes ×
+desktop 1440 + mobile 390): every page returned 200 with rendered content and
+no console/page errors except `/status` (500 from the status API, now fixed),
+`/parties` and `/login`/`/register` (404 — those routes exist in `main` but the
+live build predates them; see DEPLOY.md), and the 404 page itself, which is
+correct behaviour.
+
+**Registration verified locally** with `SIGNUP_CODE=letmein` still set, using a
+throwaway `qa` schema: open mode → signup with no code → `200 role:User`;
+invite mode → no code → `403`; invite mode → correct code → `200 role:User`.
+
+**Docs:** rationale and the gate truth table in `docs/harness/DECISIONS.md`.
