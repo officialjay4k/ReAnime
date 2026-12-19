@@ -555,8 +555,10 @@ const presenceGrant: Handler = (ctx) => {
 };
 
 const userProfile: Handler = (ctx) => {
-	const username = ctx.params.username;
-	const user = db().users.find((u) => u.username.toLowerCase() === username.toLowerCase());
+	// The route captures the name into `slug`; reading `username` here answered
+	// every request with a 500.
+	const username = String(ctx.params.slug ?? ctx.params.username ?? '').replace(/^@/, '');
+	const user = db().users.find((u) => String(u.username ?? '').toLowerCase() === username.toLowerCase());
 	if (!user) return json({ success: false, message: 'Not found' }, { status: 404 });
 	return ok({
 		success: true,
