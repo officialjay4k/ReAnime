@@ -19,7 +19,7 @@
 		claims?: number;
 		seasonId?: string;
 		brand?: string;
-	image?: string | null;
+		image?: string | null;
 	};
 	type Category = {
 		type: string;
@@ -437,7 +437,11 @@
 						onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && claim(item)}
 					>
 						<div class="image-container c-1day7zy" aria-hidden="true">
-									{#if item.image}<img src={item.image} alt="" class="absolute inset-0 size-full object-contain p-2" />{/if}
+							{#if item.image}<img
+									src={item.image}
+									alt=""
+									class="absolute inset-0 size-full object-contain p-2"
+								/>{/if}
 							<div class="glass-bg c-1day7zy"></div>
 							<div class="rarity-halo c-1day7zy" aria-hidden="true"></div>
 							<div class="specular-line c-1day7zy" aria-hidden="true"></div>
@@ -479,6 +483,8 @@
 											<img
 												class="pe-still c-s8xmg0"
 												src={`/profile-effects/${item.id}-b.webp`}
+												onerror={(e) =>
+													((e.currentTarget as HTMLImageElement).style.visibility = 'hidden')}
 												srcset={`/profile-effects/${item.id}-b-sm.webp 300w, /profile-effects/${item.id}-b.webp 600w`}
 												sizes="(min-width: 640px) 200px, 48vw"
 												alt=""
@@ -498,6 +504,8 @@
 											<img
 												class="pe-still pe-still-front c-s8xmg0"
 												src={`/profile-effects/${item.id}-f.webp`}
+												onerror={(e) =>
+													((e.currentTarget as HTMLImageElement).style.visibility = 'hidden')}
 												srcset={`/profile-effects/${item.id}-f-sm.webp 300w, /profile-effects/${item.id}-f.webp 600w`}
 												sizes="(min-width: 640px) 200px, 48vw"
 												alt=""
@@ -520,6 +528,8 @@
 											draggable="false"
 											loading="lazy"
 											src={`https://static.anicdn.cc/avatar-decorations/${item.id}.avif`}
+											onerror={(e) =>
+												((e.currentTarget as HTMLImageElement).style.visibility = 'hidden')}
 											class="avatar-frame-overlay c-sp3d7k"
 											style="z-index: 0;"
 										/>

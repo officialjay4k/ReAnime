@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
+	import { invalidateAll } from '$app/navigation';
 	import { post } from '$lib/api';
 	import RankedName from '$lib/components/RankedName.svelte';
 	import { decorUrl } from '$lib/decor';
@@ -19,7 +20,12 @@
 	let loadingMore = $state(false);
 	let exhausted = $state(false);
 
-	const posts = $derived([...(data.posts ?? []), ...more] as any[]);
+	// Pagination can hand back a post the first page already showed; the feed keys on id.
+	const posts = $derived(
+		([...(data.posts ?? []), ...more] as any[]).filter(
+			(p, i, all) => all.findIndex((other) => other.id === p.id) === i
+		)
+	);
 	const pinned = $derived(
 		(data.trending?.length ? data.trending : posts.filter((p) => p.pinned)).slice(0, 5)
 	);
@@ -30,6 +36,11 @@
 	let title = $state('');
 	let content = $state('');
 	let composerOpen = $state(false);
+	let postingIn = $state('General');
+	let pickerOpen = $state(false);
+	let previewMode = $state(false);
+	let wholeSpoiler = $state(false);
+	let bodyEl = $state<HTMLTextAreaElement | null>(null);
 	let searchOpen = $state(false);
 	let query = $state('');
 	let slide = $state(0);
@@ -111,12 +122,57 @@
 		return { destroy: () => observer.disconnect() };
 	}
 
+	const slugFor = (name: string) =>
+		name
+			.toLowerCase()
+			.replace(/[^a-z0-9]+/g, '-')
+			.replace(/^-|-$/g, '');
+
+	// Bold, italic and inline spoiler wrap the selection in the markdown the
+	// same textarea already writes by hand.
+	function wrap(open: string, close: string) {
+		const el = bodyEl;
+		if (!el) return;
+		const start = el.selectionStart;
+		const end = el.selectionEnd;
+		const picked = content.slice(start, end);
+		content = content.slice(0, start) + open + picked + close + content.slice(end);
+		queueMicrotask(() => {
+			el.focus();
+			el.setSelectionRange(start + open.length, start + open.length + picked.length);
+		});
+	}
+
+	function insert(text: string) {
+		const el = bodyEl;
+		if (!el) return;
+		const start = el.selectionStart;
+		content = content.slice(0, start) + text + content.slice(el.selectionEnd);
+		queueMicrotask(() => {
+			el.focus();
+			el.setSelectionRange(start + text.length, start + text.length);
+		});
+	}
+
 	async function submit() {
 		if (!session.user) return toasts.push('Sign in', 'Sign in to post.', 'error');
 		if (!title.trim() || !content.trim()) return;
 		try {
-			await post('/api/v1/community/posts', { title, content });
-			location.href = '/community';
+			await post('/api/v1/community/posts', {
+				title,
+				content: wholeSpoiler ? `||${content}||` : content,
+				category: slugFor(postingIn),
+				images: [],
+				flair: postingIn,
+				pinned: false
+			});
+			toasts.push('Post created successfully!', 'It is at the top of the feed.', 'default');
+			title = '';
+			content = '';
+			wholeSpoiler = false;
+			previewMode = false;
+			composerOpen = false;
+			await invalidateAll();
 		} catch {
 			toasts.push('Post', 'Could not publish that post.', 'error');
 		}
@@ -435,7 +491,7 @@
 							>
 						</button>
 					</div>
-				{:else}
+				{:else if !composerOpen}
 					<div
 						class="swap-pane flex items-center gap-2 rounded-xl border border-border bg-card p-3 transition-colors hover:border-primary/50 lg:gap-3 lg:p-4"
 					>
@@ -535,32 +591,201 @@
 					</div>
 				{/if}
 				{#if composerOpen}
-					<div class="mt-3 rounded-xl border border-border bg-card p-3 lg:p-4">
-						<input
-							class="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground outline-none focus:border-primary/60"
-							placeholder="Post title"
-							aria-label="Post title"
-							bind:value={title}
-						/>
-						<textarea
-							class="mt-2 w-full resize-y rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus:border-primary/60"
-							rows="3"
-							placeholder="Write something..."
-							aria-label="Post body"
-							bind:value={content}
-						></textarea>
-						<div class="mt-2 flex justify-end gap-2">
-							<button
-								class="h-8 rounded-md px-3 text-xs font-bold text-muted-foreground hover:bg-muted hover:text-foreground"
-								type="button"
-								onclick={() => (composerOpen = false)}>Cancel</button
-							>
-							<button
-								class="h-8 rounded-md bg-primary px-3 text-xs font-bold text-primary-foreground disabled:opacity-50"
-								type="button"
-								disabled={!title.trim() || !content.trim()}
-								onclick={submit}>Post</button
-							>
+					<div class="mt-3 relative z-20 overflow-hidden rounded-xl border border-primary/20 bg-card shadow-lg shadow-primary/5">
+						<div class="space-y-6 p-6">
+							<div class="flex items-center gap-3">
+								<a
+									class="transition-transform hover:scale-110"
+									href={session.user ? `/@${session.user.username}` : '/community'}
+								>
+									<div
+										class="relative flex size-8 h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-muted text-sm text-muted-foreground ring-2 ring-background"
+									>
+										{#if session.user?.pfp}
+											<img alt={session.user.username} class="h-full w-full object-cover" src={session.user.pfp} />
+										{:else}
+											<span>{session.user ? session.user.username.slice(0, 1) : '?'}</span>
+										{/if}
+									</div>
+								</a>
+								<span class="text-sm font-bold text-muted-foreground">Posting in</span>
+								<div class="relative">
+									<button
+										type="button"
+										class="inline-flex h-7 shrink-0 items-center justify-center gap-1.5 rounded-full border border-dashed border-border bg-muted/30 px-3 text-[0.8rem] font-medium transition hover:border-primary/30 hover:bg-primary/5 hover:text-primary"
+										aria-haspopup="menu"
+										aria-expanded={pickerOpen}
+										onclick={() => (pickerOpen = !pickerOpen)}
+									>
+										<span class="font-bold">{postingIn}</span>
+										<svg
+											aria-hidden="true"
+											class="size-3.5"
+											fill="none"
+											stroke="currentColor"
+											stroke-linecap="round"
+											stroke-linejoin="round"
+											stroke-width="2"
+											viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></svg
+										>
+									</button>
+									{#if pickerOpen}
+										<div
+											role="menu"
+											class="absolute left-0 top-full z-50 mt-1 min-w-32 overflow-hidden rounded-lg bg-popover p-1 text-popover-foreground shadow-md ring-1 ring-foreground/10"
+										>
+											{#each categoryNames as name (name)}
+												<button
+													type="button"
+													role="menuitemradio"
+													aria-checked={postingIn === name}
+													class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm outline-none hover:bg-muted"
+													onclick={() => {
+														postingIn = name;
+														pickerOpen = false;
+													}}
+												>
+													<span class="w-4 shrink-0">{postingIn === name ? '✓' : ''}</span>
+													{name}
+												</button>
+											{/each}
+										</div>
+									{/if}
+								</div>
+							</div>
+
+							<div class="space-y-3">
+								<input
+									class="h-auto w-full border-none bg-transparent px-0 py-2 text-3xl font-black tracking-tight text-foreground shadow-none outline-none placeholder:text-muted-foreground/30 focus-visible:ring-0"
+									placeholder="Give your post a title..."
+									autofocus
+									bind:value={title}
+								/>
+								{#if previewMode}
+									<div class="prose prose-invert min-h-[160px] w-full text-lg leading-relaxed">
+										{#if content.trim()}
+											{@html renderMarkdown(content)}
+										{:else}
+											<p class="text-muted-foreground">Nothing to preview yet.</p>
+										{/if}
+									</div>
+								{:else}
+									<textarea
+										bind:this={bodyEl}
+										class="min-h-[160px] w-full resize-none border-none bg-transparent p-0 text-lg leading-relaxed text-muted-foreground/90 shadow-none outline-none placeholder:text-muted-foreground focus-visible:ring-0"
+										placeholder="Share your thoughts, theories, or questions..."
+										bind:value={content}
+									></textarea>
+								{/if}
+							</div>
+						</div>
+
+						<div class="flex items-center justify-between gap-2 border-t border-border/40 bg-muted/30 px-3 py-2">
+							<div class="no-scrollbar flex flex-1 items-center gap-1 overflow-x-auto">
+								<button
+									type="button"
+									class="rounded p-1.5 text-muted-foreground transition-colors hover:bg-background/80 hover:text-foreground"
+									aria-label="Bold"
+									title="Bold"
+									onclick={() => wrap('**', '**')}
+								>
+									<svg aria-hidden="true" class="size-4" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="M6 12h9a4 4 0 0 1 0 8H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h7a4 4 0 0 1 0 8" /></svg>
+								</button>
+								<button
+									type="button"
+									class="rounded p-1.5 text-muted-foreground transition-colors hover:bg-background/80 hover:text-foreground"
+									aria-label="Italic"
+									title="Italic"
+									onclick={() => wrap('_', '_')}
+								>
+									<svg aria-hidden="true" class="size-4" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="M19 4h-9" /><path d="M14 20H5" /><path d="M15 4 9 20" /></svg>
+								</button>
+								<button
+									type="button"
+									class="rounded p-1.5 text-muted-foreground transition-colors hover:bg-background/80 hover:text-foreground"
+									aria-label="Inline Spoiler"
+									title="Inline spoiler"
+									onclick={() => wrap('||', '||')}
+								>
+									<svg aria-hidden="true" class="size-4" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" /><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61" /><path d="m2 2 20 20" /></svg>
+								</button>
+								<button
+									type="button"
+									class="rounded p-1.5 text-muted-foreground transition-colors hover:bg-background/80 hover:text-foreground"
+									aria-label="Insert Image"
+									title="Insert an image"
+									onclick={() => insert('![](https://)')}
+								>
+									<svg aria-hidden="true" class="size-4" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><rect height="18" rx="2" ry="2" width="18" x="3" y="3" /><circle cx="9" cy="9" r="2" /><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" /></svg>
+								</button>
+								<button
+									type="button"
+									class="rounded p-1.5 text-muted-foreground transition-colors hover:bg-background/80 hover:text-foreground"
+									aria-label="Reference a Post"
+									title="Reference a post"
+									onclick={() => insert('[post](/community/)')}
+								>
+									<svg aria-hidden="true" class="size-4" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="M16 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z" /><path d="M5 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z" /></svg>
+								</button>
+								<button
+									type="button"
+									class="rounded p-1.5 text-muted-foreground transition-colors hover:bg-background/80 hover:text-foreground"
+									aria-label="Add a Poll"
+									title="Add a poll"
+									onclick={() => insert('\n\n- [ ] option one\n- [ ] option two\n')}
+								>
+									<svg aria-hidden="true" class="size-4" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="M3 3v18h18" /><rect height="8" width="4" x="7" y="10" /><rect height="12" width="4" x="15" y="6" /></svg>
+								</button>
+								<button
+									type="button"
+									class="rounded p-1.5 text-muted-foreground transition-colors hover:bg-background/80 hover:text-foreground"
+									aria-label="Tag Anime"
+									title="Tag an anime"
+									onclick={() => insert('#{anime}')}
+								>
+									<svg aria-hidden="true" class="size-4" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z" /><circle cx="7.5" cy="7.5" fill="currentColor" r="1" /></svg>
+								</button>
+								<button
+									type="button"
+									class="rounded p-1.5 transition-colors hover:bg-background/80 hover:text-foreground"
+									class:text-primary={wholeSpoiler}
+									class:text-muted-foreground={!wholeSpoiler}
+									aria-label="Whole Post Spoiler"
+									aria-pressed={wholeSpoiler}
+									title="Mark the whole post as a spoiler"
+									onclick={() => (wholeSpoiler = !wholeSpoiler)}
+								>
+									<svg aria-hidden="true" class="size-4" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /><path d="m9 12 2 2 4-4" /></svg>
+								</button>
+								<button
+									type="button"
+									class="rounded p-1.5 transition-colors hover:bg-background/80 hover:text-foreground"
+									class:text-primary={previewMode}
+									class:text-muted-foreground={!previewMode}
+									aria-label="Toggle Preview"
+									aria-pressed={previewMode}
+									title="Preview"
+									onclick={() => (previewMode = !previewMode)}
+								>
+									<svg aria-hidden="true" class="size-4" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" /><circle cx="12" cy="12" r="3" /></svg>
+								</button>
+							</div>
+							<div class="flex shrink-0 items-center gap-2">
+								<button
+									class="inline-flex h-9 items-center justify-center gap-1 rounded-full px-4 text-[0.8rem] font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground lg:px-5"
+									type="button"
+									onclick={() => {
+										composerOpen = false;
+										pickerOpen = false;
+									}}>Cancel</button
+								>
+								<button
+									class="inline-flex h-9 items-center justify-center gap-1 rounded-full bg-primary px-4 text-[0.8rem] font-bold text-primary-foreground transition hover:bg-primary/80 disabled:pointer-events-none disabled:opacity-50 lg:px-5"
+									type="button"
+									disabled={!title.trim() || !content.trim()}
+									onclick={submit}>Post</button
+								>
+							</div>
 						</div>
 					</div>
 				{/if}

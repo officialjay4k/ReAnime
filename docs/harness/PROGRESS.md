@@ -2010,3 +2010,80 @@ state is read (capped at 20) and only plays what members requested.
   nothing seeded or fixture-like is committed.
 - Still open in this panel: no UI for the operator media rows
   (`/admin/media`) — see DECISIONS D-021.
+- Settings wiring follow-up (same session): `src/lib/settings-wiring.ts` now drives
+  every control on the captured settings markup — playback toggles (device
+  localStorage), notification folder checkboxes, privacy tiers with the sliding
+  thumb, the sync threshold slider (enabled and persisted), the sync service menu,
+  Connect/Disconnect, password reveal, avatar upload, per-anime override list,
+  resend confirmation and the JSON import/export cards. Backend gained
+  `POST /user/email`, `POST /user/verify-email` (5/15min), `POST /user/sync`,
+  `watchlistVisibility`/`watchingVisibility` tiers on `/public/:user/watchlist`
+  and `notifyWatchers` episode alerts with `list_folder`. `static/mal.svg` from the
+  captured bundle fixes a 404 the markup asked for.
+- Verification: 84 unit tests, svelte-check 0 errors, lint 0 errors, build clean,
+  28/28 settings UI checks and 9/9 friends/folder checks (`.tmp/run-ui-checks.sh`
+  restarts the dev server so the in-memory rate-limit buckets are fresh). All
+  `zz*` accounts and their rows removed from the local store afterwards.
+- News index follow-up: the category tabs now come from the feed (`All ·
+  Release · News`) instead of upstream's editorial list, which left six of seven
+  tabs empty because the API never sent `badge`; a tab writes `?category=` so the
+  category link on an article page lands filtered. Video embeds in
+  `media:content`/`enclosure` were being used as card artwork and rendered as
+  broken images; non-image URLs are rejected and the art now comes from
+  `og:image` (six parallel fetches, per-slug memo, neutral tile as the last
+  resort). Verified 32/32 cards with art, 0 broken thumbs, 6/6 tab checks,
+  badges render, 84 unit tests, lint 0 errors, build clean.
+
+
+
+## Payload-weight pass (schedule + home + shared assets)
+
+Measured before changing anything, via headless Chromium against the local
+production build (`ADAPTER=node`, port 12003): per-route JS is 73–110 kB
+uncompressed and 12 kB CSS, so the client bundle was already lean; the weight
+sat in server payloads and third-party artwork.
+
+- **`/api/v1/schedule`** — slim projection (9 keys per episode, one cover size),
+  `cache-control: public, max-age=60, s-maxage=300,
+  stale-while-revalidate=600`. Payload 357 kB → 135 kB; `/schedule/+page.ts` and
+  the home schedule rail read it through `cachedGet`/`getCached`, so an SPA hop
+  between home and schedule no longer refetches.
+- **TMDB artwork** — every URL now carries the size the element actually paints.
+  Title clearart and logos (`hero-art.ts`, `titleLogo`) went `w500` → `w300`;
+  card backdrops keep `w1280` and the blurred list wash in `TopTrending` uses
+  `w300` through the new `$lib/img.ts` helper. `cardShape` no longer hands out
+  `/t/p/original/` (it now rewrites to `w1280`). Home image bytes fell
+  4.9 MB → 3.6 MB, of which TMDB 1.9 MB → 742 kB.
+- **Hero carousel** — each slide's backdrop used to be a CSS background for
+  every slide, so five full-width images downloaded before anyone looked at
+  slide two. A warm set now holds the active slide and the one after it.
+- **`/vendor.css`** — precomputed brotli q11 alongside the existing gzip
+  (108 kB vs 141 kB on the wire for 880 kB of upstream rules), still
+  `immutable`, and the route is touched by no cookie.
+- **`APP_LOCALE` cookie** — only set on document requests now; it used to be
+  attached to stylesheets and chunks too, which makes every static response
+  uncacheable by shared caches.
+- **`image.tmdb.org`** — `dns-prefetch` promoted to `preconnect` (crossorigin)
+  since the first painted image now comes from there.
+- **Sentry** — the SDK is a dynamic import inside `src/lib/server/sentry.ts`, so
+  the ~1 MB package stays out of the server entry until `SENTRY_DSN` is set.
+- **Store growth** — `prune()` runs inside `save()`: expired sessions and old
+  notifications are capped and a warning fires as the document approaches the
+  Postgres row limit.
+- Verified: 97 unit tests, svelte-check 0 errors, lint 0 errors, build clean,
+  playback smoke test (mp4, `currentTime` advancing), hero backdrop renders at
+  `w1280`, `/vendor.css` served as br/gzip with no `set-cookie`.
+
+## Transport compression for the self-hosted build
+
+Vercel compresses every response; `node build` behind nothing does not, and a
+VPS would have shipped the 470 kB home document, the 135 kB schedule payload and
+every API body at full size. `hooks.server.ts` now buffers text-shaped responses
+(HTML, JSON, JS, XML, SVG) and answers with brotli q5 when the client offers it,
+gzip otherwise; it skips Vercel, already-encoded bodies, HEAD and anything under
+1 kB, and merges `vary: accept-encoding`.
+
+Measured against `node build` on port 12003: `/home` 470 559 B → 36 515 B,
+`/api/v1/schedule?slim=1` 134 737 B → 13 606 B, and a client that sends no
+`accept-encoding` still receives the plain body. Playback and the hero backdrop
+re-verified in a browser afterwards.

@@ -24,11 +24,18 @@
 	import { session } from '$lib/stores/session.svelte';
 	import { get } from '$lib/api';
 	import type { Snippet } from 'svelte';
+	import { onMount } from 'svelte';
 
 	let { data, children }: { data: any; children: Snippet } = $props();
 
 	let shifting = $state(false);
 	let authTab = $state<'login' | 'register' | null>(null);
+	// Chat dock, search palette and auth dialog are overlay-only; splitting them
+	// keeps their code off the critical path of every page.
+	let overlays = $state(false);
+	onMount(() => {
+		overlays = true;
+	});
 
 	$effect(() => {
 		const requested = page.url.searchParams.get('auth');
@@ -129,7 +136,10 @@ const settingsView = $derived(page.url.pathname === '/profile' || page.url.pathn
 		<main id="main" class="flex-1 pt-16 pb-20 lg:pb-0 c-1fpe2v8">
 			{@render children()}
 		</main>
-                {#if !errorView}<ChatDock user={data.user} />
+                {#if !errorView && overlays}
+                        {#await import('$lib/components/ChatDock.svelte') then Chat}
+                                <Chat.default user={data.user} />
+                        {/await}
 		{#if !settingsView}<Footer />{/if}{/if}
                 {#if !errorView}<BottomNav />{/if}
 	</div>
@@ -137,6 +147,12 @@ const settingsView = $derived(page.url.pathname === '/profile' || page.url.pathn
 
 <XmasSnow />
 <XmasArrival />
-<SearchPalette bind:open={paletteOpen} />
-<AuthDialog bind:open={ui.authOpen} signedIn={Boolean(user)} tabRequest={authTab} />
+{#if overlays}
+        {#await import('$lib/components/SearchPalette.svelte') then Palette}
+                <Palette.default bind:open={paletteOpen} />
+        {/await}
+        {#await import('$lib/components/AuthDialog.svelte') then Auth}
+                <Auth.default bind:open={ui.authOpen} signedIn={Boolean(user)} tabRequest={authTab} />
+        {/await}
+{/if}
 <ToastHost />

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount, onDestroy } from 'svelte';
-	import Hls from 'hls.js';
+	import type Hls from 'hls.js';
 	import type Artplayer from 'artplayer';
 	import type { Setting, SettingOption } from 'artplayer';
 	import CHROME_SKIN from '$lib/styles/player-chrome.css?raw';
@@ -86,6 +86,9 @@
 	let usedFallback = false;
 	let playerGeneration = 0;
 	let boost: { ctx: AudioContext; gain: GainNode } | null = null;
+
+	let hlsModule: Promise<typeof Hls> | null = null;
+	const loadHls = () => (hlsModule ??= import('hls.js').then((m) => m.default));
 
 	const fmt = (n: number) => (Number.isFinite(n) ? n : 0);
 
@@ -239,31 +242,41 @@
 
 	function playM3u8(this: Artplayer, video: HTMLVideoElement, url: string, player: Artplayer) {
 		hls?.destroy();
-		hls = new Hls({ enableWorker: true, lowLatencyMode: false, backBufferLength: 90 });
-		hls.loadSource(url);
-		hls.attachMedia(video);
-		hls.on(Hls.Events.MANIFEST_PARSED, (_e, data) => {
-			const levels = data.levels.map((l, index) => ({
-				html: l.height ? `${l.height}p` : `${Math.round((l.bitrate ?? 0) / 1000)}k`,
-				value: index
-			}));
-			const audio = (data.audioTracks ?? []).map((track: any, index: number) => ({
-				html: track.name || track.lang || `Track ${index + 1}`,
-				value: index
-			}));
-			applySettings(player, levels, audio);
-		});
-		hls.on(Hls.Events.ERROR, (_e, data) => {
-			if (!data.fatal) return;
-			// A configured edge that is down must not kill playback: fall back to the
-			// ladder that ships with the app, once.
-			if (fallback && !usedFallback) {
-				usedFallback = true;
-				player.switchUrl(fallback);
-				return;
-			}
-			player.notice.show = 'This stream could not be loaded.';
-		});
+		const generation = playerGeneration;
+		// hls.js is ~600 KB; the shell and the poster should paint before it lands.
+		loadHls()
+			.then((HlsCtor) => {
+				if (generation !== playerGeneration) return;
+				const engine = new HlsCtor({ enableWorker: true, lowLatencyMode: false, backBufferLength: 90 });
+				hls = engine;
+				engine.loadSource(url);
+				engine.attachMedia(video);
+				engine.on(HlsCtor.Events.MANIFEST_PARSED, (_e, data) => {
+					const levels = data.levels.map((l, index) => ({
+						html: l.height ? `${l.height}p` : `${Math.round((l.bitrate ?? 0) / 1000)}k`,
+						value: index
+					}));
+					const audio = (data.audioTracks ?? []).map((track: any, index: number) => ({
+						html: track.name || track.lang || `Track ${index + 1}`,
+						value: index
+					}));
+					applySettings(player, levels, audio);
+				});
+				engine.on(HlsCtor.Events.ERROR, (_e, data) => {
+					if (!data.fatal) return;
+					// A configured edge that is down must not kill playback: fall back to the
+					// ladder that ships with the app, once.
+					if (fallback && !usedFallback) {
+						usedFallback = true;
+						player.switchUrl(fallback);
+						return;
+					}
+					player.notice.show = 'This stream could not be loaded.';
+				});
+			})
+			.catch(() => {
+				player.notice.show = 'This stream could not be loaded.';
+			});
 	}
 
 	function switchSubtitle(url: string, label = 'English') {

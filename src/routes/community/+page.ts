@@ -15,16 +15,25 @@ export const load: PageLoad = async ({ fetch, url }) => {
 	const stats = statsRes && statsRes.ok ? await statsRes.json() : null;
 	const pinned = pinnedRes && pinnedRes.ok ? await pinnedRes.json() : { posts: [] };
 	const top = (board.leaderboard ?? []).slice(0, 5);
+	// Legacy rows can lack an id, and the feed keys on it.
+	const posts = ((data.posts ?? []) as any[]).map((post, i) => ({
+		...post,
+		id: post.id ?? post.slug ?? `post-${i}`
+	}));
 	return {
 		...data,
+		posts,
 		sort,
 		categories: cats.categories ?? [],
 		stats: stats ? { online: stats.online_count, members: stats.members } : null,
-		trending: (pinned.posts ?? []).map((p: any) => ({
-			...p,
-			id: p.id ?? p.title,
-			href: p.href ?? `/community/${p.id}`
-		})),
+		// The trending endpoint can hand back the same story twice; the rail keys on id.
+		trending: ((pinned.posts ?? []) as any[])
+			.map((p, i) => ({
+				...p,
+				id: p.id ?? p.slug ?? `trending-${i}`,
+				href: p.href ?? `/community/${p.id}`
+			}))
+			.filter((p, i, all) => all.findIndex((other) => other.id === p.id) === i),
 		topWeek: top.map((u: any, i: number) => ({
 			rank: i + 1,
 			username: u.username,

@@ -2,6 +2,7 @@
         import { untrack } from 'svelte';
 import { goto } from '$app/navigation';
         import { get, titleOf } from '$lib/api';
+        import { cachedGet } from '$lib/localcache';
         import { icons } from '$lib/icons';
 
         let { open = $bindable(false) } = $props();
@@ -35,7 +36,11 @@ import { goto } from '$app/navigation';
                 users = [];
                 active = 0;
                 const id = setTimeout(() => input?.focus(), 30);
-                get<{ results: AnimeHit[] }>('/api/v1/search/trending')
+                cachedGet(
+                        'trending',
+                        () => get<{ results: AnimeHit[] }>('/api/v1/search/trending'),
+                        10 * 60_000
+                )
                         .then((r) => (trending = r.results ?? []))
                         .catch(() => (trending = []));
                 return () => clearTimeout(id);
@@ -55,13 +60,23 @@ import { goto } from '$app/navigation';
                 timer = setTimeout(async () => {
                         try {
                                 if (kind === 'anime') {
-                                        const res = await get<{ results: AnimeHit[] }>(
-                                                `/api/v1/search?limit=5&typeahead=1&q=${encodeURIComponent(q)}`
+                                        const res = await cachedGet(
+                                                `q:anime:${q.toLowerCase()}`,
+                                                () =>
+                                                        get<{ results: AnimeHit[] }>(
+                                                                `/api/v1/search?limit=5&typeahead=1&q=${encodeURIComponent(q)}`
+                                                        ),
+                                                5 * 60_000
                                         );
                                         results = res.results ?? [];
                                 } else {
-                                        const res = await get<{ results: UserHit[] }>(
-                                                `/api/v1/search/users?limit=5&q=${encodeURIComponent(q)}`
+                                        const res = await cachedGet(
+                                                `q:user:${q.toLowerCase()}`,
+                                                () =>
+                                                        get<{ results: UserHit[] }>(
+                                                                `/api/v1/search/users?limit=5&q=${encodeURIComponent(q)}`
+                                                        ),
+                                                2 * 60_000
                                         );
                                         users = res.results ?? [];
                                 }

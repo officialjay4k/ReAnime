@@ -1061,3 +1061,111 @@ password-reset recovery flow are all wired and tested.
 Role changes are Admin-only even though the rest of the panel accepts Mods: a
 Mod that could promote itself is an escalation hole, and the last Admin cannot be
 demoted so the panel can never be locked out.
+
+## D-022 — The reconstructed settings markup keeps its dead-looking controls, live
+
+The settings pages are the captured markup, which means several controls ship
+with no listener: the threshold slider is `disabled` inside an `opacity-20`
+wrapper, the sync-service trigger is an icon and a name, the folder checkboxes
+and privacy tiers have no handler, the export/import cards do nothing. Rebuilding
+those controls instead of wiring them would have meant new markup with a
+different shape. Instead every one of them is wired from
+`src/lib/settings-wiring.ts`, which finds the nodes by their copy and attaches
+behaviour, and the slider's `disabled` attribute is cleared on mount. The
+knock-on effects:
+
+- **Notification folders** are checked at write time: a new episode comment
+  alerts every member who keeps that show in a watchlist folder they asked to
+  hear about (`notifyWatchers`), and the row carries `list_folder` so the list
+  endpoint can re-check the preference on read. Without this the checkboxes
+  filtered an empty set.
+- **Privacy tiers** gate `/public/:username/watchlist`: `public` is readable by
+  anyone, `friends` needs an accepted friendship, `private` is owner-only, and
+  the 403 body names the tier so a client can explain it.
+- **Sync service** is a stored choice (`service`, `anilist`, `mal`), so the card
+  reopens showing the selected service and Connect/Disconnect reflects stored
+  state instead of reloading on a guess.
+- **Resend confirmation** is rate limited to 5 per 15 minutes per client; with no
+  mailer configured the response carries the link so the flow is testable.
+
+## D-023 — The news tabs follow the feed, and embeds are not artwork
+
+Two dead ends in the news index, both invisible from the captured markup:
+
+- The captured tab bar lists upstream's editorial categories (Announcements,
+  Updates, Features, Seasonal, Community, Guides), but the cards filter on
+  `article.badge`, which the API never sent. Every tab other than "All" was
+  therefore empty, and the badge the cards draw was never rendered. The rows now
+  carry `badge` (= the article's category) and the tabs are built from the
+  categories that exist in the feed, so the strip reads `All · Release · News`
+  instead of six permanently empty pills. Picking a tab writes
+  `?category=<slug>` through SvelteKit's `replaceState`, so the category link on
+  an article page (`/news?category=release`) lands on a filtered list.
+- Feeds put video links in `media:content`/`enclosure`. Those arrived as
+  `image`, so cards rendered an `<img src="https://www.youtube.com/embed/…">`
+  and showed a broken-image icon. Non-image URLs are now rejected and the
+  artwork is resolved from the article's `og:image` instead, with six parallel
+  fetches, a per-slug memo for the life of the process and a neutral tile for
+  stories that genuinely have no art. Measured: 32/32 cards with artwork, cold
+  index 3.3s, zero broken thumbs.
+- The community composer was rebuilt from a live extraction (see
+  `docs/harness/COMMUNITY_COMPOSE.md`). Markdown buttons wrap the selection the
+  way upstream does (`**`, `_`, `||`), the community picker posts the slug in
+  `category` and the label in `flair`, and the API maps the slug back to the
+  display name so the existing feed filters keep working. There is no underline
+  tool upstream; the earlier brief mentioning one was wrong.
+  `Whole Post Spoiler` stays UNKNOWN: upstream only disabled `Post` when it was
+  clicked, so we wrap the whole body in `||…||` at submit.
+- `chess.js` was added as a dependency and `db.ts` gained `chess_tables` /
+  `chess_games` before the "stay out of db.ts" directive arrived. Both are kept
+  as-is: the module replays every move through chess.js so a client cannot send
+  an illegal position, and the collections are the persisted shapes it reads.
+- `tests/db.test.ts` now points `REANIME_DATA_DIR` at a temp directory
+  (`tests/isolate-data-dir.ts`). The assertions are unchanged; the test simply
+  stops reading a developer's runtime JSON, which had been the reason it failed
+  after any local smoke script left plaintext accounts behind.
+
+## Artwork sizes are chosen per element, not per source
+
+Decision: every TMDB URL is rewritten to the token the element paints at
+(`$lib/img.ts`), and `cardShape` never emits `/t/p/original/`.
+
+Why: a single `original` backdrop is 1–3 MB and the hero preloaded five of them
+before any interaction. The size token is the only thing TMDB exposes, so it is
+also the cheapest lever we have without adding an image proxy to the request
+path. `w300` covers clearart and list washes (painted ≤ 96 px tall), `w1280`
+covers full-bleed hero backdrops. AniList offers only fixed variants (small /
+medium / large / extraLarge), so rails keep `medium` — the same files upstream
+serves.
+
+## The hero warms two slides, not all of them
+
+Decision: the carousel keeps a warm set of the active slide plus the next one
+and drops the stylesheet-level preload of every slide.
+
+Why: the backdrop is a CSS `background-image`, which the browser fetches the
+moment the rule exists, not when it becomes visible. Warming two slides keeps
+the 700 ms crossfade seamless (the next image is already in cache) while
+removing three full-width requests from first paint.
+
+## Documents get the locale cookie, assets do not
+
+Decision: `APP_LOCALE` is only set when the request accepts `text/html`.
+
+Why: a `set-cookie` on `/_app/immutable/*` and `/vendor.css` prevents shared
+caches from storing them and defeats the `immutable` long-cache those responses
+already advertise. The cookie exists for the UI locale, which only documents
+read.
+
+## The home widget gets a lean schedule projection
+
+Decision: `/api/v1/schedule` accepts `lean=1`, which returns seven rows of
+`anime_id, title, format, episode_number, episode_date, air_type,
+delayed_until` with no covers and no genres. Only the home widget asks for it;
+`/schedule` and every other caller keep the `slim=1` shape unchanged.
+
+Why: the widget paints a title, a time and an episode number for each row, yet
+the home document was carrying a cover object and a genre list for every
+episode of the week — 138 kB of the 517 kB page. The lean form is 79 kB and
+drops the home document to 470 kB. `slim` stays the default so the observed
+endpoint contract is untouched; `lean` is additive.
