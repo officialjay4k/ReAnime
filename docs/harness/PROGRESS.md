@@ -1691,3 +1691,18 @@ sweep kept reporting it as missing.
 Net result on the 30-title sample against production: SUB 30/30, DUB 22/30 with
 every miss carrying `dubbed: 0` upstream. Unit tests 73/73, `svelte-check`
 0 errors.
+
+## QA data purge (2026-12-19)
+
+Store before → after: users 6 → 2, posts 4 → 1, comments 4 → 1,
+notifications 11 → 8, sessions 44 → 5.
+
+Removed: the four `qa-*` accounts the QA scripts created (`qa-yf940`,
+`qa-yftwf`, `qa-yghxw`, `qa-su-1t5g`) with their "qa body" posts, "qa comment"
+comments and notifications, plus every session belonging to them. Owner
+sessions were pruned to the three newest so nobody mid-run is logged out;
+the other 33 were QA leftovers.
+
+Kept, because they are the human-written tests: J5rdyn's post "testing testing"
+and J5rdyn's comment "well, that's another issue" on the Fall 2026 news post.
+Nothing else human-authored existed.
