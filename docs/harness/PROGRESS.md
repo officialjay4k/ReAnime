@@ -2310,3 +2310,42 @@ Verified: `Cyberpunk: Edgerunners 2`, `The Apothecary Diaries Season 3`,
   no ledger rows.
 - Tests: `tests/xp-award.test.ts` 17 cases. Suite 131 passed, `tsc` 0 errors,
   svelte-check 0 errors, build green.
+
+## Profile pictures (task 80d601d4) — 2026-12-19
+
+**Done**
+- Pipeline traced end to end. `POST /api/v1/user/avatar` stores the upload in
+  `user.pfp` (https URL or a data URL capped at 400 KB). A local probe uploaded a
+  PNG and both `/api/v1/profile/<name>` and `/api/v1/leaderboard` returned it, so
+  the store and the read path are sound — there is no data gap.
+- Live read before the fix: `ch.4kun.top` leaderboard has two members (`owner`,
+  `J5rdyn`) and both carry `pfp: ''`; the single community post carries
+  `author_avatar: ''`. Neither account ever uploaded a picture, so the payload
+  was honest and the *renderers* were the defect.
+- Server: `author_avatar` (posts, threads, news, comments) goes through
+  `avatarOf`; leaderboard rows, the live-comment strip, watch2gether hosts and
+  `publicUser` now carry a resolved `avatar` beside the raw `pfp`.
+- Client: every `{#if pfp}` guard removed, raw `<img>` sites fall back to
+  `/rover.jpg` inline (community feed and thread, home, anime detail, news list
+  and article, chess lobby and table, watch2gether, settings, profile, header,
+  search palette, comments). `Avatar.svelte` only shows an initial if the mascot
+  itself fails.
+- Proof: two throwaway accounts on the local server (one uploaded a 1×1 PNG, one
+  did not). Leaderboard 6/6 images load, community 18 avatar images load, thread
+  and profile show mascot + PNG, payloads answer `/rover.jpg` and the data URL
+  respectively. Screenshots at 1440 in `docs/parity/pfp/`.
+- `tests/avatar.test.ts` (5 checks) pins `avatarOf` and the
+  `pfp`-raw / `avatar`-resolved contract. Suite 145 passed, `tsc` 0 errors,
+  `svelte-check` 0 errors, adapter build green.
+- Written up in `docs/reanime-notes/PROFILE-PICTURES.md`.
+
+**Next / open**
+- Deployment: still blocked, `Cloudflare_API_Token` fails `/user/tokens/verify`
+  with code 1000 again today. The fix is committed and pushed
+  (`32b190e`) but the live worker keeps serving the old bundle until someone
+  deploys through the canonical path.
+- Observation (not this task): `avatar-decorations/*.avif` frames come from
+  `static.anicdn.cc` and are simply slow on a cold headless profile — they load,
+  nothing to fix.
+- Separate, still open: `scripts/qa-ui.mjs` cannot pass the register step
+  (submit stays disabled) — the QA UI run is parked.

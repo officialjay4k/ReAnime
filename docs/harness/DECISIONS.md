@@ -1210,3 +1210,12 @@ credentialed shell with the command the repository already documents
 (`scripts/cutover-worker.sh`, or `ADAPTER=cloudflare npm run build && npx wrangler deploy`
 for a worker-only update). The built worker entry is verified to exist
 (`.svelte-kit/cloudflare/_worker.js`).
+
+## Avatars: two fields, not one
+
+`pfp` is user data and stays as stored — an empty string means "never uploaded",
+which the account screens need in order to offer a reset. Everything that is
+meant to be painted reads a second field, `avatar`, produced by `avatarOf()`
+which substitutes the `/rover.jpg` mascot. Bending `pfp` itself to the mascot
+was rejected: it would make "has a picture" indistinguishable from "does not",
+break the reset button, and put an unowned image URL into user rows.
