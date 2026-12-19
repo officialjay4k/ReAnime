@@ -73,3 +73,10 @@ resolver, the settings gate and the navigation bar.
 npm run dev                  # http://localhost:12000
 ADAPTER=node npm run build && npm start
 ```
+
+## Deploy limit
+
+The team is on the free plan, which allows 100 deployments a day; past that the
+CLI answers `api-deployments-free-per-day` and the previous production
+deployment keeps serving. Plan for one deploy per batch of changes, and use
+`vercel redeploy` only when a build itself needs retrying.
