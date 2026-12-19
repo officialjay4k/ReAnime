@@ -3184,10 +3184,8 @@ const ROUTES: [RegExp, Record<string, Handler>][] = [
 	[/^\/auth\/human$/, { GET: humanChallenge, POST: humanVerify }],
 	[/^\/registration$/, { GET: registrationInfo }],
 	[/^\/auth\/logout$/, { POST: logout }],
-	[
-		/^\/auth\/forgot-password$/,
-		{ POST: () => ok({ success: true, message: 'If that account exists, a code has been sent.' }) }
-	],
+	[/^\/auth\/forgot-password$/, { POST: forgotPassword }],
+	[/^\/auth\/reset-password$/, { POST: resetPassword }],
 	[
 		/^\/auth\/reset-password$/,
 		{
