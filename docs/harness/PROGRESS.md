@@ -1853,3 +1853,39 @@ Deploy blocked: the team has spent its 100 free deployments for the day —
 site therefore still runs the previous bundle (a live probe with
 `autoPlay:false, preferDub:true` autoplays and leaves the SUB row active). Code
 is on `main` at `1783243`; redeploy after the quota resets.
+
+### Leaderboard parity pass
+
+The page rendered but drifted from the reference in four ways, all now fixed
+against `docs/parity/prod-leaderboard-*.png`:
+
+- **Columns.** The row was `justify-center` with `gap-5`, which squeezed the
+  centre column to ~530 px and pushed the podium right of the page centre.
+  Now `justify-between` with a 620 px centre column, a 570 px podium grid and a
+  580 px contenders wrapper. Measured at 1440: comments 96–446, cards
+  168/194/141 px wide (reference 170/197/150), i.e. within ~3 px.
+- **Podium names** overflowed the card. They are now one clipped line
+  (`truncate whitespace-nowrap`) at 10 px mobile / 16 px desktop.
+- **"THE CONTENDERS"** wrapped to two lines at 390 because an absolutely
+  positioned box only gets half the container as available width; `w-max` plus
+  `whitespace-nowrap` fixes it, and the label no longer covers the rule.
+- **Dead arrows.** The ‹ › buttons either side of the title had no handler, and
+  below `xl` the comments and top-anime columns were `hidden`, so two thirds of
+  the page was unreachable on a phone. They now drive a `panel` carousel
+  (ranking → anime → comments → wrap), live in a persistent overlay above the
+  columns so they stay clickable on every panel, and are `md:hidden` to match
+  the reference, which only shows them on mobile.
+
+Range and limit selects already existed; they now issue
+`/api/v1/leaderboard?period=<today|week|month>&limit=<3|10|25>` (observed in the
+request log) and the open-slot sentence follows the limit ("Ranks 4–25 are
+open.").
+
+Also fixed: `continueWatching` typed its dedupe map as
+`(typeof db)['progress'][number]`, which is not a type — `Progress` is now
+imported and `svelte-check` is back to 0 errors.
+
+Verification: `npm run check` 0 errors, `npm test` 73 passed, `npm run build`
+ok. Temporary local users used to render the 4–7 rows were removed from
+`data/runtime/db.json` afterwards (that path is gitignored; production has no
+seeded accounts).

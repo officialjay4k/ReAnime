@@ -1,0 +1,71 @@
+<script lang="ts">
+	import '$lib/vendor/leaderboard.css';
+
+	/** The "TOP N" dropdown the global ranking carries next to the range picker. */
+	export type LimitId = 3 | 10 | 25;
+
+	const LIMITS: { id: LimitId; label: string }[] = [
+		{ id: 3, label: 'Top 3' },
+		{ id: 10, label: 'Top 10' },
+		{ id: 25, label: 'Top 25' }
+	];
+
+	let {
+		value = 10,
+		size = 'sm',
+		onchange
+	}: { value?: LimitId; size?: 'sm' | 'md'; onchange?: (id: LimitId) => void } = $props();
+
+	let open = $state(false);
+	const label = $derived(LIMITS.find((l) => l.id === value)?.label ?? 'Top 10');
+
+	function pick(id: LimitId) {
+		open = false;
+		onchange?.(id);
+	}
+
+	function onkeydown(event: KeyboardEvent) {
+		if (event.key === 'Escape') open = false;
+	}
+</script>
+
+<svelte:window onkeydown={onkeydown} />
+
+<div class="relative inline-block">
+	<button
+		type="button"
+		class="rs-trigger flex items-center gap-1.5 px-2.5 py-1 font-mono tracking-widest uppercase {size ===
+		'md'
+			? 'text-sm'
+			: 'text-xs'}"
+		class:rs-open={open}
+		aria-expanded={open}
+		aria-haspopup="listbox"
+		onclick={() => (open = !open)}
+	>
+		<span>{label}</span>
+		<svg class="size-3 shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+			<path
+				fill-rule="evenodd"
+				d="M5.23 7.21a.75.75 0 011.06.02L10 11.17l3.71-3.94a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z"
+				clip-rule="evenodd"
+			/>
+		</svg>
+	</button>
+	{#if open}
+		<div class="rs-menu" role="listbox" aria-label="Ranking size">
+			{#each LIMITS as option (option.id)}
+				<button
+					type="button"
+					role="option"
+					aria-selected={value === option.id}
+					class="rs-item"
+					class:rs-active={value === option.id}
+					onclick={() => pick(option.id)}
+				>
+					{option.label}
+				</button>
+			{/each}
+		</div>
+	{/if}
+</div>

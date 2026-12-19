@@ -5,6 +5,7 @@
 	import Avatar from '$lib/components/Avatar.svelte';
 	import ShareDialog from '$lib/components/ShareDialog.svelte';
 	import RangeSelect from '$lib/components/RangeSelect.svelte';
+	import LimitSelect from '$lib/components/LimitSelect.svelte';
 	import '$lib/vendor/leaderboard.css';
 	import '$lib/vendor/ranked-name.css';
 	import '$lib/vendor/AvatarFrame.BkaCuedQ.css';
@@ -26,14 +27,24 @@
 	] as const;
 	let range = $state<(typeof RANGES)[number]['id']>('week');
 	let rangeOpen = $state(false);
+	let limit = $state<3 | 10 | 25>(10);
 	let rankings = $state<any>(data.rankings ?? {});
 	const rangeLabel = $derived(RANGES.find((r) => r.id === range)?.label ?? 'This Week');
+
+	async function load() {
+		const res = await fetch(`/api/v1/leaderboard?period=${range}&limit=${limit}`).catch(() => null);
+		if (res?.ok) rankings = await res.json();
+	}
 
 	async function setRange(id: (typeof RANGES)[number]['id']) {
 		range = id;
 		rangeOpen = false;
-		const res = await fetch(`/api/v1/leaderboard?range=${id}`).catch(() => null);
-		if (res?.ok) rankings = await res.json();
+		await load();
+	}
+
+	async function setLimit(id: 3 | 10 | 25) {
+		limit = id;
+		await load();
 	}
 
 	const rank = $derived(rankings);
@@ -90,6 +101,8 @@
 		3: 'border-amber-700 shadow-[0_0_5px_rgba(180,83,9,0.4)] md:shadow-[0_0_20px_rgba(180,83,9,0.3)]'
 	};
 
+        // Below xl the three columns become a carousel; the arrows step through it.
+	let panel = $state(1);
 	let shareOpen = $state(false);
 	let showAllComments = $state(false);
 	let showAllAnime = $state(false);
@@ -146,11 +159,44 @@
 	</div>
 
 	<div
-		class="w-full max-w-[1800px] mx-auto px-4 xl:px-8 relative z-10 flex flex-col xl:flex-row xl:items-start gap-8 justify-center"
+		class="w-full max-w-[1800px] mx-auto px-4 xl:px-8 relative z-10 flex flex-col xl:flex-row xl:items-start gap-6 xl:gap-0 justify-between"
 	>
+		<div
+			class="pointer-events-none absolute inset-x-0 top-24 z-20 flex justify-between px-4 md:hidden"
+		>
+						<button
+							type="button"
+							aria-label="Show Top Comments"
+											onclick={() => (panel = panel === 0 ? 2 : panel - 1)}
+							class="lb-arrow pointer-events-auto inline-flex size-9 items-center justify-center"
+						>
+							<svg class="size-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+								<path
+									fill-rule="evenodd"
+									d="M12.79 5.23a.75.75 0 01-.02 1.06L8.832 10l3.938 3.71a.75.75 0 11-1.04 1.08l-4.5-4.25a.75.75 0 010-1.08l4.5-4.25a.75.75 0 011.06.02z"
+									clip-rule="evenodd"
+								/>
+							</svg>
+						</button>
+						<button
+							type="button"
+							aria-label="Show Top Anime"
+											onclick={() => (panel = panel === 2 ? 0 : panel + 1)}
+							class="lb-arrow pointer-events-auto inline-flex size-9 items-center justify-center"
+						>
+							<svg class="size-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+								<path
+									fill-rule="evenodd"
+									d="M7.21 14.77a.75.75 0 01.02-1.06L11.168 10 7.23 6.29a.75.75 0 111.04-1.08l4.5 4.25a.75.75 0 010 1.08l-4.5 4.25a.75.75 0 01-1.06-.02z"
+									clip-rule="evenodd"
+								/>
+							</svg>
+						</button>
+		</div>
+
 		<!-- Top comments -->
 		<div
-			class="hidden xl:flex flex-col w-full xl:w-[350px] 2xl:w-[420px] shrink-0 lb-panel animate-in fade-in-0 duration-300 ease-out slide-in-from-right-6"
+			class="w-full xl:flex flex-col xl:w-[350px] 2xl:w-[420px] shrink-0 lb-panel animate-in fade-in-0 duration-300 ease-out slide-in-from-right-6 {panel === 0 ? 'flex' : 'hidden'}"
 		>
 			<div class="mb-6 md:mb-16 text-center">
 				<div
@@ -296,7 +342,7 @@
 			{/if}
 		</div>
 
-		<div class="flex flex-1 flex-col items-center w-full min-w-0 max-w-[620px] lb-panel">
+		<div class="flex-1 flex-col items-center w-full min-w-0 max-w-[620px] lb-panel {panel === 1 ? 'flex' : 'hidden'} xl:flex">
 			<div class="mb-16 text-center">
 				<div
 					class="relative flex min-h-14 items-center justify-center px-12 select-none xl:min-h-0 xl:px-0"
@@ -306,60 +352,17 @@
 					>
 						Global Ranking
 					</h1>
-					<button
-						type="button"
-						aria-label="Show Top Comments"
-						class="lb-arrow absolute top-1/2 z-10 inline-flex size-9 -translate-y-1/2 items-center justify-center xl:hidden left-0"
-					>
-						<svg class="size-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-							<path
-								fill-rule="evenodd"
-								d="M12.79 5.23a.75.75 0 01-.02 1.06L8.832 10l3.938 3.71a.75.75 0 11-1.04 1.08l-4.5-4.25a.75.75 0 010-1.08l4.5-4.25a.75.75 0 011.06.02z"
-								clip-rule="evenodd"
-							/>
-						</svg>
-					</button>
-					<button
-						type="button"
-						aria-label="Show Top Anime"
-						class="lb-arrow absolute top-1/2 z-10 inline-flex size-9 -translate-y-1/2 items-center justify-center xl:hidden right-0"
-					>
-						<svg class="size-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-							<path
-								fill-rule="evenodd"
-								d="M7.21 14.77a.75.75 0 01.02-1.06L11.168 10 7.23 6.29a.75.75 0 111.04-1.08l4.5 4.25a.75.75 0 010 1.08l-4.5 4.25a.75.75 0 01-1.06-.02z"
-								clip-rule="evenodd"
-							/>
-						</svg>
-					</button>
 				</div>
 				<div class="mt-2">
-					<div class="relative inline-block">
-						<button
-							type="button"
-							class="rs-trigger flex items-center gap-1.5 px-2.5 py-1 font-mono tracking-widest uppercase text-sm"
-							aria-expanded="false"
-							aria-haspopup="listbox"
-						>
-							<span>This Week • Top 10</span>
-							<svg
-								class="size-3 shrink-0 transition-transform duration-200"
-								viewBox="0 0 20 20"
-								fill="currentColor"
-								aria-hidden="true"
-							>
-								<path
-									fill-rule="evenodd"
-									d="M5.23 7.21a.75.75 0 011.06.02L10 11.17l3.71-3.94a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z"
-									clip-rule="evenodd"
-								/>
-							</svg>
-						</button>
+					<div class="flex items-center justify-center gap-1.5">
+						<RangeSelect value={range} onchange={setRange} size="md" />
+						<span class="text-xs text-white/30" aria-hidden="true">•</span>
+						<LimitSelect value={limit} onchange={setLimit} size="md" />
 					</div>
 				</div>
 			</div>
 			<div
-				class="grid grid-cols-3 gap-3 md:gap-6 w-full max-w-3xl mx-auto mb-10 md:mb-16 px-3 md:px-0"
+				class="grid grid-cols-3 gap-3 md:gap-3 w-full max-w-[570px] mx-auto mb-10 md:mb-16 px-3 md:px-0"
 			>
 				{#each podiumOrder as order (order)}
 					{@const p = podium.find((x) => x.rank === order)}
@@ -429,7 +432,7 @@
 											color={p.rn_color}
 											cls={p.rn_class}
 											delay={p.rn_delay}
-											class="text-sm md:text-xl font-black italic uppercase tracking-wider drop-shadow-md text-center"
+											class="block w-full truncate whitespace-nowrap text-center text-[10px] md:text-base font-black italic uppercase tracking-wide drop-shadow-md"
 										/>
 									</div>
 								</div>
@@ -441,7 +444,7 @@
 										>Total XP</span
 									>
 									<span
-										class="text-sm font-black italic text-white tracking-tighter drop-shadow-md md:hidden {tone[
+										class="text-base font-black italic text-white tracking-tighter drop-shadow-md md:hidden {tone[
 											p.rank
 										].text}"
 									>
@@ -462,16 +465,16 @@
 			</div>
 
 			<div
-				class="flex flex-1 flex-col w-full max-w-4xl mx-auto pt-8 border-t border-white/10 relative"
+				class="flex flex-1 flex-col w-full max-w-[580px] mx-auto pt-8 border-t border-white/10 relative"
 			>
 				<div
-					class="absolute -top-3 left-1/2 -translate-x-1/2 bg-black px-4 text-xs font-royal tracking-[0.3em] uppercase text-white/50"
+					class="absolute -top-3 left-1/2 -translate-x-1/2 w-max whitespace-nowrap bg-black px-4 text-[10px] md:text-xs font-royal tracking-[0.3em] uppercase text-white/50"
 				>
 					THE CONTENDERS
 				</div>
 				{#if !contenders.length}
-					<p class="py-6 text-center text-xs uppercase tracking-[0.25em] text-white/35">
-						Ranks 4–10 are open. Watch and comment to claim one.
+					<p class="py-6 text-center text-[9px] md:text-xs uppercase tracking-[0.08em] md:tracking-[0.25em] text-white/35">
+						Ranks 4–{limit} are open. Watch and comment to claim one.
 					</p>
 				{/if}
 				<div
@@ -558,7 +561,7 @@
 		</div>
 		<!-- Top anime -->
 		<div
-			class="hidden xl:flex flex-col w-full xl:w-[350px] 2xl:w-[420px] shrink-0 lb-panel animate-in fade-in-0 duration-300 ease-out slide-in-from-right-6"
+			class="w-full xl:flex flex-col xl:w-[350px] 2xl:w-[420px] shrink-0 lb-panel animate-in fade-in-0 duration-300 ease-out slide-in-from-right-6 {panel === 2 ? 'flex' : 'hidden'}"
 		>
 			<div class="mb-6 md:mb-16 text-center">
 				<div

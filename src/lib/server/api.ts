@@ -43,7 +43,8 @@ import {
 	COLLECTIONS,
 	type User,
 	type WatchlistEntry,
-	type MediaRow
+	type MediaRow,
+	type Progress
 } from './db';
 import { randomBytes } from 'node:crypto';
 import { DEFAULT_AVATAR } from '$lib/avatar';
@@ -1009,7 +1010,7 @@ const continueWatching: Handler = (ctx) => {
 	// Progress is tracked per episode, so a series you have watched three
 	// episodes of has three rows. The shelf shows one card per series, taken
 	// from the most recent episode.
-	const latest = new Map<string, (typeof db)['progress'][number]>();
+	const latest = new Map<string, Progress>();
 	for (const p of db().progress) {
 		if (p.user_id !== user.id || !byId(p.anime_id)) continue;
 		const seen = latest.get(p.anime_id);
@@ -2894,7 +2895,8 @@ const siteConfig: Handler = () =>
 const leaderboard: Handler = (ctx) => {
 	// Range is the selector the board carries: day / week / month. Anything the
 	// store has no timestamp for (total XP, lifetime views) stays lifetime.
-	const range = ctx.url.searchParams.get('range') ?? 'week';
+	const range = ctx.url.searchParams.get('period') ?? ctx.url.searchParams.get('range') ?? 'week';
+	const limit = Math.min(25, Math.max(3, Number(ctx.url.searchParams.get('limit') ?? 10) || 10));
 	const span = range === 'day' ? 86_400_000 : range === 'month' ? 30 * 86_400_000 : 7 * 86_400_000;
 	const since = Date.now() - span;
 	const inRange = (iso?: string | null) => !iso || Date.parse(iso) >= since;
@@ -2913,7 +2915,7 @@ const leaderboard: Handler = (ctx) => {
 		avatar: u.pfp || ''
 	}));
 
-	const contenders = rankedUsers.slice(3, 10).map((u, i) => ({
+	const contenders = rankedUsers.slice(3, limit).map((u, i) => ({
 		href: `/@${u.username}`,
 		rank: i + 4,
 		name: nameOf(u),
@@ -2973,6 +2975,9 @@ const leaderboard: Handler = (ctx) => {
 		};
 	};
 	const liveAnime = [...counts.entries()]
+		// Ids that no longer resolve to a catalogue entry are leftovers from old
+		// clients; a card for them would render as "undefined".
+		.filter(([id]) => Boolean(byId(id) || animeFor(id)))
 		.sort((a, b) => b[1] - a[1])
 		.slice(0, 5)
 		.map(([animeId], i) => cardFor(animeId, i));
@@ -2981,7 +2986,7 @@ const leaderboard: Handler = (ctx) => {
 	const fallbackAnime = liveAnime.length
 		? liveAnime
 		: searchCatalog()
-				.anime.filter((a) => a.popularity > 0)
+				.anime.filter((a) => a.popularity > 0 && a.anime_id && Boolean(byId(a.anime_id) || animeFor(a.anime_id)))
 				.sort((a, b) => b.popularity - a.popularity)
 				.slice(0, 5)
 				.map((a, i) => cardFor(a.anime_id, i));
@@ -2999,8 +3004,8 @@ const leaderboard: Handler = (ctx) => {
 		contenders,
 		top_comments: topComments,
 		top_anime: topAnime,
-		period: 'week',
-		limit: 10
+		period: range,
+		limit
 	});
 };
 
