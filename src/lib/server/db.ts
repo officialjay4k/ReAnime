@@ -154,6 +154,16 @@ export interface Post {
 	} | null;
 }
 
+/** One person's up- or downvote on a post or comment. The row is the truth;
+ *  the counter on the target is kept in step with it. */
+export interface Vote {
+        user_id: string;
+        target_type: 'post' | 'comment';
+        target_id: string;
+        direction: 1 | -1;
+        at: string;
+}
+
 export interface Notification {
 	id: string;
 	user_id: string;
@@ -280,6 +290,7 @@ export interface DB {
 	notifications: Notification[];
 	chat: ChatEntry[];
 	friendships: Friendship[];
+	votes: Vote[];
 	messages: Message[];
 	rooms: Room[];
 	tickets: Ticket[];
@@ -484,6 +495,7 @@ function seed(): DB {
 		notifications: [],
 		chat: [],
 		friendships: [],
+		votes: [],
 		messages: [],
 		rooms: [],
 		tickets: [],

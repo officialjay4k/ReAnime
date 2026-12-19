@@ -105,6 +105,12 @@
 			);
 			items = page === 1 ? res.comments : [...items, ...res.comments];
 			total = res.total;
+			liked = [
+				...new Set([
+					...liked.filter((x) => x.startsWith('reveal-')),
+					...items.filter((c) => c.user_like).map((c) => c.id)
+				])
+			];
 		} catch {
 			items = [];
 		} finally {
@@ -173,8 +179,17 @@
 	async function like(id: string) {
 		const on = !liked.includes(id);
 		liked = on ? [...liked, id] : liked.filter((x) => x !== id);
-		items = items.map((c) => (c.id === id ? { ...c, likes: c.likes + (on ? 1 : -1) } : c));
-		await post('/api/v1/anime/comment/like', { id, like: on }).catch(() => {});
+		try {
+			const res = await post<{ likes: number; user_like: boolean }>('/api/v1/anime/comment/like', {
+				id,
+				like: on
+			});
+			liked = res.user_like ? [...new Set([...liked, id])] : liked.filter((x) => x !== id);
+			items = items.map((c) => (c.id === id ? { ...c, likes: res.likes } : c));
+		} catch {
+			liked = on ? liked.filter((x) => x !== id) : [...liked, id];
+			toasts.push('Comment', 'Could not save that vote.', 'error');
+		}
 	}
 </script>
 

@@ -37,6 +37,45 @@ Living log. Read this first if the session restarts.
 - **Tencent TRTC Watch2gether media path.** The signalling shape is documented;
   the SFU itself is a paid third-party SDK and is replaced by a local stub.
 
+## Session log — 2026-12-16 (votes and likes are per-user now)
+
+**Gap closed:** post votes and comment likes had no per-user record. `POST
+/community/posts/:id/vote` did not exist at all (the community page posted to
+it and silently swallowed the 404), and `likeComment` did `likes += 1` on every
+call, so a single account could inflate a counter without limit and could never
+take a vote back.
+
+**What landed**
+
+- `Vote` rows in the store (`user_id`, `target_type`, `target_id`, `direction`,
+  `at`) as the source of truth; the counter on the target is kept in step.
+- `POST /api/v1/community/posts/:id/vote` and
+  `POST /api/v1/community/comments/:id/vote`, both returning the fresh counter
+  and the caller's own vote.
+- `likeComment` rewritten on the same helper: same vote again clears it,
+  the opposite vote flips it.
+- Post and comment shapes now carry the caller's own state (`user_vote`,
+  `user_like`) instead of a hardcoded `0`, so the arrows render pressed on
+  reload. Anonymous readers always get `0`.
+- `CommentsSection` seeds its pressed set from `user_like` and reconciles the
+  counter from the response instead of trusting the optimistic guess.
+- Stores written before this change have no `votes` array; both helpers
+  backfill it on first touch, so old deployments heal instead of 500ing.
+
+**Verified locally** (throwaway account on the dev store, not production):
+
+| Step                      | Result                          |
+| ------------------------- | ------------------------------- |
+| upvote                    | `votes 1, user_vote 1`          |
+| upvote again              | `votes 0, user_vote 0` (clears) |
+| downvote                  | `votes -1, user_vote -1`        |
+| upvote (flip)             | `votes 0, user_vote 1`          |
+| list as voter             | `votes, user_vote` match        |
+| list as anonymous         | `user_vote 0`                   |
+| comment like / like again | `1/true` then `0/false`         |
+
+`npm run check` → 0 errors.
+
 ## Session log — 2026-12-16 (settings single-page sections + mobile nav)
 
 - Settings is one page again, like upstream: `/profile/preferences` holds

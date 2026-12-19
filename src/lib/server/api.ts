@@ -111,6 +111,53 @@ const authed = (ctx: Ctx): User => {
 	return session.user;
 };
 
+/** The signed-in viewer, or null. Reads are public, so most handlers want this
+ *  rather than authed(). */
+const viewerId = (ctx: Ctx): string | null => currentUser(ctx.cookies)?.user.id ?? null;
+
+const voteOf = (targetType: 'post' | 'comment', targetId: string, userId: string | null): number => {
+	if (!userId) return 0;
+	const store = db();
+	// Stores written before votes existed have no array; backfill on first touch.
+	if (!store.votes) store.votes = [];
+	const row = store.votes.find(
+		(v) => v.user_id === userId && v.target_type === targetType && v.target_id === targetId
+	);
+	return row?.direction ?? 0;
+};
+
+/** Applies one vote and reports the new state plus how far the counter moves.
+ *  Voting the way you already voted clears it; voting the other way flips it. */
+const applyVote = (
+	targetType: 'post' | 'comment',
+	targetId: string,
+	userId: string,
+	want: 1 | -1 | 0
+): { state: number; delta: number } => {
+	const store = db();
+	if (!store.votes) store.votes = [];
+	const idx = store.votes.findIndex(
+		(v) => v.user_id === userId && v.target_type === targetType && v.target_id === targetId
+	);
+	const prev = idx >= 0 ? store.votes[idx].direction : 0;
+	const next = want === 0 || want === prev ? 0 : want;
+	if (next === 0) {
+		if (idx >= 0) store.votes.splice(idx, 1);
+	} else if (idx >= 0) {
+		store.votes[idx].direction = next as 1 | -1;
+		store.votes[idx].at = new Date().toISOString();
+	} else {
+		store.votes.push({
+			user_id: userId,
+			target_type: targetType,
+			target_id: targetId,
+			direction: next as 1 | -1,
+			at: new Date().toISOString()
+		});
+	}
+	return { state: next, delta: next - prev };
+};
+
 /* ---------------------------------------------------------------- catalog -- */
 
 const cardShape = (a: Anime) => ({
@@ -1469,7 +1516,8 @@ const postCover = (p: { title: string; media?: { url: string }[] }) => {
 };
 
 const postShape = (
-	p: (typeof db)['prototype'] extends never ? never : ReturnType<typeof db>['posts'][number]
+	p: (typeof db)['prototype'] extends never ? never : ReturnType<typeof db>['posts'][number],
+	viewer: string | null = null
 ) => {
 	const author = db().users.find((u) => u.id === p.user_id);
 	return {
@@ -1498,7 +1546,7 @@ const postShape = (
 		category_id: p.category_id,
 		flair: p.flair,
 		votes: p.votes,
-		user_vote: 0,
+		user_vote: voteOf('post', p.id, viewer),
 		comments: p.comments,
 		views: p.views,
 		viewed: false,
@@ -1635,7 +1683,7 @@ const topPosts: Handler = (ctx) => {
 	const limit = Number(ctx.url.searchParams.get('limit') ?? 5);
 	const rank = (p: any) => (typeof p.top_order === 'number' ? p.top_order : 1e6);
 	const live = [...db().posts].sort((a: any, b: any) => rank(a) - rank(b) || b.votes - a.votes);
-	const rows = live.map(postShape);
+	const rows = live.map((p) => postShape(p, viewerId(ctx)));
 	return ok({
 		posts: rows.slice(0, limit),
 		window: ctx.url.searchParams.get('window') ?? '48h'
@@ -1669,7 +1717,7 @@ const communityTrending: Handler = (ctx) => {
 	const rows = [...db().posts]
 		.sort((a, b) => b.votes - a.votes)
 		.slice(0, limit)
-		.map(postShape)
+		.map((p) => postShape(p, viewerId(ctx)))
 		.map((post) => ({ ...post, cover: post.cover || postCover(post as any) }));
 	return ok({ posts: rows });
 };
@@ -1683,7 +1731,7 @@ const listPosts: Handler = (ctx) => {
 		(a, b) =>
 			Number(b.pinned) - Number(a.pinned) || +new Date(b.created_at) - +new Date(a.created_at)
 	);
-	const all = live.map(postShape);
+	const all = live.map((p) => postShape(p, viewerId(ctx)));
 	const slice = all.slice((page - 1) * perPage, page * perPage);
 	return ok({
 		hasMore: page * perPage < all.length,
@@ -1697,7 +1745,7 @@ const listPosts: Handler = (ctx) => {
 const getPost: Handler = (ctx) => {
 	const post = db().posts.find((p) => p.slug === ctx.params.slug || p.id === ctx.params.slug);
 	if (!post) return json({ success: false }, { status: 404 });
-	return ok({ success: true, post: postShape(post) });
+	return ok({ success: true, post: postShape(post, viewerId(ctx)) });
 };
 
 const postComments: Handler = (ctx) => {
@@ -1707,7 +1755,7 @@ const postComments: Handler = (ctx) => {
 			(c.target_id === ctx.params.slug ||
 				c.target_id === db().posts.find((p) => p.slug === ctx.params.slug)?.id)
 	);
-	const rows = local.map(commentShape);
+	const rows = local.map((c) => commentShape(c, viewerId(ctx)));
 	return ok({ success: true, comments: rows, total: rows.length, page: 1, totalPages: 1 });
 };
 
@@ -1744,7 +1792,7 @@ const createPost: Handler = async (ctx) => {
 	};
 	db().posts.push(post);
 	grantXp(user, 15);
-	return ok({ success: true, post: postShape(post) });
+	return ok({ success: true, post: postShape(post, viewerId(ctx)) });
 };
 
 const unreadCommunity: Handler = () =>
@@ -1764,7 +1812,7 @@ const commentEdit: Handler = async (ctx) => {
 	row.body = text;
 	row.edited_at = new Date().toISOString();
 	save();
-	return ok({ success: true, comment: commentShape(row) });
+	return ok({ success: true, comment: commentShape(row, viewerId(ctx)) });
 };
 
 const commentDelete: Handler = (ctx) => {
@@ -1784,13 +1832,17 @@ const commentDelete: Handler = (ctx) => {
 	return ok({ success: true });
 };
 
-const commentShape = (c: ReturnType<typeof db>['comments'][number]) => {
+const commentShape = (
+	c: ReturnType<typeof db>['comments'][number],
+	viewer: string | null = null
+) => {
 	const user = db().users.find((u) => u.id === c.user_id);
 	return {
 		id: c.id,
 		body: c.body,
 		parent_id: c.parent_id,
 		likes: c.likes,
+		user_like: voteOf('comment', c.id, viewer) === 1,
 		created_at: c.created_at,
 		time: timeAgo(c.created_at),
 		pinned: c.pinned,
@@ -1807,7 +1859,7 @@ const commentShape = (c: ReturnType<typeof db>['comments'][number]) => {
 };
 
 /** Maps a row captured off an upstream thread (any target type) onto our shape. */
-const commentsFor = (targetType: string, targetId: string, page = 1) => {
+const commentsFor = (targetType: string, targetId: string, page = 1, viewer: string | null = null) => {
 	const all = db()
 		.comments.filter((c) => c.target_type === targetType && c.target_id === targetId && !c.hidden)
 		.sort(
@@ -1817,7 +1869,7 @@ const commentsFor = (targetType: string, targetId: string, page = 1) => {
 	const perPage = 24;
 	return {
 		success: true,
-		comments: all.slice((page - 1) * perPage, page * perPage).map(commentShape),
+		comments: all.slice((page - 1) * perPage, page * perPage).map((c) => commentShape(c, viewer)),
 		total: all.length,
 		page,
 		totalPages: Math.max(1, Math.ceil(all.length / perPage))
@@ -1827,14 +1879,14 @@ const commentsFor = (targetType: string, targetId: string, page = 1) => {
 const episodeComments: Handler = (ctx) => {
 	const key = `${ctx.params.slug}:${ctx.params.episode}`;
 	const page = Number(ctx.url.searchParams.get('page') ?? 1);
-	return ok(commentsFor('episode', key, page));
+	return ok(commentsFor('episode', key, page, viewerId(ctx)));
 };
 
 const animeComments: Handler = (ctx) => {
 	const episode = ctx.url.searchParams.get('episode');
 	const page = Number(ctx.url.searchParams.get('page') ?? 1);
 	const key = episode ? `${ctx.params.slug}:${episode}` : ctx.params.slug;
-	return ok(commentsFor(episode ? 'episode' : 'anime', key, page));
+	return ok(commentsFor(episode ? 'episode' : 'anime', key, page, viewerId(ctx)));
 };
 
 const postComment: Handler = async (ctx) => {
@@ -1884,17 +1936,42 @@ const postComment: Handler = async (ctx) => {
 			);
 	}
 	grantXp(user, 5);
-	return ok({ success: true, comment: commentShape(c) });
+	return ok({ success: true, comment: commentShape(c, viewerId(ctx)) });
 };
 
 const likeComment: Handler = async (ctx) => {
-	authed(ctx);
+	const user = authed(ctx);
 	const body = await ctx.request.json().catch(() => ({}));
 	const c = db().comments.find((x) => x.id === body.id);
 	if (!c) return json({ success: false }, { status: 404 });
-	c.likes += body.like === false ? -1 : 1;
+	const { state, delta } = applyVote('comment', c.id, user.id, body.like === false ? 0 : 1);
+	c.likes = Math.max(0, c.likes + delta);
 	save();
-	return ok({ success: true, likes: c.likes });
+	return ok({ success: true, likes: c.likes, user_like: state === 1 });
+};
+
+const votePost: Handler = async (ctx) => {
+	const user = authed(ctx);
+	const post = db().posts.find((p) => p.id === ctx.params.slug || p.slug === ctx.params.slug);
+	if (!post) return json({ success: false, message: 'No such post' }, { status: 404 });
+	const body = await ctx.request.json().catch(() => ({}));
+	const want = Number(body.direction) === -1 ? -1 : 1;
+	const { state, delta } = applyVote('post', post.id, user.id, want);
+	post.votes = post.votes + delta;
+	save();
+	return ok({ success: true, votes: post.votes, user_vote: state });
+};
+
+const voteComment: Handler = async (ctx) => {
+	const user = authed(ctx);
+	const c = db().comments.find((x) => x.id === ctx.params.slug);
+	if (!c) return json({ success: false, message: 'No such comment' }, { status: 404 });
+	const body = await ctx.request.json().catch(() => ({}));
+	const want = Number(body.direction) === -1 ? -1 : 1;
+	const { state, delta } = applyVote('comment', c.id, user.id, want);
+	c.likes = Math.max(0, c.likes + delta);
+	save();
+	return ok({ success: true, likes: c.likes, user_vote: state, user_like: state === 1 });
 };
 
 /* ------------------------------------------------------------------ news -- */
@@ -1932,7 +2009,7 @@ const newsDetail: Handler = async (ctx) => {
 };
 
 const newsComments: Handler = (ctx) =>
-	ok(commentsFor('news', ctx.params.slug, Number(ctx.url.searchParams.get('page') ?? 1)));
+	ok(commentsFor('news', ctx.params.slug, Number(ctx.url.searchParams.get('page') ?? 1), viewerId(ctx)));
 
 /* --------------------------------------------------------- notifications -- */
 
@@ -3273,6 +3350,8 @@ const ROUTES: [RegExp, Record<string, Handler>][] = [
 	[/^\/community\/mark-all-read$/, { POST: markCommunityRead }],
 	[/^\/community\/posts$/, { GET: listPosts, POST: createPost }],
 	[/^\/community\/posts\/([^/]+)$/, { GET: getPost }],
+	[/^\/community\/posts\/([^/]+)\/vote$/, { POST: votePost }],
+	[/^\/community\/comments\/([^/]+)\/vote$/, { POST: voteComment }],
 	[/^\/community\/posts\/([^/]+)\/comments$/, { GET: postComments }],
 	[/^\/news$/, { GET: newsList }],
 	[/^\/news\/([^/]+)\/comments$/, { GET: newsComments }],
