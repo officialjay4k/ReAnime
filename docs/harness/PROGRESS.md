@@ -1763,3 +1763,13 @@ box is replaced by a `VIEW DETAILS` button (we have no star-rating widget on
 this page); the toolbar's `ADD TO LIST ▾` dropdown is a plain `WATCHLIST`
 toggle. Watcher count and server count differ because they are real numbers
 here (4 mirrors) versus theirs (2 + H-SUB).
+
+### Deploy handoff
+
+The watch-page commits (`4e27049`, `6931684`) are on `main` and verified
+locally, but this session has no `VERCEL_TOKEN` (`env | grep -i vercel` is
+empty, `~/.local/share/com.vercel.cli` does not exist), so `vercel --prod`
+could not be run from here. Production still serves the pre-change bundle:
+`/api/v1/watch/attack-on-titan-season-2-nn7gs9` answers `dubbed: 0` with all
+dub flags false, while the local server answers `dubbed: 12` with every flag
+true. The next `vercel --prod` from this tree picks both up.
