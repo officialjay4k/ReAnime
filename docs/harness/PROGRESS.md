@@ -40,6 +40,19 @@ reverts". The store was fine. The **transport** was not.
   at 0, a comment vote returns `user_vote: 1` with `likes: 1`, and a watchlist
   write reads back `Completed`.
 
+## 2026-12-19 (later) — the account picture can be taken off again
+
+- **Gap.** `POST /api/v1/user/avatar` could set a picture and never clear one:
+  an empty body value fell through to a 400, and the account pane offered only
+  the pencil. The mascot fallback existed (`avatarOf`) with no way to reach it.
+- **Fix.** `{ clear: true }` sets `pfp` back to `''`; a small × on the avatar
+  frame calls it and the per-user sheet refreshes. The listener sits in the
+  component because `{#if user.pfp}` means the button does not exist at mount
+  time, which is also why the first attempt at wiring it from
+  `settings-wiring.ts` silently did nothing.
+- **Verified in a browser.** Upload (16 px PNG) → `data:image/png;base64,…`
+  stored and painted; × → `""`; reload → `/rover.jpg` and the × is gone.
+
 ## 2026-12-16 — preferences walked one setting at a time
 
 - **Done.** Every control on `/profile/preferences` was compared with the live
