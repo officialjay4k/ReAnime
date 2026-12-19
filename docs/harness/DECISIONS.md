@@ -951,3 +951,32 @@ granted; the app therefore talks to it over HTTP and the checkout lives at
 `vendor/anivexa` (or anywhere else) with `ANIVEXA_API_URL` naming it. If the
 owner later wants it in-process, dropping a licensed copy at `vendor/anivexa`
 and importing `index.js` is the only change needed.
+
+## 2026-12-19 — A shop with nothing on the shelves is a broken shop
+
+`shopItems()` read the store and nothing else, and a store starts empty, so on
+the live site the shop, the frame picker and the nameplate picker all rendered
+zero items ("All items (0)"). The comment that shipped with it said this was
+deliberate — "rather than a catalogue of somebody else's cosmetics" — but the
+result was three dead surfaces.
+
+A default catalogue now ships in `src/lib/server/shop.ts`: 6 frames, 5
+nameplates, 5 profile effects, 1 boost. Prices follow the bands recorded during
+extraction (common 25, rare 50, legendary 75–125, mythic 90–200, boost 350);
+`aurora_ice_fox` keeps the id and name that were observed, the rest of the names
+are ours because upstream's item list was never captured. The store wins the
+moment an admin shelves anything, so `/admin/shop` still controls the stock.
+
+Verified live: buy → `200 {"wallet":{"available":225},"owned":{"id":"frame-frost"}}`,
+then equip → `/api/v1/user` reports `avatarFrame: "frame-frost"`.
+
+Known gap: the frame is stored and equipped but not yet drawn as a ring around
+avatars. The catalogue carries two colours per item (`ring`) for it; the avatar
+components do not read them yet.
+
+## 2026-12-19 — An empty inbox needs a way out of it
+
+`/messages` rendered "Pick a conversation." and a send box that only appears
+once a peer is selected. A member with no history therefore had no way to start
+one. The empty state now carries a username field and an "Open conversation"
+button that navigates to `/messages?to=<user>`.

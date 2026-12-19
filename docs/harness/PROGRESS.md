@@ -1479,3 +1479,35 @@ because this build is not deployed, and no `VERCEL_TOKEN` is present in this
 session (`env` has none, `~/.vercel` is empty), so `vercel deploy` cannot run.
 The deployed app also needs `ANIVEXA_API_URL` pointing at a reachable Anivexa
 instance, which needs hosting the user controls.
+
+## Phase 11 — production action pass (2026-12-19)
+
+**Every API the interface calls, against the live site, with real sessions.**
+`scripts/qa-actions.mjs` — anonymous, a freshly registered member, and the
+owner: **119 calls, 0 failures**. `scripts/qa-cleanup.mjs` then removed the test
+accounts and everything they created; the store is back to two real members
+(`owner`, `J5rdyn`) and one real post.
+
+Defects found by the pass and fixed:
+
+| Fault | Symptom | Fix |
+| --- | --- | --- |
+| `userProfile` read `params.username` | `/api/v1/profile/<name>` answered **500 for every user** | read `params.slug`, which is what dispatch fills; verified 200 for both members |
+| `shopItems()` never had stock | shop, frame picker, nameplate picker all empty ("All items (0)") | default cosmetics catalogue, prices in the observed bands |
+| `/messages` had no way to start a thread | "Pick a conversation." with no conversation to pick | username field + "Open conversation" in the empty state |
+| `hydrate()` rebuilt `site` from `notice` | admin settings silently reverted | spread the stored object (Phase 10) |
+| status board read `store.media.length` | `/api/v1/status` 500 for every request | `hydrate()` guarantees the array (Phase 10) |
+
+Verified live after the deploy: `/api/v1/profile/owner` 200, `/api/v1/profile/J5rdyn`
+200, `/api/v1/registration` `{mode:"open"}`, `/api/v1/status` `UP`, shop 17 items,
+buy → balance 250→225 → equip persisted.
+
+**Field names worth knowing** (the UI already matches the server; the harness
+did not at first): chat takes `{text}`, posts `{title, content}`, comments
+`{targetType, targetId, body}`, password `{current, next}`, lists `{name,
+isPublic}` and answers `{listId}`.
+
+**Not exercised, and why:** playback and anything under `/media` (the owner's
+streaming work, explicitly out of scope for this agent), the checkout path
+(there is no payment integration — the shop is selenite-only), and email
+delivery (`/auth/forgot-password` still answers with a stub message).
