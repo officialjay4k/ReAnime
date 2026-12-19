@@ -41,7 +41,10 @@ import CommentsSection from '$lib/components/CommentsSection.svelte';
 		}
 	};
 
-	const server = $derived<string>(data.server ?? 'HD-2');
+	// The server rows swap the source in place, so the pick outranks the URL.
+	let pickedLang = $state<string | null>(null);
+	let pickedServer = $state<string | null>(null);
+	const server = $derived<string>(pickedServer ?? data.server ?? 'HD-2');
 
 	// The manifest comes from the server: an operator-configured edge (the Cloudflare
 	// worker in workers/stream/) with the in-repo ladder as the fallback.
@@ -73,11 +76,12 @@ import CommentsSection from '$lib/components/CommentsSection.svelte';
 			?.servers.length === 0
 	);
 	const lang = $derived<string>(
-		data.langExplicit
-			? (data.lang ?? 'sub')
-			: prefs.preferDub && Number(anime?.dubbed ?? 0) > 0 && !dubEmpty
-				? 'dub'
-				: 'sub'
+		pickedLang ??
+			(data.langExplicit
+				? (data.lang ?? 'sub')
+				: prefs.preferDub && Number(anime?.dubbed ?? 0) > 0 && !dubEmpty
+					? 'dub'
+					: 'sub')
 	);
 
 	const resolving = $derived(pendingKeys.includes(`${anime?.anime_id}:${epNumber}:${lang}`));
@@ -118,6 +122,17 @@ import CommentsSection from '$lib/components/CommentsSection.svelte';
 			pendingKeys = pendingKeys.filter((entry) => entry !== key);
 		}
 	}
+
+	// Swapping audio or server reuses the already-resolved ladder, so the player
+	// only has to load the new source.
+	const pickSource = (nextLang: string, nextServer: string): void => {
+		if (nextLang === lang && nextServer === server) return;
+		pickedLang = nextLang;
+		pickedServer = nextServer;
+		void resolveLang(nextLang);
+		const url = link(epNumber, { lang: nextLang, server: nextServer });
+		if (typeof history !== 'undefined') history.replaceState(history.state, '', url);
+	};
 
 	const retry = (): void => {
 		const id = anime?.anime_id;
@@ -572,13 +587,15 @@ import CommentsSection from '$lib/components/CommentsSection.svelte';
 						class="flex flex-1 flex-row items-center rounded-lg bg-black/40 p-1 ring-1 ring-white/5"
 					>
 						{#each options as option (option)}
-							<a
-								href={link(epNumber, { lang: audio, server: option })}
-								class="server-btn-enhanced flex-1 cursor-pointer rounded-md py-1.5 text-center text-[11px] font-semibold tracking-wide transition duration-200 {lang ===
+							<button
+	type="button"
+	onclick={() => pickSource(audio, option)}
+																class="server-btn-enhanced flex-1 cursor-pointer rounded-md py-1.5 text-center text-[11px] font-semibold tracking-wide transition duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary {lang ===
 									audio && server === option
 									? 'bg-primary text-black shadow-md'
 									: 'bg-white/[0.06] text-zinc-400 hover:bg-white/10 hover:text-white'}"
-								aria-label="Switch to {option} server">{option}</a
+								aria-pressed={lang === audio && server === option}
+	aria-label="Switch to {option} server">{option}</button
 							>
 						{:else}
 							<span class="flex-1 py-1.5 text-center text-[11px] font-semibold text-zinc-500"
@@ -589,13 +606,15 @@ import CommentsSection from '$lib/components/CommentsSection.svelte';
 				{:else}
 					<div class="flex flex-1 flex-wrap items-center gap-2">
 						{#each options as option (option)}
-							<a
-								href={link(epNumber, { lang: audio, server: option })}
-								class="server-btn-enhanced cursor-pointer rounded-md border px-5 py-1.5 text-xs font-semibold tracking-wide transition duration-200 {lang ===
+							<button
+	type="button"
+	onclick={() => pickSource(audio, option)}
+																class="server-btn-enhanced cursor-pointer rounded-md border px-5 py-1.5 text-xs font-semibold tracking-wide transition duration-200 focus-visible:border-primary/60 {lang ===
 									audio && server === option
 									? 'border-primary/50 bg-primary text-black shadow-md'
 									: 'border-white/5 bg-white/[0.06] text-zinc-400 hover:bg-white/10 hover:text-white'}"
-								aria-label="Switch to {option} server">{option}</a
+								aria-pressed={lang === audio && server === option}
+	aria-label="Switch to {option} server">{option}</button
 							>
 						{:else}
 							<span class="px-1 py-1.5 text-xs font-semibold text-zinc-500">Resolving…</span>

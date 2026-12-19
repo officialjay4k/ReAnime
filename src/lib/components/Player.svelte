@@ -89,6 +89,154 @@
 
 	const fmt = (n: number) => (Number.isFinite(n) ? n : 0);
 
+	// Menu order follows the reference player: quality first, then subtitle controls,
+	// then audio tracks, then speed.
+	const settingEntries = (levels: { html: string; value: number }[], audio: { html: string; value: number }[]) => {
+		const entries: Setting[] = [];
+		if (levels.length) {
+			entries.push({
+				name: 'Quality',
+				html: 'Quality',
+				tooltip: 'Auto',
+				selector: [{ html: 'Auto', value: -1, default: true }, ...levels],
+				onSelect(item: SettingOption) {
+					if (hls) hls.currentLevel = Number(item.value);
+					return item.html;
+				}
+			} as Setting);
+		}
+		entries.push({
+			name: 'Subtitles',
+			html: 'Subtitles',
+			tooltip: tracks.length ? tracks[0].label || 'English' : 'Off',
+			selector: [
+				{ html: 'Off', value: '' },
+				...tracks.map((track, index) => ({
+					html: `${track.label || 'English'} (Track ${index + 1})`,
+					value: track.url
+				}))
+			],
+			onSelect(item: SettingOption) {
+				switchSubtitle(String(item.value ?? ''), item.html);
+				return item.html;
+			}
+		} as Setting);
+		entries.push({
+			name: 'Subtitle Size',
+			html: 'Subtitle Size',
+			tooltip: '100%',
+			selector: [50, 75, 100, 125, 150].map((size) => ({
+				html: `${size}%`,
+				value: size,
+				default: size === 100
+			})),
+			onSelect(item: SettingOption) {
+				shell?.style.setProperty('--art-subtitle-font-size', `${(20 * Number(item.value)) / 100}px`);
+				return item.html;
+			}
+		} as Setting);
+		entries.push({
+			name: 'Subtitle Quality',
+			html: 'Subtitle Quality',
+			tooltip: 'Auto',
+			selector: [
+				{ html: 'Auto', value: 'auto', default: true },
+				{ html: 'High', value: 'high' },
+				{ html: 'Low', value: 'low' }
+			],
+			onSelect(item: SettingOption) {
+				const shadow =
+					item.value === 'high'
+						? '0 0 2px #000, 0 2px 4px #000'
+						: item.value === 'low'
+							? 'none'
+							: '0 0 2px #000';
+				shell?.style.setProperty('--art-subtitle-shadow', shadow);
+				return item.html;
+			}
+		} as Setting);
+		if (audio.length > 1) {
+			entries.push({
+				name: 'Audio Tracks',
+				html: 'Audio Tracks',
+				tooltip: audio[0].html,
+				selector: audio.map((track, index) => ({ ...track, default: index === 0 })),
+				onSelect(item: SettingOption) {
+					if (hls) hls.audioTrack = Number(item.value);
+					return item.html;
+				}
+			} as Setting);
+		}
+		entries.push({
+			name: 'Subtitle Timing',
+			html: 'Subtitle Timing',
+			tooltip: '0.0s',
+			selector: [-2, -1.5, -1, -0.5, 0, 0.5, 1, 1.5, 2].map((offset) => ({
+				html: `${offset.toFixed(1)}s`,
+				value: offset,
+				default: offset === 0
+			})),
+			onSelect(item: SettingOption) {
+				if (art) art.subtitleOffset = Number(item.value);
+				return item.html;
+			}
+		} as Setting);
+		entries.push({
+			name: 'Volume Boost',
+			html: 'Volume Boost',
+			tooltip: 'Off',
+			selector: [
+				{ html: 'Off', value: 0, default: true },
+				{ html: '100%', value: 1 },
+				{ html: '200%', value: 2 },
+				{ html: '300%', value: 3 }
+			],
+			onSelect(item: SettingOption) {
+				setBoost(Number(item.value));
+				return item.html;
+			}
+		} as Setting);
+		entries.push({
+			name: 'Playback Speed',
+			html: 'Playback Speed',
+			tooltip: 'Normal',
+			selector: [
+				{ html: 'Normal', value: 1, default: true },
+				{ html: '0.5x', value: 0.5 },
+				{ html: '0.75x', value: 0.75 },
+				{ html: '1.25x', value: 1.25 },
+				{ html: '1.5x', value: 1.5 },
+				{ html: '2x', value: 2 }
+			],
+			onSelect(item: SettingOption) {
+				if (art) art.playbackRate = Number(item.value);
+				return item.html;
+			}
+		} as Setting);
+		return entries;
+	};
+	const applySettings = (target: Artplayer, levels: { html: string; value: number }[], audio: { html: string; value: number }[]) => {
+		for (const name of [
+			'Quality',
+			'Subtitles',
+			'Subtitle Size',
+			'Subtitle Quality',
+			'Audio Tracks',
+			'Subtitle Timing',
+			'Volume Boost',
+			'Playback Speed'
+		])
+			try {
+			target.setting.remove(name);
+		} catch {
+			// The base set has no Quality entry until a manifest lists levels.
+		}
+		for (const entry of settingEntries(levels, audio)) target.setting.add(entry);
+	};
+
+	let carryTime = 0;
+	let carryPlaying = false;
+
 	function playM3u8(this: Artplayer, video: HTMLVideoElement, url: string, player: Artplayer) {
 		hls?.destroy();
 		hls = new Hls({ enableWorker: true, lowLatencyMode: false, backBufferLength: 90 });
@@ -99,17 +247,11 @@
 				html: l.height ? `${l.height}p` : `${Math.round((l.bitrate ?? 0) / 1000)}k`,
 				value: index
 			}));
-			player.setting.remove('Quality');
-			player.setting.add({
-				name: 'Quality',
-				html: 'Quality',
-				tooltip: 'Auto',
-				selector: [{ html: 'Auto', value: -1, default: true }, ...levels],
-				onSelect(item: SettingOption) {
-					if (hls) hls.currentLevel = Number(item.value);
-					return item.html;
-				}
-			});
+			const audio = (data.audioTracks ?? []).map((track: any, index: number) => ({
+				html: track.name || track.lang || `Track ${index + 1}`,
+				value: index
+			}));
+			applySettings(player, levels, audio);
 		});
 		hls.on(Hls.Events.ERROR, (_e, data) => {
 			if (!data.fatal) return;
@@ -284,110 +426,7 @@
 			const { default: ArtplayerCtor } = await import('artplayer');
 			if (disposed || !shell || generation !== playerGeneration) return;
 
-			const settings = [
-				{
-					html: 'Playback Speed',
-					tooltip: 'Normal',
-					selector: [
-						{ html: 'Normal', value: 1, default: true },
-						{ html: '0.5x', value: 0.5 },
-						{ html: '0.75x', value: 0.75 },
-						{ html: '1.25x', value: 1.25 },
-						{ html: '1.5x', value: 1.5 },
-						{ html: '2x', value: 2 }
-					],
-					onSelect(item: SettingOption) {
-						if (art) art.playbackRate = Number(item.value);
-						return item.html;
-					}
-				},
-				{
-					html: 'Quality',
-					tooltip: 'Auto',
-					selector: [{ html: 'Auto', value: -1, default: true }],
-					onSelect(item: SettingOption) {
-						if (hls) hls.currentLevel = Number(item.value);
-						return item.html;
-					}
-				},
-				{
-					html: 'Subtitles',
-					tooltip: tracks.length ? tracks[0].label || 'English' : 'Off',
-					selector: [
-						{ html: 'Off', value: '' },
-						...tracks.map((track, index) => ({
-							html: track.label || `Track ${index + 1}`,
-							value: track.url
-						}))
-					],
-					onSelect(item: SettingOption) {
-						switchSubtitle(String(item.value ?? ''), item.html);
-						return item.html;
-					}
-				},
-				{
-					html: 'Subtitle Size',
-					tooltip: '100%',
-					selector: [50, 75, 100, 125, 150].map((size) => ({
-						html: `${size}%`,
-						value: size,
-						default: size === 100
-					})),
-					onSelect(item: SettingOption) {
-						shell?.style.setProperty(
-							'--art-subtitle-font-size',
-							`${(20 * Number(item.value)) / 100}px`
-						);
-						return item.html;
-					}
-				},
-				{
-					html: 'Subtitle Timing',
-					tooltip: '0.0s',
-					selector: [-2, -1.5, -1, -0.5, 0, 0.5, 1, 1.5, 2].map((offset) => ({
-						html: `${offset.toFixed(1)}s`,
-						value: offset,
-						default: offset === 0
-					})),
-					onSelect(item: SettingOption) {
-						if (art) art.subtitleOffset = Number(item.value);
-						return item.html;
-					}
-				},
-				{
-					html: 'Subtitle Quality',
-					tooltip: 'Auto',
-					selector: [
-						{ html: 'Auto', value: 'auto', default: true },
-						{ html: 'High', value: 'high' },
-						{ html: 'Low', value: 'low' }
-					],
-					onSelect(item: SettingOption) {
-						const shadow =
-							item.value === 'high'
-								? '0 0 2px #000, 0 2px 4px #000'
-								: item.value === 'low'
-									? 'none'
-									: '0 0 2px #000';
-						shell?.style.setProperty('--art-subtitle-shadow', shadow);
-						return item.html;
-					}
-				},
-				{
-					html: 'Volume Boost',
-					tooltip: 'Off',
-					selector: [
-						{ html: 'Off', value: 0, default: true },
-						{ html: '100%', value: 1 },
-						{ html: '200%', value: 2 },
-						{ html: '300%', value: 3 }
-					],
-					onSelect(item: SettingOption) {
-						setBoost(Number(item.value));
-						return item.html;
-					}
-				}
-			];
+
 
 			art = new ArtplayerCtor({
 				container: shell,
@@ -422,7 +461,7 @@
 				airplay: false,
 				lang: 'en',
 				quality: [],
-				settings,
+				settings: [],
 				customType: { m3u8: playM3u8 },
 				controls: [
 					{
@@ -468,9 +507,25 @@
 
 			mountChromeSkin();
 
+			applySettings(art, [], []);
 			art.on('ready', () => {
 				if (!art) return;
-				if (startAt > 0 && startAt < art.duration - 10) art.currentTime = startAt;
+				// Seek once the duration is known; a swapped source has no metadata at
+				// ready, and seeking then is clamped back to zero.
+				const resume = carryTime > 0 ? carryTime : startAt;
+				const shouldPlay = carryPlaying;
+				carryTime = 0;
+				carryPlaying = false;
+				if (resume > 0) {
+					const seek = () => {
+						if (!art || !Number.isFinite(art.duration) || art.duration <= 0) return false;
+						if (resume >= art.duration - 5) return true;
+						art.currentTime = resume;
+						if (shouldPlay) void art.play().catch(() => {});
+						return true;
+					};
+					if (!seek()) art.once('video:loadedmetadata', () => seek());
+				}
 				if (tracks.length) switchSubtitle(tracks[0].url, tracks[0].label);
 				else if (!forceSubs) art.subtitle.show = false;
 
@@ -528,6 +583,12 @@
 
 		return () => {
 			disposed = true;
+			// A server or language swap rebuilds the player; keep the viewer where they
+			// were instead of restarting the episode.
+			if (art) {
+				carryTime = art.currentTime || 0;
+				carryPlaying = Boolean(art.playing);
+			}
 			hls?.destroy();
 			hls = null;
 			boost?.ctx.close().catch(() => {});
