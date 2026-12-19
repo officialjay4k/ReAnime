@@ -4,6 +4,7 @@
 	import { page } from '$app/state';
 	import { session } from '$lib/stores/session.svelte';
 	import { toasts, ui } from '$lib/stores/app.svelte';
+import { wireSettings, loadSyncState, requestVerification } from '$lib/settings-wiring';
 
 	let { initial = 'account' }: { initial?: 'account' | 'preferences' | 'sync' | 'security' } =
 		$props();
@@ -54,7 +55,16 @@
 		friendActivity: false,
 		news: true,
 		push: false,
+		notifFolders: ['PAUSED', 'PLANNING', 'WATCHING'],
+		watchlistVisibility: 'private',
+		watchingVisibility: 'public',
+		syncPercentage: 80,
 		...serverSettings
+	});
+	const sync = $state<{ service: 'anilist' | 'mal'; anilist: boolean; mal: boolean }>({
+		service: 'anilist',
+		anilist: false,
+		mal: false
 	});
 
 	let root: HTMLElement | undefined;
@@ -88,6 +98,7 @@
 			wireProfile();
 			wireSecurity();
 			wireSync();
+		void loadSyncState(sync);
 			wireSignOut();
 		}
 
@@ -328,23 +339,6 @@
 	function wireSync() {
 		const section = document.querySelector<HTMLElement>('#section-sync');
 		if (!section) return;
-		const connect = [...section.querySelectorAll<HTMLButtonElement>('button')].find((b) =>
-			/Connect|Disconnect/.test(b.textContent ?? '')
-		);
-		if (connect && !connect.dataset.wired) {
-			connect.dataset.wired = '1';
-			connect.addEventListener('click', async () => {
-				const res = await fetch('/api/v1/user/sync', {
-					method: 'POST',
-					headers: { 'content-type': 'application/json' },
-					body: JSON.stringify({ service: 'anilist' })
-				}).catch(() => null);
-				if (res?.ok) {
-					toasts.push('Sync', 'Sync settings saved.', 'success');
-					location.reload();
-				} else toasts.push('Sync', 'Could not reach the sync service.', 'error');
-			});
-		}
 		section.querySelectorAll<HTMLElement>('.format-card').forEach((card) => {
 			if (card.dataset.wired) return;
 			card.dataset.wired = '1';
@@ -400,9 +394,7 @@
 		const verify = [
 			...document.querySelectorAll<HTMLButtonElement>('#section-account button')
 		].find((b) => /Verify Email/.test(b.textContent ?? ''));
-		verify?.addEventListener('click', () =>
-			toasts.push('Account', 'A verification link was sent to your email.', 'default')
-		);
+		verify?.addEventListener('click', () => void requestVerification());
 	}
 
 	function wireGuest() {
@@ -438,6 +430,7 @@
 		wireNav();
 		wireScrollSpy();
 		wireToggles();
+		if (signedIn) wireSettings({ state: accountState, save: saveAccount, sync });
 		if (!signedIn) wireGuest();
 	});
 </script>
@@ -2598,5 +2591,84 @@
 	.settings-main input::placeholder,
 	.settings-main textarea::placeholder {
 		color: #fff3;
+	}
+
+	/* Additions for controls that had no behaviour in the original markup. */
+	:global(.sync-service-menu) {
+		position: absolute;
+		right: 0;
+		top: calc(100% + 6px);
+		z-index: 40;
+		display: grid;
+		gap: 2px;
+		min-width: 180px;
+		padding: 6px;
+		border: 1px solid rgba(255, 255, 255, 0.1);
+		border-radius: 12px;
+		background: #141419;
+		box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5);
+	}
+	:global(.sync-service-menu) button {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		padding: 8px 10px;
+		border: 0;
+		border-radius: 8px;
+		background: transparent;
+		color: var(--foreground);
+		font-size: 13px;
+		font-weight: 600;
+		cursor: pointer;
+		text-align: left;
+	}
+	:global(.sync-service-menu) button:hover,
+	:global(.sync-service-menu) button:focus-visible {
+		background: rgba(255, 255, 255, 0.07);
+	}
+	:global(.sync-service-menu) img {
+		width: 16px;
+		height: 16px;
+	}
+	:global(.overrides-panel) {
+		margin-top: 10px;
+		padding: 12px;
+		border: 1px solid rgba(255, 255, 255, 0.08);
+		border-radius: 12px;
+		background: rgba(255, 255, 255, 0.03);
+	}
+	:global(.overrides-panel) p {
+		margin: 6px 0 0;
+		font-size: 12px;
+		color: rgba(255, 255, 255, 0.55);
+	}
+	:global(.override-row) {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		padding: 6px 0;
+		font-size: 12px;
+		color: rgba(255, 255, 255, 0.8);
+	}
+	:global(.override-row) span:first-child {
+		flex: 1;
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	:global(.override-row) button {
+		padding: 4px 10px;
+		border: 1px solid rgba(255, 255, 255, 0.12);
+		border-radius: 8px;
+		background: transparent;
+		color: var(--foreground);
+		font-size: 11px;
+		font-weight: 600;
+		cursor: pointer;
+	}
+	:global(.override-row) button:hover {
+		border-color: var(--primary);
+		color: var(--primary);
 	}
 </style>

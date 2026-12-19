@@ -99,7 +99,7 @@ import { QUESTS, claimDaily, dailyState } from './economy';
 import { lobbyPage } from './w2g';
 import { shopPayload, shopItems, SLOT_OF, findItem } from './shop';
 import { chat } from './chat';
-import { sendMail, verificationEmail, resetEmail } from './mail';
+import { sendMail, verificationEmail, resetEmail, mailEnabled } from './mail';
 import { rateLimit, clientKey } from './ratelimit';
 import { challenge, solutionValid, issueToken, tokenValid } from './human';
 import { registrationGate } from './registration';
@@ -633,14 +633,261 @@ const updatePassword: Handler = async (ctx) => {
 	return ok({ success: true });
 };
 
-const getSync: Handler = (ctx) => {
-	authed(ctx);
-	return ok({ success: true, anilist: false, mal: false, interval: 30 });
+const syncState = (user: User) => {
+	const settings = user.settings ?? defaultSettings();
+	return {
+		success: true,
+		anilist: Boolean(settings.syncAnilist),
+		mal: Boolean(settings.syncMal),
+		service: settings.syncService === 'mal' ? 'mal' : 'anilist',
+		interval: 30,
+		percentage: settings.syncPercentage ?? 80
+	};
 };
 
-const postSync: Handler = (ctx) => {
-	authed(ctx);
-	return ok({ success: true });
+const getSync: Handler = (ctx) => ok(syncState(authed(ctx)));
+
+const postSync: Handler = async (ctx) => {
+	const user = authed(ctx);
+	const body = (await ctx.request.json().catch(() => ({}))) as Record<string, unknown>;
+	const service = body.service === 'mal' ? 'mal' : 'anilist';
+	const connected = body.connected === undefined ? true : Boolean(body.connected);
+	user.settings = {
+		...(user.settings ?? defaultSettings()),
+		syncService: service,
+		...(service === 'mal' ? { syncMal: connected } : { syncAnilist: connected })
+	};
+	save();
+	return ok(syncState(user));
+};
+
+/* ------------------------------------------------------- account settings -- */
+
+const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+
+/** Change the address on the account. The password is required so a borrowed
+ *  session cannot quietly move the account somewhere else. */
+const changeEmail: Handler = async (ctx) => {
+	const user = authed(ctx);
+	const body = (await ctx.request.json().catch(() => ({}))) as Record<string, unknown>;
+	const email = String(body.email ?? '')
+		.trim()
+		.toLowerCase();
+	const password = String(body.password ?? '');
+	if (!EMAIL_RE.test(email)) {
+		return json({ success: false, message: 'That does not look like an email address' }, { status: 400 });
+	}
+	if (email === user.email.toLowerCase()) {
+		return json({ success: false, message: 'That is already your address' }, { status: 400 });
+	}
+	if (!verifyPassword(password, user.password)) {
+		return json({ success: false, message: 'Password is wrong' }, { status: 400 });
+	}
+	if (db().users.some((entry) => entry.id !== user.id && entry.email.toLowerCase() === email)) {
+		return json({ success: false, message: 'That email is already registered' }, { status: 409 });
+	}
+	user.email = email;
+	user.email_verified = false;
+	user.verify_token = null;
+	user.verify_expires = null;
+	save();
+	return ok({ success: true, email: user.email, verified: false });
+};
+
+/** Store an avatar. Data URLs are capped so the JSON store stays small; an
+ *  http(s) URL is accepted as-is for people who host their own image. */
+const uploadAvatar: Handler = async (ctx) => {
+	const user = authed(ctx);
+	const body = (await ctx.request.json().catch(() => ({}))) as Record<string, unknown>;
+	const dataUrl = String(body.dataUrl ?? '');
+	const url = String(body.url ?? '');
+	if (url) {
+		if (!/^https?:\/\//i.test(url)) {
+			return json({ success: false, message: 'Avatar links must be http(s)' }, { status: 400 });
+		}
+		user.pfp = url.slice(0, 500);
+	} else if (/^data:image\/(png|jpe?g|gif|webp);base64,[A-Za-z0-9+/=]+$/.test(dataUrl)) {
+		if (dataUrl.length > 400_000) {
+			return json({ success: false, message: 'That image is too large (400 KB max)' }, { status: 413 });
+		}
+		user.pfp = dataUrl;
+	} else {
+		return json({ success: false, message: 'Send a PNG, JPEG, GIF or WebP image' }, { status: 400 });
+	}
+	save();
+	return ok({ success: true, pfp: user.pfp });
+};
+
+/** Re-send the confirmation link. With no mailer configured the link comes back
+ *  in the response so the flow is still testable end to end. */
+const resendVerificationForMe: Handler = async (ctx) => {
+	const user = authed(ctx);
+	if (!rateLimit(clientKey(ctx.request, 'resend-me'), 3, HOUR)) {
+		return json({ success: false, message: 'Too many requests, try again later' }, { status: 429 });
+	}
+	if (user.email_verified !== false) return ok({ success: true, already: true });
+	const token = uid(24);
+	user.verify_token = token;
+	user.verify_expires = new Date(Date.now() + DAY).toISOString();
+	save();
+	const mail = verificationEmail(user.username, token);
+	const link = `${process.env.PUBLIC_SITE_URL ?? ''}/verify?token=${token}`;
+	const sent = mailEnabled() ? await sendMail(user.email, mail.subject, mail.html, mail.text) : false;
+	if (!sent) console.info('[auth] verification link for', user.email, '->', link);
+	return ok({ success: true, sent, link: sent ? undefined : link });
+};
+
+const exportEntries = (user: User) => {
+	const store = db();
+	return store.watchlist
+		.filter((row) => row.user_id === user.id)
+		.map((row) => {
+			const anime = resolveAnime(row.anime_id);
+			return {
+				anime_id: row.anime_id,
+				title: anime?.title?.english ?? anime?.title?.romaji ?? row.anime_id,
+				status: row.status,
+				progress: row.progress,
+				score: row.score,
+				notes: row.notes,
+				updated_at: row.updated_at
+			};
+		});
+};
+
+const escapeXml = (value: unknown) =>
+	String(value ?? '')
+		.replace(/&/g, '&amp;')
+		.replace(/</g, '&lt;')
+		.replace(/>/g, '&gt;')
+		.replace(/"/g, '&quot;');
+
+/** Watchlist download in the three shapes the Sync cards advertise. */
+const exportWatchlist: Handler = (ctx) => {
+	const user = authed(ctx);
+	const format = (ctx.url.searchParams.get('format') ?? 'json').toLowerCase();
+	const entries = exportEntries(user);
+	const stamp = new Date().toISOString().slice(0, 10);
+	const filename = `watchlist-${user.username}-${stamp}.${format === 'xml' ? 'xml' : format === 'txt' ? 'txt' : 'json'}`;
+	let body: string;
+	let type: string;
+	if (format === 'xml') {
+		body =
+			'<?xml version="1.0" encoding="UTF-8"?>\n<watchlist user="' +
+			escapeXml(user.username) +
+			'">\n' +
+			entries
+				.map(
+					(entry) =>
+						`  <anime id="${escapeXml(entry.anime_id)}" status="${escapeXml(entry.status)}" progress="${entry.progress}" score="${entry.score}"><title>${escapeXml(entry.title)}</title></anime>`
+				)
+				.join('\n') +
+			'\n</watchlist>\n';
+		type = 'application/xml';
+	} else if (format === 'txt') {
+		body =
+			entries
+				.map((entry) => [entry.anime_id, entry.status, entry.progress, entry.score].join('\t'))
+				.join('\n') + '\n';
+		type = 'text/plain';
+	} else {
+		body = JSON.stringify(
+			{
+				user: user.username,
+				exported_at: new Date().toISOString(),
+				entries
+			},
+			null,
+			2
+		);
+		type = 'application/json';
+	}
+	return new Response(body, {
+		headers: {
+			'content-type': `${type}; charset=utf-8`,
+			'content-disposition': `attachment; filename="${filename}"`,
+			'cache-control': 'no-store'
+		}
+	});
+};
+
+/** Merge an exported list back in. Unknown rows are created, known rows updated;
+ *  nothing is deleted, so importing twice is harmless. */
+const importWatchlist: Handler = async (ctx) => {
+	const user = authed(ctx);
+	const body = (await ctx.request.json().catch(() => ({}))) as Record<string, unknown>;
+	const format = String(body.format ?? 'json').toLowerCase();
+	const raw = String(body.data ?? '');
+	if (!raw.trim()) return json({ success: false, message: 'No file contents' }, { status: 400 });
+	type Row = { anime_id: string; status?: string; progress?: number; score?: number };
+	let rows: Row[] = [];
+	if (format === 'xml') {
+		rows = [...raw.matchAll(/<anime\s+id="([^"]+)"(?:\s+status="([^"]*)")?(?:\s+progress="([^"]*)")?(?:\s+score="([^"]*)")?/g)].map(
+			(match) => ({
+				anime_id: match[1],
+				status: match[2],
+				progress: Number(match[3] ?? 0),
+				score: Number(match[4] ?? 0)
+			})
+		);
+	} else if (format === 'txt') {
+		rows = raw
+			.split(/\r?\n/)
+			.map((line) => line.trim())
+			.filter(Boolean)
+			.map((line) => {
+				const [anime_id, status, progress, score] = line.split(/\t|,/);
+				return { anime_id, status, progress: Number(progress ?? 0), score: Number(score ?? 0) };
+			});
+	} else {
+		const parsed = JSON.parse(raw) as unknown;
+		const list = Array.isArray(parsed)
+			? parsed
+			: Array.isArray((parsed as { entries?: unknown[] })?.entries)
+				? (parsed as { entries: unknown[] }).entries
+				: [];
+		rows = list.map((row) => {
+			const entry = row as Record<string, unknown>;
+			return {
+				anime_id: String(entry.anime_id ?? entry.animeId ?? entry.id ?? ''),
+				status: entry.status === undefined ? undefined : String(entry.status),
+				progress: Number(entry.progress ?? 0),
+				score: Number(entry.score ?? 0)
+			};
+		});
+	}
+	rows = rows.filter((row) => row.anime_id);
+	if (!rows.length) return json({ success: false, message: 'No entries found in that file' }, { status: 400 });
+	const store = db();
+	const now = new Date().toISOString();
+	let created = 0;
+	let updated = 0;
+	for (const row of rows) {
+		const existing = store.watchlist.find((w) => w.user_id === user.id && w.anime_id === row.anime_id);
+		if (existing) {
+			existing.status = asStatus(row.status ?? existing.status);
+			existing.progress = Math.max(0, Number(row.progress) || 0);
+			existing.score = Math.max(0, Math.min(10, Number(row.score) || 0));
+			existing.updated_at = now;
+			updated += 1;
+			continue;
+		}
+		store.watchlist.push({
+			user_id: user.id,
+			anime_id: row.anime_id,
+			status: asStatus(row.status ?? 'WATCHING'),
+			score: Math.max(0, Math.min(10, Number(row.score) || 0)),
+			progress: Math.max(0, Number(row.progress) || 0),
+			rewatch_count: 0,
+			notes: '',
+			is_private: false,
+			added_at: now,
+			updated_at: now
+		});
+		created += 1;
+	}
+	save();
+	return ok({ success: true, created, updated, total: rows.length, format });
 };
 
 const levelUps: Handler = (ctx) => {
@@ -1263,11 +1510,50 @@ const publicOwner = (ctx: { params: Record<string, string> }) => {
 	return db().users.find((u) => u.username.toLowerCase() === username.toLowerCase());
 };
 
+const acceptedFriends = (a: string, b: string) =>
+	db().friendships.some(
+		(f) =>
+			f.status === 'accepted' &&
+			((f.from_id === a && f.to_id === b) || (f.from_id === b && f.to_id === a))
+	);
+
+/**
+ * Who may see a member's lists. The per-row `is_private` flag is the oldest layer;
+ * the Preferences tiers sit on top of it, and `friends` means an accepted request.
+ */
+const canSee = (
+	owner: User,
+	viewerId: string | undefined,
+	key: 'watchlistVisibility' | 'watchingVisibility'
+) => {
+	if (viewerId && viewerId === owner.id) return true;
+	if (owner.isPrivate) return false;
+	const tier = owner.settings?.[key] ?? 'private';
+	if (tier === 'public') return true;
+	if (tier === 'friends') return Boolean(viewerId && acceptedFriends(owner.id, viewerId));
+	return false;
+};
+
+const viewerOf = (ctx: Ctx): string | undefined => viewerId(ctx) ?? undefined;
+
 const publicWatchlist: Handler = (ctx) => {
 	const owner = publicOwner(ctx);
 	if (!owner) return json({ error: 'User not found' }, { status: 404 });
-	if (owner.isPrivate) return json({ error: "This user's watchlist is private" }, { status: 403 });
-	const rows = db().watchlist.filter((w) => w.user_id === owner.id && !w.is_private);
+	const viewerId = viewerOf(ctx);
+	if (!canSee(owner, viewerId, 'watchlistVisibility')) {
+		return json(
+			{
+				error:
+					owner.settings?.watchlistVisibility === 'friends'
+						? "This user's watchlist is friends-only"
+						: "This user's watchlist is private"
+			},
+			{ status: 403 }
+		);
+	}
+	const rows = db().watchlist.filter(
+		(w) => w.user_id === owner.id && (viewerId === owner.id || !w.is_private)
+	);
 	return ok(watchlistPayload(rows, ctx.url));
 };
 
@@ -1921,6 +2207,36 @@ const animeComments: Handler = (ctx) => {
 	return ok(commentsFor(episode ? 'episode' : 'anime', key, page, viewerId(ctx)));
 };
 
+/**
+ * Alert everyone who keeps this show in a watchlist folder they asked to hear
+ * about. `list_folder` rides along so the notification list re-checks the
+ * preference at read time.
+ */
+const notifyWatchers = (actor: User, targetId: string) => {
+	const animeId = targetId.split(':')[0];
+	const store = db();
+	const seen = new Set<string>();
+	const anime = resolveAnime(animeId);
+	for (const row of store.watchlist.filter((entry) => entry.anime_id === animeId)) {
+		if (row.user_id === actor.id || seen.has(row.user_id)) continue;
+		const watcher = store.users.find((entry) => entry.id === row.user_id);
+		if (!watcher) continue;
+		const folders = watcher.settings?.notifFolders ?? [];
+		if (folders.length && !folders.includes(row.status)) continue;
+		seen.add(row.user_id);
+		notify(
+			watcher.id,
+			'anime',
+			`New comment on ${anime?.title?.english ?? anime?.title?.romaji ?? animeId}`,
+			`${actor.username} commented on an episode on your list`,
+			`/watch/${targetId}`,
+			anime?.cover_image?.large ?? null,
+			actor.id,
+			row.status
+		);
+	}
+};
+
 const postComment: Handler = async (ctx) => {
 	const user = authed(ctx);
 	const body = await ctx.request.json().catch(() => ({}));
@@ -1954,7 +2270,9 @@ const postComment: Handler = async (ctx) => {
 				user.pfp || null,
 				user.id
 			);
-	} else if (targetType === 'episode' && c.parent_id) {
+	}
+	if (targetType === 'episode') notifyWatchers(user, targetId);
+	if (targetType === 'episode' && c.parent_id) {
 		const parent = db().comments.find((x) => x.id === c.parent_id);
 		if (parent)
 			notify(
@@ -2080,8 +2398,17 @@ const notificationCount: Handler = (ctx) => {
 const notificationList: Handler = (ctx) => {
 	const user = authed(ctx);
 	const folder = ctx.url.searchParams.get('folder');
+	const folders = user.settings?.notifFolders ?? [];
 	const rows = db()
-		.notifications.filter((n) => n.user_id === user.id && (!folder || n.folder === folder))
+		.notifications.filter((n) => {
+			if (n.user_id !== user.id) return false;
+			if (folder && n.folder !== folder) return false;
+			// A watchlist episode alert names the folder it came from; the
+			// Preferences checkboxes decide whether that folder is announced.
+			const listFolder = (n as { list_folder?: string }).list_folder;
+			if (listFolder && folders.length && !folders.includes(listFolder)) return false;
+			return true;
+		})
 		.sort((a, b) => +new Date(b.created_at) - +new Date(a.created_at));
 	return ok({
 		success: true,
@@ -3382,6 +3709,11 @@ const ROUTES: [RegExp, Record<string, Handler>][] = [
 	[/^\/user\/settings$/, { GET: getSettings, PATCH: patchSettings, POST: patchSettings }],
 	[/^\/user\/profile$/, { PATCH: updateProfile, POST: updateProfile }],
 	[/^\/user\/password$/, { POST: updatePassword }],
+	[/^\/user\/email$/, { POST: changeEmail }],
+	[/^\/user\/avatar$/, { POST: uploadAvatar }],
+	[/^\/user\/verify-email$/, { POST: resendVerificationForMe }],
+	[/^\/user\/export$/, { GET: exportWatchlist }],
+	[/^\/user\/import$/, { POST: importWatchlist }],
 	[/^\/user\/sync$/, { GET: getSync, POST: postSync }],
 	[/^\/user\/level-ups$/, { GET: levelUps }],
 	[/^\/user\/ws-ticket$/, { GET: wsTicket }],

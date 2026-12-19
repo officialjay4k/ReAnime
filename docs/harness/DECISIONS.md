@@ -1061,3 +1061,29 @@ password-reset recovery flow are all wired and tested.
 Role changes are Admin-only even though the rest of the panel accepts Mods: a
 Mod that could promote itself is an escalation hole, and the last Admin cannot be
 demoted so the panel can never be locked out.
+
+## D-022 — The reconstructed settings markup keeps its dead-looking controls, live
+
+The settings pages are the captured markup, which means several controls ship
+with no listener: the threshold slider is `disabled` inside an `opacity-20`
+wrapper, the sync-service trigger is an icon and a name, the folder checkboxes
+and privacy tiers have no handler, the export/import cards do nothing. Rebuilding
+those controls instead of wiring them would have meant new markup with a
+different shape. Instead every one of them is wired from
+`src/lib/settings-wiring.ts`, which finds the nodes by their copy and attaches
+behaviour, and the slider's `disabled` attribute is cleared on mount. The
+knock-on effects:
+
+- **Notification folders** are checked at write time: a new episode comment
+  alerts every member who keeps that show in a watchlist folder they asked to
+  hear about (`notifyWatchers`), and the row carries `list_folder` so the list
+  endpoint can re-check the preference on read. Without this the checkboxes
+  filtered an empty set.
+- **Privacy tiers** gate `/public/:username/watchlist`: `public` is readable by
+  anyone, `friends` needs an accepted friendship, `private` is owner-only, and
+  the 403 body names the tier so a client can explain it.
+- **Sync service** is a stored choice (`service`, `anilist`, `mal`), so the card
+  reopens showing the selected service and Connect/Disconnect reflects stored
+  state instead of reloading on a guess.
+- **Resend confirmation** is rate limited to 5 per 15 minutes per client; with no
+  mailer configured the response carries the link so the flow is testable.

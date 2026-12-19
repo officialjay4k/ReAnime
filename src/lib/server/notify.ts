@@ -8,7 +8,8 @@ title: string,
 body: string,
 href: string,
 image?: string | null,
-actorId?: string
+actorId?: string,
+listFolder?: string
 ): void {
 if (!userId || (actorId && actorId === userId)) return;
 db().notifications.unshift({
@@ -20,7 +21,8 @@ body,
 href,
 created_at: new Date().toISOString(),
 read: false,
-image: image ?? null
+image: image ?? null,
+...(listFolder ? { list_folder: listFolder } : {})
 });
 if (db().notifications.length > 4000) db().notifications.length = 4000;
 save();

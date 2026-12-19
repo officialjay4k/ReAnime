@@ -22,6 +22,9 @@ export interface Settings {
 	hideWatching: boolean;
 	watchingVisibility: 'public' | 'friends' | 'private';
 	watchlistVisibility: 'public' | 'friends' | 'private';
+	syncService?: 'anilist' | 'mal';
+	syncAnilist?: boolean;
+	syncMal?: boolean;
 	notifFriends: boolean;
 	notifNews: boolean;
 	friendActivity: boolean;
@@ -168,6 +171,8 @@ export interface Notification {
 	id: string;
 	user_id: string;
 	folder: 'anime' | 'community' | 'friends' | 'system';
+	/** Watchlist folder an episode alert came from; Preferences filters on it. */
+	list_folder?: string;
 	title: string;
 	body: string;
 	href: string;
@@ -406,7 +411,10 @@ export const defaultSettings = (): Settings => ({
 	friendActivity: false,
 	romajiTitles: false,
 	zoom: 1,
-	xmasTheme: false
+	xmasTheme: false,
+	syncService: 'anilist',
+	syncAnilist: false,
+	syncMal: false
 });
 
 /**

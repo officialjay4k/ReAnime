@@ -2010,3 +2010,18 @@ state is read (capped at 20) and only plays what members requested.
   nothing seeded or fixture-like is committed.
 - Still open in this panel: no UI for the operator media rows
   (`/admin/media`) — see DECISIONS D-021.
+- Settings wiring follow-up (same session): `src/lib/settings-wiring.ts` now drives
+  every control on the captured settings markup — playback toggles (device
+  localStorage), notification folder checkboxes, privacy tiers with the sliding
+  thumb, the sync threshold slider (enabled and persisted), the sync service menu,
+  Connect/Disconnect, password reveal, avatar upload, per-anime override list,
+  resend confirmation and the JSON import/export cards. Backend gained
+  `POST /user/email`, `POST /user/verify-email` (5/15min), `POST /user/sync`,
+  `watchlistVisibility`/`watchingVisibility` tiers on `/public/:user/watchlist`
+  and `notifyWatchers` episode alerts with `list_folder`. `static/mal.svg` from the
+  captured bundle fixes a 404 the markup asked for.
+- Verification: 84 unit tests, svelte-check 0 errors, lint 0 errors, build clean,
+  28/28 settings UI checks and 9/9 friends/folder checks (`.tmp/run-ui-checks.sh`
+  restarts the dev server so the in-memory rate-limit buckets are fresh). All
+  `zz*` accounts and their rows removed from the local store afterwards.
+
