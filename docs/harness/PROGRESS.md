@@ -31,12 +31,13 @@ nothing at all.
   `tests/friends.test.ts` (11 checks) pins the self-ask refusal, the mutual-ask
   acceptance, the duplicate-ask no-op and the "only the asked member may
   accept" rule.
-- **Proof.** Throwaway pair on the local schema: `add` answers
-  `status: accepted`, `GET /friends` lists the friend with a `pfp`,
-  `GET /notifications` carries `avatar` + `is_person: true`,
-  `GET /chat/messages` and `/admin/users` carry faces. Headless run at 1440
-  counts 4 data-URI faces on `/friends`, 3 on `/messages`, 3 on
-  `/notifications`, 4 on `/leaderboard` and 2 in the chat dock.
+- **Proof.** Throwaway pair on the audit schema, driven through the browser:
+  the ask lands as `pending`, the target's tab reads `Requests (1)`, the row
+  shows the asker's face, Accept answers *is now your friend* and a reload
+  lists the friend with a face. `GET /notifications` carries
+  `avatar` + `is_person: true`; `GET /chat/messages` and `/admin/users` carry
+  faces. Headless run at 1440 counts 4 data-URI faces on `/friends`, 3 on
+  `/messages`, 3 on `/notifications`, 4 on `/leaderboard` and 2 in the dock.
 - **Store hygiene.** The dev runtime store still held accounts created by
   earlier smoke scripts (`smoke-white`, `smoke-black`, `p7643`, `pfpnone…`,
   `pfpuser…`). They are not people, so they and their rows were deleted from
