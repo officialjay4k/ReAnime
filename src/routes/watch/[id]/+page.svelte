@@ -72,7 +72,7 @@
 	const onEmbed = $derived(Boolean(embed) && server === embed.label);
 
 	let query = $state('');
-	let gridView = $state(true);
+	let gridView = $state(false);
 	let shields = $state(false);
 	let theatre = $state(false);
 	let autoplay = $state(true);
@@ -290,18 +290,15 @@
 				]
 	);
 
-	const serverNames = $derived<string[]>(
+	const namesFor = (audio: string): string[] =>
 		Array.from(
 			new Set(
-				((data.servers ?? []) as any[])
-					.map((entry) =>
-						typeof entry === 'string' ? entry : (entry.label ?? entry.serverName ?? entry.id)
-					)
+				servers
+					.filter((entry: any) => (entry.language ?? 'sub') === audio)
+					.map((entry: any) => entry.id ?? entry.label)
 					.filter(Boolean)
-					.concat(embed ? [embed.label] : [])
 			)
-		).slice(0, 4)
-	);
+		).slice(0, 4);
 	const watchers = $derived(
 		(() => {
 			const n = Number(data.watching ?? 1);
@@ -617,7 +614,7 @@
 										aria-hidden="true"><path d={tool.icon} /></svg
 									>
 									<span
-										class="tb-label hidden text-[11px] leading-none font-semibold tracking-tight uppercase @[920px]:inline"
+										class="tb-label hidden text-[11px] leading-none font-semibold tracking-tight uppercase @[760px]:inline"
 										>{tool.label}</span
 									>
 								</button>
@@ -640,7 +637,7 @@
 									aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z" /></svg
 								>
 								<span
-									class="tb-label hidden text-[11px] leading-none font-semibold tracking-tight uppercase @[920px]:inline"
+									class="tb-label hidden text-[11px] leading-none font-semibold tracking-tight uppercase @[760px]:inline"
 									>Watchlist</span
 								>
 							</a>
@@ -662,7 +659,7 @@
 									aria-hidden="true"><path d="M4 22V4h12l-2 4 2 4H4" /></svg
 								>
 								<span
-									class="tb-label hidden text-[11px] leading-none font-semibold tracking-tight uppercase @[920px]:inline"
+									class="tb-label hidden text-[11px] leading-none font-semibold tracking-tight uppercase @[760px]:inline"
 									>Report</span
 								>
 							</a>
@@ -735,7 +732,7 @@
 											aria-label="Switch to H-SUB server">H-SUB</a
 										>
 									{:else}
-										{#each serverNames as option (option)}
+										{#each namesFor(audio) as option (option)}
 											<a
 												href={link(epNumber, { lang: audio, server: option })}
 												class="server-btn-enhanced cursor-pointer rounded-md border px-5 py-1.5 text-xs font-semibold tracking-wide transition duration-200 {lang ===
@@ -743,6 +740,12 @@
 													? 'border-primary/50 bg-primary text-black shadow-md'
 													: 'border-white/5 bg-white/[0.06] text-zinc-400 hover:bg-white/10 hover:text-white'}"
 												aria-label="Switch to {option} server">{option}</a
+											>
+										{:else}
+											<a
+												href={link(epNumber, { lang: audio, server: '' })}
+												class="server-btn-enhanced cursor-pointer rounded-md border border-white/5 bg-white/[0.06] px-5 py-1.5 text-xs font-semibold tracking-wide text-zinc-400 transition duration-200 hover:bg-white/10 hover:text-white"
+												aria-label="Load the {audio} servers">{label}</a
 											>
 										{/each}
 									{/if}
@@ -820,7 +823,7 @@
 												aria-label="Switch to H-SUB server">H-SUB</a
 											>
 										{:else}
-											{#each serverNames as option (option)}
+											{#each namesFor(audio) as option (option)}
 												<a
 													href={link(epNumber, { lang: audio, server: option })}
 													class="server-btn-enhanced cursor-pointer rounded-md border px-5 py-1.5 text-xs font-semibold tracking-wide transition duration-200 {lang ===
@@ -828,6 +831,12 @@
 														? 'border-primary/50 bg-primary text-black shadow-md'
 														: 'border-white/5 bg-white/[0.06] text-zinc-400 hover:bg-white/10 hover:text-white'}"
 													aria-label="Switch to {option} server">{option}</a
+												>
+											{:else}
+												<a
+													href={link(epNumber, { lang: audio, server: '' })}
+													class="server-btn-enhanced cursor-pointer rounded-md border border-white/5 bg-white/[0.06] px-5 py-1.5 text-xs font-semibold tracking-wide text-zinc-400 transition duration-200 hover:bg-white/10 hover:text-white"
+													aria-label="Load the {audio} servers">{label}</a
 												>
 											{/each}
 										{/if}
@@ -1023,7 +1032,7 @@
 
 		{#if !theatre}
 			<aside
-				class="watch-episodes-enter relative flex w-full shrink-0 flex-col gap-3 lg:w-[clamp(300px,calc(26vw_/_var(--vz)),380px)] lg:self-stretch 2xl:w-[clamp(300px,calc(28vw_/_var(--vz)),420px)]"
+				class="watch-episodes-enter relative flex w-full shrink-0 flex-col gap-3 lg:max-h-[calc(100vh-7rem)] lg:w-[clamp(300px,calc(26vw_/_var(--vz)),380px)] lg:self-stretch 2xl:w-[clamp(300px,calc(28vw_/_var(--vz)),420px)]"
 			>
 				<div class="flex flex-row flex-wrap items-center justify-between gap-2">
 					<div class="flex items-center gap-2">
@@ -1189,7 +1198,7 @@
 						</div>
 					{:else}
 						<div
-							class="no-scrollbar flex h-full max-h-[26rem] !w-full !max-w-full flex-col overflow-y-auto transition duration-300 lg:max-h-full lg:flex-1 lg:gap-0"
+							class="no-scrollbar flex h-full max-h-[26rem] !w-full !max-w-full flex-col overflow-y-auto transition duration-300 lg:max-h-full lg:min-h-0 lg:flex-1 lg:gap-0"
 							data-episodes-container=""
 						>
 							{#each visible as ep (ep.number)}

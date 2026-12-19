@@ -28,6 +28,7 @@
     --tw-scale-y: 102%;
     --tw-scale-z: 102%;
     scale: var(--tw-scale-x) var(--tw-scale-y);}
+.scale-\[1\.35\]{scale: 1.35;}
 .transform-gpu{transform: translateZ(0) var(--tw-rotate-x, ) var(--tw-rotate-y, ) var(--tw-rotate-z, ) var(--tw-skew-x, ) var(--tw-skew-y, );}
 .grid-cols-\[190px_minmax\(0\,1fr\)_190px\]{grid-template-columns: 190px minmax(0,1fr) 190px;}
 .gap-px{gap: 1px;}
@@ -117,10 +118,8 @@
     transition-timing-function: var(--tw-ease, var(--default-transition-timing-function));
     transition-duration: var(--tw-duration, var(--default-transition-duration));}
 :where(.divide-x-reverse > :not(:last-child)){--tw-divide-x-reverse: 1;}
-:is(:where(.group):focus-within .group-focus-within\:pointer-events-auto){pointer-events: auto;}
 :is(:where(.group):focus-within .group-focus-within\:opacity-100){opacity: 100%;}
-@media (hover: hover){:is(:where(.group):hover .group-hover\:pointer-events-auto){pointer-events: auto;}
-:is(:where(.group):hover .group-hover\:translate-x-0){--tw-translate-x: 0px;
+@media (hover: hover){:is(:where(.group):hover .group-hover\:translate-x-0){--tw-translate-x: 0px;
       translate: var(--tw-translate-x) var(--tw-translate-y);}
 :is(:where(.group):hover .group-hover\:translate-x-1){--tw-translate-x: var(--spacing);
       translate: var(--tw-translate-x) var(--tw-translate-y);}
@@ -345,9 +344,9 @@
 .md\:shadow-\[0_0_30px_rgba\(234\,179\,8\,0\.4\)\]{--tw-shadow: 0 0 30px var(--tw-shadow-color, rgba(234,179,8,0.4));
       box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);}
 @media (hover: hover){:is(:where(.group\/cw):hover .md\:group-hover\/cw\:opacity-100){opacity: 100%;}}}
-@media (width >= 64rem){.lg\:grid-cols-\[1fr_440px\]{grid-template-columns: 1fr 440px;}
+@media (width >= 64rem){.lg\:max-h-\[calc\(100vh-7rem\)\]{max-height: calc(100vh - 7rem);}
+.lg\:grid-cols-\[1fr_440px\]{grid-template-columns: 1fr 440px;}
 @media (hover: hover){:is(:where(.group):hover .lg\:group-hover\:opacity-100){opacity: 100%;}}}
-@media (width >= 80rem){.xl\:inline{display: inline;}}
 @media (width >= 96rem){.\32 xl\:flex{display: flex;}
 .\32 xl\:hidden{display: none;}
 .\32 xl\:w-16{width: calc(var(--spacing) * 16);}
@@ -359,6 +358,7 @@
 .\32 xl\:gap-4{gap: calc(var(--spacing) * 4);}
 .\32 xl\:self-stretch{align-self: stretch;}
 .\32 xl\:px-3{padding-inline: calc(var(--spacing) * 3);}}
+@container (width >= 760px){.\@\[760px\]\:inline{display: inline;}}
 .rtl\:rotate-180:where(:dir(rtl), [dir="rtl"], [dir="rtl"] *){rotate: 180deg;}
 @media (prefers-color-scheme: dark){.dark\:after\:mix-blend-lighten::after{content: var(--tw-content);
       mix-blend-mode: lighten;}

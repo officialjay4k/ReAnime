@@ -1,7 +1,8 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, onDestroy } from 'svelte';
 	import Hls from 'hls.js';
-	import { ui } from '$lib/stores/app.svelte';
+	import type Artplayer from 'artplayer';
+	import type { Setting, SettingOption } from 'artplayer';
 
 	let {
 		src,
@@ -35,69 +36,57 @@
 		forceSubs?: boolean;
 	} = $props();
 
-	let video: HTMLVideoElement | undefined = $state();
-	let shell: HTMLDivElement | undefined = $state();
-	let hls: Hls | null = null;
-
-	let playing = $state(false);
-	let waiting = $state(true);
-	let current = $state(0);
-	let duration = $state(0);
-	let buffered = $state(0);
-	let volume = $state(1);
-	let muted = $state(false);
-	let levels: { index: number; label: string }[] = $state([]);
-	let level = $state(-1);
-	let speed = $state(1);
-	let menu = $state<'none' | 'quality' | 'speed' | 'subs'>('none');
-	let controlsShown = $state(true);
-	let hideTimer: ReturnType<typeof setTimeout> | null = null;
-	let subs = $state<{ id: string; label: string; srclang: string; src: string }[]>([]);
-	let subActive = $state(false);
-	let error = $state('');
-
-	// The demo stream is a public test asset; the original pipes its own HLS
-	// through the provider bridge, and the player code is the same either way.
-	const SUBTITLES = [{ id: 'en', label: 'English', srclang: 'en', src: '/subtitles/en.vtt' }];
-
-	const startPlayback = async () => {
-		if (!video) return;
-		try {
-			await video.play();
-		} catch {
-			// Browsers only allow an unmuted start after a gesture; fall back to a
-			// muted start and let the viewer unmute, as the site does.
-			video.muted = true;
-			muted = true;
-			try {
-				await video.play();
-			} catch {
-				playing = false;
-			}
-		}
+	// The site's own embed is ArtPlayer, so the clone is too: same theme colour,
+	// same control order, same settings menu and same layers.
+	const THEME = '#23ade5';
+	const ICON = {
+		backward:
+			'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor"><path d="M480-80q-75 0-140.5-28.5t-114-77q-48.5-48.5-77-114T120-440h80q0 117 81.5 198.5T480-160q117 0 198.5-81.5T760-440q0-117-81.5-198.5T480-720h-6l62 62-56 58-160-160 160-160 56 58-62 62h6q75 0 140.5 28.5t114 77q48.5 48.5 77 114T840-440q0 75-28.5 140.5t-77 114q-48.5 48.5-114 77T480-80ZM360-320v-180h-60v-60h120v240h-60Zm140 0q-17 0-28.5-11.5T460-360v-160q0-17 11.5-28.5T500-560h80q17 0 28.5 11.5T620-520v160q0 17-11.5 28.5T580-320h-80Zm20-60h40v-120h-40v120Z"></path></svg>',
+		forward:
+			'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor"><path d="M360-320v-180h-60v-60h120v240h-60Zm140 0q-17 0-28.5-11.5T460-360v-160q0-17 11.5-28.5T500-560h80q17 0 28.5 11.5T620-520v160q0 17-11.5 28.5T580-320h-80Zm20-60h40v-120h-40v120ZM480-80q-75 0-140.5-28.5t-114-77q-48.5-48.5-77-114T120-440q0-75 28.5-140.5t77-114q48.5-48.5 114-77T480-800h6l-62-62 56-58 160 160-160 160-56-58 62-62h-6q-117 0-198.5 81.5T200-440q0 117 81.5 198.5T480-160q117 0 198.5-81.5T760-440h80q0 75-28.5 140.5t-77 114q-48.5 48.5-114 77T480-80q-75 0-140.5-28.5Z"></path></svg>',
+		forward85:
+			'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor"><path d="M300-560h140v240H300V-560ZM340-460h60v-60h-60v60ZM340-360h60v-60h-60v60ZM480-560h140v40h-100v80h100v120H480v-40h100v-40H480v-160ZM339.5-108.5q-65.5-28.5-114-77t-77-114Q120-365 120-440t28.5-140.5q28.5-65.5 77-114t114-77Q405-800 480-800h6l-62-62 56-58 160 160-160 160-56-58 62-62h-6q-117 0-198.5 81.5T200-440q0 117 81.5 198.5T480-160q117 0 198.5-81.5T760-440h80q0 75-28.5 140.5t-77 114q-48.5 48.5-114 77T480-80q-75 0-140.5-28.5Z"></path></svg>',
+		screenshot:
+			'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor"><path d="M480-260q75 0 127.5-52.5T660-440q0-75-52.5-127.5T480-620q-75 0-127.5 52.5T300-440q0 75 52.5 127.5T480-260Zm0-80q-42 0-71-29t-29-71q0-42 29-71t71-29q42 0 71 29t29 71q0 42-29 71t-71 29ZM160-120q-33 0-56.5-23.5T80-200v-480q0-33 23.5-56.5T160-760h126l74-80h240l74 80h126q33 0 56.5 23.5T880-680v480q0 33-23.5 56.5T800-120H160Zm0-80h640v-480H638l-73-80H395l-73 80H160v480Zm320-240Z"></path></svg>',
+		download:
+			'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor"><path d="M480-320 280-520l56-58 104 104v-326h80v326l104-104 56 58-200 200ZM240-160q-33 0-56.5-23.5T160-240v-120h80v120h480v-120h80v120q0 33-23.5 56.5T720-160H240Z"></path></svg>',
+		setting:
+			'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor"><path d="m370-80-16-128q-13-5-24.5-12T307-235l-119 50L78-375l103-78q-1-7-1-13.5v-27q0-6.5 1-13.5L78-585l110-190 119 50q11-8 23-15t24-12l16-128h220l16 128q13 5 24.5 12t22.5 15l119-50 110 190-103 78q1 7 1 13.5v27q0 6.5-2 13.5l103 78-110 190-118-50q-11 8-23 15t-24 12L590-80H370Zm70-80h79l14-106q31-8 57.5-23.5T639-327l99 41 39-68-86-65q5-14 7-29.5t2-31.5q0-16-2-31.5t-7-29.5l86-65-39-68-99 42q-22-23-48.5-38.5T533-694l-13-106h-79l-14 106q-31 8-57.5 23.5T321-633l-99-41-39 68 86 64q-5 15-7 30t-2 32q0 16 2 31t7 30l-86 65 39 68 99-42q22 23 48.5 38.5T427-266l13 106Zm42-180q58 0 99-41t41-99q0-58-41-99t-99-41q-59 0-99.5 41T342-480q0 58 40.5 99t99.5 41Zm-2-140Z"></path></svg>',
+		pip: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor"><path d="M160-160q-33 0-56.5-23.5T80-240v-480q0-33 23.5-56.5T160-800h640q33 0 56.5 23.5T880-720v480q0 33-23.5 56.5T800-160H160Zm0-80h640v-480H160v480Zm0 0v-480 480Zm280-40h320v-240H440v240Zm80-80v-80h160v80H520Z"></path></svg>',
+		fullscreen:
+			'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" fill="currentColor"><path d="M625.778 256H768v142.222h113.778v-256h-256ZM256 398.222V256h142.222V142.222h-256v256Zm512 227.556V768H625.778v113.778h256v-256ZM398.222 768H256V625.778H142.222v256h256Z"></path></svg>'
 	};
 
+	let shell: HTMLDivElement | undefined = $state();
+	let subToast: HTMLDivElement | undefined = $state();
+	let art: Artplayer | null = null;
+	let hls: Hls | null = null;
 	let usedFallback = false;
+	let boost: { ctx: AudioContext; gain: GainNode } | null = null;
 
-	function attach(url: string, mode: 'hls' | 'mp4' = kind) {
-		if (!video) return;
+	const fmt = (n: number) => (Number.isFinite(n) ? n : 0);
+
+	function playM3u8(this: Artplayer, video: HTMLVideoElement, url: string, player: Artplayer) {
 		hls?.destroy();
-		hls = null;
-		if (mode === 'mp4') {
-			video.src = url;
-			video.addEventListener('loadedmetadata', () => void startPlayback(), { once: true });
-			return;
-		}
 		hls = new Hls({ enableWorker: true, lowLatencyMode: false, backBufferLength: 90 });
 		hls.loadSource(url);
 		hls.attachMedia(video);
 		hls.on(Hls.Events.MANIFEST_PARSED, (_e, data) => {
-			levels = data.levels.map((l, i) => ({
-				index: i,
-				label: l.height ? `${l.height}p` : `${Math.round((l.bitrate ?? 0) / 1000)}k`
+			const levels = data.levels.map((l, index) => ({
+				html: l.height ? `${l.height}p` : `${Math.round((l.bitrate ?? 0) / 1000)}k`,
+				value: index
 			}));
-			waiting = false;
-			void startPlayback();
+			player.setting.remove('Quality');
+			player.setting.add({
+				name: 'Quality',
+				html: 'Quality',
+				tooltip: 'Auto',
+				selector: [{ html: 'Auto', value: -1, default: true }, ...levels],
+				onSelect(item: SettingOption) {
+					if (hls) hls.currentLevel = Number(item.value);
+					return item.html;
+				}
+			});
 		});
 		hls.on(Hls.Events.ERROR, (_e, data) => {
 			if (!data.fatal) return;
@@ -105,571 +94,402 @@
 			// ladder that ships with the app, once.
 			if (fallback && !usedFallback) {
 				usedFallback = true;
-				attach(fallback);
+				player.switchUrl(fallback);
 				return;
 			}
-			error = 'This stream could not be loaded.';
+			player.notice.show = 'This stream could not be loaded.';
 		});
-		hls.on(Hls.Events.LEVEL_SWITCHED, (_e, data) => (level = data.level));
+	}
+
+	function switchSubtitle(url: string, label = 'English') {
+		if (!art) return;
+		if (!url) {
+			art.subtitle.show = false;
+			return;
+		}
+		if (subToast) subToast.style.display = 'flex';
+		art.subtitle.show = true;
+		void art.subtitle
+			.switch(url, { name: label, type: 'vtt', escape: false })
+			.catch(() => {
+				if (art) art.notice.show = 'That subtitle track did not load.';
+			})
+			.finally(() => {
+				if (subToast) subToast.style.display = 'none';
+			});
+	}
+
+	function setBoost(multiplier: number) {
+		if (!art || multiplier === 0) {
+			if (boost) boost.gain.gain.value = 1;
+			return;
+		}
+		try {
+			if (!boost) {
+				const ctx = new AudioContext();
+				const source = ctx.createMediaElementSource(art.video);
+				const gain = ctx.createGain();
+				source.connect(gain).connect(ctx.destination);
+				boost = { ctx, gain };
+			}
+			void boost.ctx.resume();
+			boost.gain.gain.value = multiplier;
+		} catch {
+			art.notice.show = 'Volume boost is not available in this browser.';
+		}
 	}
 
 	onMount(() => {
-		if (!video) return;
-		subs = tracks.length
-			? tracks.map((track, index) => ({
-					id: `t${index}`,
-					label: track.label,
-					srclang: track.lang,
-					src: track.url
-				}))
-			: SUBTITLES;
-		if (subs.length) {
-			// Subtitled streams are the default here, so the first (or flagged)
-			// track is switched on as soon as the text tracks exist.
-			subIndex = Math.max(
-				0,
-				tracks.findIndex((track) => track.default)
-			);
-			const apply = () => pickSub(subIndex);
-			video.addEventListener('loadedmetadata', apply, { once: true });
-			if (video.readyState >= 1) apply();
-		}
-		if (kind === 'mp4') {
-			attach(src, 'mp4');
-		} else if (Hls.isSupported()) {
-			attach(src);
-		} else if (video.canPlayType('application/vnd.apple.mpegurl')) {
-			video.src = src;
-		}
+		let disposed = false;
+		void (async () => {
+			const { default: ArtplayerCtor } = await import('artplayer');
+			if (disposed || !shell) return;
 
-		if (startAt > 0) video.currentTime = startAt;
+			const settings = [
+				{
+					html: 'Playback Speed',
+					tooltip: 'Normal',
+					selector: [
+						{ html: 'Normal', value: 1, default: true },
+						{ html: '0.5x', value: 0.5 },
+						{ html: '0.75x', value: 0.75 },
+						{ html: '1.25x', value: 1.25 },
+						{ html: '1.5x', value: 1.5 },
+						{ html: '2x', value: 2 }
+					],
+					onSelect(item: SettingOption) {
+						if (art) art.playbackRate = Number(item.value);
+						return item.html;
+					}
+				},
+				{
+					html: 'Quality',
+					tooltip: 'Auto',
+					selector: [{ html: 'Auto', value: -1, default: true }],
+					onSelect(item: SettingOption) {
+						if (hls) hls.currentLevel = Number(item.value);
+						return item.html;
+					}
+				},
+				{
+					html: 'Subtitles',
+					tooltip: tracks.length ? tracks[0].label || 'English' : 'Off',
+					selector: [
+						{ html: 'Off', value: '' },
+						...tracks.map((track, index) => ({
+							html: track.label || `Track ${index + 1}`,
+							value: track.url
+						}))
+					],
+					onSelect(item: SettingOption) {
+						switchSubtitle(String(item.value ?? ''), item.html);
+						return item.html;
+					}
+				},
+				{
+					html: 'Subtitle Size',
+					tooltip: '100%',
+					selector: [50, 75, 100, 125, 150].map((size) => ({
+						html: `${size}%`,
+						value: size,
+						default: size === 100
+					})),
+					onSelect(item: SettingOption) {
+						shell?.style.setProperty(
+							'--art-subtitle-font-size',
+							`${(20 * Number(item.value)) / 100}px`
+						);
+						return item.html;
+					}
+				},
+				{
+					html: 'Subtitle Timing',
+					tooltip: '0.0s',
+					selector: [-2, -1.5, -1, -0.5, 0, 0.5, 1, 1.5, 2].map((offset) => ({
+						html: `${offset.toFixed(1)}s`,
+						value: offset,
+						default: offset === 0
+					})),
+					onSelect(item: SettingOption) {
+						if (art) art.subtitleOffset = Number(item.value);
+						return item.html;
+					}
+				},
+				{
+					html: 'Subtitle Quality',
+					tooltip: 'Auto',
+					selector: [
+						{ html: 'Auto', value: 'auto', default: true },
+						{ html: 'High', value: 'high' },
+						{ html: 'Low', value: 'low' }
+					],
+					onSelect(item: SettingOption) {
+						const shadow =
+							item.value === 'high'
+								? '0 0 2px #000, 0 2px 4px #000'
+								: item.value === 'low'
+									? 'none'
+									: '0 0 2px #000';
+						shell?.style.setProperty('--art-subtitle-shadow', shadow);
+						return item.html;
+					}
+				},
+				{
+					html: 'Volume Boost',
+					tooltip: 'Off',
+					selector: [
+						{ html: 'Off', value: 0, default: true },
+						{ html: '100%', value: 1 },
+						{ html: '200%', value: 2 },
+						{ html: '300%', value: 3 }
+					],
+					onSelect(item: SettingOption) {
+						setBoost(Number(item.value));
+						return item.html;
+					}
+				}
+			];
 
-		return () => hls?.destroy();
+			art = new ArtplayerCtor({
+				container: shell,
+				url: src,
+				poster,
+				type: kind === 'mp4' ? 'mp4' : 'm3u8',
+				theme: THEME,
+				volume: 0,
+				muted: true,
+				autoplay: true,
+				autoSize: false,
+				autoMini: false,
+				loop: false,
+				flip: false,
+				playbackRate: false,
+				aspectRatio: false,
+				screenshot: true,
+				setting: true,
+				hotkey: true,
+				pip: true,
+				mutex: true,
+				backdrop: true,
+				fullscreen: true,
+				fullscreenWeb: false,
+				subtitleOffset: false,
+				// ArtPlayer injects cue HTML itself; escaping would print the tags.
+				subtitle: { escape: false },
+				miniProgressBar: true,
+				playsInline: true,
+				lock: true,
+				fastForward: true,
+				airplay: false,
+				lang: 'en',
+				quality: [],
+				settings,
+				customType: { m3u8: playM3u8 },
+				controls: [
+					{
+						name: 'backward',
+						position: 'right',
+						index: 5,
+						html: ICON.backward,
+						tooltip: 'Rewind 10s',
+						click: () => {
+							if (art) art.currentTime = Math.max(0, art.currentTime - 10);
+						}
+					},
+					{
+						name: 'forward',
+						position: 'right',
+						index: 6,
+						html: ICON.forward,
+						tooltip: 'Forward 10s',
+						click: () => {
+							if (art) art.currentTime = Math.min(art.duration, art.currentTime + 10);
+						}
+					},
+					{
+						name: 'forward85',
+						position: 'right',
+						index: 7,
+						html: ICON.forward85,
+						tooltip: 'Forward 85s',
+						click: () => {
+							if (art) art.currentTime = Math.min(art.duration, art.currentTime + 85);
+						}
+					},
+					{
+						name: 'download',
+						position: 'right',
+						index: 25,
+						html: ICON.download,
+						tooltip: 'Download',
+						click: () => {
+							if (!art) return;
+							const link = document.createElement('a');
+							link.download = `${(title || 'episode').replace(/[^\w-]+/g, '-')}.${kind === 'mp4' ? 'mp4' : 'm3u8'}`;
+							link.href = art.url;
+							link.click();
+						}
+					}
+				]
+			});
+
+			art.on('ready', () => {
+				if (!art) return;
+				if (startAt > 0 && startAt < art.duration - 10) art.currentTime = startAt;
+				if (tracks.length) switchSubtitle(tracks[0].url, tracks[0].label);
+				else if (!forceSubs) art.subtitle.show = false;
+
+				art.layers.skipIntro?.addEventListener('click', () => {
+					if (art) art.currentTime = Math.min(85, art.duration);
+				});
+				art.layers.skipOutro?.addEventListener('click', () => {
+					if (onnext) onnext();
+					else if (art) art.currentTime = art.duration;
+				});
+				art.layers.soundPrompt?.addEventListener('click', () => {
+					if (!art) return;
+					art.muted = false;
+					if (art.volume === 0) art.volume = 0.8;
+					void art.play();
+				});
+				art.on('video:volumechange', () => {
+					if (!art) return;
+					const prompt = art.layers.soundPrompt;
+					if (prompt) prompt.style.display = art.muted ? 'flex' : 'none';
+				});
+			});
+
+			art.on('video:timeupdate', () => {
+				if (!art) return;
+				const time = fmt(art.currentTime);
+				const total = fmt(art.duration);
+				onprogress?.(time, total, total ? (time / total) * 100 : 0);
+
+				const intro = art.layers.skipIntro;
+				const outro = art.layers.skipOutro;
+				if (intro) intro.style.display = time > 1 && time < 85 ? 'block' : 'none';
+				if (outro) outro.style.display = total > 120 && total - time <= 85 ? 'block' : 'none';
+			});
+			art.on('video:ended', () => onended?.());
+
+			art.hotkey.add('n', () => onnext?.());
+			art.hotkey.add('p', () => onprev?.());
+			art.hotkey.add('t', () => ontheater?.());
+		})();
+
+		return () => {
+			disposed = true;
+			hls?.destroy();
+			hls = null;
+			boost?.ctx.close().catch(() => {});
+			boost = null;
+			art?.destroy(false);
+			art = null;
+		};
 	});
 
-	const fmt = (s: number) => {
-		if (!Number.isFinite(s)) return '0:00';
-		const h = Math.floor(s / 3600);
-		const m = Math.floor((s % 3600) / 60);
-		const sec = Math.floor(s % 60);
-		return h
-			? `${h}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`
-			: `${m}:${String(sec).padStart(2, '0')}`;
-	};
-
-	const toggle = () => {
-		if (!video) return;
-		if (video.paused) void video.play();
-		else video.pause();
-	};
-
-	const seek = (delta: number) => {
-		if (!video) return;
-		video.currentTime = Math.max(
-			0,
-			Math.min((video.duration || 0) - 0.2, video.currentTime + delta)
-		);
-	};
-
-	const setLevel = (index: number) => {
-		level = index;
-		if (hls) hls.currentLevel = index;
-		menu = 'none';
-	};
-
-	const setSpeed = (value: number) => {
-		speed = value;
-		if (video) video.playbackRate = value;
-		menu = 'none';
-	};
-
-	let subIndex = $state(0);
-
-	const toggleSubs = () => pickSub(subActive ? -1 : subIndex);
-
-	const pickSub = (index: number) => {
-		if (!video) return;
-		subActive = index >= 0;
-		if (index >= 0) subIndex = index;
-		for (let i = 0; i < video.textTracks.length; i++) {
-			video.textTracks[i].mode = subActive && i === index ? 'showing' : 'disabled';
-		}
-		menu = 'none';
-	};
-
-	async function fullscreen() {
-		if (!shell) return;
-		if (document.fullscreenElement) await document.exitFullscreen();
-		else await shell.requestFullscreen().catch(() => {});
-	}
-
-	async function pip() {
-		if (!video) return;
-		if (document.pictureInPictureElement) await document.exitPictureInPicture();
-		else await video.requestPictureInPicture().catch(() => {});
-	}
-
-	function bump() {
-		controlsShown = true;
-		if (hideTimer) clearTimeout(hideTimer);
-		hideTimer = setTimeout(() => {
-			if (playing) controlsShown = false;
-		}, 2600);
-	}
-
-	function onKey(e: KeyboardEvent) {
-		const tag = (e.target as HTMLElement)?.tagName;
-		if (tag === 'INPUT' || tag === 'TEXTAREA') return;
-		if (e.metaKey || e.ctrlKey || e.altKey) return;
-		const key = e.key;
-		const lower = key.toLowerCase();
-		if (key === ' ') {
-			e.preventDefault();
-			toggle();
-		} else if (lower === 'k') {
-			e.preventDefault();
-			toggle();
-		} else if (lower === 'j') {
-			seek(-10);
-		} else if (lower === 'l') {
-			seek(10);
-		} else if (key === 'ArrowRight') {
-			e.preventDefault();
-			seek(5);
-		} else if (key === 'ArrowLeft') {
-			e.preventDefault();
-			seek(-5);
-		} else if (key === 'ArrowUp') {
-			e.preventDefault();
-			if (video) video.volume = Math.min(1, video.volume + 0.05);
-		} else if (key === 'ArrowDown') {
-			e.preventDefault();
-			if (video) video.volume = Math.max(0, video.volume - 0.05);
-		} else if (lower === 'm') {
-			if (video) video.muted = !video.muted;
-		} else if (lower === 'c') {
-			toggleSubs();
-		} else if (lower === 'f') {
-			void fullscreen();
-		} else if (lower === 't') {
-			ontheater?.();
-		} else if (lower === 'n') {
-			onnext?.();
-		} else if (lower === 'p') {
-			onprev?.();
-		} else if (lower === 'i') {
-			void pip();
-		} else if (key === 'Home') {
-			if (video) video.currentTime = 0;
-		} else if (key === 'End') {
-			if (video) video.currentTime = Math.max(0, (video.duration || 0) - 0.1);
-		} else if (/^[0-9]$/.test(key)) {
-			if (video && video.duration) video.currentTime = (Number(key) / 10) * video.duration;
-		} else if (key === ',') {
-			if (video && video.paused) {
-				video.currentTime = Math.max(0, video.currentTime - 1 / 30);
-			} else {
-				setSpeed(Math.max(0.25, Number((speed - 0.25).toFixed(2))));
-			}
-		} else if (key === '.') {
-			if (video && video.paused) {
-				video.currentTime = Math.min(video.duration || 0, video.currentTime + 1 / 30);
-			} else {
-				setSpeed(Math.min(3, Number((speed + 0.25).toFixed(2))));
-			}
-		} else if (key === '<') {
-			setSpeed(Math.max(0.25, Number((speed - 0.25).toFixed(2))));
-		} else if (key === '>') {
-			setSpeed(Math.min(3, Number((speed + 0.25).toFixed(2))));
-		}
-		bump();
-	}
-
-	const SHORTCUTS: [string, string][] = [
-		['Space / K', 'Play / Pause'],
-		['← →', 'Seek 5s'],
-		['J L', 'Seek 10s'],
-		['0–9', 'Jump to 0–90%'],
-		['Home / End', 'Start / End'],
-		['↑ ↓', 'Volume'],
-		['M', 'Mute'],
-		['C', 'Subtitles on / off'],
-		['< >', 'Slower / Faster'],
-		[', .', 'Frame step (paused)'],
-		['F', 'Fullscreen'],
-		['T', 'Theater mode'],
-		['N / P', 'Next / Previous episode']
-	];
-	let keysOpen = $state(false);
-
-	const skipIntro = () => {
-		if (video) video.currentTime = Math.min(90, (video.duration || 0) * 0.1);
-	};
+	onDestroy(() => {
+		hls?.destroy();
+		art?.destroy(false);
+	});
 </script>
 
-<svelte:window onkeydown={onKey} />
-
-<div
-	bind:this={shell}
-	class="group relative aspect-video w-full overflow-hidden rounded-xl border border-white/5 bg-black"
-	role="region"
-	aria-label="Video player"
-	onmousemove={bump}
-	onmouseleave={() => (controlsShown = false)}
->
-	<video
-		bind:this={video}
-		{poster}
-		class="h-full w-full bg-black object-contain"
-		preload="metadata"
-		playsinline
-		onplay={() => (playing = true)}
-		onpause={() => (playing = false)}
-		onwaiting={() => (waiting = true)}
-		onplaying={() => (waiting = false)}
-		ontimeupdate={() => {
-			if (!video) return;
-			current = video.currentTime;
-			duration = video.duration || 0;
-			buffered = video.buffered.length ? video.buffered.end(video.buffered.length - 1) : 0;
-			onprogress?.(current, duration, duration ? (current / duration) * 100 : 0);
-		}}
-		onvolumechange={() => {
-			if (!video) return;
-			volume = video.volume;
-			muted = video.muted;
-		}}
-		onended={() => onended?.()}
-	>
-		{#each subs as sub, index}
-			<track
-				kind="subtitles"
-				srclang={sub.srclang}
-				label={sub.label}
-				src={sub.src}
-				default={index === 0 && subActive}
-			/>
-		{/each}
-	</video>
-
-	{#if waiting && !error}
-		<div class="pointer-events-none absolute inset-0 grid place-items-center">
-			<svg
-				class="size-10 animate-spin text-primary"
-				viewBox="0 0 24 24"
-				fill="none"
-				stroke="currentColor"
-				stroke-width="2"
-				aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.219-8.56"></path></svg
-			>
-		</div>
-	{/if}
-
-	{#if error}
-		<div class="absolute inset-0 grid place-items-center bg-black/80 text-center">
-			<div>
-				<p class="text-sm font-semibold text-white">{error}</p>
-				<p class="mt-1 text-xs text-zinc-500">Try another server from the list below.</p>
-			</div>
-		</div>
-	{/if}
-
-	{#if !playing && !waiting && !error}
-		<button
-			class="absolute inset-0 grid place-items-center bg-black/30"
-			onclick={toggle}
-			aria-label="Play {title}"
-		>
-			<span
-				class="grid size-16 place-items-center rounded-full bg-primary text-black shadow-2xl transition-transform hover:scale-105"
-			>
-				<svg viewBox="0 0 24 24" fill="currentColor" class="size-7" aria-hidden="true"
-					><use href="#pr-icon-play"></use></svg
-				>
-			</span>
-		</button>
-	{/if}
-
-	{#if current > 5 && current < 100}
-		<button
-			class="absolute right-4 bottom-20 z-20 rounded border border-white/20 bg-black/70 px-3 py-1.5 text-xs font-bold tracking-widest text-white uppercase backdrop-blur transition-colors hover:bg-black/90"
-			onclick={skipIntro}
-		>
-			Skip intro
-		</button>
-	{/if}
-
-	<div
-		class="absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/95 via-black/70 to-transparent px-3 pt-8 pb-2 transition-opacity duration-200 {controlsShown ||
-		!playing
-			? 'opacity-100'
-			: 'pointer-events-none opacity-0'}"
-	>
-		<label
-			class="group/seek relative mb-2 block h-1 w-full cursor-pointer rounded bg-white/20"
-			aria-label="Seek"
-		>
-			<div
-				class="absolute inset-y-0 left-0 rounded bg-white/30"
-				style="width:{duration ? (buffered / duration) * 100 : 0}%"
-			></div>
-			<div
-				class="absolute inset-y-0 left-0 rounded bg-primary"
-				style="width:{duration ? (current / duration) * 100 : 0}%"
-			></div>
-			<input
-				type="range"
-				min="0"
-				max={duration || 0}
-				step="0.1"
-				value={current}
-				class="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-				oninput={(e) => {
-					if (video) video.currentTime = Number(e.currentTarget.value);
-				}}
-			/>
-		</label>
-
-		<div class="flex items-center gap-2 text-white">
-			<button
-				class="rounded p-1.5 transition-colors hover:bg-white/10"
-				onclick={toggle}
-				aria-label={playing ? 'Pause' : 'Play'}
-			>
-				{#if playing}
-					<svg viewBox="0 0 24 24" fill="currentColor" class="size-5" aria-hidden="true"
-						><use href="#pr-icon-pause"></use></svg
-					>
-				{:else}
-					<svg viewBox="0 0 24 24" fill="currentColor" class="size-5" aria-hidden="true"
-						><use href="#pr-icon-play"></use></svg
-					>
-				{/if}
-			</button>
-
-			<button
-				class="rounded p-1.5 transition-colors hover:bg-white/10"
-				onclick={() => {
-					if (video) video.muted = !video.muted;
-				}}
-				aria-label={muted ? 'Unmute' : 'Mute'}
-			>
-				<svg
-					viewBox="0 0 24 24"
-					fill="none"
-					stroke="currentColor"
-					stroke-width="2"
-					class="size-5"
-					aria-hidden="true"
-				>
-					<use href={muted || volume === 0 ? '#pr-icon-volume-x' : '#pr-icon-volume'}></use>
-				</svg>
-			</button>
-
-			<input
-				type="range"
-				min="0"
-				max="1"
-				step="0.01"
-				value={muted ? 0 : volume}
-				class="hidden h-1 w-20 cursor-pointer accent-primary sm:block"
-				aria-label="Volume"
-				oninput={(e) => {
-					if (!video) return;
-					video.volume = Number(e.currentTarget.value);
-					video.muted = Number(e.currentTarget.value) === 0;
-				}}
-			/>
-
-			<span class="ml-1 text-xs tabular-nums text-zinc-300">{fmt(current)} / {fmt(duration)}</span>
-
-			<div class="ml-auto flex items-center gap-1">
-				<div class="relative">
-					<button
-						class="rounded p-1.5 transition-colors hover:bg-white/10 {menu === 'subs'
-							? 'bg-white/10'
-							: ''}"
-						onclick={() => (menu = menu === 'subs' ? 'none' : 'subs')}
-						aria-label="Subtitles"
-						aria-expanded={menu === 'subs'}
-					>
-						<svg
-							viewBox="0 0 24 24"
-							fill="none"
-							stroke="currentColor"
-							stroke-width="2"
-							class="size-5"
-							aria-hidden="true"><use href="#pr-icon-subtitles"></use></svg
-						>
-					</button>
-					{#if menu === 'subs'}
-						<div
-							class="absolute right-0 bottom-10 w-40 overflow-hidden rounded-lg border border-white/10 bg-black/95 py-1 text-xs shadow-2xl"
-						>
-							{#each subs.slice(0, 8) as sub, index}
-								<button
-									class="flex w-full items-center justify-between gap-2 px-3 py-1.5 text-left hover:bg-white/10"
-									onclick={() => pickSub(index)}
-								>
-									<span class="truncate">{sub.label}</span>
-									{#if subActive && subIndex === index}<span class="text-primary">✓</span>{/if}
-								</button>
-							{/each}
-							<button
-								class="flex w-full items-center justify-between px-3 py-1.5 text-left hover:bg-white/10"
-								onclick={() => pickSub(-1)}
-							>
-								<span>Off</span>
-								{#if !subActive}<span class="text-primary">✓</span>{/if}
-							</button>
-						</div>
-					{/if}
-				</div>
-
-				<div class="relative">
-					<button
-						class="rounded p-1.5 transition-colors hover:bg-white/10 {menu === 'quality'
-							? 'bg-white/10'
-							: ''}"
-						onclick={() => (menu = menu === 'quality' ? 'none' : 'quality')}
-						aria-label="Quality"
-						aria-expanded={menu === 'quality'}
-					>
-						<svg
-							viewBox="0 0 24 24"
-							fill="none"
-							stroke="currentColor"
-							stroke-width="2"
-							class="size-5"
-							aria-hidden="true"><use href="#pr-icon-settings"></use></svg
-						>
-					</button>
-					{#if menu === 'quality'}
-						<div
-							class="absolute right-0 bottom-10 w-32 overflow-hidden rounded-lg border border-white/10 bg-black/95 py-1 text-xs shadow-2xl"
-						>
-							<button
-								class="flex w-full items-center justify-between px-3 py-1.5 hover:bg-white/10"
-								onclick={() => setLevel(-1)}
-							>
-								Auto {#if level === -1}<span class="text-primary">✓</span>{/if}
-							</button>
-							{#each levels as l}
-								<button
-									class="flex w-full items-center justify-between px-3 py-1.5 hover:bg-white/10"
-									onclick={() => setLevel(l.index)}
-								>
-									{l.label}
-									{#if level === l.index}<span class="text-primary">✓</span>{/if}
-								</button>
-							{/each}
-						</div>
-					{/if}
-				</div>
-
-				<div class="relative">
-					<button
-						class="rounded px-1.5 py-1 text-[11px] font-bold transition-colors hover:bg-white/10"
-						onclick={() => (menu = menu === 'speed' ? 'none' : 'speed')}
-						aria-label="Playback speed"
-						aria-expanded={menu === 'speed'}
-					>
-						{speed}×
-					</button>
-					{#if menu === 'speed'}
-						<div
-							class="absolute right-0 bottom-10 w-24 overflow-hidden rounded-lg border border-white/10 bg-black/95 py-1 text-xs shadow-2xl"
-						>
-							{#each [0.5, 0.75, 1, 1.25, 1.5, 2] as s}
-								<button
-									class="flex w-full items-center justify-between px-3 py-1.5 hover:bg-white/10"
-									onclick={() => setSpeed(s)}
-								>
-									{s}× {#if speed === s}<span class="text-primary">✓</span>{/if}
-								</button>
-							{/each}
-						</div>
-					{/if}
-				</div>
-
-				<div class="group relative">
-					<button
-						class="hidden items-center gap-1 rounded p-1.5 transition-colors hover:bg-white/10 sm:flex"
-						onclick={() => (keysOpen = !keysOpen)}
-						aria-label="Keyboard Shortcuts"
-						aria-expanded={keysOpen}
-					>
-						<svg
-							viewBox="0 0 24 24"
-							fill="none"
-							stroke="currentColor"
-							stroke-width="2"
-							class="size-5"
-							aria-hidden="true"
-							><rect x="2" y="4" width="20" height="16" rx="2" /><path
-								d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h.01M12 12h.01M16 12h.01M7 16h10"
-							/></svg
-						>
-						<span class="hidden text-[11px] font-semibold tracking-tight uppercase xl:inline"
-							>Keys</span
-						>
-					</button>
-					<div
-						class="pointer-events-none absolute right-0 bottom-full z-50 mb-2 rounded-lg border border-zinc-700 bg-black px-3.5 py-3 text-left opacity-0 transition-opacity duration-200 group-focus-within:pointer-events-auto group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100"
-						class:opacity-100={keysOpen}
-					>
-						<p class="mb-2 text-[10px] font-semibold tracking-wider text-zinc-500 uppercase">
-							Keyboard Shortcuts
-						</p>
-						<div
-							class="grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-1.5 text-xs whitespace-nowrap text-zinc-300"
-						>
-							{#each SHORTCUTS as [keys, label] (keys)}
-								<span class="flex gap-1">
-									{#each keys.split(' / ') as part, index (part)}
-										{#if index > 0}<span class="text-zinc-600">/</span>{/if}
-										<kbd
-											class="rounded border border-zinc-700 bg-zinc-900 px-1.5 py-0.5 font-mono text-[10px] text-zinc-200"
-											>{part}</kbd
-										>
-									{/each}
-								</span>
-								<span>{label}</span>
-							{/each}
-						</div>
-					</div>
-				</div>
-
-				<button
-					class="hidden rounded p-1.5 transition-colors hover:bg-white/10 sm:block"
-					onclick={pip}
-					aria-label="Picture in picture"
-				>
-					<svg
-						viewBox="0 0 24 24"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="2"
-						class="size-5"
-						aria-hidden="true"><use href="#pr-icon-pip"></use></svg
-					>
-				</button>
-
-				<button
-					class="rounded p-1.5 transition-colors hover:bg-white/10"
-					onclick={fullscreen}
-					aria-label="Fullscreen"
-				>
-					<svg
-						viewBox="0 0 24 24"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="2"
-						class="size-5"
-						aria-hidden="true"><use href="#pr-icon-maximize"></use></svg
-					>
-				</button>
-			</div>
-		</div>
+<div class="player-shell h-full w-full" bind:this={shell}>
+	<div class="subtitle-toast" bind:this={subToast} role="status" aria-live="polite">
+		<span class="subtitle-toast-spinner" aria-hidden="true"></span>
+		<span>Loading subtitles</span>
 	</div>
 </div>
+
+<style>
+	.player-shell {
+		--art-subtitle-font-size: 20px;
+		--art-subtitle-gap: 5px;
+		--art-subtitle-bottom: 15px;
+		--art-subtitle-border: #000;
+		--art-subtitle-shadow: 0 0 2px #000;
+		font-family: 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', Roboto, Arial, sans-serif;
+	}
+
+	.player-shell :global(.art-video-player) {
+		height: 100%;
+	}
+
+	.player-shell :global(.art-subtitle) {
+		text-shadow: var(--art-subtitle-shadow);
+	}
+
+	.player-shell :global(.skip-button) {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.5rem;
+		overflow: hidden;
+		border: 1px solid rgb(255 255 255 / 0.16);
+		border-radius: 6px;
+		background: rgb(0 0 0 / 0.72);
+		padding: 0.5rem 0.85rem;
+		font-size: 12px;
+		font-weight: 700;
+		letter-spacing: 0.02em;
+		color: #fff;
+		cursor: pointer;
+		backdrop-filter: blur(6px);
+		transition: background 0.15s ease;
+	}
+
+	.player-shell :global(.skip-button:hover) {
+		background: rgb(35 173 229 / 0.85);
+	}
+
+	.player-shell :global(.sound-prompt) {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.4rem;
+		border: 1px solid rgb(255 255 255 / 0.16);
+		border-radius: 6px;
+		background: rgb(0 0 0 / 0.72);
+		padding: 0.4rem 0.7rem;
+		font-size: 12px;
+		font-weight: 600;
+		color: #fff;
+		cursor: pointer;
+		backdrop-filter: blur(6px);
+	}
+
+	.player-shell :global(.sound-prompt svg) {
+		height: 16px;
+		width: 16px;
+	}
+
+	.subtitle-toast {
+		position: absolute;
+		top: 16px;
+		left: 50%;
+		z-index: 30;
+		display: none;
+		align-items: center;
+		gap: 0.5rem;
+		transform: translateX(-50%);
+		border-radius: 999px;
+		background: rgb(0 0 0 / 0.78);
+		padding: 0.4rem 0.9rem;
+		font-size: 12px;
+		color: #fff;
+		pointer-events: none;
+	}
+
+	.subtitle-toast-spinner {
+		height: 12px;
+		width: 12px;
+		border-radius: 999px;
+		border: 2px solid rgb(255 255 255 / 0.3);
+		border-top-color: #23ade5;
+		animation: spin 0.8s linear infinite;
+	}
+
+	@keyframes spin {
+		to {
+			transform: rotate(360deg);
+		}
+	}
+</style>

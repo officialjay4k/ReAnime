@@ -1562,3 +1562,26 @@ each): `teekyuu` ep2 7.0 s to first frame with 80 cues, `gantz` ep2 12.3 s with
 331 cues, `attack-on-titan` ep2 9.6 s with 293 cues — all `readyState 4`,
 advancing 1.5 s → 5.5 s over four seconds, 21–33 s buffered. Eight further
 titles resolved through the API in 1.8–5.0 s each.
+
+## Watch page: subtitle rendering, toolbar labels, rail height, sub/dub
+
+- **Subtitle markup was printed as text.** ArtPlayer escapes cue HTML by
+  default and `subtitle.switch(url, { escape: false })` does not help: its
+  renderer reads `art.option.subtitle.escape`, not the per-switch option. The
+  player option now carries `subtitle: { escape: false }`, so the provider's
+  `<i><b>…</b></i>` cues render as italics instead of showing the tags.
+- **Toolbar labels** (`THEATER KEYS W2G AUTOPLAY AUTO NEXT AUTO SKIP WATCHLIST
+  REPORT`) were hidden because the container query fired at 920 px and the
+  video column is ~908 px at 1440. Moved to 760 px, matching upstream.
+- **Episode rail** was stretching the whole page: `lg:self-stretch` with no
+  height cap made the aside 25 cards tall and left a 2 000 px hole under the
+  about card. The rail is now capped at `calc(100vh - 7rem)` with the list
+  scrolling inside, which is what upstream does.
+- **Per-language servers**: the resolver returns one server per audio track, so
+  the watch page filters `servers` by `language` and maps `id ?? label`. SUB and
+  DUB each render their own chip; `DUB` falls back to the resolver's dub source
+  when a title has one.
+- **Comments** are the shared `CommentsSection` against
+  `/api/v1/anime/comments/{slug}/{ep}`; the local and production stores are
+  empty, so the page shows upstream's zero state ("0 comments", "No comments
+  yet. Be the first.") rather than seeded rows.
