@@ -2288,3 +2288,25 @@ Verified: `Cyberpunk: Edgerunners 2`, `The Apothecary Diaries Season 3`,
   invalidated on every write.
 - Watch page: One Piece and Attack on Titan play (`readyState` 4, `currentTime` 89.8 s).
 - Episode data: 1180 episodes in twelve ranges, dub badge on 1–1164 only.
+
+## Watch page player — parity pass (2026-12-18)
+
+- **Audio**: playback starts unmuted at the last saved volume (`reanime:volume`,
+  `reanime:muted`); the muted-start workaround is gone. Verified live: `muted:false,
+  vol:1` on first load, `vol:0.4` restored after a reload.
+- **Server switching**: the resolver used to hand the same CDN back as two buttons
+  and to include a provider whose manifest 403s (kaa, HD-4). Buttons are now deduped
+  by origin and only probe-verified providers fill the extra slots, so the menu shows
+  HD-2 (anikoto), HD-1 (reanime/flixcloud), HD-3 (anikoto) and every one of them swaps
+  `src` and keeps playing (verified: three switches, `changed=true`, `rs:4`, time
+  carried across).
+- **HD-3 stall**: root cause was `#EXT-X-MEDIA` URIs left relative in the rewritten
+  manifest, so the audio rendition resolved against our own origin (404) and hls.js
+  waited forever. The rewriter now proxies rendition URIs like segments and keys.
+- **Intro/outro**: spans come from the community skip database (`/api/v1/skip-times`,
+  MAL id + episode + length, 6 h cache, 60 s retry on a miss), painted as bands on the
+  progress bar and offered as skip buttons; auto-skip honours the Auto Skip control.
+  Verified: One Piece ep 1 intro 310.6–400.6 s, band at 21.01% width 6.09%, skip click
+  jumps 330 s → 401 s.
+- Settings gear (quality, subtitles, size, timing, volume boost, speed), PiP,
+  fullscreen, screenshot and the hotkeys all respond.

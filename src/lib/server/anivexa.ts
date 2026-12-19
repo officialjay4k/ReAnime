@@ -459,20 +459,28 @@ export async function resolveStreams(
 	// another CDN of the same one.
 	const merged: StreamSource[] = [];
 	if (best) {
-		merged.push(...best.sources.slice(0, 2));
+		// Two buttons per provider are only worth showing when they are two different
+		// streams: the same CDN twice renders a button that cannot change the picture.
+		const seen = new Set<string>();
+		const push = (source: StreamSource) => {
+			if (merged.length >= 4 || seen.has(source.origin)) return;
+			seen.add(source.origin);
+			merged.push(source);
+		};
+		best.sources.slice(0, 2).forEach(push);
 		const used = new Set([best.provider]);
 		for (const candidate of [...pool].sort((a, b) => b.score - a.score)) {
 			if (merged.length >= 4) break;
 			if (used.has(candidate.provider)) continue;
+			// A provider whose own manifest refused the probe is a button that spins
+			// forever, so only reachable providers fill the extra slots.
+			if (!candidate.verified) continue;
 			const pick = candidate.sources[0];
 			if (!pick) continue;
 			used.add(candidate.provider);
-			merged.push({ ...pick, id: `${candidate.provider}:${pick.id}`, label: `${pick.label} · ${candidate.provider}` });
+			push({ ...pick, id: `${candidate.provider}:${pick.id}`, label: `${pick.label} · ${candidate.provider}` });
 		}
-		for (const source of best.sources.slice(2)) {
-			if (merged.length >= 4) break;
-			merged.push(source);
-		}
+		best.sources.slice(2).forEach(push);
 	}
 	const value: ResolveResult = best
 		? { ok: true, provider: best.provider, sources: merged }
@@ -543,6 +551,21 @@ const rewrite = (
 	const lines = manifest.split(/\r?\n/).map((line) => {
 		if (!line) return line;
 		if (line.startsWith('#')) {
+			// Renditions (audio, subtitles) are playlists of their own: a relative URI
+			// resolved against our origin and stalled the player on a 404 while the
+			// video track waited for its audio.
+			if (line.startsWith('#EXT-X-MEDIA')) {
+				return line.replace(/URI="([^"]+)"/, (_match, uri: string) => {
+					const absolute = new URL(uri, baseUrl).toString();
+					const query = signQuery(
+						b64(absolute),
+						playlistKey ? b64(playlistKey) : '',
+						referer ? b64(referer) : ''
+					);
+					return `URI="/api/v1/stream/manifest?${query}"`;
+				});
+			}
+
 			if (line.startsWith('#EXT-X-KEY') || line.startsWith('#EXT-X-MAP')) {
 				return line.replace(/URI="([^"]+)"/, (_match, uri: string) => {
 					const absolute = new URL(uri, baseUrl).toString();

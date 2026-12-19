@@ -153,6 +153,37 @@ import CommentsSection from '$lib/components/CommentsSection.svelte';
 		if (typeof history !== 'undefined') history.replaceState(history.state, '', url);
 	};
 
+	// Intro and outro spans come from the community skip database, keyed by MAL id;
+	// an episode nobody marked falls back to the player heuristic.
+	let skipSpans = $state<{
+		intro: { start: number; end: number } | null;
+		outro: { start: number; end: number } | null;
+	}>({ intro: null, outro: null });
+	$effect(() => {
+		const mal = (anime as any)?.mal_id;
+		const ep = epNumber;
+		if (!mal) {
+			skipSpans = { intro: null, outro: null };
+			return;
+		}
+		let cancelled = false;
+		void (async () => {
+			try {
+				const dur = Number(episode?.duration) || 0;
+				const res = await get<any>(
+					`/api/v1/skip-times?mal=${mal}&ep=${ep}&dur=${dur}`
+				);
+				if (cancelled) return;
+				skipSpans = { intro: res?.intro ?? null, outro: res?.outro ?? null };
+			} catch {
+				if (!cancelled) skipSpans = { intro: null, outro: null };
+			}
+		})();
+		return () => {
+			cancelled = true;
+		};
+	});
+
 	const retry = (): void => {
 		const id = anime?.anime_id;
 		if (!id) return;
@@ -1007,6 +1038,8 @@ import CommentsSection from '$lib/components/CommentsSection.svelte';
 					autoPlay={autoplay}
 					skipIntro={autoskip && skipIntroOn}
 					skipOutro={autoskip && skipOutroOn}
+					intro={skipSpans.intro}
+					outro={skipSpans.outro}
 								kind={selectedServer?.kind ?? 'hls'}
 								tracks={selectedServer?.subtitles ?? []}
 								fallback={STREAM_FALLBACK !== STREAM ? STREAM_FALLBACK : ''}

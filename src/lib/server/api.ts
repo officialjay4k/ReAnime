@@ -1886,6 +1886,15 @@ const deleteContinue: Handler = (ctx) => {
 	return ok({ success: true });
 };
 
+const skipTimes: Handler = async (ctx) => {
+	const mal = ctx.url.searchParams.get('mal');
+	const ep = ctx.url.searchParams.get('ep') ?? '1';
+	const dur = Number(ctx.url.searchParams.get('dur') ?? 0) || 0;
+	const { skipTimesFor } = await import('./skip-times');
+	const spans = await skipTimesFor(mal, ep, dur);
+	return ok({ success: true, ...spans });
+};
+
 const watchData: Handler = async (ctx) => {
 	// The watch route only addresses ids that carry the catalog suffix; anything
 	// else is reported by the page as an unknown title, exactly like upstream.
@@ -1932,7 +1941,8 @@ const watchData: Handler = async (ctx) => {
 		subbed: eps.length,
 		// The card shape drops the counters; the servers card needs the dub count to
 		// know whether a DUB row exists at all.
-		anime: { ...card, subbed: eps.length, dubbed: dubTotal },
+		// Skip spans are keyed by MAL id, which the card shape drops.
+		anime: { ...card, subbed: eps.length, dubbed: dubTotal, mal_id: (anime as any).mal_id ?? null },
 		episode,
 		episodes: eps,
 		// Nothing plays unless the operator uploaded it (or STREAM_DEMO=1); the
@@ -4054,6 +4064,7 @@ const ROUTES: [RegExp, Record<string, Handler>][] = [
 	[/^\/auth\/resend-verification$/, { POST: resendVerification }],
 	[/^\/auth\/forgot$/, { POST: forgotPassword }],
 	[/^\/auth\/reset$/, { POST: resetPassword }],
+	[/^\/skip-times$/, { GET: skipTimes }],
 	[/^\/health$/, { GET: health }]
 ];
 

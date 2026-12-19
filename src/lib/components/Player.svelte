@@ -21,7 +21,9 @@
 		forceSubs = false,
 		autoPlay = true,
 		skipIntro = false,
-		skipOutro = false
+		skipOutro = false,
+		intro = null,
+		outro = null
 	}: {
 		src: string;
 		fallback?: string;
@@ -43,6 +45,9 @@
 		/** Device preferences: seek past the intro, jump ahead at the outro. */
 		skipIntro?: boolean;
 		skipOutro?: boolean;
+		/** Measured intro and outro spans; the heuristic fills in when absent. */
+		intro?: { start: number; end: number } | null;
+		outro?: { start: number; end: number } | null;
 	} = $props();
 
 	// Upstream hands playback to a third-party iframe; the clone runs its own
@@ -239,6 +244,64 @@
 
 	let carryTime = 0;
 	let carryPlaying = false;
+
+	// Playback starts with sound, like the reference player: only a viewer who muted
+	// last time gets a muted start.
+	const VOLUME_KEY = 'reanime:volume';
+	const MUTED_KEY = 'reanime:muted';
+	const storedVolume = (): number => {
+		try {
+			const raw = Number(localStorage.getItem(VOLUME_KEY));
+			return Number.isFinite(raw) && raw > 0 && raw <= 1 ? raw : 1;
+		} catch {
+			return 1;
+		}
+	};
+	const storedMuted = (): boolean => {
+		try {
+			return localStorage.getItem(MUTED_KEY) === '1';
+		} catch {
+			return false;
+		}
+	};
+
+	// Measured spans win; the heuristic covers episodes no skip-time source knows.
+	const introRange = (): { start: number; end: number } | null => {
+		if (intro) return intro;
+		const total = art?.duration ?? 0;
+		return total > INTRO_END + 60 ? { start: 0, end: INTRO_END } : null;
+	};
+	const outroRange = (): { start: number; end: number } | null => {
+		if (outro) return outro;
+		const total = art?.duration ?? 0;
+		return total > 120 ? { start: Math.max(0, total - OUTRO_TAIL), end: total } : null;
+	};
+
+	/** Intro and outro spans drawn onto the progress bar itself. */
+	const paintBands = (): void => {
+		const bar = art?.template?.$progress as HTMLElement | undefined;
+		const total = art?.duration ?? 0;
+		if (!bar || !total) return;
+		let wrap = bar.querySelector<HTMLElement>('.skip-bands');
+		if (!wrap) {
+			wrap = document.createElement("div");
+			wrap.className = 'skip-bands';
+			bar.appendChild(wrap);
+		}
+		wrap.textContent = '';
+		for (const [range, kind] of [
+			[introRange(), 'intro'],
+			[outroRange(), 'outro']
+		] as const) {
+			if (!range || range.end <= range.start) continue;
+			const band = document.createElement("span");
+			band.className = `skip-band ${kind}`;
+			band.style.left = `${(range.start / total) * 100}%`;
+			band.style.width = `${((range.end - range.start) / total) * 100}%`;
+			band.title = kind === 'intro' ? 'Intro' : 'Outro';
+			wrap.appendChild(band);
+		}
+	};
 
 	function playM3u8(this: Artplayer, video: HTMLVideoElement, url: string, player: Artplayer) {
 		hls?.destroy();
@@ -447,8 +510,8 @@
 				poster,
 				type: kind === 'mp4' ? 'mp4' : 'm3u8',
 				theme: THEME,
-				volume: 0,
-				muted: true,
+				volume: storedVolume(),
+				muted: storedMuted(),
 				autoplay: autoPlay,
 				autoSize: false,
 				autoMini: false,
@@ -475,6 +538,38 @@
 				lang: 'en',
 				quality: [],
 				settings: [],
+				layers: [
+					{
+						name: 'skipIntro',
+						html: '<button class="skip-button" type="button">Skip Intro</button>',
+						style: {
+							position: 'absolute',
+							right: '16px',
+							bottom: '112px',
+							display: 'none',
+							pointerEvents: 'auto'
+						},
+						click: () => {
+							const range = introRange();
+							if (art && range) art.currentTime = Math.min(range.end, art.duration);
+						}
+					},
+					{
+						name: 'skipOutro',
+						html: '<button class="skip-button" type="button">Skip Outro</button>',
+						style: {
+							position: 'absolute',
+							right: '16px',
+							bottom: '112px',
+							display: 'none',
+							pointerEvents: 'auto'
+						},
+						click: () => {
+							if (onnext) onnext();
+							else if (art) art.currentTime = art.duration;
+						}
+					}
+				],
 				customType: { m3u8: playM3u8 },
 				controls: [
 					{
@@ -542,23 +637,17 @@
 				if (tracks.length) switchSubtitle(tracks[0].url, tracks[0].label);
 				else if (!forceSubs) art.subtitle.show = false;
 
-				art.layers.skipIntro?.addEventListener('click', () => {
-					if (art) art.currentTime = Math.min(85, art.duration);
-				});
-				art.layers.skipOutro?.addEventListener('click', () => {
-					if (onnext) onnext();
-					else if (art) art.currentTime = art.duration;
-				});
-				art.layers.soundPrompt?.addEventListener('click', () => {
-					if (!art) return;
-					art.muted = false;
-					if (art.volume === 0) art.volume = 0.8;
-					void art.play();
-				});
+				paintBands();
+				art.on('video:durationchange', paintBands);
+				art.on('resize', paintBands);
 				art.on('video:volumechange', () => {
 					if (!art) return;
-					const prompt = art.layers.soundPrompt;
-					if (prompt) prompt.style.display = art.muted ? 'flex' : 'none';
+					try {
+						localStorage.setItem(VOLUME_KEY, String(art.volume));
+						localStorage.setItem(MUTED_KEY, art.muted ? '1' : '0');
+					} catch {
+						/* private mode */
+					}
 				});
 			});
 
@@ -568,11 +657,17 @@
 				const total = fmt(art.duration);
 				onprogress?.(time, total, total ? (time / total) * 100 : 0);
 
-				const inIntro = time > 1 && time < INTRO_END;
-				const inOutro = total > 120 && total - time <= OUTRO_TAIL;
-				if (skipIntro && inIntro && !skippedIntro && total > INTRO_END + 60) {
+				const introSpan = introRange();
+				const outroSpan = outroRange();
+				const inIntro = Boolean(
+					introSpan && time > introSpan.start + 1 && time < introSpan.end
+				);
+				const inOutro = Boolean(
+					outroSpan && time >= outroSpan.start && time < outroSpan.end
+				);
+				if (skipIntro && inIntro && !skippedIntro && introSpan) {
 					skippedIntro = true;
-					art.currentTime = INTRO_END;
+					art.currentTime = introSpan.end;
 				}
 				if (skipOutro && inOutro && !skippedOutro) {
 					skippedOutro = true;
@@ -731,5 +826,24 @@
 		to {
 			transform: rotate(360deg);
 		}
+	}
+
+	.player-shell :global(.skip-bands) {
+		position: absolute;
+		inset: 0;
+		pointer-events: none;
+		z-index: 25;
+	}
+
+	.player-shell :global(.skip-band) {
+		position: absolute;
+		top: 0;
+		height: 100%;
+		border-radius: 2px;
+		background: rgb(35 173 229 / 0.6);
+	}
+
+	.player-shell :global(.skip-band.outro) {
+		background: rgb(35 173 229 / 0.45);
 	}
 </style>
