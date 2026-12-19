@@ -2310,3 +2310,7 @@ Verified: `Cyberpunk: Edgerunners 2`, `The Apothecary Diaries Season 3`,
   jumps 330 s → 401 s.
 - Settings gear (quality, subtitles, size, timing, volume boost, speed), PiP,
   fullscreen, screenshot and the hotkeys all respond.
+- **Autoplay**: the episode now starts on its own (Auto Play defaults on, matching the
+  reference); a browser that blocks unmuted autoplay falls back to muted playback
+  instead of a still frame. Verified: fresh load plays unmuted from t=0; muting and
+  reloading comes back muted, unmuting and reloading comes back with sound.

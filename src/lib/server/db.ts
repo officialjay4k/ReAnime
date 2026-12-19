@@ -403,7 +403,7 @@ export const defaultSettings = (): Settings => ({
 	skipIntro: true,
 	skipOutro: true,
 	autoNext: true,
-	autoPlay: false,
+	autoPlay: true,
 	showComments: false,
 	dimWatched: true,
 	publicWatchlist: false,

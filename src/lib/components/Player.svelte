@@ -621,7 +621,7 @@
 				// Seek once the duration is known; a swapped source has no metadata at
 				// ready, and seeking then is clamped back to zero.
 				const resume = carryTime > 0 ? carryTime : startAt;
-				const shouldPlay = carryPlaying;
+					const shouldPlay = carryPlaying || autoPlay;
 				carryTime = 0;
 				carryPlaying = false;
 				if (resume > 0) {
@@ -636,6 +636,15 @@
 				}
 				if (tracks.length) switchSubtitle(tracks[0].url, tracks[0].label);
 				else if (!forceSubs) art.subtitle.show = false;
+					// A blocked unmuted autoplay falls back to muted playback so the episode
+					// still starts, and the volume control is one click away.
+					if (autoPlay && !shouldPlay) {
+						void art.play().catch(() => {
+							if (!art) return;
+							art.muted = true;
+							void art.play().catch(() => {});
+						});
+					}
 
 				paintBands();
 				art.on('video:durationchange', paintBands);

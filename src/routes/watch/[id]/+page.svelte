@@ -17,7 +17,7 @@ import CommentsSection from '$lib/components/CommentsSection.svelte';
 	// The settings shell writes device preferences to localStorage; they are read
 	// synchronously so the player knows about them before it mounts.
 	const DEFAULT_PREFS = {
-		autoPlay: false,
+		autoPlay: true,
 		autoNext: true,
 		skipIntro: true,
 		skipOutro: true,
