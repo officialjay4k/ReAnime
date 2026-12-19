@@ -19,7 +19,17 @@
 		{ id: 'system', label: 'System' }
 	] as const;
 
-	const visible = $derived(items.filter((n) => n.folder === folder));
+	/** Activities arrive in one payload, so paging is client-side; the footer
+	 *  button appends the next window and disappears once nothing is left. */
+	const PAGE = 10;
+	let shown = $state(PAGE);
+	$effect(() => {
+		folder;
+		shown = PAGE;
+	});
+	const inFolder = $derived(items.filter((n) => n.folder === folder));
+	const visible = $derived(inFolder.slice(0, shown));
+	const hasMore = $derived(inFolder.length > shown);
 	const unread = $derived(visible.filter((n) => !n.read).length);
 	const heroImage = $derived(
 		visible.find((n) => n.cover_image)?.cover_image ??
@@ -183,55 +193,56 @@
 						{/if}
 					</div>
 				</div>
-							{#if session.user}
-				<div class="flex items-center gap-1">
-					<button
-						aria-label="Mark all read"
-						class="flex cursor-pointer items-center gap-1.5 rounded-lg border border-transparent px-2.5 py-2 text-[10px] font-bold tracking-wider whitespace-nowrap text-gray-400 uppercase transition hover:border-white/5 hover:bg-white/5 hover:text-primary disabled:cursor-not-allowed disabled:opacity-40 sm:text-xs"
-						disabled={!unread}
-						onclick={markAll}
-					>
-						<svg
-							xmlns="http://www.w3.org/2000/svg"
-							width="24"
-							height="24"
-							viewBox="0 0 24 24"
-							fill="none"
-							stroke="currentColor"
-							stroke-width="2"
-							stroke-linecap="round"
-							stroke-linejoin="round"
-							aria-hidden="true"
-							class="h-3.5 w-3.5"><path d="M18 6 7 17l-5-5" /><path d="m22 10-7.5 7.5L13 16" /></svg
+				{#if session.user}
+					<div class="flex items-center gap-1">
+						<button
+							aria-label="Mark all read"
+							class="flex cursor-pointer items-center gap-1.5 rounded-lg border border-transparent px-2.5 py-2 text-[10px] font-bold tracking-wider whitespace-nowrap text-gray-400 uppercase transition hover:border-white/5 hover:bg-white/5 hover:text-primary disabled:cursor-not-allowed disabled:opacity-40 sm:text-xs"
+							disabled={!unread}
+							onclick={markAll}
 						>
-						Mark all read
-					</button>
-					<button
-						class="flex cursor-pointer items-center gap-1.5 rounded-lg border border-transparent px-2.5 py-2 text-[10px] font-bold tracking-wider whitespace-nowrap text-gray-400 uppercase transition hover:border-white/5 hover:bg-white/5 hover:text-primary sm:text-xs {selecting
-							? 'text-primary'
-							: ''}"
-						onclick={() => {
-							selecting = !selecting;
-							selected = {};
-						}}
-					>
-						<svg
-							xmlns="http://www.w3.org/2000/svg"
-							width="24"
-							height="24"
-							viewBox="0 0 24 24"
-							fill="none"
-							stroke="currentColor"
-							stroke-width="2"
-							stroke-linecap="round"
-							stroke-linejoin="round"
-							aria-hidden="true"
-							class="h-3.5 w-3.5"><path d="M3 3h18v18H3z" /><path d="m9 12 2 2 4-4" /></svg
+							<svg
+								xmlns="http://www.w3.org/2000/svg"
+								width="24"
+								height="24"
+								viewBox="0 0 24 24"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="2"
+								stroke-linecap="round"
+								stroke-linejoin="round"
+								aria-hidden="true"
+								class="h-3.5 w-3.5"
+								><path d="M18 6 7 17l-5-5" /><path d="m22 10-7.5 7.5L13 16" /></svg
+							>
+							Mark all read
+						</button>
+						<button
+							class="flex cursor-pointer items-center gap-1.5 rounded-lg border border-transparent px-2.5 py-2 text-[10px] font-bold tracking-wider whitespace-nowrap text-gray-400 uppercase transition hover:border-white/5 hover:bg-white/5 hover:text-primary sm:text-xs {selecting
+								? 'text-primary'
+								: ''}"
+							onclick={() => {
+								selecting = !selecting;
+								selected = {};
+							}}
 						>
-						{selecting ? `Done (${selectedCount})` : 'Select'}
-					</button>
-				</div>
-							{/if}
+							<svg
+								xmlns="http://www.w3.org/2000/svg"
+								width="24"
+								height="24"
+								viewBox="0 0 24 24"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="2"
+								stroke-linecap="round"
+								stroke-linejoin="round"
+								aria-hidden="true"
+								class="h-3.5 w-3.5"><path d="M3 3h18v18H3z" /><path d="m9 12 2 2 4-4" /></svg
+							>
+							{selecting ? `Done (${selectedCount})` : 'Select'}
+						</button>
+					</div>
+				{/if}
 			</div>
 
 			<div
@@ -301,15 +312,38 @@
 					</button>
 				{:else}
 					{#if !session.user}
-						<div class="notif-board-state flex min-h-[400px] w-full flex-col items-center justify-center rounded-2xl border border-white/5 bg-[#0a0a0a] p-8 text-center shadow-xl">
+						<div
+							class="notif-board-state flex min-h-[400px] w-full flex-col items-center justify-center rounded-2xl border border-white/5 bg-[#0a0a0a] p-8 text-center shadow-xl"
+						>
 							<div class="relative mb-6 h-20 w-20">
-								<div class="from-primary/20 to-primary/5 absolute inset-0 rotate-6 rounded-xl bg-gradient-to-tr"></div>
-								<div class="absolute inset-0 flex -rotate-3 items-center justify-center rounded-xl border border-white/10 bg-[#141414] shadow-lg">
-									<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide-icon lucide lucide-bell text-primary h-8 w-8"><path d="M10.268 21a2 2 0 0 0 3.464 0"></path><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"></path></svg>
+								<div
+									class="from-primary/20 to-primary/5 absolute inset-0 rotate-6 rounded-xl bg-gradient-to-tr"
+								></div>
+								<div
+									class="absolute inset-0 flex -rotate-3 items-center justify-center rounded-xl border border-white/10 bg-[#141414] shadow-lg"
+								>
+									<svg
+										xmlns="http://www.w3.org/2000/svg"
+										width="24"
+										height="24"
+										viewBox="0 0 24 24"
+										fill="none"
+										stroke="currentColor"
+										stroke-width="2.5"
+										stroke-linecap="round"
+										stroke-linejoin="round"
+										aria-hidden="true"
+										class="lucide-icon lucide lucide-bell text-primary h-8 w-8"
+										><path d="M10.268 21a2 2 0 0 0 3.464 0"></path><path
+											d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"
+										></path></svg
+									>
 								</div>
 							</div>
 							<h2 class="mb-2 text-xl font-black tracking-tight text-white">Sign in Required</h2>
-							<p class="max-w-xs text-sm leading-relaxed font-medium text-gray-400">Log in to your account to see your latest updates and activity alerts.</p>
+							<p class="max-w-xs text-sm leading-relaxed font-medium text-gray-400">
+								Log in to your account to see your latest updates and activity alerts.
+							</p>
 						</div>
 					{:else}
 						<p class="py-16 text-center text-sm text-zinc-500">You are all caught up.</p>
@@ -317,25 +351,26 @@
 				{/each}
 			</div>
 
-			{#if session.user}
-					<div class="flex justify-center">
-				<button
-					class="flex items-center gap-2 px-4 py-2 text-[10px] font-black tracking-widest text-zinc-500 uppercase transition-colors hover:text-white"
-				>
-					<svg
-						xmlns="http://www.w3.org/2000/svg"
-						width="24"
-						height="24"
-						viewBox="0 0 24 24"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="2"
-						class="h-3.5 w-3.5"><path d="m6 9 6 6 6-6" /></svg
+			{#if session.user && hasMore}
+				<div class="flex justify-center">
+					<button
+						class="flex items-center gap-2 px-4 py-2 text-[10px] font-black tracking-widest text-zinc-500 uppercase transition-colors hover:text-white"
+						onclick={() => (shown += PAGE)}
 					>
-					Load More Activity
-				</button>
-			</div>
-					{/if}
+						<svg
+							xmlns="http://www.w3.org/2000/svg"
+							width="24"
+							height="24"
+							viewBox="0 0 24 24"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="2"
+							class="h-3.5 w-3.5"><path d="m6 9 6 6 6-6" /></svg
+						>
+						Load More Activity
+					</button>
+				</div>
+			{/if}
 		</div>
 	</div>
 </div>
