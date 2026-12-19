@@ -274,7 +274,9 @@ export async function resolveStreams(
 	if (!(await isUp())) {
 		const value: ResolveResult = {
 			ok: false,
-			reason: `The resolver at ${base()} is not answering.`
+			reason: process.env.ANIVEXA_API_URL?.trim()
+				? `The episode resolver at ${base()} is not answering.`
+				: 'No episode resolver is configured for this deployment. Set ANIVEXA_API_URL to the Anivexa API origin.'
 		};
 		cache.set(cacheKey, { at: Date.now(), value });
 		return value;
