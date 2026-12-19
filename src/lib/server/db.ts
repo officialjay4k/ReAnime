@@ -180,6 +180,8 @@ export interface Notification {
 	created_at: string;
 	read: boolean;
 	image?: string | null;
+	/** Who caused it, so the face stays current when they change picture. */
+	actor_id?: string | null;
 }
 
 export interface Friendship {

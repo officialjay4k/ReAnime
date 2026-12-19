@@ -22,6 +22,7 @@ href,
 created_at: new Date().toISOString(),
 read: false,
 image: image ?? null,
+...(actorId ? { actor_id: actorId } : {}),
 ...(listFolder ? { list_folder: listFolder } : {})
 });
 if (db().notifications.length > 4000) db().notifications.length = 4000;
