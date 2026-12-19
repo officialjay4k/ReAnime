@@ -93,7 +93,7 @@ const base = (): string =>
 const BUDGET_MS = Number(process.env.STREAM_RESOLVE_BUDGET_MS ?? 25_000);
 const PROVIDER_TIMEOUT_MS = Number(process.env.STREAM_PROVIDER_TIMEOUT_MS ?? 12_000);
 const CACHE_TTL = 10 * 60_000;
-const FAIL_TTL = 90_000;
+const FAIL_TTL = 20_000;
 
 export const MEDIA_HEADERS = {
 	'user-agent':
@@ -326,7 +326,8 @@ export async function resolveStreams(
 	const queue = first ? [first, ...PROVIDERS.filter((p) => p !== first)] : [...PROVIDERS];
 	const tried: string[] = [];
 	const flaky: string[] = [];
-	let best: { provider: string; sources: StreamSource[]; score: number } | null = null;
+	const pool: { provider: string; sources: StreamSource[]; score: number; verified: boolean }[] = [];
+	let best: { provider: string; sources: StreamSource[]; score: number; verified: boolean } | null = null;
 
 	/** Fetch and score one provider; null when it has nothing measurable. */
 	const attempt = async (provider: string) => {
@@ -340,20 +341,26 @@ export async function resolveStreams(
 		const probes = [...byOrigin.entries()].slice(0, 4);
 		const measured = await Promise.all(probes.map(([, source]) => measure(source)));
 		const reachable = new Set(probes.filter((_, i) => measured[i].ok).map(([origin]) => origin));
-		if (!reachable.size) return null;
 		const seconds = measured.reduce(
 			(max, item) => (item.ok && item.seconds > max ? item.seconds : max),
 			0
 		);
+		// The probe runs from the Worker's egress, which several CDNs refuse while a
+		// real browser sails through. An unreachable probe lowers the rank; it never
+		// discards a source the resolver returned.
+		const verified = reachable.size > 0;
 		const score =
+			(verified ? 0 : -400) +
 			(seconds >= FULL_EPISODE ? 1000 : 0) +
 			(sources.some((s) => s.subtitles.length) ? 200 : 0) +
 			seconds;
-		const ordered = [
-			...sources.filter((s) => reachable.has(s.origin)),
-			...sources.filter((s) => !reachable.has(s.origin))
-		];
-		return { provider, sources: ordered, score };
+		const ordered = verified
+			? [
+					...sources.filter((s) => reachable.has(s.origin)),
+					...sources.filter((s) => !reachable.has(s.origin))
+				]
+			: sources;
+		return { provider, sources: ordered, score, verified };
 	};
 
 	while (queue.length && Date.now() < deadline) {
@@ -366,9 +373,12 @@ export async function resolveStreams(
 				continue;
 			}
 			const candidate = result.value;
-			if (candidate && (!best || candidate.score > best.score)) best = candidate;
+			if (!candidate) continue;
+			pool.push(candidate);
+			if (!best || candidate.score > best.score) best = candidate;
 		}
-		if (best && best.score >= 1000) break;
+		// Keep sweeping past the first win so the server row can offer other providers.
+		if (best && best.score >= 1000 && pool.length >= 3) break;
 	}
 
 	// A provider that times out or 429s under load is worth one sequential retry;
@@ -378,7 +388,9 @@ export async function resolveStreams(
 			if (Date.now() >= deadline) break;
 			try {
 				const candidate = await attempt(provider);
-				if (candidate && (!best || candidate.score > best.score)) best = candidate;
+				if (!candidate) continue;
+				pool.push(candidate);
+				if (!best || candidate.score > best.score) best = candidate;
 			} catch {
 				/* still flaky; the caller reports the failure */
 			}
@@ -387,8 +399,27 @@ export async function resolveStreams(
 	}
 
 	if (best) preferred.set(id, best.provider);
+	// Four buttons, and the later ones should try a different provider rather than
+	// another CDN of the same one.
+	const merged: StreamSource[] = [];
+	if (best) {
+		merged.push(...best.sources.slice(0, 2));
+		const used = new Set([best.provider]);
+		for (const candidate of [...pool].sort((a, b) => b.score - a.score)) {
+			if (merged.length >= 4) break;
+			if (used.has(candidate.provider)) continue;
+			const pick = candidate.sources[0];
+			if (!pick) continue;
+			used.add(candidate.provider);
+			merged.push({ ...pick, id: `${candidate.provider}:${pick.id}`, label: `${pick.label} · ${candidate.provider}` });
+		}
+		for (const source of best.sources.slice(2)) {
+			if (merged.length >= 4) break;
+			merged.push(source);
+		}
+	}
 	const value: ResolveResult = best
-		? { ok: true, provider: best.provider, sources: best.sources }
+		? { ok: true, provider: best.provider, sources: merged }
 		: {
 				ok: false,
 				reason: `No provider had episode ${ep} (tried ${tried.join(', ')}).`
