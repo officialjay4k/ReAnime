@@ -74,6 +74,7 @@
 	let art: Artplayer | null = null;
 	let hls: Hls | null = null;
 	let usedFallback = false;
+	let playerGeneration = 0;
 	let boost: { ctx: AudioContext; gain: GainNode } | null = null;
 
 	const fmt = (n: number) => (Number.isFinite(n) ? n : 0);
@@ -151,7 +152,11 @@
 		}
 	}
 
-	onMount(() => {
+	// The route swaps episodes without a reload, so the player is rebuilt whenever
+	// the source changes instead of being bound once at mount.
+	$effect(() => {
+		const source = src;
+		const generation = ++playerGeneration;
 		let disposed = false;
 		// Auto-skip fires once per load, so scrubbing back into the intro does
 		// not pull the viewer forward again.
@@ -159,7 +164,7 @@
 		let skippedOutro = false;
 		void (async () => {
 			const { default: ArtplayerCtor } = await import('artplayer');
-			if (disposed || !shell) return;
+			if (disposed || !shell || generation !== playerGeneration) return;
 
 			const settings = [
 				{
@@ -268,7 +273,7 @@
 
 			art = new ArtplayerCtor({
 				container: shell,
-				url: src,
+				url: source,
 				poster,
 				type: kind === 'mp4' ? 'mp4' : 'm3u8',
 				theme: THEME,

@@ -44,9 +44,13 @@
 	const done = new Set<string>();
 	const inflight = new Set<string>();
 
+	// Resolutions are cached per episode, so the list has to be narrowed to the
+	// episode on screen or the previous one keeps winning the lookup.
 	const servers = $derived([
 		...((data.servers ?? []) as any[]),
-		...resolvedByKey.flatMap((entry) => entry.servers)
+		...resolvedByKey
+			.filter((entry) => entry.key.startsWith(`${anime?.anime_id}:${epNumber}:`))
+			.flatMap((entry) => entry.servers)
 	]);
 	const selectedServer = $derived(
 		servers.find((s: any) => s.id === server && s.language === lang) ??
