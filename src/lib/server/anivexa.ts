@@ -19,7 +19,7 @@
 import { Buffer } from 'node:buffer';
 import { b64, signQuery } from './stream-token';
 
-const DEFAULT_BASE = "https://cloudhubv2-anivexa.itzjay4kyt.workers.dev";
+const DEFAULT_BASE = 'https://cloudhubv2-anivexa.itzjay4kyt.workers.dev';
 
 /** Providers, most reliable first; `STREAM_PROVIDERS` overrides the list. */
 export const PROVIDERS: string[] = process.env.STREAM_PROVIDERS?.split(',')
@@ -126,6 +126,20 @@ const cache = new Map<string, { at: number; value: ResolveResult }>();
 /** Provider that last worked for a title: the next episode starts there. */
 const preferred = new Map<string, string>();
 
+/**
+ * Providers describe subtitle tracks differently: some send `format`, others
+ * only a `srclang` and a URL. Fall back to the file extension, then to WebVTT.
+ */
+export const subtitleFormat = (track: any): 'srt' | 'vtt' | 'ass' => {
+	const normalise = (value: string) => (value === 'ssa' ? 'ass' : value);
+	const declared = String(track?.format ?? '').toLowerCase();
+	if (/^(srt|vtt|ass|ssa)$/.test(declared)) return normalise(declared) as 'srt' | 'vtt' | 'ass';
+	const fromUrl = String(track?.url ?? '')
+		.toLowerCase()
+		.match(/\.(srt|vtt|ass|ssa)(?:[?#]|$)/)?.[1];
+	return fromUrl ? (normalise(fromUrl) as 'srt' | 'vtt' | 'ass') : 'vtt';
+};
+
 const toSource = (stream: any, provider: string, language: 'sub' | 'dub'): StreamSource | null => {
 	const origin = String(stream?.url ?? '').trim();
 	if (!/^https?:\/\//i.test(origin)) return null;
@@ -142,19 +156,23 @@ const toSource = (stream: any, provider: string, language: 'sub' | 'dub'): Strea
 	const query = signQuery(b64(origin), key ? b64(key) : '', referer ? b64(referer) : '');
 
 	const subtitles: SubtitleTrack[] = (stream?.subtitles ?? [])
-		.filter((s: any) => s?.url && /^(srt|vtt|ass)$/i.test(String(s.format ?? '')))
-		.map((s: any) => ({
-			label: String(s.language ?? 'Subtitles')
+		.filter((s: any) => Boolean(s?.url))
+		.map((s: any) => {
+			const format = subtitleFormat(s);
+			const label = String(s.label ?? s.language ?? s.srclang ?? 'Subtitles')
 				.replace(/\s+/g, ' ')
-				.trim(),
-			lang:
-				String(s.language ?? '')
-					.slice(0, 2)
-					.toLowerCase() || 'en',
-			format: String(s.format).toLowerCase(),
-			url: `/api/v1/stream/subtitle?${signQuery(b64(String(s.url)))}&f=${String(s.format).toLowerCase()}`,
-			default: Boolean(s.default)
-		}));
+				.trim();
+			return {
+				label,
+				lang:
+					String(s.srclang ?? s.language ?? '')
+						.slice(0, 2)
+						.toLowerCase() || 'en',
+				format,
+				url: `/api/v1/stream/subtitle?${signQuery(b64(String(s.url)))}&f=${format}`,
+				default: Boolean(s.default)
+			};
+		});
 
 	return {
 		id: `${provider}:${server}`,

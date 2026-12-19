@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { b64, signQuery, unb64, verifyQuery } from '../src/lib/server/stream-token';
-import { decodeManifest, toVtt, unwrapSegment } from '../src/lib/server/anivexa';
+import { decodeManifest, subtitleFormat, toVtt, unwrapSegment } from '../src/lib/server/anivexa';
 
 const params = (query: string) => new URLSearchParams(query);
 
@@ -50,4 +50,21 @@ describe('provider payload decoding', () => {
 		expect(vtt).toContain('00:00:01.500 --> 00:00:03.000');
 		expect(vtt).not.toMatch(/^\d+$/m);
 	});
+});
+
+describe('subtitle track shapes', () => {
+        it('keeps the format a provider declares', () => {
+                expect(subtitleFormat({ format: 'vtt', url: 'https://x/sub.vtt' })).toBe('vtt');
+                expect(subtitleFormat({ format: 'SRT', url: 'https://x/sub' })).toBe('srt');
+                expect(subtitleFormat({ format: 'ssa', url: 'https://x/sub' })).toBe('ass');
+        });
+
+        it('reads the format from the url when the provider omits it', () => {
+                expect(subtitleFormat({ url: 'https://qra5z.example/subtitles/eng-2.vtt' })).toBe('vtt');
+                expect(subtitleFormat({ url: 'https://x/a.srt?token=1' })).toBe('srt');
+        });
+
+        it('defaults to webvtt for tracks with no hint at all', () => {
+                expect(subtitleFormat({ url: 'https://x/track', srclang: 'en' })).toBe('vtt');
+        });
 });
