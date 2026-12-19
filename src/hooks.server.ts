@@ -2,13 +2,8 @@ import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
 import type { Handle, HandleServerError } from '@sveltejs/kit';
 import { redirect } from '@sveltejs/kit';
 import { initStore, refreshStore, flush } from '$lib/server/db';
+import { compressesUpstream } from '$lib/server/runtime';
 import { initSentry, captureError } from '$lib/server/sentry';
-import { feedArticles } from '$lib/server/news-feed';
-import { currentUser, episodesFor, search } from '$lib/server/store';
-import { searchCatalog } from '$lib/server/search-catalog';
-import { detailFor, detailIds } from '$lib/server/anime-detail';
-
-let warmed = false;
 
 const COMPRESSIBLE =
 	/^(?:text\/[^;]+|application\/(?:json|javascript|xml|manifest\+json)|image\/svg\+xml)/;
@@ -19,7 +14,8 @@ const COMPRESSIBLE =
  * responses are buffered, and only past the point where framing wins anything.
  */
 const compress = async (request: Request, response: Response): Promise<Response> => {
-	if (process.env.VERCEL || request.method === 'HEAD') return response;
+	if (request.method === 'HEAD') return response;
+	if (compressesUpstream()) return response;
 	if (response.headers.has('content-encoding')) return response;
 	const type = response.headers.get('content-type') ?? '';
 	if (!COMPRESSIBLE.test(type)) return response;
@@ -55,39 +51,28 @@ export const handle: Handle = async ({ event, resolve }) => {
 	initSentry();
 	await initStore();
 	await refreshStore();
-	if (!warmed) {
-		warmed = true;
-		// The newsroom feeds take seconds to answer; warm them off the request path.
-		void feedArticles();
-		// The catalogue indexes build lazily and a cold build costs seconds, which the
-		// first visitor would otherwise pay on /watch or /anime.
-		const first = searchCatalog().anime[0];
-		if (first) {
-			search('a');
-			episodesFor(first);
-			const [id] = detailIds();
-			if (id) void detailFor(id);
-		}
-	}
 	// Settings is open to guests: playback and display options are per device, and
 	// SettingsShell hides the account, notification, privacy, sync and security panes.
-	// The site marks the interface locale in a cookie; match the name it uses.
-	// Only documents get the cookie: setting it on stylesheets and chunks would make
-	// every static response uncacheable by shared caches.
+	// The interface-locale cookie is written from `app.html` instead of from here:
+	// a `set-cookie` on every document stops every edge cache from storing the page,
+	// and the document is the only thing that carries the marker.
 	const isDocument =
 		event.request.method === 'GET' &&
 		(event.request.headers.get('accept') ?? '').includes('text/html');
-	if (isDocument && !event.cookies.get('APP_LOCALE')) {
-		event.cookies.set('APP_LOCALE', 'en', {
-			path: '/',
-			maxAge: 60 * 60 * 24 * 365,
-			sameSite: 'lax',
-			httpOnly: false
-		});
-	}
 	const response = await resolve(event);
 	await flush();
-	return compress(event.request, response);
+	const sent = await compress(event.request, response);
+	// A visitor with no cookies gets the same document as the next one, so let the
+	// CDN hold it briefly. Anything personal already carries a session cookie.
+	if (
+		isDocument &&
+		sent.status === 200 &&
+		!event.request.headers.get('cookie') &&
+		!sent.headers.has('cache-control')
+	) {
+		sent.headers.set('cache-control', 'public, max-age=0, s-maxage=60, stale-while-revalidate=300');
+	}
+	return sent;
 };
 
 export const handleError: HandleServerError = ({ error, event, status, message }) => {

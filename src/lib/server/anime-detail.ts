@@ -1,4 +1,4 @@
-import { readGz } from './data-blobs';
+import { loadSnapshot } from './data-blobs';
 import slugAliases from '../../../data/slug-aliases.json';
 
 import { searchCatalog } from './search-catalog';
@@ -17,10 +17,7 @@ let aliases: Record<string, string> | null = null;
 let related: Record<string, any> | null = null;
 
 function load(): Record<string, Detail> {
-	if (!store) {
-		const raw = readGz('anime-detail.json.gz');
-		store = JSON.parse(raw) as Record<string, Detail>;
-	}
+	store ??= loadSnapshot<Record<string, Detail>>('anime-detail.json.gz');
 	return store;
 }
 
@@ -172,7 +169,6 @@ function sanitise(detail: Detail): Detail {
 	return detail;
 }
 
-
 export function detailFor(id: string): Detail | null {
 	const rows = load();
 	const hit = rows[id] ?? rows[aliasMap()[id]];
@@ -202,9 +198,6 @@ export function animeFor(id: string): any | null {
 
 /** Cast + recommendations payloads, fetched lazily by the detail tabs. */
 export function relatedFor(id: string): { characters: any; recommendations: any } | null {
-	if (!related) {
-		const raw = readGz('anime-related.json.gz');
-		related = JSON.parse(raw);
-	}
-	return related![id] ?? related![aliasMap()[id]] ?? null;
+	related ??= loadSnapshot<Record<string, any>>('anime-related.json.gz');
+	return related[id] ?? related[aliasMap()[id]] ?? null;
 }

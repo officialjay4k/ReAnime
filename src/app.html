@@ -3,120 +3,146 @@
      dark only, and setting it from script after load changes the root's default
      text colour mid-page. -->
 <html lang="en" dir="ltr" class="dark" style="background: #000; color-scheme: dark">
-<head>
-<meta charset="utf-8" />
-	<meta name="robots" content="noindex, nofollow, noarchive" />
-<script>
-// The Christmas look is a class on this element. The server sets it from the
-// cookie; this covers a browser that still has the setting stored but no
-// longer sends the cookie, before anything is painted.
-(function () {
-try {
-var m = document.cookie.match(/(?:^|;\s*)xmasTheme=([01])/);
-var on = m ? m[1] === '1' : localStorage.getItem('project_r_xmas_theme') === '1';
-document.documentElement.classList.toggle('xmas', on);
-} catch (e) {}
-try {
-var asked = new URLSearchParams(location.search).get('xmas_style');
-if (asked) localStorage.setItem('project_r_xmas_style', asked);
-document.documentElement.setAttribute(
-'data-xmas-style',
-localStorage.getItem('project_r_xmas_style') || 'frost'
-);
-} catch (e) {}
-})();
-</script>
+	<head>
+		<meta charset="utf-8" />
+		<meta name="robots" content="noindex, nofollow, noarchive" />
+		<script>
+			// The Christmas look is a class on this element. The server sets it from the
+			// cookie; this covers a browser that still has the setting stored but no
+			// longer sends the cookie, before anything is painted.
+			(function () {
+				try {
+					var m = document.cookie.match(/(?:^|;\s*)xmasTheme=([01])/);
+					var on = m ? m[1] === '1' : localStorage.getItem('project_r_xmas_theme') === '1';
+					document.documentElement.classList.toggle('xmas', on);
+				} catch (e) {}
+				try {
+					var asked = new URLSearchParams(location.search).get('xmas_style');
+					if (asked) localStorage.setItem('project_r_xmas_style', asked);
+					document.documentElement.setAttribute(
+						'data-xmas-style',
+						localStorage.getItem('project_r_xmas_style') || 'frost'
+					);
+				} catch (e) {}
+			})();
+		</script>
 
-<script>
-// Ladybird draws the whole page again for every change, a scroll included,
-// and each backdrop blur, blend mode and drop-shadow filter is a pass of its
-// own: the site scrolled at half the frame rate there. `fx-lite` removes
-// those for it. Decided here, from the browser's own name, before paint.
-(function () {
-try {
-if (/\bLadybird\//.test(navigator.userAgent)) {
-document.documentElement.classList.add('fx-lite');
-}
-} catch (e) {}
-})();
-</script>
+		<script>
+			// The interface locale marker the original site keeps in a cookie. Set here,
+			// not from the response: a `set-cookie` on every document makes the whole page
+			// uncacheable at the edge, and nothing reads the value server-side.
+			(function () {
+				try {
+					if (!/(?:^|;\s*)APP_LOCALE=/.test(document.cookie))
+						document.cookie = 'APP_LOCALE=en; path=/; max-age=31536000; samesite=lax';
+				} catch (e) {}
+			})();
+		</script>
 
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<script>
-// The tag above allows zoom, which the accessibility audit asks for.
-// iOS is the one platform that read maximum-scale=1 as "do not zoom into a
-// focused field under 16px", while ignoring it for pinch since iOS 10, so
-// put it back there only: iPhones behave exactly as before, everyone else
-// can zoom.
-(function () {
-var ios =
-/iPhone|iPad|iPod/.test(navigator.userAgent) ||
-(navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-if (!ios) return;
-var m = document.querySelector('meta[name="viewport"]');
-if (m) m.setAttribute('content', m.getAttribute('content') + ', maximum-scale=1');
-})();
-</script>
+		<script>
+			// Ladybird draws the whole page again for every change, a scroll included,
+			// and each backdrop blur, blend mode and drop-shadow filter is a pass of its
+			// own: the site scrolled at half the frame rate there. `fx-lite` removes
+			// those for it. Decided here, from the browser's own name, before paint.
+			(function () {
+				try {
+					if (/\bLadybird\//.test(navigator.userAgent)) {
+						document.documentElement.classList.add('fx-lite');
+					}
+				} catch (e) {}
+			})();
+		</script>
 
-<link rel="stylesheet" href="/vendor.css" />
-<link rel="icon" href="/favicon.ico" sizes="any" />
-<link rel="icon" href="/favicon-32x32.png" type="image/png" sizes="32x32" />
-<link rel="icon" href="/favicon-16x16.png" type="image/png" sizes="16x16" />
-<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-<link rel="manifest" href="/manifest.json" />
-<meta name="theme-color" content="#000000" />
-<!-- The site is dark already: tell Dark Reader not to repaint it (it darkened
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<script>
+			// The tag above allows zoom, which the accessibility audit asks for.
+			// iOS is the one platform that read maximum-scale=1 as "do not zoom into a
+			// focused field under 16px", while ignoring it for pinch since iOS 10, so
+			// put it back there only: iPhones behave exactly as before, everyone else
+			// can zoom.
+			(function () {
+				var ios =
+					/iPhone|iPad|iPod/.test(navigator.userAgent) ||
+					(navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+				if (!ios) return;
+				var m = document.querySelector('meta[name="viewport"]');
+				if (m) m.setAttribute('content', m.getAttribute('content') + ', maximum-scale=1');
+			})();
+		</script>
+
+		<link rel="stylesheet" href="/vendor.css" />
+		<link rel="icon" href="/favicon.ico" sizes="any" />
+		<link rel="icon" href="/favicon-32x32.png" type="image/png" sizes="32x32" />
+		<link rel="icon" href="/favicon-16x16.png" type="image/png" sizes="16x16" />
+		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+		<link rel="manifest" href="/manifest.json" />
+		<meta name="theme-color" content="#000000" />
+		<!-- The site is dark already: tell Dark Reader not to repaint it (it darkened
      the light gradient fills of nameplates into unreadable names). -->
-<meta name="darkreader-lock" />
-<link rel="preconnect" href="https://s4.anilist.co" crossorigin />
-<link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
-<link rel="preconnect" href="https://image.tmdb.org" crossorigin />
+		<meta name="darkreader-lock" />
+		<link rel="preconnect" href="https://s4.anilist.co" crossorigin />
+		<link
+			rel="preload"
+			href="/fonts/inter-latin-wght-normal.woff2"
+			as="font"
+			type="font/woff2"
+			crossorigin
+		/>
+		<link rel="preconnect" href="https://image.tmdb.org" crossorigin />
 
-<script>
-// Polyfills for pre-2022 engines (Safari <15.4, old TV/embedded Chromium):
-// dependencies in the bundle call Array#at / findLast and crash without them.
-(function () {
-function at(n) {
-n = Math.trunc(n) || 0;
-if (n < 0) n += this.length;
-if (n < 0 || n >= this.length) return undefined;
-return this[n];
-}
-if (!Array.prototype.at)
-Object.defineProperty(Array.prototype, 'at', { value: at, writable: true, configurable: true });
-if (!String.prototype.at)
-Object.defineProperty(String.prototype, 'at', { value: at, writable: true, configurable: true });
-if (!Array.prototype.findLast)
-Object.defineProperty(Array.prototype, 'findLast', {
-value: function (fn, thisArg) {
-for (var i = this.length - 1; i >= 0; i--) {
-if (fn.call(thisArg, this[i], i, this)) return this[i];
-}
-return undefined;
-},
-writable: true,
-configurable: true
-});
-if (!Array.prototype.findLastIndex)
-Object.defineProperty(Array.prototype, 'findLastIndex', {
-value: function (fn, thisArg) {
-for (var i = this.length - 1; i >= 0; i--) {
-if (fn.call(thisArg, this[i], i, this)) return i;
-}
-return -1;
-},
-writable: true,
-configurable: true
-});
-})();
-</script>
+		<script>
+			// Polyfills for pre-2022 engines (Safari <15.4, old TV/embedded Chromium):
+			// dependencies in the bundle call Array#at / findLast and crash without them.
+			(function () {
+				function at(n) {
+					n = Math.trunc(n) || 0;
+					if (n < 0) n += this.length;
+					if (n < 0 || n >= this.length) return undefined;
+					return this[n];
+				}
+				if (!Array.prototype.at)
+					Object.defineProperty(Array.prototype, 'at', {
+						value: at,
+						writable: true,
+						configurable: true
+					});
+				if (!String.prototype.at)
+					Object.defineProperty(String.prototype, 'at', {
+						value: at,
+						writable: true,
+						configurable: true
+					});
+				if (!Array.prototype.findLast)
+					Object.defineProperty(Array.prototype, 'findLast', {
+						value: function (fn, thisArg) {
+							for (var i = this.length - 1; i >= 0; i--) {
+								if (fn.call(thisArg, this[i], i, this)) return this[i];
+							}
+							return undefined;
+						},
+						writable: true,
+						configurable: true
+					});
+				if (!Array.prototype.findLastIndex)
+					Object.defineProperty(Array.prototype, 'findLastIndex', {
+						value: function (fn, thisArg) {
+							for (var i = this.length - 1; i >= 0; i--) {
+								if (fn.call(thisArg, this[i], i, this)) return i;
+							}
+							return -1;
+						},
+						writable: true,
+						configurable: true
+					});
+			})();
+		</script>
 
-%sveltekit.head%
-<!-- Upstream's Cloudflare RUM beacon is deliberately not loaded: it would
+		%sveltekit.head%
+		<!-- Upstream's Cloudflare RUM beacon is deliberately not loaded: it would
 		     report our visitors to their account. Point CF_BEACON at your own token
 		     to enable analytics. -->
 	</head>
-<body data-sveltekit-preload-data="hover" style="background-color: #000">
-<div style="display: contents">%sveltekit.body%</div>
-</body>
+	<body data-sveltekit-preload-data="hover" style="background-color: #000">
+		<div style="display: contents">%sveltekit.body%</div>
+	</body>
 </html>

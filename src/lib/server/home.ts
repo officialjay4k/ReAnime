@@ -68,7 +68,16 @@ export const latestAiredItem = (anime: Anime) => {
 					playable: last.playable !== false
 				}
 			: null
-	} as { anime: Anime; episode: { episode_number: number; title: string; thumbnail: string; aired: string; playable: boolean } | null };
+	} as {
+		anime: Anime;
+		episode: {
+			episode_number: number;
+			title: string;
+			thumbnail: string;
+			aired: string;
+			playable: boolean;
+		} | null;
+	};
 };
 
 export const newOnSitePayload = (anime: Anime) => {
@@ -78,10 +87,18 @@ export const newOnSitePayload = (anime: Anime) => {
 
 export const upcomingPayload = (anime: Anime) => {
 	const { duration: _drop, ...rest } = baseItem(anime);
-	return { ...rest, next_airing_episode: typeof anime.next_airing === 'string' ? anime.next_airing : null };
+	return {
+		...rest,
+		next_airing_episode: typeof anime.next_airing === 'string' ? anime.next_airing : null
+	};
 };
 
-const paginate = <T>(list: T[], cursor: string | null, limit: number, keyOf: (item: T) => string) => {
+const paginate = <T>(
+	list: T[],
+	cursor: string | null,
+	limit: number,
+	keyOf: (item: T) => string
+) => {
 	let start = 0;
 	if (cursor) {
 		const at = list.findIndex((item) => keyOf(item) === cursor);
@@ -101,7 +118,35 @@ const latestList = () =>
 		.anime.filter((a: Anime) => latestEpisode(a))
 		.sort((a: Anime, b: Anime) => airedAt(b).localeCompare(airedAt(a)));
 
-const newList = () => catalog().anime.slice();
+/**
+ * Start of the season a row belongs to, in ms. The catalogue only carries
+ * `season` + `season_year`, so the four boundaries are derived from the
+ * calendar; a row with no season is not a "new" title.
+ */
+const SEASON_MONTH: Record<string, number> = { WINTER: 0, SPRING: 3, SUMMER: 6, FALL: 9 };
+
+const seasonStart = (anime: Anime): number => {
+	const year = Number(anime.season_year ?? 0);
+	const month = SEASON_MONTH[String(anime.season ?? '').toUpperCase()];
+	if (!year || month === undefined) return 0;
+	return Date.UTC(year, month, 1);
+};
+
+/**
+ * "New on site" is recency of release, not catalogue order: the original's own
+ * feed is ordered by the row's internal insert id, which is why it showed
+ * 1975 OVAs. Rank by the season that has already started, newest first,
+ * popularity breaking ties inside a season.
+ */
+const newList = () => {
+	const now = Date.now();
+	return catalog()
+		.anime.filter((a: Anime) => {
+			const start = seasonStart(a);
+			return start > 0 && start <= now && Number(a.episodes ?? 0) > 0;
+		})
+		.sort((a: Anime, b: Anime) => seasonStart(b) - seasonStart(a) || b.popularity - a.popularity);
+};
 
 const upcomingList = () =>
 	catalog()
@@ -118,7 +163,7 @@ export const homeLatestAired = (limit = 12, lang = 'all', cursor?: string | null
 };
 
 export const homeNewOnSite = (limit = 12, cursor?: string | null) =>
-	paginate(newList(), cursor ?? null, limit, (a) => airedAt(a) || a.anime_id);
+	paginate(newList(), cursor ?? null, limit, (a) => a.anime_id);
 
 export const homeUpcoming = (limit = 12, cursor?: string | null) =>
 	paginate(

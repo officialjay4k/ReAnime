@@ -1057,7 +1057,16 @@ const listAnime: Handler = (ctx) => {
 const animeDetail: Handler = async (ctx) => {
 	// Upstream answers with the flat anime object itself, not an envelope.
 	const mirrored = animeFor(ctx.params.slug);
-	if (mirrored) return json(mirrored);
+	if (mirrored) {
+		// Mirrored rows for long-running shows carry `episodes_total: 0` and no episode
+		// list; the watch page lists from the snapshot, so answer with the same rows here.
+		const episodes = episodesFor(mirrored as never);
+		return json({
+			...mirrored,
+			episodes,
+			episodes_total: Math.max(Number(mirrored.episodes_total ?? 0), episodes.length)
+		});
+	}
 	const anime =
 		resolveAnime(ctx.params.slug) ??
 		(await resolveRemoteAnime(ctx.params.slug)) ??
@@ -3416,6 +3425,26 @@ const siteConfig: Handler = () =>
 		require_verified_email_episode_comments: false
 	});
 
+let popularTop: { at: number; rows: any[] } | null = null;
+
+/** The five most popular titles that resolve, cached for five minutes. */
+function popularTopAnime(cardFor: (id: string, i: number) => any) {
+	if (popularTop && Date.now() - popularTop.at < 300_000) return popularTop.rows;
+	// Resolving every catalogue row through the detail snapshot costs about a
+	// second; the list only needs five, so the ranking is walked and abandoned.
+	const ranked = searchCatalog()
+		.anime.filter((a) => a.popularity > 0 && a.anime_id)
+		.sort((a, b) => b.popularity - a.popularity);
+	const rows: any[] = [];
+	for (const entry of ranked) {
+		if (!byId(entry.anime_id) && !animeFor(entry.anime_id)) continue;
+		rows.push(cardFor(entry.anime_id, rows.length));
+		if (rows.length === 5) break;
+	}
+	popularTop = { at: Date.now(), rows };
+	return rows;
+}
+
 const leaderboard: Handler = (ctx) => {
 	// Range is the selector the board carries: day / week / month. Anything the
 	// store has no timestamp for (total XP, lifetime views) stays lifetime.
@@ -3512,17 +3541,10 @@ const leaderboard: Handler = (ctx) => {
 		.slice(0, 5)
 		.map(([animeId], i) => cardFor(animeId, i));
 	// Nothing watched yet on a fresh deploy: the board still leads with the
-	// catalogue's most popular titles rather than rendering empty.
-	const fallbackAnime = liveAnime.length
-		? liveAnime
-		: searchCatalog()
-				.anime.filter(
-					(a) => a.popularity > 0 && a.anime_id && Boolean(byId(a.anime_id) || animeFor(a.anime_id))
-				)
-				.sort((a, b) => b.popularity - a.popularity)
-				.slice(0, 5)
-				.map((a, i) => cardFor(a.anime_id, i));
-	const topAnime = fallbackAnime;
+	// catalogue's most popular titles rather than rendering empty. Scanning the whole
+	// catalogue and resolving every row costs about a second, so it is memoised --
+	// the catalogue is static and the card only reads popularity and metadata.
+	const topAnime = liveAnime.length ? liveAnime : popularTopAnime(cardFor);
 
 	return ok({
 		success: true,

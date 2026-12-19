@@ -1169,3 +1169,28 @@ the home document was carrying a cover object and a genre list for every
 episode of the week — 138 kB of the 517 kB page. The lean form is 79 kB and
 drops the home document to 470 kB. `slim` stays the default so the observed
 endpoint contract is untouched; `lean` is additive.
+
+## 2026-12-19 — recency, snapshot caching, edge caching
+
+- **"New on site" is ranked by release recency, not catalogue order.** The
+  upstream endpoint returns rows in insert order (1975 OVAs first), so matching
+  it would mean shipping a visibly broken section. Season start dates are the
+  only recency signal the catalogue holds for all 21 k rows; detail rows carry
+  `start_date` for ~200 titles only, which would make the feed inconsistent.
+- **A failed snapshot read is never memoised.** Caching `{}` after one failure
+  turned a transient error into a permanently empty isolate. Failure paths now
+  log, return an empty value for that call, and retry on the next request.
+- **The interface-locale cookie moved from the response to `app.html`.** It is a
+  fidelity artifact (`APP_LOCALE=en`) that nothing reads server-side, and a
+  `set-cookie` on every document made the whole site uncacheable at the edge.
+  Trade-off accepted: the cookie is no longer visible to a client that blocks
+  scripts.
+- **Anonymous documents are edge-cacheable for 60 s** (`s-maxage=60`,
+  `stale-while-revalidate=300`). Only requests with no `Cookie` header qualify,
+  so a signed-in visitor never sees another account's shell.
+- **Snapshot failures are still fatal for `/search` filters.** `filters.ts`
+  keeps throwing rather than serving empty facets: a search page that silently
+  loses its vocabulary is worse than a 500 the harness can see.
+- **Cold news waits 1.2 s for publisher feeds at most.** A cold instance has
+  nothing to render; unbounded waiting measured 4 s, and warming on a timer
+  blocked a later visitor instead (p95 1 592 ms).

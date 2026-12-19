@@ -269,7 +269,13 @@ export const feedArticles = async (): Promise<FeedArticle[]> => {
 		return cache.items;
 	}
 	if (age < EMPTY_TTL_MS) return [];
-	return refresh();
+	// A cold instance has nothing cached and the publishers take seconds; hold the
+	// page for at most a moment, then render what has arrived while the load
+	// continues behind the request.
+	return Promise.race([
+		refresh(),
+		new Promise<FeedArticle[]>((resolve) => setTimeout(() => resolve(cache.items), 1200))
+	]);
 };
 
 /**
