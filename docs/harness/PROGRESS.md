@@ -2073,3 +2073,17 @@ sat in server payloads and third-party artwork.
 - Verified: 97 unit tests, svelte-check 0 errors, lint 0 errors, build clean,
   playback smoke test (mp4, `currentTime` advancing), hero backdrop renders at
   `w1280`, `/vendor.css` served as br/gzip with no `set-cookie`.
+
+## Transport compression for the self-hosted build
+
+Vercel compresses every response; `node build` behind nothing does not, and a
+VPS would have shipped the 470 kB home document, the 135 kB schedule payload and
+every API body at full size. `hooks.server.ts` now buffers text-shaped responses
+(HTML, JSON, JS, XML, SVG) and answers with brotli q5 when the client offers it,
+gzip otherwise; it skips Vercel, already-encoded bodies, HEAD and anything under
+1 kB, and merges `vary: accept-encoding`.
+
+Measured against `node build` on port 12003: `/home` 470 559 B → 36 515 B,
+`/api/v1/schedule?slim=1` 134 737 B → 13 606 B, and a client that sends no
+`accept-encoding` still receives the plain body. Playback and the hero backdrop
+re-verified in a browser afterwards.

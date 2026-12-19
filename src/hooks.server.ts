@@ -1,3 +1,4 @@
+import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
 import type { Handle, HandleServerError } from '@sveltejs/kit';
 import { redirect } from '@sveltejs/kit';
 import { initStore, refreshStore, flush } from '$lib/server/db';
@@ -8,6 +9,42 @@ import { searchCatalog } from '$lib/server/search-catalog';
 import { detailFor, detailIds } from '$lib/server/anime-detail';
 
 let warmed = false;
+
+const COMPRESSIBLE =
+	/^(?:text\/[^;]+|application\/(?:json|javascript|xml|manifest\+json)|image\/svg\+xml)/;
+
+/**
+ * Vercel compresses responses itself; a bare `node build` on a VPS does not, and
+ * every document and API payload would go out at full size. Only text-shaped
+ * responses are buffered, and only past the point where framing wins anything.
+ */
+const compress = async (request: Request, response: Response): Promise<Response> => {
+	if (process.env.VERCEL || request.method === 'HEAD') return response;
+	if (response.headers.has('content-encoding')) return response;
+	const type = response.headers.get('content-type') ?? '';
+	if (!COMPRESSIBLE.test(type)) return response;
+	const accept = request.headers.get('accept-encoding') ?? '';
+	const brotli = accept.includes('br');
+	if (!brotli && !accept.includes('gzip')) return response;
+	const raw = Buffer.from(await response.arrayBuffer());
+	if (raw.byteLength < 1024) return response;
+	const body = brotli
+		? brotliCompressSync(raw, { params: { [constants.BROTLI_PARAM_QUALITY]: 5 } })
+		: gzipSync(raw, { level: 6 });
+	const headers = new Headers(response.headers);
+	headers.set('content-encoding', brotli ? 'br' : 'gzip');
+	headers.delete('content-length');
+	const vary = headers.get('vary');
+	headers.set(
+		'vary',
+		!vary ? 'accept-encoding' : /accept-encoding/i.test(vary) ? vary : `${vary}, accept-encoding`
+	);
+	return new Response(new Uint8Array(body), {
+		status: response.status,
+		statusText: response.statusText,
+		headers
+	});
+};
 
 /**
  * Load the store once per process, pull any newer revision another instance
@@ -50,7 +87,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 	}
 	const response = await resolve(event);
 	await flush();
-	return response;
+	return compress(event.request, response);
 };
 
 export const handleError: HandleServerError = ({ error, event, status, message }) => {
