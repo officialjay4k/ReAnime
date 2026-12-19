@@ -537,6 +537,7 @@ function hydrate(doc: DB): DB {
 	// dropped the ones added after it (registration) on every db() call.
 	doc.site = { ...doc.site, notice: { ...DEFAULT_SITE.notice, ...(doc.site?.notice ?? {}) } };
 	if (!Array.isArray(doc.lists)) doc.lists = [];
+	if (!Array.isArray(doc.media)) doc.media = [];
 	if (!Array.isArray(doc.invites)) doc.invites = [];
 	if (!Array.isArray(doc.quests)) doc.quests = [];
 	if (!Array.isArray(doc.shop)) doc.shop = [];
