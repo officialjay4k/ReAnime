@@ -1375,3 +1375,21 @@ Checks: `npm run check` 0 errors, 33 tests, `npm run build` and
   once credentials work.
 - **Next.** Deploy the worker + publish the ladder + set `STREAM_EDGE_URL` when
   credentials are valid; per-episode ladders once the operator has media.
+
+## 2026-12-19 — Streaming re-verified on top of `8738729`
+
+The three commits that landed after the streaming backend (`0948815`, `23b821b`,
+`8738729`) touch `/login`, `/register`, a deploy check and docs; nothing in the
+playback path changed. `572352c` is an ancestor of `main`, so no file was lost.
+
+Re-ran everything on a clean sandbox:
+
+- `svelte-check` 0 errors, 61 tests pass, `ADAPTER=node npm run build` succeeds.
+- `verify-stream` against `wrangler dev`: health, master, variant, segment,
+  range, `304`, preflight, 404 — all pass.
+- Playback, three ways: dev + signed worker (17 requests, 7.45 MB), dev +
+  in-process `/media` (26 requests, 7.54 MB), production build + `/media`
+  (17 requests, 7.45 MB). Duration 30.1 s, full buffer, quality ladder and
+  episode switch work, the English subtitle track attaches, no page errors.
+- Only non-2xx during a signed-out visit is `401 /api/v1/user`, which is the
+  session probe, not playback.
