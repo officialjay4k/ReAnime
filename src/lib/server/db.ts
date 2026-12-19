@@ -708,6 +708,7 @@ export async function initStore(): Promise<void> {
 				const stored = (await hit.json()) as { doc: DB; version: number };
 				cache = stored.doc;
 				pgVersion = stored.version;
+				cacheFromEdge = true;
 				return;
 			}
 		} catch {
@@ -722,6 +723,7 @@ export async function initStore(): Promise<void> {
 	if (row) {
 		cache = row.doc;
 		pgVersion = row.version;
+		cacheFromEdge = false;
 		if (edge) {
 			try {
 				const body = JSON.stringify({ doc: cache, version: pgVersion });
@@ -763,19 +765,27 @@ export async function initStore(): Promise<void> {
  * comments) are never dropped by a lost update.
  */
 let lastInit = 0;
+/** The copy in memory came from the colo cache, so it may predate the last write. */
+let cacheFromEdge = false;
 
 export async function refreshStore(): Promise<void> {
-	// A fresh isolate just read the document; a second read in the same breath only
-	// adds a round trip to the first paint.
-	if (Date.now() - lastInit < 1000) return;
+	// A copy read from Postgres is current, so a second read in the same breath only
+	// adds a round trip to the first paint. A copy from the colo cache is up to five
+	// minutes old and must be checked before the request that found it is answered.
+	if (!cacheFromEdge && Date.now() - lastInit < 1000) return;
 	if (!pgEnabled() || !cache) return;
 	// Inline mode has no background write to protect, and skipping the check while
 	// dirty left an isolate serving its own stale copy forever.
 	if (!inlineWrites && (dirty || pending)) return;
 	const now = Date.now();
-	if (now - lastRefresh < 200) return;
+	if (now - lastRefresh < (cacheFromEdge ? 0 : 200)) return;
 	lastRefresh = now;
 	try {
+		const version = await currentVersion();
+		if (version <= pgVersion) {
+			cacheFromEdge = false;
+			return;
+		}
 		const row = await loadDoc<DB>();
 		// The awaits above are real interleaving points: a handler in this isolate
 		// may have started mutating while the read was in flight.
@@ -787,6 +797,7 @@ export async function refreshStore(): Promise<void> {
 			base = cloneDoc(row.doc);
 			pgVersion = row.version;
 		}
+		cacheFromEdge = false;
 	} catch (err) {
 		console.error('[db] refresh failed:', (err as Error).message);
 	}
@@ -1116,27 +1127,25 @@ function schedule(): void {
 
 /** Await any scheduled write. Called before a response leaves the server. */
 export async function flush(): Promise<void> {
-	if (!inlineWrites) {
-		if (pending) await pending;
-		return;
-	}
+	if (pending) await pending;
 	if (!dirty || !cache) return;
+	if (!inlineWrites) return;
 	dirty = false;
-	let next = await writeDoc(cache, pgVersion);
-	if (next === null) {
-		// Another instance committed first: merge their rows in and retry once.
-		const remote = await loadDoc<DB>();
-		if (remote) {
-			cache = mergeDocs(remote.doc, cache);
-			pgVersion = remote.version;
-			next = await writeDoc(cache, pgVersion);
+	const origin = cloneDoc(cache);
+	// A whole-document write loses a race against the chat traffic this store sees:
+	// the retry then merged by row `id`, and sessions, votes and watchlist entries
+	// have none, so they were the rows that vanished. Commit the delta instead —
+	// it replays onto whatever is committed and keeps rows this isolate did not touch.
+	const delta = diffDoc(base, origin);
+	try {
+		if (!delta.empty && !(await commit(delta, origin))) {
+			dirty = true;
+			return;
 		}
-	}
-	if (next === null) {
+	} catch (err) {
 		dirty = true;
-		return;
+		throw err;
 	}
-	pgVersion = next;
 	const edge = getEdgeCache();
 	if (edge) {
 		await edge.delete(STORE_CACHE_KEY).catch(() => {});

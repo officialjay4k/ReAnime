@@ -91,7 +91,9 @@ export const handle: Handle = async ({ event, resolve }) => {
 		| undefined;
 	setAnivexaBase(env?.ANIVEXA_API_URL);
 	setAnivexaFetch(env?.ANIVEXA ? (input, init) => env.ANIVEXA!.fetch(input, init) : undefined);
-	setEdgeCache((event.platform as unknown as { caches?: { default?: Cache } } | undefined)?.caches?.default);
+	setEdgeCache(
+		(event.platform as unknown as { caches?: { default?: Cache } } | undefined)?.caches?.default
+	);
 	setStreamSecret(env?.STREAM_TOKEN_SECRET);
 	if (binding?.connectionString) setInlineWrites(true);
 	if (binding?.connectionString)
@@ -104,8 +106,16 @@ export const handle: Handle = async ({ event, resolve }) => {
 	if (event.url.pathname !== '/api/v1/health') {
 		// A stale read is invisible; a request blocked behind a stalled Postgres is not.
 		// The document loads once per isolate, and the version poll runs in the background.
-		if (!storeReady()) await deadline(initStore(), 'initStore', 10_000);
-		void refreshStore().catch(() => {});
+		if (!storeReady()) await deadline(initStore(), 'initStore', 15_000);
+		// A signed-in visitor is about to read rows they just wrote, and the colo copy
+		// can be minutes old, so its version is checked before the handler runs. The
+		// origin pooler queues a connection under load, so this budget has to survive a
+		// slow handshake; the check itself is one cheap version query.
+		if ((event.request.headers.get('cookie') ?? '').includes('project_r_token=')) {
+			await deadline(refreshStore(), 'refresh', 8_000);
+		} else {
+			void refreshStore().catch(() => {});
+		}
 	}
 	// Settings is open to guests: playback and display options are per device, and
 	// SettingsShell hides the account, notification, privacy, sync and security panes.
@@ -116,7 +126,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 		event.request.method === 'GET' &&
 		(event.request.headers.get('accept') ?? '').includes('text/html');
 	const response = await resolve(event);
-	await deadline(flush(), 'flush', 8_000);
+	await deadline(flush(), 'flush', 12_000);
 	// Workers drop a `content-encoding` a Worker sets while keeping the compressed
 	// body, and both edges compress on the way out, so only a bare origin compresses.
 	const sent =
