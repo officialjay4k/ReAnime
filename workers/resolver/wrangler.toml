@@ -1,0 +1,13 @@
+name = "cloudhubv2-anivexa"
+main = "index.js"
+compatibility_date = "2025-09-01"
+compatibility_flags = ["nodejs_compat"]
+observability = { enabled = true }
+
+[vars]
+ANILIST_API_URL = "https://ch.4kun.top/api/anilist/graphql"
+ANILIST_WEB_URL = "https://ch.4kun.top/api/anilist/web"
+
+[alias]
+undici = "./stubs/undici.js"
+socks = "./stubs/socks.js"

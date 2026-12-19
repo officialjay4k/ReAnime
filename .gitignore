@@ -18,3 +18,4 @@ workers/stream/.dev.vars
 
 # wrangler state when the CLI is invoked from the repo root
 /.wrangler/
+workers/resolver/.build

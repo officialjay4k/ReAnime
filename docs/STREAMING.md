@@ -144,25 +144,47 @@ fresh checkout never has a broken player.
 
 Every catalogue title plays through the Anivexa API
 (<https://github.com/walterwhite-69/Anivexa-API>), which maps an AniList id to
-provider episodes. It runs as its own service; the app only talks to it over
-HTTP.
+provider episodes. Ours runs on Cloudflare Workers.
 
-```
-git clone https://github.com/walterwhite-69/Anivexa-API vendor/anivexa
-cd vendor/anivexa && npm install && node server.js      # :4000
-```
+| Piece | Where |
+| --- | --- |
+| Resolver | `https://cloudhubv2-anivexa.itzjay4kyt.workers.dev` (Worker `cloudhubv2-anivexa`) |
+| AniList | `https://ch.4kun.top/api/anilist/*`, a pass-through on this deployment |
+| Build | `node workers/resolver/prepare.mjs` then `scripts/deploy-resolver.sh` |
 
-Then point the app at it and restart:
+`ANIVEXA_API_URL` defaults to the Worker, so playback needs no configuration;
+set it to override (a local `node server.js` on `:4000`, for example).
 
-```
-ANIVEXA_API_URL=http://127.0.0.1:4000 npm run dev
-```
+The Worker is rebuilt from upstream rather than vendored: `prepare.mjs` clones
+`walterwhite-69/Anivexa-API`, patches it for the runtime, drops in
+`wrangler.toml` and the stubs, and `scripts/deploy-resolver.sh` deploys it.
+Anything built for streaming on Cloudflare is named `cloudhubv2-*`.
 
-On a deployment the resolver has to be reachable from the function, so host the
-API (Vercel, Render, Fly, a VPS — anything that keeps it running) and set
-`ANIVEXA_API_URL` to its public origin. `GET /api/v1/stream/status` reports the
-base the app is using and whether it answers; the watch page shows the same
-reason to the viewer when it does not.
+### Why the Worker talks to the app
+
+AniList answers Cloudflare's shared egress with `403 You have been manually
+blocked` but serves Vercel, so `core/anilist.js`, `core/mapper.js`,
+`core/new-provider-utils.js` and `providers/animesalt.js` read
+`ANILIST_API_URL` and `ANILIST_WEB_URL`, which the Worker sets to
+`/api/anilist/graphql` and `/api/anilist/web`. That route only forwards to
+`graphql.anilist.co` and `anilist.co`, caps bodies at 16 KB, and caches for five
+minutes. Without it every provider fails with `No data found for AniList ID`.
+
+### Runtime patches
+
+`prepare.mjs` rewrites four things in the clone: `node:child_process` (curl
+scraping in `providers/animedunya.js`), `node:vm` (the megaplay key extractor),
+the disk-cache guard in `core/smartcache.js`, and the AniList base URLs above.
+`undici` and `socks` are aliased to the no-op stubs in `workers/resolver/stubs`.
+
+### Subtitles
+
+Providers describe tracks differently: some send `format`, anikoto sends
+`srclang` and a bare URL. `subtitleFormat()` takes the declared value, then the
+URL extension, then WebVTT. Tracks are relayed through
+`/api/v1/stream/subtitle` with the stream's referer signed into the URL, because
+the subtitle hosts answer 403 to requests that do not look like the provider's
+player (`megaplay.buzz` for anikoto).
 
 ### How an episode is resolved
 
@@ -185,7 +207,7 @@ server resolved — it is not an open proxy. Forged or edited tokens get `403`.
 
 | Env | Default | Purpose |
 | --- | --- | --- |
-| `ANIVEXA_API_URL` | `http://127.0.0.1:4000` | Where the resolver listens |
+| `ANIVEXA_API_URL` | `https://cloudhubv2-anivexa.itzjay4kyt.workers.dev` | Where the resolver listens |
 | `STREAM_PROVIDERS` | all fourteen | Comma list, most reliable first |
 | `STREAM_RESOLVE_BUDGET_MS` | `25000` | Give up after this long |
 | `STREAM_PROVIDER_TIMEOUT_MS` | `12000` | Per provider request |

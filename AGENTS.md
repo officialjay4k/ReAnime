@@ -153,3 +153,18 @@ End with a statement of completion. Do not ask for review or approval.
 Do every item in the prompt above. No excuses, no "I wasn't connected", no
 partial reports. Nothing is reported as done until it is built, deployed, and
 verified five separate ways. Work continues until the last item is finished.
+
+## Episode streaming (added 2026-12-19)
+
+- Resolver: Cloudflare Worker `cloudhubv2-anivexa`
+  (`https://cloudhubv2-anivexa.itzjay4kyt.workers.dev`), built by
+  `workers/resolver/prepare.mjs` + `scripts/deploy-resolver.sh` from
+  walterwhite-69/Anivexa-API. `ANIVEXA_API_URL` defaults to it.
+- AniList refuses Cloudflare Worker egress (`403 You have been manually
+  blocked`); the Worker reaches AniList through `https://ch.4kun.top/api/anilist/*`
+  (`src/routes/api/anilist/[...path]/+server.ts`). Do not remove that route.
+- Subtitle hosts need the stream referer, which is signed into
+  `/api/v1/stream/subtitle` URLs.
+- Cloudflare: never touch existing resources; new streaming resources are named
+  `cloudhubv2-*`. Vercel deploys need `VERCEL_ORG_ID` +
+  `VERCEL_PROJECT_ID` because the token cannot read the account.

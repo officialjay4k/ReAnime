@@ -1531,3 +1531,34 @@ can do either):
 
 Until both are done the failure screen is the honest state: the app resolves
 every episode through a service that is not running yet.
+
+## Episode streaming is live (2026-12-19)
+
+The resolver now runs on Cloudflare Workers as `cloudhubv2-anivexa`
+(`https://cloudhubv2-anivexa.itzjay4kyt.workers.dev`), and the app's default
+`ANIVEXA_API_URL` is that origin, so playback needs no configuration.
+
+- **AniList blocked the Worker**: `graphql.anilist.co` answers `403 You have
+  been manually blocked` to Cloudflare's shared egress. `GET /api/anilist/*` on
+  this deployment forwards to AniList (POST bodies up to 16 KB, five-minute
+  cache) and the Worker's four AniList call sites point at it. Every provider
+  had been failing on that one call, which is why `/watch` returned
+  `No data found for AniList ID` for all fourteen of them.
+- **Providers themselves are reachable** from Workers: mmani, anikoto, kaa,
+  animegg and animeheaven all answered `200` in the connectivity probe. anipm
+  and anihq answer `530`, so they stay at the end of the queue.
+- **Subtitles were dropped twice over**: anikoto labels tracks with `srclang`
+  and no `format` (the old filter required `format`), and the relay request for
+  a track did not carry the stream's referer, which the subtitle hosts require
+  (`403` without `Referer: https://megaplay.buzz/`). Both are fixed;
+  `subtitleFormat()` is unit-tested.
+- **Reproducible build**: `workers/resolver/prepare.mjs` clones upstream and
+  applies the runtime patches, `scripts/deploy-resolver.sh` deploys. The old
+  `anivexa-api` Worker was deleted; anything for streaming is named
+  `cloudhubv2-*`.
+
+Verified live on `https://ch.4kun.top` (three separate plays, fresh browser
+each): `teekyuu` ep2 7.0 s to first frame with 80 cues, `gantz` ep2 12.3 s with
+331 cues, `attack-on-titan` ep2 9.6 s with 293 cues — all `readyState 4`,
+advancing 1.5 s → 5.5 s over four seconds, 21–33 s buffered. Eight further
+titles resolved through the API in 1.8–5.0 s each.
