@@ -203,6 +203,21 @@
 	let recsLoaded = $state(false);
 	let watchlistMenu = $state(false);
 	let savedStatus = $state<string | null>(null);
+	$effect(() => {
+		if (!anime?.anime_id) return;
+		let live = true;
+		fetch('/api/v1/watchlist', { credentials: 'include' })
+			.then((res) => res.json())
+			.then((res: { watchlist?: { anime_id: string; status: string }[]; data?: { anime_id: string; status: string }[] }) => {
+				if (!live) return;
+				const rows = res.watchlist ?? res.data ?? [];
+				savedStatus = rows.find((r) => r.anime_id === anime.anime_id)?.status ?? null;
+			})
+			.catch(() => {});
+		return () => {
+			live = false;
+		};
+	});
 
 	async function loadCast() {
 		if (castLoaded || !anime) return;

@@ -1,0 +1,16 @@
+import { chromium } from 'playwright';
+const base='https://ch.4kun.top';
+const b=await chromium.launch(); const p=await (await b.newContext()).newPage();
+await p.goto(base+'/',{waitUntil:'networkidle'});
+await p.evaluate(async()=>fetch('/api/v1/auth/login',{method:'POST',credentials:'include',headers:{'content-type':'application/json'},body:JSON.stringify({identifier:'owner',password:'bztSuSQ0lrNL'})}));
+await p.goto(base+'/profile/security',{waitUntil:'networkidle'}); await p.waitForTimeout(1500);
+const keyOf=async(name)=>{const el=p.locator(`button[aria-label="${name}"]`);return {pressed:await el.getAttribute('aria-pressed')};};
+const before=await keyOf('Toggle Auto play');
+await p.locator('button[aria-label="Toggle Auto play"]').click(); await p.waitForTimeout(700);
+const after=await keyOf('Toggle Auto play');
+const ls=await p.evaluate(()=>Object.fromEntries(Object.entries(localStorage).filter(([k])=>/ui|pref|setting|reanime|re:/i.test(k))));
+console.log('autoPlay pressed:',before.pressed,'->',after.pressed);
+console.log('localStorage:',JSON.stringify(ls).slice(0,400));
+await p.reload({waitUntil:'networkidle'}); await p.waitForTimeout(1500);
+console.log('after reload pressed:',(await keyOf('Toggle Auto play')).pressed);
+await b.close();

@@ -1,4 +1,9 @@
 <script lang="ts">
+async function signOut() {
+await fetch('/api/v1/auth/logout', { method: 'POST', credentials: 'include' }).catch(() => {});
+window.location.href = '/';
+}
+
 	import { page } from '$app/state';
 	import { xmas } from '$lib/stores/xmas.svelte';
 	import { ui } from '$lib/stores/app.svelte';
@@ -346,7 +351,7 @@
 							<a class="user-menu-item" href="/friends">Friends</a>
 							<a class="user-menu-item" href="/continue-watching">Continue Watching</a>
 							<a class="user-menu-item" href="/notifications">Notifications</a>
-							<form method="POST" action="/logout"><button class="user-menu-item w-full text-left" type="submit">Sign out</button></form>
+							<button class="user-menu-item w-full text-left" type="button" onclick={signOut}>Sign out</button>
 						</div>
 					{/if}
 				</div>
