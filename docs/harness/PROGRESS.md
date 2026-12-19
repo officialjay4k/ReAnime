@@ -2264,3 +2264,21 @@ Verified: `Cyberpunk: Edgerunners 2`, `The Apothecary Diaries Season 3`,
 - Whoever holds Zone.DNS Edit on `4kun.top`: delete the `ch` CNAME, then
   `npx wrangler deploy --domain ch.4kun.top`, then run the checklist in the
   runbook. Rollback is re-creating the CNAME.
+
+## 2026-12-16 — XP economy enforced (earning rules, not just display)
+
+- **Done.** `xp-award.ts` (pure rules) + `applyAward`/`awardLedger` (ledger) now
+  drive every XP payment. Removed the placeholder grants (+2 per progress save,
+  +2 per watchlist add, +15 per post, +5 flat per comment, +25 per quest claim)
+  that let any save farm XP.
+  Episode pays 10 once per episode at ≥50% played with a 240 s floor; 8 full per
+  UTC day then 32 at 2; streak 20→50 by +5; completion 50 twice a day with history
+  required; social 5 (10 at level 80) under a shared 20/day cap (40 boosted);
+  quests pay Selenite only.
+- Refusals are logged with amount 0 and never consume the award key, so a partial
+  watch followed by a finished one still pays — verified live: 40% → refused,
+  62% → 1,000 XP, replay → "Episode already paid".
+- History feed now reads `db().xp_awards`; derived lines remain for accounts with
+  no ledger rows.
+- Tests: `tests/xp-award.test.ts` 17 cases. Suite 131 passed, `tsc` 0 errors,
+  svelte-check 0 errors, build green.

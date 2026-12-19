@@ -155,3 +155,23 @@ Chess is played for Selenite with a house cut: `GET /api/v1/chess/tables` return
 `houseCutPercent`, `stakeMax`, the rating ladder and recent games with
 `prize`, `gained`, `lost`, `net`. The XP page shows the ledger entries
 ("Chess stake −7", "Chess stake returned +7").
+
+## How our server enforces it
+
+`src/lib/server/xp-award.ts` holds the rules as pure functions; `applyAward` in
+`store.ts` writes every decision — paid or refused — to `db().xp_awards`, which
+is the ledger the `/api/v1/user/xp` history feed reads. The handlers only supply
+facts:
+
+| Handler | Rule |
+|---|---|
+| `POST /api/v1/watch/progress` | `episodeAward` (once per episode, ≥50% played, 240 s minimum, 8 full + 32 diminished), then `streakAward` on the first paid episode of the UTC day |
+| `POST /api/v1/watchlist` / `PATCH` | nothing for the add; `completionAward` when the status turns `Completed` with history behind it |
+| `POST /api/v1/comments`, `POST /api/v1/posts` | `socialAward` — 20-character minimum, one shared 20/day cap (40 at level 80) |
+| `POST /api/v1/quests/claim` | Selenite only; quests never pay XP |
+
+Refusals are recorded rather than dropped, so the feed reads like the original's
+("Less than 50% of it actually played", "Episode already paid", "Streak already
+paid today"). A refusal does not consume the award key, so finishing an episode
+after a partial save still pays. `tests/xp-award.test.ts` pins the whole table,
+including the level-80 doubling and both caps.

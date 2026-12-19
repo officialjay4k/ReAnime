@@ -69,6 +69,8 @@ import {
 	createSession,
 	destroySession,
 	grantXp,
+	applyAward,
+	awardLedger,
 	rankFor,
 	titleFor,
 	type Anime
@@ -104,6 +106,7 @@ import { chat } from './chat';
 import { sendMail, verificationEmail, resetEmail, mailEnabled } from './mail';
 import { rateLimit, clientKey } from './ratelimit';
 import { challenge, solutionValid, issueToken, tokenValid } from './human';
+import { completionAward, episodeAward, socialAward, streakAward } from './xp-award';
 import { registrationGate } from './registration';
 import { notify } from './notify';
 import {
@@ -1453,8 +1456,31 @@ const postProgress: Handler = async (ctx) => {
 	};
 	if (existing) Object.assign(existing, row);
 	else store.progress.push(row);
-	grantXp(user, 2);
-	return ok({ success: true, progress: row });
+
+	const at = new Date().toISOString();
+	const fraction = row.duration > 0 ? row.current_time / row.duration : 0;
+	const episode = episodeAward({
+		ledger: awardLedger(user.id),
+		animeId: row.anime_id,
+		episodeId: row.episode_id,
+		watchedFraction: fraction,
+		seconds: row.duration,
+		level: user.level,
+		at
+	});
+	applyAward(user, episode);
+	if (episode.amount > 0) {
+		const lastPaidDay =
+			awardLedger(user.id)
+				.filter((r) => r.amount > 0 && r.key.startsWith('streak:'))
+				.map((r) => r.at.slice(0, 10))
+				.sort()
+				.pop() ?? null;
+		const streak = streakAward({ ledger: awardLedger(user.id), streak: user.streak, lastPaidDay, at });
+		user.streak = streak.streak;
+		applyAward(user, streak.decision);
+	}
+	return ok({ success: true, progress: row, xp: episode.amount });
 };
 
 /* ------------------------------------------------------- watchlist + lists -- */
@@ -1595,7 +1621,15 @@ const watchlistUpsert: Handler = async (ctx) => {
 		row.rewatch_count = Math.max(0, Number(body.rewatch_count) || 0);
 	row.updated_at = now;
 	if (!existing) store.watchlist.push(row);
-	grantXp(user, 2);
+	if (status === 'Completed' && existing?.status !== 'Completed') {
+		const hasHistory = store.progress.some(
+			(p) => p.user_id === user.id && p.anime_id === String(row.anime_id)
+		);
+		applyAward(
+			user,
+			completionAward({ ledger: awardLedger(user.id), animeId: String(row.anime_id), hasHistory, at: now })
+		);
+	}
 	save();
 	return ok({ success: true, entry: watchlistEntry(row), rewatchCount: row.rewatch_count });
 };
@@ -2246,7 +2280,17 @@ const createPost: Handler = async (ctx) => {
 		slug
 	};
 	db().posts.push(post);
-	grantXp(user, 15);
+	applyAward(
+		user,
+		socialAward({
+			ledger: awardLedger(user.id),
+			id: post.id,
+			kind: 'post',
+			length: content.length,
+			level: user.level,
+			at: post.created_at
+		})
+	);
 	return ok({ success: true, post: postShape(post, viewerId(ctx)) });
 };
 
@@ -2427,7 +2471,17 @@ const postComment: Handler = async (ctx) => {
 				user.id
 			);
 	}
-	grantXp(user, 5);
+	applyAward(
+		user,
+		socialAward({
+			ledger: awardLedger(user.id),
+			id: c.id,
+			kind: 'comment',
+			length: String(c.body ?? '').length,
+			level: user.level,
+			at: c.created_at
+		})
+	);
 	return ok({ success: true, comment: commentShape(c, viewerId(ctx)) });
 };
 
@@ -3292,7 +3346,6 @@ const claimQuest: Handler = async (ctx) => {
 		return json({ success: false, message: 'Quest not finished' }, { status: 409 });
 	user.claimed_quests.push(quest.id);
 	user.selenite += quest.reward;
-	grantXp(user, 25);
 	save();
 	return ok({ success: true, selenite: user.selenite });
 };

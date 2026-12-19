@@ -315,6 +315,8 @@ export interface DB {
 	/** Open chess seats in The Hall, and every board that has been played. */
 	chess_tables?: import('./chess').ChessTable[];
 	chess_games?: import('./chess').ChessGame[];
+	/** Every XP award, paid or refused; the history feed reads this. */
+	xp_awards?: import('./xp-award').AwardRow[];
 }
 
 export interface NewsViewRow {
