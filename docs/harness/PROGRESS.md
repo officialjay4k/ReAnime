@@ -2087,3 +2087,16 @@ Measured against `node build` on port 12003: `/home` 470 559 B → 36 515 B,
 `/api/v1/schedule?slim=1` 134 737 B → 13 606 B, and a client that sends no
 `accept-encoding` still receives the plain body. Playback and the hero backdrop
 re-verified in a browser afterwards.
+
+## 2026-12-19 — Cloudflare cutover executed
+
+- `ch.4kun.top` now serves the Worker `cloudhubv2-app` (custom domain, proxied).
+  Evidence: `/api/v1/health` → `{"status":"UP","users":2}` at 6 ms, `/home` renders with
+  4,341 CSS rules and 54/54 images, `/assets/vendor.css` 898,883 bytes of plain CSS.
+- Watch page plays on the live hostname: episode 2, `readyState 4`, `currentTime 87.7`,
+  `buffered 95.9`, segments `video/mp2t` 200, subtitles 200
+  (`docs/parity/live-worker-watch-ep2.png`).
+- Episode 1 failed at the moment of the check because the upstream provider answered
+  `500 No data found for AniList ID 16498` intermittently (8 streams one second, none the
+  next). Not a deployment fault; the failure is cached for 90 s and retried after.
+- Rollback: recreate the Vercel CNAME (steps in `CF_CUTOVER.md`). Vercel untouched.

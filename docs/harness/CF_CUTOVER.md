@@ -1,8 +1,33 @@
-# Cloudflare cutover runbook (NOT executed)
+# Cloudflare cutover runbook
 
-Status: **on hold**. `ch.4kun.top` still serves the Vercel deployment. Nothing in this
-document has been run against DNS. The preview Worker is live at
-`https://cloudhubv2-app.itzjay4kyt.workers.dev`.
+Status: **executed 2026-12-19**. `ch.4kun.top` is a custom domain on the Worker
+`cloudhubv2-app` (version `7fd21b03`), proxied by Cloudflare (104.21.24.179,
+172.67.219.223). The Vercel project `reanime0` is untouched and remains the rollback.
+
+What the cutover actually took:
+
+```bash
+# 1. the Vercel CNAME had to go first; the API refuses a custom domain otherwise
+curl -X DELETE -H "Authorization: Bearer $TOKEN" \
+  "https://api.cloudflare.com/client/v4/zones/<zone>/dns_records/<record>"
+#    deleted: CNAME ch.4kun.top -> cname.vercel-dns.com (proxied: false)
+# 2. attach the domain (also uploads the current build)
+npx wrangler deploy --domain ch.4kun.top
+#    ch.4kun.top (custom domain)
+```
+
+Rollback, in this order:
+
+```bash
+# remove the custom domain from the Worker (dashboard: Workers -> cloudhubv2-app ->
+# Settings -> Domains and Routes, or `wrangler deployments` for the version list)
+curl -X POST -H "Authorization: Bearer $TOKEN" -H "content-type: application/json" \
+  "https://api.cloudflare.com/client/v4/zones/<zone>/dns_records" \
+  --data '{"type":"CNAME","name":"ch.4kun.top","content":"cname.vercel-dns.com","proxied":false}'
+```
+
+Vercel kept building from `main` throughout, so the rollback target is whatever
+`reanime0` last deployed.
 
 ## What is already in place
 
