@@ -2100,3 +2100,24 @@ re-verified in a browser afterwards.
   `500 No data found for AniList ID 16498` intermittently (8 streams one second, none the
   next). Not a deployment fault; the failure is cached for 90 s and retried after.
 - Rollback: recreate the Vercel CNAME (steps in `CF_CUTOVER.md`). Vercel untouched.
+
+## 2026-12-19 — Watch page: reliability, providers, dub, episode ranges
+
+- **Resolution reliability.** The reachability probe used to drop a whole provider when
+  the Worker's egress could not fetch its CDN, which is why a title resolved to eight
+  streams one minute and none the next. A failed probe now only lowers the rank; the
+  provider's sources are kept. Failure cache 90 s → 20 s.
+- **Server buttons.** Four buttons: two streams from the winning provider, then one each
+  from other providers that answered, so a later button can change provider
+  (`HD-3:reanime`, `HD-4:kaa` observed on Attack on Titan and One Piece).
+- **Dub.** The dub row no longer waits for the catalogue's `dubbed` flag, which is stale
+  (One Piece reports `dubbed: 0` while the resolver returns a distinct dub source). The
+  resolver decides; an empty result hides the row.
+- **Episode ranges (extracted).** reanime.cz watch page header: `Episodes 1180 [1-100 ▾]`,
+  a 100-episode window in a 9-column grid, current episode highlighted, watched episodes
+  amber. Detail page has no such control. Ours: a native select with the same labels
+  (`1-100`, `101-200`, …, `1101-1180`), the window follows the episode being watched,
+  a manual pick resets once the episode leaves that window, search looks through the whole
+  show, and the current episode is scrolled into view.
+- Verified on the preview: AoT ep1 sub plays (t=87.1, readyState 4), One Piece ep1 dub
+  plays (t=105.6), ranges `1-100`→`101-200` switch the list, `?ep=150` opens `101-200`.

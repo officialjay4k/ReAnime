@@ -174,6 +174,43 @@ import CommentsSection from '$lib/components/CommentsSection.svelte';
 	);
 	let recsLoaded = $state(false);
 
+	const RANGE = 100;
+	let rangeIndex = $state<number | null>(null);
+	const ranges = $derived.by(() => {
+		const out: { label: string; from: number; to: number }[] = [];
+		for (let from = 1; from <= episodes.length; from += RANGE) {
+			const to = Math.min(from + RANGE - 1, episodes.length);
+			out.push({ label: `${from}-${to}`, from, to });
+		}
+		return out;
+	});
+	// Without a manual pick the window follows the episode being watched.
+	const activeRange = $derived(
+		rangeIndex ?? Math.min(ranges.length - 1, Math.max(0, Math.floor((Number(epNumber) - 1) / RANGE)))
+	);
+	let scrolledFor = '';
+	$effect(() => {
+		const key = `${activeRange}:${epNumber}`;
+		if (scrolledFor === key) return;
+		scrolledFor = key;
+		queueMicrotask(() => {
+			const item = document.querySelector<HTMLElement>(`[data-episode="${Number(epNumber)}"]`);
+			const list = item?.closest<HTMLElement>('aside');
+			if (!item || !list) return;
+			list.scrollTop = Math.max(0, item.offsetTop - list.offsetTop - list.clientHeight / 3);
+		});
+	});
+
+	let lastEp = $state(Number(epNumber));
+	$effect(() => {
+		const current = Number(epNumber);
+		if (current === lastEp) return;
+		lastEp = current;
+		if (rangeIndex === null) return;
+		const range = ranges[rangeIndex];
+		if (range && (current < range.from || current > range.to)) rangeIndex = null;
+	});
+
 	const filtered = $derived(
 		episodes.filter((ep: any) => {
 			if (audioFilter === 'sub' && !(ep.subbed ?? ep.sub)) return false;
@@ -181,7 +218,16 @@ import CommentsSection from '$lib/components/CommentsSection.svelte';
 			return !query.trim() || String(ep.number).includes(query.trim());
 		})
 	);
-	const visible = $derived(filtered);
+	// A search looks through the whole show; otherwise the list shows one block of
+	// a hundred, the way the site breaks long series up.
+	const visible = $derived(
+		query.trim()
+			? filtered
+			: filtered.filter((ep: any) => {
+					const range = ranges[activeRange];
+					return !range || (ep.number >= range.from && ep.number <= range.to);
+				})
+	);
 
 	const pad2 = (n: number) => String(n).padStart(2, '0');
 	const airedLabel = (iso?: string) => {
@@ -1319,6 +1365,29 @@ import CommentsSection from '$lib/components/CommentsSection.svelte';
 							class="rounded-md border border-white/[0.07] bg-white/[0.05] px-2 py-0.5 text-xs font-semibold text-white/70"
 							>{episodes.length}</span
 						>
+						{#if ranges.length > 1}
+							<label class="relative inline-flex items-center">
+								<span class="sr-only">Episode range</span>
+								<select
+									class="cursor-pointer appearance-none rounded-md border border-white/[0.07] bg-white/[0.05] py-0.5 pr-5 pl-2 text-xs font-semibold text-white/70 transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+									value={activeRange}
+									onchange={(event) => (rangeIndex = Number(event.currentTarget.value))}
+								>
+									{#each ranges as range, index (range.label)}
+										<option value={index}>{range.label}</option>
+									{/each}
+								</select>
+								<svg
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="2"
+									aria-hidden="true"
+									class="pointer-events-none absolute top-1/2 right-1.5 h-3 w-3 -translate-y-1/2"
+									><path d="m6 9 6 6 6-6" /></svg
+								>
+							</label>
+						{/if}
 					</div>
 					<div class="ml-auto flex flex-row items-center justify-center gap-2">
 						<div
