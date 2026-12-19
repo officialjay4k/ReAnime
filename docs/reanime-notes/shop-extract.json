@@ -1,0 +1,3535 @@
+{
+ "capturedAt": "2026-12-19T01:04:57.406Z",
+ "shop": {
+  "categories": [
+   {
+    "type": "frame",
+    "seasonId": "christmas-2026",
+    "name": "Christmas 2026",
+    "description": "Limited-edition animated winter frames for Christmas 2026.",
+    "badge": "Shop",
+    "items": [
+     {
+      "type": "frame",
+      "id": "aurora_ice_fox",
+      "name": "Aurora Ice Fox",
+      "description": "White fox ears and a tail tipped with aurora light.",
+      "price": 100,
+      "rarity": "mythic",
+      "claims": 252,
+      "seasonId": "christmas-2026"
+     },
+     {
+      "type": "frame",
+      "id": "aurora_icicles",
+      "name": "Aurora Icicles",
+      "description": "A ring of blue ice hung with icicles.",
+      "price": 100,
+      "rarity": "mythic",
+      "claims": 107,
+      "seasonId": "christmas-2026"
+     },
+     {
+      "type": "frame",
+      "id": "frost_seraph",
+      "name": "Frost Seraph",
+      "description": "A pair of wings whose feathers are blades of ice.",
+      "price": 90,
+      "rarity": "mythic",
+      "claims": 97,
+      "seasonId": "christmas-2026"
+     },
+     {
+      "type": "frame",
+      "id": "marvel_rivals_s5_5",
+      "name": "Marvel Rivals S5.5",
+      "description": "A snowdrift, a decorated tree and presents, with a land shark dressed for the cold.",
+      "price": 90,
+      "rarity": "mythic",
+      "claims": 27,
+      "seasonId": "christmas-2026"
+     },
+     {
+      "type": "frame",
+      "id": "lunar_wolf",
+      "name": "Lunar Wolf",
+      "description": "White wolf ears and a frost-blue tail.",
+      "price": 90,
+      "rarity": "mythic",
+      "claims": 57,
+      "seasonId": "christmas-2026"
+     },
+     {
+      "type": "frame",
+      "id": "dream_waves_blue",
+      "name": "Dream Waves (Blue)",
+      "description": "Curtains of blue light and stars, like the northern lights.",
+      "price": 75,
+      "rarity": "legendary",
+      "claims": 58,
+      "seasonId": "christmas-2026"
+     },
+     {
+      "type": "frame",
+      "id": "dream_waves_white",
+      "name": "Dream Waves (White)",
+      "description": "Curtains of white light and stars, like falling frost.",
+      "price": 75,
+      "rarity": "legendary",
+      "claims": 52,
+      "seasonId": "christmas-2026"
+     },
+     {
+      "type": "frame",
+      "id": "dream_waves_green",
+      "name": "Dream Waves (Green)",
+      "description": "Curtains of green light and stars, like the northern lights.",
+      "price": 75,
+      "rarity": "legendary",
+      "claims": 29,
+      "seasonId": "christmas-2026"
+     },
+     {
+      "type": "frame",
+      "id": "snow_leopard",
+      "name": "Snow Leopard",
+      "description": "Snow leopard ears and a spotted tail.",
+      "price": 75,
+      "rarity": "legendary",
+      "claims": 76,
+      "seasonId": "christmas-2026"
+     },
+     {
+      "type": "frame",
+      "id": "masters_santiago_dan",
+      "name": "Masters Santiago Dan",
+      "description": "A penguin in a knit hat, wrapped round you.",
+      "price": 75,
+      "rarity": "legendary",
+      "claims": 20,
+      "seasonId": "christmas-2026"
+     },
+     {
+      "type": "frame",
+      "id": "black_phone_2",
+      "name": "Black Phone 2",
+      "description": "A ring of rough frost with two horns.",
+      "price": 65,
+      "rarity": "legendary",
+      "claims": 34,
+      "seasonId": "christmas-2026"
+     },
+     {
+      "type": "frame",
+      "id": "frosty_helmet",
+      "name": "Frosty Helmet",
+      "description": "A helmet and goggles crusted with frost.",
+      "price": 65,
+      "rarity": "legendary",
+      "claims": 35,
+      "seasonId": "christmas-2026"
+     },
+     {
+      "type": "frame",
+      "id": "electric_aura_icy",
+      "name": "Electric Aura (Icy)",
+      "description": "A thin ring of crackling pale light.",
+      "price": 65,
+      "rarity": "legendary",
+      "claims": 60,
+      "seasonId": "christmas-2026"
+     },
+     {
+      "type": "frame",
+      "id": "ambient_ripples_arctic",
+      "name": "Ambient Ripples (Arctic)",
+      "description": "A soft ring of arctic blue that ripples outward.",
+      "price": 50,
+      "rarity": "rare",
+      "claims": 67,
+      "seasonId": "christmas-2026"
+     },
+     {
+      "type": "frame",
+      "id": "boss_bear_polar",
+      "name": "Boss Bear (Polar)",
+      "description": "Polar bear ears.",
+      "price": 50,
+      "rarity": "rare",
+      "claims": 31,
+      "seasonId": "christmas-2026"
+     },
+     {
+      "type": "frame",
+      "id": "sleepy_seal",
+      "name": "Sleepy Seal",
+      "description": "A baby seal dozing on top of your picture.",
+      "price": 50,
+      "rarity": "rare",
+      "claims": 20,
+      "seasonId": "christmas-2026"
+     }
+    ]
+   },
+   {
+    "type": "nameplate",
+    "seasonId": "nameplates",
+    "name": "Nameplates",
+    "description": "A look for your name, worn wherever the site shows it. Always on sale; what you claim stays yours.",
+    "badge": "Nameplate",
+    "items": [
+     {
+      "type": "nameplate",
+      "id": "carbon",
+      "name": "Carbon",
+      "description": "Polished steel on a hard edge, with a lime glow under it.",
+      "price": 25,
+      "rarity": "common",
+      "claims": 93,
+      "seasonId": "nameplates"
+     },
+     {
+      "type": "nameplate",
+      "id": "dusk",
+      "name": "Dusk",
+      "description": "Sunset through the letters, the first stars out above.",
+      "price": 25,
+      "rarity": "common",
+      "claims": 150,
+      "seasonId": "nameplates"
+     },
+     {
+      "type": "nameplate",
+      "id": "washi",
+      "name": "Washi",
+      "description": "Warm cream ink, stamped with a red seal.",
+      "price": 25,
+      "rarity": "common",
+      "claims": 93,
+      "seasonId": "nameplates"
+     },
+     {
+      "type": "nameplate",
+      "id": "sakura",
+      "name": "Sakura Drift",
+      "description": "Blossom pink, and petals coming down behind the name.",
+      "price": 50,
+      "rarity": "rare",
+      "claims": 366,
+      "seasonId": "nameplates"
+     },
+     {
+      "type": "nameplate",
+      "id": "rainline",
+      "name": "Rainline",
+      "description": "A neon sign in the rain. The tube stutters now and then.",
+      "price": 50,
+      "rarity": "rare",
+      "claims": 306,
+      "seasonId": "nameplates"
+     },
+     {
+      "type": "nameplate",
+      "id": "tidal",
+      "name": "Tidal",
+      "description": "Sea glass, a swell rolling past under it and bubbles coming up.",
+      "price": 50,
+      "rarity": "rare",
+      "claims": 82,
+      "seasonId": "nameplates"
+     },
+     {
+      "type": "nameplate",
+      "id": "ember",
+      "name": "Ember",
+      "description": "Lit from below, on a bed of heat, throwing sparks.",
+      "price": 100,
+      "rarity": "legendary",
+      "claims": 113,
+      "seasonId": "nameplates"
+     },
+     {
+      "type": "nameplate",
+      "id": "circuit",
+      "name": "Circuit",
+      "description": "Phosphor green, a cursor that never stops blinking, bits coming loose.",
+      "price": 100,
+      "rarity": "legendary",
+      "claims": 64,
+      "seasonId": "nameplates"
+     },
+     {
+      "type": "nameplate",
+      "id": "moonlit",
+      "name": "Moonlit",
+      "description": "Moon-white, a crescent hooked on the last letter, stars that come and go.",
+      "price": 100,
+      "rarity": "legendary",
+      "claims": 272,
+      "seasonId": "nameplates"
+     },
+     {
+      "type": "nameplate",
+      "id": "aurora",
+      "name": "Aurora",
+      "description": "Pale letters with the lights hanging behind them, swaying.",
+      "price": 125,
+      "rarity": "mythic",
+      "claims": 50,
+      "seasonId": "nameplates"
+     },
+     {
+      "type": "nameplate",
+      "id": "crimson",
+      "name": "Crimson Slash",
+      "description": "One stroke of red ink, the name written over it in white.",
+      "price": 125,
+      "rarity": "mythic",
+      "claims": 200,
+      "seasonId": "nameplates"
+     },
+     {
+      "type": "nameplate",
+      "id": "selenite",
+      "name": "Selenite",
+      "description": "Rose gold, a cut stone hooked on the last letter, light all round it.",
+      "price": 150,
+      "rarity": "mythic",
+      "claims": 103,
+      "seasonId": "nameplates"
+     },
+     {
+      "type": "nameplate",
+      "id": "matcha",
+      "name": "Matcha",
+      "description": "Cream to tea green, with a leaf tucked on the last letter.",
+      "price": 25,
+      "rarity": "common",
+      "claims": 73,
+      "seasonId": "nameplates"
+     },
+     {
+      "type": "nameplate",
+      "id": "peach",
+      "name": "Peach",
+      "description": "Soft peach and coral, a blush behind it and a small heart on the shoulder.",
+      "price": 25,
+      "rarity": "common",
+      "claims": 68,
+      "seasonId": "nameplates"
+     },
+     {
+      "type": "nameplate",
+      "id": "firefly",
+      "name": "Firefly",
+      "description": "Lantern yellow over a dark meadow, fireflies wandering round the name.",
+      "price": 50,
+      "rarity": "rare",
+      "claims": 39,
+      "seasonId": "nameplates"
+     },
+     {
+      "type": "nameplate",
+      "id": "snowfall",
+      "name": "First Snow",
+      "description": "Ice-white letters, a cold glow under them and snow coming down behind.",
+      "price": 50,
+      "rarity": "rare",
+      "claims": 186,
+      "seasonId": "nameplates"
+     },
+     {
+      "type": "nameplate",
+      "id": "momiji",
+      "name": "Momiji",
+      "description": "Gold to maple red, and autumn leaves coming down behind the name.",
+      "price": 50,
+      "rarity": "rare",
+      "claims": 96,
+      "seasonId": "nameplates"
+     },
+     {
+      "type": "nameplate",
+      "id": "bubblegum",
+      "name": "Bubblegum",
+      "description": "Cotton candy, pink to lilac to sky, little hearts floating up.",
+      "price": 50,
+      "rarity": "rare",
+      "claims": 107,
+      "seasonId": "nameplates"
+     },
+     {
+      "type": "nameplate",
+      "id": "matsuri",
+      "name": "Matsuri",
+      "description": "Festival gold, a paper lantern swaying at each end and sparks lifting.",
+      "price": 175,
+      "rarity": "mythic",
+      "claims": 33,
+      "seasonId": "nameplates"
+     },
+     {
+      "type": "nameplate",
+      "id": "seraph",
+      "name": "Seraph",
+      "description": "White gold, a halo floating over the name and feathers drifting down.",
+      "price": 175,
+      "rarity": "mythic",
+      "claims": 107,
+      "seasonId": "nameplates"
+     },
+     {
+      "type": "nameplate",
+      "id": "starfall",
+      "name": "Starfall",
+      "description": "Night-sky blue in a field of stars, and now and then a comet crossing.",
+      "price": 175,
+      "rarity": "mythic",
+      "claims": 75,
+      "seasonId": "nameplates"
+     },
+     {
+      "type": "nameplate",
+      "id": "royal",
+      "name": "Royal",
+      "description": "Polished gold, a crown set crooked on the first letter, and glints.",
+      "price": 100,
+      "rarity": "legendary",
+      "claims": 215,
+      "seasonId": "nameplates"
+     },
+     {
+      "type": "nameplate",
+      "id": "raijin",
+      "name": "Raijin",
+      "description": "Electric white to violet over a storm, a bolt on the last letter that strikes twice.",
+      "price": 200,
+      "rarity": "mythic",
+      "claims": 56,
+      "seasonId": "nameplates"
+     },
+     {
+      "type": "nameplate",
+      "id": "nebula",
+      "name": "Nebula",
+      "description": "Violet and indigo rolling through, a cloud of gas, a ringed planet, stars.",
+      "price": 200,
+      "rarity": "mythic",
+      "claims": 77,
+      "seasonId": "nameplates"
+     },
+     {
+      "type": "nameplate",
+      "id": "kochou",
+      "name": "Kochou",
+      "description": "Lilac letters, and two butterflies flitting round the name.",
+      "price": 200,
+      "rarity": "mythic",
+      "claims": 45,
+      "seasonId": "nameplates"
+     }
+    ]
+   },
+   {
+    "type": "profile_effect",
+    "seasonId": "profile-effects",
+    "name": "Profile Effects",
+    "description": "An animated scene over the banner and avatar on your profile. Always on sale; what you claim stays yours.",
+    "badge": "Effect",
+    "items": [
+     {
+      "type": "profile_effect",
+      "id": "sakura",
+      "name": "Sakura Storm",
+      "description": "A gust of petals crosses the banner and a ring of them circles the avatar.",
+      "price": 125,
+      "rarity": "legendary",
+      "claims": 135,
+      "seasonId": "profile-effects"
+     },
+     {
+      "type": "profile_effect",
+      "id": "starfall",
+      "name": "Starfall",
+      "description": "A meteor shower crosses the banner and the last one hits the avatar.",
+      "price": 125,
+      "rarity": "legendary",
+      "claims": 102,
+      "seasonId": "profile-effects"
+     },
+     {
+      "type": "profile_effect",
+      "id": "kochou",
+      "name": "Kochou",
+      "description": "Glowing butterflies burst from the avatar and stream across the banner.",
+      "price": 125,
+      "rarity": "legendary",
+      "claims": 59,
+      "seasonId": "profile-effects"
+     },
+     {
+      "type": "profile_effect",
+      "id": "koi",
+      "name": "Koi",
+      "description": "Two koi leap across the banner, then circle the avatar.",
+      "price": 125,
+      "rarity": "legendary",
+      "claims": 36,
+      "seasonId": "profile-effects"
+     },
+     {
+      "type": "profile_effect",
+      "id": "kurage",
+      "name": "Kurage",
+      "description": "A bloom of glowing jellyfish rises through the banner.",
+      "price": 125,
+      "rarity": "legendary",
+      "claims": 14,
+      "seasonId": "profile-effects"
+     },
+     {
+      "type": "profile_effect",
+      "id": "cinder",
+      "name": "Cinder",
+      "description": "A burning edge crosses the banner and leaves it smouldering.",
+      "price": 125,
+      "rarity": "legendary",
+      "claims": 12,
+      "seasonId": "profile-effects"
+     },
+     {
+      "type": "profile_effect",
+      "id": "raijin",
+      "name": "Raijin",
+      "description": "Lightning walks down the banner and strikes the avatar.",
+      "price": 150,
+      "rarity": "mythic",
+      "claims": 43,
+      "seasonId": "profile-effects"
+     },
+     {
+      "type": "profile_effect",
+      "id": "crimson",
+      "name": "Crimson Slash",
+      "description": "Three blade cuts cross the banner and an X lands on the avatar.",
+      "price": 150,
+      "rarity": "mythic",
+      "claims": 98,
+      "seasonId": "profile-effects"
+     },
+     {
+      "type": "profile_effect",
+      "id": "hanabi",
+      "name": "Hanabi",
+      "description": "Fireworks burst over the banner, with a gold one behind the avatar.",
+      "price": 150,
+      "rarity": "mythic",
+      "claims": 21,
+      "seasonId": "profile-effects"
+     },
+     {
+      "type": "profile_effect",
+      "id": "frost",
+      "name": "Frostbite",
+      "description": "The banner freezes over, cracks and shatters. Snow keeps falling.",
+      "price": 150,
+      "rarity": "mythic",
+      "claims": 81,
+      "seasonId": "profile-effects"
+     },
+     {
+      "type": "profile_effect",
+      "id": "arcana",
+      "name": "Arcana",
+      "description": "Cards fly across the banner and a hand fans out behind the avatar.",
+      "price": 150,
+      "rarity": "mythic",
+      "claims": 32,
+      "seasonId": "profile-effects"
+     },
+     {
+      "type": "profile_effect",
+      "id": "kitsune",
+      "name": "Kitsune",
+      "description": "Nine tails unfurl behind the avatar and foxfire lights the banner.",
+      "price": 150,
+      "rarity": "mythic",
+      "claims": 10,
+      "seasonId": "profile-effects"
+     },
+     {
+      "type": "profile_effect",
+      "id": "oni",
+      "name": "Oni",
+      "description": "Claws rake the banner, eyes open in the dark, and horns grow on the avatar.",
+      "price": 150,
+      "rarity": "mythic",
+      "claims": 20,
+      "seasonId": "profile-effects"
+     },
+     {
+      "type": "profile_effect",
+      "id": "onmyo",
+      "name": "Onmyo",
+      "description": "A white comet and a black one collide, then chase each other round the avatar.",
+      "price": 150,
+      "rarity": "mythic",
+      "claims": 145,
+      "seasonId": "profile-effects"
+     },
+     {
+      "type": "profile_effect",
+      "id": "seraph",
+      "name": "Seraph",
+      "description": "Wings of light unfold behind the avatar under a halo.",
+      "price": 175,
+      "rarity": "mythic",
+      "claims": 113,
+      "seasonId": "profile-effects"
+     },
+     {
+      "type": "profile_effect",
+      "id": "rift",
+      "name": "Rift",
+      "description": "The banner cracks open on a void, and something looks out.",
+      "price": 175,
+      "rarity": "mythic",
+      "claims": 50,
+      "seasonId": "profile-effects"
+     },
+     {
+      "type": "profile_effect",
+      "id": "coronation",
+      "name": "Coronation",
+      "description": "Gold rains down, a laurel wreath grows, and a crown drops onto the avatar.",
+      "price": 175,
+      "rarity": "mythic",
+      "claims": 62,
+      "seasonId": "profile-effects"
+     },
+     {
+      "type": "profile_effect",
+      "id": "phoenix",
+      "name": "Phoenix",
+      "description": "A blue firebird keeps crossing the banner on beating wings.",
+      "price": 175,
+      "rarity": "mythic",
+      "claims": 19,
+      "seasonId": "profile-effects"
+     },
+     {
+      "type": "profile_effect",
+      "id": "limit",
+      "name": "Limit Break",
+      "description": "Chains shatter across the banner and a golden aura roars up.",
+      "price": 175,
+      "rarity": "mythic",
+      "claims": 41,
+      "seasonId": "profile-effects"
+     },
+     {
+      "type": "profile_effect",
+      "id": "tenbatsu",
+      "name": "Tenbatsu",
+      "description": "Pillars of light strike down across the banner and onto the avatar.",
+      "price": 175,
+      "rarity": "mythic",
+      "claims": 17,
+      "seasonId": "profile-effects"
+     },
+     {
+      "type": "profile_effect",
+      "id": "eclipse",
+      "name": "Eclipse",
+      "description": "The avatar becomes a black sun with a blazing corona.",
+      "price": 175,
+      "rarity": "mythic",
+      "claims": 41,
+      "seasonId": "profile-effects"
+     },
+     {
+      "type": "profile_effect",
+      "id": "ryu",
+      "name": "Ryu",
+      "description": "A fire dragon swims the banner and rings the avatar in flame.",
+      "price": 200,
+      "rarity": "mythic",
+      "claims": 40,
+      "seasonId": "profile-effects"
+     },
+     {
+      "type": "profile_effect",
+      "id": "supernova",
+      "name": "Supernova",
+      "description": "Light is pulled into the avatar, then it blows.",
+      "price": 200,
+      "rarity": "mythic",
+      "claims": 71,
+      "seasonId": "profile-effects"
+     },
+     {
+      "type": "profile_effect",
+      "id": "singularity",
+      "name": "Singularity",
+      "description": "The avatar collapses into a black hole ringed with light.",
+      "price": 200,
+      "rarity": "mythic",
+      "claims": 85,
+      "seasonId": "profile-effects"
+     }
+    ]
+   },
+   {
+    "type": "boost",
+    "name": "Boosts",
+    "description": "Work on your account the moment you claim them.",
+    "badge": "Boost",
+    "items": [
+     {
+      "type": "boost",
+      "id": "streak_restore",
+      "name": "Streak restore",
+      "description": "Brings back a daily streak you lost in the last 2 days, as if you never missed a day.",
+      "price": 350,
+      "claims": 59,
+      "brand": "boost"
+     }
+    ]
+   }
+  ],
+  "claims": [],
+  "equipped": {
+   "frame": "",
+   "nameplate": "",
+   "profile_effect": ""
+  },
+  "nextChange": "2027-01-01T00:00:00Z",
+  "now": "2026-12-19T01:04:56.83406116Z",
+  "owned": [],
+  "seasons": [
+   {
+    "id": "december-2026",
+    "name": "December Drop",
+    "description": "Real rewards for Selenite. Stock is what you see: two copies means two for the whole site. Staff set up your pass after you claim.",
+    "type": "reward",
+    "startsAt": "2026-12-01T00:00:00Z",
+    "endsAt": "2027-01-01T00:00:00Z",
+    "perUserLimit": 0,
+    "status": "live",
+    "claimed": 0
+   },
+   {
+    "id": "christmas-2026",
+    "name": "Christmas 2026",
+    "description": "Limited-edition frames made for Christmas 2026. On sale through December; what you claim stays yours.",
+    "type": "frame",
+    "startsAt": "2026-12-01T00:00:00Z",
+    "endsAt": "2027-01-01T00:00:00Z",
+    "perUserLimit": 0,
+    "status": "live",
+    "claimed": 0
+   },
+   {
+    "id": "nameplates",
+    "name": "Nameplates",
+    "description": "A look for your name, worn wherever the site shows it. Always on sale; what you claim stays yours.",
+    "type": "nameplate",
+    "startsAt": null,
+    "endsAt": null,
+    "perUserLimit": 0,
+    "status": "live",
+    "claimed": 0
+   },
+   {
+    "id": "profile-effects",
+    "name": "Profile Effects",
+    "description": "An animated scene over the banner and avatar on your profile. Always on sale; what you claim stays yours.",
+    "type": "profile_effect",
+    "startsAt": null,
+    "endsAt": null,
+    "perUserLimit": 0,
+    "status": "live",
+    "claimed": 0
+   }
+  ],
+  "streak": {
+   "eligible": false,
+   "days": 0,
+   "lost": 3,
+   "lostOn": "2026-08-24",
+   "current": 0,
+   "reason": "expired",
+   "note": "That streak was lost more than 2 days ago."
+  },
+  "success": true,
+  "wallet": {
+   "aura": 9,
+   "spent": 0,
+   "available": 9
+  }
+ },
+ "frames": {
+  "categories": [
+   {
+    "name": "Christmas 2026",
+    "description": "Limited-edition animated winter frames for Christmas 2026.",
+    "badge": "Shop",
+    "frames": [
+     {
+      "id": "aurora_ice_fox",
+      "name": "Aurora Ice Fox",
+      "description": "White fox ears and a tail tipped with aurora light.",
+      "price": 100,
+      "rarity": "mythic"
+     },
+     {
+      "id": "aurora_icicles",
+      "name": "Aurora Icicles",
+      "description": "A ring of blue ice hung with icicles.",
+      "price": 100,
+      "rarity": "mythic"
+     },
+     {
+      "id": "frost_seraph",
+      "name": "Frost Seraph",
+      "description": "A pair of wings whose feathers are blades of ice.",
+      "price": 90,
+      "rarity": "mythic"
+     },
+     {
+      "id": "marvel_rivals_s5_5",
+      "name": "Marvel Rivals S5.5",
+      "description": "A snowdrift, a decorated tree and presents, with a land shark dressed for the cold.",
+      "price": 90,
+      "rarity": "mythic"
+     },
+     {
+      "id": "lunar_wolf",
+      "name": "Lunar Wolf",
+      "description": "White wolf ears and a frost-blue tail.",
+      "price": 90,
+      "rarity": "mythic"
+     },
+     {
+      "id": "dream_waves_blue",
+      "name": "Dream Waves (Blue)",
+      "description": "Curtains of blue light and stars, like the northern lights.",
+      "price": 75,
+      "rarity": "legendary"
+     },
+     {
+      "id": "dream_waves_white",
+      "name": "Dream Waves (White)",
+      "description": "Curtains of white light and stars, like falling frost.",
+      "price": 75,
+      "rarity": "legendary"
+     },
+     {
+      "id": "dream_waves_green",
+      "name": "Dream Waves (Green)",
+      "description": "Curtains of green light and stars, like the northern lights.",
+      "price": 75,
+      "rarity": "legendary"
+     },
+     {
+      "id": "snow_leopard",
+      "name": "Snow Leopard",
+      "description": "Snow leopard ears and a spotted tail.",
+      "price": 75,
+      "rarity": "legendary"
+     },
+     {
+      "id": "masters_santiago_dan",
+      "name": "Masters Santiago Dan",
+      "description": "A penguin in a knit hat, wrapped round you.",
+      "price": 75,
+      "rarity": "legendary"
+     },
+     {
+      "id": "black_phone_2",
+      "name": "Black Phone 2",
+      "description": "A ring of rough frost with two horns.",
+      "price": 65,
+      "rarity": "legendary"
+     },
+     {
+      "id": "frosty_helmet",
+      "name": "Frosty Helmet",
+      "description": "A helmet and goggles crusted with frost.",
+      "price": 65,
+      "rarity": "legendary"
+     },
+     {
+      "id": "electric_aura_icy",
+      "name": "Electric Aura (Icy)",
+      "description": "A thin ring of crackling pale light.",
+      "price": 65,
+      "rarity": "legendary"
+     },
+     {
+      "id": "ambient_ripples_arctic",
+      "name": "Ambient Ripples (Arctic)",
+      "description": "A soft ring of arctic blue that ripples outward.",
+      "price": 50,
+      "rarity": "rare"
+     },
+     {
+      "id": "boss_bear_polar",
+      "name": "Boss Bear (Polar)",
+      "description": "Polar bear ears.",
+      "price": 50,
+      "rarity": "rare"
+     },
+     {
+      "id": "sleepy_seal",
+      "name": "Sleepy Seal",
+      "description": "A baby seal dozing on top of your picture.",
+      "price": 50,
+      "rarity": "rare"
+     }
+    ]
+   },
+   {
+    "name": "Gothica",
+    "description": "Lace, thorns and midnight velvet.",
+    "badge": "Shop",
+    "frames": [
+     {
+      "id": "widows_hat",
+      "name": "Widow's Hat",
+      "description": "A wide-brimmed purple hat with lace trim and a beaded chain.",
+      "price": 50,
+      "rarity": "rare"
+     },
+     {
+      "id": "she_bat",
+      "name": "She-Bat",
+      "description": "Purple and white ombre hair with pointed bat ears.",
+      "price": 50,
+      "rarity": "rare"
+     },
+     {
+      "id": "he_bat",
+      "name": "He-Bat",
+      "description": "White and purple ombre hair with pointed bat ears.",
+      "price": 50,
+      "rarity": "rare"
+     },
+     {
+      "id": "dark_roses_nightshade",
+      "name": "Dark Roses (Nightshade)",
+      "description": "Purple roses on thorny grey stems, with a butterfly.",
+      "price": 40,
+      "rarity": "rare"
+     },
+     {
+      "id": "dark_roses_black",
+      "name": "Dark Roses (Black)",
+      "description": "Black roses on thorny grey stems, with a butterfly.",
+      "price": 40,
+      "rarity": "rare"
+     },
+     {
+      "id": "fallen_angel_black",
+      "name": "Fallen Angel (Black)",
+      "description": "Great black feathered wings unfurling behind you.",
+      "price": 125,
+      "rarity": "legendary"
+     },
+     {
+      "id": "fallen_angel_purple",
+      "name": "Fallen Angel (Nightshade)",
+      "description": "Great nightshade feathered wings unfurling behind you.",
+      "price": 125,
+      "rarity": "legendary"
+     },
+     {
+      "id": "kuromi_hood",
+      "name": "Kuromi Hood",
+      "description": "Kuromi's black jester hood with a pink skull.",
+      "price": 50,
+      "rarity": "rare"
+     },
+     {
+      "id": "devil_headphones",
+      "name": "Devil Headphones",
+      "description": "Crimson headphones with little horns and a tail.",
+      "price": 20,
+      "rarity": "common"
+     },
+     {
+      "id": "amethyst_choker",
+      "name": "Amethyst Choker",
+      "description": "A velvet choker set with a glowing amethyst.",
+      "price": 15,
+      "rarity": "common"
+     }
+    ]
+   },
+   {
+    "name": "Night Terrors",
+    "description": "Things that should have stayed under the bed.",
+    "badge": "Shop",
+    "frames": [
+     {
+      "id": "snack_time",
+      "name": "Snack Time",
+      "description": "A two-headed monster pops out of its egg to chew on you.",
+      "price": 100,
+      "rarity": "legendary"
+     },
+     {
+      "id": "wraithling",
+      "name": "Wraithling",
+      "description": "A four-eyed spectre settles on top of your avatar.",
+      "price": 100,
+      "rarity": "legendary"
+     },
+     {
+      "id": "trapped_souls",
+      "name": "Trapped Souls",
+      "description": "Lost souls slowly whirl around a watching eye.",
+      "price": 125,
+      "rarity": "legendary"
+     }
+    ]
+   },
+   {
+    "name": "Tarot",
+    "description": "Draw your card.",
+    "badge": "Shop",
+    "frames": [
+     {
+      "id": "the_devil",
+      "name": "The Devil",
+      "description": "Horns, wings and flames, while three demonic eyes open.",
+      "price": 200,
+      "rarity": "mythic"
+     },
+     {
+      "id": "death_reaper",
+      "name": "Death",
+      "description": "A purple hood with a cat skull waiting inside.",
+      "price": 125,
+      "rarity": "legendary"
+     }
+    ]
+   },
+   {
+    "name": "Jujutsu Kaisen",
+    "description": "Cursed techniques, framed.",
+    "badge": "Shop",
+    "frames": [
+     {
+      "id": "sukunas_slashes",
+      "name": "Sukuna's Slashes",
+      "description": "Cleave and Dismantle tear across the frame while Sukuna's hands form the sign.",
+      "price": 350,
+      "rarity": "mythic"
+     },
+     {
+      "id": "satorus_unlimited_void",
+      "name": "Satoru's Unlimited Void",
+      "description": "A glowing sphere of cursed energy with Gojo's hand reaching out.",
+      "price": 350,
+      "rarity": "mythic"
+     },
+     {
+      "id": "ryomen_sukuna",
+      "name": "Ryomen Sukuna",
+      "description": "The King of Curses with a dark, shadowy aura.",
+      "price": 350,
+      "rarity": "mythic"
+     },
+     {
+      "id": "yujis_black_flash",
+      "name": "Yuji's Black Flash",
+      "description": "Red cursed energy sparks over Yuji's jacket.",
+      "price": 350,
+      "rarity": "mythic"
+     }
+    ]
+   },
+   {
+    "name": "Discord",
+    "description": "Miscellaneous decorations and quest rewards.",
+    "frames": [
+     {
+      "id": "im_a_clown",
+      "name": "I'm a Clown",
+      "description": "I opened a bunch of Loot Boxes and all I got was this stupid clown decoration. Exclusive to April Fools 2024 for a limited time."
+     },
+     {
+      "id": "mokoko",
+      "name": "Mokoko",
+      "description": "An affectionate Mokoko wants to give you plenty of hugs! Exclusive to Mokoko Quest 2024 for a limited time."
+     },
+     {
+      "id": "sakura_gyoiko",
+      "name": "Gyoiko Sakura",
+      "description": "A rare blossom only seen by a fortunate few. Given to new nitro subscribers between April 24, 2024 and May 1, 2024."
+     },
+     {
+      "id": "warp_helmet",
+      "name": "Warp Helmet",
+      "description": "Traveling at the speed of light. Available to use until September 9, 2024."
+     },
+     {
+      "id": "victory_crown",
+      "name": "Fortnite Victory Crown",
+      "description": "A sparkly crown! Available to use until September 3, 2024."
+     },
+     {
+      "id": "freezer_bunny_lovebug",
+      "name": "Freezer Bunny Lovebug",
+      "description": "A Sim's coolest companion! Available to use until September 30, 2024."
+     },
+     {
+      "id": "wingman_boba",
+      "name": "Wingman Boba",
+      "description": "Your trusty VALORANT buddy, with a refreshing bubbly twist. Available to use until October 6, 2024."
+     },
+     {
+      "id": "los_santos",
+      "name": "Los Santos",
+      "description": "Get to the chopper! Los Santos sky-high pursuit! Available to use until October 14, 2024."
+     },
+     {
+      "id": "hailey",
+      "name": "Hailey",
+      "description": "Worn by the legendary sniper in The First Descendant. Available until to use November 6, 2024."
+     },
+     {
+      "id": "bunny",
+      "name": "Bunny",
+      "description": "Worn by Albion's speedster, Bunny, in The First Descendant. Available until to use November 12, 2024."
+     },
+     {
+      "id": "torgal_puppy",
+      "name": "Torgal Puppy",
+      "description": "Torgal the puppy is here to keep you company! This reward is exclusive to the FFXVI Quest. Available until to use November 23, 2024."
+     },
+     {
+      "id": "street_fighter_6_battle_field",
+      "name": "Street Fighter 6 Battle Field",
+      "description": "Avatar Decoration for the Award winning Street Fighter 6. Exclusive to Street Fighter 6 Quest for a limited time. Available until to use November 29, 2024."
+     },
+     {
+      "id": "wolf_morph",
+      "name": "Wolf Morph",
+      "description": "Your Morph can take on many unique forms and help you move throughout the world in THRONE AND LIBERTY. Available until to use November 30, 2024."
+     },
+     {
+      "id": "wallach_spaceport",
+      "name": "Wallach IX Spaceport",
+      "description": "The Wallach IX Spaceport is a dynamic port for space travel on the planet Wallach IX. This reward is exclusive to the Dune: Prophecy Quest. Available until to use January 25, 2025."
+     },
+     {
+      "id": "batarang",
+      "name": "Batarang",
+      "description": "The Batarang is Batman’s legendary throwing weapon, blending precision and versatility to instill fear in his enemies. This reward is exclusive to the Become the Knight Quest. Available until to use February 8, 2025."
+     },
+     {
+      "id": "rift_butterfly",
+      "name": "Rift Butterfly",
+      "description": "The Rift Butterfly is a type of sentient Rift that is shaped like a butterfly. This reward is exclusive to the Fortnite Quest. Available until to use February 5, 2025."
+     },
+     {
+      "id": "bush_camper",
+      "name": "Bush Camper",
+      "description": "Exclusive to the Fortnite OG Quest for a limited time. Available until to use February 11, 2025."
+     },
+     {
+      "id": "shield_potion",
+      "name": "Shield Potion",
+      "description": "Exclusive to the Fortnite Ballistic Quest for a limited time. Available until to use February 16, 2025."
+     },
+     {
+      "id": "tga_controller",
+      "name": "TGA Controller",
+      "description": "Exclusive to The Game Awards Quest for a limited time. Available until to use February 14, 2025."
+     },
+     {
+      "id": "shadow",
+      "name": "Shadow",
+      "description": "Exclusive to The Sonic 3 Quest for a limited time. Available until to use February 21, 2025."
+     },
+     {
+      "id": "new_year_2025",
+      "name": "2025 Balloons",
+      "description": "Cheers to 2025!!"
+     },
+     {
+      "id": "santa_cat_ears",
+      "name": "Holiday Cat Ears",
+      "description": "o<≽^ᴖ ωᴖ^≼"
+     },
+     {
+      "id": "snowfall",
+      "name": "Snowfall",
+      "description": "From chill to chilly."
+     },
+     {
+      "id": "rec_room_lightning",
+      "name": "Rec Room Lightning",
+      "description": "Exclusive to the Rec Room Quest for a limited time. Available until to use March 1, 2025."
+     },
+     {
+      "id": "wingmans_got_it",
+      "name": "WINGMAN'S GOT IT",
+      "description": "Exclusive to the VALORANT GO GET EM WINGS Quest for a limited time. Available to use until March 12, 2024."
+     },
+     {
+      "id": "jeff_the_land_shark",
+      "name": "Jeff the Land Shark",
+      "description": "Exclusive to the Marvel Rivals Quest for a limited time. Available to use until March 16, 2024."
+     },
+     {
+      "id": "fuchsia_agent",
+      "name": "Fuchsia Agent",
+      "description": "Exclusive to the Strinova Fuchsia Quest for a limited time. Available to use until March 24, 2024."
+     },
+     {
+      "id": "heart_to_heart",
+      "name": "Heart-to-Heart",
+      "description": "Feel the love all around."
+     }
+    ]
+   },
+   {
+    "name": "Lunar New Year",
+    "description": "Shed the old, embrace the new. Happy Year of the Snake!",
+    "frames": [
+     {
+      "id": "snakes_hug",
+      "name": "Snake's Hug",
+      "description": "Trying to ward off bad luck? Your snake companion's got you covered."
+     },
+     {
+      "id": "lotus_flower",
+      "name": "Lotus Flower",
+      "description": "Every petal, a promise of new beginnings."
+     },
+     {
+      "id": "red_lantern",
+      "name": "Red Lantern",
+      "description": "May you shine bright and boldly."
+     },
+     {
+      "id": "fan_flourish",
+      "name": "Fan Flourish",
+      "description": "Incredibly fan-tastic."
+     },
+     {
+      "id": "lunar_lanterns",
+      "name": "Lunar Lanterns",
+      "description": "Light the night."
+     },
+     {
+      "id": "firecrackers",
+      "name": "Firecrackers",
+      "description": "Don't try this at home!"
+     },
+     {
+      "id": "dragons_smile",
+      "name": "Dragon's Smile",
+      "description": "A dragon's grin fills your year with laughs."
+     },
+     {
+      "id": "lucky_envelopes",
+      "name": "Lucky Envelopes",
+      "description": "Capacity: 888 coins."
+     },
+     {
+      "id": "koi_pond",
+      "name": "Koi Pond",
+      "description": "Swimming in an eternal, peaceful circle."
+     }
+    ]
+   },
+   {
+    "name": "Steampunk",
+    "description": "What shall we tinker on today?",
+    "frames": [
+     {
+      "id": "steampunk_cat_ears",
+      "name": "Steampunk Cat Ears",
+      "description": "⚙️ ^ • ⩊ • ^ ⚙️"
+     },
+     {
+      "id": "mech_flora",
+      "name": "Mech Flora",
+      "description": "Such charming contraptions in bloom, how exquisite!"
+     },
+     {
+      "id": "bowler_hat",
+      "name": "Bowler Hat",
+      "description": "I'd tip my hat, but I fear its legs outrun my courtesy."
+     },
+     {
+      "id": "brass_beats",
+      "name": "Brass Beats",
+      "description": "Tune in, turn up, and let off a little steam."
+     },
+     {
+      "id": "timekeepers_clock",
+      "name": "Timekeeper's Clock",
+      "description": "Capable of time travel by keystroke. Mind your misspellings."
+     },
+     {
+      "id": "flux_alchemy",
+      "name": "Flux Alchemy",
+      "description": "Would you care to be the centerpiece of a most daring concoction?"
+     }
+    ]
+   },
+   {
+    "name": "Fantasy 2",
+    "description": "You're walking in the forest and notice something magical and shiny.",
+    "frames": [
+     {
+      "id": "magic_portal_purple",
+      "name": "Magic Portal (Purple)",
+      "description": "Enter at your own risk."
+     },
+     {
+      "id": "magic_portal_blue",
+      "name": "Magic Portal (Blue)",
+      "description": "Enter at your own risk."
+     },
+     {
+      "id": "fairy_sprites_pink",
+      "name": "Fairy Sprites (Pink)",
+      "description": "Here to guide you on your path."
+     },
+     {
+      "id": "fairy_sprites_blue",
+      "name": "Fairy Sprites (Blue)",
+      "description": "Here to guide you on your path."
+     },
+     {
+      "id": "fairy_sprites",
+      "name": "Fairy Sprites",
+      "description": "Here to guide you on your path."
+     },
+     {
+      "id": "crystal_ball_purple",
+      "name": "Crystal Ball (Purple)",
+      "description": "Peer into a universe of secrets."
+     },
+     {
+      "id": "crystal_ball_blue",
+      "name": "Crystal Ball (Blue)",
+      "description": "Peer into a universe of secrets."
+     },
+     {
+      "id": "wizard_hat_purple",
+      "name": "Wizard Hat (Purple)",
+      "description": "Bestows the wearer with much wisdom and charm."
+     },
+     {
+      "id": "wizard_hat_blue",
+      "name": "Wizard Hat (Blue)",
+      "description": "Bestows the wearer with much wisdom and charm."
+     },
+     {
+      "id": "magical_wand_purple",
+      "name": "Magical Wand (Purple)",
+      "description": "In anything you do, add a touch of magic."
+     },
+     {
+      "id": "magical_wand_green",
+      "name": "Magical Wand (Green)",
+      "description": "In anything you do, add a touch of magic."
+     },
+     {
+      "id": "mooncaps_pink",
+      "name": "Mooncaps (Pink)",
+      "description": "It is said they guide lost travelers through moonlit paths."
+     },
+     {
+      "id": "mooncaps_blue",
+      "name": "Mooncaps (Blue)",
+      "description": "It is said they guide lost travelers through moonlit paths."
+     },
+     {
+      "id": "cottage_home",
+      "name": "Cottage Home",
+      "description": "It's cold outside traveler... come, warm yourself by the hearth."
+     },
+     {
+      "id": "flaming_sword",
+      "name": "Flaming Sword",
+      "description": "Slaying the look and the monsters."
+     },
+     {
+      "id": "magical_potion",
+      "name": "Magical Potion",
+      "description": "Drink at your own risk."
+     },
+     {
+      "id": "wizards_staff",
+      "name": "Wizard's Staff",
+      "description": "How much power does it hold?"
+     },
+     {
+      "id": "glowing_runes",
+      "name": "Glowing Runes",
+      "description": "I wonder what these symbols mean."
+     },
+     {
+      "id": "defensive_shield",
+      "name": "Defensive Shield",
+      "description": "Use against pointy things."
+     },
+     {
+      "id": "skull_medallion",
+      "name": "Skull Medallion",
+      "description": "Earned through unknown means."
+     },
+     {
+      "id": "treasure_and_key",
+      "name": "Treasure and Key",
+      "description": "What glorious treasures lie within?"
+     }
+    ]
+   },
+   {
+    "name": "Winter Wonderland",
+    "description": "Tis the season.",
+    "badge": "WINTER 2024",
+    "frames": [
+     {
+      "id": "aurora",
+      "name": "Aurora",
+      "description": "Even the stars can't help but admire the view."
+     },
+     {
+      "id": "polar_bear_hat",
+      "name": "Polar Bear Hat",
+      "description": "Soft, cuddly, and a little bit snuffly."
+     },
+     {
+      "id": "string_lights",
+      "name": "String Lights",
+      "description": "String up some holiday cheer."
+     },
+     {
+      "id": "string_lights_aurora",
+      "name": "String Lights (Aurora)",
+      "description": "String up some holiday cheer."
+     },
+     {
+      "id": "string_lights_ember",
+      "name": "String Lights (Ember)",
+      "description": "String up some holiday cheer."
+     },
+     {
+      "id": "string_lights_dusk",
+      "name": "String Lights (Dusk)",
+      "description": "String up some holiday cheer."
+     },
+     {
+      "id": "string_lights_mix",
+      "name": "String Lights (Mix)",
+      "description": "String up some holiday cheer."
+     },
+     {
+      "id": "snowglobe",
+      "name": "Snowglobe",
+      "description": "Try not to shake too hard."
+     },
+     {
+      "id": "snowglobe_wood",
+      "name": "Snowglobe (Wood)",
+      "description": "Try not to shake too hard."
+     },
+     {
+      "id": "snowglobe_pink",
+      "name": "Snowglobe (Pink)",
+      "description": "Try not to shake too hard."
+     },
+     {
+      "id": "snowglobe_blue",
+      "name": "Snowglobe (Blue)",
+      "description": "Try not to shake too hard."
+     },
+     {
+      "id": "snowglobe_green",
+      "name": "Snowglobe (Green)",
+      "description": "Try not to shake too hard."
+     },
+     {
+      "id": "fresh_pine",
+      "name": "Fresh Pine",
+      "description": "Ah...the smell of Winter."
+     },
+     {
+      "id": "fresh_pine_cinnamon",
+      "name": "Fresh Pine (Cinnamon)",
+      "description": "Ah...the smell of Winter."
+     },
+     {
+      "id": "fresh_pine_ribbon",
+      "name": "Fresh Pine (Ribbon)",
+      "description": "Ah...the smell of Winter."
+     }
+    ]
+   },
+   {
+    "name": "Lofi Girl",
+    "description": "Cozy vibes with Lofi Girl.",
+    "frames": [
+     {
+      "id": "lofi_girl_outfit",
+      "name": "Lofi Girl Outfit",
+      "description": "Embrace your inner Lofi Girl."
+     },
+     {
+      "id": "playful_lofi_cat",
+      "name": "Playful Lofi Cat",
+      "description": "Goofy, fluffy, chunky..."
+     },
+     {
+      "id": "sleepy_chilledcow",
+      "name": "Sleepy ChilledCow",
+      "description": "Zzzzzzzzzzzzzzzzzzzz"
+     },
+     {
+      "id": "study_session",
+      "name": "Study Session",
+      "description": "The student starter pack."
+     },
+     {
+      "id": "group_hug",
+      "name": "Group Hug",
+      "description": "Warm hugs from Mochi, Froggy and Birdie!"
+     },
+     {
+      "id": "cozy_post_it",
+      "name": "Cozy Post-It",
+      "description": "Light up your day."
+     },
+     {
+      "id": "cozy_post_it_festive",
+      "name": "Cozy Post-It (Festive)",
+      "description": "Light up your day."
+     }
+    ]
+   },
+   {
+    "name": "Kawaii Mode",
+    "description": "When :3 is your game face.",
+    "frames": [
+     {
+      "id": "cat_ear_headset",
+      "name": "Cat Ear Headset",
+      "description": "(O)≽^ ᴖ ω ᴖ ^≼ (O)"
+     },
+     {
+      "id": "bubble_tea",
+      "name": "Bubble Tea",
+      "description": "Of course I need bubble tea every day. It's called self-care."
+     },
+     {
+      "id": "bunny_zzzs",
+      "name": "Bunny Zzzs",
+      "description": "Can the snoozers hop in voice already?!"
+     },
+     {
+      "id": "sproutling",
+      "name": "Sproutling",
+      "description": "Your very own bud who'll always root for you!"
+     },
+     {
+      "id": "bloomling",
+      "name": "Bloomling",
+      "description": "Your very own bloom who wants to see you flourish!"
+     },
+     {
+      "id": "neon_nibbles",
+      "name": "Neon Nibbles",
+      "description": "One does not simply turn off munchie mode."
+     },
+     {
+      "id": "uwu_xp",
+      "name": "UwU XP",
+      "description": "Being pixel perfect isn't a phase, it's a lifestyle."
+     },
+     {
+      "id": "hex_lights",
+      "name": "Hex Lights",
+      "description": "When you want glow up the room but the parents say \"NoOo, they're too expensive!!\" so you buy these to glow up anyway."
+     }
+    ]
+   },
+   {
+    "name": "Arcane",
+    "description": "The hunt is on.",
+    "frames": [
+     {
+      "id": "the_anomaly",
+      "name": "The Anomaly",
+      "description": "Beautiful. Impossible. Inevitable."
+     },
+     {
+      "id": "the_mark",
+      "name": "The Mark",
+      "description": "An act of desperation. This changes nothing."
+     },
+     {
+      "id": "the_monster_you_created",
+      "name": "The Monster You Created",
+      "description": "“Powder fell down a well.”"
+     },
+     {
+      "id": "the_atlas_gauntlets",
+      "name": "The Atlas Gauntlets",
+      "description": "Meant for mining, better for punching."
+     },
+     {
+      "id": "flame_chompers",
+      "name": "Flame Chompers",
+      "description": "Jinx names each and every one."
+     },
+     {
+      "id": "fishbones",
+      "name": "FISHBONES!",
+      "description": "And now: the grand finale."
+     },
+     {
+      "id": "the_hexcore",
+      "name": "The Hexcore",
+      "description": "It’s changing, adapting… but to what end?"
+     },
+     {
+      "id": "powered_by_shimmer",
+      "name": "Powered by Shimmer",
+      "description": "Breathe it in. That’s power."
+     }
+    ]
+   },
+   {
+    "name": "Mythical Creatures",
+    "description": "Wonders lost to time, found again.",
+    "frames": [
+     {
+      "id": "kitsune",
+      "name": "Kitsune",
+      "description": "Legends say playful chaos is their specialty."
+     },
+     {
+      "id": "unicorn",
+      "name": "Unicorn",
+      "description": "Unicorns love two things: magic and your vibe."
+     },
+     {
+      "id": "phoenix",
+      "name": "Phoenix",
+      "description": "The symbol of running it back."
+     },
+     {
+      "id": "dancing_fairies",
+      "name": "Dancing Fairies",
+      "description": "Catch us if you can!"
+     },
+     {
+      "id": "crystal_elk",
+      "name": "Crystal Elk",
+      "description": "Its antlers shimmer with the magic of ancient snowstorms."
+     },
+     {
+      "id": "mermaid_serenade",
+      "name": "Mermaid Serenade",
+      "description": "They seem to like you... but is that a good thing?"
+     }
+    ]
+   },
+   {
+    "name": "Dungeons & Dragons",
+    "description": "The ultimate adventurer's pack.",
+    "frames": [
+     {
+      "id": "dice_violet",
+      "name": "Violet Dice",
+      "description": "Let’s roll!"
+     },
+     {
+      "id": "dice_azure",
+      "name": "Azure Dice",
+      "description": "Let’s roll!"
+     },
+     {
+      "id": "gelatinous_cube_green",
+      "name": "Green Gelatinous Cube",
+      "description": "It’s not edible, but YOU are."
+     },
+     {
+      "id": "gelatinous_cube_blue",
+      "name": "Blue Gelatinous Cube",
+      "description": "It’s not edible, but YOU are."
+     },
+     {
+      "id": "owlbear_cub",
+      "name": "Owlbear Cub",
+      "description": "Your very own feathery friend!"
+     },
+     {
+      "id": "owlbear_cub_snowy",
+      "name": "Snowy Owlbear Cub",
+      "description": "Your very own feathery friend!"
+     },
+     {
+      "id": "baby_displacer_beast",
+      "name": "Baby Displacer Beast",
+      "description": "Here, kitty, kitty…"
+     }
+    ]
+   },
+   {
+    "name": "Spooky Night",
+    "description": "Beware what lurks in the dark...",
+    "badge": "FALL 2024",
+    "frames": [
+     {
+      "id": "spooky_cat_ears",
+      "name": "Spooky Cat Ears",
+      "description": "≽ ^ ʘ⩊ʘ ^ ≼"
+     },
+     {
+      "id": "spooky_cat_ears_midnight",
+      "name": "Spooky Cat Ears (Midnight)",
+      "description": "≽ ^ ʘ⩊ʘ ^ ≼"
+     },
+     {
+      "id": "candlelight",
+      "name": "Candlelight",
+      "description": "Now you can see in the dark. But so can they..."
+     },
+     {
+      "id": "candlelight_crimson",
+      "name": "Crimson Candlelight",
+      "description": "Now you can see in the dark. But so can they..."
+     },
+     {
+      "id": "candlelight_dark",
+      "name": "Dark Candlelight",
+      "description": "Now you can see in the dark. But so can they..."
+     },
+     {
+      "id": "hood_dark",
+      "name": "Dark Hood",
+      "description": "You definitely don't look suspicious at all."
+     },
+     {
+      "id": "hood_crimson",
+      "name": "Crimson Hood",
+      "description": "You definitely don't look suspicious at all."
+     },
+     {
+      "id": "witch_hat_plum",
+      "name": "Plum Witch Hat",
+      "description": "Mischief looks good on you."
+     },
+     {
+      "id": "witch_hat_midnight",
+      "name": "Midnight Witch Hat",
+      "description": "Mischief looks good on you."
+     },
+     {
+      "id": "zombie_food",
+      "name": "Zombie Food",
+      "description": "Looks like you weren't fast enough. Unlucky."
+     },
+     {
+      "id": "zombie_food_purple",
+      "name": "Zombie Food (Purple)",
+      "description": "Looks like you weren't fast enough. Unlucky."
+     },
+     {
+      "id": "bloodthirsty",
+      "name": "Bloodthirsty",
+      "description": "Just a bite..."
+     },
+     {
+      "id": "bloodthirsty_green",
+      "name": "Bloodthirsty (Green)",
+      "description": "Just a bite..."
+     },
+     {
+      "id": "bloodthirsty_gold",
+      "name": "Bloodthirsty (Gold)",
+      "description": "Just a bite..."
+     }
+    ]
+   },
+   {
+    "name": "Street Fighter",
+    "description": "Hit the streets with Street Fighter.",
+    "frames": [
+     {
+      "id": "ryu",
+      "name": "Ryu",
+      "description": "Ever training, Ryu seeks true strength… just keep spiders away from him."
+     },
+     {
+      "id": "chun_li",
+      "name": "Chun-Li",
+      "description": "A former high-kicking ICPO agent Chun-Li. Never skips leg day."
+     },
+     {
+      "id": "ken",
+      "name": "Ken",
+      "description": "Former US National Fighting Champ. Keeps his hair salon quality."
+     },
+     {
+      "id": "akuma",
+      "name": "Akuma",
+      "description": "A demon of combat (the raging kind!) that has welcomed the Satsui no Hado into his being."
+     },
+     {
+      "id": "cammy",
+      "name": "Cammy",
+      "description": "Member of British special forces unit Delta Red. Hates everything. Likes cats."
+     },
+     {
+      "id": "guile",
+      "name": "Guile",
+      "description": "A US Air Force pilot fantastic at comeback wins when listening to his own theme."
+     },
+     {
+      "id": "juri",
+      "name": "Juri",
+      "description": "A sadistic thrill seeker. Never misses a manicure."
+     },
+     {
+      "id": "m_bison",
+      "name": "M. Bison",
+      "description": "The leader of Shadaloo, who was believed to be dead. Very fond of power... the Psycho kind."
+     }
+    ]
+   },
+   {
+    "name": "Autumn Equinox",
+    "description": "Beauty in balance.",
+    "badge": "FALL 2024",
+    "frames": [
+     {
+      "id": "chrysanthemums_twilight",
+      "name": "Twilight Chrysanthemums",
+      "description": "Transformation is a dance where your inner beauty finds its rhythm."
+     },
+     {
+      "id": "chrysanthemums_morning",
+      "name": "Morning Chrysanthemums",
+      "description": "Transformation is a dance where your inner beauty finds its rhythm."
+     },
+     {
+      "id": "dusk_and_dawn",
+      "name": "Dusk and Dawn",
+      "description": "Illuminate yourself with the light of the moon and sun."
+     },
+     {
+      "id": "floral_harmony",
+      "name": "Floral Harmony",
+      "description": "A touch of day and night woven into every petal."
+     },
+     {
+      "id": "floral_harmony_sunburst",
+      "name": "Floral Harmony (Sunburst)",
+      "description": "A touch of day and night woven into every petal."
+     },
+     {
+      "id": "autumns_arbor",
+      "name": "Autumn's Arbor",
+      "description": "Where day and night share equal ground."
+     },
+     {
+      "id": "autumns_arbor_aurora",
+      "name": "Autumn's Arbor (Aurora)",
+      "description": "Where day and night share equal ground."
+     },
+     {
+      "id": "autumn_crown",
+      "name": "Autumn Crown",
+      "description": "A crown of nature's finest, with autumn's special touch."
+     },
+     {
+      "id": "faces_of_the_moon",
+      "name": "Faces of the Moon",
+      "description": "The moon tells its tale in shadows and light... listen...."
+     }
+    ]
+   },
+   {
+    "name": "Fall 2",
+    "description": "There's a calm and cozy vibe in the air.",
+    "badge": "FALL 2024",
+    "frames": [
+     {
+      "id": "fox_hat",
+      "name": "Fox Hat",
+      "description": "Charming, cozy, and a little bit nosy."
+     },
+     {
+      "id": "fox_hat_chestnut",
+      "name": "Chestnut Fox Hat",
+      "description": "Charming, cozy, and a little bit nosy."
+     },
+     {
+      "id": "fox_hat_snow",
+      "name": "Snow Fox Hat",
+      "description": "Charming, cozy, and a little bit nosy."
+     },
+     {
+      "id": "fall_leaves",
+      "name": "Fall Leaves",
+      "description": "Behold nature's dance."
+     },
+     {
+      "id": "fall_leaves_scarlet",
+      "name": "Scarlet Leaves",
+      "description": "Behold nature's dance."
+     },
+     {
+      "id": "fall_leaves_woodland",
+      "name": "Woodland Leaves",
+      "description": "Behold nature's dance."
+     }
+    ]
+   },
+   {
+    "name": "The Vault",
+    "description": "Long-awaited treasures from times past have made their return…",
+    "badge": "SEPTEMBER 2024",
+    "frames": [
+     {
+      "id": "sakura",
+      "name": "Sakura",
+      "description": "A beautiful cherry blossom."
+     },
+     {
+      "id": "sakura_pink",
+      "name": "Pink Sakura",
+      "description": "A promise of new beginnings."
+     },
+     {
+      "id": "sakura_ukon",
+      "name": "Ukon Sakura",
+      "description": "A symbol of standing out with quiet elegance."
+     },
+     {
+      "id": "sakura_gyoiko",
+      "name": "Gyoiko Sakura",
+      "description": "A rare blossom only seen by a fortunate few."
+     },
+     {
+      "id": "frog_angry",
+      "name": "Angry Frog",
+      "description": "*ribbits angrily*"
+     },
+     {
+      "id": "frog_derpy",
+      "name": "Derpy Frog",
+      "description": "*ribbits derpily*"
+     },
+     {
+      "id": "fried_egg",
+      "name": "Fried Egg",
+      "description": "I like mine sunny side-up."
+     },
+     {
+      "id": "green_fried_egg",
+      "name": "Green Fried Egg",
+      "description": "Wish there was some ham to go with this."
+     },
+     {
+      "id": "morning_coffee",
+      "name": "Morning Coffee",
+      "description": "Don't talk to me until I finish this."
+     },
+     {
+      "id": "toast",
+      "name": "Toast",
+      "description": "It is toast."
+     },
+     {
+      "id": "burnt_toast",
+      "name": "Burnt Toast",
+      "description": "Why did you burn the toast."
+     },
+     {
+      "id": "stinkums",
+      "name": "Stinkums",
+      "description": "Questionably dealt. Definitely smelt."
+     },
+     {
+      "id": "goblin_stinkums",
+      "name": "Goblin Stinkums",
+      "description": "Green goblin mode unlocks many abilities... some consider to be unnaturally stinky."
+     }
+    ]
+   },
+   {
+    "name": "Dojo",
+    "description": "Where discipline meets destiny.",
+    "frames": [
+     {
+      "id": "kabuto",
+      "name": "Kabuto",
+      "description": "Donned only by true warriors."
+     },
+     {
+      "id": "oni_mask",
+      "name": "Oni Mask",
+      "description": "Unleash your inner demon."
+     },
+     {
+      "id": "straw_hat",
+      "name": "Straw Hat",
+      "description": "A must-have for the traveling wanderer."
+     },
+     {
+      "id": "sakura_ink",
+      "name": "Sakura Ink",
+      "description": "Fleeting beauty... forever etched in ink."
+     },
+     {
+      "id": "sakura_warrior",
+      "name": "Sakura Warrior",
+      "description": "Blossom and blade, united in purpose."
+     },
+     {
+      "id": "shurikens_mask",
+      "name": "Shuriken's Mask",
+      "description": "Aim with purpose."
+     }
+    ]
+   },
+   {
+    "name": "VALORANT CHAMPIONS",
+    "description": "All Paths End Here.",
+    "frames": [
+     {
+      "id": "valorant_champions_2024",
+      "name": "VALORANT Champions 2024",
+      "description": "All paths end here."
+     },
+     {
+      "id": "yoru_dimensional_drift",
+      "name": "Yoru Dimensional Drift",
+      "description": "Looking for me?"
+     },
+     {
+      "id": "viper_poison_cloud",
+      "name": "Viper Poison Cloud",
+      "description": "No one can hold their breath forever."
+     },
+     {
+      "id": "cypher_neural_theft",
+      "name": "Cypher Neural Theft",
+      "description": "Nothing stays hidden from me."
+     },
+     {
+      "id": "a_hint_of_clove",
+      "name": "A Hint of Clove",
+      "description": "Back again from the great beyond."
+     },
+     {
+      "id": "omens_cowl",
+      "name": "Omen's Cowl",
+      "description": "Embrace the shadows."
+     },
+     {
+      "id": "reynas_leer",
+      "name": "Reyna's Leer",
+      "description": "The last thing they'll ever see. Lucky them."
+     },
+     {
+      "id": "frag_out",
+      "name": "FRAG OUT",
+      "description": "Five down. None to go."
+     },
+     {
+      "id": "blade_storm",
+      "name": "Blade Storm",
+      "description": "Watch this."
+     }
+    ]
+   },
+   {
+    "name": "Spongebob",
+    "description": "Celebrate 25 years of nautical nonsense!",
+    "frames": [
+     {
+      "id": "spongebob",
+      "name": "SpongeBob",
+      "description": "Order up!"
+     },
+     {
+      "id": "imagination",
+      "name": "Imagination",
+      "description": "With imagination, I can be anything I want."
+     },
+     {
+      "id": "patrick_star",
+      "name": "Patrick Star",
+      "description": "He, she, me wumbo."
+     },
+     {
+      "id": "flower_clouds",
+      "name": "Flower Clouds",
+      "description": "Immerse yourself in Bikini Bottom."
+     },
+     {
+      "id": "gary_the_snail",
+      "name": "Gary the Snail",
+      "description": "Meow."
+     },
+     {
+      "id": "sandy_cheeks",
+      "name": "Sandy Cheeks",
+      "description": "Underwater breathing apparatus."
+     },
+     {
+      "id": "musclebob",
+      "name": "MuscleBob",
+      "description": "How tough are ya?"
+     }
+    ]
+   },
+   {
+    "name": "Dark Fantasy",
+    "description": "Approach, wanderer... dangerously charming relics await.",
+    "frames": [
+     {
+      "id": "midnight_sorceress",
+      "name": "Midnight Sorceress",
+      "description": "Wear the beauty of midnight."
+     },
+     {
+      "id": "malefic_crown",
+      "name": "Malefic Crown",
+      "description": "Fit for those who rule with an iron fist."
+     },
+     {
+      "id": "deaths_edge",
+      "name": "Death's Edge",
+      "description": "A great conversation starter... and ender."
+     },
+     {
+      "id": "spirit_embers",
+      "name": "Spirit Embers",
+      "description": "For protection against dark nights and unseen terrors."
+     },
+     {
+      "id": "eldritch_ring",
+      "name": "Eldritch Ring",
+      "description": "For those days when you want to feel extra cursed."
+     },
+     {
+      "id": "arcane_sigil",
+      "name": "Arcane Sigil",
+      "description": "Those who stare will fall under your spell."
+     }
+    ]
+   },
+   {
+    "name": "Palworld",
+    "description": "New island, new Pals, new adventures!",
+    "badge": "JULY 2024",
+    "frames": [
+     {
+      "id": "chillet",
+      "name": "Chillet",
+      "description": "Who doesn't love to cuddle?"
+     },
+     {
+      "id": "pal_sphere",
+      "name": "Pal Sphere",
+      "description": "Fingers crossed!"
+     },
+     {
+      "id": "cattiva",
+      "name": "Cattiva",
+      "description": "Cute... from a distance."
+     },
+     {
+      "id": "lamball",
+      "name": "Lamball",
+      "description": "Cozy, fluffy, and clumsy!"
+     },
+     {
+      "id": "depresso",
+      "name": "Depresso",
+      "description": "As enthusiastic as ever."
+     },
+     {
+      "id": "selyne",
+      "name": "Selyne",
+      "description": "A mysterious moonlight encounter."
+     }
+    ]
+   },
+   {
+    "name": "Arcade",
+    "description": "Press START to play.",
+    "frames": [
+     {
+      "id": "joystick",
+      "name": "Joystick",
+      "description": "Pressing buttons harder definitely increases your chances of winning."
+     },
+     {
+      "id": "clyde_invaders",
+      "name": "Clyde Invaders",
+      "description": "Rogue invaders have taken control of the galaxy. It's up to you to save the day."
+     },
+     {
+      "id": "pipedream",
+      "name": "Pipedream",
+      "description": "If you stare at this for 5,461 seconds without blinking, you win."
+     },
+     {
+      "id": "hot_shot",
+      "name": "Hot Shot",
+      "description": "Baller status: Pro."
+     },
+     {
+      "id": "mallow_jump",
+      "name": "Mallow Jump",
+      "description": "Hop till you drop!"
+     },
+     {
+      "id": "slither_n_snack",
+      "name": "Slither 'n Snack",
+      "description": "Gobble and grow to become the biggest snake in the garden."
+     }
+    ]
+   },
+   {
+    "name": "Feelin' Retro",
+    "description": "How ya feelin' today?",
+    "frames": [
+     {
+      "id": "feelin_awe",
+      "name": "Feelin' Awe",
+      "description": "When you touch the grass."
+     },
+     {
+      "id": "feelin_panic",
+      "name": "Feelin' Panic",
+      "description": "When you get challenged to a spontaneous rap battle."
+     },
+     {
+      "id": "feelin_nervous",
+      "name": "Feelin' Nervous",
+      "description": "When you ping @everyone."
+     },
+     {
+      "id": "feelin_scrumptious",
+      "name": "Feelin' Scrumptious",
+      "description": "When they let you cook."
+     }
+    ]
+   },
+   {
+    "name": "Pirates",
+    "description": "Don yer finest and set course, ye landlubbers.",
+    "frames": [
+     {
+      "id": "pirate_captain",
+      "name": "Pirate Captain",
+      "description": "Arrr... yer bounty comes due."
+     },
+     {
+      "id": "scallywag",
+      "name": "Scallywag",
+      "description": "Nay even a pirate can steal me good looks."
+     },
+     {
+      "id": "good_ol_pepper",
+      "name": "Good Ol' Pepper",
+      "description": "An old salt's trusty matey at sea."
+     },
+     {
+      "id": "crossbones",
+      "name": "Crossbones",
+      "description": "Cross me not, else a pile o' bones be yer fate."
+     },
+     {
+      "id": "cannon_fire",
+      "name": "Cannon Fire",
+      "description": "Sink yer foes in iron and let 'em be claimed by the sea..."
+     },
+     {
+      "id": "helmsman",
+      "name": "Helmsman",
+      "description": "Heading, cap'n?"
+     }
+    ]
+   },
+   {
+    "name": "Galaxy",
+    "description": "Reach for the stars.",
+    "frames": [
+     {
+      "id": "stardust",
+      "name": "Stardust",
+      "description": "The essence of the cosmos."
+     },
+     {
+      "id": "black_hole",
+      "name": "Black Hole",
+      "description": "An enigma of matter, space, and time."
+     },
+     {
+      "id": "constellations",
+      "name": "Constellations",
+      "description": "What secrets do the stars reveal?"
+     },
+     {
+      "id": "solar_orbit",
+      "name": "Solar Orbit",
+      "description": "An eternal dance of fiery passion."
+     },
+     {
+      "id": "ufo",
+      "name": "UFO",
+      "description": "The perfect ride for any grab-and-go heist."
+     },
+     {
+      "id": "astronaut_helmet",
+      "name": "Astronaut Helmet",
+      "description": "Always wear your helmet."
+     }
+    ]
+   },
+   {
+    "name": "Lofi Vibes",
+    "description": "Where chill meets mood.",
+    "frames": [
+     {
+      "id": "chromawave",
+      "name": "Chromawave",
+      "description": "Never miss a beat."
+     },
+     {
+      "id": "cozy_cat",
+      "name": "Cozy Cat",
+      "description": "Vibing one catnap at a time."
+     },
+     {
+      "id": "oasis",
+      "name": "Oasis",
+      "description": "Chilling in my comfort place."
+     },
+     {
+      "id": "rainy_mood",
+      "name": "Rainy Mood",
+      "description": "Feel the calm."
+     },
+     {
+      "id": "cozy_headphones",
+      "name": "Cozy Headphones",
+      "description": "Perfect for any tune."
+     },
+     {
+      "id": "doodling",
+      "name": "Doodling",
+      "description": "What do you mean I'm procrastinating?"
+     }
+    ]
+   },
+   {
+    "name": "VALORANT",
+    "description": "DEFY DEFINITION",
+    "badge": "APRIL 2024",
+    "frames": [
+     {
+      "id": "a_hint_of_clove",
+      "name": "A Hint of Clove",
+      "description": "Back again from the great beyond."
+     },
+     {
+      "id": "omens_cowl",
+      "name": "Omen's Cowl",
+      "description": "Embrace the shadows."
+     },
+     {
+      "id": "reynas_leer",
+      "name": "Reyna's Leer",
+      "description": "The last thing they'll ever see. Lucky them."
+     },
+     {
+      "id": "frag_out",
+      "name": "FRAG OUT",
+      "description": "Five down. None to go."
+     },
+     {
+      "id": "blade_storm",
+      "name": "Blade Storm",
+      "description": "Watch this."
+     }
+    ]
+   },
+   {
+    "name": "Springtoon",
+    "description": "You awaken to find yourself in a springtime wonderland.",
+    "frames": [
+     {
+      "id": "honeyblossom",
+      "name": "Honeyblossom",
+      "description": "Buzz meets bloom."
+     },
+     {
+      "id": "dandelion_duo",
+      "name": "Dandelion Duo",
+      "description": "Strengths: Cute and fluffy. Weaknesses: The breeze."
+     },
+     {
+      "id": "hugh_the_rainbow",
+      "name": "Hugh the Rainbow",
+      "description": "Does he have a hue for every mood?"
+     },
+     {
+      "id": "strawberry_vine",
+      "name": "Strawberry Vine",
+      "description": "Now that's a sweet harvest."
+     },
+     {
+      "id": "butterflies",
+      "name": "Butterflies",
+      "description": "We shall tickle the clouds today - join us!"
+     },
+     {
+      "id": "the_petal_pack",
+      "name": "The Petal Pack",
+      "description": "Comes with sunshine and smiles."
+     }
+    ]
+   },
+   {
+    "name": "Anime 2",
+    "description": "Senpai will definitely notice you.",
+    "frames": [
+     {
+      "id": "cat_ears",
+      "name": "Cat Ears",
+      "description": "≽ ^ • ⩊ • ^ ≼"
+     },
+     {
+      "id": "ki_energy",
+      "name": "Ki Energy",
+      "description": "Focus from within."
+     },
+     {
+      "id": "heartbloom",
+      "name": "Heartbloom",
+      "description": "Let your love blossom."
+     },
+     {
+      "id": "dismay",
+      "name": "Dismay",
+      "description": "Not like this..."
+     },
+     {
+      "id": "rage",
+      "name": "Rage",
+      "description": "THAT'S IT."
+     },
+     {
+      "id": "in_tears",
+      "name": "In Tears",
+      "description": "*sobbing*"
+     },
+     {
+      "id": "radiating_energy",
+      "name": "Radiating Energy",
+      "description": "Over EIGHT-THOUSAND-NINE-HUNDRED-NINETY-NINE!"
+     },
+     {
+      "id": "soul_leaving_body",
+      "name": "Soul Leaving Body",
+      "description": "Can I just disappear right now?"
+     },
+     {
+      "id": "sweat_drops",
+      "name": "Sweat Drops",
+      "description": "*laughs nervously*"
+     },
+     {
+      "id": "starry_eyed",
+      "name": "Starry Eyed",
+      "description": "Feelin' sparkly"
+     },
+     {
+      "id": "in_love",
+      "name": "In Love",
+      "description": "uwu"
+     },
+     {
+      "id": "shocked",
+      "name": "Shocked",
+      "description": "Nani?!!"
+     },
+     {
+      "id": "angry",
+      "name": "Angry",
+      "description": "How dare you"
+     }
+    ]
+   },
+   {
+    "name": "Elements",
+    "description": "Which will you unleash?",
+    "frames": [
+     {
+      "id": "fire",
+      "name": "Fire",
+      "description": "Ignite your flame within."
+     },
+     {
+      "id": "water",
+      "name": "Water",
+      "description": "Control the ebb and flow."
+     },
+     {
+      "id": "air",
+      "name": "Air",
+      "description": "Will the wind."
+     },
+     {
+      "id": "earth",
+      "name": "Earth",
+      "description": "Call the might of the earth."
+     },
+     {
+      "id": "lightning",
+      "name": "Lightning",
+      "description": "Electrify your presence."
+     },
+     {
+      "id": "balance",
+      "name": "Balance",
+      "description": "Harness the elements."
+     }
+    ]
+   },
+   {
+    "name": "Lunar New Year",
+    "description": "Roar into the Year of the Dragon.",
+    "badge": "SPRING 2024",
+    "frames": [
+     {
+      "id": "fan_flourish",
+      "name": "Fan Flourish",
+      "description": "Incredibly fan-tastic."
+     },
+     {
+      "id": "lunar_lanterns",
+      "name": "Lunar Lanterns",
+      "description": "Light the night."
+     },
+     {
+      "id": "firecrackers",
+      "name": "Firecrackers",
+      "description": "Don't try this at home!"
+     },
+     {
+      "id": "dragons_smile",
+      "name": "Dragon's Smile",
+      "description": "A dragon's grin fills your year with laughs."
+     },
+     {
+      "id": "lucky_envelopes",
+      "name": "Lucky Envelopes",
+      "description": "Capacity: 888 coins."
+     },
+     {
+      "id": "koi_pond",
+      "name": "Koi Pond",
+      "description": "Swimming in an eternal, peaceful circle."
+     }
+    ]
+   },
+   {
+    "name": "Cyberpunk",
+    "description": "Welcome to the neon embrace of the future.",
+    "frames": [
+     {
+      "id": "glitch",
+      "name": "Glitch",
+      "description": "Neurovisor disruption detected, please standby."
+     },
+     {
+      "id": "cybernetic",
+      "name": "Cybernetic",
+      "description": "Cybernetic visuals now online. Welcome aboard, runner."
+     },
+     {
+      "id": "digital_sunrise",
+      "name": "Digital Sunrise",
+      "description": "It's a new day in cyberspace."
+     },
+     {
+      "id": "implant",
+      "name": "Implant",
+      "description": "Get ready to jack in."
+     }
+    ]
+   },
+   {
+    "name": "Monsters",
+    "description": "We're not a menace, just misunderstood.",
+    "frames": [
+     {
+      "id": "beamchop",
+      "name": "Beamchop",
+      "description": "Awh it's so cu- AHHH"
+     },
+     {
+      "id": "stinkums",
+      "name": "Stinkums",
+      "description": "Questionably dealt. Definitely smelt."
+     },
+     {
+      "id": "chuck",
+      "name": "Chuck",
+      "description": "Wanna see what I had for lunch earlier?"
+     },
+     {
+      "id": "winkle",
+      "name": "Winkle",
+      "description": "Eye love you."
+     },
+     {
+      "id": "chewbert",
+      "name": "Chewbert",
+      "description": "Me chew gum, make bubbles, big fun."
+     },
+     {
+      "id": "doodlezard",
+      "name": "Doodlezard",
+      "description": "You might want to wash up after."
+     },
+     {
+      "id": "glop",
+      "name": "Glop",
+      "description": "Is there something in my teeth?"
+     },
+     {
+      "id": "gawblehop",
+      "name": "Gawblehop",
+      "description": "Talk about being tongue-tied."
+     }
+    ]
+   },
+   {
+    "name": "Winter Wonderland",
+    "description": "tis the season",
+    "badge": "WINTER 2023",
+    "frames": [
+     {
+      "id": "new_year_2024",
+      "name": "New Year",
+      "description": "Ringing in 2024!"
+     },
+     {
+      "id": "fresh_pine",
+      "name": "Fresh Pine",
+      "description": "Ah...the smell of Winter."
+     },
+     {
+      "id": "snowglobe",
+      "name": "Snowglobe",
+      "description": "Try not to shake too hard."
+     },
+     {
+      "id": "string_lights",
+      "name": "String Lights",
+      "description": "String up some holiday cheer."
+     }
+    ]
+   },
+   {
+    "name": "Halloween",
+    "description": "Fright and delight your friends, strangers, and friendly strangers.",
+    "badge": "FALL 2023",
+    "frames": [
+     {
+      "id": "graveyard_cat",
+      "name": "Graveyard Cat",
+      "description": "Just a cat on graveyard duty."
+     },
+     {
+      "id": "ghosts",
+      "name": "Ghosts",
+      "description": "Look at them just spinning and grinning all day..."
+     },
+     {
+      "id": "minions",
+      "name": "Minions",
+      "description": "Name a more iconic duo."
+     },
+     {
+      "id": "jack_o_lantern",
+      "name": "Jack-o'-Lantern",
+      "description": "You can practically hear its eerie cackle..."
+     }
+    ]
+   },
+   {
+    "name": "Fall",
+    "description": "There's a calm and cozy vibe in the air.",
+    "badge": "FALL 2023",
+    "frames": [
+     {
+      "id": "fall_leaves",
+      "name": "Fall Leaves",
+      "description": "Behold nature's dance."
+     },
+     {
+      "id": "pumpkin_spice",
+      "name": "Pumpkin Spice",
+      "description": "Sweets and spice make everything nice."
+     },
+     {
+      "id": "frog_hat",
+      "name": "Frog Hat",
+      "description": "Frogs and fashion go together and you can't tell me otherwise."
+     },
+     {
+      "id": "fox_hat",
+      "name": "Fox Hat",
+      "description": "Charming, cozy, and a little bit nosy."
+     }
+    ]
+   },
+   {
+    "name": "Fantasy",
+    "description": "You're walking in the forest and notice something magical and shiny.",
+    "frames": [
+     {
+      "id": "flaming_sword",
+      "name": "Flaming Sword",
+      "description": "Slaying the look and the monsters"
+     },
+     {
+      "id": "magical_potion",
+      "name": "Magical Potion",
+      "description": "Drink at your own risk"
+     },
+     {
+      "id": "fairy_sprites",
+      "name": "Fairy Sprites",
+      "description": "Here to guide you on your path"
+     },
+     {
+      "id": "wizards_staff",
+      "name": "Wizard's Staff",
+      "description": "How much power does it hold?"
+     },
+     {
+      "id": "glowing_runes",
+      "name": "Glowing Runes",
+      "description": "I wonder what these symbols mean"
+     },
+     {
+      "id": "defensive_shield",
+      "name": "Defensive Shield",
+      "description": "Use against pointy things"
+     },
+     {
+      "id": "skull_medallion",
+      "name": "Skull Medallion",
+      "description": "Earned through unknown means"
+     },
+     {
+      "id": "treasure_and_key",
+      "name": "Treasure and Key",
+      "description": "What glorious treasures lie within?"
+     }
+    ]
+   },
+   {
+    "name": "Anime",
+    "description": "Senpai will definitely notice you.",
+    "frames": [
+     {
+      "id": "radiating_energy",
+      "name": "Radiating Energy",
+      "description": "Over EIGHT-THOUSAND-NINE-HUNDRED-NINETY-NINE!"
+     },
+     {
+      "id": "soul_leaving_body",
+      "name": "Soul Leaving Body",
+      "description": "Can I just disappear right now?"
+     },
+     {
+      "id": "sweat_drops",
+      "name": "Sweat Drops",
+      "description": "*laughs nervously*"
+     },
+     {
+      "id": "starry_eyed",
+      "name": "Starry Eyed",
+      "description": "Feelin' sparkly"
+     },
+     {
+      "id": "in_love",
+      "name": "In Love",
+      "description": "uwu"
+     },
+     {
+      "id": "shocked",
+      "name": "Shocked",
+      "description": "Nani?!!"
+     },
+     {
+      "id": "angry",
+      "name": "Angry",
+      "description": "How dare you"
+     }
+    ]
+   },
+   {
+    "name": "Breakfast",
+    "description": "Breakfast is definitely the most important meal of the day.",
+    "frames": [
+     {
+      "id": "toast",
+      "name": "Toast",
+      "description": "It is toast"
+     },
+     {
+      "id": "morning_coffee",
+      "name": "Morning Coffee",
+      "description": "Don't talk to me until I finish this"
+     },
+     {
+      "id": "fried_egg",
+      "name": "Fried Egg",
+      "description": "I like mine sunny side-up"
+     },
+     {
+      "id": "blueberry_jam",
+      "name": "Blueberry Jam",
+      "description": "MMMM JUICY"
+     },
+     {
+      "id": "donut",
+      "name": "Donut",
+      "description": "Never enough sprinkles"
+     },
+     {
+      "id": "pancakes",
+      "name": "Pancakes",
+      "description": "How high can you stack 'em?"
+     }
+    ]
+   },
+   {
+    "name": "Disxcore",
+    "description": "Available to use with an active Nitro subscription.",
+    "frames": [
+     {
+      "id": "disxcore_headset",
+      "name": "DISXCORE Headset",
+      "description": "Everything sounds better with these on"
+     },
+     {
+      "id": "pink_futuristic_ui",
+      "name": "Futuristic UI",
+      "description": "BEEP BOOP"
+     },
+     {
+      "id": "green_smoke",
+      "name": "Smoke",
+      "description": "Now you see me, now you don't"
+     }
+    ]
+   },
+   {
+    "name": "Discord 8th Birthday",
+    "description": "",
+    "badge": "JUNE 2023",
+    "frames": [
+     {
+      "id": "disxcore_headset",
+      "name": "Blue Headset",
+      "description": "Everything sounds better with these on."
+     },
+     {
+      "id": "pink_headset",
+      "name": "Pink Headset",
+      "description": "Everything sounds better with these on."
+     },
+     {
+      "id": "green_headset",
+      "name": "Green Headset",
+      "description": "Everything sounds better with these on."
+     },
+     {
+      "id": "blue_futuristic_ui",
+      "name": "Blue Futuristic UI",
+      "description": "BEEP BOOP"
+     },
+     {
+      "id": "pink_futuristic_ui",
+      "name": "Pink Futuristic UI",
+      "description": "BEEP BOOP"
+     },
+     {
+      "id": "green_futuristic_ui",
+      "name": "Green Futuristic UI",
+      "description": "BEEP BOOP"
+     },
+     {
+      "id": "blue_smoke",
+      "name": "Blue Smoke",
+      "description": "Now you see me, now you don't"
+     },
+     {
+      "id": "pink_smoke",
+      "name": "Pink Smoke",
+      "description": "Now you see me, now you don't"
+     },
+     {
+      "id": "green_smoke",
+      "name": "Green Smoke",
+      "description": "Now you see me, now you don't"
+     },
+     {
+      "id": "blue_gyroscope",
+      "name": "Blue Gyroscope",
+      "description": "Keeping your avatar stable while stylish."
+     },
+     {
+      "id": "pink_gyroscope",
+      "name": "Pink Gyroscope",
+      "description": "Keeping your avatar stable while stylish."
+     },
+     {
+      "id": "green_gyroscope",
+      "name": "Green Gyroscope",
+      "description": "Keeping your avatar stable while stylish."
+     },
+     {
+      "id": "blue_shine_helmet",
+      "name": "Blue Shine Helmet",
+      "description": "Always wear your helmet."
+     },
+     {
+      "id": "pink_shine_helmet",
+      "name": "Pink Shine Helmet",
+      "description": "Always wear your helmet."
+     },
+     {
+      "id": "green_shine_helmet",
+      "name": "Green Shine Helmet",
+      "description": "Always wear your helmet."
+     },
+     {
+      "id": "blue_hyper_helmet",
+      "name": "Blue Hyper Helmet",
+      "description": "Always wear your helmet."
+     },
+     {
+      "id": "pink_hyper_helmet",
+      "name": "Pink Hyper Helmet",
+      "description": "Always wear your helmet."
+     },
+     {
+      "id": "green_hyper_helmet",
+      "name": "Green Hyper Helmet",
+      "description": "Always wear your helmet."
+     },
+     {
+      "id": "saw",
+      "name": "Saw",
+      "description": "Here to make your avatar more stylish... and dangerous!"
+     }
+    ]
+   },
+   {
+    "name": "Spring '23",
+    "description": "Limited time decoration from Spring 2023",
+    "badge": "APRIL 2023",
+    "frames": [
+     {
+      "id": "sakura",
+      "name": "Sakura",
+      "description": "Close your eyes and breathe."
+     },
+     {
+      "id": "sakura_pink",
+      "name": "Pink Sakura",
+      "description": "Close your eyes and breathe."
+     },
+     {
+      "id": "sakura_ukon",
+      "name": "Ukon Sakura",
+      "description": "Close your eyes and breathe."
+     },
+     {
+      "id": "sakura_gyoiko",
+      "name": "Gyoiko Sakura",
+      "description": "Close your eyes and breathe."
+     },
+     {
+      "id": "mushroom_1",
+      "name": "Mushroom #1",
+      "description": "A mushroom."
+     },
+     {
+      "id": "mushroom_2",
+      "name": "Mushroom #2",
+      "description": "A mushroom."
+     },
+     {
+      "id": "mushroom_3",
+      "name": "Mushroom #3",
+      "description": "A mushroom."
+     },
+     {
+      "id": "mushroom_4",
+      "name": "Mushroom #4",
+      "description": "A mushroom."
+     },
+     {
+      "id": "forest",
+      "name": "Forest",
+      "description": "A forest."
+     },
+     {
+      "id": "frog_1",
+      "name": "Frog #1",
+      "description": "*ribbit*"
+     },
+     {
+      "id": "frog_derpy",
+      "name": "Frog #2",
+      "description": "*ribbit*"
+     },
+     {
+      "id": "frog_3",
+      "name": "Frog #3",
+      "description": "*ribbit*"
+     },
+     {
+      "id": "frog_angry",
+      "name": "Frog #4",
+      "description": "*ribbit*"
+     },
+     {
+      "id": "cat_1",
+      "name": "Lazy Cat #1",
+      "description": "A lazy cat."
+     },
+     {
+      "id": "cat_2",
+      "name": "Lazy Cat #2",
+      "description": "A lazy cat."
+     },
+     {
+      "id": "cat_3",
+      "name": "Lazy Cat #3",
+      "description": "A lazy cat."
+     },
+     {
+      "id": "cat_4",
+      "name": "Lazy Cat #4",
+      "description": "A lazy cat."
+     },
+     {
+      "id": "dog_1",
+      "name": "Dogs #1",
+      "description": "Happy dogs."
+     },
+     {
+      "id": "dog_2",
+      "name": "Dogs #2",
+      "description": "Happy dogs."
+     },
+     {
+      "id": "dog_3",
+      "name": "Dogs #3",
+      "description": "Happy dogs."
+     }
+    ]
+   },
+   {
+    "name": "Snowsgiving",
+    "description": "❆ Happy Snowsgiving! ❆",
+    "badge": "WINTER 2022",
+    "frames": [
+     {
+      "id": "blanket_green",
+      "name": "Green Blanket",
+      "description": "Limited time decoration from December 2022. Given to all nitro subscribers."
+     },
+     {
+      "id": "blanket_orange",
+      "name": "Orange Blanket",
+      "description": "Limited time decoration from December 2022. Given to all nitro subscribers."
+     },
+     {
+      "id": "blanket_pink",
+      "name": "Pink Blanket",
+      "description": "Limited time decoration from December 2022. Given to all nitro subscribers."
+     },
+     {
+      "id": "blanket_purple",
+      "name": "Purple Blanket",
+      "description": "Limited time decoration from December 2022. Given to all nitro subscribers."
+     },
+     {
+      "id": "box_white_blue",
+      "name": "White Box",
+      "description": "Limited time decoration from December 2022. Given to all nitro subscribers."
+     },
+     {
+      "id": "box_blue_yellow",
+      "name": "Blue Box",
+      "description": "Limited time decoration from December 2022. Given to all nitro subscribers."
+     },
+     {
+      "id": "box_green_red",
+      "name": "Green Box",
+      "description": "Limited time decoration from December 2022. Given to all nitro subscribers."
+     },
+     {
+      "id": "box_red_white",
+      "name": "Red Box",
+      "description": "Limited time decoration from December 2022. Given to all nitro subscribers."
+     },
+     {
+      "id": "box_red_white_blue",
+      "name": "Red White Box",
+      "description": "Limited time decoration from December 2022. Given to all nitro subscribers."
+     },
+     {
+      "id": "confetti_festive",
+      "name": "Festive Confetti",
+      "description": "Limited time decoration from December 2022. Given to all nitro subscribers."
+     },
+     {
+      "id": "confetti_fire",
+      "name": "Fire Confetti",
+      "description": "Limited time decoration from December 2022. Given to all nitro subscribers."
+     },
+     {
+      "id": "confetti_ice",
+      "name": "Ice Confetti",
+      "description": "Limited time decoration from December 2022. Given to all nitro subscribers."
+     },
+     {
+      "id": "confetti_mint",
+      "name": "Mint Confetti",
+      "description": "Limited time decoration from December 2022. Given to all nitro subscribers."
+     },
+     {
+      "id": "confetti_star",
+      "name": "Star Confetti",
+      "description": "Limited time decoration from December 2022. Given to all nitro subscribers."
+     },
+     {
+      "id": "confetti_vaporwave",
+      "name": "Vaporwave Confetti",
+      "description": "Limited time decoration from December 2022. Given to all nitro subscribers."
+     },
+     {
+      "id": "ice_cube",
+      "name": "Icecube",
+      "description": "Limited time decoration from December 2022. Given to all nitro subscribers."
+     },
+     {
+      "id": "icicle_gleaming",
+      "name": "Gleaming Icicle",
+      "description": "Limited time decoration from December 2022. Given to all nitro subscribers."
+     },
+     {
+      "id": "icicle_snowing",
+      "name": "Snowing Icicle",
+      "description": "Limited time decoration from December 2022. Given to all nitro subscribers."
+     },
+     {
+      "id": "teacup_blue",
+      "name": "Blue Teacup",
+      "description": "Limited time decoration from December 2022. Given to all nitro subscribers."
+     },
+     {
+      "id": "teacup_orange",
+      "name": "Orange Teacup",
+      "description": "Limited time decoration from December 2022. Given to all nitro subscribers."
+     },
+     {
+      "id": "teacup_pink",
+      "name": "Pink Teacup",
+      "description": "Limited time decoration from December 2022. Given to all nitro subscribers."
+     },
+     {
+      "id": "teacup_red",
+      "name": "Red Teacup",
+      "description": "Limited time decoration from December 2022. Given to all nitro subscribers."
+     }
+    ]
+   }
+  ],
+  "success": true
+ },
+ "nameplates": {
+  "nameplates": [
+   {
+    "id": "carbon",
+    "name": "Carbon",
+    "description": "Polished steel on a hard edge, with a lime glow under it.",
+    "price": 25,
+    "rarity": "common"
+   },
+   {
+    "id": "dusk",
+    "name": "Dusk",
+    "description": "Sunset through the letters, the first stars out above.",
+    "price": 25,
+    "rarity": "common"
+   },
+   {
+    "id": "washi",
+    "name": "Washi",
+    "description": "Warm cream ink, stamped with a red seal.",
+    "price": 25,
+    "rarity": "common"
+   },
+   {
+    "id": "sakura",
+    "name": "Sakura Drift",
+    "description": "Blossom pink, and petals coming down behind the name.",
+    "price": 50,
+    "rarity": "rare"
+   },
+   {
+    "id": "rainline",
+    "name": "Rainline",
+    "description": "A neon sign in the rain. The tube stutters now and then.",
+    "price": 50,
+    "rarity": "rare"
+   },
+   {
+    "id": "tidal",
+    "name": "Tidal",
+    "description": "Sea glass, a swell rolling past under it and bubbles coming up.",
+    "price": 50,
+    "rarity": "rare"
+   },
+   {
+    "id": "ember",
+    "name": "Ember",
+    "description": "Lit from below, on a bed of heat, throwing sparks.",
+    "price": 100,
+    "rarity": "legendary"
+   },
+   {
+    "id": "circuit",
+    "name": "Circuit",
+    "description": "Phosphor green, a cursor that never stops blinking, bits coming loose.",
+    "price": 100,
+    "rarity": "legendary"
+   },
+   {
+    "id": "moonlit",
+    "name": "Moonlit",
+    "description": "Moon-white, a crescent hooked on the last letter, stars that come and go.",
+    "price": 100,
+    "rarity": "legendary"
+   },
+   {
+    "id": "aurora",
+    "name": "Aurora",
+    "description": "Pale letters with the lights hanging behind them, swaying.",
+    "price": 125,
+    "rarity": "mythic"
+   },
+   {
+    "id": "crimson",
+    "name": "Crimson Slash",
+    "description": "One stroke of red ink, the name written over it in white.",
+    "price": 125,
+    "rarity": "mythic"
+   },
+   {
+    "id": "selenite",
+    "name": "Selenite",
+    "description": "Rose gold, a cut stone hooked on the last letter, light all round it.",
+    "price": 150,
+    "rarity": "mythic"
+   },
+   {
+    "id": "matcha",
+    "name": "Matcha",
+    "description": "Cream to tea green, with a leaf tucked on the last letter.",
+    "price": 25,
+    "rarity": "common"
+   },
+   {
+    "id": "peach",
+    "name": "Peach",
+    "description": "Soft peach and coral, a blush behind it and a small heart on the shoulder.",
+    "price": 25,
+    "rarity": "common"
+   },
+   {
+    "id": "firefly",
+    "name": "Firefly",
+    "description": "Lantern yellow over a dark meadow, fireflies wandering round the name.",
+    "price": 50,
+    "rarity": "rare"
+   },
+   {
+    "id": "snowfall",
+    "name": "First Snow",
+    "description": "Ice-white letters, a cold glow under them and snow coming down behind.",
+    "price": 50,
+    "rarity": "rare"
+   },
+   {
+    "id": "momiji",
+    "name": "Momiji",
+    "description": "Gold to maple red, and autumn leaves coming down behind the name.",
+    "price": 50,
+    "rarity": "rare"
+   },
+   {
+    "id": "bubblegum",
+    "name": "Bubblegum",
+    "description": "Cotton candy, pink to lilac to sky, little hearts floating up.",
+    "price": 50,
+    "rarity": "rare"
+   },
+   {
+    "id": "matsuri",
+    "name": "Matsuri",
+    "description": "Festival gold, a paper lantern swaying at each end and sparks lifting.",
+    "price": 175,
+    "rarity": "mythic"
+   },
+   {
+    "id": "seraph",
+    "name": "Seraph",
+    "description": "White gold, a halo floating over the name and feathers drifting down.",
+    "price": 175,
+    "rarity": "mythic"
+   },
+   {
+    "id": "starfall",
+    "name": "Starfall",
+    "description": "Night-sky blue in a field of stars, and now and then a comet crossing.",
+    "price": 175,
+    "rarity": "mythic"
+   },
+   {
+    "id": "royal",
+    "name": "Royal",
+    "description": "Polished gold, a crown set crooked on the first letter, and glints.",
+    "price": 100,
+    "rarity": "legendary"
+   },
+   {
+    "id": "raijin",
+    "name": "Raijin",
+    "description": "Electric white to violet over a storm, a bolt on the last letter that strikes twice.",
+    "price": 200,
+    "rarity": "mythic"
+   },
+   {
+    "id": "nebula",
+    "name": "Nebula",
+    "description": "Violet and indigo rolling through, a cloud of gas, a ringed planet, stars.",
+    "price": 200,
+    "rarity": "mythic"
+   },
+   {
+    "id": "kochou",
+    "name": "Kochou",
+    "description": "Lilac letters, and two butterflies flitting round the name.",
+    "price": 200,
+    "rarity": "mythic"
+   }
+  ],
+  "success": true
+ },
+ "effects": {
+  "effects": [
+   {
+    "id": "sakura",
+    "name": "Sakura Storm",
+    "description": "A gust of petals crosses the banner and a ring of them circles the avatar.",
+    "price": 125,
+    "rarity": "legendary"
+   },
+   {
+    "id": "starfall",
+    "name": "Starfall",
+    "description": "A meteor shower crosses the banner and the last one hits the avatar.",
+    "price": 125,
+    "rarity": "legendary"
+   },
+   {
+    "id": "kochou",
+    "name": "Kochou",
+    "description": "Glowing butterflies burst from the avatar and stream across the banner.",
+    "price": 125,
+    "rarity": "legendary"
+   },
+   {
+    "id": "koi",
+    "name": "Koi",
+    "description": "Two koi leap across the banner, then circle the avatar.",
+    "price": 125,
+    "rarity": "legendary"
+   },
+   {
+    "id": "kurage",
+    "name": "Kurage",
+    "description": "A bloom of glowing jellyfish rises through the banner.",
+    "price": 125,
+    "rarity": "legendary"
+   },
+   {
+    "id": "cinder",
+    "name": "Cinder",
+    "description": "A burning edge crosses the banner and leaves it smouldering.",
+    "price": 125,
+    "rarity": "legendary"
+   },
+   {
+    "id": "raijin",
+    "name": "Raijin",
+    "description": "Lightning walks down the banner and strikes the avatar.",
+    "price": 150,
+    "rarity": "mythic"
+   },
+   {
+    "id": "crimson",
+    "name": "Crimson Slash",
+    "description": "Three blade cuts cross the banner and an X lands on the avatar.",
+    "price": 150,
+    "rarity": "mythic"
+   },
+   {
+    "id": "hanabi",
+    "name": "Hanabi",
+    "description": "Fireworks burst over the banner, with a gold one behind the avatar.",
+    "price": 150,
+    "rarity": "mythic"
+   },
+   {
+    "id": "frost",
+    "name": "Frostbite",
+    "description": "The banner freezes over, cracks and shatters. Snow keeps falling.",
+    "price": 150,
+    "rarity": "mythic"
+   },
+   {
+    "id": "arcana",
+    "name": "Arcana",
+    "description": "Cards fly across the banner and a hand fans out behind the avatar.",
+    "price": 150,
+    "rarity": "mythic"
+   },
+   {
+    "id": "kitsune",
+    "name": "Kitsune",
+    "description": "Nine tails unfurl behind the avatar and foxfire lights the banner.",
+    "price": 150,
+    "rarity": "mythic"
+   },
+   {
+    "id": "oni",
+    "name": "Oni",
+    "description": "Claws rake the banner, eyes open in the dark, and horns grow on the avatar.",
+    "price": 150,
+    "rarity": "mythic"
+   },
+   {
+    "id": "onmyo",
+    "name": "Onmyo",
+    "description": "A white comet and a black one collide, then chase each other round the avatar.",
+    "price": 150,
+    "rarity": "mythic"
+   },
+   {
+    "id": "seraph",
+    "name": "Seraph",
+    "description": "Wings of light unfold behind the avatar under a halo.",
+    "price": 175,
+    "rarity": "mythic"
+   },
+   {
+    "id": "rift",
+    "name": "Rift",
+    "description": "The banner cracks open on a void, and something looks out.",
+    "price": 175,
+    "rarity": "mythic"
+   },
+   {
+    "id": "coronation",
+    "name": "Coronation",
+    "description": "Gold rains down, a laurel wreath grows, and a crown drops onto the avatar.",
+    "price": 175,
+    "rarity": "mythic"
+   },
+   {
+    "id": "phoenix",
+    "name": "Phoenix",
+    "description": "A blue firebird keeps crossing the banner on beating wings.",
+    "price": 175,
+    "rarity": "mythic"
+   },
+   {
+    "id": "limit",
+    "name": "Limit Break",
+    "description": "Chains shatter across the banner and a golden aura roars up.",
+    "price": 175,
+    "rarity": "mythic"
+   },
+   {
+    "id": "tenbatsu",
+    "name": "Tenbatsu",
+    "description": "Pillars of light strike down across the banner and onto the avatar.",
+    "price": 175,
+    "rarity": "mythic"
+   },
+   {
+    "id": "eclipse",
+    "name": "Eclipse",
+    "description": "The avatar becomes a black sun with a blazing corona.",
+    "price": 175,
+    "rarity": "mythic"
+   },
+   {
+    "id": "ryu",
+    "name": "Ryu",
+    "description": "A fire dragon swims the banner and rings the avatar in flame.",
+    "price": 200,
+    "rarity": "mythic"
+   },
+   {
+    "id": "supernova",
+    "name": "Supernova",
+    "description": "Light is pulled into the avatar, then it blows.",
+    "price": 200,
+    "rarity": "mythic"
+   },
+   {
+    "id": "singularity",
+    "name": "Singularity",
+    "description": "The avatar collapses into a black hole ringed with light.",
+    "price": 200,
+    "rarity": "mythic"
+   }
+  ],
+  "success": true
+ }
+}

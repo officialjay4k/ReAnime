@@ -5,6 +5,7 @@
  */
 
 import { db } from './db';
+import { UPSTREAM_CATALOG } from './shop-catalog';
 
 export interface ShopItem {
 	type: 'frame' | 'nameplate' | 'profile_effect' | 'boost';
@@ -118,7 +119,7 @@ const DEFAULT_CATALOG: ShopItem[] = [
 /** Store stock when an admin has shelved any, otherwise the default catalogue. */
 const stock = (): ShopItem[] => {
 const items = db().shop ?? [];
-return items.length ? items : DEFAULT_CATALOG;
+return items.length ? items : (UPSTREAM_CATALOG as unknown as ShopItem[]);
 };
 
 
