@@ -35,7 +35,12 @@ export const handle: Handle = async ({ event, resolve }) => {
 	// Settings is open to guests: playback and display options are per device, and
 	// SettingsShell hides the account, notification, privacy, sync and security panes.
 	// The site marks the interface locale in a cookie; match the name it uses.
-	if (!event.cookies.get('APP_LOCALE')) {
+	// Only documents get the cookie: setting it on stylesheets and chunks would make
+	// every static response uncacheable by shared caches.
+	const isDocument =
+		event.request.method === 'GET' &&
+		(event.request.headers.get('accept') ?? '').includes('text/html');
+	if (isDocument && !event.cookies.get('APP_LOCALE')) {
 		event.cookies.set('APP_LOCALE', 'en', {
 			path: '/',
 			maxAge: 60 * 60 * 24 * 365,

@@ -184,7 +184,7 @@ const cardShape = (a: Anime) => ({
 	anime_id: a.anime_id,
 	title: a.title,
 	cover_image: a.cover_image,
-	banner_image: a.banner_image,
+	banner_image: a.banner_image?.replace('/t/p/original/', '/t/p/w1280/') ?? null,
 	clearart:
 		a.clearart || clearartFor([a.title?.english, a.title?.romaji, a.title?.user_preferred]) || '',
 	description: a.description,
@@ -325,19 +325,19 @@ const chessOpen: Handler = async (ctx) => {
 
 const chessClose: Handler = (ctx) => {
 	const user = authed(ctx);
-	return ok({ ...closeTable(user, (ctx.params.slug ?? ctx.params.id ?? '')), success: true });
+	return ok({ ...closeTable(user, ctx.params.slug ?? ctx.params.id ?? ''), success: true });
 };
 
 const chessJoin: Handler = (ctx) => {
 	const user = authed(ctx);
-	const result = joinTable(user, (ctx.params.slug ?? ctx.params.id ?? ''));
+	const result = joinTable(user, ctx.params.slug ?? ctx.params.id ?? '');
 	if (result.error) return json({ message: result.error, success: false }, { status: 400 });
 	return ok({ success: true, ...result });
 };
 
 const chessGame: Handler = (ctx) => {
 	const viewer = currentUser(ctx.cookies)?.user ?? null;
-	const game = gameView((ctx.params.slug ?? ctx.params.id ?? ''), viewer);
+	const game = gameView(ctx.params.slug ?? ctx.params.id ?? '', viewer);
 	if (!game) throw error(404, 'No such game');
 	return ok(game);
 };
@@ -345,21 +345,21 @@ const chessGame: Handler = (ctx) => {
 const chessMove: Handler = async (ctx) => {
 	const user = authed(ctx);
 	const body = (await ctx.request.json().catch(() => ({}))) as Record<string, unknown>;
-	const result = playMove(user, (ctx.params.slug ?? ctx.params.id ?? ''), body);
+	const result = playMove(user, ctx.params.slug ?? ctx.params.id ?? '', body);
 	if (result.error) return json({ message: result.error, success: false }, { status: 400 });
 	return ok({ success: true, ...result });
 };
 
 const chessResign: Handler = (ctx) => {
 	const user = authed(ctx);
-	const result = resign(user, (ctx.params.slug ?? ctx.params.id ?? ''));
+	const result = resign(user, ctx.params.slug ?? ctx.params.id ?? '');
 	if (result.error) return json({ message: result.error, success: false }, { status: 400 });
 	return ok({ success: true, ...result });
 };
 
 const chessDraw: Handler = (ctx) => {
 	const user = authed(ctx);
-	const result = offerDraw(user, (ctx.params.slug ?? ctx.params.id ?? ''));
+	const result = offerDraw(user, ctx.params.slug ?? ctx.params.id ?? '');
 	if (result.error) return json({ message: result.error, success: false }, { status: 400 });
 	return ok({ success: true, ...result });
 };
@@ -1308,6 +1308,8 @@ const trendingSearches: Handler = () =>
 const SCHEDULE_SLIM_KEYS = [
 	'anime_id',
 	'title',
+	'cover_image',
+	'genres',
 	'format',
 	'episode_number',
 	'episode_date',
@@ -1319,10 +1321,15 @@ const SCHEDULE_SLIM_KEYS = [
 const slimEpisode = (e: Record<string, unknown>) => {
 	const out: Record<string, unknown> = {};
 	for (const key of SCHEDULE_SLIM_KEYS) out[key] = e[key];
+	// Three cover sizes per row is most of the payload; the grid and its wash only
+	// ever read `large` and `medium`.
+	const cover = e.cover_image as Record<string, string> | undefined;
+	if (cover)
+		out.cover_image = { large: cover.large ?? cover.medium, medium: cover.medium ?? cover.large };
 	return out;
 };
 
-const scheduleHandler: Handler = (ctx) => {
+const scheduleHandlerLocal: Handler = (ctx) => {
 	const week = String(Number(ctx.url.searchParams.get('week') ?? 0));
 	const store = scheduleData.weeks as Record<string, any>;
 	const payload = store[week] ?? store['0'];
@@ -3794,6 +3801,13 @@ const streamMedia: Handler = async (ctx) => {
 	}
 };
 
+const scheduleHandler: Handler = async (ctx) => {
+	const res = await scheduleHandlerLocal(ctx);
+	// The grid changes once a day at most; let browsers and the CDN hold a copy.
+	res.headers.set('cache-control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=600');
+	return res;
+};
+
 const ROUTES: [RegExp, Record<string, Handler>][] = [
 	[/^\/stream\/sources$/, { GET: streamSources }],
 	[/^\/stream\/providers$/, { GET: streamProviders }],
@@ -4007,7 +4021,8 @@ export async function titleLogo(tmdbId?: number | null): Promise<string | null> 
 		);
 		const data = await res.json();
 		const logo = data?.logos?.find((l: any) => l.iso_639_1 === 'en') ?? data?.logos?.[0];
-		const url = logo ? `https://image.tmdb.org/t/p/w500${logo.file_path}` : null;
+		// Rendered at most ~96 px tall in the hero and title rows; w300 is ample.
+		const url = logo ? `https://image.tmdb.org/t/p/w300${logo.file_path}` : null;
 		logoCache.set(tmdbId, url);
 		return url;
 	} catch {

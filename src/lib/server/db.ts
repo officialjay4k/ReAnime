@@ -125,7 +125,7 @@ export interface Comment {
 	pinned: boolean;
 	hidden: boolean;
 	spoiler: boolean;
-        edited_at?: string;
+	edited_at?: string;
 }
 
 export interface Post {
@@ -143,7 +143,7 @@ export interface Post {
 	pinned: boolean;
 	locked: boolean;
 	spoiler: boolean;
-        edited_at?: string;
+	edited_at?: string;
 	slug: string;
 	content_html?: string;
 	media?: { type: 'image' | 'video'; url: string; alt?: string }[];
@@ -160,11 +160,11 @@ export interface Post {
 /** One person's up- or downvote on a post or comment. The row is the truth;
  *  the counter on the target is kept in step with it. */
 export interface Vote {
-        user_id: string;
-        target_type: 'post' | 'comment';
-        target_id: string;
-        direction: 1 | -1;
-        at: string;
+	user_id: string;
+	target_type: 'post' | 'comment';
+	target_id: string;
+	direction: 1 | -1;
+	at: string;
 }
 
 export interface Notification {
@@ -361,10 +361,10 @@ export interface QuestRow {
 
 /** One row per member: their code, and who joined with it. */
 export interface InviteRow {
-        code: string;
-        user_id: string;
-        created_at: string;
-        uses: { user_id: string; at: string }[];
+	code: string;
+	user_id: string;
+	created_at: string;
+	uses: { user_id: string; at: string }[];
 }
 
 const DATA_DIR =
@@ -683,8 +683,55 @@ function mergeDocs(remote: DB, local: DB): DB {
 	return merged;
 }
 
+/**
+ * Keeps the synced document inside the limits of its single Postgres row.
+ *
+ * Expired sessions and old notifications are dead weight that would otherwise be
+ * rewritten and shipped to the database on every save. The caps are generous
+ * enough that a busy site never notices, and the warning fires long before the
+ * row becomes awkward for the pooler.
+ */
+const MAX_NOTIFICATIONS_PER_USER = 200;
+const MAX_LEVEL_EVENTS = 500;
+const DOC_WARN_BYTES = 1_000_000;
+
+export function prune(doc: DB): void {
+	const now = Date.now();
+	if (Array.isArray(doc.sessions)) {
+		// Sessions carry no expiry of their own; 30 days matches the cookie.
+		doc.sessions = doc.sessions.filter((s) => {
+			const at = Date.parse(s.created_at ?? '');
+			return Number.isNaN(at) || now - at < 30 * 86_400_000;
+		});
+	}
+	if (Array.isArray(doc.notifications)) {
+		const byUser = new Map<string, Notification[]>();
+		for (const n of doc.notifications) {
+			const list = byUser.get(n.user_id) ?? [];
+			list.push(n);
+			byUser.set(n.user_id, list);
+		}
+		const kept: Notification[] = [];
+		for (const list of byUser.values()) {
+			list.sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+			kept.push(...list.slice(0, MAX_NOTIFICATIONS_PER_USER));
+		}
+		doc.notifications = kept;
+	}
+	if (Array.isArray(doc.level_events) && doc.level_events.length > MAX_LEVEL_EVENTS) {
+		doc.level_events = doc.level_events.slice(-MAX_LEVEL_EVENTS);
+	}
+	if (Array.isArray(doc.chat) && doc.chat.length > 30) doc.chat = doc.chat.slice(-30);
+}
+
 export function save(): void {
 	if (!cache) return;
+	prune(cache);
+	if (pgEnabled() && Buffer.byteLength(JSON.stringify(cache)) > DOC_WARN_BYTES) {
+		console.warn(
+			`[db] document is ${(Buffer.byteLength(JSON.stringify(cache)) / 1024 / 1024).toFixed(2)} MB`
+		);
+	}
 	if (!pgEnabled()) {
 		mkdirSync(dirname(DB_FILE), { recursive: true });
 		writeFileSync(DB_FILE, JSON.stringify(cache, null, 1));

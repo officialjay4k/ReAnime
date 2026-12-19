@@ -1124,3 +1124,35 @@ Two dead ends in the news index, both invisible from the captured markup:
   (`tests/isolate-data-dir.ts`). The assertions are unchanged; the test simply
   stops reading a developer's runtime JSON, which had been the reason it failed
   after any local smoke script left plaintext accounts behind.
+
+## Artwork sizes are chosen per element, not per source
+
+Decision: every TMDB URL is rewritten to the token the element paints at
+(`$lib/img.ts`), and `cardShape` never emits `/t/p/original/`.
+
+Why: a single `original` backdrop is 1–3 MB and the hero preloaded five of them
+before any interaction. The size token is the only thing TMDB exposes, so it is
+also the cheapest lever we have without adding an image proxy to the request
+path. `w300` covers clearart and list washes (painted ≤ 96 px tall), `w1280`
+covers full-bleed hero backdrops. AniList offers only fixed variants (small /
+medium / large / extraLarge), so rails keep `medium` — the same files upstream
+serves.
+
+## The hero warms two slides, not all of them
+
+Decision: the carousel keeps a warm set of the active slide plus the next one
+and drops the stylesheet-level preload of every slide.
+
+Why: the backdrop is a CSS `background-image`, which the browser fetches the
+moment the rule exists, not when it becomes visible. Warming two slides keeps
+the 700 ms crossfade seamless (the next image is already in cache) while
+removing three full-width requests from first paint.
+
+## Documents get the locale cookie, assets do not
+
+Decision: `APP_LOCALE` is only set when the request accepts `text/html`.
+
+Why: a `set-cookie` on `/_app/immutable/*` and `/vendor.css` prevents shared
+caches from storing them and defeats the `immutable` long-cache those responses
+already advertise. The cookie exists for the UI locale, which only documents
+read.

@@ -2035,3 +2035,41 @@ state is read (capped at 20) and only plays what members requested.
   badges render, 84 unit tests, lint 0 errors, build clean.
 
 
+
+## Payload-weight pass (schedule + home + shared assets)
+
+Measured before changing anything, via headless Chromium against the local
+production build (`ADAPTER=node`, port 12003): per-route JS is 73–110 kB
+uncompressed and 12 kB CSS, so the client bundle was already lean; the weight
+sat in server payloads and third-party artwork.
+
+- **`/api/v1/schedule`** — slim projection (9 keys per episode, one cover size),
+  `cache-control: public, max-age=60, s-maxage=300,
+  stale-while-revalidate=600`. Payload 357 kB → 135 kB; `/schedule/+page.ts` and
+  the home schedule rail read it through `cachedGet`/`getCached`, so an SPA hop
+  between home and schedule no longer refetches.
+- **TMDB artwork** — every URL now carries the size the element actually paints.
+  Title clearart and logos (`hero-art.ts`, `titleLogo`) went `w500` → `w300`;
+  card backdrops keep `w1280` and the blurred list wash in `TopTrending` uses
+  `w300` through the new `$lib/img.ts` helper. `cardShape` no longer hands out
+  `/t/p/original/` (it now rewrites to `w1280`). Home image bytes fell
+  4.9 MB → 3.6 MB, of which TMDB 1.9 MB → 742 kB.
+- **Hero carousel** — each slide's backdrop used to be a CSS background for
+  every slide, so five full-width images downloaded before anyone looked at
+  slide two. A warm set now holds the active slide and the one after it.
+- **`/vendor.css`** — precomputed brotli q11 alongside the existing gzip
+  (108 kB vs 141 kB on the wire for 880 kB of upstream rules), still
+  `immutable`, and the route is touched by no cookie.
+- **`APP_LOCALE` cookie** — only set on document requests now; it used to be
+  attached to stylesheets and chunks too, which makes every static response
+  uncacheable by shared caches.
+- **`image.tmdb.org`** — `dns-prefetch` promoted to `preconnect` (crossorigin)
+  since the first painted image now comes from there.
+- **Sentry** — the SDK is a dynamic import inside `src/lib/server/sentry.ts`, so
+  the ~1 MB package stays out of the server entry until `SENTRY_DSN` is set.
+- **Store growth** — `prune()` runs inside `save()`: expired sessions and old
+  notifications are capped and a warning fires as the document approaches the
+  Postgres row limit.
+- Verified: 97 unit tests, svelte-check 0 errors, lint 0 errors, build clean,
+  playback smoke test (mp4, `currentTime` advancing), hero backdrop renders at
+  `w1280`, `/vendor.css` served as br/gzip with no `set-cookie`.
