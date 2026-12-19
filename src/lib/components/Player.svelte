@@ -3,6 +3,7 @@
 	import Hls from 'hls.js';
 	import type Artplayer from 'artplayer';
 	import type { Setting, SettingOption } from 'artplayer';
+	import CHROME_SKIN from '$lib/styles/player-chrome.css?raw';
 
 	let {
 		src,
@@ -46,6 +47,14 @@
 
 	// Upstream hands playback to a third-party iframe; the clone runs its own
 	// player, themed with the site's accent so the chrome reads as one piece.
+	function mountChromeSkin() {
+		if (document.getElementById('player-chrome-skin')) return;
+		const style = document.createElement('style');
+		style.id = 'player-chrome-skin';
+		style.textContent = CHROME_SKIN;
+		document.head.appendChild(style);
+	}
+
 	const THEME = 'var(--primary)';
 	// The marker heuristic the overlays have always used: an intro inside the
 	// first 85 seconds, an outro inside the last 85.
@@ -63,6 +72,9 @@
 		setting:
 			'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor"><path d="m370-80-16-128q-13-5-24.5-12T307-235l-119 50L78-375l103-78q-1-7-1-13.5v-27q0-6.5 1-13.5L78-585l110-190 119 50q11-8 23-15t24-12l16-128h220l16 128q13 5 24.5 12t22.5 15l119-50 110 190-103 78q1 7 1 13.5v27q0 6.5-2 13.5l103 78-110 190-118-50q-11 8-23 15t-24 12L590-80H370Zm70-80h79l14-106q31-8 57.5-23.5T639-327l99 41 39-68-86-65q5-14 7-29.5t2-31.5q0-16-2-31.5t-7-29.5l86-65-39-68-99 42q-22-23-48.5-38.5T533-694l-13-106h-79l-14 106q-31 8-57.5 23.5T321-633l-99-41-39 68 86 64q-5 15-7 30t-2 32q0 16 2 31t7 30l-86 65 39 68 99-42q22 23 48.5 38.5T427-266l13 106Zm42-180q58 0 99-41t41-99q0-58-41-99t-99-41q-59 0-99.5 41T342-480q0 58 40.5 99t99.5 41Zm-2-140Z"></path></svg>',
 		pip: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor"><path d="M160-160q-33 0-56.5-23.5T80-240v-480q0-33 23.5-56.5T160-800h640q33 0 56.5 23.5T880-720v480q0 33-23.5 56.5T800-160H160Zm0-80h640v-480H160v480Zm0 0v-480 480Zm280-40h320v-240H440v240Zm80-80v-80h160v80H520Z"></path></svg>',
+		play: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"></path></svg>',
+		pause:
+			'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"></path></svg>',
 		fullscreen:
 			'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" fill="currentColor"><path d="M625.778 256H768v142.222h113.778v-256h-256ZM256 398.222V256h142.222V142.222h-256v256Zm512 227.556V768H625.778v113.778h256v-256ZM398.222 768H256V625.778H142.222v256h256Z"></path></svg>'
 	};
@@ -326,6 +338,14 @@
 						}
 					},
 					{
+						name: 'playAndPauseCenter',
+						position: 'left',
+						index: 1,
+						tooltip: 'Play',
+						html: `<i class="art-icon art-icon-play">${ICON.play}</i><i class="art-icon art-icon-pause">${ICON.pause}</i>`,
+						click: () => art?.toggle()
+					},
+					{
 						name: 'forward85',
 						position: 'right',
 						index: 7,
@@ -337,6 +357,8 @@
 					}
 				]
 			});
+
+			mountChromeSkin();
 
 			art.on('ready', () => {
 				if (!art) return;
@@ -386,6 +408,9 @@
 				if (intro) intro.style.display = inIntro && !skipIntro ? 'block' : 'none';
 				if (outro) outro.style.display = inOutro && !skipOutro ? 'block' : 'none';
 			});
+			const syncCenterIcon = () => shell?.classList.toggle('is-playing', !!art?.playing);
+			art.on('video:play', syncCenterIcon);
+			art.on('video:pause', syncCenterIcon);
 			art.on('video:ended', () => onended?.());
 
 			art.hotkey.add('n', () => onnext?.());
@@ -434,6 +459,18 @@
 
 	.player-shell :global(.art-video-player) {
 		height: 100%;
+	}
+
+	.player-shell :global(.art-control-playAndPauseCenter .art-icon-pause) {
+		display: none;
+	}
+
+	.player-shell.is-playing :global(.art-control-playAndPauseCenter .art-icon-play) {
+		display: none;
+	}
+
+	.player-shell.is-playing :global(.art-control-playAndPauseCenter .art-icon-pause) {
+		display: block;
 	}
 
 	.player-shell :global(.art-subtitle) {
