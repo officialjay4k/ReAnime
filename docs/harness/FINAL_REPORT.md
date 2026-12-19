@@ -212,7 +212,7 @@ navigation (reduced-motion aware); `Avatar` falls back to `rover.jpg` instead of
 a broken image; the leaderboard's "Invite a friend" opens the share dialog and
 its rails expand in place, hiding "View all 20" when there is nothing more to
 show; tapping a day in the home schedule opens a releases dialog; the watch page
-defaults to an episode *row* list with stills and keeps the grid behind its
+defaults to an episode _row_ list with stills and keeps the grid behind its
 toggle; the news grid explains an empty category or search.
 
 ### Verification (this pass)
@@ -255,14 +255,14 @@ in `docs/harness/DECISIONS.md` rather than left implicit.
 
 **Live build:** `2a74376` at `https://ch.4kun.top`, verified from the outside:
 
-| Check | Result |
-| --- | --- |
-| `/api/v1/health` | `UP`, `database: postgres`, `users: 0` |
-| `/home`, `/watch/<id>`, `/anime/<id>` | 200 |
-| `/admin` anonymous | 303 to sign-in |
-| `GET /api/v1/admin/users` anonymous | 401 |
-| signup proof-of-work | challenge → solve → token issued |
-| signup dialog | renders email/username/password/confirm plus the human check |
+| Check                                 | Result                                                       |
+| ------------------------------------- | ------------------------------------------------------------ |
+| `/api/v1/health`                      | `UP`, `database: postgres`, `users: 0`                       |
+| `/home`, `/watch/<id>`, `/anime/<id>` | 200                                                          |
+| `/admin` anonymous                    | 303 to sign-in                                               |
+| `GET /api/v1/admin/users` anonymous   | 401                                                          |
+| signup proof-of-work                  | challenge → solve → token issued                             |
+| signup dialog                         | renders email/username/password/confirm plus the human check |
 
 **Store:** zero accounts. The seeded `demo@reanime.local` admin (password published
 in the notes) was deleted from the live schema, so the first person to register
@@ -286,3 +286,49 @@ provider links and official YouTube playlists for titles that have them, and the
 `media` collection for anything the operator uploads. The streaming edge in
 `572352c` is the intended way to make episodes play, and it ships with the next
 successful deploy.
+
+## Addendum — 2026-12-19 (interaction sweep, deploys unblocked)
+
+**Live build:** HEAD, verified by asset hash — `https://ch.4kun.top/friends`
+serves `_app/immutable/nodes/10.DkwGmLD6.js`, byte-identical to the chunk this
+commit builds locally. `npm run deploy:check` agrees ("running the latest
+build"); `/api/v1/health` reports `UP`, `database: postgres`, `users: 2`.
+
+**Why deploys resumed.** `VERCEL_TOKEN` is available now, but
+`vercel deploy --prod` is refused with `api-deployments-free-per-day` — the free
+plan's 100 deployments/day is spent, which also explains the earlier gap. The
+GitHub integration deploys every push by itself, so pushes are the deploy path
+now; each push lands on `ch.4kun.top` about two minutes later.
+
+**What the sweep changed.** `scripts/audit-buttons.mjs` clicks every visible
+button on a route and reports the controls that produce no request, no
+navigation and no DOM change. Three were genuinely dead and are fixed:
+
+| Control                            | Was                                                   | Now                                                                                        |
+| ---------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Friends tabs                       | no handler; panel never changed                       | sets `tab`, `aria-pressed`, four distinct panels                                           |
+| Notifications "Load More Activity" | no handler                                            | client-side paging, 10 rows per folder, hidden when exhausted                              |
+| Leaderboard comment votes          | payload had no `id`, `dislikes` was the literal `"0"` | `id` + `user_vote` + real dislike count, optimistic vote to `/community/comments/:id/vote` |
+
+Verified live, not just in the repo: the friends chunk binds
+`aria-pressed` and `C("click", a, () => S(_, r.key, !0))`; the notifications
+chunk has `slice(0, e(B))` / `e(Z).length > e(B)` and
+`A("click", r, () => _(B, e(B)+I))` behind `U.user && e(fe)`; the leaderboard
+chunk posts to `/api/v1/community/comments/${id}/vote` and reconciles counts
+optimistically.
+
+Two smaller things came out of the same pass. `src/lib/server/radio.ts` kept a
+history array that nothing appended to, so the chat dock's "Just played" list
+was always empty; finished tracks now roll into it, capped at 20. And
+`npm run lint` was reporting 130 errors, all of them inside the captured
+upstream bundles under `docs/reanime-notes/` — those paths are ignored now, so
+lint is 0 errors / 42 warnings.
+
+**Store hygiene.** The sweep needed accounts, so it created and then deleted
+`zzprobe` and `zzaudit`, along with five leftover `probe*` accounts from earlier
+sessions and their rows. `data/runtime/db.json` (gitignored) is empty, and
+production lists only the two real members on the leaderboard.
+
+**Still untested:** the same list as above — no second engine (Firefox/WebKit)
+run this session, no automated axe pass on the pages touched here, and mobile
+390 was checked by hand only.
