@@ -1009,3 +1009,26 @@ what the sandbox sees, so `resolveStreams` only *orders* sources — reachable
 first — and leaves the rest in the list. The player starts on a server that
 answered during the probe, and the menu still shows everything the provider
 offered, which is what upstream does.
+
+## Settings device prefs: four live, five inert (proved, not fixed here)
+
+Settings writes nine device prefs to `localStorage.project_r_settings` and, for
+four of them, also mirrors them into the `ui` store, which the shell reads:
+
+| pref | written | consumed |
+|------|---------|----------|
+| sidebar, romaji, globalChat, dimWatched | yes | yes — `ui.sidebarHidden`, `ui.romajiTitles` (Header, Footer), `ui.chatVisible`, `ui.dimWatched` |
+| autoPlay, autoNext, skipIntro, skipOutro, preferDub | yes | **no** |
+
+Evidence: `grep -rn "project_r_settings" src` returns only `SettingsShell.svelte`
+(lines 84 and 116). The watch route never reads the blob —
+`src/routes/watch/[id]/+page.svelte:78` hardcodes `let autoplay = $state(true)`,
+and `Player.svelte` hardcodes `autoplay: true` at its artplayer options.
+
+Decision: do not wire this from here. Those five prefs only take effect inside
+the player, and the streaming files are owned by the other agent on this branch
+right now; a one-line edit there would collide. The wiring is one line each in
+`src/routes/watch/[id]/+page.svelte` (`autoplay`, autoNext) and `Player.svelte`
+(skipIntro/skipOutro/preferDub) reading `JSON.parse(localStorage.project_r_settings)`.
+Logged as the handoff for the streaming lane; the defaults it must fall back to
+are `autoPlay: false, autoNext: true, skipIntro: true, skipOutro: true, preferDub: true`.
