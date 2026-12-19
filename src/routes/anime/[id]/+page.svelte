@@ -881,15 +881,13 @@
 																<span
 																	class="mt-3.5 flex min-w-0 items-center gap-2.5 text-sm text-zinc-500"
 																>
-																	{#if post.author_avatar}
-																		<img
-																			src={post.author_avatar}
-																			alt=""
-																			class="block size-6 shrink-0 rounded-full bg-zinc-800 object-cover"
-																			loading="lazy"
-																			decoding="async"
-																		/>
-																	{/if}
+																	<img
+																		src={post.author_avatar || '/rover.jpg'}
+																		alt=""
+																		class="block size-6 shrink-0 rounded-full bg-zinc-800 object-cover"
+																		loading="lazy"
+																		decoding="async"
+																	/>
 																	<span class="min-w-0 truncate text-zinc-200"
 																		>{post.author_display_name ?? post.author}</span
 																	>

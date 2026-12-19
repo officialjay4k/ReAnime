@@ -84,7 +84,7 @@
 					class="art-avatar c-10gs21q"
 					aria-label={`${article.author}'s profile`}
 				>
-					<img src={article.avatar} alt="" class="c-10gs21q" />
+					<img src={article.avatar || '/rover.jpg'} alt="" class="c-10gs21q" />
 				</a>
 				<div class="min-w-0">
 					<div class="flex items-center gap-1.5">

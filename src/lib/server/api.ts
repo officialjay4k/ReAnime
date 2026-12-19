@@ -52,7 +52,7 @@ import {
 	type Comment as CommentRow
 } from './db';
 import { randomBytes } from 'node:crypto';
-import { DEFAULT_AVATAR } from '$lib/avatar';
+import { DEFAULT_AVATAR, avatarOf } from '$lib/avatar';
 import { nextLikeCount, resolveVote, type Vote } from './comment-votes';
 import { xpPage } from './xp';
 import scheduleData from '../../../data/schedule.json';
@@ -2011,7 +2011,7 @@ const postShape = (
 		author: author?.username ?? 'deleted',
 		author_display_name: author?.display_name ?? author?.username ?? 'deleted',
 		author_id: p.user_id,
-		author_avatar: (author?.pfp ?? '').replace('/api/v1/user/pfp-token', ''),
+		author_avatar: avatarOf(author),
 		author_frame: author?.avatarFrame ?? '',
 		author_plate: author?.nameplate ?? '',
 		author_aura: author?.level ?? 1,
@@ -2362,7 +2362,7 @@ const commentShape = (
 		spoiler: c.spoiler,
 		author: user?.username ?? 'deleted',
 		author_id: c.user_id,
-		author_avatar: user?.pfp ?? '',
+		author_avatar: avatarOf(user),
 		author_frame: user?.avatarFrame ?? '',
 		author_plate: user?.nameplate ?? '',
 		author_level: user?.level ?? 1,
@@ -3561,7 +3561,7 @@ const leaderboard: Handler = (ctx) => {
 		rank: i + 1,
 		name: nameOf(u),
 		xp: u.xp.toLocaleString('en-US'),
-		avatar: u.pfp || ''
+		avatar: avatarOf(u)
 	}));
 
 	const contenders = rankedUsers.slice(3, limit).map((u, i) => ({
@@ -3570,7 +3570,7 @@ const leaderboard: Handler = (ctx) => {
 		name: nameOf(u),
 		xp: u.xp.toLocaleString('en-US'),
 		lvl: String(u.level),
-		avatar: u.pfp || ''
+		avatar: avatarOf(u)
 	}));
 
 	const liveComments = [...db().comments]
@@ -3584,7 +3584,7 @@ const leaderboard: Handler = (ctx) => {
 				user_vote: voteOf('comment', c.id, viewerId(ctx)),
 				rank: i + 1,
 				author: author?.username ?? 'deleted',
-				avatar: author?.pfp || '',
+				avatar: avatarOf(author),
 				ago: timeAgo(c.created_at),
 				body: c.body.slice(0, 160),
 				likes: String(c.likes),

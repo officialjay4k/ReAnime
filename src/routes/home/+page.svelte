@@ -332,7 +332,7 @@
 												<div class="post-host c-g475fm">
 													<div class="relative size-6 shrink-0">
 														{#if item.author_avatar}
-															<img class="size-full rounded-full border border-white/10 bg-zinc-800 object-cover" loading="lazy" decoding="async" src={item.author_avatar} alt={item.author} />
+															<img class="size-full rounded-full border border-white/10 bg-zinc-800 object-cover" loading="lazy" decoding="async" src={item.author_avatar || '/rover.jpg'} alt={item.author} />
 														{:else}
 															<span class="flex size-full items-center justify-center rounded-full border border-white/10 bg-zinc-800 text-[10px] font-bold text-gray-400">{item.author.slice(0, 2).toUpperCase()}</span>
 														{/if}

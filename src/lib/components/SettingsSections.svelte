@@ -149,8 +149,8 @@
 		<div class="account-card animate-fade-in-up c-vqvdfg" style="animation-delay:120ms">
 			<div class="account-avatar-wrap c-vqvdfg">
 				<div class="account-avatar c-vqvdfg">
-					{#if user?.avatar}
-						<img src={user.avatar} alt="" />
+					{#if user?.pfp}
+							<img src={user.pfp || '/rover.jpg'} alt="" />
 					{:else}
 						<span class="account-avatar-initial c-vqvdfg">{(user?.username ?? '?').slice(0, 2).toUpperCase()}</span>
 					{/if}

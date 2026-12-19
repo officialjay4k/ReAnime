@@ -1,0 +1,63 @@
+import './isolate-data-dir';
+import { describe, it, expect } from 'vitest';
+import { DEFAULT_AVATAR, avatarOf } from '../src/lib/avatar';
+import { publicUser, selfUser, xpForLevel } from '../src/lib/server/db';
+
+const account = (pfp: string) => ({
+	id: 'u1',
+	username: 'kaz',
+	email: 'kaz@example.com',
+	password: '',
+	role: 'User' as const,
+	created_at: '2026-01-01T00:00:00.000Z',
+	xp: xpForLevel(3),
+	level: 3,
+	selenite: 10,
+	pfp,
+	banner: '',
+	bio: '',
+	avatarFrame: '',
+	nameplate: '',
+	profileEffect: '',
+	title: '',
+	isPrivate: false,
+	showOnlineStatus: false,
+	settings: {},
+	badges: [],
+	streak: 0,
+	last_claim: null,
+	email_verified: true
+});
+
+describe('avatarOf', () => {
+	it('falls back to the mascot when the account has no picture', () => {
+		expect(avatarOf(null)).toBe(DEFAULT_AVATAR);
+		expect(avatarOf(undefined)).toBe(DEFAULT_AVATAR);
+		expect(avatarOf({ pfp: '' })).toBe(DEFAULT_AVATAR);
+		expect(avatarOf({ pfp: '   ' })).toBe(DEFAULT_AVATAR);
+	});
+
+	it('returns the stored picture untouched', () => {
+		expect(avatarOf({ pfp: 'https://cdn.example/kaz.png' })).toBe('https://cdn.example/kaz.png');
+	});
+});
+
+describe('a profile always carries something to render', () => {
+	it('keeps pfp empty but fills avatar', () => {
+		const shown = publicUser(account('') as never) as Record<string, unknown>;
+		expect(shown.pfp).toBe('');
+		expect(shown.avatar).toBe(DEFAULT_AVATAR);
+	});
+
+	it('passes a real picture through both fields', () => {
+		const shown = publicUser(account('/pics/kaz.jpg') as never) as Record<string, unknown>;
+		expect(shown.pfp).toBe('/pics/kaz.jpg');
+		expect(shown.avatar).toBe('/pics/kaz.jpg');
+	});
+
+	it('gives the owner their own profile the same avatar', () => {
+		const mine = selfUser(account('') as never) as Record<string, unknown>;
+		expect(mine.avatar).toBe(DEFAULT_AVATAR);
+		expect(mine.email).toBe('kaz@example.com');
+	});
+});

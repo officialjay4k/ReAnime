@@ -503,15 +503,11 @@
 							<div
 								class="relative flex size-8 h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-muted text-sm text-muted-foreground lg:h-10 lg:w-10"
 							>
-								{#if session.user?.pfp}
-									<img
-										alt={session.user.username}
-										class="h-full w-full object-cover"
-										src={session.user.pfp}
-									/>
-								{:else}
-									<span>?</span>
-								{/if}
+								<img
+									alt={session.user?.username ?? 'You'}
+									class="h-full w-full object-cover"
+									src={session.user?.pfp || '/rover.jpg'}
+								/>
 							</div>
 							<div
 								class="pointer-events-none flex h-10 flex-1 items-center rounded-xl border-none bg-muted/50 px-3 text-sm text-muted-foreground transition-colors hover:bg-muted/80"
@@ -601,11 +597,7 @@
 									<div
 										class="relative flex size-8 h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-muted text-sm text-muted-foreground ring-2 ring-background"
 									>
-										{#if session.user?.pfp}
-											<img alt={session.user.username} class="h-full w-full object-cover" src={session.user.pfp} />
-										{:else}
-											<span>{session.user ? session.user.username.slice(0, 1) : '?'}</span>
-										{/if}
+									<img alt={session.user?.username ?? 'You'} class="h-full w-full object-cover" src={session.user?.pfp || '/rover.jpg'} />
 									</div>
 								</a>
 								<span class="text-sm font-bold text-muted-foreground">Posting in</span>
@@ -954,7 +946,7 @@
 										<img
 											alt={item.author}
 											class="h-full w-full rounded-full border border-border/50 object-cover"
-											src={item.author_avatar}
+											src={item.author_avatar || '/rover.jpg'}
 											loading="lazy"
 										/>
 									{:else}
@@ -1444,7 +1436,7 @@
 													: person.rank === 3
 														? 'border-orange-400'
 														: 'border-border'}"
-											src={person.avatar}
+											src={person.avatar || '/rover.jpg'}
 											loading="lazy"
 										/>
 										{#if person.frame}

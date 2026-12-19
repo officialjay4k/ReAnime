@@ -1,3 +1,4 @@
+import { avatarOf } from '$lib/avatar';
 import { readFileSync, writeFileSync, mkdirSync, existsSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
@@ -896,6 +897,7 @@ export const publicUser = (u: User) => ({
 	displayName: u.username,
 	bio: u.bio,
 	pfp: u.pfp,
+	avatar: avatarOf(u),
 	banner: u.banner,
 	avatarFrame: u.avatarFrame,
 	nameplate: u.nameplate,
