@@ -2,6 +2,22 @@
 
 Living log. Read this first if the session restarts.
 
+## 2026-12-16 — dub availability reported as 0
+
+- **Done.** `dubbed: 0` with 0/1180 episode flags traced to four discarding sites
+  (`anime-detail.ts` forced the counter, `watchData` clamped it against
+  `episodes: 0`, `episodesFor()` ignored the captured per-episode flag and invented
+  60% coverage, `cardShape`/home cards hard-coded 0 over a stale 292-row counter
+  source). Fixed; counters now derive from the listed rows. Details:
+  `docs/harness/DUB_AVAILABILITY.md`.
+- **Verified** on `adapter-node`: `anime.dubbed 1164`, `subbed 1180`, 1164 rows flagged,
+  1–1164 true / 1165–1180 false, watch page renders `DUB 1164`. 101 tests pass,
+  svelte-check 0 errors, Vercel-adapter build succeeds.
+- **Pushed.** `main` 4706009, `cf-migration` 0e05d9e (+ trigger commit d8d2f2a).
+- **Blocked.** Production deploy: Vercel API quota `100/day` spent, git integration
+  unlinked, no deploy hook, Cloudflare token invalid, wrangler unauthenticated.
+  See `docs/harness/DEPLOYMENT_STATUS.md` for the recovery command.
+
 ## Status board
 
 | Phase                   | State | Notes                                                                                                                                                                                                                                    |
