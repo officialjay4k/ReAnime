@@ -10,7 +10,12 @@
  */
 import { Pool } from 'pg';
 
-const SCHEMA = process.env.PG_SCHEMA ?? 'reanime';
+// The live deployment keeps its document in the `cloudhub` schema. Workers hand
+// bindings to the request, not to the module, so the name arrives per request.
+let SCHEMA = process.env.PG_SCHEMA ?? 'reanime';
+export const setSchema = (name?: string): void => {
+        if (name) SCHEMA = name;
+};
 
 // On Workers the origin comes from the Hyperdrive binding, which the request
 // hook hands over; everywhere else it is plain DATABASE_URL.

@@ -40,8 +40,11 @@ let inflight: Promise<FeedArticle[]> | null = null;
 // Workers cancel the I/O of a finished request, so a refresh promise handed to a
 // later request never settles. There each request refreshes for itself.
 let inlineFeeds = false;
-export const setInlineFeeds = (on: boolean): void => {
+let keepAlive: ((work: Promise<unknown>) => void) | null = null;
+
+export const setInlineFeeds = (on: boolean, keep?: (work: Promise<unknown>) => void): void => {
         inlineFeeds = on;
+        keepAlive = keep ?? null;
 };
 
 const ENTITIES: Record<string, string> = {
@@ -235,18 +238,19 @@ export const feedArticles = async (): Promise<FeedArticle[]> => {
         };
         if (inlineFeeds) {
                 if (cache.items.length && age <= TTL_MS) return cache.items;
-                // A Worker cannot hold a request open for a slow feed: answer with
-                // what is cached and let the refresh land for the next visitor.
+                // The feeds answer in seconds. A Worker keeps working on a promise handed
+                // to waitUntil after the response, so the cache fills for the next visitor
+                // even when this request gives up waiting.
                 const pending = load().then((items) => {
                         cache = { at: Date.now(), items: items.length ? items : cache.items };
                         return cache.items;
                 });
                 pending.catch(() => {});
-                const raced = await Promise.race([
+                keepAlive?.(pending);
+                return await Promise.race([
                         pending,
-                        new Promise<FeedArticle[]>((r) => setTimeout(() => r(cache.items), 2500))
+                        new Promise<FeedArticle[]>((r) => setTimeout(() => r(cache.items), 8000))
                 ]);
-                return raced;
         }
         if (cache.items.length) {
                 // Serve what we have and refresh behind the request once it ages out,

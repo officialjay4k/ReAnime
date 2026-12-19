@@ -4,6 +4,9 @@ compatibility_date = "2025-09-01"
 compatibility_flags = ["nodejs_compat"]
 workers_dev = true
 
+[vars]
+PG_SCHEMA = "cloudhub"
+
 [assets]
 binding = "ASSETS"
 directory = ".svelte-kit/cloudflare"
@@ -13,6 +16,4 @@ directory = ".svelte-kit/cloudflare"
 #   npx wrangler hyperdrive create reanime-supabase --connection-string="$DATABASE_URL"
 [[hyperdrive]]
 binding = "HYPERDRIVE"
-id = "REPLACE_WITH_HYPERDRIVE_ID"
-# Local emulation only; production uses the Hyperdrive config id above.
-localConnectionString = "postgres://postgres:devpass@127.0.0.1:5432/reanime"
+id = "919b13bc3d1d49ab9428ca9c745dafd2"

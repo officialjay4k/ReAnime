@@ -628,14 +628,17 @@ export async function initStore(): Promise<void> {
  * comments) are never dropped by a lost update.
  */
 export async function refreshStore(): Promise<void> {
-	if (!pgEnabled() || !cache || dirty || pending) return;
+	// Inline mode has no background write to protect, and skipping the check while
+	// dirty left an isolate serving its own stale copy forever.
+	if (!pgEnabled() || !cache) return;
+	if (!inlineWrites && (dirty || pending)) return;
 	const now = Date.now();
 	if (now - lastRefresh < 200) return;
 	lastRefresh = now;
 	try {
 		const row = await loadDoc<DB>();
 		if (row && row.version > pgVersion) {
-			cache = row.doc;
+			cache = dirty ? mergeDocs(row.doc, cache) : row.doc;
 			if (!cache.chat) cache.chat = [];
 			pgVersion = row.version;
 		}

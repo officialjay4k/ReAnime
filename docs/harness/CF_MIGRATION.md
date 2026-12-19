@@ -84,3 +84,18 @@ token with Workers Scripts + Hyperdrive edit rights exists:
 2. `ADAPTER=cloudflare npm run build && npx wrangler deploy`.
 3. Smoke-test `https://cloudhubv2-app.<subdomain>.workers.dev` with the checks
    above, then decide separately about the custom domain.
+
+## Workers fixes found by running the preview (2026-12-19)
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| `/vendor.css` arrived as gzip bytes with `content-type: text/css` and no `content-encoding`, so every page rendered unstyled | the route gzipped with `node:zlib` and set the header itself; the runtime dropped the header, and the CDN cached the gzip body under an immutable URL | serve the raw bytes and let the edge compress; the link in `app.html` now carries a content hash (`/vendor.css?v=<sha>`) so the poisoned cache entry is never requested again |
+| `/api/v1/health` reported `users: 0` on the Worker while the live site had 2 | `SCHEMA` defaulted to `reanime`; the real document lives in `cloudhub` | `PG_SCHEMA = "cloudhub"` in `[vars]`, plus `setSchema()` from `platform.env` because Workers hand bindings to the request, not the module |
+| a signup persisted (version 454, 3 users) but later requests kept returning 2 | `refreshStore()` bailed out while `dirty`, and inline mode left `dirty` set, so an isolate never picked up a newer version | inline mode now always checks the version and merges when it has unsaved changes |
+| `/api/v1/news` answered `{data: []}` | the feed refresh was raced against a 2.5 s timer and the request's I/O was cancelled with it | the refresh promise is handed to `ctx.waitUntil`, and the wait is 8 s |
+
+Verification used, in order: `curl` magic-byte check on `vendor.css` (`@layer`, not
+`1f8b`), byte-for-byte compare with `ch.4kun.top/vendor.css` (898,883 bytes), headless
+Chromium render of `/home`, `/watch/...`, `/news` at 1440 and `/home` at 390 (4,341 CSS
+rules, `Inter Variable`, black body, screenshots in `docs/parity/cf-*.png`), and a live
+signup/delete round trip (2 → 3 → 2 users).

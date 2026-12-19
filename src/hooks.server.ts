@@ -1,7 +1,7 @@
 import type { Handle, HandleServerError } from '@sveltejs/kit';
 import { redirect } from '@sveltejs/kit';
 import { initStore, refreshStore, flush, setInlineWrites } from '$lib/server/db';
-import { closePool, setDatabaseUrl } from '$lib/server/pg';
+import { closePool, setDatabaseUrl, setSchema } from '$lib/server/pg';
 import { initSentry, captureError } from '$lib/server/sentry';
 import { feedArticles, setInlineFeeds } from '$lib/server/news-feed';
 import { currentUser, episodesFor, search } from '$lib/server/store';
@@ -20,8 +20,9 @@ export const handle: Handle = async ({ event, resolve }) => {
 	const binding = (event.platform?.env as { HYPERDRIVE?: { connectionString?: string } } | undefined)
 		?.HYPERDRIVE;
 	if (binding?.connectionString) setDatabaseUrl(binding.connectionString);
+	setSchema((event.platform?.env as { PG_SCHEMA?: string } | undefined)?.PG_SCHEMA);
 	if (binding?.connectionString) setInlineWrites(true);
-	if (binding?.connectionString) setInlineFeeds(true);
+	if (binding?.connectionString) setInlineFeeds(true, (work) => event.platform?.ctx?.waitUntil(work as Promise<void>));
 	initSentry();
 	await initStore();
 	await refreshStore();
