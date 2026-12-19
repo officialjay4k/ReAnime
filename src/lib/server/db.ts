@@ -3,9 +3,10 @@ import { dirname, join } from 'node:path';
 import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 
 import { pgEnabled, ensureSchema, loadDoc, writeDoc, insertDoc, currentVersion } from './pg';
-import { getEdgeCache } from './anivexa';
+import { getEdgeCache } from './edge-cache';
 
 const STORE_CACHE_KEY = 'https://ch.4kun.top/__store-cache/doc';
+const STORE_LAST_KEY = 'https://ch.4kun.top/__store-cache/doc/last';
 
 export type Role = 'User' | 'Mod' | 'Admin';
 
@@ -628,7 +629,8 @@ export async function initStore(): Promise<void> {
 	const edge = getEdgeCache();
 	if (edge) {
 		try {
-			const hit = await edge.match(STORE_CACHE_KEY);
+			const hit =
+				(await edge.match(STORE_CACHE_KEY)) ?? (await edge.match(STORE_LAST_KEY));
 			if (hit) {
 				const stored = (await hit.json()) as { doc: DB; version: number };
 				cache = stored.doc;
@@ -649,10 +651,19 @@ export async function initStore(): Promise<void> {
 		pgVersion = row.version;
 		if (edge) {
 			try {
+				const body = JSON.stringify({ doc: cache, version: pgVersion });
 				await edge.put(
 					STORE_CACHE_KEY,
-					new Response(JSON.stringify({ doc: cache, version: pgVersion }), {
-						headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=30' }
+					new Response(body, {
+						headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=300' }
+					})
+				);
+				// A copy that outlives the fresh window: when Postgres stalls, serving a
+				// ten-minute-old document beats a ten-second first paint.
+				await edge.put(
+					STORE_LAST_KEY,
+					new Response(body, {
+						headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=600' }
 					})
 				);
 			} catch {
@@ -879,7 +890,10 @@ export async function flush(): Promise<void> {
 	}
 	pgVersion = next;
 	const edge = getEdgeCache();
-	if (edge) await edge.delete(STORE_CACHE_KEY).catch(() => {});
+	if (edge) {
+		await edge.delete(STORE_CACHE_KEY).catch(() => {});
+		await edge.delete(STORE_LAST_KEY).catch(() => {});
+	}
 }
 
 export function timeAgo(iso: string): string {

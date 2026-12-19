@@ -16,6 +16,7 @@
  *   through the signed relay in `/api/v1/stream/*`, which decodes both.
  */
 
+import { getEdgeCache } from './edge-cache';
 import { Buffer } from 'node:buffer';
 import { b64, signQuery } from './stream-token';
 
@@ -70,15 +71,7 @@ export type ResolveResult =
 // Workers expose bindings per request, so the deployment passes the origin in
 // instead of relying on process.env being populated at module scope.
 let baseOverride: string | null = null;
-// The Cache API reaches the whole colo, so a resolve in one isolate spares the next
-// one the provider sweep. SvelteKit hands it over per request through `platform`.
-let edgeCache: Cache | null = null;
 
-export const setEdgeCache = (cache?: Cache): void => {
-	edgeCache = cache ?? null;
-};
-
-export const getEdgeCache = (): Cache | null => edgeCache;
 
 export const setAnivexaBase = (url?: string): void => {
 	baseOverride = url?.trim() || null;
@@ -337,7 +330,7 @@ export async function resolveStreams(
 		return { ...hit.value, cache: 'memory' };
 	// The isolate map is per isolate; the edge cache is what makes a second resolve
 	// anywhere in the network instant instead of another nine-second sweep.
-	const edge = edgeCache;
+	const edge = getEdgeCache();
 	const edgeKey = `https://ch.4kun.top/__stream-cache/${id}/${ep}/${language}`;
 	if (edge) {
 		try {

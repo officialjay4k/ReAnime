@@ -117,7 +117,7 @@ import {
 	myTable
 } from './chess';
 import { pgEnabled, currentVersion } from './pg';
-import { getEdgeCache } from './anivexa';
+import { getEdgeCache } from './edge-cache';
 
 type Ctx = { cookies: Cookies; url: URL; request: Request; params: Record<string, string> };
 type Handler = (ctx: Ctx) => Response | Promise<Response>;
@@ -638,7 +638,7 @@ const health: Handler = async () => {
 		);
 		dbOk = await Promise.race([
 			probe,
-			new Promise<null>((resolve) => setTimeout(() => resolve(null), 120))
+			new Promise<null>((resolve) => setTimeout(() => resolve(null), 60))
 		]);
 	}
 
