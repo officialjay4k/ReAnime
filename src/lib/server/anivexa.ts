@@ -169,7 +169,7 @@ const toSource = (stream: any, provider: string, language: 'sub' | 'dub'): Strea
 						.slice(0, 2)
 						.toLowerCase() || 'en',
 				format,
-				url: `/api/v1/stream/subtitle?${signQuery(b64(String(s.url)))}&f=${format}`,
+				url: `/api/v1/stream/subtitle?${signQuery(b64(String(s.url)), '', referer ? b64(referer) : '')}&f=${format}`,
 				default: Boolean(s.default)
 			};
 		});
