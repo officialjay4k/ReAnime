@@ -1,3 +1,4 @@
+import './isolate-data-dir';
 import { describe, it, expect, beforeEach } from 'vitest';
 import {
 	db,

@@ -1108,3 +1108,19 @@ Two dead ends in the news index, both invisible from the captured markup:
   fetches, a per-slug memo for the life of the process and a neutral tile for
   stories that genuinely have no art. Measured: 32/32 cards with artwork, cold
   index 3.3s, zero broken thumbs.
+- The community composer was rebuilt from a live extraction (see
+  `docs/harness/COMMUNITY_COMPOSE.md`). Markdown buttons wrap the selection the
+  way upstream does (`**`, `_`, `||`), the community picker posts the slug in
+  `category` and the label in `flair`, and the API maps the slug back to the
+  display name so the existing feed filters keep working. There is no underline
+  tool upstream; the earlier brief mentioning one was wrong.
+  `Whole Post Spoiler` stays UNKNOWN: upstream only disabled `Post` when it was
+  clicked, so we wrap the whole body in `||…||` at submit.
+- `chess.js` was added as a dependency and `db.ts` gained `chess_tables` /
+  `chess_games` before the "stay out of db.ts" directive arrived. Both are kept
+  as-is: the module replays every move through chess.js so a client cannot send
+  an illegal position, and the collections are the persisted shapes it reads.
+- `tests/db.test.ts` now points `REANIME_DATA_DIR` at a temp directory
+  (`tests/isolate-data-dir.ts`). The assertions are unchanged; the test simply
+  stops reading a developer's runtime JSON, which had been the reason it failed
+  after any local smoke script left plaintext accounts behind.

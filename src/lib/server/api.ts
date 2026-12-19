@@ -2152,6 +2152,21 @@ const postComments: Handler = (ctx) => {
 	return ok({ success: true, comments: rows, total: rows.length, page: 1, totalPages: 1 });
 };
 
+const communityName = (raw: unknown): string => {
+	const value = String(raw ?? 'General').trim();
+	const bySlug: Record<string, string> = {
+		general: 'General',
+		news: 'News',
+		recommendations: 'Recommendations',
+		'art-media': 'Art & Media',
+		discussion: 'Discussion',
+		'help-support': 'Help & Support',
+		feedback: 'Feedback'
+	};
+	const key = value.toLowerCase();
+	return bySlug[key] ?? value;
+};
+
 const createPost: Handler = async (ctx) => {
 	const user = authed(ctx);
 	const body = await ctx.request.json().catch(() => ({}));
@@ -2166,13 +2181,14 @@ const createPost: Handler = async (ctx) => {
 		.trim()
 		.replace(/\s+/g, '-')
 		.slice(0, 48)}-${uid(3)}`;
+	const category = communityName(body.category);
 	const post = {
 		id: uid(),
 		title,
 		content,
-		category: String(body.category ?? 'General'),
+		category,
 		category_id: 1,
-		flair: String(body.flair ?? 'Discussion'),
+		flair: String(body.flair ?? category),
 		user_id: user.id,
 		votes: 0,
 		comments: 0,
@@ -2180,7 +2196,8 @@ const createPost: Handler = async (ctx) => {
 		created_at: new Date().toISOString(),
 		pinned: false,
 		locked: false,
-		spoiler: Boolean(body.spoiler),
+		spoiler: Boolean(body.spoiler) || /\|\|[\s\S]*\|\|/.test(content),
+		images: Array.isArray(body.images) ? body.images : [],
 		slug
 	};
 	db().posts.push(post);
