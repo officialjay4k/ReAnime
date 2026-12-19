@@ -1563,6 +1563,14 @@ each): `teekyuu` ep2 7.0 s to first frame with 80 cues, `gantz` ep2 12.3 s with
 advancing 1.5 s → 5.5 s over four seconds, 21–33 s buffered. Eight further
 titles resolved through the API in 1.8–5.0 s each.
 
+## Production sweep — sign-out, lists, bell, settings, leaderboard
+
+- Sign out was dead: the header posted to `/logout`, a route that never existed. Replaced with a call to `POST /api/v1/auth/logout` then a redirect. Verified live: `/api/v1/user` returns 401 and the browser lands on `/`.
+- Add to List worked but forgot itself: the anime page now seeds `savedStatus` from `GET /api/v1/watchlist` on mount. Verified: the button reads "In List" after a reload.
+- The notification bell had no handler at all. It now opens Nothing / New episodes / Every episode, persisted per anime via `GET|POST /api/v1/user/anime-notify` into `user.notifyPrefs`. The first attempt at `/anime/notify` was swallowed by the `/anime/:id` route, so the endpoint lives under `/user/`. Verified live including persistence across a reload.
+- Settings: all 14 controls persist — 9 device prefs in `localStorage.project_r_settings`, 5 account prefs through `PATCH /api/v1/user/settings`. Profile edits go through `PATCH /api/v1/user/profile`.
+- Leaderboard: real store data (username, XP, join date), no fixtures or hardcoded names in the component; only `RANGES` and `podiumOrder` are static.
+- News: 32 cards stable across three cold loads, article body renders, comments post and survive a reload.
 ## Watch page: subtitle rendering, toolbar labels, rail height, sub/dub
 
 - **Subtitle markup was printed as text.** ArtPlayer escapes cue HTML by

@@ -1,5 +1,5 @@
 import { chromium } from 'playwright';
-const base='https://ch.4kun.top';
+const base=process.env.BASE||'https://ch.4kun.top';
 const b=await chromium.launch(); const p=await (await b.newContext({viewport:{width:1440,height:1100}})).newPage();
 await p.goto(base+'/',{waitUntil:'networkidle'});
 await p.evaluate(async()=>fetch('/api/v1/auth/login',{method:'POST',credentials:'include',headers:{'content-type':'application/json'},body:JSON.stringify({identifier:'owner',password:'bztSuSQ0lrNL'})}));

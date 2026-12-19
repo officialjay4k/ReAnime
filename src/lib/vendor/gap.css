@@ -9,6 +9,7 @@
 .h-\[124px\]{height: 124px;}
 .h-\[calc\(70vh_\/_var\(--vz\,1\)\)\]{height: calc(70vh / var(--vz,1));}
 .min-h-\[80vh\]{min-height: 80vh;}
+.w-52{width: calc(var(--spacing) * 52);}
 .w-\[360px\]{width: 360px;}
 .w-\[370px\]{width: 370px;}
 .max-w-\[75\%\]{max-width: 75%;}
