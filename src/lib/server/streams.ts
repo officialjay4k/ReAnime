@@ -274,6 +274,7 @@ export function officialEmbed(
 export interface Playback {
 	servers: ServerOption[];
 	provider?: string;
+	cache?: 'memory' | 'edge' | 'miss';
 	/** Human-readable reason the player has nothing to show. */
 	error?: string;
 }
@@ -331,5 +332,5 @@ export async function resolvePlayback(
 		})),
 		embed: null
 	}));
-	return { servers, provider: resolved.provider };
+	return { servers, provider: resolved.provider, cache: resolved.cache ?? 'miss' };
 }

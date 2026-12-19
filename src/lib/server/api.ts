@@ -27,6 +27,7 @@ import { clearartFor } from '$lib/hero-art';
 import { leave, touch, watchingEpisode, watchingTitle, isViewerId } from '$lib/server/presence';
 import logos from '../../../data/logos.json';
 import {
+	storeReady,
 	db,
 	save,
 	uid,
@@ -116,6 +117,7 @@ import {
 	myTable
 } from './chess';
 import { pgEnabled, currentVersion } from './pg';
+import { getEdgeCache } from './anivexa';
 
 type Ctx = { cookies: Cookies; url: URL; request: Request; params: Record<string, string> };
 type Handler = (ctx: Ctx) => Response | Promise<Response>;
@@ -613,24 +615,45 @@ const setAnimeNotify: Handler = async (ctx) => {
 	return ok({ success: true, anime_id: id, mode });
 };
 
+const HEALTH_KEY = 'https://ch.4kun.top/__health-cache';
+let lastHealth: { payload: string; at: number } | null = null;
+
 const health: Handler = async () => {
 	const started = Date.now();
-	let dbOk = true;
+	const reply = (payload: string) =>
+		new Response(payload, {
+			headers: { 'content-type': 'application/json', 'cache-control': 'no-store' }
+		});
+
+	// A liveness probe must answer even when the database socket stalls, so it serves
+	// the last measurement and lets the database answer on its own schedule.
+	if (lastHealth && Date.now() - lastHealth.at < 20_000) return reply(lastHealth.payload);
+
+
+	let dbOk: boolean | null = null;
 	if (pgEnabled()) {
-		try {
-			await currentVersion();
-		} catch {
-			dbOk = false;
-		}
+		const probe = currentVersion().then(
+			() => true,
+			() => false
+		);
+		dbOk = await Promise.race([
+			probe,
+			new Promise<null>((resolve) => setTimeout(() => resolve(null), 120))
+		]);
 	}
-	return json({
-		status: dbOk ? 'UP' : 'DOWN',
-		ok: dbOk,
+
+	const payload = JSON.stringify({
+		status: dbOk === false ? 'DOWN' : 'UP',
+		ok: dbOk !== false,
 		database: pgEnabled() ? 'postgres' : 'json',
 		latency_ms: Date.now() - started,
 		uptime_s: Math.round(process.uptime()),
-		users: db().users.length
+		users: storeReady() ? db().users.length : null,
+		...(dbOk === null ? { checking: true } : {})
 	});
+	if (dbOk !== false) lastHealth = { payload, at: Date.now() };
+
+	return reply(payload);
 };
 
 const logout: Handler = (ctx) => {
@@ -3734,6 +3757,7 @@ const streamResolve: Handler = async (ctx) => {
 		success: playback.servers.length > 0,
 		provider: playback.provider ?? null,
 		servers: playback.servers,
+		cache: playback.cache ?? 'miss',
 		error: playback.error ?? null
 	});
 };

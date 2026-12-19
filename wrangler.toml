@@ -12,6 +12,11 @@ workers_dev = true
 
 [vars]
 PG_SCHEMA = "cloudhub"
+# Supabase's session pooler counts every connection an isolate opens; a big pool
+# per isolate multiplied by many isolates exhausted it and every query stalled.
+PG_POOL_MAX = "2"
+PG_CONNECT_TIMEOUT = "1500"
+PG_QUERY_TIMEOUT = "15000"
 ANIVEXA_API_URL = "https://cloudhubv2-anivexa.itzjay4kyt.workers.dev"
 
 [assets]

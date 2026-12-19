@@ -111,25 +111,34 @@ import CommentsSection from '$lib/components/CommentsSection.svelte';
 		inflight.add(key);
 		pendingKeys = [...pendingKeys, key];
 		if (target === lang) failure = '';
+		let rows: any[] = [];
+		let reason = '';
 		try {
-			const res = await get<any>(
-				`/api/v1/stream/resolve?anime=${encodeURIComponent(id)}&ep=${epNumber}&lang=${target}`
-			);
-			const rows = res?.servers ?? [];
-			resolvedByKey = [
-				...resolvedByKey.filter((entry) => entry.key !== key),
-				{ key, servers: rows }
-			];
-			if (target === lang && !rows.length)
-				failure = res?.error || 'No provider returned a playable source for this episode.';
+		        // A provider can miss on the first sweep and land on a retry, so the player
+		        // asks again instead of giving up on one empty answer.
+		        for (let attempt = 0; attempt < 3 && !rows.length; attempt++) {
+		                if (attempt) await new Promise((r) => setTimeout(r, 700));
+		                const res = await get<any>(
+		                        `/api/v1/stream/resolve?anime=${encodeURIComponent(id)}&ep=${epNumber}&lang=${target}`
+		                );
+		                rows = res?.servers ?? [];
+		                reason = res?.error || '';
+		        }
+		        resolvedByKey = [
+		                ...resolvedByKey.filter((entry) => entry.key !== key),
+		                { key, servers: rows }
+		        ];
+		        if (target === lang && !rows.length)
+		                failure = reason || 'No provider returned a playable source for this episode.';
 		} catch (err) {
-			resolvedByKey = [...resolvedByKey.filter((entry) => entry.key !== key), { key, servers: [] }];
-			if (target === lang)
-				failure = (err as { message?: string })?.message || 'The resolver did not answer.';
+		        resolvedByKey = [...resolvedByKey.filter((entry) => entry.key !== key), { key, servers: [] }];
+		        if (target === lang)
+		                failure = (err as { message?: string })?.message || 'The resolver did not answer.';
 		} finally {
-			done.add(key);
-			inflight.delete(key);
-			pendingKeys = pendingKeys.filter((entry) => entry !== key);
+		        // A failed resolve stays open so the next server pick asks again.
+		        if (rows.length) done.add(key);
+		        inflight.delete(key);
+		        pendingKeys = pendingKeys.filter((entry) => entry !== key);
 		}
 	}
 

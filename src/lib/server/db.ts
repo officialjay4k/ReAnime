@@ -3,6 +3,9 @@ import { dirname, join } from 'node:path';
 import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 
 import { pgEnabled, ensureSchema, loadDoc, writeDoc, insertDoc, currentVersion } from './pg';
+import { getEdgeCache } from './anivexa';
+
+const STORE_CACHE_KEY = 'https://ch.4kun.top/__store-cache/doc';
 
 export type Role = 'User' | 'Mod' | 'Admin';
 
@@ -610,15 +613,52 @@ export function db(): DB {
  * Load the document from Postgres once per process, seeding the row from
  * db.json (or the built-in seed) the first time. No-op without DATABASE_URL.
  */
+export const storeReady = (): boolean => Boolean(cache);
+
 export async function initStore(): Promise<void> {
 	if (initialised) return;
 	initialised = true;
 	if (!pgEnabled()) return;
-	await ensureSchema();
-	const row = await loadDoc<DB>();
+	lastInit = Date.now();
+	// Schema DDL is only needed the first time the database is used; a cold isolate
+	// that finds the table already there spends its one round trip on the document.
+	// The document is large enough that a cold isolate waiting on Postgres shows up
+	// as a ten-second first paint, so the colo cache is asked first and Postgres only
+	// has to answer when that copy is missing.
+	const edge = getEdgeCache();
+	if (edge) {
+		try {
+			const hit = await edge.match(STORE_CACHE_KEY);
+			if (hit) {
+				const stored = (await hit.json()) as { doc: DB; version: number };
+				cache = stored.doc;
+				pgVersion = stored.version;
+				return;
+			}
+		} catch {
+			/* an empty cache is not an error */
+		}
+	}
+	let row = await loadDoc<DB>().catch(() => null);
+	if (!row) {
+		await ensureSchema();
+		row = await loadDoc<DB>();
+	}
 	if (row) {
 		cache = row.doc;
 		pgVersion = row.version;
+		if (edge) {
+			try {
+				await edge.put(
+					STORE_CACHE_KEY,
+					new Response(JSON.stringify({ doc: cache, version: pgVersion }), {
+						headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=30' }
+					})
+				);
+			} catch {
+				/* caching is an optimisation */
+			}
+		}
 		return;
 	}
 	// Postgres is authoritative: a local runtime file is stale state, not a fixture.
@@ -638,7 +678,12 @@ export async function initStore(): Promise<void> {
  * path merges when another instance committed first, so appends (signups, chat,
  * comments) are never dropped by a lost update.
  */
+let lastInit = 0;
+
 export async function refreshStore(): Promise<void> {
+	// A fresh isolate just read the document; a second read in the same breath only
+	// adds a round trip to the first paint.
+	if (Date.now() - lastInit < 1000) return;
 	// Inline mode has no background write to protect, and skipping the check while
 	// dirty left an isolate serving its own stale copy forever.
 	if (!pgEnabled() || !cache) return;
@@ -647,11 +692,15 @@ export async function refreshStore(): Promise<void> {
 	if (now - lastRefresh < 200) return;
 	lastRefresh = now;
 	try {
-		const row = await loadDoc<DB>();
-		if (row && row.version > pgVersion) {
-			cache = dirty ? mergeDocs(row.doc, cache) : row.doc;
-			if (!cache.chat) cache.chat = [];
-			pgVersion = row.version;
+		// The version is a 4-byte read; the document is a few hundred kilobytes.
+		const version = await currentVersion();
+		if (version > pgVersion) {
+			const row = await loadDoc<DB>();
+			if (row && row.version > pgVersion) {
+				cache = dirty ? mergeDocs(row.doc, cache) : row.doc;
+				if (!cache.chat) cache.chat = [];
+				pgVersion = row.version;
+			}
 		}
 	} catch (err) {
 		console.error('[db] refresh failed:', (err as Error).message);
@@ -829,6 +878,8 @@ export async function flush(): Promise<void> {
 		return;
 	}
 	pgVersion = next;
+	const edge = getEdgeCache();
+	if (edge) await edge.delete(STORE_CACHE_KEY).catch(() => {});
 }
 
 export function timeAgo(iso: string): string {

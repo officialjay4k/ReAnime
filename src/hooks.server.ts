@@ -1,13 +1,34 @@
 import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
 import type { Handle, HandleServerError } from '@sveltejs/kit';
 import { redirect } from '@sveltejs/kit';
-import { initStore, refreshStore, flush, setInlineWrites } from '$lib/server/db';
+import { initStore, refreshStore, flush, setInlineWrites, storeReady } from '$lib/server/db';
 import { setDatabaseUrl, setSchema } from '$lib/server/pg';
-import { setAnivexaBase, setAnivexaFetch } from '$lib/server/anivexa';
+import { setAnivexaBase, setAnivexaFetch, setEdgeCache } from '$lib/server/anivexa';
 import { setStreamSecret } from '$lib/server/stream-token';
 import { compressesUpstream } from '$lib/server/runtime';
 import { initSentry, captureError } from '$lib/server/sentry';
 import { setInlineFeeds } from '$lib/server/news-feed';
+
+/** Resolve `work`, or give up after `ms` so a stalled dependency cannot hang the request. */
+async function deadline<T>(work: Promise<T>, label: string, ms: number): Promise<T | undefined> {
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	try {
+		return await Promise.race([
+			work.catch((err) => {
+				console.error(`[store] ${label} failed:`, (err as Error)?.message ?? err);
+				return undefined as T | undefined;
+			}),
+			new Promise<T | undefined>((resolve) => {
+				timer = setTimeout(() => {
+					console.error(`[store] ${label} exceeded ${ms}ms`);
+					resolve(undefined);
+				}, ms);
+			})
+		]);
+	} finally {
+		if (timer) clearTimeout(timer);
+	}
+}
 
 const COMPRESSIBLE =
 	/^(?:text\/[^;]+|application\/(?:json|javascript|xml|manifest\+json)|image\/svg\+xml)/;
@@ -63,13 +84,22 @@ export const handle: Handle = async ({ event, resolve }) => {
 		| undefined;
 	setAnivexaBase(env?.ANIVEXA_API_URL);
 	setAnivexaFetch(env?.ANIVEXA ? (input, init) => env.ANIVEXA!.fetch(input, init) : undefined);
+	setEdgeCache((event.platform as unknown as { caches?: { default?: Cache } } | undefined)?.caches?.default);
 	setStreamSecret(env?.STREAM_TOKEN_SECRET);
 	if (binding?.connectionString) setInlineWrites(true);
 	if (binding?.connectionString)
 		setInlineFeeds(true, (work) => event.platform?.ctx?.waitUntil(work as Promise<void>));
 	initSentry();
-	await initStore();
-	await refreshStore();
+	// A page must still render when Postgres stalls: the store keeps whatever it
+	// already hydrated, and the request finishes instead of being cancelled.
+	// A health probe asks one cheap question; hydrating the document for it is what
+	// turned a liveness check into a five-second timeout.
+	if (event.url.pathname !== '/api/v1/health') {
+		// A stale read is invisible; a request blocked behind a stalled Postgres is not.
+		// The document loads once per isolate, and the version poll runs in the background.
+		if (!storeReady()) await deadline(initStore(), 'initStore', 10_000);
+		void refreshStore().catch(() => {});
+	}
 	// Settings is open to guests: playback and display options are per device, and
 	// SettingsShell hides the account, notification, privacy, sync and security panes.
 	// The interface-locale cookie is written from `app.html` instead of from here:
@@ -79,7 +109,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 		event.request.method === 'GET' &&
 		(event.request.headers.get('accept') ?? '').includes('text/html');
 	const response = await resolve(event);
-	await flush();
+	await deadline(flush(), 'flush', 8_000);
 	// Workers drop a `content-encoding` a Worker sets while keeping the compressed
 	// body, and both edges compress on the way out, so only a bare origin compresses.
 	const sent =

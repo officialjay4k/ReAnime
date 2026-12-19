@@ -64,11 +64,21 @@ export interface StreamSource {
 }
 
 export type ResolveResult =
-	{ ok: true; provider: string; sources: StreamSource[] } | { ok: false; reason: string };
+	| { ok: true; provider: string; sources: StreamSource[]; cache?: 'memory' | 'edge' }
+	| { ok: false; reason: string; cache?: 'memory' | 'edge' };
 
 // Workers expose bindings per request, so the deployment passes the origin in
 // instead of relying on process.env being populated at module scope.
 let baseOverride: string | null = null;
+// The Cache API reaches the whole colo, so a resolve in one isolate spares the next
+// one the provider sweep. SvelteKit hands it over per request through `platform`.
+let edgeCache: Cache | null = null;
+
+export const setEdgeCache = (cache?: Cache): void => {
+	edgeCache = cache ?? null;
+};
+
+export const getEdgeCache = (): Cache | null => edgeCache;
 
 export const setAnivexaBase = (url?: string): void => {
 	baseOverride = url?.trim() || null;
@@ -84,16 +94,29 @@ export const setAnivexaFetch = (fn?: UpstreamFetch): void => {
 	upstreamFetch = fn ?? null;
 };
 
-const call = (url: string, init?: RequestInit): Promise<Response> =>
-	upstreamFetch ? upstreamFetch(url, init) : fetch(url, init);
+const call = async (url: string, init?: RequestInit): Promise<Response> => {
+	if (!upstreamFetch) return fetch(url, init);
+	// The service binding skips the public edge, but a binding hiccup must never cost a
+	// provider its streams: retry over the public URL before giving up on the request.
+	try {
+		const res = await upstreamFetch(url, init);
+		if (res.status < 500) return res;
+	} catch {
+		/* fall through to the public URL */
+	}
+	return fetch(url, init);
+};
 
 const base = (): string =>
 	(baseOverride || process.env.ANIVEXA_API_URL?.trim() || DEFAULT_BASE).replace(/\/+$/, '');
 
 const BUDGET_MS = Number(process.env.STREAM_RESOLVE_BUDGET_MS ?? 25_000);
-const PROVIDER_TIMEOUT_MS = Number(process.env.STREAM_PROVIDER_TIMEOUT_MS ?? 12_000);
+const PROVIDER_TIMEOUT_MS = Number(process.env.STREAM_PROVIDER_TIMEOUT_MS ?? 20_000);
 const CACHE_TTL = 10 * 60_000;
-const FAIL_TTL = 20_000;
+// Probing a CDN from the Worker's egress is a bonus, never a gate: a slow probe
+// must not delay a source the resolver already returned.
+const PROBE_BUDGET_MS = Number(process.env.STREAM_PROBE_BUDGET_MS ?? 900);
+const FAIL_TTL = 5_000;
 
 export const MEDIA_HEADERS = {
 	'user-agent':
@@ -258,7 +281,7 @@ async function measure(source: StreamSource): Promise<Measurement> {
 		if (source.type === 'mp4') {
 			const res = await fetch(source.origin, {
 				headers: { ...mediaHeaders(source.referer), range: 'bytes=0-1048575' },
-				signal: AbortSignal.timeout(12_000)
+				signal: AbortSignal.timeout(6_000)
 			});
 			if (!res.ok && res.status !== 206) return { ok: false, seconds: 0 };
 			const head = Buffer.from(await res.arrayBuffer());
@@ -279,7 +302,7 @@ async function measure(source: StreamSource): Promise<Measurement> {
 			const seconds = playlistDuration(manifest);
 			const res = await fetch(url, {
 				headers: { ...mediaHeaders(source.referer), range: 'bytes=0-1' },
-				signal: AbortSignal.timeout(12_000)
+				signal: AbortSignal.timeout(6_000)
 			});
 			const ok =
 				(res.ok || res.status === 206) &&
@@ -310,7 +333,26 @@ export async function resolveStreams(
 
 	const cacheKey = `${id}:${ep}:${language}`;
 	const hit = cache.get(cacheKey);
-	if (hit && Date.now() - hit.at < (hit.value.ok ? CACHE_TTL : FAIL_TTL)) return hit.value;
+	if (hit && Date.now() - hit.at < (hit.value.ok ? CACHE_TTL : FAIL_TTL))
+		return { ...hit.value, cache: 'memory' };
+	// The isolate map is per isolate; the edge cache is what makes a second resolve
+	// anywhere in the network instant instead of another nine-second sweep.
+	const edge = edgeCache;
+	const edgeKey = `https://ch.4kun.top/__stream-cache/${id}/${ep}/${language}`;
+	if (edge) {
+		try {
+			const cached = await edge.match(edgeKey);
+			if (cached) {
+				const value = (await cached.json()) as ResolveResult;
+				if (value?.ok) {
+					cache.set(cacheKey, { at: Date.now(), value });
+					return { ...value, cache: 'edge' };
+				}
+			}
+		} catch {
+			/* an edge miss is not an error */
+		}
+	}
 
 	if (!(await isUp())) {
 		const value: ResolveResult = {
@@ -330,16 +372,36 @@ export async function resolveStreams(
 	let best: { provider: string; sources: StreamSource[]; score: number; verified: boolean } | null = null;
 
 	/** Fetch and score one provider; null when it has nothing measurable. */
+	const notes = new Map<string, string>();
+	const diagnostics = () =>
+		notes.size ? ` Details: ${[...notes].map(([p, why]) => `${p} ${why}`).join('; ')}` : '';
 	const attempt = async (provider: string) => {
-		const sources = await fromProvider(provider, id, String(ep), language);
-		if (!sources.length) return null;
+		let sources: StreamSource[];
+		try {
+			sources = await fromProvider(provider, id, String(ep), language);
+		} catch (err) {
+			notes.set(provider, (err as Error)?.message ?? 'failed');
+			throw err;
+		}
+		if (!sources.length) {
+			notes.set(provider, 'no streams');
+			return null;
+		}
 		// Providers often list one CDN several times and a second CDN that answers
 		// where the first is blocked, so probe each distinct origin before choosing.
 		const byOrigin = new Map<string, StreamSource>();
 		for (const source of sources)
 			if (!byOrigin.has(source.origin)) byOrigin.set(source.origin, source);
 		const probes = [...byOrigin.entries()].slice(0, 4);
-		const measured = await Promise.all(probes.map(([, source]) => measure(source)));
+		const measured = await Promise.race([
+			Promise.all(probes.map(([, source]) => measure(source))),
+			new Promise<Measurement[]>((resolve) =>
+				setTimeout(
+					() => resolve(probes.map(() => ({ ok: false, seconds: 0 }))),
+					PROBE_BUDGET_MS
+				)
+			)
+		]);
 		const reachable = new Set(probes.filter((_, i) => measured[i].ok).map(([origin]) => origin));
 		const seconds = measured.reduce(
 			(max, item) => (item.ok && item.seconds > max ? item.seconds : max),
@@ -364,7 +426,7 @@ export async function resolveStreams(
 	};
 
 	while (queue.length && Date.now() < deadline) {
-		const batch = queue.splice(0, 4);
+		const batch = queue.splice(0, 3);
 		tried.push(...batch);
 		const settled = await Promise.allSettled(batch.map(attempt));
 		for (const [i, result] of settled.entries()) {
@@ -377,8 +439,9 @@ export async function resolveStreams(
 			pool.push(candidate);
 			if (!best || candidate.score > best.score) best = candidate;
 		}
-		// Keep sweeping past the first win so the server row can offer other providers.
-		if (best && best.score >= 1000 && pool.length >= 3) break;
+		// One provider with streams is enough to play; sweeping on for a probe-verified
+		// list is what left the player on "Resolving…".
+		if (best) break;
 	}
 
 	// A provider that times out or 429s under load is worth one sequential retry;
@@ -422,9 +485,21 @@ export async function resolveStreams(
 		? { ok: true, provider: best.provider, sources: merged }
 		: {
 				ok: false,
-				reason: `No provider had episode ${ep} (tried ${tried.join(', ')}).`
+				reason: `No provider had episode ${ep} (tried ${tried.join(', ')}).${diagnostics()}`
 			};
 	cache.set(cacheKey, { at: Date.now(), value });
+	if (edge && value.ok) {
+		try {
+			await edge.put(
+				edgeKey,
+				new Response(JSON.stringify(value), {
+					headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=600' }
+				})
+			);
+		} catch {
+			/* caching is an optimisation */
+		}
+	}
 	return value;
 }
 

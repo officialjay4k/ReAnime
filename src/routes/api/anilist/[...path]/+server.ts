@@ -1,4 +1,5 @@
 import type { RequestHandler } from '@sveltejs/kit';
+import { localAniList } from '$lib/server/anilist-local';
 
 // AniList refuses Cloudflare Worker egress ("You have been manually blocked"),
 // so the episode resolver calls AniList through this deployment instead.
@@ -74,8 +75,16 @@ const forward = async (request: Request, segments: string[]) => {
 	return out;
 };
 
-const handler: RequestHandler = ({ request, params }) =>
-	forward(request, params.path?.split('/') ?? []);
+const handler: RequestHandler = async ({ request, params }) => {
+	const segments = params.path?.split('/') ?? [];
+	// The resolver asks for a title it already knows the id of; answering from the
+	// mirrored snapshot keeps provider lookup working when AniList refuses our egress.
+	if (request.method === 'POST' && segments.join('/') === 'graphql') {
+		const local = localAniList(await request.clone().text());
+		if (local) return cachedResponse(local);
+	}
+	return forward(request, segments);
+};
 
 export const GET = handler;
 export const POST = handler;
