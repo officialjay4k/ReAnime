@@ -3768,6 +3768,7 @@ const streamResolve: Handler = async (ctx) => {
 		provider: playback.provider ?? null,
 		servers: playback.servers,
 		cache: playback.cache ?? 'miss',
+		providers: playback.providers ?? null,
 		error: playback.error ?? null
 	});
 };

@@ -277,6 +277,8 @@ export interface Playback {
 	cache?: 'memory' | 'edge' | 'miss';
 	/** Human-readable reason the player has nothing to show. */
 	error?: string;
+	/** Which providers answered, and which refused the probe. */
+	providers?: { provider: string; verified: boolean; note?: string }[];
 }
 
 /**
@@ -332,5 +334,10 @@ export async function resolvePlayback(
 		})),
 		embed: null
 	}));
-	return { servers, provider: resolved.provider, cache: resolved.cache ?? 'miss' };
+	return {
+		servers,
+		provider: resolved.provider,
+		cache: resolved.cache ?? 'miss',
+		providers: resolved.providers
+	};
 }

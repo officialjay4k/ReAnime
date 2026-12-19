@@ -1049,7 +1049,8 @@ import CommentsSection from '$lib/components/CommentsSection.svelte';
 								onended={() => {
 									if (autonext && epNumber < episodes.length) location.href = link(epNumber + 1);
 								}}
-								onnext={() => {
+								hasNext={epNumber < episodes.length}
+							onnext={() => {
 									if (epNumber < episodes.length) location.href = link(epNumber + 1);
 								}}
 								onprev={() => {

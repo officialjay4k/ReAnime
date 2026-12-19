@@ -30,6 +30,8 @@ export const PROVIDERS: string[] = process.env.STREAM_PROVIDERS?.split(',')
 	'reanime',
 	'kaa',
 	'anipm',
+	'animenosub',
+	'pahenime',
 	'animegg',
 	'mmani',
 	'animeheaven',
@@ -64,9 +66,21 @@ export interface StreamSource {
 	subtitles: SubtitleTrack[];
 }
 
+export interface ProviderNote {
+	provider: string;
+	verified: boolean;
+	note?: string;
+}
+
 export type ResolveResult =
-	| { ok: true; provider: string; sources: StreamSource[]; cache?: 'memory' | 'edge' }
-	| { ok: false; reason: string; cache?: 'memory' | 'edge' };
+	| {
+			ok: true;
+			provider: string;
+			sources: StreamSource[];
+			providers?: ProviderNote[];
+			cache?: 'memory' | 'edge';
+	  }
+	| { ok: false; reason: string; providers?: ProviderNote[]; cache?: 'memory' | 'edge' };
 
 // Workers expose bindings per request, so the deployment passes the origin in
 // instead of relying on process.env being populated at module scope.
@@ -104,11 +118,15 @@ const base = (): string =>
 	(baseOverride || process.env.ANIVEXA_API_URL?.trim() || DEFAULT_BASE).replace(/\/+$/, '');
 
 const BUDGET_MS = Number(process.env.STREAM_RESOLVE_BUDGET_MS ?? 25_000);
-const PROVIDER_TIMEOUT_MS = Number(process.env.STREAM_PROVIDER_TIMEOUT_MS ?? 20_000);
+	const PROVIDER_TIMEOUT_MS = Number(process.env.STREAM_PROVIDER_TIMEOUT_MS ?? 6_000);
 const CACHE_TTL = 10 * 60_000;
 // Probing a CDN from the Worker's egress is a bonus, never a gate: a slow probe
 // must not delay a source the resolver already returned.
-const PROBE_BUDGET_MS = Number(process.env.STREAM_PROBE_BUDGET_MS ?? 900);
+	const PROBE_BUDGET_MS = Number(process.env.STREAM_PROBE_BUDGET_MS ?? 2_500);
+	// Enough distinct providers to fill the menu is the goal now: the reference
+	// player offers one button per provider, not one CDN twice.
+	const COLLECT_MS = Number(process.env.STREAM_COLLECT_MS ?? 9_000);
+	const TARGET_PROVIDERS = Number(process.env.STREAM_TARGET_PROVIDERS ?? 3);
 const FAIL_TTL = 5_000;
 
 export const MEDIA_HEADERS = {
@@ -161,6 +179,12 @@ export const resolverBase = base;
 /* --------------------------------------------------------------- resolve -- */
 
 const cache = new Map<string, { at: number; value: ResolveResult }>();
+
+	// Providers that have answered with streams before go first; the rest are
+	// only swept when the productive ones come back empty.
+	const productive = new Set<string>();
+	const MAX_SWEEP = Number(process.env.STREAM_MAX_SWEEP ?? 6);
+	const BONUS_WAVE_MS = Number(process.env.STREAM_BONUS_WAVE_MS ?? 1_500);
 
 /** Provider that last worked for a title: the next episode starts there. */
 const preferred = new Map<string, string>();
@@ -293,14 +317,24 @@ async function measure(source: StreamSource): Promise<Measurement> {
 				continue;
 			}
 			const seconds = playlistDuration(manifest);
-			const res = await fetch(url, {
-				headers: { ...mediaHeaders(source.referer), range: 'bytes=0-1' },
-				signal: AbortSignal.timeout(6_000)
-			});
-			const ok =
-				(res.ok || res.status === 206) &&
-				!/text\/html/i.test(res.headers.get('content-type') ?? '');
-			return { ok, seconds };
+			// A parsed media playlist already proves the source; fetching a segment
+			// costs more time than the extra confidence is worth.
+			if (seconds > 0) return { ok: true, seconds };
+			// A manifest that parsed is already a playable source. The byte probe is a
+			// confidence boost, not a gate: several CDNs refuse a range request from
+			// an edge while serving the browser happily.
+			try {
+				const res = await fetch(url, {
+					headers: { ...mediaHeaders(source.referer), range: 'bytes=0-1' },
+					signal: AbortSignal.timeout(3_000)
+				});
+				const ok =
+					(res.ok || res.status === 206) &&
+					!/text\/html/i.test(res.headers.get('content-type') ?? '');
+				return { ok: ok || seconds > 0, seconds };
+			} catch {
+				return { ok: seconds > 0, seconds };
+			}
 		}
 		return { ok: false, seconds: 0 };
 	} catch {
@@ -358,7 +392,12 @@ export async function resolveStreams(
 
 	const deadline = Date.now() + BUDGET_MS;
 	const first = preferred.get(id);
-	const queue = first ? [first, ...PROVIDERS.filter((p) => p !== first)] : [...PROVIDERS];
+	const rest = PROVIDERS.filter((p) => p !== first);
+	const queue = [
+		...(first ? [first] : []),
+		...rest.filter((p) => productive.has(p)),
+		...rest.filter((p) => !productive.has(p))
+	];
 	const tried: string[] = [];
 	const flaky: string[] = [];
 	const pool: { provider: string; sources: StreamSource[]; score: number; verified: boolean }[] = [];
@@ -404,6 +443,7 @@ export async function resolveStreams(
 		// real browser sails through. An unreachable probe lowers the rank; it never
 		// discards a source the resolver returned.
 		const verified = reachable.size > 0;
+		if (!verified) notes.set(provider, `probe unreachable (${probes.map(([o]) => new URL(o).host).join(', ')})`);
 		const score =
 			(verified ? 0 : -400) +
 			(seconds >= FULL_EPISODE ? 1000 : 0) +
@@ -418,10 +458,33 @@ export async function resolveStreams(
 		return { provider, sources: ordered, score, verified };
 	};
 
-	while (queue.length && Date.now() < deadline) {
+	const collectDeadline = Math.min(deadline, Date.now() + COLLECT_MS);
+	const distinctVerified = () =>
+		new Set(pool.filter((c) => c.verified && c.sources.length).map((c) => c.provider));
+	while (queue.length && Date.now() < collectDeadline) {
 		const batch = queue.splice(0, 3);
 		tried.push(...batch);
-		const settled = await Promise.allSettled(batch.map(attempt));
+		// A provider that never answers must not hold the sweep past its budget.
+		const settled = await Promise.race([
+			Promise.allSettled(batch.map(attempt)),
+			new Promise<PromiseSettledResult<Awaited<ReturnType<typeof attempt>>>[]>((resolve) =>
+				setTimeout(
+					() =>
+					resolve(
+						batch.map(() => ({ status: 'rejected', reason: new Error('budget') }) as PromiseRejectedResult)
+					),
+				Math.max(
+					250,
+					Math.min(
+						collectDeadline - Date.now(),
+						// The first wave is what the player waits for; later waves only add
+						// buttons, so they get a short leash.
+						tried.length <= 3 ? PROVIDER_TIMEOUT_MS : BONUS_WAVE_MS
+					)
+				)
+			)
+			)
+		]);
 		for (const [i, result] of settled.entries()) {
 			if (result.status === 'rejected') {
 				flaky.push(batch[i]);
@@ -430,11 +493,15 @@ export async function resolveStreams(
 			const candidate = result.value;
 			if (!candidate) continue;
 			pool.push(candidate);
+			productive.add(candidate.provider);
 			if (!best || candidate.score > best.score) best = candidate;
 		}
-		// One provider with streams is enough to play; sweeping on for a probe-verified
-		// list is what left the player on "Resolving…".
-		if (best) break;
+		// One provider is enough to start playing, but the menu wants a button per
+		// provider, so the sweep continues until it has a few or runs out of budget.
+		if (distinctVerified().size >= TARGET_PROVIDERS) break;
+		// Sweeping the whole catalogue costs seconds; a shortlist covers the titles
+		// whose usual providers answered.
+		if (tried.length >= MAX_SWEEP && distinctVerified().size > 0) break;
 	}
 
 	// A provider that times out or 429s under load is worth one sequential retry;
@@ -459,31 +526,39 @@ export async function resolveStreams(
 	// another CDN of the same one.
 	const merged: StreamSource[] = [];
 	if (best) {
-		// Two buttons per provider are only worth showing when they are two different
-		// streams: the same CDN twice renders a button that cannot change the picture.
 		const seen = new Set<string>();
+		const perProvider = new Map<string, number>();
 		const push = (source: StreamSource) => {
+			// Deduplicate on the stream URL itself: two CDNs of one provider are two
+			// genuine sources, the same URL twice is a button that changes nothing.
 			if (merged.length >= 4 || seen.has(source.origin)) return;
+			const used = perProvider.get(source.provider) ?? 0;
+			if (used >= 2) return;
+			perProvider.set(source.provider, used + 1);
 			seen.add(source.origin);
 			merged.push(source);
 		};
-		best.sources.slice(0, 2).forEach(push);
-		const used = new Set([best.provider]);
-		for (const candidate of [...pool].sort((a, b) => b.score - a.score)) {
-			if (merged.length >= 4) break;
-			if (used.has(candidate.provider)) continue;
-			// A provider whose own manifest refused the probe is a button that spins
-			// forever, so only reachable providers fill the extra slots.
-			if (!candidate.verified) continue;
-			const pick = candidate.sources[0];
-			if (!pick) continue;
-			used.add(candidate.provider);
-			push({ ...pick, id: `${candidate.provider}:${pick.id}`, label: `${pick.label} · ${candidate.provider}` });
-		}
-		best.sources.slice(2).forEach(push);
+		const others = [...pool]
+			.filter((c) => c.provider !== best.provider && c.verified && c.sources.length)
+			.sort((a, b) => b.score - a.score);
+		const firsts = [
+			best.sources[0],
+			...others.map((c) => ({
+				...c.sources[0],
+				id: `${c.provider}:${c.sources[0].id}`,
+				label: `${c.sources[0].label} · ${c.provider}`
+			}))
+		].filter(Boolean) as StreamSource[];
+		firsts.forEach(push);
+		const seconds = [best.sources[1], ...others.map((c) => c.sources[1])].filter(Boolean) as StreamSource[];
+		seconds.forEach(push);
 	}
+
+	const providerNotes: ProviderNote[] = [...pool]
+		.sort((a, b) => b.score - a.score)
+		.map((c) => ({ provider: c.provider, verified: c.verified, note: notes.get(c.provider) }));
 	const value: ResolveResult = best
-		? { ok: true, provider: best.provider, sources: merged }
+		? { ok: true, provider: best.provider, sources: merged, providers: providerNotes }
 		: {
 				ok: false,
 				reason: `No provider had episode ${ep} (tried ${tried.join(', ')}).${diagnostics()}`

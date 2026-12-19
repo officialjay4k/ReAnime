@@ -2314,3 +2314,22 @@ Verified: `Cyberpunk: Edgerunners 2`, `The Apothecary Diaries Season 3`,
   reference); a browser that blocks unmuted autoplay falls back to muted playback
   instead of a still frame. Verified: fresh load plays unmuted from t=0; muting and
   reloading comes back muted, unmuting and reloading comes back with sound.
+
+## HD menu: one button per distinct stream (2026-12-19)
+
+- The resolver now keeps sweeping after the first provider answers, up to three
+  distinct verified providers or a short budget, and merges **distinct stream URLs**
+  (max two per provider). Verified on live: HD-2 anikoto `fetch1.nexabloom.top`,
+  HD-1 reanime `fetch8.flixcloud.cc`, HD-3 reanime `fetch9.flixcloud.cc` — three
+  different URLs, all 200, all play after a click.
+- Verification no longer gates on a byte-range probe from the edge: a parsed media
+  playlist is proof enough, which is what made reanime flicker in and out of the menu
+  (its CDN refuses range requests from Cloudflare but serves the browser fine).
+- Provider list and routes now match the Anivexa API (`animenosub`, `pahenime` added;
+  `/watch/:provider/:anilistId/:audio/:provider-:ep` unchanged).
+- kaa stays out: `hls.krussdomi.com` answers 403 "Attention Required! | Cloudflare"
+  for our egress and 502 once the referer its own extractor uses is attached, even
+  with a token minted seconds earlier from `kaa.al` on the same host — it is an
+  edge/ASN block, not a header or token problem.
+- Skip Outro now has a `hasNext` fallback: on the last episode it seeks to the end
+  instead of calling a no-op next-episode handler.

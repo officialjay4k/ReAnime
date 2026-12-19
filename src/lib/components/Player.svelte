@@ -22,6 +22,7 @@
 		autoPlay = true,
 		skipIntro = false,
 		skipOutro = false,
+	hasNext = false,
 		intro = null,
 		outro = null
 	}: {
@@ -45,6 +46,7 @@
 		/** Device preferences: seek past the intro, jump ahead at the outro. */
 		skipIntro?: boolean;
 		skipOutro?: boolean;
+	hasNext?: boolean;
 		/** Measured intro and outro spans; the heuristic fills in when absent. */
 		intro?: { start: number; end: number } | null;
 		outro?: { start: number; end: number } | null;
@@ -565,7 +567,7 @@
 							pointerEvents: 'auto'
 						},
 						click: () => {
-							if (onnext) onnext();
+							if (hasNext && onnext) onnext();
 							else if (art) art.currentTime = art.duration;
 						}
 					}
@@ -680,7 +682,7 @@
 				}
 				if (skipOutro && inOutro && !skippedOutro) {
 					skippedOutro = true;
-					if (onnext) onnext();
+					if (hasNext && onnext) onnext();
 					else art.currentTime = total;
 				}
 				const intro = art.layers.skipIntro;
