@@ -1678,3 +1678,16 @@ failed `/api/v1/stream/*` responses:
   (`docs/parity/prod-watch-dub-1440.png`).
 - `/watch/bleach-p76y5k?ep=1&lang=sub` — 00:20 / 23:14
   (`docs/parity/prod-watch-bleach-1440.png`).
+
+### The last sub gap closed too, 2026-12-19 04:2x UTC
+
+`aoashi-season-2-w2wfmh` resolved on a fresh production request (the sweep had
+cached its earlier failure for `FAIL_TTL`), and Chromium plays it:
+`readyState 4`, 00:23 / 24:30, zero failed relay calls
+(`docs/parity/prod-watch-aoashi-1440.png`). Anikoto's nexabloom CDN is only
+reachable from Vercel's egress, not from this container, which is why the local
+sweep kept reporting it as missing.
+
+Net result on the 30-title sample against production: SUB 30/30, DUB 22/30 with
+every miss carrying `dubbed: 0` upstream. Unit tests 73/73, `svelte-check`
+0 errors.
