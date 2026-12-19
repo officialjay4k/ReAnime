@@ -24,6 +24,7 @@ import {
 } from '$lib/server/anivexa';
 import { unb64, verifyQuery } from '$lib/server/stream-token';
 import { clearartFor } from '$lib/hero-art';
+import { leave, touch, watchingEpisode, watchingTitle, isViewerId } from '$lib/server/presence';
 import logos from '../../../data/logos.json';
 import {
 	db,
@@ -1504,7 +1505,7 @@ const watchData: Handler = async (ctx) => {
 		hlsFallback: '',
 		embed: officialEmbed(links),
 		availability: availabilityFor(links),
-		watching: db().progress.filter((p) => p.anime_id === anime.anime_id).length,
+		watching: watchingTitle(anime.anime_id),
 		servers,
 		subtitles: [
 			{ lang: 'en', label: 'English', default: true, font: 'Inter' },
@@ -3053,6 +3054,26 @@ const chatSend: Handler = async (ctx) => {
 	return ok({ success: true, message: chat.send(user, text) });
 };
 
+/** Page heartbeat: whoever keeps beating counts as watching that episode. */
+const watchPresence: Handler = async (ctx) => {
+	const slug = String(ctx.params.slug ?? '');
+	const anime = resolveAnime(slug) ?? animeFor(slug);
+	if (!anime) return json({ success: false }, { status: 404 });
+	const type = ctx.request.headers.get('content-type') ?? '';
+	const body: any = type.includes('application/json')
+		? await ctx.request.json().catch(() => ({}))
+		: {};
+	const episode = Number(ctx.url.searchParams.get('ep') ?? body.episode ?? 1) || 1;
+	// A signed-in viewer counts once across their tabs; guests carry a per-tab token.
+	const viewer = viewerId(ctx) ?? body.viewer;
+	if (!isViewerId(viewer)) return json({ success: false, error: 'bad viewer' }, { status: 400 });
+	if (ctx.url.searchParams.has('leave')) {
+		leave(anime.anime_id, episode, viewer);
+		return ok({ success: true, watching: watchingEpisode(anime.anime_id, episode) });
+	}
+	return ok({ success: true, watching: touch(anime.anime_id, episode, viewer) });
+};
+
 const chatReact: Handler = (ctx) => {
 	authed(ctx);
 	return ok({ success: true });
@@ -3375,6 +3396,7 @@ const ROUTES: [RegExp, Record<string, Handler>][] = [
 	[/^\/lists$/, { GET: listsIndex, POST: listCreate }],
 	[/^\/lists\/([^/]+)\/items$/, { POST: listItems, DELETE: listItems }],
 	[/^\/lists\/([^/]+)$/, { GET: listDetail, PATCH: listUpdate, DELETE: listUpdate }],
+	[/^\/watch\/([^/]+)\/presence$/, { POST: watchPresence }],
 	[/^\/watch\/progress$/, { POST: postProgress, DELETE: deleteContinue }],
 	[/^\/watch\/([^/]+)\/([^/]+)$/, { GET: watchData }],
 	[/^\/watch\/([^/]+)$/, { GET: watchData }],

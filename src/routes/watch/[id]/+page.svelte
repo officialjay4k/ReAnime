@@ -236,6 +236,50 @@ import CommentsSection from '$lib/components/CommentsSection.svelte';
 	};
 
 	$effect(() => {
+		if (!anime) return;
+		const token =
+			sessionStorage.getItem('watch-viewer') ??
+			(() => {
+				const made = crypto.randomUUID().replace(/-/g, '');
+				sessionStorage.setItem('watch-viewer', made);
+				return made;
+			})();
+		const slug = anime.anime_id;
+		const ep = epNumber;
+		const url = `/api/v1/watch/${slug}/presence?ep=${ep}`;
+		const beat = () => {
+			if (document.visibilityState !== 'visible') return;
+			fetch(url, {
+				method: 'POST',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify({ viewer: token, episode: ep })
+			})
+				.then((res) => (res.ok ? res.json() : null))
+				.then((body) => {
+					if (typeof body?.watching === 'number') liveWatching = body.watching;
+				})
+				.catch(() => {});
+		};
+		beat();
+		const timer = setInterval(beat, 25_000);
+		const onVisible = () => document.visibilityState === 'visible' && beat();
+		document.addEventListener('visibilitychange', onVisible);
+		const onLeave = () => {
+			navigator.sendBeacon(
+				`${url}&leave=1`,
+				new Blob([JSON.stringify({ viewer: token, episode: ep })], { type: 'application/json' })
+			);
+		};
+		window.addEventListener('pagehide', onLeave);
+		return () => {
+			clearInterval(timer);
+			document.removeEventListener('visibilitychange', onVisible);
+			window.removeEventListener('pagehide', onLeave);
+			onLeave();
+		};
+	});
+
+	$effect(() => {
 		if (recsLoaded || !anime) return;
 		recsLoaded = true;
 		fetch(`/api/v1/anime/${anime.anime_id}/recommendations`)
@@ -459,9 +503,12 @@ import CommentsSection from '$lib/components/CommentsSection.svelte';
 					.filter(Boolean)
 			)
 		).slice(0, 4);
+	// Live viewers come from our own heartbeat; until the first beat lands the
+	// server-rendered count is the best guess.
+	let liveWatching = $state<number | null>(null);
 	const watchers = $derived(
 		(() => {
-			const n = Number(data.watching ?? 1);
+			const n = Math.max(0, liveWatching ?? Number(data.watching ?? 0));
 			return n >= 1000 ? `${(n / 1000).toFixed(1)}K` : String(n);
 		})()
 	);
@@ -1211,7 +1258,7 @@ import CommentsSection from '$lib/components/CommentsSection.svelte';
 						<span class="text-[9px] font-semibold text-zinc-600">{relations.length} ENTRIES</span>
 					</div>
 					<div class="flex flex-wrap gap-2.5">
-						{#each relations.slice(0, 8) as rel (rel.anime_id)}
+						{#each relations as rel (rel.anime_id)}
 							<a
 								href="/anime/{rel.anime_id}"
 								class="group relative flex h-[75px] w-[calc(50%-5px)] items-center justify-center overflow-hidden rounded-[10px] border border-zinc-800/80 transition duration-300 hover:scale-[1.02]"
@@ -1534,7 +1581,7 @@ import CommentsSection from '$lib/components/CommentsSection.svelte';
 
 	{#if anime}
 		<div class="my-5 border-t border-solid border-gray-300/10"></div>
-		<div class="mt-6 grid gap-6 lg:grid-cols-[1fr_440px]">
+		<div class="mt-6 grid gap-6 lg:grid-cols-[1fr_360px] xl:grid-cols-[1fr_440px]">
 			<div class="min-w-0">
 				<CommentsSection
 					targetType="episode"
