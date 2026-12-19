@@ -1156,3 +1156,16 @@ Why: a `set-cookie` on `/_app/immutable/*` and `/vendor.css` prevents shared
 caches from storing them and defeats the `immutable` long-cache those responses
 already advertise. The cookie exists for the UI locale, which only documents
 read.
+
+## The home widget gets a lean schedule projection
+
+Decision: `/api/v1/schedule` accepts `lean=1`, which returns seven rows of
+`anime_id, title, format, episode_number, episode_date, air_type,
+delayed_until` with no covers and no genres. Only the home widget asks for it;
+`/schedule` and every other caller keep the `slim=1` shape unchanged.
+
+Why: the widget paints a title, a time and an episode number for each row, yet
+the home document was carrying a cover object and a genre list for every
+episode of the week — 138 kB of the 517 kB page. The lean form is 79 kB and
+drops the home document to 470 kB. `slim` stays the default so the observed
+endpoint contract is untouched; `lean` is additive.

@@ -42,7 +42,7 @@ export const load: PageLoad = async ({ fetch, parent }) => {
 		get<{ posts: any[] }>(fetch, '/api/v1/community/top-posts?limit=5', { posts: [] }),
 		getCached<{ schedule: any[] }>(
 			fetch,
-			'/api/v1/schedule?tz=UTC&week=0&slim=1',
+			'/api/v1/schedule?tz=UTC&week=0&slim=1&lean=1',
 			{ schedule: [] },
 			300_000
 		),

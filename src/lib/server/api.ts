@@ -1318,6 +1318,24 @@ const SCHEDULE_SLIM_KEYS = [
 	'episodes_total'
 ] as const;
 
+// The home widget paints a title, a time and an episode number for the whole
+// week and reads nothing else, so it can skip covers and genres entirely.
+const SCHEDULE_LEAN_KEYS = [
+	'anime_id',
+	'title',
+	'format',
+	'episode_number',
+	'episode_date',
+	'air_type',
+	'delayed_until'
+] as const;
+
+const leanEpisode = (e: Record<string, unknown>) => {
+	const out: Record<string, unknown> = {};
+	for (const key of SCHEDULE_LEAN_KEYS) out[key] = e[key];
+	return out;
+};
+
 const slimEpisode = (e: Record<string, unknown>) => {
 	const out: Record<string, unknown> = {};
 	for (const key of SCHEDULE_SLIM_KEYS) out[key] = e[key];
@@ -1335,13 +1353,15 @@ const scheduleHandlerLocal: Handler = (ctx) => {
 	const payload = store[week] ?? store['0'];
 	if (!payload) return ok({ success: false, schedule: [] });
 	const timezone = ctx.url.searchParams.get('tz') ?? payload.timezone ?? 'UTC';
+	const lean = ctx.url.searchParams.get('lean') === '1';
+	const row = lean ? leanEpisode : slimEpisode;
 	if (ctx.url.searchParams.get('slim') === '1') {
 		return ok({
 			success: true,
 			schedule: (payload.schedule ?? []).map((d: any) => ({
 				date: d.date,
 				day: d.day,
-				episodes: (d.episodes ?? []).map(slimEpisode)
+				episodes: (d.episodes ?? []).map(row)
 			})),
 			timezone,
 			week: payload.week,
