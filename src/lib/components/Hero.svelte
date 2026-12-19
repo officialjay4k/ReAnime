@@ -9,26 +9,25 @@
 	let index = $state(0);
 	let paused = $state(false);
 
-	// Every slide's artwork as a CSS background is megabytes paid up front for
-	// images nobody has looked at yet, so a slide joins the warm set only when it
-	// is on screen or about to fade in.
-	let warm = $state<Set<number>>(new Set());
-
 	const backdrop = (slide: AnimeCardData | undefined) =>
 		tmdb(slide?.banner_image, 'w1280') || slide?.cover_image?.extra_large || '';
+
+	// Every slide sets its own CSS background, so leaving the rule on all of them
+	// downloads megabytes nobody has looked at. Only the slide on screen and its two
+	// neighbours carry a URL: the outgoing one stays painted for the length of the
+	// crossfade, and the incoming one is already decoded when it fades in. Derived
+	// from `index` rather than stored, because an effect that writes the state it
+	// reads re-runs itself until Svelte gives up (which froze the carousel in prod).
+	const warm = (i: number) => {
+		const n = slides.length;
+		if (n < 2) return true;
+		return i === index || i === (index + 1) % n || i === (index - 1 + n) % n;
+	};
 
 	$effect(() => {
 		if (paused || slides.length < 2) return;
 		const id = setInterval(() => (index = (index + 1) % slides.length), 6000);
 		return () => clearInterval(id);
-	});
-
-	$effect(() => {
-		if (!slides.length) return;
-		const next = new Set(warm);
-		next.add(index);
-		if (slides.length > 1) next.add((index + 1) % slides.length);
-		warm = next;
 	});
 </script>
 
@@ -45,7 +44,7 @@
 			{#each slides as anime, i}
 				<div
 					class="sb-bleed-layer absolute inset-0 hidden bg-cover bg-[center_25%] sm:block"
-					style="background-image: {warm.has(i)
+					style="background-image: {warm(i)
 						? `url(${backdrop(anime)})`
 						: 'none'}; opacity: {i === index ? 1 : 0}; transition: opacity 700ms ease-in-out;"
 					aria-hidden={i !== index}
@@ -59,7 +58,7 @@
 				</div>
 				<div
 					class="absolute inset-0 bg-cover bg-top sm:hidden"
-					style="background-image: {warm.has(i)
+					style="background-image: {warm(i)
 						? `url(${anime.cover_image?.extra_large ?? backdrop(anime)})`
 						: 'none'}; opacity: {i === index ? 1 : 0}; transition: opacity 700ms ease-in-out;"
 					aria-hidden="true"

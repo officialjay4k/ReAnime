@@ -2088,6 +2088,95 @@ Measured against `node build` on port 12003: `/home` 470 559 B → 36 515 B,
 `accept-encoding` still receives the plain body. Playback and the hero backdrop
 re-verified in a browser afterwards.
 
+## 2026-12-19 — data-correctness pass + edge TTFB
+
+### P0: "episodes N/A" / "not added yet" on long-running shows
+
+`GET /api/v1/anime/one-piece-xamk74` returned the mirrored detail record
+verbatim, and that record carries `episodes_total: 0` with no episode array, so
+the detail page printed `Episodes N/A` and the panel had nothing to list. The
+episode snapshot holds 1 180 rows for the same id.
+
+- `src/routes/anime/[id]/+page.server.ts` now lists `episodesFor(anime)` in the
+  load result and raises `episodes_total` to that length.
+- `GET /api/v1/anime/:id` merges `episodes` + a corrected `episodes_total` into
+  the mirrored payload, so client-side consumers get the same rows.
+- Verified in Chromium: detail page `Episodes N/A` → `Episodes 1180`; the watch
+  page lists 1 180 episodes and plays.
+
+### P0: intermittent empties were a poisoned memo
+
+`src/lib/server/store.ts` cached a *failed* snapshot read as `{}`
+(`catch { mirrored = {} }`). One transient gunzip/parse failure — memory
+pressure on a Worker, a short CPU budget — left that isolate with no episodes and
+no airing data for the rest of its life, which is exactly "works on reload,
+sometimes not". `src/lib/server/data-blobs.ts` gained `loadSnapshot()`, which
+caches only successful parses; every snapshot consumer (`store`, `anime-detail`,
+`filters`) goes through it and leaves failures uncached so the next request
+retries.
+
+### P1: Cloudflare preview TTFB (3.31 s / 0.53 s / 4.21 s vs 0.28 s live)
+
+Measured with `node scripts/ttfb.mjs <base> <routes> <runs>` (cold = first
+request on a fresh process, then p50/p95 of the warm series).
+
+| route | before (cold / p50) | after (cold / p50) |
+| --- | --- | --- |
+| `/home` | 1 581 ms / 21 ms | 252 ms / 22 ms |
+| `/community` | 1 467 ms / **932 ms** | 35 ms / **6 ms** |
+| `/search` | 106 ms / 24 ms | 366 ms / 14 ms |
+| `/news` | 4 002 ms / 7 ms | 1 397 ms / 12 ms (warm) |
+| `/anime/one-piece-xamk74` | 52 ms / 38 ms | 81 ms / 38 ms |
+| `/watch/one-piece-xamk74` | 113 ms / 120 ms | 113 ms / 122 ms |
+
+What was actually wrong:
+
+1. **`/api/v1/leaderboard` cost ~1 s per request.** Its `top_anime` fallback
+   (used whenever nobody has watched anything, which is every request on this
+   deployment) filtered the 21 k catalogue and resolved *every* row through the
+   4.4 MB detail snapshot. It is now memoised for five minutes and walks the
+   popularity ranking only until five titles resolve. `/community`, which loads
+   the board, went 932 ms → 5 ms.
+2. **The server bundle carried a 16 MB JSON file as text.** `search-catalog.json`
+   stored `large`/`medium`/`extra_large` cover URLs that differ only by AniList's
+   size segment. `scripts/trim-cover-variants.mjs` drops the derivable pair
+   (20 406 rows; normalisation already set all three to the same string), taking
+   the snapshot to 11.6 MB, and the bundle now imports
+   `search-catalog.json.gz.b64` (3.0 MB of text, 12 MB → 2.2 MB gzipped). Disk
+   reads still win locally so the snapshots stay editable.
+3. **Every document response carried `set-cookie: APP_LOCALE=en`,** which no CDN
+   will cache, and nothing server-side ever read the value. The marker is now
+   written from `app.html`; cookieless document GETs answer
+   `cache-control: public, max-age=0, s-maxage=60, stale-while-revalidate=300`
+   so the edge can absorb the traffic.
+4. **Compression ran inside the Worker.** Cloudflare and Vercel both compress on
+   the way out; buffering and brotli-ing the 470 kB home document per request
+   was pure Worker CPU. `src/lib/server/runtime.ts` gates it (and the old
+   cold-start warmups, which had been blocking a random request at p95 1 592 ms).
+5. **Cold `/news` waited the full publisher-feed fetch (4 s).** It now waits at
+   most 1.2 s and lets the refresh finish behind the request, so the page paints
+   in 1.4 s cold and 12 ms once the cache is warm.
+
+Still for streaming/wrangler: Hyperdrive should keep a warm connection pool
+(cold connection setup is one round trip per new isolate), and the Worker bundle
+wants `nodejs_compat` (zlib/fs stubs) plus a `smart-placement` hint so isolates
+land near the Hyperdrive/Postgres region. The app has no Cloudflare adapter in
+this repo; the streaming pipeline does that build.
+
+### P1: "New on site" showed 2013 classics
+
+`GET https://reanime.cz/api/v1/home/new-on-site` itself returns insertion order,
+not recency — the live upstream answers with `Time Fighters` (1975),
+`Kuroko no Basket 3 NG-shuu` (2015) and `New Spirit Warrior` (1994), so the
+original's section is broken the same way. Ours inherited catalogue order,
+which is popularity, hence Attack on Titan / Death Note.
+
+`src/lib/server/home.ts` now ranks by the season that has already started
+(WINTER/SPRING/SUMMER/FALL → 1 Jan / 1 Apr / 1 Jul / 1 Oct), newest first,
+popularity breaking ties, requiring `episodes > 0`, and paginates on `anime_id`.
+Verified: `Cyberpunk: Edgerunners 2`, `The Apothecary Diaries Season 3`,
+`Overgeared`, `Firefly Wedding` … all 2026 FALL, 12 cards plus a working cursor.
+
 ## 2026-12-19 — Cloudflare cutover executed
 
 - `ch.4kun.top` now serves the Worker `cloudhubv2-app` (custom domain, proxied).

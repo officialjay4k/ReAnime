@@ -6,7 +6,7 @@
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { dataPath } from './data-path';
-import { readGz } from './data-blobs';
+import { loadSnapshot } from './data-blobs';
 import { searchCatalog } from './search-catalog';
 import indexText from '../../../data/filter-index.json?raw';
 import facetText from '../../../data/search-facets.json?raw';
@@ -143,7 +143,7 @@ let tagCache: { members: Map<string, Set<string>>; counts: Record<string, number
  */
 function tagMembership() {
 	if (!tagCache) {
-		const data = JSON.parse(readGz('tag-membership.json.gz')) as TagMembership;
+		const data = loadSnapshot<TagMembership>('tag-membership.json.gz');
 		const members = new Map<string, Set<string>>();
 		for (const [tag, ids] of Object.entries(data.tags))
 			members.set(tag.toLowerCase(), new Set(ids));

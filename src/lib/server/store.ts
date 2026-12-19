@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { readGz } from './data-blobs';
+import { loadSnapshot } from './data-blobs';
 import { join } from 'node:path';
 
 import type { Cookies } from '@sveltejs/kit';
@@ -399,10 +399,11 @@ let mirrored: Record<string, any[]> | null = null;
 function mirroredEpisodes(): Record<string, any[]> {
 	if (mirrored === null) {
 		try {
-			const raw = readGz('episodes-full.json.gz');
-			mirrored = JSON.parse(raw) as Record<string, any[]>;
-		} catch {
-			mirrored = {};
+			mirrored = loadSnapshot<Record<string, any[]>>('episodes-full.json.gz');
+		} catch (err) {
+			// Left uncached: a failure here must not leave this instance with no episodes.
+			console.error('[store] episodes-full load failed:', (err as Error).message);
+			return {};
 		}
 	}
 	return mirrored;
@@ -414,12 +415,14 @@ let metaMap: Record<string, { season: number; episodes: any[] }> | null = null;
 function episodeMeta(): Record<string, { season: number; episodes: any[] }> {
 	if (metaMap === null) {
 		try {
-			metaMap = JSON.parse(readGz('episodes-meta.json.gz'));
-		} catch {
-			metaMap = {};
+			metaMap =
+				loadSnapshot<Record<string, { season: number; episodes: any[] }>>('episodes-meta.json.gz');
+		} catch (err) {
+			console.error('[store] episodes-meta load failed:', (err as Error).message);
+			return {};
 		}
 	}
-	return metaMap!;
+	return metaMap;
 }
 
 /** Episodes come from the mirrored list, else synthesised in the same shape. */
@@ -494,12 +497,13 @@ let airingMap: Record<string, { episode: number; airing_at: string }[]> | null =
 export function nextAiring(animeId: string) {
 	if (airingMap === null) {
 		try {
-			airingMap = JSON.parse(readGz('airing.json.gz'));
-		} catch {
-			airingMap = {};
+			airingMap =
+				loadSnapshot<Record<string, { episode: number; airing_at: string }[]>>('airing.json.gz');
+		} catch (err) {
+			console.error('[store] airing load failed:', (err as Error).message);
 		}
 	}
-	const list = airingMap![animeId] ?? [];
+	const list = airingMap?.[animeId] ?? [];
 	const now = Date.now();
 	return list.find((entry) => Date.parse(entry.airing_at) > now) ?? null;
 }

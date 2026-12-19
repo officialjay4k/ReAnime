@@ -219,47 +219,53 @@ const load = async (): Promise<FeedArticle[]> => {
 };
 
 export const feedArticles = async (): Promise<FeedArticle[]> => {
-        const age = Date.now() - cache.at;
-        const refresh = () => {
-                if (inflight) return inflight;
-                inflight = load()
-                        .then((items) => {
-                                cache = { at: Date.now(), items: items.length ? items : cache.items };
-                                return cache.items;
-                        })
-                        .catch(() => {
-                                cache = { at: Date.now(), items: cache.items };
-                                return cache.items;
-                        })
-                        .finally(() => {
-                                inflight = null;
-                        });
-                return inflight;
-        };
-        if (inlineFeeds) {
-                if (cache.items.length && age <= TTL_MS) return cache.items;
-                // The feeds answer in seconds. A Worker keeps working on a promise handed
-                // to waitUntil after the response, so the cache fills for the next visitor
-                // even when this request gives up waiting.
-                const pending = load().then((items) => {
-                        cache = { at: Date.now(), items: items.length ? items : cache.items };
-                        return cache.items;
-                });
-                pending.catch(() => {});
-                keepAlive?.(pending);
-                return await Promise.race([
-                        pending,
-                        new Promise<FeedArticle[]>((r) => setTimeout(() => r(cache.items), 8000))
-                ]);
-        }
-        if (cache.items.length) {
-                // Serve what we have and refresh behind the request once it ages out,
-                // so a slow feed never shows up as a slow page.
-                if (age > TTL_MS) void refresh();
-                return cache.items;
-        }
-        if (age < EMPTY_TTL_MS) return [];
-        return refresh();
+const age = Date.now() - cache.at;
+const refresh = () => {
+if (inflight) return inflight;
+inflight = load()
+.then((items) => {
+cache = { at: Date.now(), items: items.length ? items : cache.items };
+return cache.items;
+})
+.catch(() => {
+cache = { at: Date.now(), items: cache.items };
+return cache.items;
+})
+.finally(() => {
+inflight = null;
+});
+return inflight;
+};
+if (inlineFeeds) {
+if (cache.items.length && age <= TTL_MS) return cache.items;
+// The feeds answer in seconds. A Worker keeps working on a promise handed
+// to waitUntil after the response, so the cache fills for the next visitor
+// while this one waits only briefly.
+const pending = load().then((items) => {
+cache = { at: Date.now(), items: items.length ? items : cache.items };
+return cache.items;
+});
+pending.catch(() => {});
+keepAlive?.(pending);
+return await Promise.race([
+pending,
+new Promise<FeedArticle[]>((r) => setTimeout(() => r(cache.items), 1200))
+]);
+}
+if (cache.items.length) {
+// Serve what we have and refresh behind the request once it ages out,
+// so a slow feed never shows up as a slow page.
+if (age > TTL_MS) void refresh();
+return cache.items;
+}
+if (age < EMPTY_TTL_MS) return [];
+// A cold instance has nothing cached and the publishers take seconds; hold the
+// page for at most a moment, then render what has arrived while the load
+// continues behind the request.
+return Promise.race([
+refresh(),
+new Promise<FeedArticle[]>((resolve) => setTimeout(() => resolve(cache.items), 1200))
+]);
 };
 
 /**
