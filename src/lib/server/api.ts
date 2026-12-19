@@ -1979,9 +1979,23 @@ const watchData: Handler = async (ctx) => {
 		start_date: animeFor(card.anime_id)?.start_date ?? null,
 		relations: animeFor(card.anime_id)?.relations ?? [],
 		next: eps.find((e) => e.number === Number(ep) + 1) ?? null,
-		prev: eps.find((e) => e.number === Number(ep) - 1) ?? null
+		prev: eps.find((e) => e.number === Number(ep) - 1) ?? null,
+		// Episode numbers the viewer has finished, so the list can dim them.
+		watched: watchedEpisodes(anime.anime_id, user)
 	});
 };
+
+/** Episodes whose saved position reached the end, as episode numbers. */
+function watchedEpisodes(animeId: string, user: User | null | undefined): number[] {
+	if (!user) return [];
+	const numbers = new Set<number>();
+	for (const row of db().progress) {
+		if (row.user_id !== user.id || row.anime_id !== animeId) continue;
+		const fraction = row.duration > 0 ? row.current_time / row.duration : 0;
+		if (fraction >= 0.9) numbers.add(Number(row.episode_id));
+	}
+	return [...numbers].filter((n) => Number.isFinite(n));
+}
 
 /* ------------------------------------------------------------- community -- */
 

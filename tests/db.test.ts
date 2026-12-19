@@ -50,7 +50,10 @@ describe('settings defaults', () => {
 		skipOutro: false,
 		autoNext: false,
 		autoPlay: false,
-		showComments: false,
+		// The guest seed in the upstream bundle says false, but their watch page
+		// renders the thread regardless of it. Making the toggle real means
+		// defaulting it on, so nobody loses comments they can see today.
+		showComments: true,
 		publicWatchlist: false,
 		syncPercentage: 80,
 		notifLang: 'all',

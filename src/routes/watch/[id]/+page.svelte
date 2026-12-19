@@ -32,7 +32,11 @@ import CommentsSection from '$lib/components/CommentsSection.svelte';
 		}
 	};
 	const prefs = { ...DEFAULT_PREFS, ...storedPrefs() };
-	const storedShield = () => {
+	const watched = $derived<number[]>((data.watched ?? []) as number[]);
+const showComments = $derived<boolean>(data.settings?.showComments !== false);
+const dimWatched = (n: number) => ui.dimWatched && watched.includes(n);
+
+const storedShield = () => {
 		if (typeof localStorage === 'undefined') return false;
 		try {
 			return localStorage.getItem('project_r_shield') === '1';
@@ -1463,7 +1467,9 @@ import CommentsSection from '$lib/components/CommentsSection.svelte';
 										: (ep.dubbed ?? ep.dub)
 											? 'Dub'
 											: 'Sub'}
-									class="episode-grid-stagger grid-ep-hover relative flex h-10 w-full items-center justify-center border text-[12px] font-bold tracking-widest {ep.number ===
+									class="episode-grid-stagger grid-ep-hover relative flex h-10 w-full items-center justify-center border text-[12px] font-bold tracking-widest {dimWatched(ep.number)
+											? 'is-watched opacity-50'
+											: ''} {ep.number ===
 									epNumber
 										? 'episode-playing pointer-events-none border-primary bg-primary text-black shadow-[0_0_15px_rgba(var(--primary-rgb),0.3)]'
 										: ep.filler
@@ -1490,7 +1496,7 @@ import CommentsSection from '$lib/components/CommentsSection.svelte';
 								<div class="ep-collapse episode-stagger w-full shrink-0">
 									<div class="ep-collapse-inner">
 										<a
-											class="ep-card group mb-2 w-full {ep.number === epNumber ? 'is-playing' : ''}"
+											class="ep-card group mb-2 w-full {ep.number === epNumber ? 'is-playing' : ''} {dimWatched(ep.number) ? 'opacity-50' : ''}"
 											href={link(ep.number)}
 											data-episode={ep.number}
 										>
@@ -1602,12 +1608,14 @@ import CommentsSection from '$lib/components/CommentsSection.svelte';
 		<div class="my-5 border-t border-solid border-gray-300/10"></div>
 		<div class="mt-6 grid gap-6 lg:grid-cols-[1fr_360px] xl:grid-cols-[1fr_440px]">
 			<div class="min-w-0">
-				<CommentsSection
-					targetType="episode"
-					targetId={String(anime.anime_id)}
-					episode={epNumber}
-					title="Comments"
-				/>
+				{#if showComments}
+					<CommentsSection
+						targetType="episode"
+						targetId={String(anime.anime_id)}
+						episode={epNumber}
+						title="Comments"
+					/>
+				{/if}
 			</div>
 
 			{#if relations.length || recommendations.length}

@@ -2,6 +2,44 @@
 
 Living log. Read this first if the session restarts.
 
+## 2026-12-19 — writes that vanished were never framed
+
+The report was "settings toggles revert, votes revert, watchlist status
+reverts". The store was fine. The **transport** was not.
+
+- **Root cause.** `src/hooks.server.ts` compressed text responses by hand and
+  deleted `content-length` after setting `content-encoding`. The Vite dev
+  middleware then re-added the *uncompressed* length and dropped the encoding,
+  so a 150-byte gzip body arrived under `content-length: 376`. Chrome aborts
+  that as `net::ERR_CONTENT_LENGTH_MISMATCH`, the app's `fetch` rejects, and
+  every write looks like a no-op. `curl` hid it because curl tolerates the
+  mismatch. Production was unaffected: the Worker path returns early through
+  `compressesUpstream()`.
+- **Fix.** Compression is skipped under `dev`, and the framed response now
+  states its own `content-length`. Verified with `accept-encoding: gzip`:
+  376 bytes declared, 376 received.
+- **Settings.** A refused `PATCH` now reports itself and reverts the control:
+  `saveAccount()` returns a boolean, `paint(on)` redraws a toggle, and the
+  folder checkboxes restore their box. Toggles previously stayed flipped on a
+  failure, which is what made the bug look like lost state.
+- **Scroll.** Arriving at any settings pane scrolls the window and
+  `.settings-main` to the top on mount, again on the next frame and once at
+  60 ms, so a restored scroll position cannot leave the page mid-document.
+- **`dimWatched` is real.** `GET /api/v1/watch/:id` now carries
+  `watched: number[]` (episode numbers whose saved position passed 90%), and
+  both episode layouts fade those tiles. Verified: `1:on 2:dim 3:on 4:on`.
+- **`showComments` is real.** The watch page renders the thread only when the
+  account's preference is on; verified 2 headings on, 0 off. The preference
+  defaults to on: the upstream bundle seeds it `false` and then ignores it, so
+  honouring `false` verbatim would hide a thread nobody asked to hide. Accounts
+  written before this change are flipped once by
+  `site.migrations.showCommentsDefault`. See DECISIONS.md.
+- **Verified.** 156 unit tests pass, `tsc` clean, `svelte-check` 0 errors,
+  build succeeds, and a Playwright pass on the audit schema confirms: settings
+  PATCH persists across reload (`true → false`, toggle inactive), scroll lands
+  at 0, a comment vote returns `user_vote: 1` with `likes: 1`, and a watchlist
+  write reads back `Completed`.
+
 ## 2026-12-16 — preferences walked one setting at a time
 
 - **Done.** Every control on `/profile/preferences` was compared with the live

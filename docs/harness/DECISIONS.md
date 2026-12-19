@@ -1219,3 +1219,38 @@ meant to be painted reads a second field, `avatar`, produced by `avatarOf()`
 which substitutes the `/rover.jpg` mascot. Bending `pfp` itself to the mascot
 was rejected: it would make "has a picture" indistinguishable from "does not",
 break the reset button, and put an unowned image URL into user rows.
+
+## A preference nothing reads is not a preference
+
+Four controls on the settings screen were painted and stored but had no reader
+downstream: `Disable Ads` (device key `disable_ads`), `showComments`,
+`dimWatched` and the folder checkboxes. Two of them are now real — `showComments`
+gates the watch-page thread, `dimWatched` fades finished episodes — and
+`Disable Ads` is gone, because a switch that claims to remove ads from a site
+that serves none is a lie in the interface.
+
+`showComments` defaults **on**, against the upstream seed. The live bundle
+starts its preferences object with `showComments:!1` and then never consults it,
+so every account on the original carries an off value it never chose. Honouring
+that value verbatim would delete the comment thread from under every existing
+viewer. Instead: the default is on for new accounts, and `hydrate()` flips
+stored accounts once behind `site.migrations.showCommentsDefault`, so the
+toggle starts from the state users can actually see.
+
+## A failed write has to travel back to the control
+
+`saveAccount()` used to fire and forget. A `PATCH` that came back `!ok` produced
+a toast and nothing else, so the toggle stayed painted in its new position
+while the server kept the old value — the classic "it changes back" report. The
+save now returns whether it landed, `paint(on)` redraws a toggle from a known
+state, and each caller restores its previous value on failure.
+
+## Response framing is a contract, not a detail
+
+The compression hook set `content-encoding` and dropped `content-length`. Under
+`vite dev` the middleware restores the *uncompressed* length without restoring
+the encoding, and Chrome discards the whole body as
+`ERR_CONTENT_LENGTH_MISMATCH`; the app sees every read and write fail, which
+reads as "nothing saves". The hook now (a) does nothing in dev and (b) writes
+the compressed length when it does run. Instances behind the Worker never
+reached this code, which is why the fault only showed up locally.

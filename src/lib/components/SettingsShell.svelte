@@ -23,8 +23,7 @@ import { wireSettings, loadSyncState, requestVerification } from '$lib/settings-
 		'Dim watched episodes': 'dimWatched',
 		'Global chat': 'globalChat',
 		Sidebar: 'sidebar',
-		'Anime titles': 'romaji',
-		'Disable Ads': 'disableAds'
+		'Anime titles': 'romaji'
 	};
 	// Playback preferences belong to the account so they follow the user between
 	// devices; they are mirrored into the player's localStorage fast path.
@@ -49,8 +48,7 @@ import { wireSettings, loadSyncState, requestVerification } from '$lib/settings-
 		dimWatched: ui.dimWatched,
 		globalChat: ui.chatVisible,
 		sidebar: !ui.sidebarHidden,
-		romaji: ui.romajiTitles,
-		disableAds: readDisableAds()
+		romaji: ui.romajiTitles
 	});
 	const accountState = $state<Record<string, any>>({
 		showComments: false,
@@ -106,6 +104,17 @@ import { wireSettings, loadSyncState, requestVerification } from '$lib/settings-
 			wireSignOut();
 		}
 
+		// A settings page is a fresh page: open it at the top instead of
+		// inheriting whatever scroll position the browser restored.
+		const toTop = () => {
+			window.scrollTo(0, 0);
+			const main = document.querySelector<HTMLElement>('.settings-main');
+			if (main) main.scrollTop = 0;
+		};
+		toTop();
+		requestAnimationFrame(toTop);
+		setTimeout(toTop, 60);
+
 			if (initial !== 'account') {
 				const jump = () => {
 					const target = document.getElementById(`section-${initial}`);
@@ -121,36 +130,33 @@ import { wireSettings, loadSyncState, requestVerification } from '$lib/settings-
 		return () => document.body.classList.remove('has-settings-tabs');
 	});
 
-	function readDisableAds(): boolean {
-		if (typeof localStorage === 'undefined') return false;
-		try {
-			return localStorage.getItem('disable_ads') === 'true';
-		} catch {
-			return false;
-		}
-	}
-
-	function saveDevice() {
+		function saveDevice() {
 		ui.sidebarHidden = !deviceState.sidebar;
 		ui.romajiTitles = deviceState.romaji;
 		ui.chatVisible = deviceState.globalChat;
 		ui.dimWatched = deviceState.dimWatched;
 		ui.persist();
 		try {
-			localStorage.setItem('disable_ads', String(deviceState.disableAds));
 			localStorage.setItem('project_r_settings', JSON.stringify(deviceState));
 		} catch {}
 	}
 
-	async function saveAccount(key: string) {
-		if (!signedIn) return;
+	async function saveAccount(key: string): Promise<boolean> {
+		if (!signedIn) {
+			toasts.push('Settings', 'Sign in to keep this preference on your account.', 'error');
+			return false;
+		}
 		const res = await fetch('/api/v1/user/settings', {
 			method: 'PATCH',
 			headers: { 'content-type': 'application/json' },
 			body: JSON.stringify({ [key]: accountState[key] })
 		}).catch(() => null);
-		if (!res?.ok) toasts.push('Settings', 'Could not save that preference.', 'error');
+		if (!res?.ok) {
+			toasts.push('Settings', 'Could not save that preference.', 'error');
+			return false;
+		}
 		if (playbackKeys.has(key)) saveDevice();
+		return true;
 	}
 
 	/** The markup is the original's, so the controls are found by their copy and
@@ -171,8 +177,13 @@ import { wireSettings, loadSyncState, requestVerification } from '$lib/settings-
 			if (box.dataset.wired) continue;
 			box.dataset.wired = '1';
 			box.addEventListener('change', () => {
+				const previous = [...(accountState.notifFolders as string[])];
 				accountState.notifFolders = current();
-				void saveAccount('notifFolders');
+				void saveAccount('notifFolders').then((saved) => {
+					if (saved) return;
+					accountState.notifFolders = previous;
+					box.checked = previous.includes(box.dataset.folder ?? '');
+				});
 			});
 		}
 	}
@@ -194,18 +205,28 @@ import { wireSettings, loadSyncState, requestVerification } from '$lib/settings-
 			button.querySelector('.toggle-thumb')?.classList.toggle('active', on);
 			button.addEventListener('click', () => {
 				const next = !button.classList.contains('active');
-				button.classList.toggle('active', next);
-				button.setAttribute('aria-pressed', String(next));
-				button.querySelector('.toggle-thumb')?.classList.toggle('active', next);
+				const paint = (on: boolean) => {
+					button.classList.toggle('active', on);
+					button.setAttribute('aria-pressed', String(on));
+					button.querySelector('.toggle-thumb')?.classList.toggle('active', on);
+				};
+				paint(next);
 				if (isDevice) {
 					deviceState[key] = next;
 					saveDevice();
 				} else {
+					const previous = Boolean(accountState[key]);
 					accountState[key] = next;
 					// The player reads the mirrored device state first.
 					if (key === 'defaultLang') deviceState.preferDub = next;
 					else if (key in deviceState) deviceState[key] = next;
-					void saveAccount(key);
+					void saveAccount(key).then((saved) => {
+						if (saved) return;
+						accountState[key] = previous;
+						if (key === 'defaultLang') deviceState.preferDub = previous;
+						else if (key in deviceState) deviceState[key] = previous;
+						paint(previous);
+					});
 				}
 			});
 		}
@@ -947,17 +968,6 @@ import { wireSettings, loadSyncState, requestVerification } from '$lib/settings-
 								<button type="button" aria-label="Toggle romaji titles" class="toggle-switch c-vqvdfg"
 									><span class="toggle-thumb c-vqvdfg"></span></button
 								> <span class="pref-label c-vqvdfg">Romaji titles</span>
-							</div>
-						</div>
-						<div class="pref-item c-vqvdfg">
-							<div class="pref-desc c-vqvdfg">
-								<h3>Disable Ads</h3>
-								<p>We only show ads to keep the site running.</p>
-							</div>
-							<div class="pref-control c-vqvdfg">
-								<button type="button" aria-label="Toggle Disable Ads" class="toggle-switch c-vqvdfg"
-									><span class="toggle-thumb c-vqvdfg"></span></button
-								> <span class="pref-label c-vqvdfg">Disable Ads</span>
 							</div>
 						</div>
 						<h3 class="pref-group-title c-vqvdfg">Notifications</h3>
