@@ -1486,7 +1486,12 @@ const postProgress: Handler = async (ctx) => {
 				.map((r) => r.at.slice(0, 10))
 				.sort()
 				.pop() ?? null;
-		const streak = streakAward({ ledger: awardLedger(user.id), streak: user.streak, lastPaidDay, at });
+		const streak = streakAward({
+			ledger: awardLedger(user.id),
+			streak: user.streak,
+			lastPaidDay,
+			at
+		});
 		user.streak = streak.streak;
 		applyAward(user, streak.decision);
 	}
@@ -1622,7 +1627,10 @@ const watchlistUpsert: Handler = async (ctx) => {
 	};
 	row.status = status;
 	if (body.score !== undefined && row.score !== score && score > 0) {
-		applyAura(user, auraRating({ ledger: auraLedger(user.id), animeId: String(row.anime_id), at: now }));
+		applyAura(
+			user,
+			auraRating({ ledger: auraLedger(user.id), animeId: String(row.anime_id), at: now })
+		);
 	}
 	if (body.score !== undefined) row.score = score;
 	if (body.progress !== undefined) {
@@ -1646,7 +1654,12 @@ const watchlistUpsert: Handler = async (ctx) => {
 		);
 		applyAward(
 			user,
-			completionAward({ ledger: awardLedger(user.id), animeId: String(row.anime_id), hasHistory, at: now })
+			completionAward({
+				ledger: awardLedger(user.id),
+				animeId: String(row.anime_id),
+				hasHistory,
+				at: now
+			})
 		);
 	}
 	save();
@@ -2516,7 +2529,15 @@ const postComment: Handler = async (ctx) => {
 			at: c.created_at
 		})
 	);
-	applyAura(user, auraComment({ ledger: auraLedger(user.id), id: c.id, length: String(c.body ?? '').length, at: c.created_at }));
+	applyAura(
+		user,
+		auraComment({
+			ledger: auraLedger(user.id),
+			id: c.id,
+			length: String(c.body ?? '').length,
+			at: c.created_at
+		})
+	);
 	return ok({ success: true, comment: commentShape(c, viewerId(ctx)) });
 };
 
@@ -2934,7 +2955,8 @@ const thread: Handler = (ctx) => {
 		if (raw && raw.to_id === user.id) raw.read = true;
 	});
 	save();
-	const peer = store.users.find((u) => u.id === peerId) ?? store.users.find((u) => u.username === peerId);
+	const peer =
+		store.users.find((u) => u.id === peerId) ?? store.users.find((u) => u.username === peerId);
 	return ok({ success: true, peer: peer ? publicUser(peer) : null, messages: msgs });
 };
 

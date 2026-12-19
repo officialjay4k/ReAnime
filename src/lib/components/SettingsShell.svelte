@@ -4,7 +4,7 @@
 	import { page } from '$app/state';
 	import { session } from '$lib/stores/session.svelte';
 	import { toasts, ui } from '$lib/stores/app.svelte';
-import { wireSettings, loadSyncState, requestVerification } from '$lib/settings-wiring';
+	import { wireSettings, loadSyncState, requestVerification } from '$lib/settings-wiring';
 
 	let { initial = 'account' }: { initial?: 'account' | 'preferences' | 'sync' | 'security' } =
 		$props();
@@ -23,7 +23,8 @@ import { wireSettings, loadSyncState, requestVerification } from '$lib/settings-
 		'Dim watched episodes': 'dimWatched',
 		'Global chat': 'globalChat',
 		Sidebar: 'sidebar',
-		'Anime titles': 'romaji'
+		'Anime titles': 'romaji',
+		'Disable Ads': 'disableAds'
 	};
 	// Playback preferences belong to the account so they follow the user between
 	// devices; they are mirrored into the player's localStorage fast path.
@@ -100,7 +101,7 @@ import { wireSettings, loadSyncState, requestVerification } from '$lib/settings-
 			wireProfile();
 			wireSecurity();
 			wireSync();
-		void loadSyncState(sync);
+			void loadSyncState(sync);
 			wireSignOut();
 		}
 
@@ -115,22 +116,22 @@ import { wireSettings, loadSyncState, requestVerification } from '$lib/settings-
 		requestAnimationFrame(toTop);
 		setTimeout(toTop, 60);
 
-			if (initial !== 'account') {
-				const jump = () => {
-					const target = document.getElementById(`section-${initial}`);
-					const main = document.querySelector<HTMLElement>('.settings-main');
-					if (!target || !main) return;
-					main.scrollTop = sectionTop(target, main);
-					setActiveNav(initial);
-				};
-				requestAnimationFrame(() => requestAnimationFrame(jump));
-				setTimeout(jump, 120);
-				setTimeout(jump, 500);
-			}
+		if (initial !== 'account') {
+			const jump = () => {
+				const target = document.getElementById(`section-${initial}`);
+				const main = document.querySelector<HTMLElement>('.settings-main');
+				if (!target || !main) return;
+				main.scrollTop = sectionTop(target, main);
+				setActiveNav(initial);
+			};
+			requestAnimationFrame(() => requestAnimationFrame(jump));
+			setTimeout(jump, 120);
+			setTimeout(jump, 500);
+		}
 		return () => document.body.classList.remove('has-settings-tabs');
 	});
 
-		function saveDevice() {
+	function saveDevice() {
 		ui.sidebarHidden = !deviceState.sidebar;
 		ui.romajiTitles = deviceState.romaji;
 		ui.chatVisible = deviceState.globalChat;
@@ -142,35 +143,53 @@ import { wireSettings, loadSyncState, requestVerification } from '$lib/settings-
 	}
 
 	// The button only renders once an account has a picture, so the listener lives
-// with the markup instead of the mount-time wiring.
-async function removeAvatar() {
-	const res = await fetch('/api/v1/user/avatar', {
-		method: 'POST',
-		headers: { 'content-type': 'application/json' },
-		body: JSON.stringify({ clear: true })
-	}).catch(() => null);
-	const body = res && res.ok ? await res.json().catch(() => null) : null;
-	if (!body?.success) return toasts.push('Account', 'Could not remove that image.', 'error');
-	toasts.push('Account', 'Avatar removed.', 'success');
-	await session.refresh();
-}
+	// with the markup instead of the mount-time wiring.
+	async function removeAvatar() {
+		const res = await fetch('/api/v1/user/avatar', {
+			method: 'POST',
+			headers: { 'content-type': 'application/json' },
+			body: JSON.stringify({ clear: true })
+		}).catch(() => null);
+		const body = res && res.ok ? await res.json().catch(() => null) : null;
+		if (!body?.success) return toasts.push('Account', 'Could not remove that image.', 'error');
+		toasts.push('Account', 'Avatar removed.', 'success');
+		await session.refresh();
+	}
 
-async function saveAccount(key: string): Promise<boolean> {
+	async function saveAccount(key: string): Promise<boolean> {
 		if (!signedIn) {
 			toasts.push('Settings', 'Sign in to keep this preference on your account.', 'error');
 			return false;
 		}
-		const res = await fetch('/api/v1/user/settings', {
-			method: 'PATCH',
-			headers: { 'content-type': 'application/json' },
-			body: JSON.stringify({ [key]: accountState[key] })
-		}).catch(() => null);
-		if (!res?.ok) {
+		const body = { [key]: accountState[key] };
+		const saved = (await postSetting(body)) || (await postSetting(body));
+		if (!saved) {
 			toasts.push('Settings', 'Could not save that preference.', 'error');
 			return false;
 		}
 		if (playbackKeys.has(key)) saveDevice();
 		return true;
+	}
+
+	/** One PATCH with a hard deadline. A stalled instance used to hold the reply for
+	 *  ten seconds before the toggle gave up; eight seconds plus one retry is more
+	 *  patience than a preference is worth. */
+	async function postSetting(body: unknown): Promise<boolean> {
+		const controller = new AbortController();
+		const timer = setTimeout(() => controller.abort(), 8_000);
+		try {
+			const res = await fetch('/api/v1/user/settings', {
+				method: 'PATCH',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify(body),
+				signal: controller.signal
+			});
+			return res.ok;
+		} catch {
+			return false;
+		} finally {
+			clearTimeout(timer);
+		}
 	}
 
 	/** The markup is the original's, so the controls are found by their copy and
@@ -296,8 +315,13 @@ async function saveAccount(key: string): Promise<boolean> {
 			const target = document.getElementById(`section-${id}`);
 			const main = shell.querySelector<HTMLElement>('.settings-main');
 			if (!target) return;
-			if (main && main.scrollHeight > main.clientHeight + 4) main.scrollTo({ top: sectionTop(target, main), behavior: 'smooth' });
-			else window.scrollTo({ top: target.getBoundingClientRect().top + window.scrollY, behavior: 'smooth' });
+			if (main && main.scrollHeight > main.clientHeight + 4)
+				main.scrollTo({ top: sectionTop(target, main), behavior: 'smooth' });
+			else
+				window.scrollTo({
+					top: target.getBoundingClientRect().top + window.scrollY,
+					behavior: 'smooth'
+				});
 			const href = `/profile/${id}`;
 			if (location.pathname !== href) history.replaceState(history.state, '', href);
 		};
@@ -322,12 +346,12 @@ async function saveAccount(key: string): Promise<boolean> {
 		const shellEl = root ?? document.querySelector('.settings-shell');
 		const index = sections.indexOf(id as Section);
 		if (!shellEl || index < 0) return;
-		shellEl.querySelectorAll<HTMLElement>('.sidebar-nav-item').forEach((el, i) =>
-			el.classList.toggle('active', i === index)
-		);
-		shellEl.querySelectorAll<HTMLElement>('.mobile-tab').forEach((el, i) =>
-			el.classList.toggle('active', i === index)
-		);
+		shellEl
+			.querySelectorAll<HTMLElement>('.sidebar-nav-item')
+			.forEach((el, i) => el.classList.toggle('active', i === index));
+		shellEl
+			.querySelectorAll<HTMLElement>('.mobile-tab')
+			.forEach((el, i) => el.classList.toggle('active', i === index));
 	}
 
 	function wireScrollSpy() {
@@ -353,7 +377,8 @@ async function saveAccount(key: string): Promise<boolean> {
 					if (location.pathname.startsWith('/profile')) {
 						const path = current === 'account' ? '/profile' : `/profile/${current}`;
 						if (location.pathname !== path) history.replaceState(history.state, '', path);
-					}				});
+					}
+				});
 			},
 			{ passive: true }
 		);
@@ -650,13 +675,12 @@ async function saveAccount(key: string): Promise<boolean> {
 				aria-label="Settings sections"
 				style="--tab-index: 0; --tab-glass: 0;"
 			>
-				<button type="button" class="mobile-tab active c-vqvdfg" aria-current="true">Account</button><button
+				<button type="button" class="mobile-tab active c-vqvdfg" aria-current="true">Account</button
+				><button type="button" class="mobile-tab c-vqvdfg">Preferences</button><button
 					type="button"
-					class="mobile-tab c-vqvdfg">Preferences</button
-				><button type="button" class="mobile-tab c-vqvdfg">Sync</button><button
-					type="button"
-					class="mobile-tab c-vqvdfg">Security</button
-				> <span class="mobile-tab-ink c-vqvdfg" aria-hidden="true"></span>
+					class="mobile-tab c-vqvdfg">Sync</button
+				><button type="button" class="mobile-tab c-vqvdfg">Security</button>
+				<span class="mobile-tab-ink c-vqvdfg" aria-hidden="true"></span>
 			</nav>
 			<section
 				data-section="account"
@@ -676,9 +700,18 @@ async function saveAccount(key: string): Promise<boolean> {
 						/>
 						<div class="user-card-info c-vqvdfg">
 							<div class="avatar-frame-wrapper group relative c-vqvdfg">
-								<img src={user.pfp || '/rover.jpg'} alt={user.username} class="user-avatar c-vqvdfg" />
+								<img
+									src={user.pfp || '/rover.jpg'}
+									alt={user.username}
+									class="user-avatar c-vqvdfg"
+								/>
 								{#if FRAME_ART[user.avatarFrame ?? '']}
-									<img src={FRAME_ART[user.avatarFrame ?? '']} alt="" aria-hidden="true" class="pointer-events-none absolute inset-0 size-full scale-[1.35] object-contain" />
+									<img
+										src={FRAME_ART[user.avatarFrame ?? '']}
+										alt=""
+										aria-hidden="true"
+										class="pointer-events-none absolute inset-0 size-full scale-[1.35] object-contain"
+									/>
 								{/if}
 								{#if user.pfp}
 									<button
@@ -745,7 +778,9 @@ async function saveAccount(key: string): Promise<boolean> {
 									>
 									Joined {joinedDate} <span class="join-ago c-vqvdfg">· {joinedAgo}</span>
 								</div>
-								<div class="mt-1.5 flex items-center gap-1.5 text-[11px] font-medium text-white/30 c-vqvdfg">
+								<div
+									class="mt-1.5 flex items-center gap-1.5 text-[11px] font-medium text-white/30 c-vqvdfg"
+								>
 									<svg
 										xmlns="http://www.w3.org/2000/svg"
 										width="12"
@@ -844,16 +879,36 @@ async function saveAccount(key: string): Promise<boolean> {
 					<div class="login-overlay-wrap c-vqvdfg">
 						<div class="login-overlay c-vqvdfg">
 							<div class="lock-icon-container c-vqvdfg">
-								<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+								<svg
+									xmlns="http://www.w3.org/2000/svg"
+									width="24"
+									height="24"
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="2"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+									aria-hidden="true"
+									><rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect><path
+										d="M7 11V7a5 5 0 0 1 10 0v4"
+									></path></svg
+								>
 							</div>
 							<h3>Sign in required</h3>
 							<p>Please connect your account to edit your profile.</p>
-							<button class="btn-primary c-vqvdfg" onclick={() => (ui.authOpen = true)}>Sign In</button>
+							<button class="btn-primary c-vqvdfg" onclick={() => (ui.authOpen = true)}
+								>Sign In</button
+							>
 						</div>
 					</div>
 				{/if}
 			</section>
-			<section data-section="preferences" id="section-preferences" class="settings-section c-vqvdfg">
+			<section
+				data-section="preferences"
+				id="section-preferences"
+				class="settings-section c-vqvdfg"
+			>
 				<div class="section-inner c-vqvdfg">
 					<h2 class="section-heading animate-fade-in-up c-vqvdfg" style="animation-delay: 100ms;">
 						Preferences
@@ -880,7 +935,8 @@ async function saveAccount(key: string): Promise<boolean> {
 								<button
 									type="button"
 									aria-label="Toggle Auto next episode"
-									class="toggle-switch active c-vqvdfg"><span class="toggle-thumb active c-vqvdfg"></span></button
+									class="toggle-switch active c-vqvdfg"
+									><span class="toggle-thumb active c-vqvdfg"></span></button
 								> <span class="pref-label c-vqvdfg">Auto next episode</span>
 							</div>
 						</div>
@@ -893,7 +949,8 @@ async function saveAccount(key: string): Promise<boolean> {
 								<button
 									type="button"
 									aria-label="Toggle Skip intro automatically"
-									class="toggle-switch active c-vqvdfg"><span class="toggle-thumb active c-vqvdfg"></span></button
+									class="toggle-switch active c-vqvdfg"
+									><span class="toggle-thumb active c-vqvdfg"></span></button
 								> <span class="pref-label c-vqvdfg">Skip intro automatically</span>
 							</div>
 						</div>
@@ -906,7 +963,8 @@ async function saveAccount(key: string): Promise<boolean> {
 								<button
 									type="button"
 									aria-label="Toggle Skip outro automatically"
-									class="toggle-switch active c-vqvdfg"><span class="toggle-thumb active c-vqvdfg"></span></button
+									class="toggle-switch active c-vqvdfg"
+									><span class="toggle-thumb active c-vqvdfg"></span></button
 								> <span class="pref-label c-vqvdfg">Skip outro automatically</span>
 							</div>
 						</div>
@@ -919,7 +977,8 @@ async function saveAccount(key: string): Promise<boolean> {
 								<button
 									type="button"
 									aria-label="Toggle Default to Dubbed"
-									class="toggle-switch active c-vqvdfg"><span class="toggle-thumb active c-vqvdfg"></span></button
+									class="toggle-switch active c-vqvdfg"
+									><span class="toggle-thumb active c-vqvdfg"></span></button
 								> <span class="pref-label c-vqvdfg">Prefer Dub</span>
 							</div>
 						</div>
@@ -930,7 +989,10 @@ async function saveAccount(key: string): Promise<boolean> {
 								<p>Display the comments section on the watch page.</p>
 							</div>
 							<div class="pref-control c-vqvdfg">
-								<button type="button" aria-label="Toggle Show comments" class="toggle-switch active c-vqvdfg"
+								<button
+									type="button"
+									aria-label="Toggle Show comments"
+									class="toggle-switch active c-vqvdfg"
 									><span class="toggle-thumb active c-vqvdfg"></span></button
 								> <span class="pref-label c-vqvdfg">Show comments</span>
 							</div>
@@ -947,7 +1009,8 @@ async function saveAccount(key: string): Promise<boolean> {
 								<button
 									type="button"
 									aria-label="Toggle Dim watched episodes"
-									class="toggle-switch active c-vqvdfg"><span class="toggle-thumb active c-vqvdfg"></span></button
+									class="toggle-switch active c-vqvdfg"
+									><span class="toggle-thumb active c-vqvdfg"></span></button
 								> <span class="pref-label c-vqvdfg">Dim watched episodes</span>
 							</div>
 						</div>
@@ -960,7 +1023,10 @@ async function saveAccount(key: string): Promise<boolean> {
 								</p>
 							</div>
 							<div class="pref-control c-vqvdfg">
-								<button type="button" aria-label="Toggle Global chat" class="toggle-switch active c-vqvdfg"
+								<button
+									type="button"
+									aria-label="Toggle Global chat"
+									class="toggle-switch active c-vqvdfg"
 									><span class="toggle-thumb active c-vqvdfg"></span></button
 								> <span class="pref-label c-vqvdfg">Show global chat</span>
 							</div>
@@ -974,7 +1040,10 @@ async function saveAccount(key: string): Promise<boolean> {
 								</p>
 							</div>
 							<div class="pref-control c-vqvdfg">
-								<button type="button" aria-label="Toggle sidebar" class="toggle-switch active c-vqvdfg"
+								<button
+									type="button"
+									aria-label="Toggle sidebar"
+									class="toggle-switch active c-vqvdfg"
 									><span class="toggle-thumb active c-vqvdfg"></span></button
 								> <span class="pref-label c-vqvdfg">Show sidebar</span>
 							</div>
@@ -988,9 +1057,22 @@ async function saveAccount(key: string): Promise<boolean> {
 								</p>
 							</div>
 							<div class="pref-control c-vqvdfg">
-								<button type="button" aria-label="Toggle romaji titles" class="toggle-switch c-vqvdfg"
-									><span class="toggle-thumb c-vqvdfg"></span></button
+								<button
+									type="button"
+									aria-label="Toggle romaji titles"
+									class="toggle-switch c-vqvdfg"><span class="toggle-thumb c-vqvdfg"></span></button
 								> <span class="pref-label c-vqvdfg">Romaji titles</span>
+							</div>
+						</div>
+						<div class="pref-item pref-guest c-vqvdfg">
+							<div class="pref-desc c-vqvdfg">
+								<h3>Disable Ads</h3>
+								<p>We only show ads to keep the site running.</p>
+							</div>
+							<div class="pref-control c-vqvdfg">
+								<button type="button" aria-label="Toggle Disable Ads" class="toggle-switch c-vqvdfg"
+									><span class="toggle-thumb c-vqvdfg"></span></button
+								> <span class="pref-label c-vqvdfg">Disable Ads</span>
 							</div>
 						</div>
 						<h3 class="pref-group-title c-vqvdfg">Notifications</h3>
@@ -1016,7 +1098,8 @@ async function saveAccount(key: string): Promise<boolean> {
 								<button
 									type="button"
 									aria-label="Toggle Friend activity"
-									class="toggle-switch active c-vqvdfg"><span class="toggle-thumb active c-vqvdfg"></span></button
+									class="toggle-switch active c-vqvdfg"
+									><span class="toggle-thumb active c-vqvdfg"></span></button
 								> <span class="pref-label c-vqvdfg">Friend activity</span>
 							</div>
 						</div>
@@ -1050,17 +1133,32 @@ async function saveAccount(key: string): Promise<boolean> {
 								>
 									<label
 										style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--foreground); cursor: pointer;"
-										><input type="radio" name="notifLang" class="custom-radio c-vqvdfg" value="all" />
+										><input
+											type="radio"
+											name="notifLang"
+											class="custom-radio c-vqvdfg"
+											value="all"
+										/>
 										<span>All (Sub &amp; Dub)</span></label
 									>
 									<label
 										style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--foreground); cursor: pointer;"
-										><input type="radio" name="notifLang" class="custom-radio c-vqvdfg" value="sub" />
+										><input
+											type="radio"
+											name="notifLang"
+											class="custom-radio c-vqvdfg"
+											value="sub"
+										/>
 										<span>Subbed Only</span></label
 									>
 									<label
 										style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--foreground); cursor: pointer;"
-										><input type="radio" name="notifLang" class="custom-radio c-vqvdfg" value="dub" />
+										><input
+											type="radio"
+											name="notifLang"
+											class="custom-radio c-vqvdfg"
+											value="dub"
+										/>
 										<span>Dubbed Only</span></label
 									>
 								</div>
@@ -1075,23 +1173,44 @@ async function saveAccount(key: string): Promise<boolean> {
 								>
 									<label
 										style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--foreground); cursor: pointer;"
-										><input type="checkbox" class="custom-checkbox c-vqvdfg" data-folder="WATCHING" /> <span>Watching</span></label
+										><input
+											type="checkbox"
+											class="custom-checkbox c-vqvdfg"
+											data-folder="WATCHING"
+										/> <span>Watching</span></label
 									><label
 										style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--foreground); cursor: pointer;"
-										><input type="checkbox" class="custom-checkbox c-vqvdfg" data-folder="REWATCHING" />
+										><input
+											type="checkbox"
+											class="custom-checkbox c-vqvdfg"
+											data-folder="REWATCHING"
+										/>
 										<span>Rewatching</span></label
 									><label
 										style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--foreground); cursor: pointer;"
-										><input type="checkbox" class="custom-checkbox c-vqvdfg" data-folder="PLANNING" /> <span>Planning</span></label
+										><input
+											type="checkbox"
+											class="custom-checkbox c-vqvdfg"
+											data-folder="PLANNING"
+										/> <span>Planning</span></label
 									><label
 										style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--foreground); cursor: pointer;"
-										><input type="checkbox" class="custom-checkbox c-vqvdfg" data-folder="PAUSED" /> <span>Paused</span></label
+										><input type="checkbox" class="custom-checkbox c-vqvdfg" data-folder="PAUSED" />
+										<span>Paused</span></label
 									><label
 										style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--foreground); cursor: pointer;"
-										><input type="checkbox" class="custom-checkbox c-vqvdfg" data-folder="COMPLETED" /> <span>Completed</span></label
+										><input
+											type="checkbox"
+											class="custom-checkbox c-vqvdfg"
+											data-folder="COMPLETED"
+										/> <span>Completed</span></label
 									><label
 										style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--foreground); cursor: pointer;"
-										><input type="checkbox" class="custom-checkbox c-vqvdfg" data-folder="DROPPED" /> <span>Dropped</span></label
+										><input
+											type="checkbox"
+											class="custom-checkbox c-vqvdfg"
+											data-folder="DROPPED"
+										/> <span>Dropped</span></label
 									>
 								</div>
 							</div>
@@ -1161,7 +1280,11 @@ async function saveAccount(key: string): Promise<boolean> {
 												r="4"
 											></circle></svg
 										> Friends</button
-									><button type="button" role="radio" aria-checked="true" class="tier-btn active c-vqvdfg"
+									><button
+										type="button"
+										role="radio"
+										aria-checked="true"
+										class="tier-btn active c-vqvdfg"
 										><svg
 											xmlns="http://www.w3.org/2000/svg"
 											width="24"
@@ -1197,7 +1320,11 @@ async function saveAccount(key: string): Promise<boolean> {
 							>
 								<div class="tier-seg is-set c-vqvdfg" style="--i: 0">
 									<span class="tier-thumb c-vqvdfg" aria-hidden="true"></span>
-									<button type="button" role="radio" aria-checked="true" class="tier-btn active c-vqvdfg"
+									<button
+										type="button"
+										role="radio"
+										aria-checked="true"
+										class="tier-btn active c-vqvdfg"
 										><svg
 											xmlns="http://www.w3.org/2000/svg"
 											width="24"
@@ -1266,7 +1393,10 @@ async function saveAccount(key: string): Promise<boolean> {
 									<div class="lock-icon-circle c-vqvdfg" style="background: transparent;">
 										<img src="/anilist.svg" alt="AniList" style="width: 20px; height: 20px;" />
 									</div>
-									<div class="lock-icon-circle c-vqvdfg" style="background: transparent; margin-left: -6px;">
+									<div
+										class="lock-icon-circle c-vqvdfg"
+										style="background: transparent; margin-left: -6px;"
+									>
 										<img src="/mal.svg" alt="MyAnimeList" style="width: 20px; height: 20px;" />
 									</div>
 									<span>AniList or MyAnimeList connection required</span>
@@ -1305,7 +1435,8 @@ async function saveAccount(key: string): Promise<boolean> {
 						<h2 class="section-heading c-vqvdfg" style="margin-bottom: 0;">Sync</h2>
 						<div class="relative inline-block c-vqvdfg">
 							<button class="sync-service-trigger c-vqvdfg" title="Switch sync service"
-								><img src="/anilist.svg" alt="" class="sync-service-logo c-vqvdfg" /> <span>AniList</span>
+								><img src="/anilist.svg" alt="" class="sync-service-logo c-vqvdfg" />
+								<span>AniList</span>
 								<svg
 									xmlns="http://www.w3.org/2000/svg"
 									width="24"
@@ -1592,11 +1723,27 @@ async function saveAccount(key: string): Promise<boolean> {
 					<div class="login-overlay-wrap c-vqvdfg">
 						<div class="login-overlay c-vqvdfg">
 							<div class="lock-icon-container c-vqvdfg">
-								<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+								<svg
+									xmlns="http://www.w3.org/2000/svg"
+									width="24"
+									height="24"
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="2"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+									aria-hidden="true"
+									><rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect><path
+										d="M7 11V7a5 5 0 0 1 10 0v4"
+									></path></svg
+								>
 							</div>
 							<h3>Sign in required</h3>
 							<p>Please connect your account to manage sync settings.</p>
-							<button class="btn-primary c-vqvdfg" onclick={() => (ui.authOpen = true)}>Sign In</button>
+							<button class="btn-primary c-vqvdfg" onclick={() => (ui.authOpen = true)}
+								>Sign In</button
+							>
 						</div>
 					</div>
 				{/if}
@@ -1614,7 +1761,9 @@ async function saveAccount(key: string): Promise<boolean> {
 					<form class="profile-form animate-fade-in-up c-vqvdfg" style="animation-delay: 150ms;">
 						<div class="form-field c-vqvdfg">
 							<label for="current-pw">Current Password</label>
-							<p class="form-hint c-vqvdfg">Enter your existing password to verify your identity.</p>
+							<p class="form-hint c-vqvdfg">
+								Enter your existing password to verify your identity.
+							</p>
 							<div class="pw-input-wrap c-vqvdfg">
 								<input
 									id="current-pw"
@@ -1751,7 +1900,9 @@ async function saveAccount(key: string): Promise<boolean> {
 						</div>
 						<div class="form-field c-vqvdfg">
 							<label for="change-email-pw">Verify Password</label>
-							<p class="form-hint c-vqvdfg">Enter your current password to authorize this email change.</p>
+							<p class="form-hint c-vqvdfg">
+								Enter your current password to authorize this email change.
+							</p>
 							<div class="pw-input-wrap c-vqvdfg">
 								<input
 									id="change-email-pw"
@@ -1811,11 +1962,27 @@ async function saveAccount(key: string): Promise<boolean> {
 					<div class="login-overlay-wrap c-vqvdfg">
 						<div class="login-overlay c-vqvdfg">
 							<div class="lock-icon-container c-vqvdfg">
-								<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+								<svg
+									xmlns="http://www.w3.org/2000/svg"
+									width="24"
+									height="24"
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="2"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+									aria-hidden="true"
+									><rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect><path
+										d="M7 11V7a5 5 0 0 1 10 0v4"
+									></path></svg
+								>
 							</div>
 							<h3>Sign in required</h3>
 							<p>Please connect your account to manage security.</p>
-							<button class="btn-primary c-vqvdfg" onclick={() => (ui.authOpen = true)}>Sign In</button>
+							<button class="btn-primary c-vqvdfg" onclick={() => (ui.authOpen = true)}
+								>Sign In</button
+							>
 						</div>
 					</div>
 				{/if}
@@ -2680,7 +2847,9 @@ async function saveAccount(key: string): Promise<boolean> {
 		border: 1px solid rgb(255 255 255 / 0.14);
 		border-radius: 50%;
 		cursor: pointer;
-		transition: color 0.2s ease, border-color 0.2s ease;
+		transition:
+			color 0.2s ease,
+			border-color 0.2s ease;
 	}
 	.avatar-remove-btn:hover {
 		color: #f87171;

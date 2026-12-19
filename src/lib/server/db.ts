@@ -8,29 +8,29 @@ import { pgEnabled, ensureSchema, loadDoc, writeDoc, insertDoc, currentVersion }
 export type Role = 'User' | 'Mod' | 'Admin';
 
 export interface Settings {
-        defaultLang: boolean;
-        skipIntro: boolean;
-        skipOutro: boolean;
-        autoNext: boolean;
-        autoPlay: boolean;
-        showComments: boolean;
-        publicWatchlist: boolean;
-        syncPercentage: number;
-        notifLang: 'all' | 'sub' | 'dub';
-        notifFolders: string[];
-        hideWatching: boolean;
-        watchingVisibility: 'public' | 'friends' | 'private';
-        watchlistVisibility: 'public' | 'friends' | 'private';
-        notifFriends: boolean;
-        notifNews: boolean;
-        friendActivity: boolean;
+	defaultLang: boolean;
+	skipIntro: boolean;
+	skipOutro: boolean;
+	autoNext: boolean;
+	autoPlay: boolean;
+	showComments: boolean;
+	publicWatchlist: boolean;
+	syncPercentage: number;
+	notifLang: 'all' | 'sub' | 'dub';
+	notifFolders: string[];
+	hideWatching: boolean;
+	watchingVisibility: 'public' | 'friends' | 'private';
+	watchlistVisibility: 'public' | 'friends' | 'private';
+	notifFriends: boolean;
+	notifNews: boolean;
+	friendActivity: boolean;
 }
 
 /** Tracker connections live beside the settings, not inside them. */
 export interface SyncState {
-        service: 'anilist' | 'mal';
-        anilist: boolean;
-        mal: boolean;
+	service: 'anilist' | 'mal';
+	anilist: boolean;
+	mal: boolean;
 }
 
 export interface User {
@@ -407,34 +407,34 @@ export const uid = (bytes = 10): string => randomBytes(bytes).toString('hex');
  * anything else in the body is dropped rather than merged into the account.
  */
 export const mergeSettings = (current: Partial<Settings> | undefined, patch: unknown): Settings => {
-        const base = { ...defaultSettings(), ...(current ?? {}) } as Record<string, unknown>;
-        const incoming = (patch && typeof patch === 'object' ? patch : {}) as Record<string, unknown>;
-        for (const [key, value] of Object.entries(incoming)) {
-                if (!(key in base)) continue;
-                if (typeof value !== typeof base[key]) continue;
-                if (Array.isArray(base[key]) !== Array.isArray(value)) continue;
-                base[key] = value;
-        }
-        return base as unknown as Settings;
+	const base = { ...defaultSettings(), ...(current ?? {}) } as Record<string, unknown>;
+	const incoming = (patch && typeof patch === 'object' ? patch : {}) as Record<string, unknown>;
+	for (const [key, value] of Object.entries(incoming)) {
+		if (!(key in base)) continue;
+		if (typeof value !== typeof base[key]) continue;
+		if (Array.isArray(base[key]) !== Array.isArray(value)) continue;
+		base[key] = value;
+	}
+	return base as unknown as Settings;
 };
 
 export const defaultSettings = (): Settings => ({
-        defaultLang: false,
-        skipIntro: false,
-        skipOutro: false,
-        autoNext: false,
-        autoPlay: false,
-        showComments: true,
-        publicWatchlist: false,
-        syncPercentage: 80,
-        notifLang: 'all',
-        notifFolders: ['WATCHING', 'REWATCHING', 'PLANNING', 'PAUSED'],
-        hideWatching: false,
-        watchingVisibility: 'public',
-        watchlistVisibility: 'public',
-        notifFriends: true,
-        notifNews: true,
-        friendActivity: false
+	defaultLang: false,
+	skipIntro: false,
+	skipOutro: false,
+	autoNext: false,
+	autoPlay: false,
+	showComments: true,
+	publicWatchlist: false,
+	syncPercentage: 80,
+	notifLang: 'all',
+	notifFolders: ['WATCHING', 'REWATCHING', 'PLANNING', 'PAUSED'],
+	hideWatching: false,
+	watchingVisibility: 'public',
+	watchlistVisibility: 'public',
+	notifFriends: true,
+	notifNews: true,
+	friendActivity: false
 });
 
 /**
@@ -442,27 +442,27 @@ export const defaultSettings = (): Settings => ({
  * holds device-era extras (zoom, xmasTheme, tracker flags) is trimmed on read.
  */
 export const projectSettings = (settings: Partial<Settings> | undefined): Settings => {
-        const merged = { ...defaultSettings(), ...(settings ?? {}) };
-        return Object.fromEntries(SETTINGS_KEYS.map((key) => [key, merged[key]])) as unknown as Settings;
+	const merged = { ...defaultSettings(), ...(settings ?? {}) };
+	return Object.fromEntries(SETTINGS_KEYS.map((key) => [key, merged[key]])) as unknown as Settings;
 };
 
 export const SETTINGS_KEYS = [
-        'defaultLang',
-        'skipIntro',
-        'skipOutro',
-        'autoNext',
-        'autoPlay',
-        'showComments',
-        'publicWatchlist',
-        'syncPercentage',
-        'notifLang',
-        'notifFolders',
-        'hideWatching',
-        'watchingVisibility',
-        'watchlistVisibility',
-        'notifFriends',
-        'notifNews',
-        'friendActivity'
+	'defaultLang',
+	'skipIntro',
+	'skipOutro',
+	'autoNext',
+	'autoPlay',
+	'showComments',
+	'publicWatchlist',
+	'syncPercentage',
+	'notifLang',
+	'notifFolders',
+	'hideWatching',
+	'watchingVisibility',
+	'watchlistVisibility',
+	'notifFriends',
+	'notifNews',
+	'friendActivity'
 ] as const;
 
 /**
@@ -492,17 +492,16 @@ export const levelFromXp = (xp: number): { level: number; into: number; need: nu
 export const MAX_XP = 9_999_999;
 
 /** Total XP needed to stand at the level cap, i.e. what level 100 costs. */
-export const XP_TO_LEVEL_CAP = Array.from({ length: MAX_LEVEL - 1 }, (_, index) => xpForLevel(index + 1)).reduce(
-        (total, cost) => total + cost,
-        0
-);
+export const XP_TO_LEVEL_CAP = Array.from({ length: MAX_LEVEL - 1 }, (_, index) =>
+	xpForLevel(index + 1)
+).reduce((total, cost) => total + cost, 0);
 
 /** XP earned past the cap is shown on its own, never folded into the bar. */
 export const xpPastCap = (xp: number): number => Math.max(0, xp - XP_TO_LEVEL_CAP);
 
 /** Progress fraction of the capped bar, 0 to 1. */
 export const xpFraction = (xp: number): number =>
-        Math.max(0, Math.min(1, (xp * XP_DISPLAY_SCALE) / MAX_XP));
+	Math.max(0, Math.min(1, (xp * XP_DISPLAY_SCALE) / MAX_XP));
 
 export const xpIntoLevel = (xp: number): number => {
 	const { into } = levelFromXp(xp);
@@ -593,8 +592,13 @@ let cacheStamp = 0;
 let pgVersion = 0;
 let pending: Promise<void> | null = null;
 let dirty = false;
-let initialised = false;
+let initPromise: Promise<void> | null = null;
 let lastRefresh = 0;
+
+/** How long a reader may reuse the cached document before re-checking the version. */
+const REFRESH_MS = Number(process.env.PG_REFRESH_MS ?? 1_000);
+/** A response never waits longer than this for the writer. */
+const FLUSH_MS = Number(process.env.PG_FLUSH_MS ?? 2_500);
 
 /**
  * Rows written before the watchlist grew notes/progress/visibility only carry
@@ -602,9 +606,10 @@ let lastRefresh = 0;
  */
 function hydrate(doc: DB): DB {
 	if (!doc.news_views) doc.news_views = [];
-	// "Show comments" used to ship with a false default that nothing read, so every
-	// account carries an off value it never chose. Turn the section on once; the
-	// toggle owns it from here.
+	// Upstream seeds "Show comments" false and then ignores it on the watch page
+	// (verified live: with the flag off, COMMENTS and the composer still render),
+	// so every account carries an off value it never chose. Turn it on once; our
+	// toggle is the thing that actually reads it.
 	const migrations = (doc.site.migrations ??= {});
 	if (!migrations.showCommentsDefault) {
 		for (const user of doc.users ?? []) {
@@ -672,25 +677,37 @@ export function db(): DB {
  * db.json (or the built-in seed) the first time. No-op without DATABASE_URL.
  */
 export async function initStore(): Promise<void> {
-	if (initialised) return;
-	initialised = true;
-	if (!pgEnabled()) return;
-	await ensureSchema();
-	const row = await loadDoc<DB>();
-	if (row) {
-		cache = row.doc;
-		pgVersion = row.version;
-		return;
-	}
-	// Postgres is authoritative: a local runtime file is stale state, not a fixture.
-	cache = seed();
-	if (!cache.chat) cache.chat = [];
-	await insertDoc(cache);
-	const after = await loadDoc<DB>();
-	if (after) {
-		cache = after.doc;
-		pgVersion = after.version;
-	}
+	// Single-flight: the flag used to flip before the first await, so requests that
+	// arrived during a cold start ran against a store that was still null and then
+	// raced the writes of the request doing the initialising.
+	if (initPromise) return initPromise;
+	initPromise = (async () => {
+		if (!pgEnabled()) return;
+		try {
+			await ensureSchema();
+			const row = await loadDoc<DB>();
+			if (row) {
+				cache = row.doc;
+				base = cloneDoc(row.doc);
+				pgVersion = row.version;
+				return;
+			}
+			// Postgres is authoritative: a local runtime file is stale state, not a fixture.
+			cache = seed();
+			if (!cache.chat) cache.chat = [];
+			base = cloneDoc(cache);
+			await insertDoc(cache);
+			const after = await loadDoc<DB>();
+			if (after) {
+				cache = after.doc;
+				base = cloneDoc(after.doc);
+				pgVersion = after.version;
+			}
+		} catch (err) {
+			console.error('[db] init failed:', (err as Error).message);
+		}
+	})();
+	return initPromise;
 }
 
 /**
@@ -700,23 +717,30 @@ export async function initStore(): Promise<void> {
  * comments) are never dropped by a lost update.
  */
 export async function refreshStore(): Promise<void> {
-        if (!pgEnabled() || !cache || dirty || pending) return;
-        const now = Date.now();
-        if (now - lastRefresh < 200) return;
-        lastRefresh = now;
-        try {
-                const row = await loadDoc<DB>();
-                // The awaits above are real interleaving points: a handler in this
-                // isolate may have started mutating while the read was in flight.
-                if (!row || dirty || pending) return;
-                if (row.version > pgVersion) {
-                        adopt(row.doc);
-                        base = cloneDoc(cache!);
-                        pgVersion = row.version;
-                }
-        } catch (err) {
-                console.error('[db] refresh failed:', (err as Error).message);
-        }
+	if (!pgEnabled() || !cache || dirty || pending) return;
+	const now = Date.now();
+	// Other instances only move the document when someone writes, which is rare next
+	// to reads. A one-second window (readers tolerate that much staleness) keeps the
+	// whole site document off the critical path of every request.
+	if (now - lastRefresh < REFRESH_MS) return;
+	lastRefresh = now;
+	try {
+		// The version column is a few bytes; the document is the entire site.
+		const version = await currentVersion();
+		// The awaits above are real interleaving points: a handler in this isolate may
+		// have started mutating while the read was in flight.
+		if (dirty || pending) return;
+		if (version <= pgVersion) return;
+		const row = await loadDoc<DB>();
+		if (!row || dirty || pending) return;
+		if (row.version > pgVersion) {
+			adopt(row.doc);
+			base = cloneDoc(cache!);
+			pgVersion = row.version;
+		}
+	} catch (err) {
+		console.error('[db] refresh failed:', (err as Error).message);
+	}
 }
 
 export const COLLECTIONS = [
@@ -759,125 +783,127 @@ export const COLLECTIONS = [
  * another instance committed, so adds, edits and removals all survive.
  */
 const ROW_KEY: Record<string, (row: Record<string, any>) => string> = {
-        sessions: (r) => String(r.token ?? ''),
-        votes: (r) => `${r.user_id}|${r.target_type}|${r.target_id}`,
-        watchlist: (r) => `${r.user_id}|${r.anime_id}`,
-        progress: (r) => String(r.id ?? `${r.user_id}|${r.anime_id}|${r.episode_id}`),
-        news_views: (r) => String(r.id ?? r.slug ?? ''),
-        chess_games: (r) => String(r.id ?? r.table_id ?? ''),
-        chess_tables: (r) => String(r.id ?? r.code ?? '')
+	sessions: (r) => String(r.token ?? ''),
+	votes: (r) => `${r.user_id}|${r.target_type}|${r.target_id}`,
+	watchlist: (r) => `${r.user_id}|${r.anime_id}`,
+	progress: (r) => String(r.id ?? `${r.user_id}|${r.anime_id}|${r.episode_id}`),
+	news_views: (r) => String(r.id ?? r.slug ?? ''),
+	chess_games: (r) => String(r.id ?? r.table_id ?? ''),
+	chess_tables: (r) => String(r.id ?? r.code ?? '')
 };
 
 const rowKey = (collection: string, row: Record<string, any>): string => {
-        const named = ROW_KEY[collection];
-        if (named) return named(row);
-        if (row && typeof row.id === 'string' && row.id) return row.id;
-        // Add-only rows without an id collapse when identical, which is the
-        // cheapest stable answer for append-only collections.
-        return JSON.stringify(row, Object.keys(row ?? {}).sort());
+	const named = ROW_KEY[collection];
+	if (named) return named(row);
+	if (row && typeof row.id === 'string' && row.id) return row.id;
+	// Add-only rows without an id collapse when identical, which is the
+	// cheapest stable answer for append-only collections.
+	return JSON.stringify(row, Object.keys(row ?? {}).sort());
 };
 
 /** Collections are whatever array-valued keys the document carries, so a new
  *  collection cannot be forgotten here the way `votes` was. */
 const collectionNames = (...docs: (DB | null)[]): string[] => {
-        const names = new Set<string>(COLLECTIONS);
-        for (const doc of docs) {
-                if (!doc) continue;
-                for (const [key, value] of Object.entries(doc as unknown as Record<string, unknown>)) {
-                        if (Array.isArray(value)) names.add(key);
-                }
-        }
-        return [...names];
+	const names = new Set<string>(COLLECTIONS);
+	for (const doc of docs) {
+		if (!doc) continue;
+		for (const [key, value] of Object.entries(doc as unknown as Record<string, unknown>)) {
+			if (Array.isArray(value)) names.add(key);
+		}
+	}
+	return [...names];
 };
 
 export interface Delta {
-        collections: Record<string, { upsert: Record<string, any>[]; remove: string[] }>;
-        top: Record<string, unknown>;
-        empty: boolean;
+	collections: Record<string, { upsert: Record<string, any>[]; remove: string[] }>;
+	top: Record<string, unknown>;
+	empty: boolean;
 }
 
 /** What changed between the committed document and ours: per-collection upserts
  *  and removals, plus any non-array top-level value that moved. */
 export function diffDoc(base: DB | null, local: DB): Delta {
-        const delta: Delta = { collections: {}, top: {}, empty: true };
-        if (!base) {
-                delta.empty = false;
-                for (const name of collectionNames(local)) {
-                        const rows = (local as unknown as Record<string, any>)[name];
-                        if (Array.isArray(rows)) delta.collections[name] = { upsert: rows, remove: [] };
-                }
-                for (const [key, value] of Object.entries(local as unknown as Record<string, unknown>)) {
-                        if (!Array.isArray(value)) delta.top[key] = value;
-                }
-                return delta;
-        }
-        for (const name of collectionNames(base, local)) {
-                const before = (base as unknown as Record<string, any>)[name];
-                const after = (local as unknown as Record<string, any>)[name];
-                if (!Array.isArray(after) && !Array.isArray(before)) continue;
-                const oldRows = Array.isArray(before) ? before : [];
-                const newRows = Array.isArray(after) ? after : [];
-                const oldKeys = new Map(oldRows.map((row: any) => [rowKey(name, row), row]));
-                const newKeys = new Set(newRows.map((row: any) => rowKey(name, row)));
-                const upsert: Record<string, any>[] = [];
-                for (const row of newRows) {
-                        const key = rowKey(name, row);
-                        const prev = oldKeys.get(key);
-                        if (!prev || JSON.stringify(prev) !== JSON.stringify(row)) upsert.push(row);
-                }
-                const remove = [...oldKeys.keys()].filter((key) => !newKeys.has(key));
-                if (upsert.length || remove.length) {
-                        delta.collections[name] = { upsert, remove };
-                        delta.empty = false;
-                }
-        }
-        for (const [key, value] of Object.entries(local as unknown as Record<string, unknown>)) {
-                if (Array.isArray(value)) continue;
-                if (JSON.stringify((base as unknown as Record<string, unknown>)[key]) !== JSON.stringify(value)) {
-                        delta.top[key] = value;
-                        delta.empty = false;
-                }
-        }
-        for (const key of Object.keys(base as unknown as Record<string, unknown>)) {
-                if (Array.isArray((local as unknown as Record<string, unknown>)[key])) continue;
-                if (!(key in (local as unknown as Record<string, unknown>))) {
-                        delta.top[key] = undefined;
-                        delta.empty = false;
-                }
-        }
-        return delta;
+	const delta: Delta = { collections: {}, top: {}, empty: true };
+	if (!base) {
+		delta.empty = false;
+		for (const name of collectionNames(local)) {
+			const rows = (local as unknown as Record<string, any>)[name];
+			if (Array.isArray(rows)) delta.collections[name] = { upsert: rows, remove: [] };
+		}
+		for (const [key, value] of Object.entries(local as unknown as Record<string, unknown>)) {
+			if (!Array.isArray(value)) delta.top[key] = value;
+		}
+		return delta;
+	}
+	for (const name of collectionNames(base, local)) {
+		const before = (base as unknown as Record<string, any>)[name];
+		const after = (local as unknown as Record<string, any>)[name];
+		if (!Array.isArray(after) && !Array.isArray(before)) continue;
+		const oldRows = Array.isArray(before) ? before : [];
+		const newRows = Array.isArray(after) ? after : [];
+		const oldKeys = new Map(oldRows.map((row: any) => [rowKey(name, row), row]));
+		const newKeys = new Set(newRows.map((row: any) => rowKey(name, row)));
+		const upsert: Record<string, any>[] = [];
+		for (const row of newRows) {
+			const key = rowKey(name, row);
+			const prev = oldKeys.get(key);
+			if (!prev || JSON.stringify(prev) !== JSON.stringify(row)) upsert.push(row);
+		}
+		const remove = [...oldKeys.keys()].filter((key) => !newKeys.has(key));
+		if (upsert.length || remove.length) {
+			delta.collections[name] = { upsert, remove };
+			delta.empty = false;
+		}
+	}
+	for (const [key, value] of Object.entries(local as unknown as Record<string, unknown>)) {
+		if (Array.isArray(value)) continue;
+		if (
+			JSON.stringify((base as unknown as Record<string, unknown>)[key]) !== JSON.stringify(value)
+		) {
+			delta.top[key] = value;
+			delta.empty = false;
+		}
+	}
+	for (const key of Object.keys(base as unknown as Record<string, unknown>)) {
+		if (Array.isArray((local as unknown as Record<string, unknown>)[key])) continue;
+		if (!(key in (local as unknown as Record<string, unknown>))) {
+			delta.top[key] = undefined;
+			delta.empty = false;
+		}
+	}
+	return delta;
 }
 
 /** Replays a diff onto the freshly committed document. */
 export function applyDelta(remote: DB, delta: Delta): DB {
-        const merged = { ...(remote as unknown as Record<string, any>) };
-        for (const [name, change] of Object.entries(delta.collections)) {
-                const rows: Record<string, any>[] = Array.isArray(merged[name]) ? [...merged[name]] : [];
-                const index = new Map(rows.map((row, i) => [rowKey(name, row), i]));
-                const removed = new Set(change.remove);
-                const kept = rows.filter((row) => {
-                        const key = rowKey(name, row);
-                        return !removed.has(key) || change.upsert.some((next) => rowKey(name, next) === key);
-                });
-                index.clear();
-                kept.forEach((row, i) => index.set(rowKey(name, row), i));
-                for (const row of change.upsert) {
-                        const key = rowKey(name, row);
-                        const at = index.get(key);
-                        if (at === undefined) {
-                                index.set(key, kept.length);
-                                kept.push({ ...row });
-                        } else {
-                                kept[at] = { ...row };
-                        }
-                }
-                merged[name] = kept;
-        }
-        for (const [key, value] of Object.entries(delta.top)) {
-                if (value === undefined) delete merged[key];
-                else merged[key] = value;
-        }
-        return merged as DB;
+	const merged = { ...(remote as unknown as Record<string, any>) };
+	for (const [name, change] of Object.entries(delta.collections)) {
+		const rows: Record<string, any>[] = Array.isArray(merged[name]) ? [...merged[name]] : [];
+		const index = new Map(rows.map((row, i) => [rowKey(name, row), i]));
+		const removed = new Set(change.remove);
+		const kept = rows.filter((row) => {
+			const key = rowKey(name, row);
+			return !removed.has(key) || change.upsert.some((next) => rowKey(name, next) === key);
+		});
+		index.clear();
+		kept.forEach((row, i) => index.set(rowKey(name, row), i));
+		for (const row of change.upsert) {
+			const key = rowKey(name, row);
+			const at = index.get(key);
+			if (at === undefined) {
+				index.set(key, kept.length);
+				kept.push({ ...row });
+			} else {
+				kept[at] = { ...row };
+			}
+		}
+		merged[name] = kept;
+	}
+	for (const [key, value] of Object.entries(delta.top)) {
+		if (value === undefined) delete merged[key];
+		else merged[key] = value;
+	}
+	return merged as DB;
 }
 
 const cloneDoc = (doc: DB): DB => JSON.parse(JSON.stringify(doc)) as DB;
@@ -951,76 +977,92 @@ export function save(): void {
 const MAX_WRITE_ATTEMPTS = 6;
 
 async function commit(delta: Delta, origin: DB): Promise<boolean> {
-        if (delta.empty) return true;
-        for (let attempt = 0; attempt < MAX_WRITE_ATTEMPTS; attempt++) {
-                const remote = await loadDoc<DB>();
-                const source = remote ? remote.doc : cache!;
-                const next = applyDelta(source, delta);
-                const version = remote ? await writeDoc(next, remote.version) : await insertDoc(next);
-                if (version !== null) {
-                        // Anything a handler changed while this write was in flight
-                        // is not in `next`; re-apply it so it is queued, not lost.
-                        const leftover = diffDoc(origin, cache!);
-                        base = cloneDoc(next);
-                        adopt(applyDelta(next, leftover));
-                        pgVersion = version;
-                        return true;
-                }
-                // Someone committed first: reload and replay onto their document.
-                await new Promise((r) => setTimeout(r, 15 * (attempt + 1)));
-        }
-        return false;
+	if (delta.empty) return true;
+	for (let attempt = 0; attempt < MAX_WRITE_ATTEMPTS; attempt++) {
+		const remote = await loadDoc<DB>();
+		const source = remote ? remote.doc : cache!;
+		const next = applyDelta(source, delta);
+		const version = remote ? await writeDoc(next, remote.version) : await insertDoc(next);
+		if (version !== null) {
+			// Anything a handler changed while this write was in flight
+			// is not in `next`; re-apply it so it is queued, not lost.
+			const leftover = diffDoc(origin, cache!);
+			base = cloneDoc(next);
+			adopt(applyDelta(next, leftover));
+			pgVersion = version;
+			return true;
+		}
+		// Someone committed first: reload and replay onto their document.
+		await new Promise((r) => setTimeout(r, 15 * (attempt + 1)));
+	}
+	return false;
 }
 
 /** Replaces the live document in place, so a handler holding a reference to it
  *  keeps seeing the current state instead of a detached copy. */
 function adopt(next: DB): void {
-        if (!cache) {
-                cache = next;
-                return;
-        }
-        const target = cache as unknown as Record<string, unknown>;
-        for (const key of Object.keys(target)) {
-                if (!(key in (next as unknown as Record<string, unknown>))) delete target[key];
-        }
-        Object.assign(target, next);
-        cache = hydrate(cache);
+	if (!cache) {
+		cache = next;
+		return;
+	}
+	const target = cache as unknown as Record<string, unknown>;
+	for (const key of Object.keys(target)) {
+		if (!(key in (next as unknown as Record<string, unknown>))) delete target[key];
+	}
+	Object.assign(target, next);
+	cache = hydrate(cache);
 }
 
 function schedule(): void {
-        if (pending) return;
-        pending = (async () => {
-                let failed = false;
-                try {
-                        while (dirty) {
-                                dirty = false;
-                                const origin = cloneDoc(cache!);
-                                const delta = diffDoc(base, origin);
-                                if (delta.empty) continue;
-                                const committed = await commit(delta, origin);
-                                if (!committed) {
-                                        console.warn('[db] write conflict: another writer is active');
-                                        dirty = true;
-                                        break;
-                                }
-                        }
-                } catch (err) {
-                        failed = true;
-                        dirty = true;
-                        console.error('[db] persist failed:', (err as Error).message);
-                } finally {
-                        pending = null;
-                }
-                if (dirty) {
-                        if (failed) await new Promise((r) => setTimeout(r, 250));
-                        schedule();
-                }
-        })();
+	if (pending) return;
+	pending = (async () => {
+		let failed = false;
+		try {
+			while (dirty) {
+				dirty = false;
+				const origin = cloneDoc(cache!);
+				const delta = diffDoc(base, origin);
+				if (delta.empty) continue;
+				const committed = await commit(delta, origin);
+				if (!committed) {
+					console.warn('[db] write conflict: another writer is active');
+					dirty = true;
+					break;
+				}
+			}
+		} catch (err) {
+			failed = true;
+			dirty = true;
+			console.error('[db] persist failed:', (err as Error).message);
+		} finally {
+			pending = null;
+		}
+		if (dirty) {
+			if (failed) await new Promise((r) => setTimeout(r, 250));
+			schedule();
+		}
+	})();
 }
 
-/** Await any scheduled write. Called before a response leaves the server. */
+/**
+ * Await any scheduled write. Called before a response leaves the server.
+ *
+ * Bounded on purpose: a stalled commit (a lock, a dead connection, a version fight
+ * with another instance) must not hold every request on the isolate until the
+ * platform kills them. The write keeps running and retrying in the background, so
+ * the data still lands — the response just stops waiting for it.
+ */
 export async function flush(): Promise<void> {
-	if (pending) await pending;
+	if (!pending) return;
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	const capped = new Promise<void>((resolve) => {
+		timer = setTimeout(() => resolve(), FLUSH_MS);
+	});
+	try {
+		await Promise.race([pending, capped]);
+	} finally {
+		if (timer) clearTimeout(timer);
+	}
 }
 
 export function timeAgo(iso: string): string {

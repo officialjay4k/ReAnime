@@ -2,6 +2,8 @@ import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
 import type { Handle, HandleServerError } from '@sveltejs/kit';
 import { redirect } from '@sveltejs/kit';
 import { initStore, refreshStore, flush } from '$lib/server/db';
+import { usePlatform } from '$lib/server/pg';
+import { cacheKind, readEdge, writeEdge } from '$lib/server/edge-cache';
 import { compressesUpstream } from '$lib/server/runtime';
 import { dev } from '$app/environment';
 import { initSentry, captureError } from '$lib/server/sentry';
@@ -54,29 +56,56 @@ const compress = async (request: Request, response: Response): Promise<Response>
  * leaves, so a serverless instance can be recycled at any point.
  */
 export const handle: Handle = async ({ event, resolve }) => {
+	const timing = process.env.RA_TIMING ? Date.now() : 0;
+	const mark = (label: string) => {
+		if (!timing) return;
+		console.log(`[timing] ${label} ${Date.now() - timing}ms ${event.url.pathname}`);
+	};
+	const request = event.request;
+	const anonymous = !request.headers.get('cookie') && !request.headers.get('authorization');
+	const kind = anonymous && request.method === 'GET' ? cacheKind(event.url.pathname) : null;
+	const skipCache = /no-cache|no-store/i.test(request.headers.get('cache-control') ?? '');
+
+	// Before the store is touched: a hit here costs no invocation work at all.
+	if (kind && !skipCache) {
+		const hit = await readEdge(request, kind);
+		if (hit) {
+			mark('edge-hit');
+			return hit;
+		}
+	}
+
 	initSentry();
+	// Bindings live on `platform`; the database layer needs Hyperdrive before any query.
+	usePlatform(event.platform);
 	await initStore();
+	mark('initStore');
 	await refreshStore();
+	mark('refreshStore');
 	// Settings is open to guests: playback and display options are per device, and
 	// SettingsShell hides the account, notification, privacy, sync and security panes.
 	// The interface-locale cookie is written from `app.html` instead of from here:
 	// a `set-cookie` on every document stops every edge cache from storing the page,
 	// and the document is the only thing that carries the marker.
 	const isDocument =
-		event.request.method === 'GET' &&
-		(event.request.headers.get('accept') ?? '').includes('text/html');
+		request.method === 'GET' && (request.headers.get('accept') ?? '').includes('text/html');
 	const response = await resolve(event);
+	mark('resolve');
 	await flush();
-	const sent = await compress(event.request, response);
+	mark('flush');
+	const sent = await compress(request, response);
 	// A visitor with no cookies gets the same document as the next one, so let the
 	// CDN hold it briefly. Anything personal already carries a session cookie.
-	if (
-		isDocument &&
-		sent.status === 200 &&
-		!event.request.headers.get('cookie') &&
-		!sent.headers.has('cache-control')
-	) {
+	if (isDocument && sent.status === 200 && anonymous && !sent.headers.has('cache-control')) {
 		sent.headers.set('cache-control', 'public, max-age=0, s-maxage=60, stale-while-revalidate=300');
+	}
+	if (kind && !skipCache && !sent.headers.has('set-cookie')) {
+		const store = writeEdge(request, kind, sent);
+		const ctx = (
+			event.platform as { ctx?: { waitUntil?: (p: Promise<unknown>) => void } } | undefined
+		)?.ctx;
+		if (ctx?.waitUntil) ctx.waitUntil(store);
+		else await store;
 	}
 	return sent;
 };
