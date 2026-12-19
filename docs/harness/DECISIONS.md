@@ -1194,3 +1194,19 @@ endpoint contract is untouched; `lean` is additive.
 - **Cold news waits 1.2 s for publisher feeds at most.** A cold instance has
   nothing to render; unbounded waiting measured 4 s, and warming on a timer
   blocked a later visitor instead (p95 1 592 ms).
+
+## 2026-12-16 — Deployment stays manual: no usable Cloudflare credential here
+
+Tried, in order: (1) `ADAPTER=cloudflare npm run build` then `npx wrangler deploy`
+with `CLOUDFLARE_API_TOKEN=$Cloudflare_API_Token` — wrangler hung past fifteen
+minutes with no output and had to be killed; (2) `curl /user/tokens/verify` with
+the same secret — `{"success":false,"errors":[{"code":1000,"message":"Invalid API Token"}]}`;
+(3) `npx wrangler whoami` — also hangs, so it is not reaching the account at all.
+
+The secret in this environment is an R2/S3 bundle (`Account ID`, R2 access key,
+secret, endpoint), not a Workers-capable API token. Nothing here can attach a
+custom domain or publish a Worker, so deployment is left to the owner's
+credentialed shell with the command the repository already documents
+(`scripts/cutover-worker.sh`, or `ADAPTER=cloudflare npm run build && npx wrangler deploy`
+for a worker-only update). The built worker entry is verified to exist
+(`.svelte-kit/cloudflare/_worker.js`).

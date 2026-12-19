@@ -2266,6 +2266,19 @@ Verified: `Cyberpunk: Edgerunners 2`, `The Apothecary Diaries Season 3`,
   runbook. Rollback is re-creating the CNAME.
 
 
+
+## 2026-12-16 — Preferences smoke green; deploy blocked on credentials
+
+- **Done.** The preferences Playwright smoke that previously exited 1 now passes
+  end to end: all 17 rows render, three toggles flip and persist, zero console
+  errors. Root cause was the settings payload work (rows keyed to the live
+  sixteen-key contract) landing in the same batch.
+- **Blocked.** Canonical deploy. `ADAPTER=cloudflare npm run build` succeeds and
+  produces `.svelte-kit/cloudflare/_worker.js`, but `wrangler deploy` hangs with
+  no output and the only Cloudflare secret present verifies as
+  `Invalid API Token` (it is the R2/S3 bundle). Logged in DECISIONS.md with the
+  command for the owner to run.
+
 ## 2026-12-16 — Selenite earning enforced
 
 - **Done.** `aura.ts` + `applyAura`/`auraLedger` pay the spend table the guide
