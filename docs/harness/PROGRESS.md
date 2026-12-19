@@ -1593,3 +1593,14 @@ titles resolved through the API in 1.8–5.0 s each.
   `/api/v1/anime/comments/{slug}/{ep}`; the local and production stores are
   empty, so the page shows upstream's zero state ("0 comments", "No comments
   yet. Be the first.") rather than seeded rows.
+
+## Deploy status, 2026-12-18 19:xx UTC
+
+`npx vercel deploy --prod` now fails with
+`api-deployments-free-per-day` ("more than 100", retry in 24 hours). The
+project link (`.vercel/project.json`) had also been dropped from the working
+tree; it is restored to `prj_uqV4Oe4Of47gG4vKKQVSnuM7S479` /
+`team_v8U6h0qENZYX1eR0yQnDrNb8` so the next run only has to wait out the
+quota. Until then `ch.4kun.top` keeps serving the previous deployment, which
+still plays (verified: `readyState 4`, 304 cues, 1 556 s on Attack on Titan
+ep 1). Nothing in this batch is production-visible yet.

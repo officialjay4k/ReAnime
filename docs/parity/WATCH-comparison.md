@@ -48,3 +48,22 @@ The Related Anime rail is `hidden lg:flex` and the mobile strip `lg:hidden`, mat
   mirrored account data (0 on this title). No fixtures were invented.
 - **Player chrome.** Upstream embeds a third-party iframe; ours runs the same control bar
   over a public test HLS stream, per the harness rules.
+
+## 2026-12-18: player and rail pass
+
+- **Playback is a real provider stream now.** Upstream iframes
+  `flixcloud.cc`; our build resolves the same episode through the Anivexa
+  resolver on Cloudflare Workers, proxies the manifest, segments and
+  subtitles through `/api/v1/stream/*`, and plays it in Artplayer. Verified at
+  1440: `readyState 4`, `duration 1541` s, 1 264 cues on Attack on Titan ep 1.
+- **Subtitles** render the provider's `<i>/<b>` markup as formatting instead
+  of literal tags (player option `subtitle.escape = false`; the per-switch
+  option is ignored by Artplayer's renderer).
+- **Server chips**: upstream lists two per language (HD-2, HD-1). We list one:
+  the resolver measures providers and keeps the single best source, so a second
+  chip would mean resolving a second provider on every watch load (roughly
+  doubling first-frame time) for a stream we already know measures worse.
+  SUB/DUB each resolve separately, which is the behaviour that matters.
+- **Episode rail**: capped to `calc(100vh - 7rem)` and scrolls, as upstream's
+  does; before this the 25 cards stretched the page and left a 2 000 px gap.
+- **Toolbar labels** (THEATER … REPORT) show from 760 px of container width.
