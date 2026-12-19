@@ -17,51 +17,61 @@ const wrap = (heading: string, body: string, cta: string, href: string) => `<!do
 </body></html>`;
 
 export function verificationEmail(username: string, token: string) {
-const href = `${site}/verify?token=${encodeURIComponent(token)}`;
-return {
-subject: 'Confirm your ReAnime email',
-html: wrap(
-`Welcome, ${username}`,
-'Confirm this address to activate your account. The link expires in 24 hours.',
-'Confirm email',
-href
-),
-text: `Welcome, ${username}. Confirm your email: ${href}`
-};
+	const href = `${site}/verify?token=${encodeURIComponent(token)}`;
+	return {
+		subject: 'Confirm your ReAnime email',
+		html: wrap(
+			`Welcome, ${username}`,
+			'Confirm this address to activate your account. The link expires in 24 hours.',
+			'Confirm email',
+			href
+		),
+		text: `Welcome, ${username}. Confirm your email: ${href}`
+	};
 }
 
 export function resetEmail(username: string, token: string) {
-const href = `${site}/reset?token=${encodeURIComponent(token)}`;
-return {
-subject: 'Reset your ReAnime password',
-html: wrap(
-`Password reset`,
-`Hi ${username}, use the button to choose a new password. The link expires in one hour. If you didn't ask for this, ignore the email.`,
-'Choose new password',
-href
-),
-text: `Reset your password: ${href}`
-};
+	const href = `${site}/reset?token=${encodeURIComponent(token)}`;
+	return {
+		subject: 'Reset your ReAnime password',
+		html: wrap(
+			`Password reset`,
+			`Hi ${username}, use the button to choose a new password. The link expires in one hour. If you didn't ask for this, ignore the email.`,
+			'Choose new password',
+			href
+		),
+		text: `Reset your password: ${href}`
+	};
 }
 
-export async function sendMail(to: string, subject: string, html: string, text: string): Promise<boolean> {
-if (!mailEnabled()) {
-console.warn('[mail] mailer not configured (RESEND_API_KEY + MAIL_FROM), skipped:', subject, '->', to);
-return false;
-}
-try {
-const res = await fetch('https://api.resend.com/emails', {
-method: 'POST',
-headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-body: JSON.stringify({ from, to: [to], subject, html, text })
-});
-if (!res.ok) {
-console.error('[mail] send failed', res.status, (await res.text()).slice(0, 200));
-return false;
-}
-return true;
-} catch (err) {
-console.error('[mail] send error', (err as Error).message);
-return false;
-}
+export async function sendMail(
+	to: string,
+	subject: string,
+	html: string,
+	text: string
+): Promise<boolean> {
+	if (!mailEnabled()) {
+		console.warn(
+			'[mail] mailer not configured (RESEND_API_KEY + MAIL_FROM), skipped:',
+			subject,
+			'->',
+			to
+		);
+		return false;
+	}
+	try {
+		const res = await fetch('https://api.resend.com/emails', {
+			method: 'POST',
+			headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+			body: JSON.stringify({ from, to: [to], subject, html, text })
+		});
+		if (!res.ok) {
+			console.error('[mail] send failed', res.status, (await res.text()).slice(0, 200));
+			return false;
+		}
+		return true;
+	} catch (err) {
+		console.error('[mail] send error', (err as Error).message);
+		return false;
+	}
 }

@@ -5,9 +5,9 @@
  * keep working.
  */
 import { existsSync, readFileSync } from 'node:fs';
-import { dataPath } from './data-path';
-import { loadSnapshot } from './data-blobs';
-import { searchCatalog } from './search-catalog';
+import { dataPath } from '$lib/server/data-path';
+import { loadSnapshot } from '$lib/server/data-blobs';
+import { searchCatalog } from '$lib/server/search-catalog';
 import indexText from '../../../data/filter-index.json?raw';
 import facetText from '../../../data/search-facets.json?raw';
 

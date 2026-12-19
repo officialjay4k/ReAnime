@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { invalidateAll } from '$app/navigation';
 	import { page } from '$app/state';
 	import { post } from '$lib/api';
 	import { toasts } from '$lib/stores/app.svelte';
@@ -23,10 +24,16 @@
 		friends.filter((f) => f.username.toLowerCase().includes(query.trim().toLowerCase()))
 	);
 
-	async function accept(username: string) {
-		requests = requests.filter((r) => r.from !== username && r.username !== username);
-		toasts.push('Friends', `${username} added.`, 'success');
-		await post('/api/v1/friends/add', { username }).catch(() => {});
+	async function accept(row: { id?: string; from?: string; username?: string }) {
+		const username = row.from ?? row.username ?? '';
+		try {
+			await post('/api/v1/friends/accept', { id: row.id, username });
+			requests = requests.filter((r) => r.id !== row.id);
+			toasts.push('Friends', `${username} added.`, 'success');
+			await invalidateAll();
+		} catch {
+			toasts.push('Friends', 'Could not accept that request.', 'error');
+		}
 	}
 
 	async function add() {
@@ -195,7 +202,7 @@
 							</div>
 							<button
 								class="rounded bg-primary px-3 py-1 text-xs font-bold text-black"
-								onclick={() => accept(r.from ?? r.username)}>Accept</button
+								onclick={() => accept(r)}>Accept</button
 							>
 						</li>
 					{:else}

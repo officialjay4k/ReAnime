@@ -13,7 +13,7 @@
  */
 
 import { createHmac } from 'node:crypto';
-import { db } from './db';
+import { db } from '$lib/server/db';
 
 const DEFAULT_HLS = '/streams/placeholder/master.m3u8';
 

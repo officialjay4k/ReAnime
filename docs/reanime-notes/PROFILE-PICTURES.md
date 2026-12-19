@@ -36,3 +36,21 @@ resolves. Live-checked locally with two throwaway accounts (one uploaded a PNG,
 one did not): leaderboard, community feed, thread, profile and episode comments
 all render an image, and the API answers `/rover.jpg` for the account without
 one.
+
+## Social surfaces
+
+The face is resolved on read, so an old message or notification shows the
+picture the person has today.
+
+- `GET /chat/messages` maps every stored row through `avatarOf` and the dock
+  draws it over the initial (the initial is the failure state).
+- `GET /notifications` answers `avatar`, `cover_image` and `is_person`; people
+  get a circular slot, episodes keep the 2:3 poster.
+- `GET /friends/requests` carries the requester's `pfp`; the tab needed a
+  loader fix first — it was reading a key the endpoint never sent, so requests
+  had never rendered at all.
+- `POST /friends/accept` lets the asked member accept (previously the button
+  replayed `add`), and `add` is one row per pair.
+- `GET /messages/thread` returns the peer object, so a deep-linked thread shows
+  the face without waiting for the conversation list.
+- `GET /admin/users` carries `avatar` for the member table.

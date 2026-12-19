@@ -14,7 +14,7 @@ import { Pool } from 'pg';
 // bindings to the request, not to the module, so the name arrives per request.
 let SCHEMA = process.env.PG_SCHEMA ?? 'reanime';
 export const setSchema = (name?: string): void => {
-        if (name) SCHEMA = name;
+	if (name) SCHEMA = name;
 };
 
 // On Workers the origin comes from the Hyperdrive binding, which the request
@@ -46,87 +46,122 @@ export const closePool = async (): Promise<void> => {
 // pg-connection-string reads sslmode=require as verify-full, which rejects the
 // pooler's chain; drop it and set ssl explicitly below.
 function connectionString(): string {
-const raw = url();
-if (!raw) return '';
-const parsed = new URL(raw);
-parsed.searchParams.delete('sslmode');
-return parsed.toString();
+	const raw = url();
+	if (!raw) return '';
+	const parsed = new URL(raw);
+	parsed.searchParams.delete('sslmode');
+	return parsed.toString();
 }
 
 function getPool(): Pool {
-if (!pool) {
-// Hyperdrive already terminates TLS for the origin; a local or plain socket
-// connection must not ask for it.
-const host = new URL(connectionString()).hostname;
-const local = host === 'localhost' || host === '127.0.0.1' || host === '::1';
-const connectStarted = Date.now();
-pool = new Pool({
-connectionString: connectionString(),
-max: Number(process.env.PG_POOL_MAX ?? 5),
-idleTimeoutMillis: 10_000,
-// Workers cancel a request that never answers, so a stalled socket has to fail
-// on its own timer instead of holding the page open.
-connectionTimeoutMillis: Number(process.env.PG_CONNECT_TIMEOUT ?? 4_000),
-keepAlive: true,
-statement_timeout: Number(process.env.PG_QUERY_TIMEOUT ?? 8_000),
-ssl: local || url().includes('sslmode=disable') ? false : { rejectUnauthorized: false }
-});
-// Sent on the connection itself: the pooler may drop a startup parameter, and a
-// query that outlives the request holds a pooled connection the next one needs.
-pool.on('connect', (client) => {
-console.log('[pg] connected in', Date.now() - connectStarted, 'ms');
-client.query(`set statement_timeout = ${Number(process.env.PG_QUERY_TIMEOUT ?? 4_000)}`).catch(() => {});
-});
-pool.on('error', (err) => console.error('[pg] idle client error', err.message));
-}
-return pool;
+	if (!pool) {
+		// Hyperdrive already terminates TLS for the origin; a local or plain socket
+		// connection must not ask for it.
+		const host = new URL(connectionString()).hostname;
+		const local = host === 'localhost' || host === '127.0.0.1' || host === '::1';
+		const connectStarted = Date.now();
+		pool = new Pool({
+			connectionString: connectionString(),
+			max: Number(process.env.PG_POOL_MAX ?? 1),
+			idleTimeoutMillis: 10_000,
+			// Workers cancel a request that never answers, so a stalled socket has to fail
+			// on its own timer instead of holding the page open.
+			connectionTimeoutMillis: Number(process.env.PG_CONNECT_TIMEOUT ?? 1_500),
+			keepAlive: true,
+			statement_timeout: Number(process.env.PG_QUERY_TIMEOUT ?? 8_000),
+			// Client-side guard as well: a pooler that stops answering must not leave the
+			// awaiting request (and every request behind it) pending.
+			query_timeout: Number(process.env.PG_QUERY_TIMEOUT ?? 8_000),
+			ssl: local || url().includes('sslmode=disable') ? false : { rejectUnauthorized: false }
+		});
+		// Sent on the connection itself: the pooler may drop a startup parameter, and a
+		// query that outlives the request holds a pooled connection the next one needs.
+		// No query on a freshly connected client: the pool hands that same client to the
+		// request that triggered the connect, so a SET submitted here queues ahead of the
+		// request's own statement on one connection and, when the pooler stalls, leaves both
+		// waiting. statement_timeout travels as a startup parameter instead.
+		pool.on('connect', () => {
+			console.log('[pg] connected in', Date.now() - connectStarted, 'ms');
+		});
+		pool.on('error', (err) => console.error('[pg] idle client error', err.message));
+	}
+	return pool;
 }
 
 // A pooler that is briefly out of slots answers with a connect timeout rather than a
 // closed socket, and the next attempt lands on a fresh connection either way.
-const CONNECTION_LOST = /socket has been closed|Connection terminated|ECONNRESET|EPIPE|not queryable|timeout exceeded|ECONNREFUSED|ETIMEDOUT|getaddrinfo|Connection refused/i;
+// A pooler can accept the socket and then never finish the startup handshake, which
+// leaves the single pooled client pending forever and every later request queued behind
+// it. Each statement therefore carries a hard deadline; a deadline counts as a lost
+// connection, so the pool is dropped and the retry lands on a fresh socket.
+const QUERY_DEADLINE = Number(process.env.PG_QUERY_DEADLINE ?? 4_000);
+
+function withDeadline<T>(work: Promise<T>, ms = QUERY_DEADLINE): Promise<T> {
+	return new Promise<T>((resolve, reject) => {
+		const timer = setTimeout(() => reject(new Error('pg deadline exceeded')), ms);
+		work.then(
+			(value) => {
+				clearTimeout(timer);
+				resolve(value);
+			},
+			(err) => {
+				clearTimeout(timer);
+				reject(err);
+			}
+		);
+	});
+}
+
+const CONNECTION_LOST =
+	/socket has been closed|Connection terminated|ECONNRESET|EPIPE|not queryable|timeout exceeded|ECONNREFUSED|ETIMEDOUT|getaddrinfo|Connection refused|deadline exceeded/i;
 
 export async function query<T = unknown>(sql: string, params: unknown[] = []): Promise<T[]> {
-try {
-const started = Date.now();
-const res = await getPool().query(sql, params);
-const spent = Date.now() - started;
-if (spent > 500) console.log('[pg] slow query', spent, 'ms', sql.slice(0, 60).replace(/\s+/g, ' '));
-return res.rows as T[];
-} catch (err) {
-// Hyperdrive recycles idle sockets under us; a pooled client that was closed
-// mid-flight fails once and the retry lands on a fresh connection.
-if (!CONNECTION_LOST.test(err instanceof Error ? err.message : String(err))) throw err;
-// The pooler refuses or stalls a connect now and then; a fresh connection a moment
-// later usually lands, so try a few times before failing the request.
-let lastError: unknown = err;
-for (let attempt = 0; attempt < 3; attempt++) {
-try {
-await dropPool();
-const res = await getPool().query(sql, params);
-return res.rows as T[];
-} catch (retryError) {
-lastError = retryError;
-if (!CONNECTION_LOST.test(retryError instanceof Error ? retryError.message : String(retryError))) throw retryError;
-}
-}
-throw lastError;
-}
+	try {
+		const started = Date.now();
+		const res = await withDeadline(getPool().query(sql, params));
+		const spent = Date.now() - started;
+		if (spent > 500)
+			console.log('[pg] slow query', spent, 'ms', sql.slice(0, 60).replace(/\s+/g, ' '));
+		return res.rows as T[];
+	} catch (err) {
+		// Hyperdrive recycles idle sockets under us; a pooled client that was closed
+		// mid-flight fails once and the retry lands on a fresh connection.
+		if (!CONNECTION_LOST.test(err instanceof Error ? err.message : String(err))) throw err;
+		// The pooler refuses or stalls a connect now and then; a fresh connection a moment
+		// later usually lands, so try a few times before failing the request.
+		let lastError: unknown = err;
+		for (let attempt = 0; attempt < 3; attempt++) {
+			try {
+				await dropPool();
+				const res = await withDeadline(getPool().query(sql, params));
+				return res.rows as T[];
+			} catch (retryError) {
+				lastError = retryError;
+				if (
+					!CONNECTION_LOST.test(
+						retryError instanceof Error ? retryError.message : String(retryError)
+					)
+				)
+					throw retryError;
+			}
+		}
+		throw lastError;
+	}
 }
 
 async function dropPool(): Promise<void> {
-const dead = pool;
-pool = null;
-try {
-await dead?.end();
-} catch {
-/* the socket is already gone */
-}
+	const dead = pool;
+	pool = null;
+	try {
+		await dead?.end();
+	} catch {
+		/* the socket is already gone */
+	}
 }
 
 export async function ensureSchema(): Promise<void> {
-// One round trip: a cold isolate pays the TLS and pooler handshake once, not four times.
-await query(`
+	// One round trip: a cold isolate pays the TLS and pooler handshake once, not four times.
+	await query(`
 create schema if not exists ${SCHEMA};
 create table if not exists ${SCHEMA}.state (
 id text primary key,
@@ -139,38 +174,38 @@ revoke all on schema ${SCHEMA} from public;
 }
 
 export async function loadDoc<T>(): Promise<{ doc: T; version: number } | null> {
-const rows = await query<{ doc: T; version: string }>(
-`select doc, version from ${SCHEMA}.state where id = 'main'`
-);
-if (!rows.length) return null;
-return { doc: rows[0].doc, version: Number(rows[0].version) };
+	const rows = await query<{ doc: T; version: string }>(
+		`select doc, version from ${SCHEMA}.state where id = 'main'`
+	);
+	if (!rows.length) return null;
+	return { doc: rows[0].doc, version: Number(rows[0].version) };
 }
 
 /** Returns the new version, or null when another writer got there first. */
 export async function writeDoc(doc: unknown, expectedVersion: number): Promise<number | null> {
-const rows = await query<{ version: string }>(
-`update ${SCHEMA}.state
+	const rows = await query<{ version: string }>(
+		`update ${SCHEMA}.state
     set doc = $1::jsonb, version = version + 1, updated_at = now()
   where id = 'main' and version = $2
   returning version`,
-[JSON.stringify(doc), expectedVersion]
-);
-return rows.length ? Number(rows[0].version) : null;
+		[JSON.stringify(doc), expectedVersion]
+	);
+	return rows.length ? Number(rows[0].version) : null;
 }
 
 export async function insertDoc(doc: unknown): Promise<number> {
-const rows = await query<{ version: string }>(
-`insert into ${SCHEMA}.state (id, doc) values ('main', $1::jsonb)
+	const rows = await query<{ version: string }>(
+		`insert into ${SCHEMA}.state (id, doc) values ('main', $1::jsonb)
  on conflict (id) do nothing
  returning version`,
-[JSON.stringify(doc)]
-);
-return rows.length ? Number(rows[0].version) : 1;
+		[JSON.stringify(doc)]
+	);
+	return rows.length ? Number(rows[0].version) : 1;
 }
 
 export async function currentVersion(): Promise<number> {
-const rows = await query<{ version: string }>(
-`select version from ${SCHEMA}.state where id = 'main'`
-);
-return rows.length ? Number(rows[0].version) : 0;
+	const rows = await query<{ version: string }>(
+		`select version from ${SCHEMA}.state where id = 'main'`
+	);
+	return rows.length ? Number(rows[0].version) : 0;
 }

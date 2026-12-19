@@ -4,7 +4,8 @@
  * lives in our store so it survives restarts and works across serverless
  * instances: SSE where the runtime allows it, polling otherwise.
  */
-import { db, save } from './db';
+import { avatarOf } from '$lib/avatar';
+import { db, save } from '$lib/server/db';
 
 export interface ChatMessage {
 	id: string;
@@ -14,6 +15,8 @@ export interface ChatMessage {
 	color: string;
 	text: string;
 	at: number;
+	/** Resolved on read so a member who changes picture updates old lines. */
+	avatar?: string;
 }
 
 type Sink = (event: string, data: unknown) => void;
@@ -26,10 +29,14 @@ const EPOCH = Number('1790668861552576074');
 class ChatHub {
 	private clients = new Set<Sink>();
 
-	/** Last CHAT_LIMIT messages, oldest first. */
+	/** Last CHAT_LIMIT messages, oldest first, each stamped with its author's current picture. */
 	history(): ChatMessage[] {
 		const log = db().chat ?? [];
-		return log.slice(-CHAT_LIMIT) as ChatMessage[];
+		const users = db().users;
+		return (log.slice(-CHAT_LIMIT) as ChatMessage[]).map((m) => {
+			const author = users.find((u) => u.username.toLowerCase() === m.username);
+			return { ...m, avatar: avatarOf(author) };
+		});
 	}
 
 	/** Signed-in sessions, nothing else: presence must be real before launch. */
@@ -58,7 +65,7 @@ class ChatHub {
 		return () => this.clients.delete(sink);
 	}
 
-	send(user: { username: string; role: string }, text: string): ChatMessage {
+	send(user: { username: string; role: string; pfp?: string | null }, text: string): ChatMessage {
 		const message: ChatMessage = {
 			id: makeId(),
 			seq: this.nextSeq(),
@@ -66,7 +73,8 @@ class ChatHub {
 			username: user.username.toLowerCase(),
 			color: user.role === 'Admin' ? '#ff7a45' : '#63d886',
 			text: text.slice(0, 400),
-			at: Date.now()
+			at: Date.now(),
+			avatar: avatarOf(user)
 		};
 		const log = [...(db().chat ?? []), message].slice(-CHAT_LIMIT);
 		db().chat = log as never;

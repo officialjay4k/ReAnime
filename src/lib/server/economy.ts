@@ -2,8 +2,8 @@
  * Selenite economy rules: the quest board defaults and the daily claim curve.
  * Shop stock is not here — it lives in the store and is written by an admin.
  */
-import { save, type User } from './db';
-import { applyAward } from './store';
+import { save, type User } from '$lib/server/db';
+import { applyAward } from '$lib/server/store';
 
 export interface Quest {
 	id: string;
@@ -15,11 +15,46 @@ export interface Quest {
 }
 
 export const QUESTS: Quest[] = [
-	{ id: 'watch_3', title: 'Watch 3 episodes', description: 'Any show, any server.', goal: 3, reward: 75, kind: 'daily' },
-	{ id: 'comment_1', title: 'Leave a comment', description: 'Say something on an episode you finished.', goal: 1, reward: 40, kind: 'daily' },
-	{ id: 'daily_claim', title: 'Claim your daily card', description: 'One free card every day.', goal: 1, reward: 30, kind: 'daily' },
-	{ id: 'watchlist_1', title: 'Add a show to your watchlist', description: 'Keep track of what you plan to watch.', goal: 1, reward: 40, kind: 'daily' },
-	{ id: 'rate_5', title: 'Rate 5 shows', description: 'Tell us what you thought.', goal: 5, reward: 120, kind: 'weekly' }
+	{
+		id: 'watch_3',
+		title: 'Watch 3 episodes',
+		description: 'Any show, any server.',
+		goal: 3,
+		reward: 75,
+		kind: 'daily'
+	},
+	{
+		id: 'comment_1',
+		title: 'Leave a comment',
+		description: 'Say something on an episode you finished.',
+		goal: 1,
+		reward: 40,
+		kind: 'daily'
+	},
+	{
+		id: 'daily_claim',
+		title: 'Claim your daily card',
+		description: 'One free card every day.',
+		goal: 1,
+		reward: 30,
+		kind: 'daily'
+	},
+	{
+		id: 'watchlist_1',
+		title: 'Add a show to your watchlist',
+		description: 'Keep track of what you plan to watch.',
+		goal: 1,
+		reward: 40,
+		kind: 'daily'
+	},
+	{
+		id: 'rate_5',
+		title: 'Rate 5 shows',
+		description: 'Tell us what you thought.',
+		goal: 5,
+		reward: 120,
+		kind: 'weekly'
+	}
 ];
 
 const dayKey = (d = new Date()) => d.toISOString().slice(0, 10);

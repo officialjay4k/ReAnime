@@ -12,6 +12,7 @@
 		color: string;
 		text: string;
 		at: number;
+		avatar?: string;
 	}
 
 	const RULES: [string, string][] = [
@@ -163,380 +164,396 @@
 <svelte:window onkeydown={(e) => e.key === 'Escape' && rulesOpen && (rulesOpen = false)} />
 
 {#if ui.chatVisible}
-<div
-	class="gc-root c-87anbi"
-	class:is-tall={tall}
-	data-ad-free
-	data-doskip="1"
-	style="--gc-vh: 100dvh"
->
-	<div class="gc-bar c-87anbi">
-		<button class="gc-live c-87anbi" title="Open global chat" onclick={() => toggle(true)}>
-			<span class="gc-sr c-87anbi">Open global chat.</span>
-			<span class="gc-dot c-87anbi is-live"></span>
-			{#if last}
-				<span class="gc-slot c-87anbi">
-					<span class="gc-who-preview c-87anbi" style="--gc-who: {last.color};">{last.name}</span>
-					<span class="gc-say c-87anbi">{last.text}</span>
-				</span>
-			{/if}
-			<span class="gc-meta c-87anbi"
-				><b class="c-87anbi">{(online || 0).toLocaleString()}</b> here</span
-			>
-		</button>
-	</div>
-
-	<div class="gc-floor c-87anbi" class:is-open={open}>
-		<div class="gc-matte c-87anbi" aria-hidden="true"></div>
-		<div class="gc-frame c-87anbi" aria-hidden="true"></div>
-
-		<div class="gc-top c-87anbi">
-			<div class="gc-head c-87anbi">
-				<span class="gc-label c-87anbi">Global</span>
-				<span class="gc-here c-87anbi"
+	<div
+		class="gc-root c-87anbi"
+		class:is-tall={tall}
+		data-ad-free
+		data-doskip="1"
+		style="--gc-vh: 100dvh"
+	>
+		<div class="gc-bar c-87anbi">
+			<button class="gc-live c-87anbi" title="Open global chat" onclick={() => toggle(true)}>
+				<span class="gc-sr c-87anbi">Open global chat.</span>
+				<span class="gc-dot c-87anbi is-live"></span>
+				{#if last}
+					<span class="gc-slot c-87anbi">
+						<span class="gc-who-preview c-87anbi" style="--gc-who: {last.color};">{last.name}</span>
+						<span class="gc-say c-87anbi">{last.text}</span>
+					</span>
+				{/if}
+				<span class="gc-meta c-87anbi"
 					><b class="c-87anbi">{(online || 0).toLocaleString()}</b> here</span
 				>
-				<span class="gc-tools c-87anbi">
-					<button
-						class="gc-btn c-87anbi"
-						aria-label="Chat rules"
-						title="Chat rules"
-						onclick={() => (rulesOpen = true)}
-					>
-						<svg
-							viewBox="0 0 16 16"
-							width="13"
-							height="13"
-							fill="none"
-							stroke="currentColor"
-							stroke-width="1.4"
-							stroke-linecap="round"
-							stroke-linejoin="round"
-							aria-hidden="true"
-							class="c-87anbi"
-							><path
-								d="M8 1.8 13 3.6v3.9c0 3.1-2.1 5.6-5 6.7-2.9-1.1-5-3.6-5-6.7V3.6z"
-								class="c-87anbi"
-							></path><path d="M5.8 8 7.3 9.5l2.9-3" class="c-87anbi"></path></svg
-						>
-					</button>
-					<button
-						class="gc-btn c-87anbi"
-						aria-label="Expand chat"
-						title="Expand"
-						aria-pressed={tall}
-						onclick={() => (tall = !tall)}
-					>
-						<svg
-							viewBox="0 0 16 16"
-							width="13"
-							height="13"
-							fill="none"
-							stroke="currentColor"
-							stroke-width="1.4"
-							stroke-linecap="round"
-							stroke-linejoin="round"
-							aria-hidden="true"
-							class="c-87anbi"
-							><path d="M6 2.5H2.5V6M10 2.5h3.5V6M6 13.5H2.5V10M10 13.5h3.5V10" class="c-87anbi"
-							></path></svg
-						>
-					</button>
-					<button
-						class="gc-btn c-87anbi"
-						aria-label="Close chat"
-						title="Close"
-						onclick={() => toggle(false)}
-					>
-						<svg
-							viewBox="0 0 16 16"
-							width="13"
-							height="13"
-							fill="none"
-							stroke="currentColor"
-							stroke-width="1.5"
-							stroke-linecap="round"
-							aria-hidden="true"
-							class="c-87anbi"><path d="M4 4l8 8M12 4l-8 8" class="c-87anbi"></path></svg
-						>
-					</button>
-				</span>
-			</div>
-			{#if radio}
-				<section aria-label="Radio" class="rd-mini c-87anbi" class:is-tuned={tuned}>
-					<div class="rd-mini-art c-87anbi" style="background:{radio.now!.art}"></div>
-					<div class="rd-mini-meta c-87anbi">
-						<div class="rd-mini-title c-87anbi">
-							<i class="rd-mini-dot c-87anbi"></i>{radio.now!.title}
-						</div>
-						<div class="rd-mini-sub c-87anbi">{radio.now!.artist} · {radio.now!.source}</div>
-					</div>
-					<span class="rd-mini-time c-87anbi" aria-hidden="true">{fmt(radio.now!.duration)}</span>
-					<div aria-hidden="true" class="rd-eq rd-mini-eq c-87anbi">
-						<i class="c-87anbi"></i><i class="c-87anbi"></i><i class="c-87anbi"></i><i
-							class="c-87anbi"
-						></i>
-					</div>
-					<button
-						class="rd-mini-more c-87anbi"
-						aria-label="Open radio"
-						title="Queue, listeners and requests"
-						onclick={() => (tall = !tall)}
-					>
-						<svg
-							viewBox="0 0 16 16"
-							width="13"
-							height="13"
-							fill="none"
-							stroke="currentColor"
-							stroke-width="1.5"
-							stroke-linecap="round"
-							stroke-linejoin="round"
-							aria-hidden="true"
-							class="c-87anbi"
-							><path d="M2.5 6H6V2.5M13.5 6H10V2.5M2.5 10H6v3.5M13.5 10H10v3.5" class="c-87anbi"
-							></path></svg
-						>
-					</button>
-					<button
-						class="rd-mini-btn c-87anbi"
-						aria-label={tuned ? 'Tuned in' : 'Tune in'}
-						aria-pressed={tuned}
-						onclick={toggleTune}
-					>
-						<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" class="c-87anbi"
-							><path d="M5 3.4v9.2L13 8z" fill="currentColor" class="c-87anbi"></path></svg
-						>
-					</button>
-					<div class="rd-mini-dial c-87anbi" aria-hidden="true">
-						<div class="rd-prog-fill c-87anbi" style="width:{pct}%"></div>
-						<i class="rd-dial-ticks c-87anbi"></i>
-					</div>
-				</section>
-			{/if}
+			</button>
 		</div>
 
-		<div class="gc-inner c-87anbi" class:has-mini={radio}>
-			<div class="gc-main c-87anbi">
-				<div class="gc-log c-87anbi" bind:this={scroller}>
-					{#each messages as m (m.id)}
-						<div class="gc-msg c-87anbi">
-							<div class="gc-av c-87anbi">
-								<span class="gc-av-fb c-87anbi">{(m.name || '?').slice(0, 1).toUpperCase()}</span>
-							</div>
-							<div class="gc-msg-body c-87anbi">
-								<div class="gc-who c-87anbi">
-									<span class="gc-name c-87anbi" style="color:{m.color}">{m.name}</span>
-									<span class="gc-meta c-87anbi">{timeOf(m.at)}</span>
-								</div>
-								<p class="gc-text c-87anbi">{m.text}</p>
-							</div>
-						</div>
-					{:else}
-						<p class="gc-idle c-87anbi">Connecting to the room…</p>
-					{/each}
-				</div>
+		<div class="gc-floor c-87anbi" class:is-open={open}>
+			<div class="gc-matte c-87anbi" aria-hidden="true"></div>
+			<div class="gc-frame c-87anbi" aria-hidden="true"></div>
 
-				<div class="gc-compose c-87anbi">
-					<div class="gc-av gc-av-me c-87anbi">
-						<span class="gc-av-fb gc-av-fb-me c-87anbi"
-							>{(user?.username ?? '?').slice(0, 1).toUpperCase()}</span
-						>
-					</div>
-					<div class="gc-field c-87anbi">
-						<div class="gc-edit c-87anbi">
-							<div class="gc-mirror c-87anbi" aria-hidden="true">{draft || ' '}</div>
-							<textarea
-								rows="1"
-								enterkeyhint="send"
-								placeholder={user ? 'Say something to the room…' : 'Sign in to chat'}
-								aria-label="Message"
-								maxlength="400"
-								class="c-87anbi"
-								bind:value={draft}
-								onkeydown={(e) => {
-									if (e.key === 'Enter' && !e.shiftKey) {
-										e.preventDefault();
-										submit();
-									}
-								}}
-							></textarea>
-						</div>
+			<div class="gc-top c-87anbi">
+				<div class="gc-head c-87anbi">
+					<span class="gc-label c-87anbi">Global</span>
+					<span class="gc-here c-87anbi"
+						><b class="c-87anbi">{(online || 0).toLocaleString()}</b> here</span
+					>
+					<span class="gc-tools c-87anbi">
 						<button
-							class="gc-send c-87anbi"
-							disabled={!draft.trim()}
-							aria-label="Send"
-							onclick={submit}
+							class="gc-btn c-87anbi"
+							aria-label="Chat rules"
+							title="Chat rules"
+							onclick={() => (rulesOpen = true)}
 						>
 							<svg
 								viewBox="0 0 16 16"
-								width="14"
-								height="14"
+								width="13"
+								height="13"
 								fill="none"
 								stroke="currentColor"
-								stroke-width="1.6"
+								stroke-width="1.4"
 								stroke-linecap="round"
 								stroke-linejoin="round"
 								aria-hidden="true"
 								class="c-87anbi"
-								><path d="M8 13V3.5M3.5 8L8 3.5 12.5 8" class="c-87anbi"></path></svg
+								><path
+									d="M8 1.8 13 3.6v3.9c0 3.1-2.1 5.6-5 6.7-2.9-1.1-5-3.6-5-6.7V3.6z"
+									class="c-87anbi"
+								></path><path d="M5.8 8 7.3 9.5l2.9-3" class="c-87anbi"></path></svg
 							>
 						</button>
-					</div>
+						<button
+							class="gc-btn c-87anbi"
+							aria-label="Expand chat"
+							title="Expand"
+							aria-pressed={tall}
+							onclick={() => (tall = !tall)}
+						>
+							<svg
+								viewBox="0 0 16 16"
+								width="13"
+								height="13"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="1.4"
+								stroke-linecap="round"
+								stroke-linejoin="round"
+								aria-hidden="true"
+								class="c-87anbi"
+								><path d="M6 2.5H2.5V6M10 2.5h3.5V6M6 13.5H2.5V10M10 13.5h3.5V10" class="c-87anbi"
+								></path></svg
+							>
+						</button>
+						<button
+							class="gc-btn c-87anbi"
+							aria-label="Close chat"
+							title="Close"
+							onclick={() => toggle(false)}
+						>
+							<svg
+								viewBox="0 0 16 16"
+								width="13"
+								height="13"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="1.5"
+								stroke-linecap="round"
+								aria-hidden="true"
+								class="c-87anbi"><path d="M4 4l8 8M12 4l-8 8" class="c-87anbi"></path></svg
+							>
+						</button>
+					</span>
 				</div>
-			</div>
-		</div>
-
-		<div class="gc-side-fade c-87anbi" aria-hidden="true"></div>
-
-		{#if radio}
-			<aside class="gc-side c-87anbi" aria-label="Radio and people">
-				<section class="rd c-87anbi" aria-label="Radio">
-					<div class="rd-bg c-87anbi"></div>
-					<div class="rd-glass c-87anbi"></div>
-					<div class="rd-top c-87anbi">
-						<span class="rd-onair c-87anbi"><i class="c-87anbi"></i> On air</span>
-					</div>
-					<div class="rd-track c-87anbi">
-						<div class="rd-art c-87anbi" style="background:{radio.now!.art}"></div>
-						<div class="rd-meta c-87anbi">
-							<div class="rd-title c-87anbi">{radio.now!.title}</div>
-							<div class="rd-artist c-87anbi">{radio.now!.artist}</div>
-							<div class="rd-source c-87anbi">{radio.now!.source}</div>
+				{#if radio}
+					<section aria-label="Radio" class="rd-mini c-87anbi" class:is-tuned={tuned}>
+						<div class="rd-mini-art c-87anbi" style="background:{radio.now!.art}"></div>
+						<div class="rd-mini-meta c-87anbi">
+							<div class="rd-mini-title c-87anbi">
+								<i class="rd-mini-dot c-87anbi"></i>{radio.now!.title}
+							</div>
+							<div class="rd-mini-sub c-87anbi">{radio.now!.artist} · {radio.now!.source}</div>
 						</div>
-						<div class="rd-eq c-87anbi" class:is-on={tuned}>
+						<span class="rd-mini-time c-87anbi" aria-hidden="true">{fmt(radio.now!.duration)}</span>
+						<div aria-hidden="true" class="rd-eq rd-mini-eq c-87anbi">
 							<i class="c-87anbi"></i><i class="c-87anbi"></i><i class="c-87anbi"></i><i
 								class="c-87anbi"
 							></i>
 						</div>
-					</div>
-					<div class="rd-prog c-87anbi">
-						<div class="rd-prog-fill c-87anbi" style="width:{pct}%"></div>
-					</div>
-					<div class="rd-times c-87anbi">
-						<span class="c-87anbi">{fmt(elapsed)}</span>
-						<span class="rd-req c-87anbi">{radio.now!.requester ?? 'AutoDJ'}</span>
-						<span class="c-87anbi">{fmt(radio.now!.duration)}</span>
-					</div>
-					<div class="rd-controls c-87anbi">
-						<button class="rd-tune c-87anbi" type="button" onclick={toggleTune}>
+						<button
+							class="rd-mini-more c-87anbi"
+							aria-label="Open radio"
+							title="Queue, listeners and requests"
+							onclick={() => (tall = !tall)}
+						>
 							<svg
 								viewBox="0 0 16 16"
-								width="12"
-								height="12"
-								fill="currentColor"
+								width="13"
+								height="13"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="1.5"
+								stroke-linecap="round"
+								stroke-linejoin="round"
 								aria-hidden="true"
-								class="c-87anbi"><path d="M4 2.6v10.8L13 8z" class="c-87anbi"></path></svg
+								class="c-87anbi"
+								><path d="M2.5 6H6V2.5M13.5 6H10V2.5M2.5 10H6v3.5M13.5 10H10v3.5" class="c-87anbi"
+								></path></svg
 							>
-							<span class="c-87anbi">{tuned ? 'Tuned in' : 'Tune in'}</span>
-							<span class="rd-tune-hint c-87anbi">live</span>
 						</button>
-					</div>
-					<audio bind:this={audio} src="/audio/radio-preview.wav" loop preload="none"></audio>
-				</section>
-
-				<section class="sd-sec sd-tracks c-87anbi">
-					<header class="sd-h c-87anbi">
-						<span class="c-87anbi">Up next</span>
 						<button
-							class="sd-req-btn c-87anbi"
-							type="button"
-							onclick={() =>
-								toasts.push('Request', 'Track requests open in the radio page.', 'default')}
-							>Request</button
+							class="rd-mini-btn c-87anbi"
+							aria-label={tuned ? 'Tuned in' : 'Tune in'}
+							aria-pressed={tuned}
+							onclick={toggleTune}
 						>
-					</header>
-					<ol class="sd-queue c-87anbi is-clipped">
-						{#each radio.queue as track}
-							<li class="sd-q c-87anbi">
-								<span class="sd-q-art c-87anbi" style="background:{track.art}"></span>
-								<span class="sd-q-meta c-87anbi">
-									<span class="sd-q-title c-87anbi">{track.title}</span>
-									<span class="sd-q-sub c-87anbi">{track.artist}</span>
-								</span>
-								<span class="sd-q-by c-87anbi" class:sd-q-auto={!track.requester}
-									>{track.requester ?? 'AutoDJ'}</span
-								>
-							</li>
-						{/each}
-						<li class="sd-divider c-87anbi">Just played</li>
-						{#each radio.played as track}
-							<li class="sd-q is-played c-87anbi">
-								<span class="sd-q-art c-87anbi" style="background:{track.art}"></span>
-								<span class="sd-q-meta c-87anbi">
-									<span class="sd-q-title c-87anbi">{track.title}</span>
-									<span class="sd-q-sub c-87anbi">{track.artist}</span>
-								</span>
-								<span class="sd-q-by c-87anbi" class:sd-q-auto={!track.requester}
-									>{track.requester ?? 'AutoDJ'}</span
-								>
-							</li>
-						{/each}
-					</ol>
-				</section>
-			</aside>
-		{/if}
+							<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" class="c-87anbi"
+								><path d="M5 3.4v9.2L13 8z" fill="currentColor" class="c-87anbi"></path></svg
+							>
+						</button>
+						<div class="rd-mini-dial c-87anbi" aria-hidden="true">
+							<div class="rd-prog-fill c-87anbi" style="width:{pct}%"></div>
+							<i class="rd-dial-ticks c-87anbi"></i>
+						</div>
+					</section>
+				{/if}
+			</div>
 
-		<div class="gc-rules c-87anbi" class:is-open={rulesOpen}>
-			<div
-				class="gc-rules-catch c-87anbi"
-				role="presentation"
-				onclick={() => (rulesOpen = false)}
-			></div>
-			<section
-				class="gc-rules-panel c-87anbi"
-				role="dialog"
-				aria-modal="true"
-				aria-labelledby="gc-rules-title"
-				aria-hidden={!rulesOpen}
-			>
-				<header class="gc-rules-h c-87anbi">
-					<span id="gc-rules-title" class="c-87anbi">Chat rules</span>
-					<button
-						class="gc-btn c-87anbi"
-						aria-label="Close rules"
-						title="Close"
-						onclick={() => (rulesOpen = false)}
-					>
-						<svg
-							viewBox="0 0 16 16"
-							width="13"
-							height="13"
-							fill="none"
-							stroke="currentColor"
-							stroke-width="1.5"
-							stroke-linecap="round"
-							aria-hidden="true"
-							class="c-87anbi"><path d="M4 4l8 8M12 4l-8 8" class="c-87anbi"></path></svg
-						>
-					</button>
-				</header>
-				<div class="gc-rules-body c-87anbi">
-					<p class="gc-rules-lead c-87anbi">
-						This room is open to everyone, younger viewers included. Keep it friendly.
-					</p>
-					<ol class="gc-rules-list c-87anbi">
-						{#each RULES as [title, body]}
-							<li class="c-87anbi"><b class="c-87anbi">{title}</b> {body}</li>
+			<div class="gc-inner c-87anbi" class:has-mini={radio}>
+				<div class="gc-main c-87anbi">
+					<div class="gc-log c-87anbi" bind:this={scroller}>
+						{#each messages as m (m.id)}
+							<div class="gc-msg c-87anbi">
+								<div class="gc-av c-87anbi">
+									<span class="gc-av-fb c-87anbi">{(m.name || '?').slice(0, 1).toUpperCase()}</span>
+									{#if m.avatar}
+										<img
+											src={m.avatar}
+											alt=""
+											loading="lazy"
+											class="gc-av-img c-87anbi"
+											onerror={(e) => (e.currentTarget as HTMLImageElement).remove()}
+										/>
+									{/if}
+								</div>
+								<div class="gc-msg-body c-87anbi">
+									<div class="gc-who c-87anbi">
+										<span class="gc-name c-87anbi" style="color:{m.color}">{m.name}</span>
+										<span class="gc-meta c-87anbi">{timeOf(m.at)}</span>
+									</div>
+									<p class="gc-text c-87anbi">{m.text}</p>
+								</div>
+							</div>
+						{:else}
+							<p class="gc-idle c-87anbi">Connecting to the room…</p>
 						{/each}
-					</ol>
-					<p class="gc-rules-ladder c-87anbi">
-						The automod removes messages that break these and warns you in the chat. Keep breaking
-						them and it times you out. Moderators can still time you out or ban you.
-					</p>
+					</div>
+
+					<div class="gc-compose c-87anbi">
+						<div class="gc-av gc-av-me c-87anbi">
+							<span class="gc-av-fb gc-av-fb-me c-87anbi"
+								>{(user?.username ?? '?').slice(0, 1).toUpperCase()}</span
+							>
+							{#if user?.pfp}
+								<img
+									src={user.pfp}
+									alt=""
+									class="gc-av-img c-87anbi"
+									onerror={(e) => (e.currentTarget as HTMLImageElement).remove()}
+								/>
+							{/if}
+						</div>
+						<div class="gc-field c-87anbi">
+							<div class="gc-edit c-87anbi">
+								<div class="gc-mirror c-87anbi" aria-hidden="true">{draft || ' '}</div>
+								<textarea
+									rows="1"
+									enterkeyhint="send"
+									placeholder={user ? 'Say something to the room…' : 'Sign in to chat'}
+									aria-label="Message"
+									maxlength="400"
+									class="c-87anbi"
+									bind:value={draft}
+									onkeydown={(e) => {
+										if (e.key === 'Enter' && !e.shiftKey) {
+											e.preventDefault();
+											submit();
+										}
+									}}
+								></textarea>
+							</div>
+							<button
+								class="gc-send c-87anbi"
+								disabled={!draft.trim()}
+								aria-label="Send"
+								onclick={submit}
+							>
+								<svg
+									viewBox="0 0 16 16"
+									width="14"
+									height="14"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="1.6"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+									aria-hidden="true"
+									class="c-87anbi"
+									><path d="M8 13V3.5M3.5 8L8 3.5 12.5 8" class="c-87anbi"></path></svg
+								>
+							</button>
+						</div>
+					</div>
 				</div>
-				<footer class="gc-rules-f c-87anbi">
-					<a class="gc-rules-more c-87anbi" href="/guidelines">Full guidelines</a>
-					<button class="gc-rules-ok c-87anbi" type="button" onclick={() => (rulesOpen = false)}
-						>I agree</button
-					>
-				</footer>
-			</section>
+			</div>
+
+			<div class="gc-side-fade c-87anbi" aria-hidden="true"></div>
+
+			{#if radio}
+				<aside class="gc-side c-87anbi" aria-label="Radio and people">
+					<section class="rd c-87anbi" aria-label="Radio">
+						<div class="rd-bg c-87anbi"></div>
+						<div class="rd-glass c-87anbi"></div>
+						<div class="rd-top c-87anbi">
+							<span class="rd-onair c-87anbi"><i class="c-87anbi"></i> On air</span>
+						</div>
+						<div class="rd-track c-87anbi">
+							<div class="rd-art c-87anbi" style="background:{radio.now!.art}"></div>
+							<div class="rd-meta c-87anbi">
+								<div class="rd-title c-87anbi">{radio.now!.title}</div>
+								<div class="rd-artist c-87anbi">{radio.now!.artist}</div>
+								<div class="rd-source c-87anbi">{radio.now!.source}</div>
+							</div>
+							<div class="rd-eq c-87anbi" class:is-on={tuned}>
+								<i class="c-87anbi"></i><i class="c-87anbi"></i><i class="c-87anbi"></i><i
+									class="c-87anbi"
+								></i>
+							</div>
+						</div>
+						<div class="rd-prog c-87anbi">
+							<div class="rd-prog-fill c-87anbi" style="width:{pct}%"></div>
+						</div>
+						<div class="rd-times c-87anbi">
+							<span class="c-87anbi">{fmt(elapsed)}</span>
+							<span class="rd-req c-87anbi">{radio.now!.requester ?? 'AutoDJ'}</span>
+							<span class="c-87anbi">{fmt(radio.now!.duration)}</span>
+						</div>
+						<div class="rd-controls c-87anbi">
+							<button class="rd-tune c-87anbi" type="button" onclick={toggleTune}>
+								<svg
+									viewBox="0 0 16 16"
+									width="12"
+									height="12"
+									fill="currentColor"
+									aria-hidden="true"
+									class="c-87anbi"><path d="M4 2.6v10.8L13 8z" class="c-87anbi"></path></svg
+								>
+								<span class="c-87anbi">{tuned ? 'Tuned in' : 'Tune in'}</span>
+								<span class="rd-tune-hint c-87anbi">live</span>
+							</button>
+						</div>
+						<audio bind:this={audio} src="/audio/radio-preview.wav" loop preload="none"></audio>
+					</section>
+
+					<section class="sd-sec sd-tracks c-87anbi">
+						<header class="sd-h c-87anbi">
+							<span class="c-87anbi">Up next</span>
+							<button
+								class="sd-req-btn c-87anbi"
+								type="button"
+								onclick={() =>
+									toasts.push('Request', 'Track requests open in the radio page.', 'default')}
+								>Request</button
+							>
+						</header>
+						<ol class="sd-queue c-87anbi is-clipped">
+							{#each radio.queue as track}
+								<li class="sd-q c-87anbi">
+									<span class="sd-q-art c-87anbi" style="background:{track.art}"></span>
+									<span class="sd-q-meta c-87anbi">
+										<span class="sd-q-title c-87anbi">{track.title}</span>
+										<span class="sd-q-sub c-87anbi">{track.artist}</span>
+									</span>
+									<span class="sd-q-by c-87anbi" class:sd-q-auto={!track.requester}
+										>{track.requester ?? 'AutoDJ'}</span
+									>
+								</li>
+							{/each}
+							<li class="sd-divider c-87anbi">Just played</li>
+							{#each radio.played as track}
+								<li class="sd-q is-played c-87anbi">
+									<span class="sd-q-art c-87anbi" style="background:{track.art}"></span>
+									<span class="sd-q-meta c-87anbi">
+										<span class="sd-q-title c-87anbi">{track.title}</span>
+										<span class="sd-q-sub c-87anbi">{track.artist}</span>
+									</span>
+									<span class="sd-q-by c-87anbi" class:sd-q-auto={!track.requester}
+										>{track.requester ?? 'AutoDJ'}</span
+									>
+								</li>
+							{/each}
+						</ol>
+					</section>
+				</aside>
+			{/if}
+
+			<div class="gc-rules c-87anbi" class:is-open={rulesOpen}>
+				<div
+					class="gc-rules-catch c-87anbi"
+					role="presentation"
+					onclick={() => (rulesOpen = false)}
+				></div>
+				<section
+					class="gc-rules-panel c-87anbi"
+					role="dialog"
+					aria-modal="true"
+					aria-labelledby="gc-rules-title"
+					aria-hidden={!rulesOpen}
+				>
+					<header class="gc-rules-h c-87anbi">
+						<span id="gc-rules-title" class="c-87anbi">Chat rules</span>
+						<button
+							class="gc-btn c-87anbi"
+							aria-label="Close rules"
+							title="Close"
+							onclick={() => (rulesOpen = false)}
+						>
+							<svg
+								viewBox="0 0 16 16"
+								width="13"
+								height="13"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="1.5"
+								stroke-linecap="round"
+								aria-hidden="true"
+								class="c-87anbi"><path d="M4 4l8 8M12 4l-8 8" class="c-87anbi"></path></svg
+							>
+						</button>
+					</header>
+					<div class="gc-rules-body c-87anbi">
+						<p class="gc-rules-lead c-87anbi">
+							This room is open to everyone, younger viewers included. Keep it friendly.
+						</p>
+						<ol class="gc-rules-list c-87anbi">
+							{#each RULES as [title, body]}
+								<li class="c-87anbi"><b class="c-87anbi">{title}</b> {body}</li>
+							{/each}
+						</ol>
+						<p class="gc-rules-ladder c-87anbi">
+							The automod removes messages that break these and warns you in the chat. Keep breaking
+							them and it times you out. Moderators can still time you out or ban you.
+						</p>
+					</div>
+					<footer class="gc-rules-f c-87anbi">
+						<a class="gc-rules-more c-87anbi" href="/guidelines">Full guidelines</a>
+						<button class="gc-rules-ok c-87anbi" type="button" onclick={() => (rulesOpen = false)}
+							>I agree</button
+						>
+					</footer>
+				</section>
+			</div>
 		</div>
 	</div>
-</div>
 {/if}
-
 
 <style>
 	/* The bar rides just above the mobile bottom nav, as it does on the original. */

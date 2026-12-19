@@ -9,14 +9,14 @@
 export type Registration = { mode: 'open' | 'invite'; code: string };
 
 export function registrationGate(
-stored?: { mode?: string; code?: string } | null,
-env: string | undefined = process.env.SIGNUP_CODE
+	stored?: { mode?: string; code?: string } | null,
+	env: string | undefined = process.env.SIGNUP_CODE
 ): Registration {
-if (stored?.mode === 'open') return { mode: 'open', code: '' };
-if (stored?.mode === 'invite') {
-const code = String(stored.code ?? '').trim();
-return code ? { mode: 'invite', code } : { mode: 'open', code: '' };
-}
-const fallback = String(env ?? '').trim();
-return fallback ? { mode: 'invite', code: fallback } : { mode: 'open', code: '' };
+	if (stored?.mode === 'open') return { mode: 'open', code: '' };
+	if (stored?.mode === 'invite') {
+		const code = String(stored.code ?? '').trim();
+		return code ? { mode: 'invite', code } : { mode: 'open', code: '' };
+	}
+	const fallback = String(env ?? '').trim();
+	return fallback ? { mode: 'invite', code: fallback } : { mode: 'open', code: '' };
 }

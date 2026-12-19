@@ -1,5 +1,5 @@
-import { db, levelFromXp, xpForLevel, tierFor, MAX_LEVEL, type User } from './db';
-import { byId } from './store';
+import { db, levelFromXp, xpForLevel, tierFor, MAX_LEVEL, type User } from '$lib/server/db';
+import { byId } from '$lib/server/store';
 
 /** Constants as published on /xp (see docs/reanime-notes/ENDPOINTS.md#xp). */
 export const XP_RULES = {
@@ -62,13 +62,26 @@ export interface XpHistoryLine {
 	episode?: number;
 }
 
-const xpForDay = (row: { episodes: number; completions: number; streak: number; social: number }) => {
-	const full = Math.min(row.episodes, XP_RULES.episodesFullPerDay) * XP_RULES.episodeFull * XP_RULES.displayMultiplier;
-	const extra = Math.max(0, Math.min(row.episodes, XP_RULES.episodesMaxPerDay) - XP_RULES.episodesFullPerDay);
+const xpForDay = (row: {
+	episodes: number;
+	completions: number;
+	streak: number;
+	social: number;
+}) => {
+	const full =
+		Math.min(row.episodes, XP_RULES.episodesFullPerDay) *
+		XP_RULES.episodeFull *
+		XP_RULES.displayMultiplier;
+	const extra = Math.max(
+		0,
+		Math.min(row.episodes, XP_RULES.episodesMaxPerDay) - XP_RULES.episodesFullPerDay
+	);
 	return (
 		full +
 		extra * XP_RULES.episodeDiminished * XP_RULES.displayMultiplier +
-		Math.min(row.completions, XP_RULES.completionsPerDay) * XP_RULES.completion * XP_RULES.displayMultiplier +
+		Math.min(row.completions, XP_RULES.completionsPerDay) *
+			XP_RULES.completion *
+			XP_RULES.displayMultiplier +
 		Math.min(row.social, XP_RULES.socialCapPerDay) * XP_RULES.social * XP_RULES.displayMultiplier +
 		row.streak
 	);
@@ -84,7 +97,9 @@ export function xpPage(user: User) {
 	const comments = store.comments.filter((c) => c.user_id === user.id);
 
 	const episodesOn = (day: string) =>
-		new Set(watched.filter((p) => dayOf(p.updated_at) === day).map((p) => `${p.anime_id}:${p.episode_id}`)).size;
+		new Set(
+			watched.filter((p) => dayOf(p.updated_at) === day).map((p) => `${p.anime_id}:${p.episode_id}`)
+		).size;
 	const completionsOn = (day: string) =>
 		watchlist.filter((w) => w.status === 'Completed' && dayOf(w.updated_at) === day).length;
 	const socialOn = (day: string) => comments.filter((c) => dayOf(c.created_at) === day).length;
@@ -160,7 +175,12 @@ export function xpPage(user: User) {
 		});
 	}
 	for (const row of ledger.length ? [] : watchlist) {
-		history.push({ time: row.added_at, reason: 'aura_watchlist_add', delta: 1, anime: card(row.anime_id) });
+		history.push({
+			time: row.added_at,
+			reason: 'aura_watchlist_add',
+			delta: 1,
+			anime: card(row.anime_id)
+		});
 	}
 	for (const c of ledger.length ? [] : comments) {
 		history.push({ time: c.created_at, reason: 'social_xp', delta: 0 });
@@ -177,7 +197,9 @@ export function xpPage(user: User) {
 
 	history.sort((a, b) => (a.time < b.time ? 1 : -1));
 
-	const resetAt = new Date(Date.parse(`${today}T00:00:00Z`) + 86_400_000).toISOString().replace('.000Z', 'Z');
+	const resetAt = new Date(Date.parse(`${today}T00:00:00Z`) + 86_400_000)
+		.toISOString()
+		.replace('.000Z', 'Z');
 
 	return {
 		success: true,

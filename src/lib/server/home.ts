@@ -1,5 +1,5 @@
 import episodesData from '../../../data/episodes.json';
-import { catalog, type Anime } from './store';
+import { catalog, type Anime } from '$lib/server/store';
 
 type Episode = {
 	episode_number: number;
@@ -133,20 +133,40 @@ const seasonStart = (anime: Anime): number => {
 };
 
 /**
- * "New on site" is recency of release, not catalogue order: the original's own
- * feed is ordered by the row's internal insert id, which is why it showed
- * 1975 OVAs. Rank by the season that has already started, newest first,
- * popularity breaking ties inside a season.
+ * "New on site" lists what landed most recently, not what is most famous. Only
+ * completed titles qualify (a show still airing belongs to Latest Episodes, an
+ * unstarted one to Upcoming), and the order is the date it finished airing, so
+ * a 2013 classic can never outrank a show that closed last week. Season, then
+ * popularity, then catalogue position break ties.
  */
-const newList = () => {
-	const now = Date.now();
-	return catalog()
-		.anime.filter((a: Anime) => {
-			const start = seasonStart(a);
-			return start > 0 && start <= now && Number(a.episodes ?? 0) > 0;
+export const rankNewOnSite = (
+	rows: Anime[],
+	options: { now?: number; airedOf?: (anime: Anime) => string } = {}
+): Anime[] => {
+	const now = options.now ?? Date.now();
+	const airedOf = options.airedOf ?? airedAt;
+	// A show with no episode dates is not old, it is just undated: fall back to
+	// its season start so it cannot sink below a dated 2013 classic.
+	const stamp = (anime: Anime) => airedOf(anime) || new Date(seasonStart(anime)).toISOString();
+	return rows
+		.filter((anime) => {
+			const start = seasonStart(anime);
+			return (
+				anime.status === 'Finished' && start > 0 && start <= now && Number(anime.episodes ?? 0) > 0
+			);
 		})
-		.sort((a: Anime, b: Anime) => seasonStart(b) - seasonStart(a) || b.popularity - a.popularity);
+		.map((anime, index) => ({ anime, index }))
+		.sort(
+			(a, b) =>
+				stamp(b.anime).localeCompare(stamp(a.anime)) ||
+				seasonStart(b.anime) - seasonStart(a.anime) ||
+				b.anime.popularity - a.anime.popularity ||
+				a.index - b.index
+		)
+		.map((row) => row.anime);
 };
+
+const newList = () => rankNewOnSite(catalog().anime);
 
 const upcomingList = () =>
 	catalog()

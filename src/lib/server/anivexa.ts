@@ -16,9 +16,9 @@
  *   through the signed relay in `/api/v1/stream/*`, which decodes both.
  */
 
-import { getEdgeCache } from './edge-cache';
+import { getEdgeCache } from '$lib/server/edge-cache';
 import { Buffer } from 'node:buffer';
-import { b64, signQuery } from './stream-token';
+import { b64, signQuery } from '$lib/server/stream-token';
 
 const DEFAULT_BASE = 'https://cloudhubv2-anivexa.itzjay4kyt.workers.dev';
 
@@ -91,7 +91,6 @@ export type ResolveResult =
 // instead of relying on process.env being populated at module scope.
 let baseOverride: string | null = null;
 
-
 export const setAnivexaBase = (url?: string): void => {
 	baseOverride = url?.trim() || null;
 };
@@ -123,15 +122,15 @@ const base = (): string =>
 	(baseOverride || process.env.ANIVEXA_API_URL?.trim() || DEFAULT_BASE).replace(/\/+$/, '');
 
 const BUDGET_MS = Number(process.env.STREAM_RESOLVE_BUDGET_MS ?? 25_000);
-	const PROVIDER_TIMEOUT_MS = Number(process.env.STREAM_PROVIDER_TIMEOUT_MS ?? 6_000);
+const PROVIDER_TIMEOUT_MS = Number(process.env.STREAM_PROVIDER_TIMEOUT_MS ?? 6_000);
 const CACHE_TTL = 10 * 60_000;
 // Probing a CDN from the Worker's egress is a bonus, never a gate: a slow probe
 // must not delay a source the resolver already returned.
-	const PROBE_BUDGET_MS = Number(process.env.STREAM_PROBE_BUDGET_MS ?? 2_500);
-	// Enough distinct providers to fill the menu is the goal now: the reference
-	// player offers one button per provider, not one CDN twice.
-	const COLLECT_MS = Number(process.env.STREAM_COLLECT_MS ?? 9_000);
-	const TARGET_PROVIDERS = Number(process.env.STREAM_TARGET_PROVIDERS ?? 3);
+const PROBE_BUDGET_MS = Number(process.env.STREAM_PROBE_BUDGET_MS ?? 2_500);
+// Enough distinct providers to fill the menu is the goal now: the reference
+// player offers one button per provider, not one CDN twice.
+const COLLECT_MS = Number(process.env.STREAM_COLLECT_MS ?? 9_000);
+const TARGET_PROVIDERS = Number(process.env.STREAM_TARGET_PROVIDERS ?? 3);
 const FAIL_TTL = 5_000;
 
 export const MEDIA_HEADERS = {
@@ -185,11 +184,11 @@ export const resolverBase = base;
 
 const cache = new Map<string, { at: number; value: ResolveResult }>();
 
-	// Providers that have answered with streams before go first; the rest are
-	// only swept when the productive ones come back empty.
-	const productive = new Set<string>();
-	const MAX_SWEEP = Number(process.env.STREAM_MAX_SWEEP ?? 6);
-	const BONUS_WAVE_MS = Number(process.env.STREAM_BONUS_WAVE_MS ?? 1_500);
+// Providers that have answered with streams before go first; the rest are
+// only swept when the productive ones come back empty.
+const productive = new Set<string>();
+const MAX_SWEEP = Number(process.env.STREAM_MAX_SWEEP ?? 6);
+const BONUS_WAVE_MS = Number(process.env.STREAM_BONUS_WAVE_MS ?? 1_500);
 
 /** Provider that last worked for a title: the next episode starts there. */
 const preferred = new Map<string, string>();
@@ -210,9 +209,12 @@ export const subtitleFormat = (track: any): 'srt' | 'vtt' | 'ass' => {
 
 const span = (raw: any): { start: number; end: number; title?: string } | undefined =>
 	Number.isFinite(raw?.start) && Number.isFinite(raw?.end)
-		? { start: Number(raw.start), end: Number(raw.end), title: raw.title ? String(raw.title) : undefined }
+		? {
+				start: Number(raw.start),
+				end: Number(raw.end),
+				title: raw.title ? String(raw.title) : undefined
+			}
 		: undefined;
-
 
 const toSource = (stream: any, provider: string, language: 'sub' | 'dub'): StreamSource | null => {
 	const origin = String(stream?.url ?? '').trim();
@@ -268,7 +270,11 @@ const toSource = (stream: any, provider: string, language: 'sub' | 'dub'): Strea
 		chapters: Array.isArray(stream?.chapters)
 			? stream.chapters
 					.filter((c: any) => Number.isFinite(c?.start) && Number.isFinite(c?.end))
-					.map((c: any) => ({ start: Number(c.start), end: Number(c.end), title: String(c.title ?? '') }))
+					.map((c: any) => ({
+						start: Number(c.start),
+						end: Number(c.end),
+						title: String(c.title ?? '')
+					}))
 			: undefined
 	};
 };
@@ -421,8 +427,10 @@ export async function resolveStreams(
 	];
 	const tried: string[] = [];
 	const flaky: string[] = [];
-	const pool: { provider: string; sources: StreamSource[]; score: number; verified: boolean }[] = [];
-	let best: { provider: string; sources: StreamSource[]; score: number; verified: boolean } | null = null;
+	const pool: { provider: string; sources: StreamSource[]; score: number; verified: boolean }[] =
+		[];
+	let best: { provider: string; sources: StreamSource[]; score: number; verified: boolean } | null =
+		null;
 
 	/** Fetch and score one provider; null when it has nothing measurable. */
 	const notes = new Map<string, string>();
@@ -449,10 +457,7 @@ export async function resolveStreams(
 		const measured = await Promise.race([
 			Promise.all(probes.map(([, source]) => measure(source))),
 			new Promise<Measurement[]>((resolve) =>
-				setTimeout(
-					() => resolve(probes.map(() => ({ ok: false, seconds: 0 }))),
-					PROBE_BUDGET_MS
-				)
+				setTimeout(() => resolve(probes.map(() => ({ ok: false, seconds: 0 }))), PROBE_BUDGET_MS)
 			)
 		]);
 		const reachable = new Set(probes.filter((_, i) => measured[i].ok).map(([origin]) => origin));
@@ -464,7 +469,8 @@ export async function resolveStreams(
 		// real browser sails through. An unreachable probe lowers the rank; it never
 		// discards a source the resolver returned.
 		const verified = reachable.size > 0;
-		if (!verified) notes.set(provider, `probe unreachable (${probes.map(([o]) => new URL(o).host).join(', ')})`);
+		if (!verified)
+			notes.set(provider, `probe unreachable (${probes.map(([o]) => new URL(o).host).join(', ')})`);
 		const score =
 			(verified ? 0 : -400) +
 			(seconds >= FULL_EPISODE ? 1000 : 0) +
@@ -491,19 +497,21 @@ export async function resolveStreams(
 			new Promise<PromiseSettledResult<Awaited<ReturnType<typeof attempt>>>[]>((resolve) =>
 				setTimeout(
 					() =>
-					resolve(
-						batch.map(() => ({ status: 'rejected', reason: new Error('budget') }) as PromiseRejectedResult)
-					),
-				Math.max(
-					250,
-					Math.min(
-						collectDeadline - Date.now(),
-						// The first wave is what the player waits for; later waves only add
-						// buttons, so they get a short leash.
-						tried.length <= 3 ? PROVIDER_TIMEOUT_MS : BONUS_WAVE_MS
+						resolve(
+							batch.map(
+								() => ({ status: 'rejected', reason: new Error('budget') }) as PromiseRejectedResult
+							)
+						),
+					Math.max(
+						250,
+						Math.min(
+							collectDeadline - Date.now(),
+							// The first wave is what the player waits for; later waves only add
+							// buttons, so they get a short leash.
+							tried.length <= 3 ? PROVIDER_TIMEOUT_MS : BONUS_WAVE_MS
+						)
 					)
 				)
-			)
 			)
 		]);
 		for (const [i, result] of settled.entries()) {
@@ -571,7 +579,9 @@ export async function resolveStreams(
 			}))
 		].filter(Boolean) as StreamSource[];
 		firsts.forEach(push);
-		const seconds = [best.sources[1], ...others.map((c) => c.sources[1])].filter(Boolean) as StreamSource[];
+		const seconds = [best.sources[1], ...others.map((c) => c.sources[1])].filter(
+			Boolean
+		) as StreamSource[];
 		seconds.forEach(push);
 	}
 

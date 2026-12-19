@@ -5,7 +5,7 @@
  * upstream answers `/anime/<unknown>` with its 404 panel.
  */
 import slugAliases from '../../../data/slug-aliases.json';
-import { searchCatalog } from './search-catalog';
+import { searchCatalog } from '$lib/server/search-catalog';
 
 const alias = slugAliases as Record<string, string>;
 let ids: Map<string, string> | null = null;

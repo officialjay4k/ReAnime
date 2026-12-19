@@ -5,8 +5,11 @@ export const load: PageLoad = async ({ fetch }) => {
 		fetch('/api/v1/friends').catch(() => null),
 		fetch('/api/v1/friends/requests').catch(() => null)
 	]);
+	// The endpoint answers with incoming/outgoing buckets; this tab lists the first.
+	const asked = requests && requests.ok ? await requests.json() : {};
 	return {
-		friends: friends && friends.ok ? (await friends.json()).friends ?? [] : [],
-		requests: requests && requests.ok ? (await requests.json()).requests ?? [] : []
+		friends: friends && friends.ok ? ((await friends.json()).friends ?? []) : [],
+		requests: asked.incoming ?? [],
+		sent: asked.outgoing ?? []
 	};
 };

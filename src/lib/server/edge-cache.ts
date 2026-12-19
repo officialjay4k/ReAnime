@@ -3,7 +3,7 @@
 let edgeCache: Cache | null = null;
 
 export const setEdgeCache = (cache?: Cache): void => {
-edgeCache = cache ?? null;
+	edgeCache = cache ?? null;
 };
 
 export const getEdgeCache = (): Cache | null => edgeCache;

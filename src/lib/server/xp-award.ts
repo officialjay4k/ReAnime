@@ -1,4 +1,4 @@
-import { XP_RULES } from './xp';
+import { XP_RULES } from '$lib/server/xp';
 
 /**
  * Pure award arithmetic for the XP economy. Every rule here is the one the site
@@ -24,7 +24,8 @@ const dayOf = (iso: string) => iso.slice(0, 10);
 const sameDay = (at: string, now: string) => dayOf(at) === dayOf(now);
 
 // A refusal is logged with amount 0 and must not consume the key.
-const awarded = (ledger: AwardRow[], key: string) => ledger.some((row) => row.key === key && row.amount > 0);
+const awarded = (ledger: AwardRow[], key: string) =>
+	ledger.some((row) => row.key === key && row.amount > 0);
 
 const paidOn = (ledger: AwardRow[], now: string, path: string) =>
 	ledger.filter((row) => row.amount > 0 && row.key.includes(path) && sameDay(row.at, now)).length;
@@ -43,11 +44,13 @@ export const episodeAward = (input: {
 }): Decision => {
 	const key = `episode:${input.animeId}:${input.episodeId}`;
 	if (awarded(input.ledger, key)) return { amount: 0, reason: 'Episode already paid', key };
-	if (input.seconds < XP_RULES.minEpisodeSecs) return { amount: 0, reason: 'Episode too short to pay', key };
+	if (input.seconds < XP_RULES.minEpisodeSecs)
+		return { amount: 0, reason: 'Episode too short to pay', key };
 	if (input.watchedFraction < XP_RULES.watchedFraction)
 		return { amount: 0, reason: 'Less than 50% of it actually played', key };
 	const paid = paidOn(input.ledger, input.at, 'episode:');
-	if (paid >= XP_RULES.episodesMaxPerDay) return { amount: 0, reason: 'Episode daily limit reached', key };
+	if (paid >= XP_RULES.episodesMaxPerDay)
+		return { amount: 0, reason: 'Episode daily limit reached', key };
 	return {
 		amount: paid < XP_RULES.episodesFullPerDay ? XP_RULES.episodeFull : XP_RULES.episodeDiminished,
 		reason: 'Episode watched',
@@ -77,7 +80,6 @@ export const socialAward = (input: {
 	};
 };
 
-
 export const completionAward = (input: {
 	ledger: AwardRow[];
 	animeId: string;
@@ -101,8 +103,14 @@ export const streakAward = (input: {
 }): { decision: Decision; streak: number } => {
 	const today = dayOf(input.at);
 	const key = `streak:${today}`;
-	if (input.lastPaidDay === today) return { decision: { amount: 0, reason: 'Streak already paid today', key }, streak: input.streak };
-	const yesterday = new Date(Date.parse(`${today}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
+	if (input.lastPaidDay === today)
+		return {
+			decision: { amount: 0, reason: 'Streak already paid today', key },
+			streak: input.streak
+		};
+	const yesterday = new Date(Date.parse(`${today}T00:00:00Z`) - 86_400_000)
+		.toISOString()
+		.slice(0, 10);
 	const streak = input.lastPaidDay === yesterday ? input.streak + 1 : 1;
 	const amount = Math.min(
 		XP_RULES.streakMax,
@@ -112,12 +120,21 @@ export const streakAward = (input: {
 };
 
 /** Chat pays once per six-hour window, for accounts at the boost level and up. */
-export const chatAward = (input: { ledger: AwardRow[]; level: number; length: number; at: string }): Decision => {
+export const chatAward = (input: {
+	ledger: AwardRow[];
+	level: number;
+	length: number;
+	at: string;
+}): Decision => {
 	const hour = Number(input.at.slice(11, 13));
 	const window = `chat:${dayOf(input.at)}T${String(hour - (hour % XP_RULES.chatWindowHours)).padStart(2, '0')}`;
-	if (input.level < XP_RULES.chatMinLevel) return { amount: 0, reason: 'Chat pays from level 80', key: window };
-	if (input.length < XP_RULES.minCommentChars) return { amount: 0, reason: 'Too short to pay', key: window };
-	if (awarded(input.ledger, window)) return { amount: 0, reason: 'Window already paid', key: window };
-	if (paidOn(input.ledger, input.at, 'chat:') >= 4) return { amount: 0, reason: 'Daily chat limit reached', key: window };
+	if (input.level < XP_RULES.chatMinLevel)
+		return { amount: 0, reason: 'Chat pays from level 80', key: window };
+	if (input.length < XP_RULES.minCommentChars)
+		return { amount: 0, reason: 'Too short to pay', key: window };
+	if (awarded(input.ledger, window))
+		return { amount: 0, reason: 'Window already paid', key: window };
+	if (paidOn(input.ledger, input.at, 'chat:') >= 4)
+		return { amount: 0, reason: 'Daily chat limit reached', key: window };
 	return { amount: XP_RULES.chat, reason: 'Chat message', key: window };
 };

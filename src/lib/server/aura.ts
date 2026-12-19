@@ -16,10 +16,12 @@ export type AuraDecision = { amount: number; reason: string; key: string };
 
 const dayOf = (iso: string) => iso.slice(0, 10);
 
-const awarded = (ledger: AuraRow[], key: string) => ledger.some((row) => row.key === key && row.amount > 0);
+const awarded = (ledger: AuraRow[], key: string) =>
+	ledger.some((row) => row.key === key && row.amount > 0);
 
 const paidOn = (ledger: AuraRow[], now: string, path: string) =>
-	ledger.filter((row) => row.amount > 0 && row.key.startsWith(path) && dayOf(row.at) === dayOf(now)).length;
+	ledger.filter((row) => row.amount > 0 && row.key.startsWith(path) && dayOf(row.at) === dayOf(now))
+		.length;
 
 export const AURA_RULES = {
 	watchlistAdd: 1,
@@ -34,7 +36,11 @@ export const AURA_RULES = {
 	likerMinAccountDays: 3
 } as const;
 
-export const auraWatchlist = (input: { ledger: AuraRow[]; animeId: string; at: string }): AuraDecision => {
+export const auraWatchlist = (input: {
+	ledger: AuraRow[];
+	animeId: string;
+	at: string;
+}): AuraDecision => {
 	const key = `aura:watchlist:${input.animeId}`;
 	if (awarded(input.ledger, key)) return { amount: 0, reason: 'Already added before', key };
 	if (paidOn(input.ledger, input.at, 'aura:watchlist:') >= AURA_RULES.watchlistPerDay)
@@ -42,7 +48,11 @@ export const auraWatchlist = (input: { ledger: AuraRow[]; animeId: string; at: s
 	return { amount: AURA_RULES.watchlistAdd, reason: 'Added to watchlist', key };
 };
 
-export const auraRating = (input: { ledger: AuraRow[]; animeId: string; at: string }): AuraDecision => {
+export const auraRating = (input: {
+	ledger: AuraRow[];
+	animeId: string;
+	at: string;
+}): AuraDecision => {
 	const key = `aura:rating:${input.animeId}`;
 	if (awarded(input.ledger, key)) return { amount: 0, reason: 'Already rated before', key };
 	if (paidOn(input.ledger, input.at, 'aura:rating:') >= AURA_RULES.ratingPerDay)
@@ -58,7 +68,8 @@ export const auraComment = (input: {
 }): AuraDecision => {
 	const key = `aura:comment:${input.id}`;
 	if (awarded(input.ledger, key)) return { amount: 0, reason: 'Already paid', key };
-	if (input.length < AURA_RULES.minCommentChars) return { amount: 0, reason: 'Too short to pay', key };
+	if (input.length < AURA_RULES.minCommentChars)
+		return { amount: 0, reason: 'Too short to pay', key };
 	return { amount: AURA_RULES.comment, reason: 'Comment posted', key };
 };
 

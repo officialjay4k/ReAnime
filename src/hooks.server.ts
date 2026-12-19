@@ -1,7 +1,15 @@
 import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
 import type { Handle, HandleServerError } from '@sveltejs/kit';
 import { redirect } from '@sveltejs/kit';
-import { initStore, refreshStore, flush, setInlineWrites, storeReady } from '$lib/server/db';
+import {
+	initStore,
+	recoverFromEdge,
+	refreshStore,
+	flush,
+	setInlineWrites,
+	setUrgentWrite,
+	storeReady
+} from '$lib/server/db';
 import { setDatabaseUrl, setSchema } from '$lib/server/pg';
 import { setAnivexaBase, setAnivexaFetch } from '$lib/server/anivexa';
 import { setEdgeCache } from '$lib/server/edge-cache';
@@ -91,7 +99,9 @@ export const handle: Handle = async ({ event, resolve }) => {
 		| undefined;
 	setAnivexaBase(env?.ANIVEXA_API_URL);
 	setAnivexaFetch(env?.ANIVEXA ? (input, init) => env.ANIVEXA!.fetch(input, init) : undefined);
-	setEdgeCache((event.platform as unknown as { caches?: { default?: Cache } } | undefined)?.caches?.default);
+	setEdgeCache(
+		(event.platform as unknown as { caches?: { default?: Cache } } | undefined)?.caches?.default
+	);
 	setStreamSecret(env?.STREAM_TOKEN_SECRET);
 	if (binding?.connectionString) setInlineWrites(true);
 	if (binding?.connectionString)
@@ -104,7 +114,12 @@ export const handle: Handle = async ({ event, resolve }) => {
 	if (event.url.pathname !== '/api/v1/health') {
 		// A stale read is invisible; a request blocked behind a stalled Postgres is not.
 		// The document loads once per isolate, and the version poll runs in the background.
-		if (!storeReady()) await deadline(initStore(), 'initStore', 10_000);
+		if (!storeReady()) {
+			// A cold isolate pays the connection cost. Three seconds is the most a
+			// person will wait for a first byte; past that the colo copy is better.
+			await deadline(initStore(), 'initStore', 3_000);
+			if (!storeReady()) await deadline(recoverFromEdge(), 'recover', 800);
+		}
 		void refreshStore().catch(() => {});
 	}
 	// Settings is open to guests: playback and display options are per device, and

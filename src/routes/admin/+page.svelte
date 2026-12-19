@@ -95,6 +95,7 @@
 		role: string;
 		level: number;
 		xp: number;
+		avatar?: string;
 		email_verified: boolean;
 	};
 	let members = $state<Member[]>([]);
@@ -625,16 +626,24 @@
 		<ul class="divide-y divide-white/[0.05]">
 			{#each visibleMembers as member (member.id)}
 				<li class="grid gap-3 px-4 py-3 sm:grid-cols-[minmax(0,1fr)_7.5rem_auto] sm:items-center">
-					<div class="min-w-0">
-						<a
-							class="block truncate text-sm font-semibold text-white hover:text-primary"
-							href={`/@${member.username}`}>{member.username}</a
-						>
-						<span class="text-[11px] text-zinc-500">
-							{member.email || 'no email'} · level {member.level} · {member.xp} XP{member.email_verified
-								? ''
-								: ' · unverified'}{member.id === session.user?.id ? ' · you' : ''}
-						</span>
+					<div class="flex min-w-0 items-center gap-3">
+						<img
+							src={member.avatar || '/rover.jpg'}
+							alt=""
+							loading="lazy"
+							class="size-8 shrink-0 rounded-full bg-zinc-800 object-cover"
+						/>
+						<div class="min-w-0">
+							<a
+								class="block truncate text-sm font-semibold text-white hover:text-primary"
+								href={`/@${member.username}`}>{member.username}</a
+							>
+							<span class="block text-[11px] text-zinc-500">
+								{member.email || 'no email'} · level {member.level} · {member.xp} XP{member.email_verified
+									? ''
+									: ' · unverified'}{member.id === session.user?.id ? ' · you' : ''}
+							</span>
+						</div>
 					</div>
 					<label class="text-[10px] tracking-wider text-zinc-500 uppercase">
 						Role

@@ -5,7 +5,7 @@
  * button while inside one; the timestamps come from a community database, so an
  * episode nobody has marked simply has no span and the heuristic takes over.
  */
-import { getEdgeCache } from './edge-cache';
+import { getEdgeCache } from '$lib/server/edge-cache';
 
 export interface SkipSpan {
 	start: number;

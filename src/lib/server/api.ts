@@ -30,6 +30,7 @@ import {
 	storeReady,
 	db,
 	save,
+	flush,
 	uid,
 	publicUser,
 	selfUser,
@@ -51,11 +52,12 @@ import {
 	type MediaRow,
 	type Progress,
 	type Comment as CommentRow
-} from './db';
+} from '$lib/server/db';
 import { randomBytes } from 'node:crypto';
 import { DEFAULT_AVATAR, avatarOf } from '$lib/avatar';
-import { nextLikeCount, resolveVote, type Vote } from './comment-votes';
-import { xpPage } from './xp';
+import { askKind, canAccept, pairOf } from '$lib/server/friends';
+import { nextLikeCount, resolveVote, type Vote } from '$lib/server/comment-votes';
+import { xpPage } from '$lib/server/xp';
 import scheduleData from '../../../data/schedule.json';
 import {
 	byId,
@@ -77,7 +79,7 @@ import {
 	rankFor,
 	titleFor,
 	type Anime
-} from './store';
+} from '$lib/server/store';
 import {
 	latestAiredItem,
 	homeLatestAired,
@@ -86,8 +88,8 @@ import {
 	baseItem,
 	newOnSitePayload,
 	upcomingPayload
-} from './home';
-import { bumpViews, feedArticle, feedArticles } from './news-feed';
+} from '$lib/server/home';
+import { bumpViews, feedArticle, feedArticles } from '$lib/server/news-feed';
 import {
 	addRequest,
 	myRequests,
@@ -96,23 +98,23 @@ import {
 	requestState,
 	settleRequests,
 	type RequestSort
-} from './requests';
-import { availability } from './availability';
-import { searchCatalog } from './search-catalog';
-import { filterVocabulary, facetCounts, facetValues } from './filters';
-import { animeFor, relatedFor } from './anime-detail';
-import { remoteRelated, resolveAnime as resolveRemoteAnime } from './anime-resolve';
-import { QUESTS, claimDaily, dailyState } from './economy';
-import { lobbyPage } from './w2g';
-import { shopPayload, shopItems, SLOT_OF, findItem } from './shop';
-import { chat } from './chat';
-import { sendMail, verificationEmail, resetEmail, mailEnabled } from './mail';
-import { rateLimit, clientKey } from './ratelimit';
-import { challenge, solutionValid, issueToken, tokenValid } from './human';
-import { completionAward, episodeAward, socialAward, streakAward } from './xp-award';
-import { auraComment, auraLike, auraPost, auraRating, auraWatchlist } from './aura';
-import { registrationGate } from './registration';
-import { notify } from './notify';
+} from '$lib/server/requests';
+import { availability } from '$lib/server/availability';
+import { searchCatalog } from '$lib/server/search-catalog';
+import { filterVocabulary, facetCounts, facetValues } from '$lib/server/filters';
+import { animeFor, relatedFor } from '$lib/server/anime-detail';
+import { remoteRelated, resolveAnime as resolveRemoteAnime } from '$lib/server/anime-resolve';
+import { QUESTS, claimDaily, dailyState } from '$lib/server/economy';
+import { lobbyPage } from '$lib/server/w2g';
+import { shopPayload, shopItems, SLOT_OF, findItem } from '$lib/server/shop';
+import { chat } from '$lib/server/chat';
+import { sendMail, verificationEmail, resetEmail, mailEnabled } from '$lib/server/mail';
+import { rateLimit, clientKey } from '$lib/server/ratelimit';
+import { challenge, solutionValid, issueToken, tokenValid } from '$lib/server/human';
+import { completionAward, episodeAward, socialAward, streakAward } from '$lib/server/xp-award';
+import { auraComment, auraLike, auraPost, auraRating, auraWatchlist } from '$lib/server/aura';
+import { registrationGate } from '$lib/server/registration';
+import { notify } from '$lib/server/notify';
 import {
 	hallPayload,
 	openTable,
@@ -123,9 +125,9 @@ import {
 	resign,
 	offerDraw,
 	myTable
-} from './chess';
-import { pgEnabled, currentVersion } from './pg';
-import { getEdgeCache } from './edge-cache';
+} from '$lib/server/chess';
+import { pgEnabled, currentVersion } from '$lib/server/pg';
+import { getEdgeCache } from '$lib/server/edge-cache';
 
 type Ctx = { cookies: Cookies; url: URL; request: Request; params: Record<string, string> };
 type Handler = (ctx: Ctx) => Response | Promise<Response>;
@@ -1468,18 +1470,21 @@ const postProgress: Handler = async (ctx) => {
 	const user = authed(ctx);
 	const body = await ctx.request.json().catch(() => ({}));
 	const store = db();
+	// The watch page posts camelCase; parties and embeds have sent the stored names.
+	const animeId = String(body.animeId ?? body.anime_id ?? '');
+	const episodeId = String(body.episodeId ?? body.episode_id ?? '1');
+	if (!animeId || animeId === 'undefined') {
+		return json({ success: false, message: 'animeId required' }, { status: 400 });
+	}
 	const existing = store.progress.find(
-		(p) =>
-			p.user_id === user.id &&
-			p.anime_id === body.animeId &&
-			p.episode_id === String(body.episodeId)
+		(p) => p.user_id === user.id && p.anime_id === animeId && p.episode_id === episodeId
 	);
 	const row = {
 		id: existing?.id ?? uid(),
 		user_id: user.id,
-		anime_id: String(body.animeId),
-		episode_id: String(body.episodeId ?? '1'),
-		current_time: Number(body.currentTime ?? 0),
+		anime_id: animeId,
+		episode_id: episodeId,
+		current_time: Number(body.currentTime ?? body.current_time ?? body.position ?? 0),
 		duration: Number(body.duration ?? 1440),
 		server: String(body.server ?? 'HD-1'),
 		language: (body.language === 'dub' ? 'dub' : 'sub') as 'sub' | 'dub',
@@ -1516,6 +1521,7 @@ const postProgress: Handler = async (ctx) => {
 		user.streak = streak.streak;
 		applyAward(user, streak.decision);
 	}
+	save();
 	return ok({ success: true, progress: row, xp: episode.amount });
 };
 
@@ -2369,6 +2375,7 @@ const createPost: Handler = async (ctx) => {
 		})
 	);
 	applyAura(user, auraPost({ ledger: auraLedger(user.id), id: post.id, at: post.created_at }));
+	save();
 	return ok({ success: true, post: postShape(post, viewerId(ctx)) });
 };
 
@@ -2569,6 +2576,7 @@ const postComment: Handler = async (ctx) => {
 			at: c.created_at
 		})
 	);
+	save();
 	return ok({ success: true, comment: commentShape(c, viewerId(ctx)) });
 };
 
@@ -2635,6 +2643,7 @@ const voteComment: Handler = async (ctx) => {
 			);
 		}
 	}
+	save();
 	return ok({ success: true, likes, dislikes, user_vote: state, user_like: state === 1 });
 };
 
@@ -2724,8 +2733,15 @@ const notificationList: Handler = (ctx) => {
 				...n,
 				time: timeAgoLong(n.created_at),
 				kind: n.folder === 'anime' ? 'episode' : n.folder === 'community' ? 'reply' : 'system',
-				cover_image: (n as any).image ?? anime?.cover_image?.large ?? null,
-				label: n.folder === 'anime' ? 'Episode' : n.folder === 'community' ? 'Reply' : 'System'
+				// Social notifications are about a person, so they carry that person's face;
+				// episode alerts carry the show's cover.
+				avatar: avatarOf(db().users.find((u) => u.id === n.actor_id)),
+				cover_image:
+					n.folder === 'anime'
+						? (anime?.cover_image?.large ?? null)
+						: avatarOf(db().users.find((u) => u.id === n.actor_id)),
+				label: n.folder === 'anime' ? 'Episode' : n.folder === 'community' ? 'Reply' : 'System',
+				is_person: n.folder !== 'anime'
 			};
 		})
 	});
@@ -2811,15 +2827,29 @@ const friendRequests: Handler = (ctx) => {
 	const user = currentUser(ctx.cookies)?.user;
 	if (!user) return ok({ success: true, incoming: [], outgoing: [] });
 	const store = db();
-	const name = (id: string) => store.users.find((u) => u.id === id)?.username ?? 'unknown';
+	const find = (id: string) => store.users.find((u) => u.id === id);
+	const name = (id: string) => find(id)?.username ?? 'unknown';
+	const face = (id: string) => avatarOf(find(id));
 	return ok({
 		success: true,
 		incoming: store.friendships
 			.filter((f) => f.to_id === user.id && f.status === 'pending')
-			.map((f) => ({ id: f.id, from: name(f.from_id), from_id: f.from_id, at: f.created_at })),
+			.map((f) => ({
+				id: f.id,
+				from: name(f.from_id),
+				from_id: f.from_id,
+				pfp: face(f.from_id),
+				at: f.created_at
+			})),
 		outgoing: store.friendships
 			.filter((f) => f.from_id === user.id && f.status === 'pending')
-			.map((f) => ({ id: f.id, to: name(f.to_id), to_id: f.to_id, at: f.created_at }))
+			.map((f) => ({
+				id: f.id,
+				to: name(f.to_id),
+				to_id: f.to_id,
+				pfp: face(f.to_id),
+				at: f.created_at
+			}))
 	});
 };
 
@@ -2849,9 +2879,30 @@ const friendList: Handler = (ctx) => {
 const friendAdd: Handler = async (ctx) => {
 	const user = authed(ctx);
 	const body = await ctx.request.json().catch(() => ({}));
-	const target = db().users.find((u) => u.username === body.username);
+	const store = db();
+	const target = store.users.find((u) => u.username === body.username);
 	if (!target) return json({ success: false, message: 'No such user' }, { status: 404 });
-	db().friendships.push({
+	const existing = pairOf(store.friendships, user.id, target.id);
+	const kind = askKind(existing, user.id, target.id);
+	if (kind === 'self') return json({ success: false, message: 'That is you' }, { status: 400 });
+	// One row per pair, so the same ask twice changes nothing.
+	if (existing) {
+		if (kind === 'accept') {
+			existing.status = 'accepted';
+			notify(
+				target.id,
+				'friends',
+				'Friend request accepted',
+				`${user.username} is now your friend`,
+				`/@${user.username}`,
+				user.pfp || null,
+				user.id
+			);
+			save();
+		}
+		return ok({ success: true, status: existing.status });
+	}
+	store.friendships.push({
 		id: uid(),
 		from_id: user.id,
 		to_id: target.id,
@@ -2864,6 +2915,36 @@ const friendAdd: Handler = async (ctx) => {
 		'New friend request',
 		`${user.username} wants to be friends`,
 		'/friends',
+		user.pfp || null,
+		user.id
+	);
+	save();
+	return ok({ success: true, status: 'pending' });
+};
+
+/** `POST /friends/accept { id | username }` — only the person who was asked may say yes. */
+const friendAccept: Handler = async (ctx) => {
+	const user = authed(ctx);
+	const body = await ctx.request.json().catch(() => ({}));
+	const store = db();
+	const id = String(body.id ?? '');
+	const name = String(body.username ?? '').trim();
+	const asked = store.users.find((u) => u.username === name);
+	const row = store.friendships.find(
+		(f) =>
+			f.status === 'pending' &&
+			f.to_id === user.id &&
+			((id && f.id === id) || (!!asked && f.from_id === asked.id))
+	);
+	if (!canAccept(row, user.id))
+		return json({ success: false, message: 'No such request' }, { status: 404 });
+	row.status = 'accepted';
+	notify(
+		row.from_id,
+		'friends',
+		'Friend request accepted',
+		`${user.username} is now your friend`,
+		`/@${user.username}`,
 		user.pfp || null,
 		user.id
 	);
@@ -2914,7 +2995,9 @@ const thread: Handler = (ctx) => {
 		if (raw && raw.to_id === user.id) raw.read = true;
 	});
 	save();
-	return ok({ success: true, messages: msgs });
+	const peer =
+		store.users.find((u) => u.id === peerId) ?? store.users.find((u) => u.username === peerId);
+	return ok({ success: true, peer: peer ? publicUser(peer) : null, messages: msgs });
 };
 
 const sendMessage: Handler = async (ctx) => {
@@ -3123,6 +3206,7 @@ const adminUsers: Handler = (ctx) => {
 		created_at: user.created_at,
 		level: user.level,
 		xp: user.xp,
+		avatar: avatarOf(user),
 		email_verified: user.email_verified !== false
 	}));
 	return ok({ users, total: users.length });
@@ -3548,6 +3632,9 @@ const requestAdd: Handler = (ctx) => {
 		`/anime/${anime.anime_id}`,
 		anime.cover_image?.large ?? null
 	);
+	save();
+	save();
+	save();
 	save();
 	return ok(result);
 };
@@ -4223,6 +4310,7 @@ const ROUTES: [RegExp, Record<string, Handler>][] = [
 	[/^\/friends\/requests$/, { GET: friendRequests }],
 	[/^\/friends\/presence-grant$/, { GET: presenceGrant }],
 	[/^\/friends\/add$/, { POST: friendAdd }],
+	[/^\/friends\/accept$/, { POST: friendAccept }],
 	[/^\/friends$/, { GET: friendList }],
 	[/^\/messages$/, { GET: conversations }],
 	[/^\/messages\/thread$/, { GET: thread }],
@@ -4295,7 +4383,12 @@ export async function dispatch(request: Request, url: URL, cookies: Cookies): Pr
 		match.slice(1).forEach((value, i) => {
 			if (value !== undefined) params[keys[i] ?? `p${i}`] = value;
 		});
-		return handler({ cookies, url, request, params });
+		const response = await handler({ cookies, url, request, params });
+		// Flush from the module instance that made the change: a bundled build can hold
+		// more than one copy of the store module, and the hook's flush only sees its own.
+		// Without this a write answered 200 and never reached the database.
+		await flush();
+		return response;
 	}
 	return json(
 		{ success: false, message: `No route for ${request.method} ${path}` },

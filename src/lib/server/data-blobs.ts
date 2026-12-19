@@ -7,7 +7,7 @@
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
-import { dataPath } from './data-path';
+import { dataPath } from '$lib/server/data-path';
 import detailBlob from '../../../data/anime-detail.json.gz.b64?raw';
 import relatedBlob from '../../../data/anime-related.json.gz.b64?raw';
 import episodesBlob from '../../../data/episodes-full.json.gz.b64?raw';

@@ -6,8 +6,8 @@
 
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { dataPath } from './data-path';
-import { db, save } from './db';
+import { dataPath } from '$lib/server/data-path';
+import { db, save } from '$lib/server/db';
 
 export interface FeedArticle {
 	slug: string;
@@ -43,8 +43,8 @@ let inlineFeeds = false;
 let keepAlive: ((work: Promise<unknown>) => void) | null = null;
 
 export const setInlineFeeds = (on: boolean, keep?: (work: Promise<unknown>) => void): void => {
-        inlineFeeds = on;
-        keepAlive = keep ?? null;
+	inlineFeeds = on;
+	keepAlive = keep ?? null;
 };
 
 const ENTITIES: Record<string, string> = {
@@ -67,13 +67,16 @@ const ENTITIES: Record<string, string> = {
 	aacute: '\u00e1',
 	eacute: '\u00e9',
 	ouml: '\u00f6',
-	uuml: '\u00fc',
+	uuml: '\u00fc'
 };
 
 const decode = (s: string) =>
 	s
 		.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
-		.replace(/&([a-z][a-z0-9]{1,8});/gi, (match, name: string) => ENTITIES[name.toLowerCase()] ?? match)
+		.replace(
+			/&([a-z][a-z0-9]{1,8});/gi,
+			(match, name: string) => ENTITIES[name.toLowerCase()] ?? match
+		)
 		.replace(/&lt;/g, '<')
 		.replace(/&gt;/g, '>')
 		.replace(/&quot;/g, '"')
@@ -137,7 +140,10 @@ const parseRss = (xml: string, source: string): FeedArticle[] => {
 		const rawBody =
 			pick(item, 'content:encoded') || pick(item, 'description') || pick(item, 'summary');
 		const text = stripTags(rawBody);
-		const paragraphs = text.split(/\n{1,}/).map((p) => p.trim()).filter((p) => p.length > 0);
+		const paragraphs = text
+			.split(/\n{1,}/)
+			.map((p) => p.trim())
+			.filter((p) => p.length > 0);
 		const image =
 			pickAttr(item, 'media:content', 'url') ||
 			pickAttr(item, 'media:thumbnail', 'url') ||
@@ -219,53 +225,53 @@ const load = async (): Promise<FeedArticle[]> => {
 };
 
 export const feedArticles = async (): Promise<FeedArticle[]> => {
-const age = Date.now() - cache.at;
-const refresh = () => {
-if (inflight) return inflight;
-inflight = load()
-.then((items) => {
-cache = { at: Date.now(), items: items.length ? items : cache.items };
-return cache.items;
-})
-.catch(() => {
-cache = { at: Date.now(), items: cache.items };
-return cache.items;
-})
-.finally(() => {
-inflight = null;
-});
-return inflight;
-};
-if (inlineFeeds) {
-if (cache.items.length && age <= TTL_MS) return cache.items;
-// The feeds answer in seconds. A Worker keeps working on a promise handed
-// to waitUntil after the response, so the cache fills for the next visitor
-// while this one waits only briefly.
-const pending = load().then((items) => {
-cache = { at: Date.now(), items: items.length ? items : cache.items };
-return cache.items;
-});
-pending.catch(() => {});
-keepAlive?.(pending);
-return await Promise.race([
-pending,
-new Promise<FeedArticle[]>((r) => setTimeout(() => r(cache.items), 1200))
-]);
-}
-if (cache.items.length) {
-// Serve what we have and refresh behind the request once it ages out,
-// so a slow feed never shows up as a slow page.
-if (age > TTL_MS) void refresh();
-return cache.items;
-}
-if (age < EMPTY_TTL_MS) return [];
-// A cold instance has nothing cached and the publishers take seconds; hold the
-// page for at most a moment, then render what has arrived while the load
-// continues behind the request.
-return Promise.race([
-refresh(),
-new Promise<FeedArticle[]>((resolve) => setTimeout(() => resolve(cache.items), 1200))
-]);
+	const age = Date.now() - cache.at;
+	const refresh = () => {
+		if (inflight) return inflight;
+		inflight = load()
+			.then((items) => {
+				cache = { at: Date.now(), items: items.length ? items : cache.items };
+				return cache.items;
+			})
+			.catch(() => {
+				cache = { at: Date.now(), items: cache.items };
+				return cache.items;
+			})
+			.finally(() => {
+				inflight = null;
+			});
+		return inflight;
+	};
+	if (inlineFeeds) {
+		if (cache.items.length && age <= TTL_MS) return cache.items;
+		// The feeds answer in seconds. A Worker keeps working on a promise handed
+		// to waitUntil after the response, so the cache fills for the next visitor
+		// while this one waits only briefly.
+		const pending = load().then((items) => {
+			cache = { at: Date.now(), items: items.length ? items : cache.items };
+			return cache.items;
+		});
+		pending.catch(() => {});
+		keepAlive?.(pending);
+		return await Promise.race([
+			pending,
+			new Promise<FeedArticle[]>((r) => setTimeout(() => r(cache.items), 1200))
+		]);
+	}
+	if (cache.items.length) {
+		// Serve what we have and refresh behind the request once it ages out,
+		// so a slow feed never shows up as a slow page.
+		if (age > TTL_MS) void refresh();
+		return cache.items;
+	}
+	if (age < EMPTY_TTL_MS) return [];
+	// A cold instance has nothing cached and the publishers take seconds; hold the
+	// page for at most a moment, then render what has arrived while the load
+	// continues behind the request.
+	return Promise.race([
+		refresh(),
+		new Promise<FeedArticle[]>((resolve) => setTimeout(() => resolve(cache.items), 1200))
+	]);
 };
 
 /**
@@ -313,12 +319,15 @@ const saveFull = (cache: FullCache) => {
 	}
 };
 
-const JUNK = /^(share|tweet|follow us|read more|advertisement|subscribe|sign up|related|source:|tags?:|image:|photo:)/i;
+const JUNK =
+	/^(share|tweet|follow us|read more|advertisement|subscribe|sign up|related|source:|tags?:|image:|photo:)/i;
 
 const paragraphsFrom = (html: string): string[] => {
 	const scope =
 		html.match(/<article[^>]*>([\s\S]*?)<\/article>/i)?.[1] ??
-		html.match(/<div[^>]+class="[^"]*(?:entry-content|post-content|article-body)[^"]*"[^>]*>([\s\S]*?)<\/div>\s*<\/(?:article|div)>/i)?.[1] ??
+		html.match(
+			/<div[^>]+class="[^"]*(?:entry-content|post-content|article-body)[^"]*"[^>]*>([\s\S]*?)<\/div>\s*<\/(?:article|div)>/i
+		)?.[1] ??
 		html;
 	const blocks = [...scope.matchAll(/<(p|h2|h3|li)[^>]*>([\s\S]*?)<\/\1>/gi)]
 		.map((m) => stripTags(m[2]).replace(/\s+/g, ' ').trim())
@@ -388,4 +397,3 @@ export const bumpViews = (slug: string): number => {
 /** Current read count for an article, without touching it. */
 export const viewsOf = (slug: string): number =>
 	db().news_views.find((entry) => entry.id === slug)?.views ?? 0;
-

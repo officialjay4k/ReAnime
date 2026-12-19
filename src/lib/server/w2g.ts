@@ -3,8 +3,8 @@
  * reproduced from the rooms users actually open here, so a fresh install lists
  * an empty lobby rather than somebody else's.
  */
-import { db, timeAgo } from './db';
-import { byId, episodesFor } from './store';
+import { db, timeAgo } from '$lib/server/db';
+import { byId, episodesFor } from '$lib/server/store';
 
 export interface LobbyRoom {
 	animeBanner: string;
