@@ -1,4 +1,6 @@
-import { isLocalTarget, resetStore } from './store';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
+import { BASELINE_FILE, isLocalTarget, readMemberCount, resetStore } from './store';
 
 /**
  * Prepares the store and proves the server is the throwaway one.

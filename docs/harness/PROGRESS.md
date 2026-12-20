@@ -2891,3 +2891,24 @@ their pre-purge copy in memory. Nothing writes it back (an isolate only commits 
 a write), and the `reset_token` build would reject such a write — but that build
 is not deployed. So the remaining visible discrepancy is bounded by isolate
 lifetime, and the deploy stays the open item.
+
+## Standing queue re-verification (2026-12-16)
+
+**#1 974dd9a2 page switches — re-verified on `main`.** The three parts are all in
+the tree: `refreshStore` probes `currentVersion()` (one `select version` on
+`reanime.state`, edge-cached for 5 s, single-flight per isolate) before it will
+load a document; `/home/+page.server.ts` asks one `/api/v1/home` bundle instead of
+eight endpoints; `hooks.server.ts` forces one read for a session cookie the
+isolate does not know, which is what made a comment POST answer 401. Measured
+against real Postgres on this machine: `/home` 0.41 s cold, 28 ms warm;
+`/leaderboard` 42 ms; **one `select version` and one document read across four
+requests**. Production still serves the pre-fix build (deploy blocked on
+Cloudflare auth), so the symptom persists there and not in `main`.
+
+**New: the member count is asserted inside the Playwright run.** `global-setup`
+records the count to `.tmp/e2e-members.json`; `global-teardown` reads it back and
+throws when the run did not return the table to where it started. Proven both
+ways: the 13-flow run passes the assertion, and with one surviving account and a
+baseline of 0 the teardown fails with
+`the run changed the member table: 0 -> 1 (+1)`. `tests/e2e-count-invariant.test.ts`
+covers the comparison, `scripts/user-count-guard.mjs` remains the outer net.
