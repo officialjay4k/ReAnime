@@ -3412,3 +3412,16 @@ header answers `206` with `Content-Range: bytes 0-1499/272412`; a private addres
 answers `{"message":"private address"}`; an off-list host answers `host not
 allowed: evil.example`; `/api/edge/search?limit=500` returns 20. Nothing in the
 new surface depends on a Node-only API under `nodejs_compat`.
+## 2026-12-20 — the news feed no longer starts cold behind a visitor
+974dd9a2 fixed the page switches, but the slowest page left was `/news` on a cold
+process: three publishers, cold DNS and TLS, 3.1 s locally and 1.6 s live, because
+the first request that touched the feed was the one that paid for it. The feed
+already wrote its shared row before touching publisher pages, so the cost was the
+fetch itself, not a mistake in the cache.
+
+`hooks.server.ts` now warms the feed once per process behind whichever document
+request arrives first, when the store is ready and the path is not `/api/`. The
+warm call and a real `/news` load share the module's single-flight promise, so a
+visitor who opens `/news` first gets the same single fetch as before; a visitor who
+opens `/home` first hands that fetch a head start. Measured after a restart:
+`/home` 262 ms, then `/news` 16 ms and 8 ms, against 3165 ms before. 402 tests.

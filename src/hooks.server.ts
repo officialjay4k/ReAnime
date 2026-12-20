@@ -20,7 +20,7 @@ import { setStreamSecret } from '$lib/server/stream-token';
 import { compressesUpstream } from '$lib/server/runtime';
 import { dev } from '$app/environment';
 import { initSentry, captureError } from '$lib/server/sentry';
-import { setInlineFeeds } from '$lib/server/news-feed';
+import { feedArticles, setInlineFeeds } from '$lib/server/news-feed';
 import { edge as edgeApi } from '$lib/server/edge/app';
 import { harden } from '$lib/server/security-headers';
 
@@ -103,6 +103,8 @@ async function edgeRoute(event: Parameters<Handle>[0]['event']): Promise<Respons
 	return edgeApi.fetch(event.request, env as never, event.platform?.ctx as never);
 }
 
+let feedsWarmed = false;
+
 export const handle: Handle = async ({ event, resolve }) => {
 	const handled = await edgeRoute(event);
 	if (handled) return handled;
@@ -157,6 +159,17 @@ export const handle: Handle = async ({ event, resolve }) => {
 			await deadline(refreshStore({ force: true }), 'auth-refresh', 1_500);
 		}
 		void refreshStore().catch(() => {});
+	}
+	// The feed's first fetch costs seconds -- three publishers, cold DNS and TLS --
+	// and whichever page arrives first should not be the one that pays for it.
+	if (
+		!feedsWarmed &&
+		storeReady() &&
+		event.request.method === 'GET' &&
+		!event.url.pathname.startsWith('/api/')
+	) {
+		feedsWarmed = true;
+		void feedArticles().catch(() => {});
 	}
 	// Settings is open to guests: playback and display options are per device, and
 	// SettingsShell hides the account, notification, privacy, sync and security panes.
