@@ -100,6 +100,28 @@
 	let subToast: HTMLDivElement | undefined = $state();
 	let art: Artplayer | null = null;
 	let hls: Hls | null = null;
+
+	/**
+	 * Imperative hooks for a watch party: the host drives, everyone else is moved
+	 * to where the room says playback is. Nothing else in the app seeks the player
+	 * from outside, so these stay deliberately narrow.
+	 */
+	export function seekTo(seconds: number) {
+		if (!art || !Number.isFinite(seconds)) return;
+		art.currentTime = Math.max(0, Math.min(art.duration || seconds, seconds));
+	}
+	export function play() {
+		void art?.play?.();
+	}
+	export function pause() {
+		art?.pause?.();
+	}
+	export function currentTime(): number {
+		return art?.currentTime ?? 0;
+	}
+	export function isPlaying(): boolean {
+		return art?.playing ?? false;
+	}
 	let usedFallback = false;
 	let usedRefresh = false;
 	let playerGeneration = 0;

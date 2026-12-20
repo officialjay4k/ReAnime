@@ -3018,3 +3018,36 @@ referencing chunks the build had replaced, and a request for one of those hung
 with no headers — six of them froze every later navigation. `server.js` now
 serves static files itself and a miss falls through to a 404. Details in
 DECISIONS.md; the deploy note is rebuild-then-restart.
+
+## Watch party room: presence, host-driven playback, party chat (2026-12-20)
+
+The room page was the last placeholder in the app: a hardcoded test stream, a
+chat that only existed in the tab it was typed in, and copy promising playback
+would follow the host with nothing behind it. Upstream's room reads
+`{room, members, playback:{position, playing, updated_at}}` from
+`/api/v1/watch2gether/rooms/{id}` and pushes changes over its WebSocket.
+
+Built to that shape, polling rather than holding a socket:
+
+- **Presence.** `room_members` holds a row per member with the time it was last
+  seen. Reading the room or polling `/state` refreshes it, so the poll *is* the
+  heartbeat; a row older than 45 s stops counting. `participants` on the room is
+  rewritten from the live count, so the lobby's viewer number stops lying.
+- **Playback.** `room_playback` holds `{position, playing, updated_at}`. The
+  host publishes on a 4 s beat and immediately when position or play state moves;
+  everyone else computes where the room should be (`position` plus elapsed time
+  while playing) and seeks when they are more than two seconds out. The maths
+  lives in `src/lib/room-sync.ts` with nine unit tests, because off-by-a-second
+  in a shared player is the kind of bug nobody reports and everybody notices.
+- **Control.** The host always drives. Everyone else can once the host's presence
+  has lapsed and the room is older than the grace period, so a party whose host
+  shut the laptop is not stuck on one frame forever.
+- **Chat.** `room_chat` holds a row per line, trimmed to the last 300 per room,
+  read with `?since=` so polling costs nothing when nobody is talking.
+
+Verified live against the built server: room payload carries `members`,
+`playback`, `host`, `is_host`, `can_control`; the host's write moves the position
+everyone reads; a second signed-in member sees `can_control: false` and gets 403
+from the playback write; anonymous writes get 401; leaving drops the member
+count. In the browser at 1440 and 390 the room renders with the player chrome,
+the presence strip, the chat and zero axe violations, and no console errors.

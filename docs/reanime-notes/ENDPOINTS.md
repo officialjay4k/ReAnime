@@ -448,3 +448,25 @@ Probed anonymously with a browser user agent:
 | `GET /messages`, `/quests` | 404 | guest view: the routes only exist with a session |
 | `GET /lists` | 302 → `/home` | guest view |
 | `GET /continue-watching` | 302 → `/home` | guest view |
+
+### Watch party room endpoints (parity fill, 2026-12-20)
+
+Upstream's room page reads `{room, members, playback:{position, playing,
+updated_at}}` and drives changes over its WebSocket (`room:join`, host
+playback frames). Our build keeps the same payload shape and polls instead of
+holding a socket, because the socket in production is a Worker-side concern and
+the room survives a dropped connection either way.
+
+| Method | Path | Auth | Request | Response | Notes |
+|--------|------|------|---------|----------|-------|
+| GET | `/api/v1/watch2gether/rooms/{slug}` | optional | – | `{success, room, members, playback, host, anime, is_host, can_control}` | touching presence on read |
+| POST | `/api/v1/watch2gether/rooms/{slug}/join` | cookie | – | same payload | idempotent; sets `participants` |
+| POST | `/api/v1/watch2gether/rooms/{slug}/leave` | cookie | – | `{success, removed}` | |
+| GET | `/api/v1/watch2gether/rooms/{slug}/state` | optional | – | `{success, members, playback, host_id, can_control, server_time}` | 3 s poll; the poll is the heartbeat |
+| POST | `/api/v1/watch2gether/rooms/{slug}/playback` | cookie | `{position, playing}` | `{success, playback}` | 403 `{reason:'host'}` unless the host, or the host is gone past the grace period |
+| GET | `/api/v1/watch2gether/rooms/{slug}/chat` | – | `?since=ms` | `{success, messages:[{id, body, at, user_id, username, pfp}]}` | last 200 |
+| POST | `/api/v1/watch2gether/rooms/{slug}/chat` | cookie | `{body}` | `{success, message}` | 400 chars, whitespace collapsed, 300 kept per room |
+
+Presence is a row per member (`room_members`), playback one row per room
+(`room_playback`), chat one row per line (`room_chat`) — three collections so
+that each of these frequent writes stays a single-collection update.

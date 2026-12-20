@@ -251,6 +251,38 @@ export interface Room {
 	host_name?: string;
 }
 
+/**
+ * Who is sitting in a watch party. Presence is a row per member rather than a
+ * list on the room so that join and leave are single-collection writes: a room
+ * with a dozen people polling would otherwise rewrite the whole document.
+ */
+export interface RoomMember {
+slug: string;
+user_id: string;
+at: string;
+}
+
+/**
+ * The host's playback, as everyone else should see it. `updated_at` is what makes
+ * the position meaningful: a paused room keeps `position`, a playing room is
+ * `position` plus the time since.
+ */
+export interface RoomPlayback {
+slug: string;
+position: number;
+playing: boolean;
+updated_at: string;
+updated_by: string;
+}
+
+export interface RoomChat {
+	slug: string;
+	id: string;
+	user_id: string;
+	body: string;
+	at: string;
+}
+
 export interface Ticket {
 	id: string;
 	user_id: string;
@@ -336,6 +368,9 @@ export interface DB {
 	votes: Vote[];
 	messages: Message[];
 	rooms: Room[];
+	room_members: RoomMember[];
+	room_playback: RoomPlayback[];
+	room_chat: RoomChat[];
 	tickets: Ticket[];
 	requests: RequestRow[];
 	shop_claims: { user_id: string; item_id: string; at: string }[];
@@ -610,6 +645,9 @@ function seed(): DB {
 		votes: [],
 		messages: [],
 		rooms: [],
+		room_members: [],
+		room_playback: [],
+		room_chat: [],
 		tickets: [],
 		requests: [],
 		shop_claims: [],
@@ -1363,7 +1401,10 @@ export const PARTIAL_WRITE_KEYS = new Set([
 	'watch_sessions',
 	'xp_awards',
 	'aura_awards',
-	'news_views'
+	'news_views',
+	'room_members',
+	'room_playback',
+	'room_chat'
 ]);
 
 /**

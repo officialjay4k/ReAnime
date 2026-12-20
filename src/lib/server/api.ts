@@ -54,7 +54,10 @@ import {
 	type WatchlistEntry,
 	type MediaRow,
 	type Progress,
-	type Comment as CommentRow
+	type Comment as CommentRow,
+	type Room,
+	type RoomPlayback,
+	type RoomChat
 } from '$lib/server/db';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { DEFAULT_AVATAR, avatarOf } from '$lib/avatar';
@@ -3518,15 +3521,235 @@ const createRoom: Handler = async (ctx) => {
 	return ok({ success: true, room });
 };
 
-const roomBySlug: Handler = (ctx) => {
-	const room = db().rooms.find((r) => r.slug === ctx.params.slug);
-	if (!room) return json({ success: false }, { status: 404 });
+/* -------------------------------------------------------- watch parties -- */
+
+/** A member row older than this is someone who closed the tab rather than left. */
+const ROOM_PRESENCE_TTL = 45_000;
+/** How long the room waits for an absent host before anyone may drive playback. */
+const ROOM_HOST_GRACE = 60_000;
+
+const roomRow = (slug: string): Room | undefined => db().rooms.find((r) => r.slug === slug);
+
+const roomMembers = (slug: string) => {
+	const store = db();
+	if (!store.room_members) store.room_members = [];
+	const cutoff = Date.now() - ROOM_PRESENCE_TTL;
+	return store.room_members
+		.filter((m) => m.slug === slug && Date.parse(m.at) >= cutoff)
+		.map((m) => {
+			const u = store.users.find((x) => x.id === m.user_id);
+			if (!u) return null;
+			return {
+				id: u.id,
+				username: u.username,
+				pfp: u.pfp ?? '',
+				level: u.level ?? 1,
+				role: u.role ?? 'User',
+				at: m.at
+			};
+		})
+		.filter((m): m is NonNullable<typeof m> => m !== null);
+};
+
+/** The stored playback, or the room sitting at zero, paused, never touched. */
+const roomPlayback = (slug: string): RoomPlayback => {
+	const store = db();
+	if (!store.room_playback) store.room_playback = [];
+	const row = store.room_playback.find((r) => r.slug === slug);
+	return (
+		row ?? {
+			slug,
+			position: 0,
+			playing: false,
+			updated_at: new Date(0).toISOString(),
+			updated_by: ''
+		}
+	);
+};
+
+const roomTouch = (slug: string, userId: string) => {
+	const store = db();
+	if (!store.room_members) store.room_members = [];
+	const row = store.room_members.find((m) => m.slug === slug && m.user_id === userId);
+	if (row) row.at = new Date().toISOString();
+	else store.room_members.push({ slug, user_id: userId, at: new Date().toISOString() });
+};
+
+/**
+ * Who may seek and pause. The host always can. Everyone else can once the host has
+ * been gone for the grace period — a party whose host shut the laptop should not
+ * be stuck on the same frame forever.
+ */
+const roomCanControl = (room: Room, members: { id: string }[], viewer: User | null): boolean => {
+	if (!viewer) return false;
+	if (room.host_id === viewer.id) return true;
+	if (members.some((m) => m.id === room.host_id)) return false;
+	const hostGone = Date.now() - Date.parse(room.created_at) > ROOM_HOST_GRACE;
+	return hostGone && members.some((m) => m.id === viewer.id);
+};
+
+const roomPayload = (room: Room, viewer: User | null) => {
+	const store = db();
+	const members = roomMembers(room.slug);
+	const host = store.users.find((u) => u.id === room.host_id);
 	const anime = byId(room.anime_id);
+	return {
+		success: true,
+		room: {
+			...room,
+			members: members.length,
+			time: timeAgo(room.created_at),
+			host_name: host?.username ?? room.host_name ?? ''
+		},
+		members,
+		playback: roomPlayback(room.slug),
+		host: host ? { id: host.id, username: host.username, pfp: host.pfp ?? '' } : null,
+		anime: anime ? cardShape(anime) : null,
+		is_host: viewer?.id === room.host_id,
+		can_control: roomCanControl(room, members, viewer)
+	};
+};
+
+const roomBySlug: Handler = (ctx) => {
+	const room = roomRow(ctx.params.slug);
+	if (!room) return json({ success: false }, { status: 404 });
+	const viewer = currentUser(ctx.cookies)?.user ?? null;
+	if (viewer) roomTouch(room.slug, viewer.id);
+	return ok(roomPayload(room, viewer));
+};
+
+const roomJoin: Handler = (ctx) => {
+	const user = authed(ctx);
+	const room = roomRow(ctx.params.slug);
+	if (!room) return json({ success: false }, { status: 404 });
+	roomTouch(room.slug, user.id);
+	const payload = roomPayload(room, user);
+	room.participants = Math.max(1, payload.members.length);
+	return ok(payload);
+};
+
+const roomLeave: Handler = (ctx) => {
+	const user = authed(ctx);
+	const store = db();
+	if (!store.room_members) store.room_members = [];
+	const before = store.room_members.length;
+	store.room_members = store.room_members.filter(
+		(m) => !(m.slug === ctx.params.slug && m.user_id === user.id)
+	);
+	const room = roomRow(ctx.params.slug);
+	if (room) room.participants = Math.max(0, roomMembers(room.slug).length);
+	return ok({ success: true, removed: before !== store.room_members.length });
+};
+
+const roomState: Handler = (ctx) => {
+	const room = roomRow(ctx.params.slug);
+	if (!room) return json({ success: false }, { status: 404 });
+	const viewer = currentUser(ctx.cookies)?.user ?? null;
+	// Polling is the heartbeat: a member still polling is still watching.
+	if (viewer) roomTouch(room.slug, viewer.id);
+	const members = roomMembers(room.slug);
+	// The lobby lists `participants`; keep it honest as presence expires.
+	if (room.participants !== members.length) room.participants = members.length;
 	return ok({
 		success: true,
-		room: { ...room, time: timeAgo(room.created_at) },
-		anime: anime ? cardShape(anime) : null
+		members,
+		playback: roomPlayback(room.slug),
+		host_id: room.host_id,
+		can_control: roomCanControl(room, members, viewer),
+		server_time: new Date().toISOString()
 	});
+};
+
+const roomChatGet: Handler = (ctx) => {
+	const room = roomRow(ctx.params.slug);
+	if (!room) return json({ success: false }, { status: 404 });
+	const store = db();
+	if (!store.room_chat) store.room_chat = [];
+	const since = Number(ctx.url.searchParams.get('since') ?? 0) || 0;
+	const rows = store.room_chat
+		.filter((m) => m.slug === room.slug)
+		.slice(-200)
+		.map((m) => {
+			const u = store.users.find((x) => x.id === m.user_id);
+			return {
+				id: m.id,
+				body: m.body,
+				at: m.at,
+				user_id: m.user_id,
+				username: u?.username ?? 'someone',
+				pfp: u?.pfp ?? ''
+			};
+		});
+	return ok({
+		success: true,
+		messages: since ? rows.filter((m) => Date.parse(m.at) > since) : rows
+	});
+};
+
+const roomChatPost: Handler = async (ctx) => {
+	const user = authed(ctx);
+	const room = roomRow(ctx.params.slug);
+	if (!room) return json({ success: false }, { status: 404 });
+	const body = await ctx.request.json().catch(() => ({}) as Record<string, unknown>);
+	const text = String(body.body ?? '')
+		.replace(/\s+/g, ' ')
+		.trim()
+		.slice(0, 400);
+	if (!text) return json({ success: false, message: 'Empty message' }, { status: 400 });
+	const store = db();
+	if (!store.room_chat) store.room_chat = [];
+	const row: RoomChat = {
+		slug: room.slug,
+		id: uid(),
+		user_id: user.id,
+		body: text,
+		at: new Date().toISOString()
+	};
+	store.room_chat.push(row);
+	// A party is short-lived: keep the last few hundred lines, not the archive.
+	const mine = store.room_chat.filter((m) => m.slug === room.slug);
+	if (mine.length > 300) {
+		const drop = new Set(mine.slice(0, mine.length - 300).map((m) => m.id));
+		store.room_chat = store.room_chat.filter((m) => !drop.has(m.id));
+	}
+	roomTouch(room.slug, user.id);
+	return ok({
+		success: true,
+		message: {
+			id: row.id,
+			body: row.body,
+			at: row.at,
+			user_id: user.id,
+			username: user.username,
+			pfp: user.pfp ?? ''
+		}
+	});
+};
+
+const roomSetPlayback: Handler = async (ctx) => {
+	const user = authed(ctx);
+	const room = roomRow(ctx.params.slug);
+	if (!room) return json({ success: false }, { status: 404 });
+	const members = roomMembers(room.slug);
+	if (!roomCanControl(room, members, user)) {
+		return ok({ success: false, reason: 'host', can_control: false }, 403);
+	}
+	const body = await ctx.request.json().catch(() => ({}) as Record<string, unknown>);
+	const position = Number(body.position);
+	const store = db();
+	if (!store.room_playback) store.room_playback = [];
+	const row: RoomPlayback = {
+		slug: room.slug,
+		position: Number.isFinite(position) ? Math.min(86_400, Math.max(0, position)) : 0,
+		playing: body.playing === true,
+		updated_at: new Date().toISOString(),
+		updated_by: user.id
+	};
+	const idx = store.room_playback.findIndex((r) => r.slug === room.slug);
+	if (idx === -1) store.room_playback.push(row);
+	else store.room_playback[idx] = row;
+	roomTouch(room.slug, user.id);
+	return ok({ success: true, playback: row });
 };
 
 /* ------------------------------------------------------------------ shop -- */
@@ -4791,6 +5014,11 @@ const ROUTES: [RegExp, Record<string, Handler>][] = [
 	[/^\/watch2gether\/rooms$/, { GET: rooms }],
 	[/^\/watch2gether\/create$/, { POST: createRoom }],
 	[/^\/watch2gether\/rooms\/([^/]+)$/, { GET: roomBySlug }],
+	[/^\/watch2gether\/rooms\/([^/]+)\/join$/, { POST: roomJoin }],
+	[/^\/watch2gether\/rooms\/([^/]+)\/leave$/, { POST: roomLeave }],
+	[/^\/watch2gether\/rooms\/([^/]+)\/state$/, { GET: roomState }],
+	[/^\/watch2gether\/rooms\/([^/]+)\/playback$/, { POST: roomSetPlayback }],
+	[/^\/watch2gether\/rooms\/([^/]+)\/chat$/, { GET: roomChatGet, POST: roomChatPost }],
 	[/^\/chess\/tables$/, { GET: chessHall, POST: chessOpen }],
 	[/^\/chess\/tables\/([^/]+)\/join$/, { POST: chessJoin }],
 	[/^\/chess\/tables\/([^/]+)$/, { DELETE: chessClose }],
