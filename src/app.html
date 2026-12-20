@@ -76,6 +76,20 @@
 		<link rel="icon" href="/favicon-16x16.png" type="image/png" sizes="16x16" />
 		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 		<link rel="manifest" href="/manifest.json" />
+		<script>
+			// Installability needs a service worker with a fetch handler. It is registered
+			// only over https on a real host: in dev the worker would sit in front of Vite's
+			// module graph and serve yesterday's code.
+			(function () {
+				try {
+					var host = location.hostname;
+					if (!('serviceWorker' in navigator)) return;
+					if (location.protocol !== 'https:' && host !== 'localhost' && host !== '127.0.0.1') return;
+					if (host === 'localhost' || host === '127.0.0.1') return;
+					navigator.serviceWorker.register('/sw.js').catch(function () {});
+				} catch (e) {}
+			})();
+		</script>
 		<meta name="theme-color" content="#000000" />
 		<!-- The site is dark already: tell Dark Reader not to repaint it (it darkened
      the light gradient fills of nameplates into unreadable names). -->

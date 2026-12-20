@@ -68,7 +68,24 @@ export function facetValues(
  * The genre and tag keys follow the original's vocabulary order so pickers
  * built from this object list values exactly as the original does.
  */
+/**
+ * Counting every facet means one pass over the whole catalogue, which is 21k rows
+ * of a 12 MB file, and the search page asks for it on every load. The counts only
+ * move when the catalogue does, so the answer is kept for a minute instead of
+ * recomputed per request; a catalogue swap shows up within that window.
+ */
+const FACET_TTL_MS = 60_000;
+let facetMemo: { at: number; value: ReturnType<typeof computeFacetCounts> } | null = null;
+
 export function facetCounts() {
+	const now = Date.now();
+	if (facetMemo && now - facetMemo.at < FACET_TTL_MS) return facetMemo.value;
+	const value = computeFacetCounts();
+	facetMemo = { at: now, value };
+	return value;
+}
+
+function computeFacetCounts() {
 	const vocab = facetVocabulary();
 	const genres: Record<string, number> = {};
 	const tags: Record<string, number> = {};
