@@ -156,6 +156,18 @@ const DEFAULT_SUB_SETTINGS: SubSettings = {
   font: 'sans-serif'
 };
 
+const VOLUME_KEY = 'ch_volume';
+const MUTED_KEY = 'ch_muted';
+
+function persistVolume(level: number, muted: boolean) {
+  try {
+    localStorage.setItem(VOLUME_KEY, String(level));
+    localStorage.setItem(MUTED_KEY, String(muted));
+  } catch {
+    /* storage may be blocked */
+  }
+}
+
 const SUBTITLE_ENABLED_KEY = 'ch_subtitles_enabled';
 const SUBTITLE_TRACK_KEY = 'ch_subtitle_track';
 
@@ -367,9 +379,32 @@ export default function VideoPlayer({
   
   const [currentTime, setCurrentTime] = useState(initialTime || 0);
   const [duration, setDuration] = useState(0);
-  const [volume, setVolume] = useState(1);
-  const [isMuted, setIsMuted] = useState(false);
+  // Read synchronously so the first paint already carries the viewer's level;
+  // a post-mount effect would flash the default 100% and then jump.
+  const [volume, setVolume] = useState(() => {
+    try {
+      const raw = localStorage.getItem(VOLUME_KEY);
+      if (raw === null) return 1;
+      const value = Number(raw);
+      return Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : 1;
+    } catch {
+      return 1;
+    }
+  });
+  const [isMuted, setIsMuted] = useState(() => {
+    try {
+      return localStorage.getItem(MUTED_KEY) === 'true';
+    } catch {
+      return false;
+    }
+  });
   
+  // Mirrors for the Artplayer callbacks, which are registered once.
+  const volumeRef = useRef(volume);
+  const mutedRef = useRef(isMuted);
+  volumeRef.current = volume;
+  mutedRef.current = isMuted;
+
   const [showControls, setShowControls] = useState(true);
   const controlsTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const showSubsMenuRef = useRef(false);
@@ -794,6 +829,14 @@ export default function VideoPlayer({
         });
 
         art.on('ready', () => {
+          // Apply the restored level to the element itself: the state was read
+          // before the media existed.
+          try {
+            art.video.volume = volumeRef.current;
+            art.video.muted = mutedRef.current;
+          } catch {
+            /* element may be detached during teardown */
+          }
           if (isMp4) {
             setIsLoading(false);
             tryResume(art.video);
@@ -1164,6 +1207,23 @@ export default function VideoPlayer({
     }, 60);
   };
 
+  // Until the sprite sheet (or the seeked frame) is ready, paint the frame that is
+  // already decoded in the main element. That costs one drawImage and makes the
+  // preview appear on the first pointer move instead of after a seek.
+  useEffect(() => {
+    if (hoverTime === null || previewTile) return;
+    const canvas = previewCanvasRef.current;
+    const video = artRef.current?.video;
+    if (!canvas || !video || !video.videoWidth) return;
+    canvas.width = 320;
+    canvas.height = Math.max(1, Math.round((320 * video.videoHeight) / video.videoWidth));
+    try {
+      canvas.getContext('2d')?.drawImage(video, 0, 0, canvas.width, canvas.height);
+    } catch {
+      /* cross-origin frame: the preview stays blank rather than tainting */
+    }
+  }, [hoverTime, previewTile]);
+
   const handleBarMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!barRef.current || !safeDuration) return;
     const rect = barRef.current.getBoundingClientRect();
@@ -1238,6 +1298,7 @@ export default function VideoPlayer({
     if (artRef.current?.video) {
       artRef.current.video.muted = !isMuted;
       setIsMuted(!isMuted);
+      persistVolume(volume, !isMuted);
     }
   };
 
@@ -1247,6 +1308,7 @@ export default function VideoPlayer({
       setVolume(val);
       setIsMuted(val === 0);
       artRef.current.video.muted = val === 0;
+      persistVolume(val, val === 0);
     }
   };
 

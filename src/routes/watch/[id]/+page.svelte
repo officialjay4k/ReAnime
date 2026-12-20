@@ -166,6 +166,17 @@ import { toV1Subtitles, isMp4Source } from '$lib/player-v1/adapt';
 		if (typeof history !== 'undefined') history.replaceState(history.state, '', url);
 	};
 
+	// A provider that cannot serve this viewer (geo-block, dead host, VPN filtering)
+	// should not end playback: the next source in the row is tried once, and the
+	// failed one is skipped for the rest of the episode.
+	let failedServers = $state<string[]>([]);
+	const fallbackFromError = (): void => {
+		const list = namesFor(lang === 'dub' ? 'dub' : 'sub').map((entry) => entry.id);
+		const next = list.find((id) => id !== server && !failedServers.includes(id));
+		failedServers = [...failedServers, server];
+		if (next) pickSource(lang, next);
+	};
+
 	// Intro and outro spans come from the community skip database, keyed by MAL id;
 	// an episode nobody marked falls back to the player heuristic.
 	let skipSpans = $state<{
@@ -672,15 +683,26 @@ import { toV1Subtitles, isMp4Source } from '$lib/player-v1/adapt';
 				]
 	);
 
-	const namesFor = (audio: string): string[] =>
-		Array.from(
-			new Set(
-				servers
-					.filter((entry: any) => (entry.language ?? 'sub') === audio)
-					.map((entry: any) => entry.id ?? entry.label)
-					.filter(Boolean)
-			)
-		).slice(0, 4);
+	// Each button carries one provider's own name, so the row reads as distinct
+	// sources rather than anonymous HD slots. The id stays the switch key.
+	interface ServerChoice {
+		id: string;
+		label: string;
+		provider: string;
+	}
+	const namesFor = (audio: string): ServerChoice[] => {
+		const seen = new Set<string>();
+		const out: ServerChoice[] = [];
+		for (const entry of servers as any[]) {
+			if ((entry.language ?? 'sub') !== audio) continue;
+			const id = String(entry.id ?? entry.label ?? '');
+			if (!id || seen.has(id)) continue;
+			seen.add(id);
+			out.push({ id, label: String(entry.label ?? id), provider: String(entry.provider ?? '') });
+			if (out.length === 4) break;
+		}
+		return out;
+	};
 	// Live viewers come from our own heartbeat; until the first beat lands the
 	// server-rendered count is the best guess.
 	let liveWatching = $state<number | null>(null);
@@ -704,7 +726,10 @@ import { toV1Subtitles, isMp4Source } from '$lib/player-v1/adapt';
 
 {#snippet serverRows(pills: boolean)}
 	{#each audioRows as [label, audio] (audio)}
-		{@const options = audio === 'hsub' ? ['H-SUB'] : namesFor(audio)}
+		{@const options =
+			audio === 'hsub'
+				? [{ id: 'H-SUB', label: 'H-SUB', provider: '' }]
+				: namesFor(audio)}
 		{@const answered = resolvedByKey.some(
 			(entry) => entry.key === `${anime?.anime_id}:${epNumber}:${audio}`
 		)}
@@ -750,16 +775,17 @@ import { toV1Subtitles, isMp4Source } from '$lib/player-v1/adapt';
 			</span>
 			{#if pills}
 				<div class="flex flex-1 flex-row flex-wrap items-center gap-2">
-					{#each options as option (option)}
+					{#each options as option (option.id)}
 						<button
 							type="button"
-							onclick={() => pickSource(audio, option)}
-							class="server-btn-enhanced cursor-pointer rounded-full border px-3 py-1 text-[10px] font-bold tracking-wide transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary {lang ===
-								audio && server === option
+							onclick={() => pickSource(audio, option.id)}
+							title={option.provider ? `${option.label} (${option.provider})` : option.label}
+							class="server-btn-enhanced cursor-pointer rounded border px-2 py-0.5 text-[10px] font-bold tracking-wide transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary {lang ===
+								audio && server === option.id
 								? 'border-primary/40 bg-primary/15 text-primary'
 								: 'border-white/10 bg-white/5 text-white/45 hover:text-white'}"
-							aria-pressed={lang === audio && server === option}
-							aria-label="Switch to {option} server">{option}</button
+							aria-pressed={lang === audio && server === option.id}
+							aria-label="Switch to {option.label} server">{option.label}</button
 						>
 					{:else}
 						<span class="px-1 text-[11px] font-semibold text-zinc-500"
@@ -769,16 +795,17 @@ import { toV1Subtitles, isMp4Source } from '$lib/player-v1/adapt';
 				</div>
 			{:else}
 				<div class="flex flex-1 flex-wrap items-center gap-2">
-					{#each options as option (option)}
+					{#each options as option (option.id)}
 						<button
 							type="button"
-							onclick={() => pickSource(audio, option)}
-							class="server-btn-enhanced cursor-pointer rounded-full border px-3 py-1 text-[10px] font-bold tracking-wide transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary {lang ===
-								audio && server === option
+							onclick={() => pickSource(audio, option.id)}
+							title={option.provider ? `${option.label} (${option.provider})` : option.label}
+							class="server-btn-enhanced cursor-pointer rounded border px-2 py-0.5 text-[10px] font-bold tracking-wide transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary {lang ===
+								audio && server === option.id
 								? 'border-primary/40 bg-primary/15 text-primary'
 								: 'border-white/10 bg-white/5 text-white/45 hover:text-white'}"
-							aria-pressed={lang === audio && server === option}
-							aria-label="Switch to {option} server">{option}</button
+							aria-pressed={lang === audio && server === option.id}
+							aria-label="Switch to {option.label} server">{option.label}</button
 						>
 					{:else}
 						<span class="px-1 py-1.5 text-xs font-semibold text-zinc-500"
@@ -1141,6 +1168,7 @@ import { toV1Subtitles, isMp4Source } from '$lib/player-v1/adapt';
 										onEnded={() => {
 											if (autonext && epNumber < episodes.length) location.href = link(epNumber + 1);
 										}}
+										onError={fallbackFromError}
 									/>
 								{/key}
 							{:else}
@@ -1790,40 +1818,10 @@ import { toV1Subtitles, isMp4Source } from '$lib/player-v1/adapt';
 													<div class="ep-foot">
 														<div class="ep-tags">
 															{#if ep.subbed ?? ep.sub}
-																<span class="ep-tag sub" title="Subbed">
-																	<svg
-																		viewBox="0 0 24 24"
-																		fill="none"
-																		stroke="currentColor"
-																		stroke-width="2"
-																		stroke-linecap="round"
-																		stroke-linejoin="round"
-																		aria-hidden="true"
-																		class="h-2.5 w-2.5"
-																		><rect width="18" height="14" x="3" y="5" rx="2" ry="2" /><path
-																			d="M7 15h4M15 15h2M7 11h2M13 11h4"
-																		/></svg
-																	>
-																	Sub
-																</span>
+																<span class="ep-tag sub" title="Subbed">Sub</span>
 															{/if}
 															{#if ep.dub}
-																<span class="ep-tag dub" title="Dubbed">
-																	<svg
-																		viewBox="0 0 24 24"
-																		fill="none"
-																		stroke="currentColor"
-																		stroke-width="2"
-																		stroke-linecap="round"
-																		stroke-linejoin="round"
-																		aria-hidden="true"
-																		class="h-2.5 w-2.5"
-																		><path d="M12 19v3" /><path
-																			d="M19 10v2a7 7 0 0 1-14 0v-2"
-																		/><rect x="9" y="2" width="6" height="13" rx="3" /></svg
-																	>
-																	Dub
-																</span>
+																<span class="ep-tag dub" title="Dubbed">Dub</span>
 															{/if}
 															{#if ep.filler}<span class="ep-tag sub" title="Filler">Filler</span
 																>{/if}

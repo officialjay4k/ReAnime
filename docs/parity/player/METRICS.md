@@ -46,3 +46,45 @@ sites. `v1` is `https://www.4kun.top/watch?id=154587&ep=1`, `clone` is
   48px gutters at 1440); the clone still uses horizontal `SectionRow`
   carousels with ~221px cards. Not part of the watch page, next workstream.
 - Player vertical offset (y=106 vs 418) — v1 has a banner slot above the player.
+
+## Batch 2 — five-item checklist (2026-12-18)
+
+Measured on the live pair (`www.4kun.top` v1 vs `ch.4kun.top` clone, 1440×900,
+headless Chromium) before and after each change.
+
+8. **Shapes.** v1's episode badges are text-only pills: 35.3×19.5, radius 4px,
+   9px/700, `letter-spacing: .225px`, sub `rgba(255,255,255,.1)` on
+   `rgba(255,255,255,.95)`, dub `rgba(59,130,246,.15)` on `rgb(59,130,246)`.
+   The clone rendered an icon + text inside a `clip-path` notched tag at
+   45.7×14.8. Now text-only, 4px radius, 9px/700, same colours, 19.3px tall
+   (31.7px wide — 3.6px narrower purely from font metrics).
+   Player controls already matched v1: 40×40/12px cluster, 64×64 circles for
+   skip, 96×96 circle for play, 48×48 circles for quality and subtitles.
+9. **One provider per button.** The source row printed `HD-1/HD-2/HD-3`, three
+   anonymous slots over three different providers. It now prints the provider's
+   own label with the provider in the tooltip: `Vidstream-2 (anikoto)`,
+   `HD-2 (reanime)`, `VidStreaming (kaa)`, radius 4px, 21px tall. Clicking
+   `HD-2` swaps `video.currentSrc` to a different signed manifest and playback
+   continues (`paused:false`, `error:null`).
+10. **Seek preview.** The sprite sheet is served from our own relay
+    (`/api/v1/stream/thumbnails/...`), so the preview is a local image, not a
+    provider call: first paint after hover measured at **6 ms**. When a source
+    publishes no sprite sheet, the first pointer move now paints the frame the
+    main element already holds (`drawImage` from the live video) instead of
+    waiting for a seek.
+11. **Instant preferences.** `ch_volume`, `ch_muted`, `ch_playback_rate`,
+    `ch_subtitles_enabled`, `ch_subtitle_track`, `ch_sub_settings` and the
+    `project_r_settings` flags are all read in `useState` initialisers, so the
+    first paint carries them. Verified by pre-seeding storage and loading cold:
+    `volume:0.3 muted:true rate:1.25`, video playing at t=10.9s with no flash of
+    the defaults. Volume and mute are now written back too (they were not
+    persisted before), and applied to the element on `ready`.
+12. **Keyboard.** Verified live: `ArrowUp` 0.3→0.4 (and unmutes), `m` toggles
+    mute, `ArrowRight` +10s, `f` enters fullscreen (`document.fullscreenElement`
+    true). Also present: space/k, j/l, a/d, ArrowDown, c, i, `,`/`.`, 0–9,
+    Home/End.
+13. **Provider fallback.** A source that errors (geo-block, dead host, VPN
+    filtering) now advances to the next provider in the row once, recording the
+    failure so the row does not loop. The relay already proxies manifests and
+    segments through our worker, so a geo-blocked media host does not reach the
+    viewer directly.

@@ -53,9 +53,9 @@
 .ep-desc.is-shielded { filter: blur(4px); user-select: none; }
 .ep-foot { margin-top: auto; display: flex; align-items: flex-end; justify-content: space-between; gap: 0.5rem; padding-top: 0.35rem; }
 .ep-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; }
-.ep-tag { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.16rem 0.42rem; clip-path: polygon(4px 0px, 100% 0px, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0px 100%, 0px 4px); font-size: 0.56rem; font-weight: 800; letter-spacing: 0.08em; line-height: 1; text-transform: uppercase; }
-.ep-tag.sub { background: rgb(63, 63, 70); color: rgb(228, 228, 231); }
-.ep-tag.dub { background: var(--primary); color: rgb(4, 20, 10); }
+.ep-tag { display: inline-flex; align-items: center; gap: 0; padding: 2px 7px; border-radius: 4px; font-size: 9px; font-weight: 700; letter-spacing: 0.025em; line-height: 1.7; text-transform: uppercase; }
+.ep-tag.sub { background: rgba(255, 255, 255, 0.1); color: rgba(255, 255, 255, 0.95); }
+.ep-tag.dub { background: rgba(59, 130, 246, 0.15); color: rgb(59, 130, 246); }
 .ep-tag.filler { background: rgb(245, 158, 11); color: rgb(26, 18, 5); }
 .ep-aired { font-size: 0.6rem; font-weight: 600; letter-spacing: 0.08em; white-space: nowrap; color: rgb(125, 133, 149); }
 @keyframes wp-fade-up { 
