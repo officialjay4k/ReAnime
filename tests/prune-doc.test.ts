@@ -72,3 +72,31 @@ describe('pruneDoc', () => {
 		expect(doc.xp_awards).toHaveLength(1);
 	});
 });
+
+describe('pruneDoc: notifications', () => {
+const note = (id: string, read: boolean, daysAgo: number) => ({
+id,
+user_id: 'u1',
+folder: 'community' as const,
+title: 't',
+body: 'b',
+href: '/',
+created_at: new Date(Date.now() - daysAgo * 86_400_000).toISOString(),
+read
+});
+
+it('drops a read notification after a month but keeps an unread one', () => {
+const doc = base();
+doc.notifications = [note('old-read', true, 40), note('old-unread', false, 40)] as never;
+
+const kept = pruneDoc(doc).notifications.map((n) => n.id);
+expect(kept).toContain('old-unread');
+expect(kept).not.toContain('old-read');
+});
+
+it('keeps a read notification from last week', () => {
+const doc = base();
+doc.notifications = [note('recent-read', true, 7)] as never;
+expect(pruneDoc(doc).notifications.map((n) => n.id)).toEqual(['recent-read']);
+});
+});

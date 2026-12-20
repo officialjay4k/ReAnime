@@ -147,8 +147,10 @@ import {
 	newSession,
 	payoutReady,
 	strike,
+	trackCredit,
 	verifyLease
 } from '$lib/server/watch-guard';
+import { discordAlert } from '$lib/server/alerts';
 import { auraComment, auraLike, auraPost, auraRating, auraWatchlist } from '$lib/server/aura';
 import { registrationGate } from '$lib/server/registration';
 import { notify } from '$lib/server/notify';
@@ -1774,6 +1776,19 @@ const postProgress: Handler = async (ctx) => {
 
 	const beat = creditBeat(session);
 	Object.assign(session, beat.session);
+	// The hourly cap is measured on the account, not the session: alternating episodes
+	// resets every per-session counter and would never trip a per-session check.
+	const credit = trackCredit(user, beat.credited);
+	if (credit.overLimit && !frozen(user)) {
+		freeze(user, 'Credits faster than a person can watch');
+		void discordAlert('Watch credits over the hourly cap', {
+			user: user.username,
+			user_id: user.id,
+			credited_minutes: Math.round(credit.creditedInHour / 60),
+			limit_minutes: Math.round(WATCH_RULES.maxCreditsPerHourSecs / 60),
+			episode: `${animeId}:${episodeId}`
+		});
+	}
 	// The player may be open on several devices; only the row this request found is
 	// rewritten, so a second tab cannot roll the counter back.
 

@@ -1347,6 +1347,16 @@ export function pruneDoc(doc: DB): DB {
 	}
 
 	if (Array.isArray(doc.notifications)) {
+		// A notification someone has already read and that is a month old is history:
+		// it cannot be un-read, and the bell only ever shows the newest page. The
+		// per-user cap alone left an idle account's old rows in the document forever,
+		// and every write sends the whole document.
+		const readCutoff = now - 30 * 86_400_000;
+		doc.notifications = doc.notifications.filter((n) => {
+			if (!n.read) return true;
+			const at = Date.parse(n.created_at ?? '') || 0;
+			return !at || at >= readCutoff;
+		});
 		const perUser = new Map<string, Notification[]>();
 		for (const n of doc.notifications) {
 			const list = perUser.get(n.user_id) ?? [];

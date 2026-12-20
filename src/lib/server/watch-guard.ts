@@ -34,7 +34,14 @@ export const WATCH_RULES = {
 	/** Strikes from concurrent sessions before payouts pause. */
 	maxConcurrentStrikes: 3,
 	/** How long a soft freeze lasts before payouts resume on their own. */
-	freezeHours: 24
+	freezeHours: 24,
+	/**
+	 * No honest hour credits more than this much watch time. An episode is 24 minutes
+	 * and a person watches one at a time, so 65 minutes leaves room for a long episode
+	 * and a little slack; anything past it is several things playing at once, or a
+	 * client lying about the clock.
+	 */
+	maxCreditsPerHourSecs: 65 * 60
 } as const;
 
 export type WatchSession = {
@@ -198,6 +205,34 @@ export function payoutReady(session: WatchSession, episodeSeconds?: number | nul
 	return session.seconds >= episodeSeconds * WATCH_RULES.payFraction;
 }
 
+/**
+ * Account-level credit bookkeeping, because a session id is derived from the
+ * episode: a farm that alternates episodes starts a fresh session each time and
+ * every per-session counter looks innocent. The log lives on the account, keeps
+ * only the trailing hour, and is what the hourly cap is measured against.
+ */
+type CreditLog = { at: number; secs: number }[];
+
+export function trackCredit(
+	user: { trust?: Record<string, unknown> | null },
+	secs: number,
+	now = Date.now()
+): { creditedInHour: number; overLimit: boolean } {
+	const trust = (user.trust ??= {});
+	if (secs > 0) {
+		const log = ((trust.credit_log as CreditLog | undefined) ?? []).filter(
+			(entry) => now - entry.at < 3_600_000
+		);
+		log.push({ at: now, secs });
+		trust.credit_log = log;
+	}
+	const creditedInHour = ((trust.credit_log as CreditLog | undefined) ?? []).reduce(
+		(sum, entry) => sum + entry.secs,
+		0
+	);
+	return { creditedInHour, overLimit: creditedInHour > WATCH_RULES.maxCreditsPerHourSecs };
+}
+
 /** True while an account's payouts are paused for review. */
 export function frozen(
 	user: { trust?: { frozen_until?: string | null } | null },
@@ -221,9 +256,7 @@ export function strike(
 	now = Date.now()
 ): { strikes: number; frozen: boolean } {
 	const trust = (user.trust ??= {});
-	const kept = ((trust.strikes as number[] | undefined) ?? []).filter(
-		(at) => now - at < 3_600_000
-	);
+	const kept = ((trust.strikes as number[] | undefined) ?? []).filter((at) => now - at < 3_600_000);
 	kept.push(now);
 	trust.strikes = kept;
 	return { strikes: kept.length, frozen: kept.length >= WATCH_RULES.maxConcurrentStrikes };
