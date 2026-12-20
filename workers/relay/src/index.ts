@@ -14,6 +14,8 @@
 interface Env {
         ALLOW_HOSTS?: string;
         UPSTREAM_TIMEOUT_MS?: string;
+        SCRAPERAPI_KEY?: string;
+        SCRAPINGBEE_KEY?: string;
 }
 
 const DEFAULT_HOSTS = [
@@ -58,8 +60,100 @@ const json = (body: unknown, status = 200): Response =>
                 headers: { "content-type": "application/json", "access-control-allow-origin": "*" }
         });
 
+
+/**
+ * ScraperAPI on the caller's behalf. The key lives here as a Worker secret, so the
+ * provider API never holds it.
+ *
+ * render=false unless the caller asks for it: rendering costs five credits against
+ * one, and the provider pages this fetches are server-rendered already.
+ */
+async function paidFetch(
+        request: Request,
+        env: Env,
+        target: URL,
+        engine: "scraperapi" | "scrapingbee"
+): Promise<Response> {
+        const key = (engine === "scraperapi" ? env.SCRAPERAPI_KEY : env.SCRAPINGBEE_KEY ?? "").trim();
+        if (!key) return json({ error: `${engine === "scraperapi" ? "SCRAPERAPI_KEY" : "SCRAPINGBEE_KEY"} is not configured` }, 500);
+
+        const query = new URL(request.url).searchParams;
+        const render = query.get("render") === "1";
+        const premium = query.get("premium") === "1";
+        const method = (request.method || "GET").toUpperCase();
+
+        const call =
+                engine === "scraperapi"
+                        ? new URL("https://api.scraperapi.com/")
+                        : new URL("https://app.scrapingbee.com/api/v1/");
+        call.searchParams.set("api_key", key);
+        call.searchParams.set("url", target.toString());
+        if (engine === "scraperapi") {
+                call.searchParams.set("render", render ? "true" : "false");
+                if (premium) call.searchParams.set("premium_proxy", "true");
+        } else {
+                call.searchParams.set("render_js", render ? "true" : "false");
+                call.searchParams.set("premium_proxy", premium ? "true" : "false");
+        }
+
+        const headers = new Headers({ accept: "application/json, text/html;q=0.9, */*;q=0.8" });
+        const contentType = request.headers.get("content-type");
+        if (contentType) headers.set("content-type", contentType);
+
+        let body: ArrayBuffer | undefined;
+        if (method !== "GET" && method !== "HEAD") {
+                body = await request.arrayBuffer();
+                call.searchParams.set("method", method);
+        }
+
+        const started = Date.now();
+        try {
+                const upstream = await fetch(call.toString(), {
+                        method: "GET",
+                        headers,
+                        signal: AbortSignal.timeout(60_000)
+                });
+                if (!upstream.ok) {
+                        const preview = await upstream.clone().text();
+                        console.log(
+                                JSON.stringify({ engine, status: upstream.status, target: target.toString(), preview: preview.slice(0, 240) })
+                        );
+                }
+
+                const out = new Response(upstream.body, {
+                        status: upstream.status,
+                        headers: {
+                                "content-type": upstream.headers.get("content-type") ?? "application/octet-stream",
+                                "access-control-allow-origin": "*",
+                                "x-relay-engine": engine,
+                                "x-relay-render": render ? "true" : "false",
+                                "x-relay-status": String(upstream.status),
+                                "x-scraper-credits": upstream.headers.get("sa-credit-count") ?? "",
+                                "x-relay-ms": String(Date.now() - started),
+                                "cache-control": "no-store"
+                        }
+                });
+                return out;
+        } catch (error) {
+                return json(
+                        { error: error instanceof Error ? error.message : String(error), engine },
+                        502
+                );
+        }
+}
+
 export default {
         async fetch(request: Request, env: Env): Promise<Response> {
+                if (new URL(request.url).searchParams.get("debug") === "2") {
+                        console.log(
+                                JSON.stringify({
+                                        method: request.method,
+                                        url: request.url.slice(0, 400),
+                                        headers: Object.fromEntries([...request.headers].map(([k, v]) => [k, v.slice(0, 120)]))
+                                })
+                        );
+                }
+
                 if (request.method === "OPTIONS") {
                         return new Response(null, {
                                 status: 204,
@@ -72,17 +166,35 @@ export default {
                 }
 
                 const url = new URL(request.url);
-                const target = url.searchParams.get("url");
-                if (!target) return json({ error: "missing url" }, 400);
+                const raw = url.searchParams.get("url");
+                if (!raw) return json({ error: "missing url" }, 400);
+
+                // Some clients normalise a query string by re-encoding it, which leaves
+                // the target double-encoded. One extra decode restores it.
+                let target = raw;
+                try {
+                        new URL(target);
+                } catch {
+                        try {
+                                target = decodeURIComponent(target);
+                        } catch {
+                                /* leave it as it arrived and let the parse below fail */
+                        }
+                }
 
                 let parsed: URL;
                 try {
                         parsed = new URL(target);
-                } catch {
+                } catch (error) {
+                        console.log(JSON.stringify({ invalid_target: target.slice(0, 300), raw: raw.slice(0, 300), error: String(error).slice(0, 80) }));
                         return json({ error: "invalid url" }, 400);
                 }
                 if (!/^https?:$/.test(parsed.protocol)) return json({ error: "unsupported protocol" }, 400);
                 if (!allowed(env, parsed.hostname)) return json({ error: `host not allowed: ${parsed.hostname}` }, 403);
+
+                const engine = url.searchParams.get("engine");
+                if (engine === "scraperapi") return paidFetch(request, env, parsed, "scraperapi");
+                if (engine === "scrapingbee") return paidFetch(request, env, parsed, "scrapingbee");
 
                 const timeout = Number(env.UPSTREAM_TIMEOUT_MS ?? 25_000);
                 // The caller's UA is deliberately not forwarded: Node's fetch sends
