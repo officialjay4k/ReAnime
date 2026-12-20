@@ -28,6 +28,7 @@ export type EdgeBindings = {
 		put(key: string, value: string, opts?: unknown): Promise<void>;
 	};
 	TURNSTILE_SECRET?: string;
+	TURNSTILE_SITE_KEY?: string;
 	FLAGS_TOKEN?: string;
 };
 
@@ -74,15 +75,25 @@ edge.get('/health', (c) =>
  */
 edge.get('/flags', async (c) => {
 	const flags: Record<string, boolean> = { ...FLAG_DEFAULTS };
+	let override: Record<string, boolean> = {};
 	if (c.env?.FLAGS) {
 		try {
 			const stored = await c.env.FLAGS.get('flags');
-			if (stored) Object.assign(flags, JSON.parse(stored) as Record<string, boolean>);
+			if (stored) override = JSON.parse(stored) as Record<string, boolean>;
+			Object.assign(flags, override);
 		} catch {
 			// A malformed value must not take the defaults down with it.
 		}
 	}
-	return json({ success: true, flags }, 200, { 'cache-control': 'public, max-age=60' });
+	// The widget needs a public site key, and the server needs the secret to check the
+	// answer. Without both, the flag would ask the browser for a token nothing can
+	// verify, so the pair decides. An operator can still switch it off in KV.
+	const siteKey = c.env?.TURNSTILE_SITE_KEY ?? process.env.TURNSTILE_SITE_KEY ?? '';
+	const secret = c.env?.TURNSTILE_SECRET ?? process.env.TURNSTILE_SECRET ?? '';
+	flags['signup.turnstile'] = Boolean(siteKey && secret && (override['signup.turnstile'] ?? true));
+	return json({ success: true, flags, turnstileSiteKey: siteKey }, 200, {
+		'cache-control': 'public, max-age=60'
+	});
 });
 
 edge.put('/flags', async (c) => {

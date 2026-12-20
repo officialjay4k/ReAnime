@@ -227,3 +227,35 @@ describe('turnstile gate', () => {
 		});
 	});
 });
+
+describe('turnstile flag', () => {
+	afterEach(() => {
+		vi.unstubAllEnvs();
+	});
+
+	it('stays off when the deployment has no keys', async () => {
+		vi.stubEnv('TURNSTILE_SITE_KEY', '');
+		vi.stubEnv('TURNSTILE_SECRET', '');
+		const res = await edge.request('/api/edge/flags');
+		const body = (await res.json()) as { flags: Record<string, boolean>; turnstileSiteKey: string };
+		expect(body.flags['signup.turnstile']).toBe(false);
+		expect(body.turnstileSiteKey).toBe('');
+	});
+
+	it('turns on and publishes the site key when both are configured', async () => {
+		vi.stubEnv('TURNSTILE_SITE_KEY', 'site-key');
+		vi.stubEnv('TURNSTILE_SECRET', 'secret');
+		const res = await edge.request('/api/edge/flags');
+		const body = (await res.json()) as { flags: Record<string, boolean>; turnstileSiteKey: string };
+		expect(body.flags['signup.turnstile']).toBe(true);
+		expect(body.turnstileSiteKey).toBe('site-key');
+	});
+
+	it('keeps the flag off when only the site key is present', async () => {
+		vi.stubEnv('TURNSTILE_SITE_KEY', 'site-key');
+		vi.stubEnv('TURNSTILE_SECRET', '');
+		const res = await edge.request('/api/edge/flags');
+		const body = (await res.json()) as { flags: Record<string, boolean> };
+		expect(body.flags['signup.turnstile']).toBe(false);
+	});
+});

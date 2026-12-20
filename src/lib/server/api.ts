@@ -300,14 +300,23 @@ const homeBundle: Handler = async (ctx) => {
 		sub('/site', siteNotice)
 	]);
 
+	// One front page, one payload: the rails repeat four title strings per row and the
+	// hero carries full descriptions it clamps to three lines, so the bundle sends the
+	// shape the page draws. The per-rail endpoints keep the complete rows.
+	const rail = (rows: any[] | undefined) =>
+		(rows ?? []).map((row) => ({ ...row, title: compactTitle(row.title) }));
+
 	return ok({
-		latest_aired: latest?.data ?? [],
+		latest_aired: rail(latest?.data),
 		latest_aired_cursor: latest?.next_cursor ?? null,
-		new_on_site: fresh?.data ?? [],
+		new_on_site: rail(fresh?.data),
 		new_on_site_cursor: fresh?.next_cursor ?? null,
-		upcoming: upcoming?.data ?? [],
+		upcoming: rail(upcoming?.data),
 		upcoming_cursor: upcoming?.next_cursor ?? null,
-		trending: trending?.data ?? [],
+		trending: rail(trending?.data).map((row: any) => ({
+			...row,
+			description: clampText(row.description, 320)
+		})),
 		posts: posts?.posts ?? [],
 		schedule: schedule?.schedule ?? [],
 		watching: watching?.data ?? [],
@@ -1447,15 +1456,44 @@ const SCHEDULE_LEAN_KEYS = [
 	'delayed_until'
 ] as const;
 
+/**
+ * Titles arrive as four strings per row, and on a week of 205 episodes that is half
+ * the payload: `english` is often empty and `user_preferred` is usually a copy of
+ * `romaji`. Readers fall back through the keys anyway, so the empty and duplicate
+ * ones can go.
+ */
+const compactTitle = (title: unknown): unknown => {
+	if (!title || typeof title !== 'object') return title;
+	const source = title as Record<string, string | undefined>;
+	const seen = new Set<string>();
+	const out: Record<string, string> = {};
+	for (const key of ['english', 'romaji', 'native', 'user_preferred']) {
+		const value = (source[key] ?? '').trim();
+		if (!value || seen.has(value)) continue;
+		seen.add(value);
+		out[key] = value;
+	}
+	return out;
+};
+
+/** The hero clamps a description to three lines; the rest never reaches a pixel. */
+const clampText = (text: unknown, max: number): string => {
+	const value = String(text ?? '');
+	if (value.length <= max) return value;
+	return `${value.slice(0, max).replace(/\s+\S*$/, '')}…`;
+};
+
 const leanEpisode = (e: Record<string, unknown>) => {
 	const out: Record<string, unknown> = {};
 	for (const key of SCHEDULE_LEAN_KEYS) out[key] = e[key];
+	out.title = compactTitle(e.title);
 	return out;
 };
 
 const slimEpisode = (e: Record<string, unknown>) => {
 	const out: Record<string, unknown> = {};
 	for (const key of SCHEDULE_SLIM_KEYS) out[key] = e[key];
+	out.title = compactTitle(e.title);
 	// Three cover sizes per row is most of the payload; the grid and its wash only
 	// ever read `large` and `medium`.
 	const cover = e.cover_image as Record<string, string> | undefined;
