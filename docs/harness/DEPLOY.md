@@ -27,6 +27,17 @@ The token in the environment as of 2026-12-16 is rejected by Cloudflare
 put the account into `10502 Too many authentication failures`. That is the only
 reason `main` is not live: nothing in the build is blocked.
 
+## After a deploy
+
+```bash
+node scripts/verify-edge.mjs https://ch.4kun.top   # edge surface, walks the player's chain
+node scripts/verify-live.mjs https://ch.4kun.top   # hydration on the main routes
+AUDIT_BASE=https://ch.4kun.top node scripts/audit-cache.mjs
+```
+
+`verify-edge` follows master → variant → segment and fails if a ranged segment
+does not answer 206, so it catches the nesting mistake a string check misses.
+
 ## What is verified without a token
 
 `npx wrangler deploy --dry-run` bundles `workers/entry.js` end to end and
