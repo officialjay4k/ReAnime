@@ -487,7 +487,27 @@ export const feedArticle = async (slug: string): Promise<FeedArticle | undefined
  * when someone actually opens the article. They live in the document so every
  * instance and every deploy sees the same number.
  */
-export const bumpViews = (slug: string): number => {
+/**
+ * View counts are the one write that arrives with every read, so writing them
+ * through turns a popular article into thousands of document writes. The count
+ * is updated in memory immediately (the reader sees the true number) and the
+ * document is written at most once a minute, or on the next request after that
+ * window — a crash can lose a minute of views, never a comment.
+ */
+export const VIEW_FLUSH_MS = 60_000;
+let pendingViewWrites = 0;
+let lastViewWrite = Date.now();
+let viewWriteCount = 0;
+
+const writeViewsIfDue = (now: number) => {
+	if (!pendingViewWrites || now - lastViewWrite < VIEW_FLUSH_MS) return;
+	save();
+	pendingViewWrites = 0;
+	lastViewWrite = now;
+	viewWriteCount += 1;
+};
+
+export const bumpViews = (slug: string, now = Date.now()): number => {
 	const store = db();
 	let row = store.news_views.find((entry) => entry.id === slug);
 	if (!row) {
@@ -495,9 +515,16 @@ export const bumpViews = (slug: string): number => {
 		store.news_views.push(row);
 	}
 	row.views += 1;
-	save();
+	pendingViewWrites += 1;
+	writeViewsIfDue(now);
 	return row.views;
 };
+
+/** Called on the way out of a read, so the last minute of views is not held forever. */
+export const flushViews = (now = Date.now()): void => writeViewsIfDue(now);
+
+/** How many times view counts have reached the store; the point is that it is small. */
+export const viewWrites = (): number => viewWriteCount;
 
 /** Current read count for an article, without touching it. */
 export const viewsOf = (slug: string): number =>

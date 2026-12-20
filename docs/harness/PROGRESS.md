@@ -3331,3 +3331,27 @@ commit. The news latency improvement measured on 2026-12-20 was the edge cache
 warming, not the store fix in `a452588` — that fix is on main but is not what is
 serving ch.4kun.top. Second, the sessions in that store carry a 30-day TTL, so
 the expiring keys are the ones a restore must rebuild first.
+## Supabase/Hono optimisation (2026-12-20, task 70da7fd8)
+Item 1, Hono edge API for stream/proxy: done. `/api/edge/playlist` rewrites every
+manifest URI (bare lines plus EXT-X-KEY and EXT-X-MAP attributes) through
+`/api/edge/stream`, which forwards Range and keeps the upstream 206; `/api/edge/img`
+does posters. Explicit host list, https only, private address space refused before
+any fetch. Verified live against Mux's public test stream: manifest rewritten,
+ranged segment 206 with `content-range: bytes 0-1999/416608`, HEAD 200. 13 tests.
+Item 2, egress and query shape: done. All 14 raw `limit` reads now go through
+`pageLimit` (never more than 20, falls back on nonsense, floors fractions) and the
+offset read through `pageOffset`; `/api/v1/home?limit=10000` now returns 12-item
+pages. Public reads (`/home`, `/news`, `/anime/:slug`, `/search`, `/schedule`)
+carry `public, max-age=30, s-maxage=60-120, stale-while-revalidate=300`, and only
+when the caller has no session, so a personalised answer is never cached against
+the URL. `publicUser` was already a projection; a test now pins that it never
+carries email, password_hash, verify_token or reset_token.
+Item 3, writes: done. `Idempotency-Key` is honoured in `dispatch` for every
+mutating method — same key and payload replays the first answer with
+`x-idempotent-replay: 1`, same key with a different payload is a 409, and the
+window is 60 s. Verified live. View counts no longer `save()` per read: the count
+moves in memory at once and the document is written at most once a minute, or on
+the next request that closes the window, so a crash can lose a minute of views and
+never a comment. 5 tests driving the clock by hand.
+Item 4, N+1: no per-item await found in the list handlers; the list paths map over
+already-loaded rows. Nothing to change.

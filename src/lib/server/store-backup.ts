@@ -11,7 +11,8 @@
  */
 import { createHash } from 'node:crypto';
 import { gzipSync, gunzipSync } from 'node:zlib';
-import { connect } from 'node:net';
+import { connect, type Socket } from 'node:net';
+import { connect as connectTls } from 'node:tls';
 
 export interface RedisReader {
 	scan(match: string): Promise<string[]>;
@@ -43,7 +44,7 @@ class SocketReader implements RedisReader {
 	private waiters: (() => void)[] = [];
 	private closed = false;
 
-	constructor(private readonly socket: ReturnType<typeof connect>) {
+	constructor(private readonly socket: Socket) {
 		socket.on('data', (chunk: Buffer) => {
 			this.buffer = Buffer.concat([this.buffer, chunk]);
 			const pending = this.waiters;
@@ -60,11 +61,9 @@ class SocketReader implements RedisReader {
 
 	static async open(url: string): Promise<SocketReader> {
 		const parsed = new URL(url);
-		const socket = connect({
-			host: parsed.hostname,
-			port: Number(parsed.port || 6379),
-			tls: parsed.protocol === 'rediss:' ? {} : undefined
-		});
+		const options = { host: parsed.hostname, port: Number(parsed.port || 6379) };
+		// `rediss://` needs the TLS connector; plain `redis://` must not use it.
+		const socket = (parsed.protocol === 'rediss:' ? connectTls(options) : connect(options)) as Socket;
 		await new Promise<void>((resolve, reject) => {
 			socket.once('connect', () => resolve());
 			socket.once('error', reject);

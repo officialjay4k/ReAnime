@@ -25,6 +25,13 @@ import {
 import { b64, signQuery, unb64, verifyQuery } from '$lib/server/stream-token';
 import { clearartFor } from '$lib/hero-art';
 import { isThrowawayEmail } from '$lib/server/email-guard';
+import {
+	checkIdempotency,
+	fingerprint,
+	pageLimit,
+	pageOffset,
+	rememberIdempotency
+} from '$lib/server/api-limits';
 import { leave, touch, watchingEpisode, watchingTitle, isViewerId } from '$lib/server/presence';
 import {
 	storeReady,
@@ -94,7 +101,7 @@ import {
 	newOnSitePayload,
 	upcomingPayload
 } from '$lib/server/home';
-import { bumpViews, feedArticle, feedArticles } from '$lib/server/news-feed';
+import { bumpViews, feedArticle, feedArticles, flushViews } from '$lib/server/news-feed';
 import {
 	addRequest,
 	myRequests,
@@ -247,7 +254,7 @@ const cardShape = (a: Anime) => ({
 });
 
 const homeLatest: Handler = (ctx) => {
-	const limit = Number(ctx.url.searchParams.get('limit') ?? 12);
+	const limit = pageLimit(ctx.url.searchParams.get('limit'), 12);
 	const lang = ctx.url.searchParams.get('lang') ?? 'all';
 	const cursor = ctx.url.searchParams.get('cursor');
 	const page = homeLatestAired(limit, lang, cursor);
@@ -262,7 +269,7 @@ const homeLatest: Handler = (ctx) => {
 };
 
 const homeNew: Handler = (ctx) => {
-	const limit = Number(ctx.url.searchParams.get('limit') ?? 12);
+	const limit = pageLimit(ctx.url.searchParams.get('limit'), 12);
 	const cursor = ctx.url.searchParams.get('cursor');
 	const page = homeNewOnSite(limit, cursor);
 	return ok({
@@ -273,7 +280,7 @@ const homeNew: Handler = (ctx) => {
 };
 
 const homeUpcomingRows: Handler = (ctx) => {
-	const limit = Number(ctx.url.searchParams.get('limit') ?? 12);
+	const limit = pageLimit(ctx.url.searchParams.get('limit'), 12);
 	const cursor = ctx.url.searchParams.get('cursor');
 	const page = homeUpcoming(limit, cursor);
 	return ok({
@@ -1262,7 +1269,7 @@ const statusBoard: Handler = () => {
 
 const topAnime: Handler = (ctx) => {
 	const period = ctx.url.searchParams.get('period') ?? 'today';
-	const limit = Number(ctx.url.searchParams.get('limit') ?? 10);
+	const limit = pageLimit(ctx.url.searchParams.get('limit'), 10);
 	// Ranking is derived from the catalogue snapshot on every request; nothing is
 	// pinned to an editorial order captured from another site.
 	return ok({ cached: false, period, data: ranked(periodBucket(period), limit).map(cardShape) });
@@ -1270,7 +1277,7 @@ const topAnime: Handler = (ctx) => {
 
 const listAnime: Handler = (ctx) => {
 	const kind = ctx.url.searchParams.get('kind') ?? 'trending';
-	const limit = Number(ctx.url.searchParams.get('limit') ?? 12);
+	const limit = pageLimit(ctx.url.searchParams.get('limit'), 12);
 	return ok({ kind, data: bucket(kind, limit).map(cardShape) });
 };
 
@@ -1451,7 +1458,7 @@ const searchHandler: Handler = (ctx) => {
 	const started = Date.now();
 	const q = ctx.url.searchParams.get('q') ?? '';
 	// The original coerces a missing or non-positive limit back to 20.
-	const asked = Number(ctx.url.searchParams.get('limit') ?? 20);
+	const asked = pageLimit(ctx.url.searchParams.get('limit'), 20);
 	const limit = Number.isFinite(asked) && asked > 0 ? asked : 20;
 	// The app paginates with `?page=`, the endpoint also takes an explicit offset.
 	const page = Math.max(1, Number(ctx.url.searchParams.get('page') ?? 1) || 1);
@@ -1494,7 +1501,7 @@ const searchFilters: Handler = () => ok({ success: true, ...filterVocabulary() }
 
 const searchUsers: Handler = (ctx) => {
 	const q = (ctx.url.searchParams.get('q') ?? '').toLowerCase();
-	const limit = Number(ctx.url.searchParams.get('limit') ?? 5);
+	const limit = pageLimit(ctx.url.searchParams.get('limit'), 5);
 	const page = Number(ctx.url.searchParams.get('page') ?? 1);
 	const users = db()
 		.users.filter(
@@ -1641,7 +1648,7 @@ const scheduleHandlerLocal: Handler = (ctx) => {
 
 const continueWatching: Handler = (ctx) => {
 	const user = authed(ctx);
-	const limit = Number(ctx.url.searchParams.get('limit') ?? 10);
+	const limit = pageLimit(ctx.url.searchParams.get('limit'), 10);
 	// Progress is tracked per episode, so a series you have watched three
 	// episodes of has three rows. The shelf shows one card per series, taken
 	// from the most recent episode.
@@ -1937,8 +1944,8 @@ function watchlistPayload(rows: WatchlistEntry[], url: URL) {
 	const folder = url.searchParams.get('folder') ?? url.searchParams.get('status') ?? 'All';
 	const sort = url.searchParams.get('sort') ?? 'updated';
 	const query = (url.searchParams.get('q') ?? '').trim().toLowerCase();
-	const limit = Math.max(1, Math.min(500, Number(url.searchParams.get('limit') ?? 100) || 100));
-	const offset = Math.max(0, Number(url.searchParams.get('offset') ?? 0) || 0);
+	const limit = Math.max(1, Math.min(500, pageLimit(url.searchParams.get('limit'), 100) || 100));
+	const offset = pageOffset(url.searchParams.get('offset'));
 
 	const counts: Record<string, number> = { All: rows.length };
 	for (const f of FOLDERS) counts[f.id] = rows.filter((r) => r.status === f.status).length;
@@ -2595,7 +2602,7 @@ const cleanupHandler: Handler = async (ctx) => {
 };
 
 const topPosts: Handler = (ctx) => {
-	const limit = Number(ctx.url.searchParams.get('limit') ?? 5);
+	const limit = pageLimit(ctx.url.searchParams.get('limit'), 5);
 	const rank = (p: any) => (typeof p.top_order === 'number' ? p.top_order : 1e6);
 	const live = [...db().posts].sort((a: any, b: any) => rank(a) - rank(b) || b.votes - a.votes);
 	const rows = live.map((p) => postShape(p, viewerId(ctx)));
@@ -2628,7 +2635,7 @@ const communityStats: Handler = () => {
 };
 
 const communityTrending: Handler = (ctx) => {
-	const limit = Number(ctx.url.searchParams.get('limit') ?? 5);
+	const limit = pageLimit(ctx.url.searchParams.get('limit'), 5);
 	const rows = [...db().posts]
 		.sort((a, b) => b.votes - a.votes)
 		.slice(0, limit)
@@ -2639,9 +2646,9 @@ const communityTrending: Handler = (ctx) => {
 
 const listPosts: Handler = (ctx) => {
 	const page = Number(ctx.url.searchParams.get('page') ?? 1);
-	const limit = Number(ctx.url.searchParams.get('limit') ?? 10);
+	const limit = pageLimit(ctx.url.searchParams.get('limit'), 10);
 	const offset = Number(ctx.url.searchParams.get('offset') ?? (page - 1) * limit);
-	const perPage = Number(ctx.url.searchParams.get('limit') ?? 16);
+	const perPage = pageLimit(ctx.url.searchParams.get('limit'), 16);
 	const live = [...db().posts].sort(
 		(a, b) =>
 			Number(b.pinned) - Number(a.pinned) || +new Date(b.created_at) - +new Date(a.created_at)
@@ -3893,7 +3900,7 @@ const requireAdmin = (ctx: Ctx) => {
 const adminUsers: Handler = (ctx) => {
 	requireAdmin(ctx);
 	const page = Math.max(1, Number(ctx.url.searchParams.get('page') ?? 1) || 1);
-	const limit = Math.min(100, Math.max(10, Number(ctx.url.searchParams.get('limit') ?? 50) || 50));
+	const limit = Math.min(100, Math.max(10, pageLimit(ctx.url.searchParams.get('limit'), 50) || 50));
 	const rows = [...db().users].sort((a, b) =>
 		String(b.created_at ?? '').localeCompare(String(a.created_at ?? ''))
 	);
@@ -4521,7 +4528,7 @@ const leaderboard: Handler = (ctx) => {
 	// Range is the selector the board carries: day / week / month. Anything the
 	// store has no timestamp for (total XP, lifetime views) stays lifetime.
 	const range = ctx.url.searchParams.get('period') ?? ctx.url.searchParams.get('range') ?? 'week';
-	const limit = Math.min(25, Math.max(3, Number(ctx.url.searchParams.get('limit') ?? 10) || 10));
+	const limit = Math.min(25, Math.max(3, pageLimit(ctx.url.searchParams.get('limit'), 10) || 10));
 	const span = range === 'day' ? 86_400_000 : range === 'month' ? 30 * 86_400_000 : 7 * 86_400_000;
 	const since = Date.now() - span;
 	const inRange = (iso?: string | null) => !iso || Date.parse(iso) >= since;
@@ -5244,12 +5251,50 @@ function throttled(request: Request, path: string, cookies: Cookies): Response |
 	);
 }
 
+/**
+ * Reads that cost a store round-trip and answer the same for everyone. Only these
+ * are ever given a public cache header, and only when the caller carries no
+ * session, so a personalised answer can never be stored against the URL.
+ */
+const PUBLIC_READS = [/^\/home(\/|$)/, /^\/news(\/|$)/, /^\/anime\/[^/]+$/, /^\/search$/, /^\/schedule(\/|$)/];
+
+const publicCacheFor = (path: string): string | null => {
+	if (!PUBLIC_READS.some((re) => re.test(path))) return null;
+	// Home changes as the catalogue moves; a minute of staleness is invisible.
+	if (path.startsWith('/home')) return 'public, max-age=30, s-maxage=60, stale-while-revalidate=300';
+	return 'public, max-age=30, s-maxage=120, stale-while-revalidate=300';
+};
+
 export async function dispatch(request: Request, url: URL, cookies: Cookies): Promise<Response> {
 	const path = '/' + url.pathname.replace(/^\/api\/v1\/?/, '');
 	const limited = throttled(request, path, cookies);
 	if (limited) {
 		console.log('[req]', request.method, path, 429);
 		return limited;
+	}
+
+	// A retried write must not create the row twice. The key is the caller's; the
+	// fingerprint is the request's, so reusing a key for a different payload is a
+	// conflict instead of a replay of the wrong answer.
+	const mutating = request.method !== 'GET' && request.method !== 'HEAD';
+	const idemKey = mutating ? request.headers.get('idempotency-key') : null;
+	let print = '';
+	if (idemKey) {
+		const raw = await request.clone().text().catch(() => '');
+		print = fingerprint(request.method, path, raw);
+		const check = checkIdempotency(idemKey, print);
+		if (check.kind === 'replay') {
+			return new Response(check.response.body, {
+				status: check.response.status,
+				headers: { 'content-type': check.response.contentType, 'x-idempotent-replay': '1' }
+			});
+		}
+		if (check.kind === 'conflict') {
+			return json(
+				{ success: false, message: 'Idempotency-Key was already used for a different request' },
+				{ status: 409 }
+			);
+		}
 	}
 	for (const [re, handlers] of ROUTES) {
 		const match = re.exec(path);
@@ -5269,6 +5314,22 @@ export async function dispatch(request: Request, url: URL, cookies: Cookies): Pr
 			// Only a request that changed something waits for its commit. A read that flushed
 			// anyway queued behind whatever write another request had in flight.
 			if (writeMark() !== mark) await flush();
+			if (idemKey && response.status < 500 && !response.headers.get('content-type')?.includes('event-stream')) {
+				const text = await response.clone().text();
+				rememberIdempotency(idemKey, print, {
+					status: response.status,
+					body: text,
+					contentType: response.headers.get('content-type') ?? 'application/json'
+				});
+			}
+			// Views are written on a minute window; a read is when that window closes.
+			flushViews();
+			const cache = request.method === 'GET' ? publicCacheFor(path) : null;
+			if (cache && !response.headers.has('cache-control') && !cookies.get('session')) {
+				const cached = new Response(response.body, response);
+				cached.headers.set('cache-control', cache);
+				return cached;
+			}
 			return response;
 		} catch (thrown) {
 			// `error(401, …)` from a guard would otherwise reach SvelteKit and render the
