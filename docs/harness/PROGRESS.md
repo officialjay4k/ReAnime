@@ -1,6 +1,31 @@
 # Harness progress
 
 Living log. Read this first if the session restarts.
+
+## 2026-12-16h — economy and sharing: five fixes, each with a test that can fail
+
+The queue is now empty of work that is mine to do; what remains is streaming's
+(playback) and needs production access I do not have.
+
+**Done this pass.**
+
+| Item | What was actually wrong | Proof |
+|---|---|---|
+| Hourly watch credits | Session ids derive from the episode, so alternating episodes reset every counter | `tests/watch-anomaly.test.ts` 6/6 |
+| Read-notification retention | Per-user cap kept an idle account's read rows forever | `tests/prune-doc.test.ts` 6/6 |
+| Link cards | Threads shared as bare URLs; first version used a `data:` image and left " ." | `tests/share.test.ts` 8/8 |
+| Equipping cosmetics | `PATCH /user` was unrouted (404) and unvalidated (wear anything free) | `tests/equip.test.ts` 5/5, red proven |
+| Shop double-charge | Already fixed earlier; guard re-verified | `tests/shop-purchase.test.ts` 4/4 |
+
+**Gates.** 425 tests across 57 files, svelte-check 0 errors, node build clean.
+
+**Deliberately not done.** Player gestures (scrub, swipe, long-press speed) are
+playback surface and belong to streaming; the sandbox cannot reach the providers,
+so any change would be unverifiable. Recorded in `DECISIONS.md` and the queue.
+
+**Database indexes: N/A with evidence**, not deferred — see `DATABASE.md` (single
+`jsonb` row, sequential scan is the cheapest plan, 736 kB retained TOAST) and the
+2026-12-16 entry in `DECISIONS.md`.
 ## 2026-12-16g — wake-up check, the real deploy gap, and transport hardening
 
 Full check after a restart, then the queue re-verified against measurements

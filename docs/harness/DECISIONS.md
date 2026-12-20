@@ -1753,3 +1753,61 @@ Playback itself is **UNTESTED from this sandbox** and will stay that way: the
 provider hosts are unreachable here (animenewsnetwork answers 403 on a plain
 fetch), so any result says nothing about production. The player is streaming's to
 verify.
+
+## 2026-12-16 — hourly watch-credit cap (anti-cheat)
+
+**Decision.** Credits are logged on the account, kept for a trailing hour, and an
+hour that credits more than 65 minutes freezes payouts and posts one line to the
+optional ops webhook.
+
+**Why not per-session.** A session id is derived from the episode, so a farm that
+alternates episodes starts a fresh session every time and every per-session
+counter looks innocent. The account is the only stable key.
+
+**Why 65 minutes.** An episode is ~24 minutes and a person watches one at a time;
+65 leaves room for a long episode plus a little slack. Below that, honest viewers
+on a slow network or a double-length special would be punished.
+
+**Why a freeze, not a ban.** A false positive that pauses payouts for review costs
+an honest member a day; a false positive that bans them costs their account. The
+freeze is the cheaper mistake, and it is reversible in the store.
+
+**Alerting is optional.** No `DISCORD_WEBHOOK_URL` means the freeze still happens
+and nobody is told; a missing webhook must not break the beat that triggered it,
+so the post is bounded at four seconds and its failure is swallowed.
+
+## 2026-12-16 — read notifications expire, unread never do
+
+The per-user cap (200) kept an idle account's read notifications forever, and every
+write ships the whole document to Postgres. Read notifications older than 30 days
+are dropped on prune; unread ones are never dropped, because that is the bell and
+dropping it hides a thing the member was owed.
+
+## 2026-12-16 — link cards: no data: images, no space before a full stop
+
+A crawler fetches `og:image` itself, so a post with no picture — which carries an
+inline `data:image/svg+xml` placeholder — produced a broken card. Only a real
+https URL (or a site path made absolute) is used; everything else falls back to
+`/og-community.jpg`. The card's accent is `#bcf31c`, sampled from the logo rather
+than guessed from a Tailwind swatch.
+
+## 2026-12-16 — cosmetics are equipped only by their owner
+
+`PATCH /user` was unrouted, so equip 404'd while the UI toasted success; and no
+handler checked ownership, so a hand-written request could wear anything. The
+route exists, the three cosmetic fields are checked against the account's claims,
+`403` for unowned, and `''` takes a cosmetic off.
+
+## 2026-12-16 — no per-table indexes (already answered, not deferred)
+
+The store is one `jsonb` document in one row (`reanime.state`); Postgres reads it
+by sequential scan because that is the cheapest plan for a single row, and every
+request after that reads from memory. `DATABASE.md` has the measurements: 736 kB
+on disk against a 25 kB document (retained TOAST from ~9,000 full rewrites),
+31k seq scans that are the version probe doing its job, autovacuum healthy. There
+is no per-row query for an index to serve, so this is N/A with evidence rather
+than an outstanding task. If `doc` is ever normalised into tables, the indexes go
+on `posts(id)`, `comments(target_type, target_id)`, `shop_claims(user_id,
+item_id)`, `sessions(token)` and `notifications(user_id, read)` — the five shapes
+the code filters by. Perf figures live in `PERF_INVESTIGATION.md` (`/search`
+222 ms cold, then under 30 ms).
