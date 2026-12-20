@@ -53,10 +53,13 @@ const env = (bucket: ReturnType<typeof fakeBucket>) => ({
 });
 
 beforeEach(() => {
-	vi.stubGlobal('fetch', stubStore({
-		'reanime:doc:1': { type: 'string', value: DOC, ttl: -1 },
-		'reanime:session:abc': { type: 'string', value: '{"user":"u1"}', ttl: 2_592_000 }
-	}));
+	vi.stubGlobal(
+		'fetch',
+		stubStore({
+			'reanime:doc:1': { type: 'string', value: DOC, ttl: -1 },
+			'reanime:session:abc': { type: 'string', value: '{"user":"u1"}', ttl: 2_592_000 }
+		})
+	);
 });
 
 afterEach(() => vi.unstubAllGlobals());
@@ -69,7 +72,9 @@ describe('scheduled store backup', () => {
 			'reanime:doc:1',
 			'reanime:session:abc'
 		]);
-		expect(snap.keys.find((row: { key: string }) => row.key.includes('session'))?.ttl).toBe(2_592_000);
+		expect(snap.keys.find((row: { key: string }) => row.key.includes('session'))?.ttl).toBe(
+			2_592_000
+		);
 	});
 
 	it('writes a gzipped envelope that a restore can read', async () => {
@@ -99,9 +104,12 @@ describe('scheduled store backup', () => {
 	});
 
 	it('refuses a store with no document key', async () => {
-		vi.stubGlobal('fetch', stubStore({
-			'reanime:session:abc': { type: 'string', value: '{}', ttl: 60 }
-		}));
+		vi.stubGlobal(
+			'fetch',
+			stubStore({
+				'reanime:session:abc': { type: 'string', value: '{}', ttl: 60 }
+			})
+		);
 		const report = await runScheduledBackup(env(fakeBucket()) as never);
 		expect(report.ok).toBe(false);
 		expect(report.reason).toContain('no document key');
@@ -109,7 +117,11 @@ describe('scheduled store backup', () => {
 
 	it('keeps only the newest copies', async () => {
 		const bucket = fakeBucket();
-		for (let i = 0; i < 33; i++) bucket.objects.set(`backups/store/2026-01-01T00-00-${String(i).padStart(2, '0')}.json.gz`, new Uint8Array([1]));
+		for (let i = 0; i < 33; i++)
+			bucket.objects.set(
+				`backups/store/2026-01-01T00-00-${String(i).padStart(2, '0')}.json.gz`,
+				new Uint8Array([1])
+			);
 		const report = await runScheduledBackup(env(bucket) as never);
 		const remaining = [...bucket.objects.keys()].filter((key) => key.startsWith('backups/store/'));
 		expect(remaining.length).toBe(30);
@@ -125,15 +137,22 @@ describe('scheduled store backup', () => {
 	it('the handler waits on the work and never throws out of the event', async () => {
 		const bucket = fakeBucket();
 		const waited: Promise<unknown>[] = [];
-		await scheduled({} as never, env(bucket) as never, { waitUntil: (p: Promise<unknown>) => waited.push(p) });
+		await scheduled({} as never, env(bucket) as never, {
+			waitUntil: (p: Promise<unknown>) => waited.push(p)
+		});
 		expect(waited).toHaveLength(1);
 		await waited[0];
 		expect(bucket.put).toHaveBeenCalled();
 
 		// A store failure is logged, not rethrown: a cron that throws is a page at 3am.
-		vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ error: 'down' }), { status: 500 })));
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async () => new Response(JSON.stringify({ error: 'down' }), { status: 500 }))
+		);
 		const waited2: Promise<unknown>[] = [];
-		await scheduled({} as never, env(fakeBucket()) as never, { waitUntil: (p: Promise<unknown>) => waited2.push(p) });
+		await scheduled({} as never, env(fakeBucket()) as never, {
+			waitUntil: (p: Promise<unknown>) => waited2.push(p)
+		});
 		await expect(waited2[0]).resolves.toBeUndefined();
 	});
 });

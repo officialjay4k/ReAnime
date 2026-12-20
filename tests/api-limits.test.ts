@@ -53,7 +53,11 @@ describe('idempotent writes', () => {
 	it('replays the first answer for a repeated key and payload', () => {
 		const print = fingerprint('POST', '/comments', '{"body":"hi"}');
 		expect(checkIdempotency('k1', print).kind).toBe('none');
-		rememberIdempotency('k1', print, { status: 201, body: '{"id":"c1"}', contentType: 'application/json' });
+		rememberIdempotency('k1', print, {
+			status: 201,
+			body: '{"id":"c1"}',
+			contentType: 'application/json'
+		});
 		const again = checkIdempotency('k1', print);
 		expect(again.kind).toBe('replay');
 		if (again.kind === 'replay') {
@@ -71,14 +75,23 @@ describe('idempotent writes', () => {
 
 	it('forgets a key once the window has passed', () => {
 		const print = fingerprint('POST', '/comments', '{"body":"hi"}');
-		rememberIdempotency('k3', print, { status: 201, body: '{}', contentType: 'application/json' }, 1_000);
+		rememberIdempotency(
+			'k3',
+			print,
+			{ status: 201, body: '{}', contentType: 'application/json' },
+			1_000
+		);
 		expect(checkIdempotency('k3', print, 1_000 + IDEMPOTENCY_WINDOW_MS - 1).kind).toBe('replay');
 		expect(checkIdempotency('k3', print, 1_000 + IDEMPOTENCY_WINDOW_MS + 1).kind).toBe('none');
 	});
 
 	it('separates keys, so two callers do not share an answer', () => {
 		const print = fingerprint('POST', '/comments', '{"body":"hi"}');
-		rememberIdempotency('a', print, { status: 201, body: '{"id":"a"}', contentType: 'application/json' });
+		rememberIdempotency('a', print, {
+			status: 201,
+			body: '{"id":"a"}',
+			contentType: 'application/json'
+		});
 		expect(checkIdempotency('b', print).kind).toBe('none');
 	});
 });

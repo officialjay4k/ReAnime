@@ -48,9 +48,7 @@ export function fingerprint(method: string, path: string, body: string): string 
 }
 
 export type ReplayCheck =
-	| { kind: 'none' }
-	| { kind: 'replay'; response: StoredResponse }
-	| { kind: 'conflict' };
+	{ kind: 'none' } | { kind: 'replay'; response: StoredResponse } | { kind: 'conflict' };
 
 /**
  * Looks a key up. A live key with the same fingerprint is a replay; the same key

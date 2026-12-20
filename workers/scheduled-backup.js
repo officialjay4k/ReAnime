@@ -40,7 +40,7 @@ const redis = (env) => /** @param {string[]} args */ async (args) => {
 export async function snapshotStore(env) {
 	const run = redis(env);
 	/** @type {string[]} */
-const keys = [];
+	const keys = [];
 	let cursor = '0';
 	do {
 		const [next, page] = await run(['SCAN', cursor, 'MATCH', MATCH, 'COUNT', '500']);
@@ -49,7 +49,7 @@ const keys = [];
 	} while (cursor !== '0');
 	keys.sort();
 	/** @type {{ key: string, type: string, ttl: number, value: string | null }[]} */
-const rows = [];
+	const rows = [];
 	for (const key of keys) {
 		const type = String(await run(['TYPE', key]));
 		rows.push({
@@ -73,7 +73,9 @@ const rows = [];
 /** Gzip through CompressionStream, which the Worker does have. */
 /** @param {Uint8Array} bytes */
 async function gzip(bytes) {
-	const stream = new Blob([/** @type {any} */ (bytes)]).stream().pipeThrough(new CompressionStream('gzip'));
+	const stream = new Blob([/** @type {any} */ (bytes)])
+		.stream()
+		.pipeThrough(new CompressionStream('gzip'));
 	return new Uint8Array(await new Response(stream).arrayBuffer());
 }
 

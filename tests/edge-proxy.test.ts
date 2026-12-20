@@ -166,7 +166,9 @@ describe('proxy mechanics against a real upstream', () => {
 
 describe('stream route guards', () => {
 	it('refuses an unlisted host with 400 and a reason', async () => {
-		const res = await call(`/api/edge/stream?u=${encodeURIComponent('https://nope.example/x.mp4')}`);
+		const res = await call(
+			`/api/edge/stream?u=${encodeURIComponent('https://nope.example/x.mp4')}`
+		);
 		expect(res.status).toBe(400);
 		expect((await res.json()).message).toContain('host not allowed');
 	});
@@ -183,7 +185,20 @@ describe('stream route guards', () => {
 	});
 
 	it('refuses a playlist from an unlisted host', async () => {
-		const res = await call(`/api/edge/playlist?u=${encodeURIComponent('https://nope.example/a.m3u8')}`);
+		const res = await call(
+			`/api/edge/playlist?u=${encodeURIComponent('https://nope.example/a.m3u8')}`
+		);
 		expect(res.status).toBe(400);
+	});
+});
+
+describe('search limits and cache', () => {
+	it('caps a search page at twenty rows and keeps the cache header', async () => {
+		const res = await call('/api/edge/search?q=one&limit=500');
+		expect(res.status).toBe(200);
+		expect(res.headers.get('cache-control')).toContain('stale-while-revalidate');
+		const body = await res.json();
+		expect(Array.isArray(body.results)).toBe(true);
+		expect(body.results.length).toBeLessThanOrEqual(20);
 	});
 });

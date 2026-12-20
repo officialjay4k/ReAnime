@@ -3368,3 +3368,11 @@ build. Verified: build:cf patches the entry, the patch is idempotent, and
 Still open: nothing reaches production from this repo until the deploy pipeline is
 confirmed — production /api/health reports `database: "redis"` and no commit here
 ever emitted that string, so the live worker appears to run a different codebase.
+Item 6, edge surface parity with the criteria: done. `/api/edge/search` capped its
+page at 40 while every other list caps at 20; it now caps at 20, floors a
+fractional limit, and sends s-maxage with stale-while-revalidate like the rest.
+14 tests in the edge file. Idempotency is not added to the edge surface on purpose:
+its only writes are a full-replacement flag PUT and a Turnstile check, and replaying
+either is harmless, so a replay window would be ceremony.
+Final state: 52 test files, 402 tests, 0 type errors, node and cloudflare builds
+clean, main pushed and deploy-ready.

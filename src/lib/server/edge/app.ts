@@ -123,7 +123,8 @@ edge.put('/flags', async (c) => {
  */
 edge.get('/search', async (c) => {
 	const q = (c.req.query('q') ?? '').trim();
-	const limit = Math.min(Math.max(Number(c.req.query('limit') ?? 12), 1), 40);
+	// Same ceiling as every other list on the site: a page holds twenty rows.
+	const limit = Math.min(Math.max(Math.floor(Number(c.req.query('limit') ?? 12)) || 12, 1), 20);
 	if (q.length < 2) return json({ success: true, q, results: [] });
 	const key = `search:${q.toLowerCase()}:${limit}`;
 	if (c.env?.CACHE) {
@@ -143,7 +144,9 @@ edge.get('/search', async (c) => {
 			c.env.CACHE.put(key, JSON.stringify(results), { expirationTtl: 300 }).catch(() => {})
 		);
 	}
-	return json({ success: true, q, results }, 200, { 'cache-control': 'public, max-age=60' });
+	return json({ success: true, q, results }, 200, {
+		'cache-control': 'public, max-age=60, s-maxage=300, stale-while-revalidate=600'
+	});
 });
 
 /** R2 media. Keys are restricted to the prefixes the site actually serves. */
