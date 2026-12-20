@@ -1430,3 +1430,42 @@ Chosen: the key is composed on the server from `targetType`, `targetId` and
 `episode` (`src/lib/server/comment-key.ts`), and the client sends the episode
 number. A key that already carries an episode is left alone, and a show-level
 comment keeps the bare slug so it does not leak into episode one.
+
+## Breakpoint utilities that were never inside a media query (2026-12-21)
+
+The vendored upstream sheet carries 21 responsive utilities at the top level —
+`.md\:grid-cols-\[260px_1fr\]`, `.sm\:w-\[30\%\]`, the `auto-cols` set — outside
+the `@media` block that is supposed to scope them. A phone therefore laid pages
+out at desktop proportions, and because the widest of those rules is a grid, the
+mobile layout viewport expanded to the content width (624px on `/messages`). That
+expansion also hid the damage from the overflow assertion in the visual suite,
+which compares `scrollWidth` against `innerWidth`: both read 624.
+
+Chosen: `scripts/fix-vendor-breakpoints.mjs` wraps each stray rule in the
+breakpoint its class name declares (`sm` 40rem, `md` 48rem, `lg` 64rem, `xl`
+80rem, `2xl` 96rem) and leaves every other byte alone, so the sheet stays a copy
+of upstream apart from the fix. `innerWidth` on `/messages` is 390 again and the
+message composer no longer pushes Send off screen.
+
+## A settings page does not move under a pointer (2026-12-21)
+
+`SettingsShell` reset the scroll position with timers at 0ms, one frame, 60ms and
+again at 120ms and 500ms for a deep-linked section. A click that was already on
+its way to a button landed wherever the pane had jumped to — on a 768px tablet the
+profile save silently missed and the display name reverted on reload.
+
+Chosen: the reset runs synchronously and once more on the next frame, which is
+enough to overwrite a restored scroll position, and a deep-linked section is
+jumped to on the second frame only. The display-name flow now also waits for the
+"Profile updated." toast, so a missed click fails where it happens instead of
+looking like a slow save.
+
+## Visual baselines mask what the page does not own (2026-12-21)
+
+Two classes of pixels changed between runs with no layout change: the global chat
+dock's preview line and "N here" counter, and the news covers, which are fetched
+straight from a third-party feed. Both were failing the parity suite.
+
+Chosen: the screenshot mask now includes `.gc-root` and `img[src^="http"]`, so the
+suite compares geometry, type and colour of what we render and ignores live
+content we do not control. Baselines were regenerated at 390, 768 and 1440.

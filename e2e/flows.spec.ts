@@ -10,16 +10,32 @@
  * Tagged @flows so the visual projects do not run it twice:
  *   npx playwright test --grep @flows --project=desktop-1440
  */
-import { expect, test } from '@playwright/test';
+import { createHash, randomInt } from 'node:crypto';
+import { expect, test, type Page } from '@playwright/test';
 
 const BASE = process.env.BASE_URL ?? 'http://127.0.0.1:12003';
-const EMAIL = process.env.FLOW_EMAIL ?? 'perf-probe@example.test';
 const PASSWORD = process.env.FLOW_PASSWORD ?? 'probe-pass-1234';
 
 const ANIME = 'one-piece-xamk74';
 
-// Every flow drives the same member account, so two workers interleaving the
-// watchlist and comment state is a race, not coverage.
+/**
+ * One member per project. `mode: 'serial'` orders the tests inside a project,
+ * but the projects themselves run side by side, so a single shared account let
+ * the desktop run overwrite the display name the mobile run was about to
+ * assert. The handle is the account's own username, so it stays stable across
+ * runs of the same project.
+ */
+const member = () => {
+	const project = test.info().project.name;
+	const slug = project.replace(/[^a-z0-9]/gi, '');
+	return {
+		email: process.env.FLOW_EMAIL ?? `perf-${project}@example.test`,
+		username: `perf${slug}`.slice(0, 20)
+	};
+};
+
+// Every flow inside a project drives the same member account, so two workers
+// interleaving the watchlist and comment state is a race, not coverage.
 test.describe.configure({ mode: 'serial' });
 
 /**
@@ -31,12 +47,16 @@ async function visit(page: import('@playwright/test').Page, path: string) {
 	await page.waitForLoadState('networkidle');
 }
 
-/** Sign in through the API and hand the cookie to the browser context. */
-async function signIn(page: import('@playwright/test').Page) {
-	const res = await page.request.post(BASE + '/api/v1/auth/login', {
-		data: { identifier: EMAIL, password: PASSWORD }
-	});
-	expect(res.ok()).toBeTruthy();
+/**
+ * Sign in through the API and hand the cookie to the browser context.
+ *
+ * The member is created on demand: the store behind a test server is
+ * disposable, and a suite that assumed the account survived a reset failed with
+ * a bare 401. Signup is rate limited per address, so each run presents its own.
+ */
+async function signIn(page: Page) {
+	const account = member();
+	await signInAs(page, account.email, account.username);
 }
 
 test.describe('@flows signed-in surfaces', () => {
@@ -88,7 +108,9 @@ test.describe('@flows signed-in surfaces', () => {
 
 	test('search reflects the query in the URL and narrows the results', async ({ page }) => {
 		await page.goto(`${BASE}/search`);
-		await page.locator('input[type="search"][placeholder="Search"]:visible').first().fill('naruto');
+		// Two search fields exist and which one shows depends on the width: the page's
+		// own field below 1440, the sidebar's at 1440. Either one drives the same query.
+		await page.locator('input[type="search"]:visible').first().fill('naruto');
 		await page.keyboard.press('Enter');
 		await expect(page).toHaveURL(/q=naruto/);
 		await expect(page.getByText(/NARUTO/i).first()).toBeVisible({ timeout: 8000 });
@@ -145,17 +167,19 @@ test.describe('@flows profile, friends, rooms and posts', () => {
 	});
 
 	test('a display name saved in settings survives a reload', async ({ page }) => {
-		await page.goto(`${BASE}/profile/preferences`);
+		await visit(page, '/profile/preferences');
 		const name = page.locator('input[placeholder="Display Name"]:visible').first();
 		await expect(name).toBeVisible();
 		const before = await name.inputValue();
 		const next = `probe ${Date.now().toString().slice(-6)}`;
-		await name.fill(next, { force: true });
+		await name.fill(next);
 		await page
 			.locator('button:visible', { hasText: /Save Changes/ })
 			.first()
-			.click({ force: true });
-		await page.waitForTimeout(1200);
+			.click();
+		// The toast is the app's own word that the PATCH landed; a timeout here
+		// would let a missed click pass as a slow save.
+		await expect(page.getByText('Profile updated.').first()).toBeVisible({ timeout: 8000 });
 		await page.reload();
 		await expect(page.locator('input[placeholder="Display Name"]:visible').first()).toHaveValue(
 			next,
@@ -164,14 +188,12 @@ test.describe('@flows profile, friends, rooms and posts', () => {
 			}
 		);
 		// Leave the account as it was found.
-		await page
-			.locator('input[placeholder="Display Name"]:visible')
-			.first()
-			.fill(before, { force: true });
+		await page.locator('input[placeholder="Display Name"]:visible').first().fill(before);
 		await page
 			.locator('button:visible', { hasText: /Save Changes/ })
 			.first()
-			.click({ force: true });
+			.click();
+		await expect(page.getByText('Profile updated.').first()).toBeVisible({ timeout: 8000 });
 	});
 
 	test('adding a stranger by username explains that nobody is there', async ({ page }) => {
@@ -243,23 +265,59 @@ test.describe('@flows profile, friends, rooms and posts', () => {
 		);
 		await expect(box).toBeVisible({ timeout: 8000 });
 		await box.fill(`probe body ${stamp}`, { force: true });
-		const submit = page.locator('button:visible', { hasText: /^Post$/ }).first();
+		const submit = page.getByRole('button', { name: 'Publish post' });
 		await expect(submit).toBeEnabled({ timeout: 5000 });
-		await submit.click({ force: true });
+		await submit.click();
 		await expect(page.getByText(title).first()).toBeVisible({ timeout: 10000 });
 	});
 });
 
 /**
  * Two accounts, because a friend request and a message have a sender and a
- * receiver and neither side alone proves the handshake landed. The peer account
- * is a standing fixture (created once, not per run) so the store does not grow a
- * new member on every pass.
+ * receiver and neither side alone proves the handshake landed. Both are made on
+ * demand: a standing fixture disappeared with the store it lived in, and the
+ * suite then failed on a 401 rather than on the behaviour it guards.
  */
-const PEER_EMAIL = process.env.FLOW_PEER_EMAIL ?? 'peer-probe@example.test';
-const PEER_USER = process.env.FLOW_PEER_USER ?? 'peerprobe';
 const PEER_PASSWORD = process.env.FLOW_PEER_PASSWORD ?? 'peer-pass-1234';
-const ME_USER = process.env.FLOW_USER ?? 'perfprobe';
+
+/** Sign in as `email`, creating the account first if the store lost it. */
+async function signInAs(page: Page, email: string, username: string, password = PASSWORD) {
+	const headers = { 'cf-connecting-ip': `198.51.100.${randomInt(2, 250)}` };
+	const attempt = () =>
+		page.request.post(BASE + '/api/v1/auth/login', {
+			data: { identifier: email, password },
+			headers
+		});
+	if (!(await attempt()).ok()) {
+		const asked = await page.request.get(BASE + '/api/v1/auth/human', { headers });
+		const { challenge, difficulty } = (await asked.json()) as {
+			challenge: string;
+			difficulty?: number;
+		};
+		const prefix = '0'.repeat(difficulty ?? 3);
+		let nonce = 0;
+		while (!createHash('sha256').update(`${challenge}:${nonce}`).digest('hex').startsWith(prefix)) {
+			nonce++;
+		}
+		const solved = await page.request.post(BASE + '/api/v1/auth/human', {
+			data: { challenge, nonce: String(nonce) },
+			headers
+		});
+		const { token } = (await solved.json()) as { token: string };
+		await page.request.post(BASE + '/api/v1/auth/signup', {
+			data: {
+				email,
+				username,
+				password,
+				human: { challenge, token }
+			},
+			headers
+		});
+		expect((await attempt()).ok()).toBeTruthy();
+	}
+	const me = await page.request.get(BASE + '/api/v1/user', { headers });
+	return ((await me.json()) as { user: { username: string } }).user.username;
+}
 
 test.describe('@flows two accounts', () => {
 	test('a friend request is accepted and both sides see the friend', async ({ browser }) => {
@@ -267,19 +325,25 @@ test.describe('@flows two accounts', () => {
 		const theirs = await browser.newContext();
 		const me = await mine.newPage();
 		const peer = await theirs.newPage();
-		await me.request.post(BASE + '/api/v1/auth/login', {
-			data: { identifier: EMAIL, password: PASSWORD }
-		});
-		await peer.request.post(BASE + '/api/v1/auth/login', {
-			data: { identifier: PEER_EMAIL, password: PEER_PASSWORD }
-		});
+		const account = member();
+		const meUser = await signInAs(me, account.email, account.username);
+		const peerUser = await signInAs(
+			peer,
+			`peer-${test.info().project.name}@example.test`,
+			'peer' +
+				test
+					.info()
+					.project.name.replace(/[^a-z0-9]/gi, '')
+					.slice(0, 14),
+			PEER_PASSWORD
+		);
 
 		// Repeatable: an earlier run may have left the two already friends, and a
 		// pending request is what this flow needs to exercise.
-		await me.request.post(BASE + '/api/v1/friends/remove', { data: { username: PEER_USER } });
+		await me.request.post(BASE + '/api/v1/friends/remove', { data: { username: peerUser } });
 
 		await visit(me, '/friends');
-		await me.getByLabel('Add by username').fill(PEER_USER);
+		await me.getByLabel('Add by username').fill(peerUser);
 		await me.locator('button:visible', { hasText: /^Add$/ }).first().click();
 		await expect(me.getByText(/request sent|sent a request|pending/i).first()).toBeVisible({
 			timeout: 10000
@@ -296,10 +360,10 @@ test.describe('@flows two accounts', () => {
 		// Accepting invalidates the load; the peer's Friends tab must show the new
 		// friend without a manual reload.
 		await peer.locator('nav[aria-label="Friend sections"] button', { hasText: /^Friends/ }).click();
-		await expect(peer.getByText(ME_USER).first()).toBeVisible({ timeout: 8000 });
+		await expect(peer.getByText(meUser).first()).toBeVisible({ timeout: 8000 });
 
 		await visit(me, '/friends');
-		await expect(me.getByText(PEER_USER).first()).toBeVisible({ timeout: 10000 });
+		await expect(me.getByText(peerUser).first()).toBeVisible({ timeout: 10000 });
 		await mine.close();
 		await theirs.close();
 	});
@@ -309,16 +373,22 @@ test.describe('@flows two accounts', () => {
 		const theirs = await browser.newContext();
 		const me = await mine.newPage();
 		const peer = await theirs.newPage();
-		await me.request.post(BASE + '/api/v1/auth/login', {
-			data: { identifier: EMAIL, password: PASSWORD }
-		});
-		await peer.request.post(BASE + '/api/v1/auth/login', {
-			data: { identifier: PEER_EMAIL, password: PEER_PASSWORD }
-		});
+		const account = member();
+		const meUser = await signInAs(me, account.email, account.username);
+		const peerUser = await signInAs(
+			peer,
+			`peer-${test.info().project.name}@example.test`,
+			'peer' +
+				test
+					.info()
+					.project.name.replace(/[^a-z0-9]/gi, '')
+					.slice(0, 14),
+			PEER_PASSWORD
+		);
 
 		const stamp = Date.now();
 		const hello = `flow hello ${stamp}`;
-		await visit(me, `/messages?to=${PEER_USER}`);
+		await visit(me, `/messages?to=${peerUser}`);
 		const composer = me.getByPlaceholder('Write a message…');
 		await expect(composer).toBeVisible({ timeout: 10000 });
 		await composer.fill(hello);
@@ -328,7 +398,7 @@ test.describe('@flows two accounts', () => {
 			.click();
 		await expect(me.getByText(hello).first()).toBeVisible({ timeout: 10000 });
 
-		await visit(peer, `/messages?to=${ME_USER}`);
+		await visit(peer, `/messages?to=${meUser}`);
 		await expect(peer.getByText(hello).first()).toBeVisible({ timeout: 10000 });
 
 		const reply = `flow reply ${stamp}`;
@@ -339,7 +409,7 @@ test.describe('@flows two accounts', () => {
 			.click();
 		await expect(peer.getByText(reply).first()).toBeVisible({ timeout: 10000 });
 
-		await visit(me, `/messages?to=${PEER_USER}`);
+		await visit(me, `/messages?to=${peerUser}`);
 		await expect(me.getByText(reply).first()).toBeVisible({ timeout: 10000 });
 		await mine.close();
 		await theirs.close();

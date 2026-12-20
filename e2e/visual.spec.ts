@@ -243,6 +243,11 @@ for (const route of ROUTES) {
 					page.locator('time'),
 					page.locator('[aria-live]'),
 					page.locator('[data-visual-volatile]'),
+					// The chat dock's preview line and "N here" counter move with
+					// whoever is connected, and covers arrive from a third-party
+					// feed: neither says anything about layout.
+					page.locator('.gc-root'),
+					page.locator('img[src^="http"]'),
 					...(route.mask?.(page) ?? [])
 				]
 			});

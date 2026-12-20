@@ -1540,7 +1540,10 @@ export const publicUser = (u: User) => ({
 	isPrivate: u.isPrivate,
 	showOnlineStatus: u.showOnlineStatus,
 	timezone: '',
-	website: '',
+	// Stored fields, not placeholders: the profile form writes the website and
+	// reads it back from this shape, so a hardcoded '' made the field look empty
+	// after every save.
+	website: u.website ?? '',
 	joinDate: u.created_at,
 	ago: timeAgoLong(u.created_at),
 	xp: u.xp,

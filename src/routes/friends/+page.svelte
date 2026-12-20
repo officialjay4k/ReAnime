@@ -161,11 +161,11 @@
 								</div>
 								<a
 									href="/messages?to={friend.username}"
-									class="rounded border border-white/10 px-2 py-1 text-[11px] font-semibold text-zinc-400 hover:text-white"
+									class="row-action rounded border border-white/10 px-2 py-1 text-[11px] font-semibold text-zinc-400 hover:text-white"
 									>Message</a
 								>
 								<button
-									class="rounded border border-white/10 px-2 py-1 text-[11px] font-semibold text-zinc-500 transition-colors hover:border-red-500/40 hover:text-red-300"
+									class="row-action rounded border border-white/10 px-2 py-1 text-[11px] font-semibold text-zinc-500 transition-colors hover:border-red-500/40 hover:text-red-300"
 									aria-label="Remove {friend.username} from friends"
 									onclick={() => remove(friend)}>Remove</button
 								>
@@ -235,7 +235,7 @@
 								<p class="text-[11px] text-zinc-500">wants to be friends</p>
 							</div>
 							<button
-								class="rounded bg-primary px-3 py-1 text-xs font-bold text-black"
+								class="row-action rounded bg-primary px-3 py-1 text-xs font-bold text-black"
 								onclick={() => accept(r)}>Accept</button
 							>
 						</li>

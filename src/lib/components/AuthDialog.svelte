@@ -415,7 +415,7 @@
 								autocapitalize="none"
 								autocorrect="off"
 								spellcheck="false"
-								maxlength="10"
+								maxlength="20"
 								required
 								bind:value={username}
 							/>

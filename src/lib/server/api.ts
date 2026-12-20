@@ -401,6 +401,14 @@ const login: Handler = async (ctx) => {
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
 
+/**
+ * One rule for the handle, applied at signup and on every later edit. Signup
+ * used to accept anything three characters or longer while the profile form
+ * demanded three to ten letters or digits, so a member who signed up as
+ * `perf-probe` could never save their profile again.
+ */
+const USERNAME_RE = /^[A-Za-z0-9_.-]{3,20}$/;
+
 const humanChallenge: Handler = () => ok({ success: true, ...challenge() });
 
 const humanVerify: Handler = async (ctx) => {
@@ -512,6 +520,15 @@ const signup: Handler = async (ctx) => {
 	}
 	if (!email.includes('@') || username.length < 3 || password.length < 6) {
 		return json({ message: 'Check the form and try again', success: false }, { status: 400 });
+	}
+	if (!USERNAME_RE.test(username)) {
+		return json(
+			{
+				message: 'Usernames are 3-20 letters, numbers, dots, dashes or underscores',
+				success: false
+			},
+			{ status: 400 }
+		);
 	}
 	if (db().users.some((u) => u.email.toLowerCase() === email)) {
 		return json({ message: 'That email is already registered', success: false }, { status: 409 });
@@ -795,8 +812,14 @@ const updateProfile: Handler = async (ctx) => {
 	const body = await ctx.request.json().catch(() => ({}));
 	if (typeof body.username === 'string' && body.username.trim()) {
 		const name = body.username.trim();
-		if (!/^[A-Za-z0-9]{3,10}$/.test(name))
-			return ok({ success: false, message: 'Username must be 3-10 letters or numbers' }, 400);
+		if (!USERNAME_RE.test(name))
+			return ok(
+				{
+					success: false,
+					message: 'Usernames are 3-20 letters, numbers, dots, dashes or underscores'
+				},
+				400
+			);
 		if (db().users.some((u) => u.id !== user.id && u.username.toLowerCase() === name.toLowerCase()))
 			return ok({ success: false, message: 'That username is taken' }, 409);
 		user.username = name;

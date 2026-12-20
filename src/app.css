@@ -135,16 +135,25 @@ header :is(a, button)[aria-label]::after {
    buttons at 32-40 px, so the box grows only on touch input: a finger gets the
    target it needs and the layout a mouse sees stays exactly as designed. */
 @media (pointer: coarse) {
-.hdr button,
-.hdr a[href],
-.hero-cta,
-.skip-link,
-.sb-item,
-.user-menu-item {
-min-height: 44px;
-}
+	.hdr button,
+	.hdr a[href],
+	.hero-cta,
+	.skip-link,
+	.sb-item,
+	.user-menu-item {
+		min-height: 44px;
+	}
 
-.hdr button {
-min-width: 44px;
-}
+	/* The friends rows draw their Message/Remove/Accept chips at 27 px, which
+	   is upstream's sizing and too small for a finger. Only the height grows,
+	   so the row keeps its shape. */
+	.row-action {
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+	}
+
+	.hdr button {
+		min-width: 44px;
+	}
 }

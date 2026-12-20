@@ -108,10 +108,10 @@
 				<input
 					bind:value={text}
 					placeholder="Write a message…"
-					class="flex-1 rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-sm text-white outline-none focus:border-primary/60"
+					class="min-w-0 flex-1 rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-sm text-white outline-none focus:border-primary/60"
 				/>
 				<button
-					class="rounded-lg bg-primary px-4 text-xs font-bold text-black disabled:opacity-40"
+					class="shrink-0 rounded-lg bg-primary px-4 text-xs font-bold text-black disabled:opacity-40"
 					disabled={!text.trim()}>Send</button
 				>
 			</form>

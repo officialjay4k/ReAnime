@@ -905,6 +905,7 @@
 								<button
 									class="inline-flex h-9 items-center justify-center gap-1 rounded-full bg-primary px-4 text-[0.8rem] font-bold text-primary-foreground transition hover:bg-primary/80 disabled:pointer-events-none disabled:opacity-50 lg:px-5"
 									type="button"
+									aria-label="Publish post"
 									disabled={!title.trim() || !content.trim()}
 									onclick={submit}>Post</button
 								>
@@ -1631,6 +1632,7 @@
 <button
 	class="group fixed top-1/2 right-0 z-50 flex -translate-y-1/2 items-center gap-2 rounded-l-lg border border-r-0 border-border bg-card px-2 py-3 text-muted-foreground transition hover:text-foreground"
 	type="button"
+	hidden={composerOpen}
 	onclick={async () => {
 		await fetch('/api/v1/community/mark-all-read', { method: 'POST' }).catch(() => null);
 	}}

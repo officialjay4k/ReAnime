@@ -2,6 +2,29 @@
 
 Living log. Read this first if the session restarts.
 
+## 2026-12-21 — the flow suite is green, and the phone layout it uncovered
+
+`e2e/flows.spec.ts` now passes 39/39 in 1.2 minutes against staging `:12003`, the
+visual suite passes 30/30, and unit tests are 311/311 with `tsc` and the
+`adapter-node` build clean. Three real bugs fell out of getting there.
+
+- **Stray breakpoints.** 21 `sm:`/`md:`/`lg:`/`xl:` utilities sat outside their
+  `@media` block in the vendored sheet, so phones rendered desktop grids. On
+  `/messages` that made the layout viewport 624px wide, which pushed the Send
+  button off screen and made the click unhittable. `scripts/fix-vendor-breakpoints.mjs`
+  wraps them; `/messages` is 390px again.
+- **Settings moved under the pointer.** `SettingsShell` re-scrolled the pane at
+  60/120/500 ms after mount, so a click already in flight landed somewhere else.
+  At 768px the profile save missed entirely and the display name reverted. The
+  reset is now synchronous plus one frame.
+- **A message composer that could not shrink.** The input needed `min-w-0` and the
+  button `shrink-0`; without them the placeholder set a floor wider than the pane.
+
+Also in this pass: per-project peer usernames in the two-account flow (all three
+viewport projects were claiming `peerprobe`), the display-name flow asserts the
+"Profile updated." toast instead of sleeping, and the visual mask covers the chat
+dock and third-party covers. Details in `DECISIONS.md`.
+
 ## 2026-12-19 — the store scheduler was holding every request for 2.5 s
 
 Writes kept "not landing" in the audit while the document version advanced, and
