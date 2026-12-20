@@ -195,19 +195,37 @@ header :is(a, button)[aria-label]::after {
 		input:not([type='hidden']),
 		select,
 		textarea
-	):not(.player-shell *) {
+	):not(.player-shell *):not(.ar-zone) {
 		min-height: 44px !important;
 		min-width: 44px !important;
 	}
 
 	/* A title in a card list is a link, not prose, so it needs the target too.
-	   `inline-block` keeps it in the text flow while giving the box room to grow.
-	   Links inside a paragraph are exempt: they are read, not tapped. */
-	:where(a[href]):not(:where(p, blockquote) a):not(.player-shell *) {
-		display: inline-block;
-		min-height: 44px !important;
-		min-width: 44px !important;
-		align-content: center;
+   Links inside a paragraph are exempt: they are read, not tapped.
+
+   Size and display are two rules on purpose. This file is unlayered and Tailwind's
+   utilities sit in `@layer utilities`, so anything here outranks `.flex` whatever the
+   specificity: a bare `display: inline-block` turned every hero CTA into a stack of
+   icon over label on touch input. Only links that are not already flex get a display
+   change, and it is `inline-flex` so a leading icon keeps its row. */
+:where(a[href]):not(:where(p, blockquote) a):not(.player-shell *) {
+	min-height: 44px !important;
+	min-width: 44px !important;
+}
+
+:where(a[href]):not(:where(p, blockquote) a):not(.player-shell *):not(.flex):not(
+		.inline-flex
+	) {
+	display: inline-flex;
+	align-items: center;
+}
+
+	/* A poster's corner action sits inside a 48-60px wide card, so the 44px box
+	   spills past the poster edge and under the neighbouring image. Keep the
+	   drawn 28px for these: still above the 24px AA minimum, and fully clickable. */
+	.group button[aria-label='Manage Watchlist'] {
+		min-width: 0 !important;
+		min-height: 0 !important;
 	}
 
 	/* The chat-rules panel is drawn at `scale(.94)`, so a 44 px control inside it
@@ -216,4 +234,65 @@ header :is(a, button)[aria-label]::after {
 		min-height: 47px !important;
 		min-width: 47px !important;
 	}
+}
+
+/* Guides ship as upstream's own markup, so their breadcrumb and result counter
+   keep upstream's white/30 (2.44:1 on black). Lift those two to a passing shade. */
+.guide-html nav.text-white\/30,
+.guide-html .mb-6.text-white\/30 {
+	color: rgb(255 255 255 / 0.62);
+}
+
+/* Upstream paints primary badges with a dark green label (#32500d on #77c600),
+   4.3:1 and worse when an inactive tab dims the whole button to 75% opacity.
+   Black clears 4.5:1 in both states and reads the same at 12px bold. */
+.bg-primary.text-primary-foreground {
+	color: #000;
+}
+
+/* XP chart axis labels ship at #5b5f69 (3.1:1 on the card). Lift them to the
+   grey the rest of the page's secondary text uses; the extra class outranks the
+   vendored rule regardless of stylesheet order. */
+.xp-card .xp-gridline span,
+.xp-card .xp-axis {
+	color: #8b8f99;
+}
+
+/* The schedule's desktop episode label is #83838d on black: 4.47:1, a hair
+   under AA. A slightly lighter grey clears it without changing the look. */
+.schedule-page .time-episode {
+	color: #8b8b95;
+}
+
+/* The password reveal sits in a 16x16 icon box. Keep the icon and give the
+   button a 36px hit area so a thumb can find it (WCAG 2.2 target size). */
+button[aria-label='Show password'],
+button[aria-label='Hide password'] {
+	display: grid;
+	place-items: center;
+	min-width: 2.25rem;
+	min-height: 2.25rem;
+	right: 0.25rem;
+}
+
+/* Upstream's XpPage.css draws the activity timestamps, the chart axis and the
+   "that's everything" note at #5b5f69, which is 3.04:1 on the #0c0d10 card — under
+   the 4.5:1 that 11.5px text needs. Raised to the nearest tone that passes (4.63:1)
+   here instead of editing the vendored copy, so the override stays visible as ours.
+   `!important` because the vendor sheet is imported from the page and lands later. */
+.xp-line-time,
+.xp-axis,
+.xp-gridline span,
+.xp-end {
+color: #767c88 !important;
+}
+
+/* The schedule day tabs inherit #737983 and fade it to 85%, which composites to
+   4.48:1 — just under the 4.5:1 the 10px labels need, and it is the state every
+   visitor sees while the day's list loads. Only the inactive tabs are touched, so
+   the selected tab keeps upstream's brighter colour. #7d838d is 5.15:1. */
+.tab-btn[aria-selected='false'] .tab-day,
+.tab-btn[aria-selected='false'] .tab-date {
+color: #7d838d !important;
+opacity: 1 !important;
 }

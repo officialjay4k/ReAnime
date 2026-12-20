@@ -204,6 +204,7 @@ forever, and thirty such rows had accumulated before this rule existed.
   `select jsonb_array_length(doc->'users') from cloudhub.state where id = 'main'`
   — it should be the real members only.
 
+
 ## Streaming backend: Render + Upstash (2026-12)
 
 The Anivexa aggregator no longer runs on a Cloudflare Worker. It runs on Render
@@ -229,3 +230,23 @@ The document store is Redis-first (`src/lib/server/doc-store.ts`, Lua CAS on
 `reanime:doc:<schema>` plus `…:version`). Postgres remains the source only for
 the one-time migration in `insertDoc`; `probeVersion()` reads the small version
 key, so a request costs one tiny round trip instead of a fourteen-kilobyte read.
+
+## Local servers and builds (added 2026-12-16)
+
+`node server.js` keeps the SvelteKit manifest in memory, so a server started
+before a build serves HTML that points at chunk hashes the build has replaced.
+The browser then requests files that no longer exist and, with six connections
+per host, later navigations stall until they time out. After every build, stop
+the servers and start them again.
+
+Stop them by PID, not by pattern. `PORT` and `REANIME_DATA_DIR` live in the
+environment, not in the command line, so `pkill -f "REANIME_DATA_DIR=..."`
+matches nothing and the old process keeps the port:
+
+```bash
+for p in $(pgrep -f "node server.js"); do
+  echo "$p $(tr '\0' '\n' < /proc/$p/environ | grep -m1 '^PORT=')"
+done
+kill <pid>
+```
+

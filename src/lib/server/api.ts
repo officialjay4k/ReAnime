@@ -27,8 +27,15 @@ import {
 import { b64, signQuery, unb64, verifyQuery } from '$lib/server/stream-token';
 import { clearartFor } from '$lib/hero-art';
 import { isThrowawayEmail } from '$lib/server/email-guard';
+import { getEdgeCache } from '$lib/server/edge-cache';
+import {
+	checkIdempotency,
+	fingerprint,
+	pageLimit,
+	pageOffset,
+	rememberIdempotency
+} from '$lib/server/api-limits';
 import { leave, touch, watchingEpisode, watchingTitle, isViewerId } from '$lib/server/presence';
-import logos from '../../../data/logos.json';
 import {
 	storeReady,
 	storeMetrics,
@@ -57,10 +64,13 @@ import {
 	type WatchlistEntry,
 	type MediaRow,
 	type Progress,
-	type Comment as CommentRow
+	type Comment as CommentRow,
+	type Room,
+	type RoomPlayback,
+	type RoomChat
 } from '$lib/server/db';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
-import { DEFAULT_AVATAR, avatarOf } from '$lib/avatar';
+import { avatarOf } from '$lib/avatar';
 import { askKind, canAccept, pairOf } from '$lib/server/friends';
 import { nextLikeCount, resolveVote, type Vote } from '$lib/server/comment-votes';
 import { xpPage } from '$lib/server/xp';
@@ -95,7 +105,7 @@ import {
 	newOnSitePayload,
 	upcomingPayload
 } from '$lib/server/home';
-import { bumpViews, feedArticle, feedArticles } from '$lib/server/news-feed';
+import { bumpViews, feedArticle, feedArticles, flushViews } from '$lib/server/news-feed';
 import {
 	addRequest,
 	myRequests,
@@ -157,8 +167,6 @@ import {
 	offerDraw,
 	myTable
 } from '$lib/server/chess';
-import { pgEnabled, currentVersion } from '$lib/server/pg';
-import { getEdgeCache, edgeMetrics } from '$lib/server/edge-cache';
 
 type Ctx = { cookies: Cookies; url: URL; request: Request; params: Record<string, string> };
 type Handler = (ctx: Ctx) => Response | Promise<Response>;
@@ -251,7 +259,7 @@ const cardShape = (a: Anime) => ({
 });
 
 const homeLatest: Handler = (ctx) => {
-	const limit = Number(ctx.url.searchParams.get('limit') ?? 12);
+	const limit = pageLimit(ctx.url.searchParams.get('limit'), 12);
 	const lang = ctx.url.searchParams.get('lang') ?? 'all';
 	const cursor = ctx.url.searchParams.get('cursor');
 	const page = homeLatestAired(limit, lang, cursor);
@@ -266,7 +274,7 @@ const homeLatest: Handler = (ctx) => {
 };
 
 const homeNew: Handler = (ctx) => {
-	const limit = Number(ctx.url.searchParams.get('limit') ?? 12);
+	const limit = pageLimit(ctx.url.searchParams.get('limit'), 12);
 	const cursor = ctx.url.searchParams.get('cursor');
 	const page = homeNewOnSite(limit, cursor);
 	return ok({
@@ -277,7 +285,7 @@ const homeNew: Handler = (ctx) => {
 };
 
 const homeUpcomingRows: Handler = (ctx) => {
-	const limit = Number(ctx.url.searchParams.get('limit') ?? 12);
+	const limit = pageLimit(ctx.url.searchParams.get('limit'), 12);
 	const cursor = ctx.url.searchParams.get('cursor');
 	const page = homeUpcoming(limit, cursor);
 	return ok({
@@ -382,6 +390,24 @@ const login: Handler = async (ctx) => {
 		return json({ message: 'Invalid email or password', success: false }, { status: 401 });
 	}
 	forgive(loginKey);
+	// A banned account cannot come back in; the ban is only lifted by an admin.
+	if (user.banned) {
+		const until = user.ban_until ? Date.parse(user.ban_until) : 0;
+		if (!until || until > Date.now()) {
+			return json(
+				{
+					message: user.ban_reason
+						? `This account is banned: ${user.ban_reason}`
+						: 'This account is banned',
+					success: false
+				},
+				{ status: 403 }
+			);
+		}
+		user.banned = false;
+		user.ban_reason = '';
+		user.ban_until = null;
+	}
 	if (user.email_verified === false) {
 		return json(
 			{
@@ -1249,7 +1275,7 @@ const statusBoard: Handler = () => {
 
 const topAnime: Handler = (ctx) => {
 	const period = ctx.url.searchParams.get('period') ?? 'today';
-	const limit = Number(ctx.url.searchParams.get('limit') ?? 10);
+	const limit = pageLimit(ctx.url.searchParams.get('limit'), 10);
 	// Ranking is derived from the catalogue snapshot on every request; nothing is
 	// pinned to an editorial order captured from another site.
 	return ok({ cached: false, period, data: ranked(periodBucket(period), limit).map(cardShape) });
@@ -1257,7 +1283,7 @@ const topAnime: Handler = (ctx) => {
 
 const listAnime: Handler = (ctx) => {
 	const kind = ctx.url.searchParams.get('kind') ?? 'trending';
-	const limit = Number(ctx.url.searchParams.get('limit') ?? 12);
+	const limit = pageLimit(ctx.url.searchParams.get('limit'), 12);
 	return ok({ kind, data: bucket(kind, limit).map(cardShape) });
 };
 
@@ -1438,7 +1464,7 @@ const searchHandler: Handler = (ctx) => {
 	const started = Date.now();
 	const q = ctx.url.searchParams.get('q') ?? '';
 	// The original coerces a missing or non-positive limit back to 20.
-	const asked = Number(ctx.url.searchParams.get('limit') ?? 20);
+	const asked = pageLimit(ctx.url.searchParams.get('limit'), 20);
 	const limit = Number.isFinite(asked) && asked > 0 ? asked : 20;
 	// The app paginates with `?page=`, the endpoint also takes an explicit offset.
 	const page = Math.max(1, Number(ctx.url.searchParams.get('page') ?? 1) || 1);
@@ -1481,7 +1507,7 @@ const searchFilters: Handler = () => ok({ success: true, ...filterVocabulary() }
 
 const searchUsers: Handler = (ctx) => {
 	const q = (ctx.url.searchParams.get('q') ?? '').toLowerCase();
-	const limit = Number(ctx.url.searchParams.get('limit') ?? 5);
+	const limit = pageLimit(ctx.url.searchParams.get('limit'), 5);
 	const page = Number(ctx.url.searchParams.get('page') ?? 1);
 	const users = db()
 		.users.filter(
@@ -1628,7 +1654,7 @@ const scheduleHandlerLocal: Handler = (ctx) => {
 
 const continueWatching: Handler = (ctx) => {
 	const user = authed(ctx);
-	const limit = Number(ctx.url.searchParams.get('limit') ?? 10);
+	const limit = pageLimit(ctx.url.searchParams.get('limit'), 10);
 	// Progress is tracked per episode, so a series you have watched three
 	// episodes of has three rows. The shelf shows one card per series, taken
 	// from the most recent episode.
@@ -1739,13 +1765,16 @@ const postProgress: Handler = async (ctx) => {
 		const counted = strike(user);
 		if (counted.frozen) freeze(user, 'Two episodes playing at once');
 		save();
+		// `paused` is what tells the player to stop beating; a frozen account that only
+		// ever saw the concurrent answer would keep retrying for a day.
 		return ok({
 			success: true,
 			progress: row,
 			xp: 0,
 			accounted_secs: session.seconds,
 			verified: true,
-			concurrent: true
+			concurrent: true,
+			paused: frozen(user)
 		});
 	}
 
@@ -1921,8 +1950,8 @@ function watchlistPayload(rows: WatchlistEntry[], url: URL) {
 	const folder = url.searchParams.get('folder') ?? url.searchParams.get('status') ?? 'All';
 	const sort = url.searchParams.get('sort') ?? 'updated';
 	const query = (url.searchParams.get('q') ?? '').trim().toLowerCase();
-	const limit = Math.max(1, Math.min(500, Number(url.searchParams.get('limit') ?? 100) || 100));
-	const offset = Math.max(0, Number(url.searchParams.get('offset') ?? 0) || 0);
+	const limit = Math.max(1, Math.min(500, pageLimit(url.searchParams.get('limit'), 100) || 100));
+	const offset = pageOffset(url.searchParams.get('offset'));
 
 	const counts: Record<string, number> = { All: rows.length };
 	for (const f of FOLDERS) counts[f.id] = rows.filter((r) => r.status === f.status).length;
@@ -2579,7 +2608,7 @@ const cleanupHandler: Handler = async (ctx) => {
 };
 
 const topPosts: Handler = (ctx) => {
-	const limit = Number(ctx.url.searchParams.get('limit') ?? 5);
+	const limit = pageLimit(ctx.url.searchParams.get('limit'), 5);
 	const rank = (p: any) => (typeof p.top_order === 'number' ? p.top_order : 1e6);
 	const live = [...db().posts].sort((a: any, b: any) => rank(a) - rank(b) || b.votes - a.votes);
 	const rows = live.map((p) => postShape(p, viewerId(ctx)));
@@ -2612,7 +2641,7 @@ const communityStats: Handler = () => {
 };
 
 const communityTrending: Handler = (ctx) => {
-	const limit = Number(ctx.url.searchParams.get('limit') ?? 5);
+	const limit = pageLimit(ctx.url.searchParams.get('limit'), 5);
 	const rows = [...db().posts]
 		.sort((a, b) => b.votes - a.votes)
 		.slice(0, limit)
@@ -2623,9 +2652,9 @@ const communityTrending: Handler = (ctx) => {
 
 const listPosts: Handler = (ctx) => {
 	const page = Number(ctx.url.searchParams.get('page') ?? 1);
-	const limit = Number(ctx.url.searchParams.get('limit') ?? 10);
+	const limit = pageLimit(ctx.url.searchParams.get('limit'), 10);
 	const offset = Number(ctx.url.searchParams.get('offset') ?? (page - 1) * limit);
-	const perPage = Number(ctx.url.searchParams.get('limit') ?? 16);
+	const perPage = pageLimit(ctx.url.searchParams.get('limit'), 16);
 	const live = [...db().posts].sort(
 		(a, b) =>
 			Number(b.pinned) - Number(a.pinned) || +new Date(b.created_at) - +new Date(a.created_at)
@@ -3520,15 +3549,235 @@ const createRoom: Handler = async (ctx) => {
 	return ok({ success: true, room });
 };
 
-const roomBySlug: Handler = (ctx) => {
-	const room = db().rooms.find((r) => r.slug === ctx.params.slug);
-	if (!room) return json({ success: false }, { status: 404 });
+/* -------------------------------------------------------- watch parties -- */
+
+/** A member row older than this is someone who closed the tab rather than left. */
+const ROOM_PRESENCE_TTL = 45_000;
+/** How long the room waits for an absent host before anyone may drive playback. */
+const ROOM_HOST_GRACE = 60_000;
+
+const roomRow = (slug: string): Room | undefined => db().rooms.find((r) => r.slug === slug);
+
+const roomMembers = (slug: string) => {
+	const store = db();
+	if (!store.room_members) store.room_members = [];
+	const cutoff = Date.now() - ROOM_PRESENCE_TTL;
+	return store.room_members
+		.filter((m) => m.slug === slug && Date.parse(m.at) >= cutoff)
+		.map((m) => {
+			const u = store.users.find((x) => x.id === m.user_id);
+			if (!u) return null;
+			return {
+				id: u.id,
+				username: u.username,
+				pfp: u.pfp ?? '',
+				level: u.level ?? 1,
+				role: u.role ?? 'User',
+				at: m.at
+			};
+		})
+		.filter((m): m is NonNullable<typeof m> => m !== null);
+};
+
+/** The stored playback, or the room sitting at zero, paused, never touched. */
+const roomPlayback = (slug: string): RoomPlayback => {
+	const store = db();
+	if (!store.room_playback) store.room_playback = [];
+	const row = store.room_playback.find((r) => r.slug === slug);
+	return (
+		row ?? {
+			slug,
+			position: 0,
+			playing: false,
+			updated_at: new Date(0).toISOString(),
+			updated_by: ''
+		}
+	);
+};
+
+const roomTouch = (slug: string, userId: string) => {
+	const store = db();
+	if (!store.room_members) store.room_members = [];
+	const row = store.room_members.find((m) => m.slug === slug && m.user_id === userId);
+	if (row) row.at = new Date().toISOString();
+	else store.room_members.push({ slug, user_id: userId, at: new Date().toISOString() });
+};
+
+/**
+ * Who may seek and pause. The host always can. Everyone else can once the host has
+ * been gone for the grace period — a party whose host shut the laptop should not
+ * be stuck on the same frame forever.
+ */
+const roomCanControl = (room: Room, members: { id: string }[], viewer: User | null): boolean => {
+	if (!viewer) return false;
+	if (room.host_id === viewer.id) return true;
+	if (members.some((m) => m.id === room.host_id)) return false;
+	const hostGone = Date.now() - Date.parse(room.created_at) > ROOM_HOST_GRACE;
+	return hostGone && members.some((m) => m.id === viewer.id);
+};
+
+const roomPayload = (room: Room, viewer: User | null) => {
+	const store = db();
+	const members = roomMembers(room.slug);
+	const host = store.users.find((u) => u.id === room.host_id);
 	const anime = byId(room.anime_id);
+	return {
+		success: true,
+		room: {
+			...room,
+			members: members.length,
+			time: timeAgo(room.created_at),
+			host_name: host?.username ?? room.host_name ?? ''
+		},
+		members,
+		playback: roomPlayback(room.slug),
+		host: host ? { id: host.id, username: host.username, pfp: host.pfp ?? '' } : null,
+		anime: anime ? cardShape(anime) : null,
+		is_host: viewer?.id === room.host_id,
+		can_control: roomCanControl(room, members, viewer)
+	};
+};
+
+const roomBySlug: Handler = (ctx) => {
+	const room = roomRow(ctx.params.slug);
+	if (!room) return json({ success: false }, { status: 404 });
+	const viewer = currentUser(ctx.cookies)?.user ?? null;
+	if (viewer) roomTouch(room.slug, viewer.id);
+	return ok(roomPayload(room, viewer));
+};
+
+const roomJoin: Handler = (ctx) => {
+	const user = authed(ctx);
+	const room = roomRow(ctx.params.slug);
+	if (!room) return json({ success: false }, { status: 404 });
+	roomTouch(room.slug, user.id);
+	const payload = roomPayload(room, user);
+	room.participants = Math.max(1, payload.members.length);
+	return ok(payload);
+};
+
+const roomLeave: Handler = (ctx) => {
+	const user = authed(ctx);
+	const store = db();
+	if (!store.room_members) store.room_members = [];
+	const before = store.room_members.length;
+	store.room_members = store.room_members.filter(
+		(m) => !(m.slug === ctx.params.slug && m.user_id === user.id)
+	);
+	const room = roomRow(ctx.params.slug);
+	if (room) room.participants = Math.max(0, roomMembers(room.slug).length);
+	return ok({ success: true, removed: before !== store.room_members.length });
+};
+
+const roomState: Handler = (ctx) => {
+	const room = roomRow(ctx.params.slug);
+	if (!room) return json({ success: false }, { status: 404 });
+	const viewer = currentUser(ctx.cookies)?.user ?? null;
+	// Polling is the heartbeat: a member still polling is still watching.
+	if (viewer) roomTouch(room.slug, viewer.id);
+	const members = roomMembers(room.slug);
+	// The lobby lists `participants`; keep it honest as presence expires.
+	if (room.participants !== members.length) room.participants = members.length;
 	return ok({
 		success: true,
-		room: { ...room, time: timeAgo(room.created_at) },
-		anime: anime ? cardShape(anime) : null
+		members,
+		playback: roomPlayback(room.slug),
+		host_id: room.host_id,
+		can_control: roomCanControl(room, members, viewer),
+		server_time: new Date().toISOString()
 	});
+};
+
+const roomChatGet: Handler = (ctx) => {
+	const room = roomRow(ctx.params.slug);
+	if (!room) return json({ success: false }, { status: 404 });
+	const store = db();
+	if (!store.room_chat) store.room_chat = [];
+	const since = Number(ctx.url.searchParams.get('since') ?? 0) || 0;
+	const rows = store.room_chat
+		.filter((m) => m.slug === room.slug)
+		.slice(-200)
+		.map((m) => {
+			const u = store.users.find((x) => x.id === m.user_id);
+			return {
+				id: m.id,
+				body: m.body,
+				at: m.at,
+				user_id: m.user_id,
+				username: u?.username ?? 'someone',
+				pfp: u?.pfp ?? ''
+			};
+		});
+	return ok({
+		success: true,
+		messages: since ? rows.filter((m) => Date.parse(m.at) > since) : rows
+	});
+};
+
+const roomChatPost: Handler = async (ctx) => {
+	const user = authed(ctx);
+	const room = roomRow(ctx.params.slug);
+	if (!room) return json({ success: false }, { status: 404 });
+	const body = await ctx.request.json().catch(() => ({}) as Record<string, unknown>);
+	const text = String(body.body ?? '')
+		.replace(/\s+/g, ' ')
+		.trim()
+		.slice(0, 400);
+	if (!text) return json({ success: false, message: 'Empty message' }, { status: 400 });
+	const store = db();
+	if (!store.room_chat) store.room_chat = [];
+	const row: RoomChat = {
+		slug: room.slug,
+		id: uid(),
+		user_id: user.id,
+		body: text,
+		at: new Date().toISOString()
+	};
+	store.room_chat.push(row);
+	// A party is short-lived: keep the last few hundred lines, not the archive.
+	const mine = store.room_chat.filter((m) => m.slug === room.slug);
+	if (mine.length > 300) {
+		const drop = new Set(mine.slice(0, mine.length - 300).map((m) => m.id));
+		store.room_chat = store.room_chat.filter((m) => !drop.has(m.id));
+	}
+	roomTouch(room.slug, user.id);
+	return ok({
+		success: true,
+		message: {
+			id: row.id,
+			body: row.body,
+			at: row.at,
+			user_id: user.id,
+			username: user.username,
+			pfp: user.pfp ?? ''
+		}
+	});
+};
+
+const roomSetPlayback: Handler = async (ctx) => {
+	const user = authed(ctx);
+	const room = roomRow(ctx.params.slug);
+	if (!room) return json({ success: false }, { status: 404 });
+	const members = roomMembers(room.slug);
+	if (!roomCanControl(room, members, user)) {
+		return ok({ success: false, reason: 'host', can_control: false }, 403);
+	}
+	const body = await ctx.request.json().catch(() => ({}) as Record<string, unknown>);
+	const position = Number(body.position);
+	const store = db();
+	if (!store.room_playback) store.room_playback = [];
+	const row: RoomPlayback = {
+		slug: room.slug,
+		position: Number.isFinite(position) ? Math.min(86_400, Math.max(0, position)) : 0,
+		playing: body.playing === true,
+		updated_at: new Date().toISOString(),
+		updated_by: user.id
+	};
+	const idx = store.room_playback.findIndex((r) => r.slug === room.slug);
+	if (idx === -1) store.room_playback.push(row);
+	else store.room_playback[idx] = row;
+	roomTouch(room.slug, user.id);
+	return ok({ success: true, playback: row });
 };
 
 /* ------------------------------------------------------------------ shop -- */
@@ -3657,7 +3906,7 @@ const requireAdmin = (ctx: Ctx) => {
 const adminUsers: Handler = (ctx) => {
 	requireAdmin(ctx);
 	const page = Math.max(1, Number(ctx.url.searchParams.get('page') ?? 1) || 1);
-	const limit = Math.min(100, Math.max(10, Number(ctx.url.searchParams.get('limit') ?? 50) || 50));
+	const limit = Math.min(100, Math.max(10, pageLimit(ctx.url.searchParams.get('limit'), 50) || 50));
 	const rows = [...db().users].sort((a, b) =>
 		String(b.created_at ?? '').localeCompare(String(a.created_at ?? ''))
 	);
@@ -3670,7 +3919,10 @@ const adminUsers: Handler = (ctx) => {
 		level: user.level,
 		xp: user.xp,
 		avatar: avatarOf(user),
-		email_verified: user.email_verified !== false
+		email_verified: user.email_verified !== false,
+		banned: Boolean(user.banned),
+		ban_reason: user.ban_reason ?? '',
+		ban_until: user.ban_until ?? null
 	}));
 	return ok({ users, total: rows.length });
 };
@@ -3717,6 +3969,120 @@ const adminSetRole: Handler = async (ctx) => {
 	target.role = role;
 	save();
 	return ok({ success: true, id: target.id, username: target.username, role });
+};
+
+/**
+ * Ban a member, or lift it. A ban drops every session the account holds, so it
+ * takes effect on the next request rather than whenever the cookie happens to
+ * expire; `ban_until` empty means indefinitely.
+ */
+const adminSetBan: Handler = async (ctx) => {
+	const actor = requireAdmin(ctx);
+	const target = db().users.find((entry) => entry.id === (ctx.params.id ?? ctx.params.slug));
+	if (!target) return json({ success: false, message: 'No such member' }, { status: 404 });
+	if (target.id === actor.id) throw error(400, 'You cannot ban yourself');
+	if (target.role === 'Admin' && actor.role !== 'Admin') throw error(403, 'Admins only');
+	const body = (await ctx.request.json().catch(() => ({}))) as {
+		banned?: unknown;
+		reason?: unknown;
+		until?: unknown;
+	};
+	const banned = body.banned !== false;
+	const until = String(body.until ?? '').trim();
+	target.banned = banned;
+	if (banned) {
+		target.ban_reason = String(body.reason ?? '').slice(0, 200);
+		target.ban_until = until && !Number.isNaN(Date.parse(until)) ? until : null;
+		db().sessions = db().sessions.filter((session) => session.user_id !== target.id);
+	} else {
+		target.ban_reason = '';
+		target.ban_until = null;
+	}
+	save();
+	return ok({
+		success: true,
+		id: target.id,
+		username: target.username,
+		banned: Boolean(target.banned),
+		reason: target.ban_reason ?? '',
+		until: target.ban_until ?? null
+	});
+};
+
+/** Recent comments with the flag that hides them, for the moderation list. */
+const adminComments: Handler = (ctx) => {
+	requireAdmin(ctx);
+	const only = ctx.url.searchParams.get('filter') ?? 'all';
+	const rows = [...db().comments]
+		.sort((a, b) => String(b.created_at ?? '').localeCompare(String(a.created_at ?? '')))
+		.filter((row) => (only === 'hidden' ? row.hidden : only === 'visible' ? !row.hidden : true))
+		.slice(0, 100)
+		.map((row) => {
+			const author = db().users.find((user) => user.id === row.user_id);
+			return {
+				id: row.id,
+				body: row.body,
+				created_at: row.created_at,
+				hidden: Boolean(row.hidden),
+				target_type: row.target_type,
+				target_id: row.target_id,
+				username: author?.username ?? 'unknown',
+				avatar: author ? avatarOf(author) : ''
+			};
+		});
+	return ok({ success: true, comments: rows });
+};
+
+/** Hide or restore a comment. Hidden comments vanish from every public read. */
+const adminHideComment: Handler = async (ctx) => {
+	requireAdmin(ctx);
+	const row = db().comments.find((comment) => comment.id === (ctx.params.id ?? ctx.params.slug));
+	if (!row) return json({ success: false, message: 'No such comment' }, { status: 404 });
+	const body = (await ctx.request.json().catch(() => ({}))) as { hidden?: unknown };
+	row.hidden = body.hidden !== false;
+	save();
+	return ok({ success: true, id: row.id, hidden: row.hidden });
+};
+
+/** The request pool, as the admin queue: one row per title still pending. */
+const adminRequests: Handler = (ctx) => {
+	requireAdmin(ctx);
+	const sort = (ctx.url.searchParams.get('sort') ?? 'most') as 'most' | 'recent' | 'waiting' | 'az';
+	return ok({ success: true, requests: pool(sort), totals: poolTotals() });
+};
+
+/**
+ * Close a request. `approve` marks the title wanted and notifies the queue;
+ * `dismiss` drops every pending request for it. Neither adds the title to the
+ * catalog — an admin does that through the media form.
+ */
+const adminSettleRequest: Handler = async (ctx) => {
+	requireAdmin(ctx);
+	const body = (await ctx.request.json().catch(() => ({}))) as {
+		action?: unknown;
+		anime_id?: unknown;
+	};
+	const action = String(body.action ?? 'dismiss');
+	const animeId = String(body.anime_id ?? ctx.params.id ?? ctx.params.slug);
+	if (!animeId) throw error(400, 'Missing title');
+	const rows = db().requests.filter((row) => row.anime_id === animeId && row.status === 'PENDING');
+	if (!rows.length) return json({ success: false, message: 'Nothing pending' }, { status: 404 });
+	const stamp = new Date().toISOString();
+	for (const row of rows) {
+		row.status = action === 'approve' ? 'APPROVED' : 'DISMISSED';
+		row.settled_at = stamp;
+		if (action === 'approve') {
+			notify(
+				row.user_id,
+				'system',
+				'Your request was approved',
+				`${row.title} is on the admin list — it lands as soon as a source is added.`,
+				'/requests'
+			);
+		}
+	}
+	save();
+	return ok({ success: true, action, anime_id: animeId, affected: rows.length });
 };
 
 /** Whole document as a download, for a snapshot before opening the site up. */
@@ -4168,7 +4534,7 @@ const leaderboard: Handler = (ctx) => {
 	// Range is the selector the board carries: day / week / month. Anything the
 	// store has no timestamp for (total XP, lifetime views) stays lifetime.
 	const range = ctx.url.searchParams.get('period') ?? ctx.url.searchParams.get('range') ?? 'week';
-	const limit = Math.min(25, Math.max(3, Number(ctx.url.searchParams.get('limit') ?? 10) || 10));
+	const limit = Math.min(25, Math.max(3, pageLimit(ctx.url.searchParams.get('limit'), 10) || 10));
 	const span = range === 'day' ? 86_400_000 : range === 'month' ? 30 * 86_400_000 : 7 * 86_400_000;
 	const since = Date.now() - span;
 	const inRange = (iso?: string | null) => !iso || Date.parse(iso) >= since;
@@ -4883,6 +5249,11 @@ const ROUTES: [RegExp, Record<string, Handler>][] = [
 	[/^\/watch2gether\/rooms$/, { GET: rooms }],
 	[/^\/watch2gether\/create$/, { POST: createRoom }],
 	[/^\/watch2gether\/rooms\/([^/]+)$/, { GET: roomBySlug }],
+	[/^\/watch2gether\/rooms\/([^/]+)\/join$/, { POST: roomJoin }],
+	[/^\/watch2gether\/rooms\/([^/]+)\/leave$/, { POST: roomLeave }],
+	[/^\/watch2gether\/rooms\/([^/]+)\/state$/, { GET: roomState }],
+	[/^\/watch2gether\/rooms\/([^/]+)\/playback$/, { POST: roomSetPlayback }],
+	[/^\/watch2gether\/rooms\/([^/]+)\/chat$/, { GET: roomChatGet, POST: roomChatPost }],
 	[/^\/chess\/tables$/, { GET: chessHall, POST: chessOpen }],
 	[/^\/chess\/tables\/([^/]+)\/join$/, { POST: chessJoin }],
 	[/^\/chess\/tables\/([^/]+)$/, { DELETE: chessClose }],
@@ -4908,6 +5279,11 @@ const ROUTES: [RegExp, Record<string, Handler>][] = [
 	[/^\/admin\/users$/, { GET: adminUsers }],
 	[/^\/admin\/users\/([^/]+)\/password$/, { POST: adminResetPassword }],
 	[/^\/admin\/users\/([^/]+)\/role$/, { PATCH: adminSetRole, POST: adminSetRole }],
+	[/^\/admin\/users\/([^/]+)\/ban$/, { POST: adminSetBan, DELETE: adminSetBan }],
+	[/^\/admin\/comments$/, { GET: adminComments }],
+	[/^\/admin\/comments\/([^/]+)\/hide$/, { POST: adminHideComment }],
+	[/^\/admin\/requests$/, { GET: adminRequests }],
+	[/^\/admin\/requests\/([^/]+)\/settle$/, { POST: adminSettleRequest }],
 	[/^\/admin\/backup$/, { GET: adminBackup }],
 	[/^\/admin\/media$/, { GET: adminMedia, POST: adminAddMedia }],
 	[/^\/admin\/media\/([^/]+)$/, { DELETE: adminDeleteMedia }],
@@ -4971,12 +5347,50 @@ function throttled(request: Request, path: string, cookies: Cookies): Response |
 	);
 }
 
+/**
+ * Reads that cost a store round-trip and answer the same for everyone. Only these
+ * are ever given a public cache header, and only when the caller carries no
+ * session, so a personalised answer can never be stored against the URL.
+ */
+const PUBLIC_READS = [/^\/home(\/|$)/, /^\/news(\/|$)/, /^\/anime\/[^/]+$/, /^\/search$/, /^\/schedule(\/|$)/];
+
+const publicCacheFor = (path: string): string | null => {
+	if (!PUBLIC_READS.some((re) => re.test(path))) return null;
+	// Home changes as the catalogue moves; a minute of staleness is invisible.
+	if (path.startsWith('/home')) return 'public, max-age=30, s-maxage=60, stale-while-revalidate=300';
+	return 'public, max-age=30, s-maxage=120, stale-while-revalidate=300';
+};
+
 export async function dispatch(request: Request, url: URL, cookies: Cookies): Promise<Response> {
 	const path = '/' + url.pathname.replace(/^\/api\/v1\/?/, '');
 	const limited = throttled(request, path, cookies);
 	if (limited) {
 		console.log('[req]', request.method, path, 429);
 		return limited;
+	}
+
+	// A retried write must not create the row twice. The key is the caller's; the
+	// fingerprint is the request's, so reusing a key for a different payload is a
+	// conflict instead of a replay of the wrong answer.
+	const mutating = request.method !== 'GET' && request.method !== 'HEAD';
+	const idemKey = mutating ? request.headers.get('idempotency-key') : null;
+	let print = '';
+	if (idemKey) {
+		const raw = await request.clone().text().catch(() => '');
+		print = fingerprint(request.method, path, raw);
+		const check = checkIdempotency(idemKey, print);
+		if (check.kind === 'replay') {
+			return new Response(check.response.body, {
+				status: check.response.status,
+				headers: { 'content-type': check.response.contentType, 'x-idempotent-replay': '1' }
+			});
+		}
+		if (check.kind === 'conflict') {
+			return json(
+				{ success: false, message: 'Idempotency-Key was already used for a different request' },
+				{ status: 409 }
+			);
+		}
 	}
 	for (const [re, handlers] of ROUTES) {
 		const match = re.exec(path);
@@ -4990,12 +5404,40 @@ export async function dispatch(request: Request, url: URL, cookies: Cookies): Pr
 		});
 		const started = Date.now();
 		const mark = writeMark();
-		const response = await handler({ cookies, url, request, params });
-		console.log('[req]', request.method, path, response.status, Date.now() - started + 'ms');
-		// Only a request that changed something waits for its commit. A read that flushed
-		// anyway queued behind whatever write another request had in flight.
-		if (writeMark() !== mark) await flush();
-		return response;
+		try {
+			const response = await handler({ cookies, url, request, params });
+			console.log('[req]', request.method, path, response.status, Date.now() - started + 'ms');
+			// Only a request that changed something waits for its commit. A read that flushed
+			// anyway queued behind whatever write another request had in flight.
+			if (writeMark() !== mark) await flush();
+			if (idemKey && response.status < 500 && !response.headers.get('content-type')?.includes('event-stream')) {
+				const text = await response.clone().text();
+				rememberIdempotency(idemKey, print, {
+					status: response.status,
+					body: text,
+					contentType: response.headers.get('content-type') ?? 'application/json'
+				});
+			}
+			// Views are written on a minute window; a read is when that window closes.
+			flushViews();
+			const cache = request.method === 'GET' ? publicCacheFor(path) : null;
+			if (cache && !response.headers.has('cache-control') && !cookies.get('session')) {
+				const cached = new Response(response.body, response);
+				cached.headers.set('cache-control', cache);
+				return cached;
+			}
+			return response;
+		} catch (thrown) {
+			// `error(401, …)` from a guard would otherwise reach SvelteKit and render the
+			// HTML error page, which an API client cannot parse.
+			const status = (thrown as { status?: number }).status ?? 500;
+			const body = (thrown as { body?: { message?: string } }).body;
+			const message = body?.message ?? (thrown as Error)?.message ?? 'Something went wrong';
+			console.log('[req]', request.method, path, status, Date.now() - started + 'ms');
+			if (writeMark() !== mark) await flush();
+			if (status >= 500) console.error('[api]', request.method, path, thrown);
+			return json({ success: false, message }, { status });
+		}
 	}
 	return json(
 		{ success: false, message: `No route for ${request.method} ${path}` },

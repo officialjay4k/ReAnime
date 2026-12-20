@@ -37,8 +37,8 @@ const EMPTY_TTL_MS = 30 * 1000;
 let cache: { at: number; items: FeedArticle[] } = { at: 0, items: [] };
 let inflight: Promise<FeedArticle[]> | null = null;
 
-// Workers cancel the I/O of a finished request, so a refresh promise handed to a
-// later request never settles. There each request refreshes for itself.
+// Workers cancel the I/O of a finished request, so background work has to be handed
+// to the platform through waitUntil or it never settles.
 let inlineFeeds = false;
 let keepAlive: ((work: Promise<unknown>) => void) | null = null;
 
@@ -190,7 +190,7 @@ const ogImage = async (url: string): Promise<string> => {
 	}
 };
 
-const enrich = async (items: FeedArticle[]): Promise<FeedArticle[]> => {
+const enrichImages = async (items: FeedArticle[]): Promise<FeedArticle[]> => {
 	const missing = items.filter((a) => !a.image).slice(0, 16);
 	await Promise.all(
 		missing.map(async (a) => {
@@ -200,7 +200,7 @@ const enrich = async (items: FeedArticle[]): Promise<FeedArticle[]> => {
 	return items;
 };
 
-const load = async (): Promise<FeedArticle[]> => {
+const loadFeeds = async (): Promise<FeedArticle[]> => {
 	const results = await Promise.all(
 		FEEDS.map(async (feed) => {
 			try {
@@ -221,56 +221,161 @@ const load = async (): Promise<FeedArticle[]> => {
 		.filter((a) => (seen.has(a.slug) ? false : (seen.add(a.slug), true)))
 		.sort((a, b) => Date.parse(b.published_at) - Date.parse(a.published_at))
 		.slice(0, 60);
-	return enrich(list);
+	return list;
 };
 
-export const feedArticles = async (): Promise<FeedArticle[]> => {
-	const age = Date.now() - cache.at;
-	const refresh = () => {
-		if (inflight) return inflight;
-		inflight = load()
-			.then((items) => {
-				cache = { at: Date.now(), items: items.length ? items : cache.items };
-				return cache.items;
-			})
-			.catch(() => {
+/**
+ * The document is the only copy every instance can see. An isolate cache answers
+ * one worker, the edge cache one colo, and on a runtime with neither (this
+ * deployment reports `runtime: node` and no cache binding) every request was cold:
+ * it raced the feeds against a 400 ms timer, answered an empty list, and the
+ * refresh behind it was cancelled when the response ended. That is the flapping
+ * /api/v1/news — one article, then none. The row is written inside the request so
+ * the flush before the response makes it durable.
+ */
+const STORE_ID = 'feed';
+const STORE_MAX = 40;
+
+/** Bodies are fetched per article and cached separately; carrying 60 of them here
+ *  would put the feed in every document commit. */
+const toStore = (items: FeedArticle[]) =>
+	items.slice(0, STORE_MAX).map(({ body: _body, ...rest }) => rest);
+
+const readStore = (): { at: number; items: FeedArticle[] } | null => {
+	try {
+		const row = db().news_cache?.find((entry) => entry.id === STORE_ID);
+		if (!row || !Array.isArray(row.items) || !row.items.length) return null;
+		const items = row.items.map((raw) => {
+			const item = raw as unknown as FeedArticle;
+			return { ...item, body: item.body?.length ? item.body : [item.excerpt] };
+		});
+		return { at: Number(row.at) || 0, items };
+	} catch {
+		return null;
+	}
+};
+
+const writeStore = (at: number, items: FeedArticle[]): void => {
+	if (!items.length) return;
+	try {
+		const store = db();
+		store.news_cache ??= [];
+		const trimmed = toStore(items);
+		const row = store.news_cache.find((entry) => entry.id === STORE_ID);
+		if (row) {
+			row.at = at;
+			row.items = trimmed;
+		} else {
+			store.news_cache.push({ id: STORE_ID, at, items: trimmed });
+		}
+		save();
+	} catch {
+		/* the in-process copy still serves this instance */
+	}
+};
+
+const EDGE_KEY = 'https://reanime.internal/__news-feed.json';
+const EDGE_TTL_S = Math.round(TTL_MS / 1000);
+// Only the first request after a deployment has no copy anywhere. It waits for the
+// feeds so the shared row is written while the response is still open; every later
+// request reads that row instead of paying this. Three feeds cold take about 4 s
+// (DNS and TLS to three hosts), so the window is wide enough not to answer empty.
+const COLD_WAIT_MS = 5000;
+
+const edgeCache = (): Cache | null => {
+	const store = (globalThis as { caches?: { default?: Cache } }).caches;
+	return store?.default ?? null;
+};
+
+const readEdge = async (): Promise<FeedArticle[] | null> => {
+	const store = edgeCache();
+	if (!store) return null;
+	try {
+		const hit = await store.match(EDGE_KEY);
+		if (!hit) return null;
+		const items = (await hit.json()) as FeedArticle[];
+		return Array.isArray(items) && items.length ? items : null;
+	} catch {
+		return null;
+	}
+};
+
+const writeEdge = (items: FeedArticle[]): void => {
+	const store = edgeCache();
+	if (!store || !items.length) return;
+	const body = new Response(JSON.stringify(items), {
+		headers: {
+			'content-type': 'application/json',
+			'cache-control': `max-age=${EDGE_TTL_S}`
+		}
+	});
+	const put = store.put(EDGE_KEY, body).catch(() => {});
+	if (inlineFeeds) keepAlive?.(put);
+};
+
+const refresh = (): Promise<FeedArticle[]> => {
+	if (inflight) return inflight;
+	inflight = loadFeeds()
+		.then((items) => {
+			if (!items.length) {
 				cache = { at: Date.now(), items: cache.items };
 				return cache.items;
-			})
-			.finally(() => {
-				inflight = null;
+			}
+			cache = { at: Date.now(), items };
+			writeEdge(items);
+			writeStore(cache.at, items);
+			// The publisher pages behind the images are the slow half. The list is
+			// already cached and served before they are touched.
+			const filled = enrichImages(items).then((done) => {
+				cache = { at: cache.at, items: done };
+				writeEdge(done);
+				writeStore(cache.at, done);
 			});
-		return inflight;
-	};
-	if (inlineFeeds) {
-		if (cache.items.length && age <= TTL_MS) return cache.items;
-		// The feeds answer in seconds. A Worker keeps working on a promise handed
-		// to waitUntil after the response, so the cache fills for the next visitor
-		// while this one waits only briefly.
-		const pending = load().then((items) => {
-			cache = { at: Date.now(), items: items.length ? items : cache.items };
+			filled.catch(() => {});
+			if (inlineFeeds) keepAlive?.(filled);
 			return cache.items;
+		})
+		.catch(() => {
+			cache = { at: Date.now(), items: cache.items };
+			return cache.items;
+		})
+		.finally(() => {
+			inflight = null;
 		});
-		pending.catch(() => {});
-		keepAlive?.(pending);
-		return await Promise.race([
-			pending,
-			new Promise<FeedArticle[]>((r) => setTimeout(() => r(cache.items), 1200))
-		]);
-	}
+	return inflight;
+};
+
+/**
+ * Feeds are slow and the publishers should not see a hit per visitor. The isolate
+ * cache answers warm requests, the edge cache answers every other isolate in the
+ * colo, and images fill in behind the response instead of in front of it.
+ */
+export const feedArticles = async (): Promise<FeedArticle[]> => {
+	const age = Date.now() - cache.at;
+
 	if (cache.items.length) {
-		// Serve what we have and refresh behind the request once it ages out,
-		// so a slow feed never shows up as a slow page.
 		if (age > TTL_MS) void refresh();
 		return cache.items;
 	}
+
+	const edge = await readEdge();
+	if (edge) {
+		cache = { at: Date.now(), items: edge };
+		void refresh();
+		return edge;
+	}
+
+	const stored = readStore();
+	if (stored) {
+		cache = { at: stored.at, items: stored.items };
+		if (Date.now() - stored.at > TTL_MS) void refresh();
+		return stored.items;
+	}
+
 	if (age < EMPTY_TTL_MS) return [];
-	// A cold instance has nothing cached and the publishers take seconds; hold the
-	// page for at most a moment, then render what has arrived while the load
-	// continues behind the request.
 	return Promise.race([
 		refresh(),
-		new Promise<FeedArticle[]>((resolve) => setTimeout(() => resolve(cache.items), 1200))
+		new Promise<FeedArticle[]>((resolve) => setTimeout(() => resolve(cache.items), COLD_WAIT_MS))
 	]);
 };
 
@@ -382,7 +487,27 @@ export const feedArticle = async (slug: string): Promise<FeedArticle | undefined
  * when someone actually opens the article. They live in the document so every
  * instance and every deploy sees the same number.
  */
-export const bumpViews = (slug: string): number => {
+/**
+ * View counts are the one write that arrives with every read, so writing them
+ * through turns a popular article into thousands of document writes. The count
+ * is updated in memory immediately (the reader sees the true number) and the
+ * document is written at most once a minute, or on the next request after that
+ * window — a crash can lose a minute of views, never a comment.
+ */
+export const VIEW_FLUSH_MS = 60_000;
+let pendingViewWrites = 0;
+let lastViewWrite = Date.now();
+let viewWriteCount = 0;
+
+const writeViewsIfDue = (now: number) => {
+	if (!pendingViewWrites || now - lastViewWrite < VIEW_FLUSH_MS) return;
+	save();
+	pendingViewWrites = 0;
+	lastViewWrite = now;
+	viewWriteCount += 1;
+};
+
+export const bumpViews = (slug: string, now = Date.now()): number => {
 	const store = db();
 	let row = store.news_views.find((entry) => entry.id === slug);
 	if (!row) {
@@ -390,9 +515,16 @@ export const bumpViews = (slug: string): number => {
 		store.news_views.push(row);
 	}
 	row.views += 1;
-	save();
+	pendingViewWrites += 1;
+	writeViewsIfDue(now);
 	return row.views;
 };
+
+/** Called on the way out of a read, so the last minute of views is not held forever. */
+export const flushViews = (now = Date.now()): void => writeViewsIfDue(now);
+
+/** How many times view counts have reached the store; the point is that it is small. */
+export const viewWrites = (): number => viewWriteCount;
 
 /** Current read count for an article, without touching it. */
 export const viewsOf = (slug: string): number =>

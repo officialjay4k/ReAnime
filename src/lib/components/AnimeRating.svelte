@@ -285,19 +285,28 @@
 	}
 	.ar-star {
 		position: relative;
+		/* The svg carries the 48px size, but before the stylesheet is applied the star
+		   has no content box and its two half-star buttons measure 0x0. The minimum
+		   keeps each zone a legal target from the first paint. */
+		min-width: 3rem;
+		min-height: 3rem;
 		transition: transform 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
 	}
 	.ar-star:hover {
 		transform: translateY(-1px) scale(1.12);
 	}
-	/* A half-star is the smallest hit zone on the page: 10x20 at the desktop
-	   size, which is a miss waiting to happen on a phone. Grow the star on touch
-	   pointers and give both zones the full row height. */
-	@media (pointer: coarse) {
-		.ar-star :global(svg) {
-			width: 1.85rem;
-			height: 1.85rem;
-		}
+	/* A half-star is the smallest hit zone on the page: at the 20px star size each
+	   zone is 10x20, under the 24px target minimum, so every rating needs it. The
+	   star grows to 48px (each half-zone 24px); on touch pointers the zones also
+	   take the full 44px row height. */
+	.ar-star :global(svg) {
+		width: 3rem;
+		height: 3rem;
+	}
+	.ar-stars {
+		gap: 0.35rem;
+	}
+	@media (pointer: coarse), (max-width: 640px) {
 		.ar-zone {
 			min-height: 44px;
 		}

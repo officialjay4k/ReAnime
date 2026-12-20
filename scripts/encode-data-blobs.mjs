@@ -1,7 +1,6 @@
 // The serverless bundle only contains what the build imported, so the gzipped
 // snapshots are inlined as base64 text. Re-run after replacing a snapshot.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
-import { join } from 'node:path';
 
 const root = new URL('../data/', import.meta.url);
 const files = [

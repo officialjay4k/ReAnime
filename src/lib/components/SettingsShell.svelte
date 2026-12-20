@@ -342,11 +342,17 @@
 			const buttons = Array.from(group.querySelectorAll<HTMLButtonElement>('button[role="radio"]'));
 			const paint = () => {
 				const current = String(accountState[key] ?? 'public');
-				for (const button of buttons) {
+				let index = 0;
+				buttons.forEach((button, i) => {
 					const on = tierValue(button.textContent?.trim() ?? '') === current;
+					if (on) index = i;
 					button.classList.toggle('active', on);
 					button.setAttribute('aria-checked', String(on));
-				}
+				});
+				// The thumb is the selection: the markup's fixed index put the green pill
+				// under "Nobody" whatever the user chose, so the active label sat on the dark
+				// track at 2.3:1 and an inactive one on the pill at 1.4:1.
+				group.querySelector<HTMLElement>('.tier-seg')?.style.setProperty('--i', String(index));
 			};
 			paint();
 			for (const button of buttons) {
@@ -625,6 +631,18 @@
 		}
 	}
 
+	// The reveal buttons are icon-only and ship without a handler; without one the
+	// field stays masked and the button reads as broken to a screen reader.
+	function togglePw(event: MouseEvent) {
+		const button = event.currentTarget as HTMLButtonElement;
+		const input = button.previousElementSibling as HTMLInputElement | null;
+		if (!input) return;
+		const show = input.type === 'password';
+		input.type = show ? 'text' : 'password';
+		button.setAttribute('aria-pressed', String(show));
+		button.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+	}
+
 	$effect(() => {
 		if (!root) return;
 		wireNav();
@@ -782,7 +800,7 @@
 							<div class="avatar-frame-wrapper group relative c-vqvdfg">
 								<img
 									src={user.pfp || '/rover.jpg'}
-									alt={user.username}
+									alt={user.username || 'Your avatar'}
 									class="user-avatar c-vqvdfg"
 								/>
 								{#if FRAME_ART[user.avatarFrame ?? '']}
@@ -1315,7 +1333,7 @@
 							<label>Per-Anime Overrides</label>
 							<div class="pref-control c-vqvdfg" style="justify-content: space-between; gap: 16px;">
 								<span
-									style="flex: 1; min-width: 0; font-size: 12px; font-weight: 500; color: rgba(255, 255, 255, 0.45);"
+																			style="flex: 1; min-width: 0; font-size: 12px; font-weight: 500; color: rgba(255, 255, 255, 0.62);"
 									>1 anime ignores the rules above with its own setting.</span
 								>
 								<button
@@ -1868,7 +1886,12 @@
 									placeholder="••••••••"
 									autocomplete="current-password"
 								/>
-								<button class="pw-toggle c-vqvdfg" type="button"
+								<button
+										class="pw-toggle c-vqvdfg"
+										type="button"
+										aria-label="Show password"
+										aria-pressed="false"
+												onclick={togglePw}
 									><svg
 										xmlns="http://www.w3.org/2000/svg"
 										width="24"
@@ -1899,7 +1922,12 @@
 									placeholder="Min 8 characters"
 									autocomplete="new-password"
 								/>
-								<button class="pw-toggle c-vqvdfg" type="button"
+								<button
+										class="pw-toggle c-vqvdfg"
+										type="button"
+										aria-label="Show password"
+										aria-pressed="false"
+												onclick={togglePw}
 									><svg
 										xmlns="http://www.w3.org/2000/svg"
 										width="24"
@@ -2007,7 +2035,12 @@
 									placeholder="••••••••"
 									autocomplete="current-password"
 								/>
-								<button class="pw-toggle c-vqvdfg" type="button"
+								<button
+										class="pw-toggle c-vqvdfg"
+										type="button"
+										aria-label="Show password"
+										aria-pressed="false"
+												onclick={togglePw}
 									><svg
 										xmlns="http://www.w3.org/2000/svg"
 										width="24"

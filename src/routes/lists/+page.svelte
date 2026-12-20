@@ -2,7 +2,7 @@
 	import { page } from '$app/state';
 	import { goto, invalidateAll } from '$app/navigation';
 	import AnimeCard from '$lib/components/AnimeCard.svelte';
-	import { del, patch, post, titleOf } from '$lib/api';
+	import { del, patch, post } from '$lib/api';
 	import { ui, toasts } from '$lib/stores/app.svelte';
 
 	const data = $derived(page.data as any);

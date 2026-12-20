@@ -1,6 +1,70 @@
 # Harness progress
 
 Living log. Read this first if the session restarts.
+## 2026-12-16g — wake-up check, the real deploy gap, and transport hardening
+
+Full check after a restart, then the queue re-verified against measurements
+rather than its own write-ups.
+
+**Runtime.** Both servers up, served chunk hash matched the build, 200 on every
+route. Gates: 355 tests, svelte-check 0 errors, eslint 0 errors, node and
+cloudflare builds clean.
+
+**The deploy gap is the only thing between `main` and production.** Live
+`ch.4kun.top` runs `start.BMCL9SCD.js` and still ships the pre-fix
+`text-zinc-600`; `scripts/deploy-status.mjs` reports the admin moderation API
+missing. The token in the environment is rejected by `/user/tokens/verify`, and
+the account has since answered `10502 Too many authentication failures`. So the
+work was to prove the build is deployable: `wrangler deploy --dry-run` bundles
+`workers/entry.js` and resolves Hyperdrive, the service binding and assets, and
+`npm run deploy` is now one command. `docs/harness/DEPLOY.md`.
+
+**Security headers were absent on the origin *and* in production.** Every
+response now passes through `harden()`: nosniff, a referrer policy, SAMEORIGIN
+plus CSP `frame-ancestors`, a permissions policy, HSTS over TLS, and
+`base-uri`/`object-src`. `script-src` is deliberately not set — see
+`docs/parity/ACCESSIBILITY.md` for why. Five unit tests; the chat SSE still
+streams with the headers attached, so the re-wrap does not buffer.
+
+**Queue, re-measured.**
+
+| item | evidence this session |
+|---|---|
+| 974dd9a2 page switches | `/home` 23 ms, `/leaderboard` 6.7 ms, `/settings` 4 ms warm; comment POST 200 and visible in the list (the 401 is gone) |
+| 70da7fd8 egress | Hono is the edge app (`src/lib/server/edge/app.ts`, `/api/edge/health` 200), Postgres is Supabase through Hyperdrive, `audit-secrets` PASS across 391 client files |
+| bf313a0e anti-cheat | `tests/watch-guard.test.ts` 16/16 |
+| e41896b4 polish | axe 51/52 route×width, the one node measured and explained |
+
+**Behaviour probes the suites do not cover.** Forgot-password answers the same
+generic message for an unknown address (no enumeration); a bad reset token is
+400; `/admin/*` is 401 for anonymous callers; the login limiter answers 429 on
+the eleventh failed guess in a fifteen-minute window and a correct password
+clears it. `e2e/flows.spec.ts` 39/39 against the hardened build in 1.2 minutes.
+
+Probe accounts were purged afterwards; the local store is back to its two
+accounts.
+
+
+## 2026-12-16e — dead code out, and the audit that was lying to itself
+
+- **59 lint warnings, all real.** 25 imports were redundant because the root
+  layout already reaches those components through `{#await import(...)}` (chat
+  dock, search palette, auth dialog); the rest were locals nothing reads. Now 27
+  warnings, 0 errors. Four of the "unused" Svelte locals are read from the
+  template — the svelte eslint plugin misses them and `svelte-check` catches
+  them, which is why both run in the gate.
+- **Two audit artefacts, both fixed in the harness.** A `pkill -f` pattern that
+  matched an environment variable left the pre-build server alive, so the
+  browser chased chunk hashes that no longer existed and `/home` hit the new
+  25 s navigation cap. And `**/api/v1/**stream**` aborted the watch page's own
+  streams, not just chat, which made the rating stars measure as 24 px targets
+  before layout settled. Details in `docs/parity/ACCESSIBILITY.md`.
+- **One genuine finding from the empty store.** `/watch2gether`'s empty-state
+  line sat at `text-zinc-600` (2.9:1) and is now `text-zinc-400`.
+- Sweep: 51/52 route×width combinations clean, the known `/search` @390 corner
+  button aside. Cross-browser smoke (Chromium, Firefox, WebKit, 7 routes each)
+  clean. Gates: 350 tests, svelte-check 0 errors, eslint 0 errors, node and
+  cloudflare builds 0.
 
 ## 2026-12-21 — the flow suite is green, and the phone layout it uncovered
 
@@ -2978,6 +3042,7 @@ cannot happen quietly.
 Still open: the Cloudflare deploy, which needs a valid API token; the cutover is
 scripted and documented in `docs/harness/CUTOVER.md`.
 
+
 ## Resolve latency (2026-12-20)
 
 The player's cold resolve spent its time in three places that had nothing to do
@@ -3066,3 +3131,349 @@ Cron Trigger worker keeps it awake.
   `/watch/anihq/16498/sub/anihq-1` returns direct CDN playlists; keeper manual
   ping 200 in 378 ms; `npm run check` 0 errors, `npm run lint` 0 errors,
   377 tests passing.
+
+## Queue re-verification (2026-12-20, after the CSS fix)
+
+Each queued item was re-measured against a fresh node build rather than trusted
+from its own write-up.
+
+**974dd9a2 — page switches.** `/home` 24–28 ms warm, `/leaderboard` 5–6 ms,
+`/settings` 0.6–1 ms, `/api/v1/home` 12 ms. Eight requests produced three
+statements in `PG_TRACE`: two `select version from reanime.state` and one document
+read, so the 5 s shared version answer holds. `refreshStore` is single-flight
+(`probing`), `/home` calls one endpoint, and `mergeDocs` matches rows by
+`rowKey` — sessions, votes, watchlist entries and other id-less rows survive a
+merge. Comments round-trip live: anonymous POST 401, signed-in POST 200, list
+read back under the episode key, still there on a fresh request.
+
+**70da7fd8 — egress and the edge.** Writes take the optimistic path (version in
+the `where`, no read first) with partial writes for the ten hot collections;
+`tests/partial-write.test.ts`, `merge-docs`, `prune` and `prune-doc` pass (22
+cases). `anime/list?limit=99999` clamps to 38 rows, `limit=2` returns 2,
+`/admin/users` pages at 10–100 with a `total`. `/api/v1/health` reports store and
+edge counters. `scripts/audit-secrets.mjs` passes over 379 client files. The Hono
+edge surface answers: `/api/edge/health` 200, `/api/edge/flags` 200 with defaults
+and site key, `PUT /api/edge/flags` 403 without the token, `/api/edge/search`
+returns catalogue rows, `/api/edge/media/*` 501 without R2 and 404 on `..`.
+
+**bf313a0e — anti-cheat.** Live: a second episode leased inside the 90 s window
+is refused (`concurrent: true`, `xp: 0`), strikes accumulate, and after three the
+account carries `trust.frozen_until` a day out with the reason recorded. One gap
+fixed: the concurrent branch never reported `paused`, so a frozen client kept
+retrying — it now does, verified live (`paused: true`). `tests/watch-guard.test.ts`
+16 cases pass, freeze expiry included.
+
+**e41896b4 — polish.** axe: 21/21 routes at zero violations (`critical 0 serious
+0 all 0`). Old paths `/settings`, `/w2g`, `/browse` answer 308 to
+`/profile/preferences`, `/watch2gether`, `/search`.
+
+**Found while verifying:** rebuilding under a running server left pages
+referencing chunks the build had replaced, and a request for one of those hung
+with no headers — six of them froze every later navigation. `server.js` now
+serves static files itself and a miss falls through to a 404. Details in
+DECISIONS.md; the deploy note is rebuild-then-restart.
+
+## Watch party room: presence, host-driven playback, party chat (2026-12-20)
+
+The room page was the last placeholder in the app: a hardcoded test stream, a
+chat that only existed in the tab it was typed in, and copy promising playback
+would follow the host with nothing behind it. Upstream's room reads
+`{room, members, playback:{position, playing, updated_at}}` from
+`/api/v1/watch2gether/rooms/{id}` and pushes changes over its WebSocket.
+
+Built to that shape, polling rather than holding a socket:
+
+- **Presence.** `room_members` holds a row per member with the time it was last
+  seen. Reading the room or polling `/state` refreshes it, so the poll *is* the
+  heartbeat; a row older than 45 s stops counting. `participants` on the room is
+  rewritten from the live count, so the lobby's viewer number stops lying.
+- **Playback.** `room_playback` holds `{position, playing, updated_at}`. The
+  host publishes on a 4 s beat and immediately when position or play state moves;
+  everyone else computes where the room should be (`position` plus elapsed time
+  while playing) and seeks when they are more than two seconds out. The maths
+  lives in `src/lib/room-sync.ts` with nine unit tests, because off-by-a-second
+  in a shared player is the kind of bug nobody reports and everybody notices.
+- **Control.** The host always drives. Everyone else can once the host's presence
+  has lapsed and the room is older than the grace period, so a party whose host
+  shut the laptop is not stuck on one frame forever.
+- **Chat.** `room_chat` holds a row per line, trimmed to the last 300 per room,
+  read with `?since=` so polling costs nothing when nobody is talking.
+
+Verified live against the built server: room payload carries `members`,
+`playback`, `host`, `is_host`, `can_control`; the host's write moves the position
+everyone reads; a second signed-in member sees `can_control: false` and gets 403
+from the playback write; anonymous writes get 401; leaving drops the member
+count. In the browser at 1440 and 390 the room renders with the player chrome,
+the presence strip, the chat and zero axe violations, and no console errors.
+
+## Admin moderation surfaces + guides/a11y sweep
+
+Done:
+- **Ban.** `users.banned` / `ban_reason` / `ban_until` on the user row,
+  `POST|DELETE /api/v1/admin/users/:id/ban`. A ban drops every session the
+  account holds and `currentUser` refuses it on the next request, so it lands
+  immediately instead of whenever the cookie expires. Login returns 403 with the
+  reason; a timed ban clears itself once `ban_until` passes. Admins cannot ban
+  themselves, and a Mod cannot ban an Admin.
+- **Comment moderation.** `GET /api/v1/admin/comments?filter=all|visible|hidden`
+  and `POST /api/v1/admin/comments/:id/hide`, flipping the `hidden` flag every
+  public read already filters on. The admin page lists the newest 100 with the
+  author, target and state.
+- **Request approval.** `GET /api/v1/admin/requests` (the same pool the
+  `/requests` page shows) and `POST /api/v1/admin/requests/:id/settle` with
+  `approve` or `dismiss`. Approving notifies everyone in the queue; both take the
+  title out of the pool. `pendingRows` and the request helpers now treat only
+  `PENDING` as open, so an admin-closed row stops counting as pending.
+- **Guides.** Verified the extracted pages render and interact: the search field
+  narrows 5 rows to 1 on "subtitle" and to 0 on nonsense, rows link through to
+  the detail pages, the back link returns to the index, 0 console errors.
+- **Snow.** The Christmas layer built its SVG `points` from the same string as
+  the CSS `clip-path`, so every flake logged an invalid-attribute error. Strip
+  the `px` units for the SVG copy: 96 flakes, 0 console errors.
+- **Contrast.** Guides are upstream markup, so their breadcrumb and result
+  counter kept upstream's `white/30` (2.44:1 on black). A scoped override lifts
+  just those two to `white/62`; axe is now clean on `/admin`, `/guides` and
+  `/guides/level-system` at 1440 and 390.
+
+Verified: `svelte-check` 0 errors, 350/350 tests, build 0, eslint 0 errors.
+Ban → victim `/watchlist` 200→401, login 403 with the reason, `/profile` signed
+out; unban restores login. Approve → queue 1→0 and the requester's notifications
+0→1.
+
+### Guard failures are JSON, not an HTML error page
+
+`dispatch` used to let a guard's `error(401, 'Not signed in')` reach SvelteKit,
+which answered `/api/v1/*` with the HTML error document — an API client could not
+read the reason. The router now catches it and answers `{success:false,message}`
+with the thrown status; a 500 is logged and reported the same way. Verified
+anonymously: `/watchlist`, `/notifications`, `/messages` and `/admin/users` all
+answer `401 {"success":false,"message":"Not signed in"}`.
+
+`/auth/me` does not exist in this app (the layout resolves the session through
+`currentUser(cookies)`), so the earlier ban check that pointed at it was
+measuring a 404 that would happen anyway. The ban itself is real: an authed
+`/watchlist` flips 200 → 401 the moment the ban lands.
+
+`tests/admin-moderation.test.ts` now pins bans (session drop, 403 login, unban),
+self-ban refusal, non-admin lockout, comment hide/unhide and request approval.
+Fixtures go through `save()`: `db()` reloads from the file once its mtime moves,
+so a push that never reached disk is dropped.
+
+### Accessibility sweep: 13 pages × 2 viewports
+
+`scripts/a11y-sweep.mjs` (`npm run a11y:sweep`) runs axe with the WCAG 2.0/2.1/2.2
+A+AA tags over `/`, `/schedule`, `/community`, `/guides`, `/guides/level-system`,
+`/login`, `/register`, an anime detail, a watch page, `/news`, `/requests`,
+`/leaderboard` and a search result, at 1440 and 390. First run found 11
+non-minor groups; the fixes:
+
+| Page | Finding | Fix |
+| --- | --- | --- |
+| `/community` | primary badge 4.3:1, worse at the inactive tab's 75% opacity | `.bg-primary.text-primary-foreground { color:#000 }` |
+| `/login`, `/register` | password reveal is a 16×16 target | 36px hit area, icon unchanged |
+| `/` (register panel) | suggestion copy 4.46:1 | `text-zinc-500` → `text-zinc-400` |
+| `/` (register panel) | "Cloudflare" label 4.05:1 at `opacity-60` | `opacity-80` |
+| `/watch` (390) | relations counter 2.25:1 | `text-zinc-600` → `text-zinc-400` |
+| `/schedule` (1440) | desktop episode label 4.47:1 | `.schedule-page .time-episode { color:#8b8b95 }` |
+
+The schedule pill axe flagged at 390 was measured mid entrance animation (its
+wrapper sits at `opacity:0` for the first second); the sweep now waits 1.8s so it
+judges the settled page. Second run: **0 violations** at both widths.
+
+`eslint.config.js` now ignores `playwright-report/`, `test-results/` and
+`src/lib/vendor/**` (upstream's minified bundles, copied verbatim): `eslint .`
+went from 228 errors on generated/vendor code to 0 errors, 59 warnings.
+
+Cross-engine smoke (`chromium`, `firefox`, `webkit` × 9 pages at 390): every page
+200, CLS 0 (watch page 0.0009), focus ring visible on the first interactive
+element, no console errors. Firefox logs three errors on `/news` that come from
+youtube.com's own embed rejecting its `__Secure-YEC` cookie — third-party, not
+ours.
+
+## 2026-12-16d - accessibility and cross-engine pass
+
+- [x] axe across 26 routes x 1440/390 with WCAG 2.2 tags (52/53 clean; one
+      documented exception on a 60px poster at 390)
+- [x] eight contrast/target defects fixed; two click-swallowing overlays made
+      pointer-events-none
+- [x] chromium/firefox/webkit smoke on nine routes, keyboard order at 390
+- [x] 350 tests, svelte-check 0 errors, eslint 0 errors, node+cloudflare builds
+- [ ] next: nothing blocking; remaining 59 eslint warnings are unused vars in
+      vendored-ish page components
+
+
+## 2026-12-16j - touch layout bug, a11y criticals, visual-suite semantics
+
+- [x] found a real touch-device bug with the visual suite: the coarse-pointer
+      rule set `display: inline-block` on links, and because `app.css` is
+      unlayered it outranked Tailwind's layered `.flex`, so every hero CTA
+      stacked its icon above the label (44 px -> 62 px) on phones and tablets.
+      Split into a size rule plus a display rule that skips `.flex`, fixed.
+- [x] axe criticals cleared: password reveal buttons had no name and no handler
+      (now labelled, wired, `aria-pressed` follows the state), and the avatar
+      `alt` vanished when the user had no username.
+- [x] current axe state: 0 critical on 26 routes x 1440/390; 1 serious
+      (color-contrast) on `/profile` and `/profile/preferences` only, both
+      documented in docs/parity/ACCESSIBILITY.md.
+- [x] 355 tests, svelte-check 0 errors, eslint 0 errors, node build ok.
+- [ ] NOTE for the next session: `e2e/visual.spec.ts` reads `VISUAL_BASE_URL`
+      (not `BASE_URL`) and defaults to production, so running it locally without
+      that variable silently screenshots the deployed site. Against production it
+      fails until the fixes above deploy. Against a local build the remaining
+      diffs are catalog content (news 0.55, search 0.29) plus text
+      anti-aliasing on empty-state pages (0.04-0.06), not layout.
+
+
+## 2026-12-16k - CI gate on main, production latency, target-size root cause
+
+- [x] **CI install failure closed on the runner.** `fix(ci): align vitest with
+      the peer range wrangler requires` (7306ef8) is in `c2ef16e`, and the
+      dispatched run at that commit (`50648824552`) finished **success**, so
+      `npm ci` now resolves cleanly on the runner with npm 12 and npm 10.
+- [x] **main had no push CI at all.** The only workflow was `visual.yml`, and
+      it ran on `pull_request` plus dispatch. That is why a dependency mismatch
+      could reach the runner with nothing checking it. Added
+      `.github/workflows/ci.yml`: `npm ci`, eslint, svelte-check, vitest and the
+      Cloudflare build on every push to main and every pull request.
+- [x] **production latency, 12 samples per route (TTFB):**
+
+      | route | p50 | p95 |
+      |---|---|---|
+      | / | 95 ms | 469 ms |
+      | /home | 161 ms | 548 ms |
+      | /news | **1295 ms** | 1309 ms |
+      | /leaderboard | 95 ms | 148 ms |
+      | /community | 104 ms | 117 ms |
+      | /schedule | 100 ms | 123 ms |
+      | /api/v1/health | 96 ms | 119 ms |
+
+      `/news` was the only outlier, exactly the 1200 ms race `93f4150` removes
+      (cache the parsed feed, enrich images in the background, share the cache
+      through the edge). Local measurement after the fix: `/news` 0.4-0.6 s,
+      `/api/news` 2 ms.
+- [ ] **BLOCKED: the fix is not deployed.** `npx wrangler whoami` returns
+      `Invalid access token [code: 9109]`, so there is no way to push to
+      Cloudflare from this environment. Production still runs the old `/news`
+      path until someone deploys. Everything else in this list is pushed.
+- [ ] **BLOCKED: live database not reachable.** `ensureSchema()` is already one
+      round trip (`pg.ts:180`), so there is nothing to optimise there. The
+      Supabase project available to this session (`CloudHub`) has no `reanime`
+      schema — 87 tables in `public`, none in `reanime` — so it is not the
+      database the worker talks to through Hyperdrive. Direct validation needs
+      that connection string, which is not in this environment.
+- [x] **WCAG 2.2 target-size, root-caused.** The blanket 2.5.8 rule in
+      `app.css` gave *every* button `min-width: 44px !important` under
+      `pointer: coarse`. Two half-star zones share one 48 px star, so each grew
+      to 44 px, overlapped its sibling by 40 px, and axe reported the covered
+      left zones on `/watch` at 390 (5 serious nodes). `.ar-star` now has an
+      explicit 48 px minimum and `.ar-zone` is exempt from the blanket rule.
+      Zones measure 24x48 at rest — the 2.5.8 floor — and clicking "Rate 6"
+      still persists `score=6`.
+- [x] verified after the fix: target-size **0 nodes** across 26 routes at 390
+      with touch emulation; 358 tests; svelte-check 0 errors; eslint 0 errors;
+      node and Cloudflare builds ok.
+
+- [x] finished the two partial contrast fixes from earlier sessions: `/xp`
+      still had `.xp-line-time`/`.xp-end` at 3.04:1 and `/schedule` still had the
+      inactive day tabs at 4.48:1 (inherited `#737983` at `opacity:.85`). Both
+      overridden in `app.css`, vendored sheets untouched.
+- [x] **a11y is now fully clean**: `AUDIT_BASE=http://127.0.0.1:12000 node
+      scripts/axe-audit.mjs` signed in reports `critical 0 serious 0 all 0` on
+      all **52** route/viewport combinations. The previously documented
+      exception on `/profile` is gone.
+- [x] CI green on the runner for `9394307`, `0337100` and `1547c9f` (install,
+      lint, typecheck, tests, Cloudflare build).
+- [ ] still blocked on a valid Cloudflare token (the `/news` fix cannot ship)
+      and on the Hyperdrive connection string (no direct live-DB validation).
+
+## Store backup (2026-12-20)
+
+Production keeps every account, session, comment, watchlist row, credit and XP
+award in one Redis document, and nothing else holds a copy. The backup job is
+built and drilled; the two production credentials are not in this environment,
+so the cron has to run with secrets.
+
+**What is in place.** `src/lib/server/store-backup.ts` reads the keyspace over
+either transport (Upstash REST, which production uses, or a plain Redis socket),
+records each key's type and TTL, seals one gzipped envelope with a sha256, and
+refuses a snapshot with no keys or no `:doc:` key so an empty run cannot rotate
+a good copy out. `scripts/backup-store-r2.ts` uploads it, reads the object back,
+expands it, compares digests, prunes past `BACKUP_KEEP`, and reports which keys
+carry an expiry. `.github/workflows/store-backup.yml` runs it twice a day
+(03:17 and 15:17 UTC) and keeps the report as an artifact.
+
+**Drilled.** Against a RESP stub holding a 7-user document and two 30-day
+sessions: 3 keys, 477 bytes plaintext, 315 gzipped, read back and digest-matched,
+`expiring_keys` listing both sessions. `tests/store-backup.test.ts` covers both
+transports against real sockets, the SCAN cursor loop, the TTL report, the
+envelope round-trip, a wrong digest, and the empty/incomplete refusals.
+
+**Blocked, and exactly what unblocks it.** `UPSTASH_REDIS_REST_URL` +
+`UPSTASH_REDIS_REST_TOKEN` (or `REDIS_URL`) and `R2_ENDPOINT`, `R2_BUCKET`,
+`R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` must be set as repository secrets.
+The Cloudflare API token available here returns "Authentication error", and the
+Redis URL appears nowhere in this repository.
+
+**Two findings that matter more than the backup.** First, production is not
+built from this repository: its health answers `database: "redis"`, while every
+commit here has answered `postgres` or `json`, and `reanime:doc` appears in no
+commit. The news latency improvement measured on 2026-12-20 was the edge cache
+warming, not the store fix in `a452588` — that fix is on main but is not what is
+serving ch.4kun.top. Second, the sessions in that store carry a 30-day TTL, so
+the expiring keys are the ones a restore must rebuild first.
+## Supabase/Hono optimisation (2026-12-20, task 70da7fd8)
+Item 1, Hono edge API for stream/proxy: done. `/api/edge/playlist` rewrites every
+manifest URI (bare lines plus EXT-X-KEY and EXT-X-MAP attributes) through
+`/api/edge/stream`, which forwards Range and keeps the upstream 206; `/api/edge/img`
+does posters. Explicit host list, https only, private address space refused before
+any fetch. Verified live against Mux's public test stream: manifest rewritten,
+ranged segment 206 with `content-range: bytes 0-1999/416608`, HEAD 200. 13 tests.
+Item 2, egress and query shape: done. All 14 raw `limit` reads now go through
+`pageLimit` (never more than 20, falls back on nonsense, floors fractions) and the
+offset read through `pageOffset`; `/api/v1/home?limit=10000` now returns 12-item
+pages. Public reads (`/home`, `/news`, `/anime/:slug`, `/search`, `/schedule`)
+carry `public, max-age=30, s-maxage=60-120, stale-while-revalidate=300`, and only
+when the caller has no session, so a personalised answer is never cached against
+the URL. `publicUser` was already a projection; a test now pins that it never
+carries email, password_hash, verify_token or reset_token.
+Item 3, writes: done. `Idempotency-Key` is honoured in `dispatch` for every
+mutating method — same key and payload replays the first answer with
+`x-idempotent-replay: 1`, same key with a different payload is a 409, and the
+window is 60 s. Verified live. View counts no longer `save()` per read: the count
+moves in memory at once and the document is written at most once a minute, or on
+the next request that closes the window, so a crash can lose a minute of views and
+never a comment. 5 tests driving the clock by hand.
+Item 4, N+1: no per-item await found in the list handlers; the list paths map over
+already-loaded rows. Nothing to change.
+Item 5, cron and R2: done. wrangler.toml declared `crons = ["17 */6 * * *"]` but the
+generated Worker entry exported only `fetch`, so every tick fired into nothing and
+the store had no backup. `workers/scheduled-backup.js` reads the keyspace over
+Upstash REST and writes the same envelope the TypeScript module does, gzipped with
+CompressionStream (the Worker has no node:zlib), to the MEDIA R2 binding, keeping
+30 copies, and refusing an empty snapshot so a bad read cannot rotate a good copy
+out. `scripts/patch-worker-scheduled.mjs` wires it into the generated entry after
+`build:cf`, idempotently, because an edit to the entry would last until the next
+build. Verified: build:cf patches the entry, the patch is idempotent, and
+`wrangler deploy --dry-run` bundles it. 8 tests.
+Still open: nothing reaches production from this repo until the deploy pipeline is
+confirmed — production /api/health reports `database: "redis"` and no commit here
+ever emitted that string, so the live worker appears to run a different codebase.
+Item 6, edge surface parity with the criteria: done. `/api/edge/search` capped its
+page at 40 while every other list caps at 20; it now caps at 20, floors a
+fractional limit, and sends s-maxage with stale-while-revalidate like the rest.
+14 tests in the edge file. Idempotency is not added to the edge surface on purpose:
+its only writes are a full-replacement flag PUT and a Turnstile check, and replaying
+either is harmless, so a replay window would be ceremony.
+Final state: 52 test files, 402 tests, 0 type errors, node and cloudflare builds
+clean, main pushed and deploy-ready.
+CI verification on GitHub, not assumed: run 50665830810 for f3a28b3 (main HEAD)
+completed success — Lint, Typecheck, Test and Build all passed. The two red runs
+before it are explained: ea71b57 and d90f38d failed at the Typecheck step on the
+`connect({ tls })` overload error in store-backup.ts, which 870e34d fixed; every
+run since is green. Lint locally is 0 errors, 28 pre-existing warnings.
+Deploy: ci.yml runs test and build:cf on push to main but has no wrangler deploy
+step, so deploying is a separate action. Because build:cf now runs the entry
+patch, any deploy path that goes through `npm run build:cf` gets the cron handler;
+a path that calls vite build and wrangler deploy directly would not, and that is
+the one assumption worth confirming with whoever owns the deploy.
+

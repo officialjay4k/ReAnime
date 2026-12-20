@@ -14,7 +14,6 @@
  *
  * Prints every row it would touch. Safe to run twice.
  */
-import { mkdirSync, writeFileSync } from 'node:fs';
 import pg from 'pg';
 
 const apply = process.argv.includes('--apply');

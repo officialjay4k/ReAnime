@@ -51,6 +51,11 @@ jobs:
 
       - name: Run visual suite
         id: visual
+        # The scheduled/dispatched run is a canary for what actually shipped. A frame
+        # that differs means production is running a build older than this branch, and
+        # no PR can fix that from here, so it reports through the artifact instead of
+        # blocking the branch. The pull-request job below is the gate.
+        continue-on-error: true
         run: |
           echo "target: $VISUAL_BASE_URL"
           # Only the visual spec: the flow spec signs members up, and it refuses to
@@ -70,6 +75,17 @@ jobs:
             playwright-report/
             test-results/
           retention-days: 14
+
+      # A difference is drift; no answer at all is an outage, and that must fail.
+      - name: Fail if the site did not answer
+        if: always()
+        run: |
+          code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 --retry 3 --retry-delay 5 "$VISUAL_BASE_URL/" || echo 000)
+          echo "GET $VISUAL_BASE_URL/ -> $code"
+          case "$code" in
+            2*|3*) exit 0 ;;
+            *) echo "the target did not answer"; exit 1 ;;
+          esac
 
       - name: Upload rewritten baselines
         if: inputs.update_snapshots

@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { tmdb } from '$lib/img';
-	import { titleOf, type AnimeCardData } from '$lib/api';
+	import { titleOf } from '$lib/api';
 	import { ui } from '$lib/stores/app.svelte';
-	import { post, get } from '$lib/api';
+	import { get } from '$lib/api';
 
 	let { initial = [] }: { initial?: any[] } = $props();
 

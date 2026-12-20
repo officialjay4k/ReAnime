@@ -1,11 +1,9 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
-	import { ui } from '$lib/stores/app.svelte';
 
 	// The landing page is the signed-out front door: static copy, copied as
 	// served, with a live typeahead that mirrors the search endpoint.
-	let q = $state('');
 
 	onMount(() => {
 		const input = document.getElementById('landing-search-input') as HTMLInputElement | null;
@@ -209,7 +207,7 @@
 			</form>
 		</div>
 		<div
-			class="animate-slide-up mb-8 max-w-lg text-center text-[13px] leading-relaxed text-zinc-500 c-w9o47p"
+			class="animate-slide-up mb-8 max-w-lg text-center text-[13px] leading-relaxed text-zinc-400 c-w9o47p"
 			style="animation-delay: 0.2s;"
 		>
 			Suggestion: <a

@@ -23,9 +23,13 @@
     "predev": "node scripts/build-gap-css.mjs",
     "deploy:check": "node scripts/deploy-status.mjs",
     "users:purge": "node scripts/qa-cleanup.mjs --apply",
-    "users:watch": "node scripts/purge-watch.mjs --schema reanime --every 120"
+    "users:watch": "node scripts/purge-watch.mjs --schema reanime --every 120",
+    "a11y:sweep": "node scripts/axe-audit.mjs",
+    "build:cf": "ADAPTER=cloudflare vite build && node scripts/patch-worker-scheduled.mjs",
+    "deploy": "npm run build:cf && npx wrangler deploy"
   },
   "devDependencies": {
+    "@aws-sdk/client-s3": "^3.1194.0",
     "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.66.1",
     "@sveltejs/adapter-cloudflare": "^7.2.10",
@@ -38,6 +42,8 @@
     "@types/compression": "^1.8.1",
     "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
     "eslint": "^9.19.0",
     "eslint-plugin-svelte": "^3.0.0",
     "lighthouse": "^12.8.2",
@@ -51,9 +57,7 @@
     "typescript": "^5.7.3",
     "typescript-eslint": "^8.24.0",
     "vite": "^6.1.0",
-    "vitest": "^3.0.5",
-    "@types/react": "^19.3.4",
-    "@types/react-dom": "^19.3.0"
+    "vitest": "^5.1.2"
   },
   "dependencies": {
     "@sentry/sveltekit": "^11.27.0",
@@ -64,10 +68,10 @@
     "compression": "^1.8.2",
     "hls.js": "^1.5.20",
     "hono": "^4.13.27",
+    "lucide-react": "^0.460.0",
     "pg": "^8.23.1",
-    "sirv": "^3.0.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "lucide-react": "^0.460.0"
+    "sirv": "^3.0.2"
   }
 }

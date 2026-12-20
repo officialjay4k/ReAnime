@@ -18,7 +18,9 @@ with our account (role `User`), so its contract is reconstructed from call sites
 * Shapes are `{ success: boolean, ...payload }`; list endpoints return a bare
   array or `{ items: [...] }` depending on age of the handler (noted per route).
 * Errors: HTTP 401 `{success:false,message:"Unauthorized"}`, 403 for role-gated
-  handlers, 429 with `Retry-After` on the auth + comment buckets.
+  handlers, 429 with `Retry-After` on the auth + comment buckets. Our router
+  answers every guard failure the same way (`{success:false,message}` with the
+  thrown status) instead of letting SvelteKit render the HTML error page.
 * Read endpoints are `cache-control: no-store` (SSR data) or
   `public, max-age=30, stale-while-revalidate=300` (`/top/anime`, `/schedule`).
 * Images come from `s4.anilist.co` (covers/banners), `cdn.reanime.cz` (avatars,
@@ -448,3 +450,50 @@ Probed anonymously with a browser user agent:
 | `GET /messages`, `/quests` | 404 | guest view: the routes only exist with a session |
 | `GET /lists` | 302 → `/home` | guest view |
 | `GET /continue-watching` | 302 → `/home` | guest view |
+
+### Watch party room endpoints (parity fill, 2026-12-20)
+
+Upstream's room page reads `{room, members, playback:{position, playing,
+updated_at}}` and drives changes over its WebSocket (`room:join`, host
+playback frames). Our build keeps the same payload shape and polls instead of
+holding a socket, because the socket in production is a Worker-side concern and
+the room survives a dropped connection either way.
+
+| Method | Path | Auth | Request | Response | Notes |
+|--------|------|------|---------|----------|-------|
+| GET | `/api/v1/watch2gether/rooms/{slug}` | optional | – | `{success, room, members, playback, host, anime, is_host, can_control}` | touching presence on read |
+| POST | `/api/v1/watch2gether/rooms/{slug}/join` | cookie | – | same payload | idempotent; sets `participants` |
+| POST | `/api/v1/watch2gether/rooms/{slug}/leave` | cookie | – | `{success, removed}` | |
+| GET | `/api/v1/watch2gether/rooms/{slug}/state` | optional | – | `{success, members, playback, host_id, can_control, server_time}` | 3 s poll; the poll is the heartbeat |
+| POST | `/api/v1/watch2gether/rooms/{slug}/playback` | cookie | `{position, playing}` | `{success, playback}` | 403 `{reason:'host'}` unless the host, or the host is gone past the grace period |
+| GET | `/api/v1/watch2gether/rooms/{slug}/chat` | – | `?since=ms` | `{success, messages:[{id, body, at, user_id, username, pfp}]}` | last 200 |
+| POST | `/api/v1/watch2gether/rooms/{slug}/chat` | cookie | `{body}` | `{success, message}` | 400 chars, whitespace collapsed, 300 kept per room |
+
+Presence is a row per member (`room_members`), playback one row per room
+(`room_playback`), chat one row per line (`room_chat`) — three collections so
+that each of these frequent writes stays a single-collection update.
+
+## Admin moderation
+
+The panel at `/admin` is server-gated: anonymous gets redirected to `/`, and
+every endpoint below answers 401 without a session and 403 for a role below Mod
+(role changes and self-bans are Admin-only). These are our own surfaces, built to
+the shape of the panel upstream exposes, not extracted endpoints.
+
+| Method | Path | Auth | Request | Response | Notes |
+|--------|------|------|---------|----------|-------|
+| GET | `/api/v1/admin/users?page&limit` | Mod | – | `{users:[{id, username, email, role, level, xp, avatar, email_verified, banned, ban_reason, ban_until}], total}` | newest first |
+| PATCH | `/api/v1/admin/users/{id}/role` | Admin | `{role}` | `{success, id, username, role}` | refuses to demote the last Admin |
+| POST | `/api/v1/admin/users/{id}/password` | Mod | `{password?}` | `{success, username, password}` | random when omitted; drops that account's sessions |
+| POST/DELETE | `/api/v1/admin/users/{id}/ban` | Mod | `{banned, reason?, until?}` | `{success, id, username, banned, reason, until}` | drops sessions; login then 403; `until` self-clears |
+| GET | `/api/v1/admin/comments?filter=all\|visible\|hidden` | Mod | – | `{comments:[{id, body, created_at, hidden, target_type, target_id, username, avatar}]}` | newest 100 |
+| POST | `/api/v1/admin/comments/{id}/hide` | Mod | `{hidden}` | `{success, id, hidden}` | same flag every public read filters on |
+| GET | `/api/v1/admin/requests?sort` | Mod | – | `{requests:[PoolEntry], totals:{pending, titles}}` | the pool `/requests` shows |
+| POST | `/api/v1/admin/requests/{id}/settle` | Mod | `{action:'approve'\|'dismiss'}` | `{success, action, anime_id, affected}` | approve notifies the queue; both remove it from the pool |
+| GET | `/api/v1/admin/backup` | Mod | – | whole document as a download | snapshot before opening registration |
+| GET/POST | `/api/v1/admin/media` | Mod | `{anime_id, episode, language, url}` | `{success, media}` | operator playback rows, http(s) only |
+
+A ban is checked twice on purpose: `currentUser` refuses a banned session on
+every request, and the login handler refuses to mint a new one, so a ban lands
+even for a client holding a valid cookie. A `ban_until` in the past clears the
+flag on the next read.

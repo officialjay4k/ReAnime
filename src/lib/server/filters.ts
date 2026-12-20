@@ -162,7 +162,6 @@ export function hasTags(animeId: string, values: string[]): boolean {
 }
 
 export function filterVocabulary() {
-	const idx = filterIndex();
 	return {
 		genres: GENRES,
 		tags: facetVocabulary().tags,

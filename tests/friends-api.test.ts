@@ -82,10 +82,13 @@ describe('friends over the router', () => {
 	});
 
 	it('needs a session to remove', async () => {
-		// authed() raises rather than returning, and the adapter turns that into the
-		// 401 response; the raised error carries the status the member would see.
-		await expect(
-			call(null, '/friends/remove', { method: 'POST', body: { username: 'anyone' } })
-		).rejects.toMatchObject({ status: 401 });
+		// The router answers a guard's 401 as JSON, so a client that parses the body
+		// gets `{success:false, message}` rather than the HTML error page.
+		const res = await call(null, '/friends/remove', {
+			method: 'POST',
+			body: { username: 'anyone' }
+		});
+		expect(res.status).toBe(401);
+		expect(res.body.success).toBe(false);
 	});
 });

@@ -27,6 +27,19 @@ ANIVEXA_API_URL = "https://anivexa-api-v8f4.onrender.com"
 # Providers asked per resolve. Each `/watch` call is a scrape on the API host, so
 # three is the ceiling: the availability probe picks which three.
 STREAM_PROVIDER_LIMIT = "3"
+# A provider's first scrape for a title is seconds, not milliseconds: the sibling
+# resolver wakes a sleeping provider page, follows its embed and probes a CDN. At
+# 4.5 s the three providers tried for a cold title all aborted before answering,
+# which is what left the player with no server at all.
+STREAM_PROVIDER_TIMEOUT_MS = "20000"
+# The resolve gives up at 11 s by default, which is shorter than one provider's
+# first scrape for a cold title. The page shows its player skeleton meanwhile and
+# the answer is cached, so the wait is paid once per title, not per viewer.
+STREAM_RESOLVE_BUDGET_MS = "25000"
+# `reanime`'s embed host answers 404 to both paid engines, so it can never return a
+# stream and only spends a slot and a credit; the three slots go to providers that
+# answer. Override with STREAM_SHORTLIST.
+STREAM_SHORTLIST = "anihq,anikoto,mmani,animegg"
 # The v1 player port. "off" restores the previous player without a revert.
 PLAYER_V1 = "on"
 

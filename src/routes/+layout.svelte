@@ -9,15 +9,12 @@
 	import { page } from '$app/state';
 	import Header from '$lib/components/Header.svelte';
 	import Sidebar from '$lib/components/Sidebar.svelte';
-	import ChatDock from '$lib/components/ChatDock.svelte';
 	import XmasSnow from '$lib/components/XmasSnow.svelte';
 	import XmasArrival from '$lib/components/XmasArrival.svelte';
 	import { xmas } from '$lib/stores/xmas.svelte';
 	import { watchSnowCaps, removeSnowCaps } from '$lib/xmas-caps';
 	import ToastHost from '$lib/components/ToastHost.svelte';
 	import RouteProgress from '$lib/components/RouteProgress.svelte';
-	import SearchPalette from '$lib/components/SearchPalette.svelte';
-	import AuthDialog from '$lib/components/AuthDialog.svelte';
 	import BottomNav from '$lib/components/BottomNav.svelte';
 	import Footer from '$lib/components/Footer.svelte';
 	import IconSprite from '$lib/components/IconSprite.svelte';

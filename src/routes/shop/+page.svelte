@@ -35,7 +35,6 @@
 	const payload = $derived(data.shop ?? { categories: [], seasons: [] });
 	const categories = $derived<Category[]>((payload.categories ?? []) as Category[]);
 	const all = $derived<Item[]>(categories.flatMap((c) => c.items));
-	const me = $derived(data.user as any);
 	const owned = $derived<string[]>(((payload.owned ?? []) as any[]).map((o) => o.id));
 	const wallet = $derived<any>(payload.wallet ?? null);
 	const equipped = $derived<Record<string, string>>(payload.equipped ?? {});

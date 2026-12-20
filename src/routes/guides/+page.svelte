@@ -24,4 +24,4 @@
 	/>
 </svelte:head>
 
-{@html indexHtml}
+<div class="guide-html">{@html indexHtml}</div>

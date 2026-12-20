@@ -2,6 +2,7 @@
 import { Server } from "./../.svelte-kit/output/server/index.js";
 import { manifest, prerendered, base_path } from "./../.svelte-kit/cloudflare-tmp/manifest.js";
 import { env } from "cloudflare:workers";
+import { scheduled as storeScheduled } from './scheduled-backup.js';
 
 // ../../node_modules/.pnpm/worktop@0.8.0-next.18/node_modules/worktop/cache/index.mjs
 async function e(e3, t2) {
@@ -123,3 +124,6 @@ var worker_default = {
 export {
   worker_default as default
 };
+
+
+export const scheduled = storeScheduled;

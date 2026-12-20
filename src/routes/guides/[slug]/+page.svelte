@@ -10,4 +10,4 @@
 	>
 </svelte:head>
 
-{@html data.html}
+<div class="guide-html">{@html data.html}</div>

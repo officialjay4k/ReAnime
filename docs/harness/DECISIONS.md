@@ -1658,3 +1658,78 @@ template-expression fragments, so scoped classes like `ar-zone` are no longer
 reported as undefined: 251 → 178, of which 145 are hooks (`lucide-*`, `group/*`,
 `cb*`, `ep-*`) that upstream's own sheet does not define either — leaving them
 unstyled is the faithful choice.
+
+## A vanished asset hung the connection instead of answering 404 (2026-12-20)
+
+Rebuilding under a running server made every page reference a chunk name the
+build no longer had. `sirv` caches the `stat` of each path it has answered and
+streams the file on later requests; the cached answer outlived the file, the
+stream emitted `ENOENT` after the response had begun, and the `uncaughtException`
+filter added earlier swallowed it. The response was then left open with no
+headers and no body.
+
+One such request is invisible. A browser holds six connections per host, so six
+frozen asset requests stop every later navigation: the axe run sat on its second
+route for ninety seconds while `curl` to the same page answered in 24 ms. The
+tell was `curl` to a *missing* `_app` chunk never returning while a missing
+`/nope.js` returned 404 in under a millisecond — sirv had never seen the second.
+
+Chosen: serve static files ourselves in `server.js`. Each request stats the path,
+a miss falls through to SvelteKit (which 404s), and a read that fails mid-flight
+ends the response rather than leaving it open. `/_app/immutable/*` keeps
+`max-age=31536000, immutable`; everything else drops to an hour, because a logo
+that never revalidates is its own bug. `sirv` is no longer a direct dependency
+(it remains a transitive one through `@sveltejs/kit`).
+
+Verified: the missing chunk answers `404` in 2 ms, the current chunk `200` with
+`content-type`, `content-length`, `etag` and the immutable header, and the axe
+audit completes 21 routes in one pass.
+
+The deploy consequence is worth stating plainly: `build/` is replaced in place,
+so a running process keeps its old manifest until it restarts. Rebuild, then
+restart — the canonical path in `CUTOVER.md` already does.
+
+## Audit scripts were waiting for a network that never idles (2026-12-20)
+
+The axe scripts used `waitUntil: 'networkidle'`. The chat stream never closes, so
+no page ever reaches idle: each route burned the 30 s navigation timeout before
+the audit even started. They now wait for `domcontentloaded` plus a settle
+window, and abort `/api/v1/chat/stream` in the audit context — a stream the
+audits do not measure, holding one of six connections per host. The five axe
+scripts (`axe-audit`, `axe-detail`, `axe-watch`, `axe-reduced`, `axe-labels`)
+share the change.
+
+## Admin bans, moderation and request approval
+
+Bans live on the user row (`banned`, `ban_reason`, `ban_until`) instead of a
+separate table: a ban is one flag on the account it applies to, and the store
+already rewrites the whole document on save. Enforcement is deliberately doubled
+— `currentUser` refuses a banned session on every request and the login handler
+refuses to mint a new one — because a single check would leave a banned client
+working until its cookie expired. A ban also deletes that account's sessions, so
+the effect is immediate rather than eventual.
+
+Comment moderation reuses the `hidden` flag every public read already filters on
+rather than introducing a second visibility concept, so a hidden comment cannot
+drift out of sync between the admin list and the public one.
+
+Request approval writes `APPROVED` / `DISMISSED` and a `settled_at` stamp. The
+request helpers now treat only `PENDING` as open; the earlier `status !== 'SOLVED'`
+test would have kept an admin-closed row in the pool forever, which the live test
+caught (queue stayed at 1 after an approve).
+
+Guide contrast: the guides are upstream markup, so their breadcrumb and result
+counter kept upstream's `white/30` (2.44:1). We override those two selectors to
+`white/62` inside a `.guide-html` wrapper instead of editing the extracted files,
+so the extraction stays verbatim and the deviation is visible in one place.
+## 2026-12-20 — Supabase/Hono task (70da7fd8): spec files absent, criteria taken from the brief
+The task named `/workspace/project/SUPABASE_OPTIMIZATION_SPEC.md` and
+`/workspace/project/HONO_EDGE_PLAN.md`. Neither file exists on this machine (the
+directory holds only `ReAnime` and `vendor`), and a filesystem search finds no
+copy. Rather than stop, the work follows the acceptance criteria stated in the
+brief itself: a Hono edge surface for stream and proxy only, never in front of
+all of SvelteKit; no whole-document reads in audited paths; paginated lists
+capped at 20; no N+1; edge-cached public reads; batched writes with a 60-second
+visibility window and an idempotency key; R2/KV/DO/search/cron where each fits.
+If the real spec surfaces later it may ask for more, but none of this conflicts
+with it: the edge routes are additive and the store code is unchanged.

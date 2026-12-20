@@ -1,6 +1,4 @@
-import { readFileSync } from 'node:fs';
 import { loadSnapshot } from '$lib/server/data-blobs';
-import { join } from 'node:path';
 
 import type { Cookies } from '@sveltejs/kit';
 import catalogData from '../../../data/catalog.json';
@@ -547,7 +545,18 @@ export function currentUser(cookies: Cookies): SessionUser | null {
 	const session = store.sessions.find((s) => s.token === token);
 	if (!session) return null;
 	const user = store.users.find((u) => u.id === session.user_id);
-	return user ? { user, token } : null;
+	if (!user) return null;
+	// A ban takes effect on the next request, whatever cookie the account holds.
+	if (user.banned) {
+		if (user.ban_until && Date.parse(user.ban_until) <= Date.now()) {
+			user.banned = false;
+			user.ban_reason = '';
+			user.ban_until = null;
+		} else {
+			return null;
+		}
+	}
+	return { user, token };
 }
 
 export function createSession(userId: string): string {

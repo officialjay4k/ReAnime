@@ -81,6 +81,9 @@ export interface User {
 	isPrivate: boolean;
 	showOnlineStatus: boolean;
 	settings: Settings;
+	banned?: boolean;
+	ban_reason?: string;
+	ban_until?: string | null;
 	sync?: Partial<SyncState>;
 	badges: string[];
 	streak: number;
@@ -253,6 +256,38 @@ export interface Room {
 	host_name?: string;
 }
 
+/**
+ * Who is sitting in a watch party. Presence is a row per member rather than a
+ * list on the room so that join and leave are single-collection writes: a room
+ * with a dozen people polling would otherwise rewrite the whole document.
+ */
+export interface RoomMember {
+slug: string;
+user_id: string;
+at: string;
+}
+
+/**
+ * The host's playback, as everyone else should see it. `updated_at` is what makes
+ * the position meaningful: a paused room keeps `position`, a playing room is
+ * `position` plus the time since.
+ */
+export interface RoomPlayback {
+slug: string;
+position: number;
+playing: boolean;
+updated_at: string;
+updated_by: string;
+}
+
+export interface RoomChat {
+	slug: string;
+	id: string;
+	user_id: string;
+	body: string;
+	at: string;
+}
+
 export interface Ticket {
 	id: string;
 	user_id: string;
@@ -292,9 +327,11 @@ export interface RequestRow {
 	cover?: string;
 	format?: string;
 	year?: number;
-	status: 'PENDING' | 'SOLVED';
+	status: 'PENDING' | 'SOLVED' | 'APPROVED' | 'DISMISSED';
 	created_at: string;
 	solved_at?: string;
+	/** When an admin closed the request by hand, and which way they closed it. */
+	settled_at?: string;
 }
 
 /**
@@ -338,6 +375,9 @@ export interface DB {
 	votes: Vote[];
 	messages: Message[];
 	rooms: Room[];
+	room_members: RoomMember[];
+	room_playback: RoomPlayback[];
+	room_chat: RoomChat[];
 	tickets: Ticket[];
 	requests: RequestRow[];
 	shop_claims: { user_id: string; item_id: string; at: string }[];
@@ -352,6 +392,9 @@ export interface DB {
 	media: MediaRow[];
 	/** Read counters for news articles, keyed by slug. */
 	news_views: NewsViewRow[];
+	/** The parsed news feed, shared by every instance so a cold one reads it
+	 *  instead of racing the publishers and answering an empty list. */
+	news_cache?: NewsCacheRow[];
 	/** Open chess seats in The Hall, and every board that has been played. */
 	chess_tables?: import('./chess').ChessTable[];
 	chess_games?: import('./chess').ChessGame[];
@@ -366,6 +409,12 @@ export interface DB {
 export interface NewsViewRow {
 	id: string;
 	views: number;
+}
+
+export interface NewsCacheRow {
+	id: string;
+	at: number;
+	items: Record<string, unknown>[];
 }
 
 /**
@@ -612,6 +661,9 @@ function seed(): DB {
 		votes: [],
 		messages: [],
 		rooms: [],
+		room_members: [],
+		room_playback: [],
+		room_chat: [],
 		tickets: [],
 		requests: [],
 		shop_claims: [],
@@ -621,6 +673,7 @@ function seed(): DB {
 		quests: [],
 		media: [],
 		news_views: [],
+		news_cache: [],
 		lists: []
 	};
 }
@@ -661,6 +714,7 @@ let lastRefresh = 0;
  */
 function hydrate(doc: DB): DB {
 	if (!doc.news_views) doc.news_views = [];
+	if (!Array.isArray(doc.news_cache)) doc.news_cache = [];
 	// "Show comments" used to ship with a false default that nothing read, so every
 	// account carries an off value it never chose. Turn the section on once; the
 	// toggle owns it from here.
@@ -1004,6 +1058,7 @@ export const COLLECTIONS = [
 	'quests',
 	'media',
 	'news_views',
+	'news_cache',
 	'chess_tables',
 	'chess_games',
 	'watch_sessions'
@@ -1071,6 +1126,7 @@ const ROW_KEY: Record<string, (row: Record<string, any>) => string> = {
 	watchlist: (r) => `${r.user_id}|${r.anime_id}`,
 	progress: (r) => String(r.id ?? `${r.user_id}|${r.anime_id}|${r.episode_id}`),
 	news_views: (r) => String(r.id ?? r.slug ?? ''),
+   news_cache: (r) => String(r.id ?? ''),
 	chess_games: (r) => String(r.id ?? r.table_id ?? ''),
 	chess_tables: (r) => String(r.id ?? r.code ?? ''),
 	// One claim per user, item and day; the timestamp supplies the day.
@@ -1205,7 +1261,6 @@ const cloneDoc = (doc: DB): DB => JSON.parse(JSON.stringify(doc)) as DB;
  * row becomes awkward for the pooler.
  */
 const MAX_NOTIFICATIONS_PER_USER = 200;
-const MAX_LEVEL_EVENTS = 500;
 const DOC_WARN_BYTES = 1_000_000;
 
 /** Rows the pruning rules have dropped since this isolate started. */
@@ -1368,7 +1423,11 @@ export const PARTIAL_WRITE_KEYS = new Set([
 	'watch_sessions',
 	'xp_awards',
 	'aura_awards',
-	'news_views'
+	'news_views',
+	'news_cache',
+	'room_members',
+	'room_playback',
+	'room_chat'
 ]);
 
 /**

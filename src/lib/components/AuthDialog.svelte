@@ -595,7 +595,7 @@
 								<span>Verifying you're human…</span>
 							{/if}
 							<span
-								class="ml-auto text-[0.62rem] font-semibold tracking-widest uppercase opacity-60"
+								class="ml-auto text-[0.62rem] font-semibold tracking-widest uppercase opacity-80"
 								>Cloudflare</span
 							>
 						</div>

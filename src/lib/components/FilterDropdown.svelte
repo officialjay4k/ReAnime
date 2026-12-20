@@ -35,7 +35,6 @@
 	let pos = $state({ top: 0, left: 0, width: 0 });
 
 	const multi = $derived(kind === 'grid' || kind === 'search' || kind === 'search-xl');
-	const searchable = $derived(kind === 'year' || kind === 'search' || kind === 'search-xl');
 	const visible = $derived.by(() => {
 		const q = query.trim().toLowerCase();
 		if (remote) return remote;

@@ -9,11 +9,15 @@ const login = await fetch(B + '/api/v1/auth/login', {
 const [name, value] = (login.headers.get('set-cookie') || '').split(';')[0].split('=');
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+// The chat stream never closes, and a browser only holds six connections per host:
+// after a few routes a navigation waits for a socket that will not free. Aborting it
+// changes nothing about the DOM these audits measure.
+await ctx.route('**/api/v1/chat/stream*', (route) => route.abort());
 await ctx.addCookies([{ name, value, domain: '127.0.0.1', path: '/' }]);
 const page = await ctx.newPage();
 const want = ['button-name', 'label', 'document-title', 'aria-prohibited-attr', 'color-contrast', 'label-content-name-mismatch'];
 for (const r of ['/profile']) {
-  await page.goto(B + r, { waitUntil: 'networkidle' }).catch(() => {});
+  await page.goto(B + r, { waitUntil: 'domcontentloaded' }).catch(() => {});
   await page.waitForTimeout(300);
   const res = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
   for (const v of res.violations.filter((v) => want.includes(v.id))) {

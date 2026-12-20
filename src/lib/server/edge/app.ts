@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import { search } from '$lib/server/store';
 import { edgeMetrics } from '$lib/server/edge-cache';
 import { verifyTurnstile } from '$lib/server/turnstile';
+import { cachePolicy, proxyMedia, proxyPlaylist, resolveTarget } from '$lib/server/edge/stream';
 
 /**
  * The edge surface: small, binding-shaped answers that should not go through
@@ -122,7 +123,8 @@ edge.put('/flags', async (c) => {
  */
 edge.get('/search', async (c) => {
 	const q = (c.req.query('q') ?? '').trim();
-	const limit = Math.min(Math.max(Number(c.req.query('limit') ?? 12), 1), 40);
+	// Same ceiling as every other list on the site: a page holds twenty rows.
+	const limit = Math.min(Math.max(Math.floor(Number(c.req.query('limit') ?? 12)) || 12, 1), 20);
 	if (q.length < 2) return json({ success: true, q, results: [] });
 	const key = `search:${q.toLowerCase()}:${limit}`;
 	if (c.env?.CACHE) {
@@ -142,7 +144,9 @@ edge.get('/search', async (c) => {
 			c.env.CACHE.put(key, JSON.stringify(results), { expirationTtl: 300 }).catch(() => {})
 		);
 	}
-	return json({ success: true, q, results }, 200, { 'cache-control': 'public, max-age=60' });
+	return json({ success: true, q, results }, 200, {
+		'cache-control': 'public, max-age=60, s-maxage=300, stale-while-revalidate=600'
+	});
 });
 
 /** R2 media. Keys are restricted to the prefixes the site actually serves. */
@@ -161,6 +165,63 @@ edge.get('/media/*', async (c) => {
 			'cache-control': 'public, max-age=31536000, immutable'
 		}
 	});
+});
+
+/**
+ * Media passthrough. Range is forwarded so seeking works, and the reply keeps the
+ * upstream status: a 206 with its `content-range` is what a player needs.
+ */
+edge.get('/stream', async (c) => {
+	const target = resolveTarget(c.req.query('u') ?? null);
+	if (!target.ok) return json({ success: false, message: target.reason }, 400);
+	try {
+		const media = await proxyMedia(target.url, {
+			range: c.req.header('range') ?? null,
+			method: c.req.method
+		});
+		return new Response(media.body, { status: media.status, headers: media.headers });
+	} catch (error) {
+		return json({ success: false, message: `upstream failed: ${String(error).slice(0, 80)}` }, 502);
+	}
+});
+
+/** The same object, headers only: a player probes before it seeks. */
+edge.on(['HEAD'], '/stream', async (c) => {
+	const target = resolveTarget(c.req.query('u') ?? null);
+	if (!target.ok) return json({ success: false, message: target.reason }, 400);
+	try {
+		const media = await proxyMedia(target.url, { method: 'HEAD' });
+		return new Response(null, { status: media.status, headers: media.headers });
+	} catch (error) {
+		return json({ success: false, message: `upstream failed: ${String(error).slice(0, 80)}` }, 502);
+	}
+});
+
+/** Manifests, with every URI pointed back through `/stream`. */
+edge.get('/playlist', async (c) => {
+	const target = resolveTarget(c.req.query('u') ?? null);
+	if (!target.ok) return json({ success: false, message: target.reason }, 400);
+	try {
+		const playlist = await proxyPlaylist(target.url);
+		return new Response(playlist.text, { status: playlist.status, headers: playlist.headers });
+	} catch (error) {
+		return json({ success: false, message: `upstream failed: ${String(error).slice(0, 80)}` }, 502);
+	}
+});
+
+/** Poster and avatar passthrough for hosts that do not send CORS headers. */
+edge.get('/img', async (c) => {
+	const target = resolveTarget(c.req.query('u') ?? null);
+	if (!target.ok) return json({ success: false, message: target.reason }, 400);
+	try {
+		const media = await proxyMedia(target.url);
+		return new Response(media.body, {
+			status: media.status,
+			headers: { ...media.headers, 'cache-control': 'public, max-age=86400' }
+		});
+	} catch (error) {
+		return json({ success: false, message: `upstream failed: ${String(error).slice(0, 80)}` }, 502);
+	}
 });
 
 edge.post('/turnstile', async (c) => {
