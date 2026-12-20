@@ -152,7 +152,7 @@ const synthesise = (id: string, row: any): Detail => {
 	return {
 		anime,
 		resume: null,
-		discussions: [],
+		discussions: { posts: [], total: 0 },
 		seo: { title: `${title.user_preferred} — ReAnime` }
 	};
 };

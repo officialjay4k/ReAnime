@@ -92,20 +92,26 @@
 	}
 
 	const path = $derived(
-		targetType === 'anime' || targetType === 'episode'
-			? `/api/v1/anime/${targetId}/comments${targetType === 'episode' ? `?episode=${episode}` : ''}`
-			: targetType === 'news'
-				? `/api/v1/news/${targetId}/comments`
-				: `/api/v1/community/posts/${targetId}/comments`
+		targetType === 'episode'
+			? `/api/v1/anime/comments/${targetId}/${episode}`
+			: targetType === 'anime'
+				? `/api/v1/anime/${targetId}/comments`
+				: targetType === 'news'
+					? `/api/v1/news/${targetId}/comments`
+					: `/api/v1/community/posts/${targetId}/comments`
 	);
+
+	/** Upstream returns roots with their replies nested; the list below stays flat. */
+	const flatten = (rows: any[]) => rows.flatMap((c) => [c, ...(c.replies ?? [])]);
 
 	async function load() {
 		loading = true;
 		try {
 			const res = await get<{ comments: any[]; total: number }>(
-				`${path}${path.includes('?') ? '&' : '?'}page=${page}`
+				`${path}${path.includes('?') ? '&' : '?'}page=${page}&sort=${sort}`
 			);
-			items = page === 1 ? res.comments : [...items, ...res.comments];
+			const rows = flatten(res.comments ?? []);
+			items = page === 1 ? rows : [...items, ...rows];
 			total = res.total;
 			liked = [
 				...new Set([
@@ -122,10 +128,10 @@
 
 	$effect(() => {
 		void path;
+		void sort;
 		page = 1;
 		void load();
 	});
-
 	const ordered = $derived(
 		sort === 'best'
 			? [...items].sort((a, b) => b.likes - a.likes)

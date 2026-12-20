@@ -111,7 +111,7 @@ export const load: PageServerLoad = async ({ params, cookies, url }) => {
 			? {
 					anime: rich,
 					resume: null,
-					discussions: [],
+					discussions: { posts: [], total: 0 },
 					seo: { title: `${rich.title?.user_preferred ?? params.id} — ReAnime` }
 				}
 			: null;

@@ -2713,9 +2713,14 @@ const listPosts: Handler = (ctx) => {
 	// A title's own page asks for the threads filed against it, and the board's
 	// "discuss this anime" link asks for the same list.
 	const anime = ctx.url.searchParams.get('anime') ?? ctx.url.searchParams.get('discuss');
-	const byAge = (a: ReturnType<typeof db>['posts'][number], b: ReturnType<typeof db>['posts'][number]) =>
-		+new Date(b.created_at) - +new Date(a.created_at);
-	const ORDER: Record<string, (a: ReturnType<typeof db>['posts'][number], b: ReturnType<typeof db>['posts'][number]) => number> = {
+	const byAge = (
+		a: ReturnType<typeof db>['posts'][number],
+		b: ReturnType<typeof db>['posts'][number]
+	) => +new Date(b.created_at) - +new Date(a.created_at);
+	const ORDER: Record<
+		string,
+		(a: ReturnType<typeof db>['posts'][number], b: ReturnType<typeof db>['posts'][number]) => number
+	> = {
 		new: byAge,
 		top: (a, b) => b.votes - a.votes || b.comments - a.comments || byAge(a, b),
 		// Hacker-News style decay, so a thread with a burst of votes yesterday does not
@@ -2725,9 +2730,7 @@ const listPosts: Handler = (ctx) => {
 	};
 	const live = [...db().posts]
 		.filter((p) => !anime || p.anime?.slug === anime)
-		.sort(
-			(a, b) => Number(b.pinned) - Number(a.pinned) || (ORDER[sort] ?? byAge)(a, b)
-		);
+		.sort((a, b) => Number(b.pinned) - Number(a.pinned) || (ORDER[sort] ?? byAge)(a, b));
 	const all = live.map((p) => postShape(p, viewerId(ctx)));
 	const slice = all.slice((page - 1) * perPage, page * perPage);
 	return ok({
@@ -2889,15 +2892,35 @@ const commentDelete: Handler = (ctx) => {
 	return ok({ success: true });
 };
 
+/**
+ * Rows come either from a local account or from an imported upstream thread,
+ * which carries its author inline because that person never signed up here.
+ */
+const commentAuthor = (c: ReturnType<typeof db>['comments'][number]) => {
+	const user = db().users.find((u) => u.id === c.user_id);
+	const snap = c.author_snapshot;
+	return {
+		name: user?.username ?? snap?.username ?? 'deleted',
+		id: c.user_id,
+		avatar: user ? avatarOf(user) : (snap?.avatar ?? ''),
+		frame: user?.avatarFrame ?? snap?.frame ?? '',
+		plate: user?.nameplate ?? snap?.plate ?? '',
+		level: user?.level ?? snap?.level ?? 1,
+		role: user?.role ?? snap?.role ?? 'User'
+	};
+};
+
 const commentShape = (
 	c: ReturnType<typeof db>['comments'][number],
 	viewer: string | null = null
 ) => {
-	const user = db().users.find((u) => u.id === c.user_id);
+	const author = commentAuthor(c);
 	return {
 		id: c.id,
 		body: c.body,
+		content: c.body,
 		parent_id: c.parent_id,
+		parentCommentId: c.parent_id ?? '',
 		likes: c.likes,
 		dislikes: c.dislikes ?? 0,
 		user_like: voteOf('comment', c.id, viewer) === 1,
@@ -2906,52 +2929,102 @@ const commentShape = (
 		created_at: c.created_at,
 		time: timeAgo(c.created_at),
 		pinned: c.pinned,
+		highlight: Boolean(c.pinned),
 		hidden: c.hidden,
 		spoiler: c.spoiler,
-		author: user?.username ?? 'deleted',
-		author_id: c.user_id,
-		author_avatar: avatarOf(user),
-		author_frame: user?.avatarFrame ?? '',
-		author_plate: user?.nameplate ?? '',
-		author_level: user?.level ?? 1,
-		author_role: user?.role ?? 'User'
+		edited: Boolean(c.edited_at),
+		author: author.name,
+		author_id: author.id,
+		authorId: author.id,
+		author_avatar: author.avatar,
+		authorPfp: author.avatar,
+		author_frame: author.frame,
+		authorFrame: author.frame,
+		author_plate: author.plate,
+		authorPlate: author.plate,
+		author_level: author.level,
+		author_role: author.role,
+		reply_count: 0,
+		replies: [] as unknown[]
 	};
 };
+
+const COMMENT_SORTS = ['new', 'old', 'best', 'top'] as const;
 
 /** Maps a row captured off an upstream thread (any target type) onto our shape. */
 const commentsFor = (
 	targetType: string,
 	targetId: string,
 	page = 1,
-	viewer: string | null = null
+	viewer: string | null = null,
+	sort = 'new',
+	targetCommentId = ''
 ) => {
-	const all = db()
-		.comments.filter((c) => c.target_type === targetType && c.target_id === targetId && !c.hidden)
-		.sort(
-			(a, b) =>
-				Number(b.pinned) - Number(a.pinned) || +new Date(b.created_at) - +new Date(a.created_at)
-		);
-	const perPage = 24;
+	const rows = db().comments.filter(
+		(c) => c.target_type === targetType && c.target_id === targetId && !c.hidden
+	);
+	const repliesOf = (id: string) =>
+		rows
+			.filter((c) => c.parent_id === id)
+			.sort((a, b) => +new Date(a.created_at) - +new Date(b.created_at));
+	const roots = rows.filter((c) => !c.parent_id);
+	const order = (COMMENT_SORTS as readonly string[]).includes(sort) ? sort : 'new';
+	const sorted = [...roots].sort((a, b) => {
+		if (Number(b.pinned) - Number(a.pinned)) return Number(b.pinned) - Number(a.pinned);
+		if (order === 'old') return +new Date(a.created_at) - +new Date(b.created_at);
+		if (order === 'best' || order === 'top')
+			return b.likes - a.likes || +new Date(b.created_at) - +new Date(a.created_at);
+		return +new Date(b.created_at) - +new Date(a.created_at);
+	});
+	const perPage = 15;
+	const slice = sorted.slice((page - 1) * perPage, page * perPage);
+	const comments = slice.map((c) => {
+		const replies = repliesOf(c.id).map((r) => commentShape(r, viewer));
+		return { ...commentShape(c, viewer), reply_count: replies.length, replies };
+	});
 	return {
 		success: true,
-		comments: all.slice((page - 1) * perPage, page * perPage).map((c) => commentShape(c, viewer)),
-		total: all.length,
+		comments,
+		total: roots.length,
+		total_comments: rows.length,
+		total_root_comments: roots.length,
 		page,
-		totalPages: Math.max(1, Math.ceil(all.length / perPage))
+		has_more: page * perPage < roots.length,
+		sort: order,
+		targetCommentId,
+		totalPages: Math.max(1, Math.ceil(roots.length / perPage))
 	};
 };
 
 const episodeComments: Handler = (ctx) => {
 	const key = `${ctx.params.slug}:${ctx.params.episode}`;
 	const page = Number(ctx.url.searchParams.get('page') ?? 1);
-	return ok(commentsFor('episode', key, page, viewerId(ctx)));
+	return ok(
+		commentsFor(
+			'episode',
+			key,
+			page,
+			viewerId(ctx),
+			ctx.url.searchParams.get('sort') ?? 'new',
+			ctx.url.searchParams.get('target') ?? ''
+		)
+	);
 };
 
 const animeComments: Handler = (ctx) => {
 	const episode = ctx.url.searchParams.get('episode');
 	const page = Number(ctx.url.searchParams.get('page') ?? 1);
 	const key = episode ? `${ctx.params.slug}:${episode}` : ctx.params.slug;
-	return ok(commentsFor(episode ? 'episode' : 'anime', key, page, viewerId(ctx)));
+	return ok(
+		commentsFor(
+			episode ? 'episode' : 'anime',
+			key,
+			page,
+			viewerId(ctx),
+			ctx.url.searchParams.get('sort') ?? 'new',
+			ctx.url.searchParams.get('target') ?? ''
+		)
+	);
 };
 
 /**

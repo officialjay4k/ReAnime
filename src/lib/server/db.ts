@@ -163,6 +163,17 @@ export interface Comment {
 	hidden: boolean;
 	spoiler: boolean;
 	edited_at?: string;
+	/** Author identity for a row imported from upstream, which has no local account. */
+	author_snapshot?: {
+		username: string;
+		avatar?: string;
+		frame?: string;
+		plate?: string;
+		level?: number;
+		role?: string;
+	};
+	/** Upstream comment id, so an import stays idempotent. */
+	source_id?: string;
 }
 
 export interface Post {
@@ -260,9 +271,9 @@ export interface Room {
  * with a dozen people polling would otherwise rewrite the whole document.
  */
 export interface RoomMember {
-slug: string;
-user_id: string;
-at: string;
+	slug: string;
+	user_id: string;
+	at: string;
 }
 
 /**
@@ -271,11 +282,11 @@ at: string;
  * `position` plus the time since.
  */
 export interface RoomPlayback {
-slug: string;
-position: number;
-playing: boolean;
-updated_at: string;
-updated_by: string;
+	slug: string;
+	position: number;
+	playing: boolean;
+	updated_at: string;
+	updated_by: string;
 }
 
 export interface RoomChat {
@@ -1121,7 +1132,7 @@ const ROW_KEY: Record<string, (row: Record<string, any>) => string> = {
 	watchlist: (r) => `${r.user_id}|${r.anime_id}`,
 	progress: (r) => String(r.id ?? `${r.user_id}|${r.anime_id}|${r.episode_id}`),
 	news_views: (r) => String(r.id ?? r.slug ?? ''),
-   news_cache: (r) => String(r.id ?? ''),
+	news_cache: (r) => String(r.id ?? ''),
 	chess_games: (r) => String(r.id ?? r.table_id ?? ''),
 	chess_tables: (r) => String(r.id ?? r.code ?? ''),
 	// One claim per user, item and day; the timestamp supplies the day.
