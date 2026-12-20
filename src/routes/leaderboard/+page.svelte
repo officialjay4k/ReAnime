@@ -92,8 +92,8 @@
 		avatar: string;
 		frame?: string;
 	};
-	const podium = $derived<(Podium[])>(rank.podium ?? []);
-	const contenders = $derived<(Contender[])>(rank.contenders ?? []);
+	const podium = $derived<Podium[]>(rank.podium ?? []);
+	const contenders = $derived<Contender[]>(rank.contenders ?? []);
 	const comments = $derived(rank.top_comments ?? []);
 	const topAnime = $derived(rank.top_anime ?? []);
 
@@ -132,7 +132,7 @@
 		3: 'border-amber-700 shadow-[0_0_5px_rgba(180,83,9,0.4)] md:shadow-[0_0_20px_rgba(180,83,9,0.3)]'
 	};
 
-        // Below xl the three columns become a carousel; the arrows step through it.
+	// Below xl the three columns become a carousel; the arrows step through it.
 	let panel = $state(1);
 	let shareOpen = $state(false);
 	let showAllComments = $state(false);
@@ -195,39 +195,42 @@
 		<div
 			class="pointer-events-none absolute inset-x-0 top-24 z-20 flex justify-between px-4 md:hidden"
 		>
-						<button
-							type="button"
-							aria-label="Show Top Comments"
-											onclick={() => (panel = panel === 0 ? 2 : panel - 1)}
-							class="lb-arrow pointer-events-auto inline-flex size-9 items-center justify-center"
-						>
-							<svg class="size-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-								<path
-									fill-rule="evenodd"
-									d="M12.79 5.23a.75.75 0 01-.02 1.06L8.832 10l3.938 3.71a.75.75 0 11-1.04 1.08l-4.5-4.25a.75.75 0 010-1.08l4.5-4.25a.75.75 0 011.06.02z"
-									clip-rule="evenodd"
-								/>
-							</svg>
-						</button>
-						<button
-							type="button"
-							aria-label="Show Top Anime"
-											onclick={() => (panel = panel === 2 ? 0 : panel + 1)}
-							class="lb-arrow pointer-events-auto inline-flex size-9 items-center justify-center"
-						>
-							<svg class="size-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-								<path
-									fill-rule="evenodd"
-									d="M7.21 14.77a.75.75 0 01.02-1.06L11.168 10 7.23 6.29a.75.75 0 111.04-1.08l4.5 4.25a.75.75 0 010 1.08l-4.5 4.25a.75.75 0 01-1.06-.02z"
-									clip-rule="evenodd"
-								/>
-							</svg>
-						</button>
+			<button
+				type="button"
+				aria-label="Show Top Comments"
+				onclick={() => (panel = panel === 0 ? 2 : panel - 1)}
+				class="lb-arrow pointer-events-auto inline-flex size-9 items-center justify-center"
+			>
+				<svg class="size-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+					<path
+						fill-rule="evenodd"
+						d="M12.79 5.23a.75.75 0 01-.02 1.06L8.832 10l3.938 3.71a.75.75 0 11-1.04 1.08l-4.5-4.25a.75.75 0 010-1.08l4.5-4.25a.75.75 0 011.06.02z"
+						clip-rule="evenodd"
+					/>
+				</svg>
+			</button>
+			<button
+				type="button"
+				aria-label="Show Top Anime"
+				onclick={() => (panel = panel === 2 ? 0 : panel + 1)}
+				class="lb-arrow pointer-events-auto inline-flex size-9 items-center justify-center"
+			>
+				<svg class="size-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+					<path
+						fill-rule="evenodd"
+						d="M7.21 14.77a.75.75 0 01.02-1.06L11.168 10 7.23 6.29a.75.75 0 111.04-1.08l4.5 4.25a.75.75 0 010 1.08l-4.5 4.25a.75.75 0 01-1.06-.02z"
+						clip-rule="evenodd"
+					/>
+				</svg>
+			</button>
 		</div>
 
 		<!-- Top comments -->
 		<div
-			class="w-full xl:flex flex-col xl:w-[350px] 2xl:w-[420px] shrink-0 lb-panel animate-in fade-in-0 duration-300 ease-out slide-in-from-right-6 {panel === 0 ? 'flex' : 'hidden'}"
+			class="w-full xl:flex flex-col xl:w-[350px] 2xl:w-[420px] shrink-0 lb-panel animate-in fade-in-0 duration-300 ease-out slide-in-from-right-6 {panel ===
+			0
+				? 'flex'
+				: 'hidden'}"
 		>
 			<div class="mb-6 md:mb-16 text-center">
 				<div
@@ -377,7 +380,11 @@
 			{/if}
 		</div>
 
-		<div class="flex-1 flex-col items-center w-full min-w-0 max-w-[620px] lb-panel {panel === 1 ? 'flex' : 'hidden'} xl:flex">
+		<div
+			class="flex-1 flex-col items-center w-full min-w-0 max-w-[620px] lb-panel {panel === 1
+				? 'flex'
+				: 'hidden'} xl:flex"
+		>
 			<div class="mb-16 text-center">
 				<div
 					class="relative flex min-h-14 items-center justify-center px-12 select-none xl:min-h-0 xl:px-0"
@@ -508,7 +515,9 @@
 					THE CONTENDERS
 				</div>
 				{#if !contenders.length}
-					<p class="py-6 text-center text-[9px] md:text-xs uppercase tracking-[0.08em] md:tracking-[0.25em] text-white/35">
+					<p
+						class="py-6 text-center text-[9px] md:text-xs uppercase tracking-[0.08em] md:tracking-[0.25em] text-white/35"
+					>
 						Ranks 4–{limit} are open. Watch and comment to claim one.
 					</p>
 				{/if}
@@ -596,7 +605,10 @@
 		</div>
 		<!-- Top anime -->
 		<div
-			class="w-full xl:flex flex-col xl:w-[350px] 2xl:w-[420px] shrink-0 lb-panel animate-in fade-in-0 duration-300 ease-out slide-in-from-right-6 {panel === 2 ? 'flex' : 'hidden'}"
+			class="w-full xl:flex flex-col xl:w-[350px] 2xl:w-[420px] shrink-0 lb-panel animate-in fade-in-0 duration-300 ease-out slide-in-from-right-6 {panel ===
+			2
+				? 'flex'
+				: 'hidden'}"
 		>
 			<div class="mb-6 md:mb-16 text-center">
 				<div

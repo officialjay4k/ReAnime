@@ -22,7 +22,12 @@
 	{#each grid as piece, i (i)}
 		<span class="cm-sq c-17mbsp2" class:is-dark={Math.floor(i / 8) % 2 === (i % 2 ? 0 : 1)}>
 			{#if piece}
-				<svg viewBox="0 0 100 100" aria-hidden="true" class="cp c-1pwg6bh" class:is-white={piece === piece.toUpperCase()}>
+				<svg
+					viewBox="0 0 100 100"
+					aria-hidden="true"
+					class="cp c-1pwg6bh"
+					class:is-white={piece === piece.toUpperCase()}
+				>
 					{@html PIECES[(piece === piece.toUpperCase() ? 'w' : 'b') + piece.toLowerCase()] ?? ''}
 				</svg>
 			{/if}

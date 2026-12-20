@@ -210,11 +210,16 @@
 		let live = true;
 		fetch('/api/v1/watchlist', { credentials: 'include' })
 			.then((res) => res.json())
-			.then((res: { watchlist?: { anime_id: string; status: string }[]; data?: { anime_id: string; status: string }[] }) => {
-				if (!live) return;
-				const rows = res.watchlist ?? res.data ?? [];
-				savedStatus = rows.find((r) => r.anime_id === anime.anime_id)?.status ?? null;
-			})
+			.then(
+				(res: {
+					watchlist?: { anime_id: string; status: string }[];
+					data?: { anime_id: string; status: string }[];
+				}) => {
+					if (!live) return;
+					const rows = res.watchlist ?? res.data ?? [];
+					savedStatus = rows.find((r) => r.anime_id === anime.anime_id)?.status ?? null;
+				}
+			)
 			.catch(() => {});
 		fetch(`/api/v1/user/anime-notify?anime_id=${encodeURIComponent(anime.anime_id)}`, {
 			credentials: 'include'
@@ -236,7 +241,11 @@
 			await post('/api/v1/user/anime-notify', { anime_id: anime.anime_id, mode });
 			toasts.push(
 				'Notifications',
-				mode === 'off' ? 'Muted for this anime.' : mode === 'new' ? 'Notifying on new episodes.' : 'Notifying on every episode.',
+				mode === 'off'
+					? 'Muted for this anime.'
+					: mode === 'new'
+						? 'Notifying on new episodes.'
+						: 'Notifying on every episode.',
 				'success'
 			);
 		} catch {
@@ -509,46 +518,46 @@
 									Requested{requestRank ? ` · #${requestRank}` : ''}
 								</button>
 							{:else if flags.upcoming}
-                                                                {#if signedIn}
-                                                                        <button
-                                                                                type="button"
-                                                                                onclick={askForTitle}
-                                                                                disabled={requestBusy}
-                                                                                class="watch-now-btn inline-flex h-9 items-center gap-2 rounded-md px-4 py-2 text-sm font-medium shadow transition hover:shadow-lg disabled:opacity-50"
-                                                                                style="background: var(--primary); color: black;"
-                                                                                title="Ask for this title to be added when it airs."
-                                                                        >
-                                                                                <svg
-                                                                                        viewBox="0 0 24 24"
-                                                                                        fill="none"
-                                                                                        stroke="currentColor"
-                                                                                        stroke-width="2"
-                                                                                        class="h-4 w-4"
-                                                                                        aria-hidden="true"
-                                                                                        ><circle cx="12" cy="12" r="10" /><polyline points="12,6 12,12 16,14" /></svg
-                                                                                >
-                                                                                {requestBusy ? 'Requesting…' : 'Upcoming · Request'}
-                                                                        </button>
-                                                                {:else}
-                                                                        <a
-                                                                                href="/?auth=login&next={encodeURIComponent(`/anime/${anime.anime_id}`)}"
-                                                                                class="watch-now-btn inline-flex h-9 items-center gap-2 rounded-md px-4 py-2 text-sm font-medium shadow transition hover:shadow-lg"
-                                                                                style="background: var(--primary); color: black;"
-                                                                                title="Sign in to ask for this title."
-                                                                        >
-                                                                                <svg
-                                                                                        viewBox="0 0 24 24"
-                                                                                        fill="none"
-                                                                                        stroke="currentColor"
-                                                                                        stroke-width="2"
-                                                                                        class="h-4 w-4"
-                                                                                        aria-hidden="true"
-                                                                                        ><circle cx="12" cy="12" r="10" /><polyline points="12,6 12,12 16,14" /></svg
-                                                                                >
-                                                                                Upcoming
-                                                                        </a>
-                                                                {/if}
-                                                        {:else if flags.canWatch}
+								{#if signedIn}
+									<button
+										type="button"
+										onclick={askForTitle}
+										disabled={requestBusy}
+										class="watch-now-btn inline-flex h-9 items-center gap-2 rounded-md px-4 py-2 text-sm font-medium shadow transition hover:shadow-lg disabled:opacity-50"
+										style="background: var(--primary); color: black;"
+										title="Ask for this title to be added when it airs."
+									>
+										<svg
+											viewBox="0 0 24 24"
+											fill="none"
+											stroke="currentColor"
+											stroke-width="2"
+											class="h-4 w-4"
+											aria-hidden="true"
+											><circle cx="12" cy="12" r="10" /><polyline points="12,6 12,12 16,14" /></svg
+										>
+										{requestBusy ? 'Requesting…' : 'Upcoming · Request'}
+									</button>
+								{:else}
+									<a
+										href="/?auth=login&next={encodeURIComponent(`/anime/${anime.anime_id}`)}"
+										class="watch-now-btn inline-flex h-9 items-center gap-2 rounded-md px-4 py-2 text-sm font-medium shadow transition hover:shadow-lg"
+										style="background: var(--primary); color: black;"
+										title="Sign in to ask for this title."
+									>
+										<svg
+											viewBox="0 0 24 24"
+											fill="none"
+											stroke="currentColor"
+											stroke-width="2"
+											class="h-4 w-4"
+											aria-hidden="true"
+											><circle cx="12" cy="12" r="10" /><polyline points="12,6 12,12 16,14" /></svg
+										>
+										Upcoming
+									</a>
+								{/if}
+							{:else if flags.canWatch}
 								<a
 									href="/watch/{anime.anime_id}"
 									class="watch-now-btn inline-flex h-9 items-center gap-2 rounded-md px-4 py-2 text-sm font-medium shadow transition"
@@ -634,20 +643,25 @@
 											/></svg
 										>
 									</button>
-										{#if notifyMenu}
-											<div class="absolute top-full right-0 z-50 mt-1 w-52 overflow-hidden rounded-md border border-zinc-700 bg-zinc-900 py-1 shadow-xl">
-												<p class="px-3 py-1.5 text-xs text-zinc-500">Notify me about</p>
-												{#each [{ mode: 'off', label: 'Nothing' }, { mode: 'new', label: 'New episodes' }, { mode: 'all', label: 'Every episode' }] as opt (opt.mode)}
-													<button
-														type="button"
-														class="block w-full px-3 py-1.5 text-left text-sm text-zinc-200 hover:bg-zinc-800 {notifyMode === opt.mode ? 'text-white font-medium' : ''}"
-														onclick={() => setNotify(opt.mode as 'off' | 'new' | 'all')}
-													>
-														{opt.label}{notifyMode === opt.mode ? ' ✓' : ''}
-													</button>
-												{/each}
-											</div>
-										{/if}
+									{#if notifyMenu}
+										<div
+											class="absolute top-full right-0 z-50 mt-1 w-52 overflow-hidden rounded-md border border-zinc-700 bg-zinc-900 py-1 shadow-xl"
+										>
+											<p class="px-3 py-1.5 text-xs text-zinc-500">Notify me about</p>
+											{#each [{ mode: 'off', label: 'Nothing' }, { mode: 'new', label: 'New episodes' }, { mode: 'all', label: 'Every episode' }] as opt (opt.mode)}
+												<button
+													type="button"
+													class="block w-full px-3 py-1.5 text-left text-sm text-zinc-200 hover:bg-zinc-800 {notifyMode ===
+													opt.mode
+														? 'text-white font-medium'
+														: ''}"
+													onclick={() => setNotify(opt.mode as 'off' | 'new' | 'all')}
+												>
+													{opt.label}{notifyMode === opt.mode ? ' ✓' : ''}
+												</button>
+											{/each}
+										</div>
+									{/if}
 								</div>
 							</div>
 

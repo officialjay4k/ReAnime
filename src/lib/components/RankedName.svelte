@@ -10,7 +10,11 @@
 	let { name, color = '#e5e7eb', cls = '', delay = '0s', class: extra = '' }: Props = $props();
 </script>
 
-<span class="rn {cls} {extra}" data-name={name} style={`--rn-color: ${color}; --rn-delay: ${delay}`}>
+<span
+	class="rn {cls} {extra}"
+	data-name={name}
+	style={`--rn-color: ${color}; --rn-delay: ${delay}`}
+>
 	<span class="rn-c">
 		<span class="rn-w rn-w1" data-name={name}></span>
 		<span class="rn-w rn-w2" data-name={name}></span>

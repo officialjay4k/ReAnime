@@ -2,6 +2,7 @@
 	import { page } from '$app/state';
 	import { titleOf } from '$lib/api';
 	import { ui } from '$lib/stores/app.svelte';
+	import { etHour } from '$lib/time';
 
 	const data = $derived(page.data as any);
 
@@ -48,11 +49,7 @@
 	const timeLabel = (row: any) => {
 		const iso = row.airing_at ?? row.episode_date;
 		if (!iso) return '--:--';
-		return new Date(iso).toLocaleTimeString('en-US', {
-			hour: 'numeric',
-			minute: '2-digit',
-			timeZone: 'UTC'
-		});
+		return etHour(iso);
 	};
 
 	const nextIndex = $derived(

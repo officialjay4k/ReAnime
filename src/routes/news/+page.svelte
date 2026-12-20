@@ -2,6 +2,7 @@
 	import { page } from '$app/state';
 	import { replaceState } from '$app/navigation';
 	import '$lib/vendor/news.css';
+	import { etDateShort } from '$lib/time';
 
 	const data = $derived(page.data as any);
 	const articles = $derived<any[]>(data.data ?? []);
@@ -40,11 +41,7 @@
 	const heroOf = (a: any) => a?.hero ?? articles[0]?.hero ?? '';
 
 	function shortDate(iso: string) {
-		return new Date(iso).toLocaleDateString('en-US', {
-			month: 'short',
-			day: 'numeric',
-			year: 'numeric'
-		});
+		return etDateShort(iso);
 	}
 </script>
 

@@ -1405,7 +1405,7 @@ const scheduleHandlerLocal: Handler = (ctx) => {
 	const store = scheduleData.weeks as Record<string, any>;
 	const payload = store[week] ?? store['0'];
 	if (!payload) return ok({ success: false, schedule: [] });
-	const timezone = ctx.url.searchParams.get('tz') ?? payload.timezone ?? 'UTC';
+	const timezone = ctx.url.searchParams.get('tz') ?? payload.timezone ?? 'America/New_York';
 	const lean = ctx.url.searchParams.get('lean') === '1';
 	const row = lean ? leanEpisode : slimEpisode;
 	if (ctx.url.searchParams.get('slim') === '1') {

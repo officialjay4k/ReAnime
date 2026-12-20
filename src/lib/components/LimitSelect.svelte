@@ -29,7 +29,7 @@
 	}
 </script>
 
-<svelte:window onkeydown={onkeydown} />
+<svelte:window {onkeydown} />
 
 <div class="relative inline-block">
 	<button

@@ -5,6 +5,7 @@
 	import { session } from '$lib/stores/session.svelte';
 	import { toasts, ui } from '$lib/stores/app.svelte';
 	import { wireSettings, loadSyncState, requestVerification } from '$lib/settings-wiring';
+	import { etDate } from '$lib/time';
 
 	let { initial = 'account' }: { initial?: 'account' | 'preferences' | 'sync' | 'security' } =
 		$props();
@@ -69,13 +70,7 @@
 
 	let root: HTMLElement | undefined;
 	const joinedDate = $derived(
-		(user?.joinDate ?? user?.created_at)
-			? new Date(user?.joinDate ?? user?.created_at).toLocaleDateString('en-US', {
-					month: 'long',
-					day: 'numeric',
-					year: 'numeric'
-				})
-			: 'Recently'
+		(user?.joinDate ?? user?.created_at) ? etDate(user?.joinDate ?? user?.created_at) : 'Recently'
 	);
 	const joinedAgo = $derived.by(() => {
 		if (!(user?.joinDate ?? user?.created_at)) return '';

@@ -16,7 +16,11 @@
 		try {
 			const res = await post<any>('/api/v1/card/claim', {});
 			daily = res;
-			toasts.push(res.success === false ? 'Daily' : 'Claimed', res.message ?? 'Daily reward claimed.', res.success === false ? 'error' : 'success');
+			toasts.push(
+				res.success === false ? 'Daily' : 'Claimed',
+				res.message ?? 'Daily reward claimed.',
+				res.success === false ? 'error' : 'success'
+			);
 		} catch {
 			toasts.push('Daily', 'Could not claim right now.', 'error');
 		}
@@ -44,7 +48,9 @@
 	<section class="mt-5 rounded-xl border border-white/5 bg-white/[0.02] p-4">
 		<div class="mb-3 flex items-center justify-between">
 			<h2 class="text-sm font-bold text-white">Daily check-in</h2>
-			<span class="text-[11px] font-bold tracking-widest text-primary uppercase">Streak {streak} / 7</span>
+			<span class="text-[11px] font-bold tracking-widest text-primary uppercase"
+				>Streak {streak} / 7</span
+			>
 		</div>
 		<div class="grid grid-cols-7 gap-1.5">
 			{#each Array(7) as _, i}
@@ -81,17 +87,24 @@
 					<p class="mt-0.5 text-[11px] text-zinc-500">{quest.description}</p>
 					<div class="mt-2 flex items-center gap-2">
 						<div class="h-1.5 flex-1 overflow-hidden rounded bg-white/10">
-							<div class="h-full bg-primary" style="width:{Math.min(100, ((quest.progress ?? 0) / (quest.goal || 1)) * 100)}%"></div>
+							<div
+								class="h-full bg-primary"
+								style="width:{Math.min(100, ((quest.progress ?? 0) / (quest.goal || 1)) * 100)}%"
+							></div>
 						</div>
-						<span class="text-[10px] tabular-nums text-zinc-500">{quest.progress ?? 0}/{quest.goal}</span>
+						<span class="text-[10px] tabular-nums text-zinc-500"
+							>{quest.progress ?? 0}/{quest.goal}</span
+						>
 						<button
-							class="rounded px-2 py-0.5 text-[11px] font-bold {quest.claimable && !claimed.includes(quest.id)
+							class="rounded px-2 py-0.5 text-[11px] font-bold {quest.claimable &&
+							!claimed.includes(quest.id)
 								? 'bg-primary text-black'
 								: 'border border-white/10 text-zinc-500'}"
 							disabled={!quest.claimable || claimed.includes(quest.id)}
-						class:cursor-not-allowed={!quest.claimable || claimed.includes(quest.id)}
+							class:cursor-not-allowed={!quest.claimable || claimed.includes(quest.id)}
 							onclick={() => claim(quest.id)}
-						>{claimed.includes(quest.id) ? 'Claimed' : 'Claim'}</button>
+							>{claimed.includes(quest.id) ? 'Claimed' : 'Claim'}</button
+						>
 					</div>
 				</li>
 			{:else}

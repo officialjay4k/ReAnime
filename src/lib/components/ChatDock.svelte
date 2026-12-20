@@ -2,6 +2,7 @@
 	import { ui } from '$lib/stores/app.svelte';
 	import { post } from '$lib/api';
 	import { toasts } from '$lib/stores/app.svelte';
+	import { etHour } from '$lib/time';
 
 	let { user }: { user: any } = $props();
 
@@ -90,7 +91,7 @@
 	}
 
 	function timeOf(at: number) {
-		return new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+		return etHour(at);
 	}
 
 	interface Track {

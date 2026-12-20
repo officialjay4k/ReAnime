@@ -44,9 +44,10 @@
 			{#each slides as anime, i}
 				<div
 					class="sb-bleed-layer absolute inset-0 hidden bg-cover bg-[center_25%] sm:block"
-					style="background-image: {warm(i)
-						? `url(${backdrop(anime)})`
-						: 'none'}; opacity: {i === index ? 1 : 0}; transition: opacity 700ms ease-in-out;"
+					style="background-image: {warm(i) ? `url(${backdrop(anime)})` : 'none'}; opacity: {i ===
+					index
+						? 1
+						: 0}; transition: opacity 700ms ease-in-out;"
 					aria-hidden={i !== index}
 				>
 					<div

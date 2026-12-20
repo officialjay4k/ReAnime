@@ -32,7 +32,10 @@
 			<h2 class="text-xl font-bold text-white sm:text-2xl">{title}</h2>
 		</div>
 		<div class="flex items-center gap-3">
-			{#if href}<a {href} class="text-sm font-medium text-gray-400 transition-colors hover:text-white">View all →</a>{/if}
+			{#if href}<a
+					{href}
+					class="text-sm font-medium text-gray-400 transition-colors hover:text-white">View all →</a
+				>{/if}
 			<div class="hidden gap-1 sm:flex">
 				<button
 					class="rounded border border-white/10 bg-black/40 p-1.5 text-white transition-colors hover:bg-black/70 disabled:opacity-30"
@@ -40,7 +43,19 @@
 					disabled={atStart}
 					onclick={() => slide(-1)}
 				>
-					<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="size-4"><path d="m15 18-6-6 6-6"></path></svg>
+					<svg
+						xmlns="http://www.w3.org/2000/svg"
+						width="24"
+						height="24"
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						aria-hidden="true"
+						class="size-4"><path d="m15 18-6-6 6-6"></path></svg
+					>
 				</button>
 				<button
 					class="rounded border border-white/10 bg-black/40 p-1.5 text-white transition-colors hover:bg-black/70 disabled:opacity-30"
@@ -48,7 +63,19 @@
 					disabled={atEnd}
 					onclick={() => slide(1)}
 				>
-					<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="size-4"><path d="m9 18 6-6-6-6"></path></svg>
+					<svg
+						xmlns="http://www.w3.org/2000/svg"
+						width="24"
+						height="24"
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						aria-hidden="true"
+						class="size-4"><path d="m9 18 6-6-6-6"></path></svg
+					>
 				</button>
 			</div>
 		</div>

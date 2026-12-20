@@ -229,7 +229,11 @@
 						<div class="lobby-host">
 							<div class="lobby-host-av">
 								{#if room.hostAvatar}
-									<img src={room.hostAvatar || '/rover.jpg'} alt={room.hostUsername} loading="lazy" />
+									<img
+										src={room.hostAvatar || '/rover.jpg'}
+										alt={room.hostUsername}
+										loading="lazy"
+									/>
 								{:else}
 									<svg
 										viewBox="0 0 24 24"

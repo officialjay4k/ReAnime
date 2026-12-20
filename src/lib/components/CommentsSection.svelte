@@ -10,13 +10,13 @@
 	let {
 		targetType,
 		targetId,
-			episode = 1,
+		episode = 1,
 		title = 'Comments',
 		embedded = false
 	}: {
 		targetType: 'anime' | 'episode' | 'news' | 'post';
 		targetId: string;
-			episode?: number | string;
+		episode?: number | string;
 		title?: string;
 		embedded?: boolean;
 	} = $props();
@@ -149,7 +149,6 @@
 		io.observe(node);
 		return { destroy: () => io.disconnect() };
 	}
-
 
 	async function send() {
 		if (!session.user) {

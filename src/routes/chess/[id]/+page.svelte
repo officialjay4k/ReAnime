@@ -78,7 +78,8 @@
 		if (game.status !== 'playing' || game.turn !== side || !game.turn_started_at) return left;
 		return Math.max(0, left - (now - +new Date(game.turn_started_at)));
 	};
-	const mmss = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.floor((ms % 60000) / 1000)).padStart(2, '0')}`;
+	const mmss = (ms: number) =>
+		`${Math.floor(ms / 60000)}:${String(Math.floor((ms % 60000) / 1000)).padStart(2, '0')}`;
 	const bar = (side: 'white' | 'black') => Math.max(0, Math.min(1, seatClock(side) / 600000));
 
 	const pot = $derived(game && game.mode === 'stake' ? game.stake : 0);
@@ -110,7 +111,12 @@
 							: 'Finished';
 	const bandSub = (g: Game) => {
 		if (g.status !== 'finished') return '';
-		const winner = g.result === 'white' ? g.white_player?.name : g.result === 'black' ? g.black_player?.name : null;
+		const winner =
+			g.result === 'white'
+				? g.white_player?.name
+				: g.result === 'black'
+					? g.black_player?.name
+					: null;
 		if (!winner) return `Drawn by ${g.method}.`;
 		return `${winner} won by ${g.method}.`;
 	};
@@ -120,7 +126,11 @@
 </script>
 
 <svelte:head>
-	<title>{game ? `${game.white_player?.name ?? 'White'} vs ${game.black_player?.name ?? 'Black'}` : 'Chess'} · Re:ANIME</title>
+	<title
+		>{game
+			? `${game.white_player?.name ?? 'White'} vs ${game.black_player?.name ?? 'Black'}`
+			: 'Chess'} · Re:ANIME</title
+	>
 	<link rel="stylesheet" href="/chess/game.css" />
 	<link rel="stylesheet" href="/chess/board.css" />
 	<link rel="stylesheet" href="/chess/mark.css" />
@@ -138,15 +148,74 @@
 			<div class="rm c-ynvv9a" class:is-playing={game.status === 'playing'}>
 				<div class="rm-top c-ynvv9a">
 					<a class="rm-back c-ynvv9a" href="/chess">
-						<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide-icon lucide lucide-arrow-left h-4 w-4"><path d="m12 19-7-7 7-7"></path><path d="M19 12H5"></path></svg>
+						<svg
+							xmlns="http://www.w3.org/2000/svg"
+							width="24"
+							height="24"
+							viewBox="0 0 24 24"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="2"
+							stroke-linecap="round"
+							stroke-linejoin="round"
+							aria-hidden="true"
+							class="lucide-icon lucide lucide-arrow-left h-4 w-4"
+							><path d="m12 19-7-7 7-7"></path><path d="M19 12H5"></path></svg
+						>
 						The hall
 					</a>
 					<div class="rm-tools c-ynvv9a">
-						<button type="button" class="chx-tool" aria-pressed={flip} aria-label="Turn the board round" title="Turn the board round" onclick={() => (flip = !flip)}>
-							<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide-icon lucide lucide-refresh-cw h-4 w-4"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"></path><path d="M21 3v5h-5"></path></svg>
+						<button
+							type="button"
+							class="chx-tool"
+							aria-pressed={flip}
+							aria-label="Turn the board round"
+							title="Turn the board round"
+							onclick={() => (flip = !flip)}
+						>
+							<svg
+								xmlns="http://www.w3.org/2000/svg"
+								width="24"
+								height="24"
+								viewBox="0 0 24 24"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="2"
+								stroke-linecap="round"
+								stroke-linejoin="round"
+								aria-hidden="true"
+								class="lucide-icon lucide lucide-refresh-cw h-4 w-4"
+								><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"></path><path
+									d="M21 3v5h-5"
+								></path></svg
+							>
 						</button>
-						<button type="button" class="chx-tool" aria-pressed={board === 'hidden'} aria-label="Hide the board" title="Hide the board" onclick={() => (board = board === 'show' ? 'hidden' : 'show')}>
-							<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide-icon lucide lucide-eye-off h-4 w-4"><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"></path><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"></path><path d="m2 2 20 20"></path></svg>
+						<button
+							type="button"
+							class="chx-tool"
+							aria-pressed={board === 'hidden'}
+							aria-label="Hide the board"
+							title="Hide the board"
+							onclick={() => (board = board === 'show' ? 'hidden' : 'show')}
+						>
+							<svg
+								xmlns="http://www.w3.org/2000/svg"
+								width="24"
+								height="24"
+								viewBox="0 0 24 24"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="2"
+								stroke-linecap="round"
+								stroke-linejoin="round"
+								aria-hidden="true"
+								class="lucide-icon lucide lucide-eye-off h-4 w-4"
+								><path
+									d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"
+								></path><path
+									d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"
+								></path><path d="m2 2 20 20"></path></svg
+							>
 						</button>
 					</div>
 				</div>
@@ -159,8 +228,24 @@
 							<img class="chx-avatar" src={player?.pfp || '/rover.jpg'} alt="" />
 							<div class="min-w-0 flex-1">
 								<p class="seat-name c-ynvv9a">
-									<span class="seat-side c-ynvv9a" title={seat.side === 'black' ? 'Black' : 'White'}>
-										<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide-icon lucide lucide-circle h-3 w-3"><circle cx="12" cy="12" r="9"></circle></svg>
+									<span
+										class="seat-side c-ynvv9a"
+										title={seat.side === 'black' ? 'Black' : 'White'}
+									>
+										<svg
+											xmlns="http://www.w3.org/2000/svg"
+											width="24"
+											height="24"
+											viewBox="0 0 24 24"
+											fill="none"
+											stroke="currentColor"
+											stroke-width="2"
+											stroke-linecap="round"
+											stroke-linejoin="round"
+											aria-hidden="true"
+											class="lucide-icon lucide lucide-circle h-3 w-3"
+											><circle cx="12" cy="12" r="9"></circle></svg
+										>
 									</span>
 									<span class="truncate c-ynvv9a">{player?.name ?? 'Empty seat'}</span>
 								</p>
@@ -170,25 +255,58 @@
 							</div>
 							<div class="seat-clock c-ynvv9a" class:is-low={seatClock(seat.side) < 30000}>
 								<span class="seat-clock-n chx-num c-ynvv9a">{mmss(seatClock(seat.side))}</span>
-								<span class="seat-clock-bar c-ynvv9a"><span style={`transform: scaleX(${bar(seat.side)})`} class="c-ynvv9a"></span></span>
+								<span class="seat-clock-bar c-ynvv9a"
+									><span style={`transform: scaleX(${bar(seat.side)})`} class="c-ynvv9a"
+									></span></span
+								>
 							</div>
 						</div>
 
 						{#if seat.side === 'black'}
 							<div class="rm-board c-ynvv9a">
 								{#if board === 'show'}
-									<Board fen={game.fen} {orientation} {legal} last={game.last} interactive={mine && !busy} onmove={move} />
+									<Board
+										fen={game.fen}
+										{orientation}
+										{legal}
+										last={game.last}
+										interactive={mine && !busy}
+										onmove={move}
+									/>
 								{/if}
 								{#if game.status === 'finished'}
 									<div class="rm-result c-ynvv9a" role="status">
-										<button type="button" class="rm-result-x c-ynvv9a" aria-label="Show the board" title="Show the board" onclick={() => (board = 'show')}>
-											<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide-icon lucide lucide-x h-4 w-4"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>
+										<button
+											type="button"
+											class="rm-result-x c-ynvv9a"
+											aria-label="Show the board"
+											title="Show the board"
+											onclick={() => (board = 'show')}
+										>
+											<svg
+												xmlns="http://www.w3.org/2000/svg"
+												width="24"
+												height="24"
+												viewBox="0 0 24 24"
+												fill="none"
+												stroke="currentColor"
+												stroke-width="2"
+												stroke-linecap="round"
+												stroke-linejoin="round"
+												aria-hidden="true"
+												class="lucide-icon lucide lucide-x h-4 w-4"
+												><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg
+											>
 										</button>
 										<div class="rm-band-wrap c-ynvv9a">
 											<div class="rm-band c-ynvv9a">
 												<span class="rm-band-trim is-top c-ynvv9a" aria-hidden="true"></span>
 												<span class="rm-band-ends c-ynvv9a" aria-hidden="true"></span>
-												<p class="rm-band-word c-ynvv9a"><i aria-hidden="true" class="c-ynvv9a"></i><b class="c-ynvv9a">{bandWord(game)}</b><i aria-hidden="true" class="c-ynvv9a"></i></p>
+												<p class="rm-band-word c-ynvv9a">
+													<i aria-hidden="true" class="c-ynvv9a"></i><b class="c-ynvv9a"
+														>{bandWord(game)}</b
+													><i aria-hidden="true" class="c-ynvv9a"></i>
+												</p>
 												<p class="rm-band-sub c-ynvv9a">{bandSub(game)}</p>
 												{#if prize}
 													<p class="rm-band-chip c-ynvv9a">
@@ -218,13 +336,25 @@
 							</p>
 							{#if game.your_color}
 								<div class="rail-acts c-ynvv9a">
-									<button type="button" class="chx-btn is-small is-dark" disabled={busy} onclick={draw}>Offer a draw</button>
-									<button type="button" class="chx-btn is-small is-dark" disabled={busy} onclick={resign}>Resign</button>
+									<button
+										type="button"
+										class="chx-btn is-small is-dark"
+										disabled={busy}
+										onclick={draw}>Offer a draw</button
+									>
+									<button
+										type="button"
+										class="chx-btn is-small is-dark"
+										disabled={busy}
+										onclick={resign}>Resign</button
+									>
 								</div>
 							{/if}
 						{:else}
 							<p class="rail-text c-ynvv9a">{bandSub(game)}</p>
-							<div class="rail-acts c-ynvv9a"><a class="chx-btn is-small" href="/chess">Back to the hall</a></div>
+							<div class="rail-acts c-ynvv9a">
+								<a class="chx-btn is-small" href="/chess">Back to the hall</a>
+							</div>
 						{/if}
 					</div>
 				</div>
@@ -233,9 +363,17 @@
 					<div class="rm-head c-ynvv9a">
 						<p class="rm-status c-ynvv9a">
 							<span class="chx-tag">{game.status === 'playing' ? 'Live' : 'Finished'}</span>
-							<span class="chx-tag">{game.mode === 'stake' ? 'For Selenite' : game.mode === 'ranked' ? 'Ranked' : 'Casual'}</span>
+							<span class="chx-tag"
+								>{game.mode === 'stake'
+									? 'For Selenite'
+									: game.mode === 'ranked'
+										? 'Ranked'
+										: 'Casual'}</span
+							>
 						</p>
-						<h1 class="rm-title c-ynvv9a">{game.white_player?.name} vs {game.black_player?.name}</h1>
+						<h1 class="rm-title c-ynvv9a">
+							{game.white_player?.name} vs {game.black_player?.name}
+						</h1>
 					</div>
 
 					{#if pot}
@@ -249,14 +387,18 @@
 								<p class="pot-n chx-num c-ynvv9a">{pot}</p>
 							</div>
 							<div class="pot-cell is-win c-ynvv9a">
-								<p class="chx-kicker">{game.status === 'finished' ? 'Winner got' : 'Winner gets'}</p>
+								<p class="chx-kicker">
+									{game.status === 'finished' ? 'Winner got' : 'Winner gets'}
+								</p>
 								<p class="pot-n chx-num c-ynvv9a">{prize}</p>
 							</div>
 						</div>
 
 						<div class="purse c-ynvv9a">
 							<div>
-								<p class="chx-kicker">{game.status === 'finished' ? 'Winner got' : 'Winner gets'}</p>
+								<p class="chx-kicker">
+									{game.status === 'finished' ? 'Winner got' : 'Winner gets'}
+								</p>
 								<p class="purse-n chx-num c-ynvv9a">{prize}</p>
 							</div>
 							<div class="text-right">
@@ -268,9 +410,13 @@
 
 					<div class="rm-live c-ynvv9a">
 						{#if game.status === 'playing'}
-							<p class="rm-turn c-ynvv9a">{game.turn === 'white' ? game.white_player?.name : game.black_player?.name} to move.</p>
+							<p class="rm-turn c-ynvv9a">
+								{game.turn === 'white' ? game.white_player?.name : game.black_player?.name} to move.
+							</p>
 							{#if game.your_color}
-								<button type="button" class="chx-btn w-full" disabled={busy} onclick={draw}>Offer a draw</button>
+								<button type="button" class="chx-btn w-full" disabled={busy} onclick={draw}
+									>Offer a draw</button
+								>
 							{/if}
 						{:else}
 							<p class="rm-turn c-ynvv9a">{bandSub(game)}</p>
@@ -282,11 +428,53 @@
 						<div class="sheet-head c-ynvv9a">
 							<p class="chx-kicker">Score sheet</p>
 							<div class="sheet-tools c-ynvv9a">
-								<button type="button" class="chx-tool" aria-label="Copy the game" title="Copy the game (PGN)" onclick={copyPgn}>
-									<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide-icon lucide lucide-copy h-4 w-4"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg>
+								<button
+									type="button"
+									class="chx-tool"
+									aria-label="Copy the game"
+									title="Copy the game (PGN)"
+									onclick={copyPgn}
+								>
+									<svg
+										xmlns="http://www.w3.org/2000/svg"
+										width="24"
+										height="24"
+										viewBox="0 0 24 24"
+										fill="none"
+										stroke="currentColor"
+										stroke-width="2"
+										stroke-linecap="round"
+										stroke-linejoin="round"
+										aria-hidden="true"
+										class="lucide-icon lucide lucide-copy h-4 w-4"
+										><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path
+											d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"
+										></path></svg
+									>
 								</button>
-								<a class="chx-tool" aria-label="Save the game" title="Save the game as a file (PGN)" download={`${game.id}.pgn`} href={`data:text/plain;charset=utf-8,${encodeURIComponent(pgn)}`}>
-									<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide-icon lucide lucide-download h-4 w-4"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="M7 10l5 5 5-5"></path><path d="M12 15V3"></path></svg>
+								<a
+									class="chx-tool"
+									aria-label="Save the game"
+									title="Save the game as a file (PGN)"
+									download={`${game.id}.pgn`}
+									href={`data:text/plain;charset=utf-8,${encodeURIComponent(pgn)}`}
+								>
+									<svg
+										xmlns="http://www.w3.org/2000/svg"
+										width="24"
+										height="24"
+										viewBox="0 0 24 24"
+										fill="none"
+										stroke="currentColor"
+										stroke-width="2"
+										stroke-linecap="round"
+										stroke-linejoin="round"
+										aria-hidden="true"
+										class="lucide-icon lucide lucide-download h-4 w-4"
+										><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path
+											d="M7 10l5 5 5-5"
+										></path><path d="M12 15V3"></path></svg
+									>
 								</a>
 							</div>
 						</div>
@@ -296,7 +484,9 @@
 									<li class="c-ynvv9a">
 										<span class="sheet-n chx-num c-ynvv9a">{row.n}</span>
 										<button type="button" class="sheet-m c-ynvv9a">{row.white}</button>
-										{#if row.black}<button type="button" class="sheet-m c-ynvv9a">{row.black}</button>{/if}
+										{#if row.black}<button type="button" class="sheet-m c-ynvv9a"
+												>{row.black}</button
+											>{/if}
 									</li>
 								{/each}
 							</ol>

@@ -22,7 +22,7 @@
 		autoPlay = true,
 		skipIntro = false,
 		skipOutro = false,
-	hasNext = false,
+		hasNext = false,
 		intro = null,
 		outro = null,
 		thumbnails = '',
@@ -48,7 +48,7 @@
 		/** Device preferences: seek past the intro, jump ahead at the outro. */
 		skipIntro?: boolean;
 		skipOutro?: boolean;
-	hasNext?: boolean;
+		hasNext?: boolean;
 		/** Measured intro and outro spans; the heuristic fills in when absent. */
 		intro?: { start: number; end: number } | null;
 		outro?: { start: number; end: number } | null;
@@ -109,7 +109,10 @@
 
 	// Menu order follows the reference player: quality first, then subtitle controls,
 	// then audio tracks, then speed.
-	const settingEntries = (levels: { html: string; value: number }[], audio: { html: string; value: number }[]) => {
+	const settingEntries = (
+		levels: { html: string; value: number }[],
+		audio: { html: string; value: number }[]
+	) => {
 		const entries: Setting[] = [];
 		if (levels.length) {
 			entries.push({
@@ -149,7 +152,10 @@
 				default: size === 100
 			})),
 			onSelect(item: SettingOption) {
-				shell?.style.setProperty('--art-subtitle-font-size', `${(20 * Number(item.value)) / 100}px`);
+				shell?.style.setProperty(
+					'--art-subtitle-font-size',
+					`${(20 * Number(item.value)) / 100}px`
+				);
 				return item.html;
 			}
 		} as Setting);
@@ -233,7 +239,11 @@
 		} as Setting);
 		return entries;
 	};
-	const applySettings = (target: Artplayer, levels: { html: string; value: number }[], audio: { html: string; value: number }[]) => {
+	const applySettings = (
+		target: Artplayer,
+		levels: { html: string; value: number }[],
+		audio: { html: string; value: number }[]
+	) => {
 		for (const name of [
 			'Quality',
 			'Subtitles',
@@ -245,10 +255,10 @@
 			'Playback Speed'
 		])
 			try {
-			target.setting.remove(name);
-		} catch {
-			// The base set has no Quality entry until a manifest lists levels.
-		}
+				target.setting.remove(name);
+			} catch {
+				// The base set has no Quality entry until a manifest lists levels.
+			}
 		for (const entry of settingEntries(levels, audio)) target.setting.add(entry);
 	};
 
@@ -336,7 +346,11 @@
 		loadHls()
 			.then((HlsCtor) => {
 				if (generation !== playerGeneration) return;
-				const engine = new HlsCtor({ enableWorker: true, lowLatencyMode: false, backBufferLength: 90 });
+				const engine = new HlsCtor({
+					enableWorker: true,
+					lowLatencyMode: false,
+					backBufferLength: 90
+				});
 				hls = engine;
 				engine.loadSource(url);
 				engine.attachMedia(video);
@@ -356,7 +370,7 @@
 							html: 'Auto',
 							selector: [{ html: 'Auto', value: -1, default: true }, ...levels]
 						});
-						syncControlVisibility();
+					syncControlVisibility();
 				});
 				engine.on(HlsCtor.Events.ERROR, (_e, data) => {
 					if (!data.fatal) return;
@@ -427,7 +441,8 @@
 
 		const seek = (delta: number) => {
 			const duration = art?.duration ?? 0;
-			if (art && duration) art.currentTime = Math.min(duration, Math.max(0, art.currentTime + delta));
+			if (art && duration)
+				art.currentTime = Math.min(duration, Math.max(0, art.currentTime + delta));
 		};
 		const volume = (delta: number) => {
 			if (!art) return;
@@ -532,15 +547,16 @@
 		let skippedIntro = false;
 		let skippedOutro = false;
 		void (async () => {
-			const [{ default: ArtplayerCtor }, { default: chapterPlugin }, { default: vttThumbnailPlugin }] =
-				await Promise.all([
-					import('artplayer'),
-					import('artplayer-plugin-chapter'),
-					import('artplayer-plugin-vtt-thumbnail')
-				]);
+			const [
+				{ default: ArtplayerCtor },
+				{ default: chapterPlugin },
+				{ default: vttThumbnailPlugin }
+			] = await Promise.all([
+				import('artplayer'),
+				import('artplayer-plugin-chapter'),
+				import('artplayer-plugin-vtt-thumbnail')
+			]);
 			if (disposed || !shell || generation !== playerGeneration) return;
-
-
 
 			art = new ArtplayerCtor({
 				container: shell,
@@ -664,7 +680,7 @@
 						click: () => openSubtitleMenu()
 					}
 				]
-				});
+			});
 
 			mountChromeSkin();
 
@@ -676,7 +692,7 @@
 				// Seek once the duration is known; a swapped source has no metadata at
 				// ready, and seeking then is clamped back to zero.
 				const resume = carryTime > 0 ? carryTime : startAt;
-					const shouldPlay = carryPlaying || autoPlay;
+				const shouldPlay = carryPlaying || autoPlay;
 				carryTime = 0;
 				carryPlaying = false;
 				if (resume > 0) {
@@ -691,15 +707,15 @@
 				}
 				if (tracks.length) switchSubtitle(tracks[0].url, tracks[0].label);
 				else if (!forceSubs) art.subtitle.show = false;
-					// A blocked unmuted autoplay falls back to muted playback so the episode
-					// still starts, and the volume control is one click away.
-					if (autoPlay && !shouldPlay) {
-						void art.play().catch(() => {
-							if (!art) return;
-							art.muted = true;
-							void art.play().catch(() => {});
-						});
-					}
+				// A blocked unmuted autoplay falls back to muted playback so the episode
+				// still starts, and the volume control is one click away.
+				if (autoPlay && !shouldPlay) {
+					void art.play().catch(() => {
+						if (!art) return;
+						art.muted = true;
+						void art.play().catch(() => {});
+					});
+				}
 
 				const paintSkipProgress = () => {
 					const t = art?.currentTime ?? 0;
@@ -736,12 +752,8 @@
 
 				const introSpan = introRange();
 				const outroSpan = outroRange();
-				const inIntro = Boolean(
-					introSpan && time > introSpan.start + 1 && time < introSpan.end
-				);
-				const inOutro = Boolean(
-					outroSpan && time >= outroSpan.start && time < outroSpan.end
-				);
+				const inIntro = Boolean(introSpan && time > introSpan.start + 1 && time < introSpan.end);
+				const inOutro = Boolean(outroSpan && time >= outroSpan.start && time < outroSpan.end);
 				if (skipIntro && inIntro && !skippedIntro && introSpan) {
 					skippedIntro = true;
 					art.currentTime = introSpan.end;
@@ -833,8 +845,6 @@
 		text-shadow: var(--art-subtitle-shadow);
 	}
 
-
-
 	.player-shell :global(.sound-prompt) {
 		display: inline-flex;
 		align-items: center;
@@ -886,7 +896,4 @@
 			transform: rotate(360deg);
 		}
 	}
-
-
-
 </style>

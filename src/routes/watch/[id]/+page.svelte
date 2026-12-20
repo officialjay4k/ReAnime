@@ -7,6 +7,7 @@
 	import Player from '$lib/components/Player.svelte';
 	import { titleOf, post, get, del } from '$lib/api';
 	import { ui, toasts } from '$lib/stores/app.svelte';
+	import { etDateShort } from '$lib/time';
 
 	const data = $derived(page.data as any);
 	const anime = $derived(data.anime);
@@ -293,8 +294,7 @@
 		if (!iso) return '';
 		const d = new Date(iso);
 		if (Number.isNaN(d.getTime())) return '';
-		const month = d.toLocaleString('en-US', { month: 'short', timeZone: 'UTC' }).toUpperCase();
-		return `${month} ${d.getUTCDate()}, ${d.getUTCFullYear()}`;
+		return etDateShort(d).toUpperCase();
 	};
 
 	const studios = $derived<any[]>(data.studios ?? anime?.studios ?? []);

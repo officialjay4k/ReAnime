@@ -587,7 +587,9 @@
 					</div>
 				{/if}
 				{#if composerOpen}
-					<div class="mt-3 relative z-20 overflow-hidden rounded-xl border border-primary/20 bg-card shadow-lg shadow-primary/5">
+					<div
+						class="mt-3 relative z-20 overflow-hidden rounded-xl border border-primary/20 bg-card shadow-lg shadow-primary/5"
+					>
 						<div class="space-y-6 p-6">
 							<div class="flex items-center gap-3">
 								<a
@@ -597,7 +599,11 @@
 									<div
 										class="relative flex size-8 h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-muted text-sm text-muted-foreground ring-2 ring-background"
 									>
-									<img alt={session.user?.username ?? 'You'} class="h-full w-full object-cover" src={session.user?.pfp || '/rover.jpg'} />
+										<img
+											alt={session.user?.username ?? 'You'}
+											class="h-full w-full object-cover"
+											src={session.user?.pfp || '/rover.jpg'}
+										/>
 									</div>
 								</a>
 								<span class="text-sm font-bold text-muted-foreground">Posting in</span>
@@ -672,7 +678,9 @@
 							</div>
 						</div>
 
-						<div class="flex items-center justify-between gap-2 border-t border-border/40 bg-muted/30 px-3 py-2">
+						<div
+							class="flex items-center justify-between gap-2 border-t border-border/40 bg-muted/30 px-3 py-2"
+						>
 							<div class="no-scrollbar flex flex-1 items-center gap-1 overflow-x-auto">
 								<button
 									type="button"
@@ -681,7 +689,19 @@
 									title="Bold"
 									onclick={() => wrap('**', '**')}
 								>
-									<svg aria-hidden="true" class="size-4" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="M6 12h9a4 4 0 0 1 0 8H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h7a4 4 0 0 1 0 8" /></svg>
+									<svg
+										aria-hidden="true"
+										class="size-4"
+										fill="none"
+										stroke="currentColor"
+										stroke-linecap="round"
+										stroke-linejoin="round"
+										stroke-width="2"
+										viewBox="0 0 24 24"
+										><path
+											d="M6 12h9a4 4 0 0 1 0 8H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h7a4 4 0 0 1 0 8"
+										/></svg
+									>
 								</button>
 								<button
 									type="button"
@@ -690,7 +710,17 @@
 									title="Italic"
 									onclick={() => wrap('_', '_')}
 								>
-									<svg aria-hidden="true" class="size-4" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="M19 4h-9" /><path d="M14 20H5" /><path d="M15 4 9 20" /></svg>
+									<svg
+										aria-hidden="true"
+										class="size-4"
+										fill="none"
+										stroke="currentColor"
+										stroke-linecap="round"
+										stroke-linejoin="round"
+										stroke-width="2"
+										viewBox="0 0 24 24"
+										><path d="M19 4h-9" /><path d="M14 20H5" /><path d="M15 4 9 20" /></svg
+									>
 								</button>
 								<button
 									type="button"
@@ -699,7 +729,21 @@
 									title="Inline spoiler"
 									onclick={() => wrap('||', '||')}
 								>
-									<svg aria-hidden="true" class="size-4" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" /><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61" /><path d="m2 2 20 20" /></svg>
+									<svg
+										aria-hidden="true"
+										class="size-4"
+										fill="none"
+										stroke="currentColor"
+										stroke-linecap="round"
+										stroke-linejoin="round"
+										stroke-width="2"
+										viewBox="0 0 24 24"
+										><path
+											d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"
+										/><path
+											d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"
+										/><path d="m2 2 20 20" /></svg
+									>
 								</button>
 								<button
 									type="button"
@@ -708,7 +752,21 @@
 									title="Insert an image"
 									onclick={() => insert('![](https://)')}
 								>
-									<svg aria-hidden="true" class="size-4" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><rect height="18" rx="2" ry="2" width="18" x="3" y="3" /><circle cx="9" cy="9" r="2" /><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" /></svg>
+									<svg
+										aria-hidden="true"
+										class="size-4"
+										fill="none"
+										stroke="currentColor"
+										stroke-linecap="round"
+										stroke-linejoin="round"
+										stroke-width="2"
+										viewBox="0 0 24 24"
+										><rect height="18" rx="2" ry="2" width="18" x="3" y="3" /><circle
+											cx="9"
+											cy="9"
+											r="2"
+										/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" /></svg
+									>
 								</button>
 								<button
 									type="button"
@@ -717,7 +775,21 @@
 									title="Reference a post"
 									onclick={() => insert('[post](/community/)')}
 								>
-									<svg aria-hidden="true" class="size-4" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="M16 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z" /><path d="M5 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z" /></svg>
+									<svg
+										aria-hidden="true"
+										class="size-4"
+										fill="none"
+										stroke="currentColor"
+										stroke-linecap="round"
+										stroke-linejoin="round"
+										stroke-width="2"
+										viewBox="0 0 24 24"
+										><path
+											d="M16 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z"
+										/><path
+											d="M5 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z"
+										/></svg
+									>
 								</button>
 								<button
 									type="button"
@@ -726,7 +798,22 @@
 									title="Add a poll"
 									onclick={() => insert('\n\n- [ ] option one\n- [ ] option two\n')}
 								>
-									<svg aria-hidden="true" class="size-4" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="M3 3v18h18" /><rect height="8" width="4" x="7" y="10" /><rect height="12" width="4" x="15" y="6" /></svg>
+									<svg
+										aria-hidden="true"
+										class="size-4"
+										fill="none"
+										stroke="currentColor"
+										stroke-linecap="round"
+										stroke-linejoin="round"
+										stroke-width="2"
+										viewBox="0 0 24 24"
+										><path d="M3 3v18h18" /><rect height="8" width="4" x="7" y="10" /><rect
+											height="12"
+											width="4"
+											x="15"
+											y="6"
+										/></svg
+									>
 								</button>
 								<button
 									type="button"
@@ -735,7 +822,19 @@
 									title="Tag an anime"
 									onclick={() => insert('#{anime}')}
 								>
-									<svg aria-hidden="true" class="size-4" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z" /><circle cx="7.5" cy="7.5" fill="currentColor" r="1" /></svg>
+									<svg
+										aria-hidden="true"
+										class="size-4"
+										fill="none"
+										stroke="currentColor"
+										stroke-linecap="round"
+										stroke-linejoin="round"
+										stroke-width="2"
+										viewBox="0 0 24 24"
+										><path
+											d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"
+										/><circle cx="7.5" cy="7.5" fill="currentColor" r="1" /></svg
+									>
 								</button>
 								<button
 									type="button"
@@ -747,7 +846,19 @@
 									title="Mark the whole post as a spoiler"
 									onclick={() => (wholeSpoiler = !wholeSpoiler)}
 								>
-									<svg aria-hidden="true" class="size-4" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /><path d="m9 12 2 2 4-4" /></svg>
+									<svg
+										aria-hidden="true"
+										class="size-4"
+										fill="none"
+										stroke="currentColor"
+										stroke-linecap="round"
+										stroke-linejoin="round"
+										stroke-width="2"
+										viewBox="0 0 24 24"
+										><path
+											d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"
+										/><path d="m9 12 2 2 4-4" /></svg
+									>
 								</button>
 								<button
 									type="button"
@@ -759,7 +870,19 @@
 									title="Preview"
 									onclick={() => (previewMode = !previewMode)}
 								>
-									<svg aria-hidden="true" class="size-4" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" /><circle cx="12" cy="12" r="3" /></svg>
+									<svg
+										aria-hidden="true"
+										class="size-4"
+										fill="none"
+										stroke="currentColor"
+										stroke-linecap="round"
+										stroke-linejoin="round"
+										stroke-width="2"
+										viewBox="0 0 24 24"
+										><path
+											d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"
+										/><circle cx="12" cy="12" r="3" /></svg
+									>
 								</button>
 							</div>
 							<div class="flex shrink-0 items-center gap-2">
