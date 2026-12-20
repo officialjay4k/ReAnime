@@ -1,0 +1,29 @@
+import './isolate-data-dir';
+import { describe, expect, it } from 'vitest';
+import { call } from './helpers/api';
+
+/**
+ * The chat dock polls /radio every 20 seconds and draws a player only when the
+ * station has a track. The endpoint did not exist, so every poll 404'd and the
+ * dock was permanently silent; an empty station must still answer, with
+ * `now: null`, rather than look like a broken request.
+ */
+describe('radio station', () => {
+	it('answers an empty station instead of 404', async () => {
+		const res = await call(null, '/radio');
+
+		expect(res.status).toBe(200);
+		expect(res.body.now).toBeNull();
+		expect(res.body.queue).toEqual([]);
+		expect(res.body.played).toEqual([]);
+	});
+
+	it('keeps the shape the dock reads', async () => {
+		const res = await call(null, '/radio');
+		const body = res.body as Record<string, unknown>;
+
+		expect(body).toHaveProperty('now');
+		expect(body).toHaveProperty('queue');
+		expect(body).toHaveProperty('played');
+	});
+});

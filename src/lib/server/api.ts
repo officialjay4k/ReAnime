@@ -63,7 +63,8 @@ import {
 	type Comment as CommentRow,
 	type Room,
 	type RoomPlayback,
-	type RoomChat
+	type RoomChat,
+	type DB
 } from '$lib/server/db';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { avatarOf } from '$lib/avatar';
@@ -1507,6 +1508,32 @@ const facetList =
 	(kind: 'characters' | 'staff' | 'studios'): Handler =>
 	(ctx) =>
 		ok({ values: facetValues(kind, ctx.url.searchParams.get('q') ?? '') });
+
+/**
+ * The station the chat dock tunes into. Shape only for now: an empty station
+ * reports `now: null` and the dock renders no player, which is the honest state
+ * until there is an ingestion path for tracks.
+ */
+interface RadioTrack {
+	id: string;
+	title: string;
+	artist: string;
+	source: string;
+	requester: string | null;
+	art: string;
+	duration: number;
+}
+
+interface RadioStation {
+	now: (RadioTrack & { elapsed: number; listeners: number }) | null;
+	queue: RadioTrack[];
+	played: RadioTrack[];
+}
+
+const radioStation = (): RadioStation =>
+	((db() as DB & { radio?: RadioStation }).radio ??= { now: null, queue: [], played: [] });
+
+const getRadio: Handler = () => ok(radioStation());
 
 const searchFilters: Handler = () => ok({ success: true, ...filterVocabulary() });
 
@@ -5174,6 +5201,7 @@ const ROUTES: [RegExp, Record<string, Handler>][] = [
 	[/^\/anime\/([^/]+)\/recommendations$/, { GET: animeRecommendations }],
 	[/^\/anime\/([^/]+)$/, { GET: animeDetail }],
 	[/^\/search\/trending$/, { GET: trendingSearches }],
+	[/^\/radio$/, { GET: getRadio }],
 	[/^\/search\/filters$/, { GET: searchFilters }],
 	[/^\/search\/users$/, { GET: searchUsers }],
 	[/^\/search$/, { GET: searchHandler }],

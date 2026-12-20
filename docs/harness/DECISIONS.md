@@ -1811,3 +1811,28 @@ on `posts(id)`, `comments(target_type, target_id)`, `shop_claims(user_id,
 item_id)`, `sessions(token)` and `notifications(user_id, read)` — the five shapes
 the code filters by. Perf figures live in `PERF_INVESTIGATION.md` (`/search`
 222 ms cold, then under 30 ms).
+
+## 2026-12-16 — the radio gets a station, not a playlist
+
+The chat dock polls `/api/v1/radio`, which did not exist: every poll 404'd and the
+dock stayed silent, while its Request button promised a "radio page" that was
+never built. The endpoint now returns the real station shape
+(`{ now, queue, played }`) from the store, empty by default, so an empty station
+answers `now: null` and the dock correctly draws no player. No tracks are seeded:
+inventing a playlist would be fake content, and the honest state of a station
+nobody has filled is silence. The Request button now says requests are not open
+yet rather than pointing at a page that does not exist. What is missing is an
+ingestion path (who may add a track, where the audio comes from), which needs a
+product decision, not a guess.
+
+## 2026-12-16 — three audit findings that were not bugs
+
+A static audit of every frontend `/api/v1` call against the route table flagged
+five unrouted paths. Three were artifacts of the audit, not defects, and are
+recorded so nobody re-investigates them: `/chess/games/${id}/${path}` builds the
+move, resign and draw paths from a variable; `/watch2gether/rooms/x/chat` carries
+a query string inside the template; and `/search/facets/x` is routed on two
+lines, which the single-line route regex missed. I had already written a
+`facetSuggestions` helper before checking, then removed it — `facetValues` has
+served that route all along. The lesson is to confirm a route is absent with a
+grep before writing the replacement for it.

@@ -461,7 +461,7 @@
 								class="sd-req-btn c-87anbi"
 								type="button"
 								onclick={() =>
-									toasts.push('Request', 'Track requests open in the radio page.', 'default')}
+									toasts.push('Request', 'Track requests are not open yet.', 'default')}
 								>Request</button
 							>
 						</header>
