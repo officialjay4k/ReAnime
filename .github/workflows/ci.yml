@@ -43,3 +43,55 @@ jobs:
 
       - name: Build
         run: npm run build:cf
+
+  # A deploy used to be something a person ran by hand, so main moved ahead of the
+  # worker for weeks and a visitor ended up with HTML naming chunks the asset store
+  # no longer had. This job deploys every green push to main and then proves the
+  # live worker serves exactly this commit, failing the run if it does not.
+  #
+  # It is skipped, not failed, when the token is absent: the repository may not have
+  # one configured, and a red run for a missing optional secret would be noise.
+  deploy:
+    needs: verify
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Check for a deploy token
+        id: token
+        env:
+          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -n "$TOKEN" ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::CLOUDFLARE_API_TOKEN is not set; the worker was not deployed"
+          fi
+
+      - name: Build for Cloudflare
+        if: steps.token.outputs.present == 'true'
+        run: npm run build:cf
+
+      - name: Deploy
+        if: steps.token.outputs.present == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx wrangler deploy
+
+      - name: Verify the live build
+        if: steps.token.outputs.present == 'true'
+        run: node scripts/verify-deploy.mjs

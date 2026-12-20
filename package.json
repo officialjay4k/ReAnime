@@ -22,6 +22,7 @@
 		"prebuild": "node scripts/build-gap-css.mjs",
 		"predev": "node scripts/build-gap-css.mjs",
 		"deploy:check": "node scripts/deploy-status.mjs",
+		"deploy:verify": "node scripts/verify-deploy.mjs",
 		"users:purge": "node scripts/qa-cleanup.mjs --apply",
 		"users:watch": "node scripts/purge-watch.mjs --schema reanime --every 120",
 		"a11y:sweep": "node scripts/axe-audit.mjs",

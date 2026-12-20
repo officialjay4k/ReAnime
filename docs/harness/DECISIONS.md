@@ -1853,3 +1853,50 @@ lines, which the single-line route regex missed. I had already written a
 `facetSuggestions` helper before checking, then removed it — `facetValues` has
 served that route all along. The lesson is to confirm a route is absent with a
 grep before writing the replacement for it.
+
+## 2026-12-21 — deploys are verified by build identity, and test data is purged from the live document
+
+**Stale worker (`0811b2a6`).** The live worker answered `database: "redis"`, a value
+this codebase cannot emit — it reports `postgres` or `json` — and its health payload
+had no build field at all. So production was running a build from before the
+Postgres/Hyperdrive migration, hand-deployed at some point and never replaced while
+main moved on. A visitor whose browser held the old document then asked for
+`/_app/immutable/...` chunks the current asset store no longer had, and got 404s.
+
+Deploying is not something this checkout can do: `wrangler whoami` with the supplied
+token answers `9109 Invalid access token`, and repository secrets are not readable
+from here (`403 Resource not accessible by integration`). So the fix is everything
+that makes the mismatch impossible to ship or to miss again:
+
+- `vite.config.ts` injects `__BUILD_COMMIT__`/`__BUILD_TIME__`, and
+  `src/lib/server/build-info.ts` reports them from `/api/v1/health`. A stale worker
+  is now a fact in the payload rather than a guess.
+- `scripts/verify-deploy.mjs` (`npm run deploy:verify`) reads the live document,
+  follows every `/_app/immutable/...` reference it names — the `link` modulepreload
+  header as well as the tags — asserts each answers 200, and compares the live commit
+  with this checkout. A worker that predates the build identity counts as stale.
+- `.github/workflows/ci.yml` gained a `deploy` job after `verify` that builds for
+  Cloudflare, runs `wrangler deploy`, then runs the verifier. It is skipped, with a
+  notice, when `CLOUDFLARE_API_TOKEN` is not configured, so a missing optional secret
+  is never a red run.
+- `src/hooks.client.ts` reloads once when a module fails to load, so a visitor who
+  lands in the window between two builds recovers instead of staring at a dead page.
+  It is cooldown-guarded so a genuinely broken build cannot become a reload loop.
+
+**Probe rows (`7551fe3a`).** The live document held six posts (`vote probe`, `QA key
+probe`), a comment whose body was `probe`, twelve `probe room N` parties, three
+`pcheck*` accounts, and dozens of rows owned by user ids that no longer existed —
+XP and aura awards, sessions, progress, a watchlist entry, level events, a chess game.
+`scripts/purge-test-data.mjs` drops rows whose owner is a probe account or is gone
+entirely, plus content that names itself a probe, keeps `J5rdyn` and `owner`, and is a
+dry run unless `--apply` is passed. Applied to production Postgres (version 9091 to
+9092): 5 users to 2, posts 6 to 0, comments 1 to 0, rooms 12 to 0, sessions 17 to 0,
+xp_awards 29 to 0, aura_awards 31 to 0, progress 25 to 5 (the five belong to `owner`).
+Both surviving accounts kept their XP and selenite — `owner` still reads 129 XP, level
+5, 345 selenite, matching the live leaderboard.
+
+The Redis document the old worker serves is a separate copy and cannot be reached from
+here: no Upstash or `REDIS_URL` credential is present, and the Worker's own secrets are
+not readable with the token supplied. It becomes irrelevant the moment the current
+build deploys, because the current code never reads Redis — Postgres is the store, and
+its copy is now clean.

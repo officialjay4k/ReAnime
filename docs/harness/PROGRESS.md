@@ -3589,3 +3589,21 @@ or a QA leftover — keeping only the catalog, shop, quests and news cache. Afte
 the reset: 435 unit tests, 52 e2e (visual baselines intact), 0 type errors, both
 builds clean, and every route answers 200 except the signed-in ones, which
 redirect to `/login` as they should.
+
+## 2026-12-21 — P0: stale worker made visible and verifiable, live test data purged
+
+Done: build identity in `/api/v1/health`, `scripts/verify-deploy.mjs`, a
+token-guarded `deploy` job in CI that verifies the live build after deploying, and a
+client-side reload when a chunk fails to load. Probe rows purged from the production
+document with `scripts/purge-test-data.mjs` (posts 6→0, rooms 12→0, users 5→2,
+`owner`'s XP untouched); the Postgres copy now answers Top Posts with an empty list.
+
+Doing: P1 items — watch URL contract, anime detail metadata, feature parity, `html lang`
+on the EN/JP toggle, signup Turnstile, og.png/canonical/sitemap, home TTFB/CSS, schedule
+times.
+
+Next: P2 `405d16ee` (v2 deindexed).
+
+Skipped and why: the actual deploy. `wrangler whoami` rejects the supplied token
+(`9109`), so the worker must be deployed with a valid `CLOUDFLARE_API_TOKEN`; the CI job
+does that automatically once the secret exists.

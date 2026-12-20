@@ -1,8 +1,25 @@
 import { sveltekit } from '@sveltejs/kit/vite';
+import { execSync } from 'node:child_process';
 import { defineConfig } from 'vitest/config';
+
+/**
+ * The commit a build came from, and when it was made. The health probe reports
+ * both so a stale deployment is a fact rather than a suspicion.
+ */
+const commit = (() => {
+	try {
+		return execSync('git rev-parse --short HEAD', { encoding: 'utf8' }).trim();
+	} catch {
+		return process.env.GITHUB_SHA?.slice(0, 7) ?? 'unknown';
+	}
+})();
 
 export default defineConfig({
 	plugins: [sveltekit()],
+	define: {
+		__BUILD_COMMIT__: JSON.stringify(commit),
+		__BUILD_TIME__: JSON.stringify(new Date().toISOString())
+	},
 	server: { host: '0.0.0.0', port: 12000, strictPort: false },
 	preview: { host: '0.0.0.0', port: 12000, strictPort: false },
 	test: {

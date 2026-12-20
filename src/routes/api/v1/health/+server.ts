@@ -2,6 +2,7 @@ import type { RequestHandler } from './$types';
 import { currentVersion, pgEnabled, schemaName } from '$lib/server/pg';
 import { db, storeBytes, storeMetrics, storeReady, storeVersion } from '$lib/server/db';
 import { edgeMetrics } from '$lib/server/edge-cache';
+import { buildInfo } from '$lib/server/build-info';
 
 // The liveness probe lives on its own route so its module graph stays small: the
 // catch-all imports the whole feature surface and parses multi-megabyte catalog
@@ -43,6 +44,9 @@ export const GET: RequestHandler = async ({ url }: { url?: URL } = {}) => {
 		status: dbOk === false ? 'DOWN' : 'UP',
 		ok: dbOk !== false,
 		database: pgEnabled() ? 'postgres' : 'json',
+		// Which build answered: a worker left on an older commit is a fact a deploy
+		// check compares, not something a visitor has to discover from a 404 chunk.
+		build: buildInfo(),
 		schema: schemaName(),
 		latency_ms: Date.now() - started,
 		uptime_s: Math.round(process.uptime()),

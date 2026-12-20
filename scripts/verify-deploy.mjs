@@ -1,0 +1,115 @@
+#!/usr/bin/env node
+/**
+ * Prove that what a visitor gets is this build, and that every file the document
+ * asks for exists.
+ *
+ * A visitor once received HTML whose modulepreload chunks all answered 404: the
+ * worker had been hand-deployed weeks earlier while the asset store had moved on,
+ * and nothing checked the pair. So this reads the live document, follows every
+ * `/_app/immutable/…` reference it names (modulepreload links as well as script
+ * and stylesheet tags, because those are what the browser fetches first), and
+ * compares the live build's commit with this checkout.
+ *
+ *   node scripts/verify-deploy.mjs                      # https://ch.4kun.top
+ *   node scripts/verify-deploy.mjs --url http://127.0.0.1:12007
+ *   node scripts/verify-deploy.mjs --allow-stale        # chunks only
+ */
+import { execSync } from 'node:child_process';
+
+const arg = process.argv.slice(2);
+const flag = (name, fallback) => {
+	const i = arg.indexOf(`--${name}`);
+	return i === -1 ? fallback : arg[i + 1];
+};
+const base = (flag('url', 'https://ch.4kun.top') ?? '').replace(/\/$/, '');
+const allowStale = arg.includes('--allow-stale');
+
+const localCommit = (() => {
+	try {
+		return execSync('git rev-parse --short HEAD', { encoding: 'utf8' }).trim();
+	} catch {
+		return null;
+	}
+})();
+
+const failures = [];
+const notes = [];
+
+const get = async (path) => {
+	const res = await fetch(`${base}${path}`, { headers: { 'cache-control': 'no-cache' } });
+	return res;
+};
+
+// 1. The health answer says which build is serving.
+let health = null;
+try {
+	const res = await get('/api/v1/health?fresh=1');
+	health = await res.json();
+	notes.push(
+		`health ${res.status}: database=${health.database} build=${health.build?.commit ?? 'unknown'}`
+	);
+	if (health.status !== 'UP') failures.push(`health reports ${health.status}`);
+} catch (err) {
+	failures.push(`health unreachable: ${err.message}`);
+}
+
+if (health && !health.build?.commit) {
+	// Only a build from before the identity existed answers without one, so this is
+	// the stale-worker case rather than a missing feature.
+	const line = 'live build reports no commit: the worker predates the build identity and is stale';
+	if (allowStale) notes.push(`${line} (allowed)`);
+	else failures.push(line);
+} else if (health?.build?.commit && localCommit) {
+	if (health.build.commit === localCommit) {
+		notes.push(`live build matches this checkout (${localCommit})`);
+	} else if (allowStale) {
+		notes.push(`live build ${health.build.commit} differs from checkout ${localCommit} (allowed)`);
+	} else {
+		failures.push(
+			`live build is ${health.build.commit}, this checkout is ${localCommit}: the worker is stale`
+		);
+	}
+}
+
+// 2. Every immutable file the document names has to exist.
+const pages = ['/', '/home', '/search', '/community'];
+const seen = new Set();
+for (const page of pages) {
+	let html;
+	try {
+		html = await (await get(page)).text();
+	} catch (err) {
+		failures.push(`${page} unreachable: ${err.message}`);
+		continue;
+	}
+	const refs = new Set(
+		[...html.matchAll(/(?:href|src)="(\/_app\/immutable\/[^"]+)"/g)].map((m) => m[1])
+	);
+	// The link header carries the modulepreload set, which the browser fetches
+	// before it parses a single tag.
+	const header = await get(page).then((r) => r.headers.get('link') ?? '');
+	for (const m of header.matchAll(/<\.?(\/_app\/immutable\/[^>]+)>/g)) refs.add(m[1]);
+
+	const missing = [];
+	for (const ref of refs) {
+		if (seen.has(ref)) continue;
+		seen.add(ref);
+		const res = await get(ref);
+		if (res.status !== 200) missing.push(`${res.status} ${ref}`);
+	}
+	if (missing.length) {
+		failures.push(
+			`${page} names ${missing.length} chunk(s) that do not load:\n    ${missing.slice(0, 8).join('\n    ')}`
+		);
+	}
+}
+
+notes.push(`${seen.size} immutable files checked across ${pages.length} pages`);
+
+for (const note of notes) console.log(`  ${note}`);
+if (failures.length) {
+	console.error('\nFAILED');
+	for (const failure of failures) console.error(`  - ${failure}`);
+	process.exit(1);
+}
+console.log('\nOK: the live worker serves this build and every file it names');
