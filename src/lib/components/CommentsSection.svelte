@@ -163,6 +163,9 @@
 			const res = await post<{ comment: any }>('/api/v1/anime/comment', {
 				targetType,
 				targetId,
+				// The list endpoint filters by episode, so the write has to name it or
+				// the comment is filed where nothing reads.
+				episode: targetType === 'episode' ? Number(episode) : undefined,
 				body: body.trim(),
 				spoiler
 			});

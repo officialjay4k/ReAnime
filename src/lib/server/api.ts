@@ -108,10 +108,20 @@ import { animeFor, relatedFor } from '$lib/server/anime-detail';
 import { remoteRelated, resolveAnime as resolveRemoteAnime } from '$lib/server/anime-resolve';
 import { QUESTS, claimDaily, dailyState } from '$lib/server/economy';
 import { lobbyPage } from '$lib/server/w2g';
+import { commentTargetId, animeOfTarget } from '$lib/server/comment-key';
 import { shopPayload, shopItems, SLOT_OF, findItem } from '$lib/server/shop';
 import { chat } from '$lib/server/chat';
 import { sendMail, verificationEmail, resetEmail, mailEnabled } from '$lib/server/mail';
-import { addressOf, clientKey, policyFor, rateLimit, take } from '$lib/server/ratelimit';
+import {
+	addressOf,
+	clientKey,
+	countHits,
+	forgive,
+	policyFor,
+	rateLimit,
+	recordHit,
+	take
+} from '$lib/server/ratelimit';
 import { pruneAndFlush } from '$lib/server/maintenance';
 import { turnstileGate } from '$lib/server/turnstile';
 import { challenge, solutionValid, issueToken, tokenValid } from '$lib/server/human';
@@ -346,7 +356,13 @@ const login: Handler = async (ctx) => {
 		.trim()
 		.toLowerCase();
 	const password = String(body.password ?? '');
-	if (!rateLimit(clientKey(ctx.request, 'login'), 10, 15 * 60 * 1000)) {
+	// Only guesses count against the window. A correct password proves the caller is
+	// not guessing, so it clears the window instead of spending it — otherwise
+	// everyone behind one address shares ten sign-ins a quarter hour, and a member
+	// with two tabs locks out their own household.
+	const loginKey = clientKey(ctx.request, 'login');
+	const loginWindowMs = 15 * 60 * 1000;
+	if (countHits(loginKey, loginWindowMs) >= 10) {
 		return json(
 			{ message: 'Too many attempts, try again in a few minutes', success: false },
 			{ status: 429 }
@@ -356,8 +372,10 @@ const login: Handler = async (ctx) => {
 		(u) => u.email.toLowerCase() === identifier || u.username.toLowerCase() === identifier
 	);
 	if (!user || !verifyPassword(password, user.password)) {
+		recordHit(loginKey, loginWindowMs);
 		return json({ message: 'Invalid email or password', success: false }, { status: 401 });
 	}
+	forgive(loginKey);
 	if (user.email_verified === false) {
 		return json(
 			{
@@ -2766,7 +2784,7 @@ const animeComments: Handler = (ctx) => {
  * preference at read time.
  */
 const notifyWatchers = (actor: User, targetId: string) => {
-	const animeId = targetId.split(':')[0];
+	const animeId = animeOfTarget(targetId);
 	const store = db();
 	const seen = new Set<string>();
 	const anime = resolveAnime(animeId);
@@ -2794,8 +2812,9 @@ const postComment: Handler = async (ctx) => {
 	const user = authed(ctx);
 	const body = await ctx.request.json().catch(() => ({}));
 	const targetType = String(body.targetType ?? 'episode');
-	const targetId = String(body.targetId ?? '');
-	if (!body.body || !targetId)
+	const rawId = String(body.targetId ?? '');
+	const targetId = commentTargetId(targetType, rawId, body.episode as string | number | null);
+	if (!body.body || !rawId)
 		return json({ success: false, message: 'Empty comment' }, { status: 400 });
 	const c = {
 		id: uid(),

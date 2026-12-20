@@ -15,8 +15,6 @@ const PATH_ALIASES: Record<string, string> = {
 	'/watch-together': '/watch2gether',
 	'/notif': '/notifications',
 	'/alerts': '/notifications',
-	'/party': '/parties',
-	'/rooms': '/parties',
 	'/anime': '/search',
 	'/browse': '/search',
 	'/ongoing': '/search?status=RELEASING',

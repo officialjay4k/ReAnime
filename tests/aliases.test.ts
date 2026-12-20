@@ -23,7 +23,14 @@ describe('path aliases', () => {
 		expect(aliasTarget('/movies', '?year=2024')).toBe('/search?year=2024');
 	});
 
-	it('does not shadow a deeper path that starts with an alias', () => {
+	it('never redirects to a page that answers 404', () => {
+// /parties is deliberately absent (upstream has no such surface), so an alias
+// pointing there would turn a dead link into a slower dead link.
+expect(aliasTarget('/party')).toBeNull();
+expect(aliasTarget('/rooms')).toBeNull();
+});
+
+it('does not shadow a deeper path that starts with an alias', () => {
 		expect(aliasTarget('/anime/one-piece-xamk74')).toBeNull();
 	});
 });

@@ -22,6 +22,27 @@ export function rateLimit(key: string, limit: number, windowMs: number): boolean
 	return true;
 }
 
+/**
+ * How many hits a window holds, without adding one. A credential check asks this
+ * before it looks at the password, so a locked-out caller never reaches the hash.
+ */
+export function countHits(key: string, windowMs: number, now = Date.now()): number {
+	return (buckets.get(key) ?? []).filter((t) => now - t < windowMs).length;
+}
+
+/** Records a hit — a guess that failed — and returns the window's new size. */
+export function recordHit(key: string, windowMs: number, now = Date.now()): number {
+	const hits = (buckets.get(key) ?? []).filter((t) => now - t < windowMs);
+	hits.push(now);
+	buckets.set(key, hits);
+	return hits.length;
+}
+
+/** Clears a window: a correct password proves the caller is not guessing. */
+export function forgive(key: string): void {
+	buckets.delete(key);
+}
+
 export function clientKey(request: Request, scope: string): string {
 	const fwd = request.headers.get('x-forwarded-for') ?? '';
 	const ip = fwd.split(',')[0].trim() || request.headers.get('cf-connecting-ip') || 'local';

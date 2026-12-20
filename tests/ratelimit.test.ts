@@ -1,5 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { POLICIES, addressOf, policyFor, take } from '../src/lib/server/ratelimit';
+import {
+	POLICIES,
+	addressOf,
+	countHits,
+	forgive,
+	policyFor,
+	recordHit,
+	take
+} from '../src/lib/server/ratelimit';
 
 describe('sliding window', () => {
 	beforeEach(() => {
@@ -87,5 +95,31 @@ describe('address', () => {
 		process.env.TRUST_PROXY = '1';
 		expect(addressOf(req({ 'x-forwarded-for': '1.1.1.1, 2.2.2.2' }))).toBe('1.1.1.1');
 		delete process.env.TRUST_PROXY;
+	});
+});
+
+describe('failure-only windows', () => {
+	it('counts what was recorded and nothing before that', () => {
+		const key = `t-${Math.random()}`;
+		expect(countHits(key, 60_000)).toBe(0);
+		expect(recordHit(key, 60_000)).toBe(1);
+		expect(recordHit(key, 60_000)).toBe(2);
+		expect(countHits(key, 60_000)).toBe(2);
+	});
+
+	it('forgets a window once the caller proves itself', () => {
+		const key = `t-${Math.random()}`;
+		recordHit(key, 60_000);
+		recordHit(key, 60_000);
+		forgive(key);
+		expect(countHits(key, 60_000)).toBe(0);
+	});
+
+	it('drops hits that fell out of the window', () => {
+		const key = `t-${Math.random()}`;
+		const at = 1_000_000;
+		recordHit(key, 1_000, at);
+		expect(countHits(key, 1_000, at + 500)).toBe(1);
+		expect(countHits(key, 1_000, at + 1_500)).toBe(0);
 	});
 });

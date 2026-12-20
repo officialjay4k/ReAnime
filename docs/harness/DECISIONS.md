@@ -1404,3 +1404,29 @@ Items 70da7fd8, bf313a0e, 45189584 and e41896b4 reference
 `ANTICHEAT_RESILIENCE_SPEC.md` and `PRODUCT_POLISH_SPEC.md`. None of those files
 exist here (searched the whole filesystem). Scope was taken from the acceptance
 criteria in the queue itself and written down per item under `docs/harness/`.
+
+## Only failed sign-ins count (2026-12-20)
+
+The login throttle spent a slot on every attempt. Ten per address per quarter
+hour sounds generous until you notice a household, an office or a CI runner shares
+one address: the eleventh correct password is refused, and the person has done
+nothing wrong. Counting successes also makes the limit a poor defence, because an
+attacker's successful logins are the ones that already got in.
+
+Chosen: the window counts failures only. `countHits` peeks before the password is
+hashed (so a locked-out caller never reaches bcrypt), `recordHit` adds one on a
+wrong password, and `forgive` clears the window when a password is right. Ten
+guesses per quarter hour per address still stops credential stuffing, and a member
+who mistypes once is not carrying it around all evening.
+
+## An episode comment is filed under the episode (2026-12-20)
+
+The comments list reads `slug:episode`. The composer posted `slug`. A comment
+posted from the watch page therefore appeared immediately (the client prepends the
+returned row) and was gone on the next load — the worst shape of bug, because the
+person sees their comment land.
+
+Chosen: the key is composed on the server from `targetType`, `targetId` and
+`episode` (`src/lib/server/comment-key.ts`), and the client sends the episode
+number. A key that already carries an episode is left alone, and a show-level
+comment keeps the bare slug so it does not leak into episode one.

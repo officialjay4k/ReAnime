@@ -2742,3 +2742,25 @@ from the criteria (see DECISIONS.md).
 | e41896b4 polish | done | axe 0/21 routes, `audit-console.mjs`, DECISIONS.md |
 
 Still open: nothing from the queue is unstarted.
+
+## Signed-in flows (2026-12-20)
+
+`e2e/flows.spec.ts` drives seven member flows in a real browser: save to the
+watchlist and see it on `/watchlist`, post a comment and find it after a reload,
+claim the daily reward twice, search from the search page, open notifications and
+mark them read, open the watch page, and reach a shop item. Tagged `@flows` so the
+visual projects skip it; run with
+`npx playwright test --grep @flows --project=desktop-1440`.
+
+Two bugs came out of writing it:
+
+- **Episode comments disappeared on reload.** The list endpoint reads
+  `slug:episode`, the composer posted the bare slug, so the write landed where the
+  read never looked. The server now composes the key from the payload
+  (`src/lib/server/comment-key.ts`) and the client sends the episode number.
+  `tests/comment-key.test.ts` pins the mapping.
+- **Signing in spent a rate-limit slot.** Ten logins per address per quarter hour,
+  successful or not, meant a household or an office shared ten sign-ins and a
+  test suite locked itself out. Only failed guesses count now, and a correct
+  password clears the window (`countHits` / `recordHit` / `forgive`).
+  `tests/ratelimit.test.ts` covers the three helpers.
