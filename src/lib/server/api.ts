@@ -381,6 +381,24 @@ const login: Handler = async (ctx) => {
 		return json({ message: 'Invalid email or password', success: false }, { status: 401 });
 	}
 	forgive(loginKey);
+	// A banned account cannot come back in; the ban is only lifted by an admin.
+	if (user.banned) {
+		const until = user.ban_until ? Date.parse(user.ban_until) : 0;
+		if (!until || until > Date.now()) {
+			return json(
+				{
+					message: user.ban_reason
+						? `This account is banned: ${user.ban_reason}`
+						: 'This account is banned',
+					success: false
+				},
+				{ status: 403 }
+			);
+		}
+		user.banned = false;
+		user.ban_reason = '';
+		user.ban_until = null;
+	}
 	if (user.email_verified === false) {
 		return json(
 			{
@@ -3891,7 +3909,10 @@ const adminUsers: Handler = (ctx) => {
 		level: user.level,
 		xp: user.xp,
 		avatar: avatarOf(user),
-		email_verified: user.email_verified !== false
+		email_verified: user.email_verified !== false,
+		banned: Boolean(user.banned),
+		ban_reason: user.ban_reason ?? '',
+		ban_until: user.ban_until ?? null
 	}));
 	return ok({ users, total: rows.length });
 };
@@ -3938,6 +3959,120 @@ const adminSetRole: Handler = async (ctx) => {
 	target.role = role;
 	save();
 	return ok({ success: true, id: target.id, username: target.username, role });
+};
+
+/**
+ * Ban a member, or lift it. A ban drops every session the account holds, so it
+ * takes effect on the next request rather than whenever the cookie happens to
+ * expire; `ban_until` empty means indefinitely.
+ */
+const adminSetBan: Handler = async (ctx) => {
+	const actor = requireAdmin(ctx);
+	const target = db().users.find((entry) => entry.id === (ctx.params.id ?? ctx.params.slug));
+	if (!target) return json({ success: false, message: 'No such member' }, { status: 404 });
+	if (target.id === actor.id) throw error(400, 'You cannot ban yourself');
+	if (target.role === 'Admin' && actor.role !== 'Admin') throw error(403, 'Admins only');
+	const body = (await ctx.request.json().catch(() => ({}))) as {
+		banned?: unknown;
+		reason?: unknown;
+		until?: unknown;
+	};
+	const banned = body.banned !== false;
+	const until = String(body.until ?? '').trim();
+	target.banned = banned;
+	if (banned) {
+		target.ban_reason = String(body.reason ?? '').slice(0, 200);
+		target.ban_until = until && !Number.isNaN(Date.parse(until)) ? until : null;
+		db().sessions = db().sessions.filter((session) => session.user_id !== target.id);
+	} else {
+		target.ban_reason = '';
+		target.ban_until = null;
+	}
+	save();
+	return ok({
+		success: true,
+		id: target.id,
+		username: target.username,
+		banned: Boolean(target.banned),
+		reason: target.ban_reason ?? '',
+		until: target.ban_until ?? null
+	});
+};
+
+/** Recent comments with the flag that hides them, for the moderation list. */
+const adminComments: Handler = (ctx) => {
+	requireAdmin(ctx);
+	const only = ctx.url.searchParams.get('filter') ?? 'all';
+	const rows = [...db().comments]
+		.sort((a, b) => String(b.created_at ?? '').localeCompare(String(a.created_at ?? '')))
+		.filter((row) => (only === 'hidden' ? row.hidden : only === 'visible' ? !row.hidden : true))
+		.slice(0, 100)
+		.map((row) => {
+			const author = db().users.find((user) => user.id === row.user_id);
+			return {
+				id: row.id,
+				body: row.body,
+				created_at: row.created_at,
+				hidden: Boolean(row.hidden),
+				target_type: row.target_type,
+				target_id: row.target_id,
+				username: author?.username ?? 'unknown',
+				avatar: author ? avatarOf(author) : ''
+			};
+		});
+	return ok({ success: true, comments: rows });
+};
+
+/** Hide or restore a comment. Hidden comments vanish from every public read. */
+const adminHideComment: Handler = async (ctx) => {
+	requireAdmin(ctx);
+	const row = db().comments.find((comment) => comment.id === (ctx.params.id ?? ctx.params.slug));
+	if (!row) return json({ success: false, message: 'No such comment' }, { status: 404 });
+	const body = (await ctx.request.json().catch(() => ({}))) as { hidden?: unknown };
+	row.hidden = body.hidden !== false;
+	save();
+	return ok({ success: true, id: row.id, hidden: row.hidden });
+};
+
+/** The request pool, as the admin queue: one row per title still pending. */
+const adminRequests: Handler = (ctx) => {
+	requireAdmin(ctx);
+	const sort = (ctx.url.searchParams.get('sort') ?? 'most') as 'most' | 'recent' | 'waiting' | 'az';
+	return ok({ success: true, requests: pool(sort), totals: poolTotals() });
+};
+
+/**
+ * Close a request. `approve` marks the title wanted and notifies the queue;
+ * `dismiss` drops every pending request for it. Neither adds the title to the
+ * catalog — an admin does that through the media form.
+ */
+const adminSettleRequest: Handler = async (ctx) => {
+	requireAdmin(ctx);
+	const body = (await ctx.request.json().catch(() => ({}))) as {
+		action?: unknown;
+		anime_id?: unknown;
+	};
+	const action = String(body.action ?? 'dismiss');
+	const animeId = String(body.anime_id ?? ctx.params.id ?? ctx.params.slug);
+	if (!animeId) throw error(400, 'Missing title');
+	const rows = db().requests.filter((row) => row.anime_id === animeId && row.status === 'PENDING');
+	if (!rows.length) return json({ success: false, message: 'Nothing pending' }, { status: 404 });
+	const stamp = new Date().toISOString();
+	for (const row of rows) {
+		row.status = action === 'approve' ? 'APPROVED' : 'DISMISSED';
+		row.settled_at = stamp;
+		if (action === 'approve') {
+			notify(
+				row.user_id,
+				'system',
+				'Your request was approved',
+				`${row.title} is on the admin list — it lands as soon as a source is added.`,
+				'/requests'
+			);
+		}
+	}
+	save();
+	return ok({ success: true, action, anime_id: animeId, affected: rows.length });
 };
 
 /** Whole document as a download, for a snapshot before opening the site up. */
@@ -5044,6 +5179,11 @@ const ROUTES: [RegExp, Record<string, Handler>][] = [
 	[/^\/admin\/users$/, { GET: adminUsers }],
 	[/^\/admin\/users\/([^/]+)\/password$/, { POST: adminResetPassword }],
 	[/^\/admin\/users\/([^/]+)\/role$/, { PATCH: adminSetRole, POST: adminSetRole }],
+	[/^\/admin\/users\/([^/]+)\/ban$/, { POST: adminSetBan, DELETE: adminSetBan }],
+	[/^\/admin\/comments$/, { GET: adminComments }],
+	[/^\/admin\/comments\/([^/]+)\/hide$/, { POST: adminHideComment }],
+	[/^\/admin\/requests$/, { GET: adminRequests }],
+	[/^\/admin\/requests\/([^/]+)\/settle$/, { POST: adminSettleRequest }],
 	[/^\/admin\/backup$/, { GET: adminBackup }],
 	[/^\/admin\/media$/, { GET: adminMedia, POST: adminAddMedia }],
 	[/^\/admin\/media\/([^/]+)$/, { DELETE: adminDeleteMedia }],

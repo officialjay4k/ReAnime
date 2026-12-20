@@ -218,9 +218,6 @@
       border-color: color-mix(in oklab, var(--color-white) 6%, transparent);
     }
   }
-  .justify-self-start {
-    justify-self: flex-start;
-  }
   .rounded-\[3px\] {
     border-radius: 3px;
   }
@@ -690,6 +687,14 @@
     @supports (color: color-mix(in lab, red, red)) {
       .hover\:bg-card-background\/80:hover {
         background-color: color-mix(in oklab, var(--color-card-background) 80%, transparent);
+      }
+    }
+    .hover\:bg-emerald-500\/10:hover {
+      background-color: color-mix(in srgb, oklch(69.6% 0.17 162.48) 10%, transparent);
+    }
+    @supports (color: color-mix(in lab, red, red)) {
+      .hover\:bg-emerald-500\/10:hover {
+        background-color: color-mix(in oklab, var(--color-emerald-500) 10%, transparent);
       }
     }
     .hover\:bg-muted\/30:hover {

@@ -3051,3 +3051,36 @@ everyone reads; a second signed-in member sees `can_control: false` and gets 403
 from the playback write; anonymous writes get 401; leaving drops the member
 count. In the browser at 1440 and 390 the room renders with the player chrome,
 the presence strip, the chat and zero axe violations, and no console errors.
+
+## Admin moderation surfaces + guides/a11y sweep
+
+Done:
+- **Ban.** `users.banned` / `ban_reason` / `ban_until` on the user row,
+  `POST|DELETE /api/v1/admin/users/:id/ban`. A ban drops every session the
+  account holds and `currentUser` refuses it on the next request, so it lands
+  immediately instead of whenever the cookie expires. Login returns 403 with the
+  reason; a timed ban clears itself once `ban_until` passes. Admins cannot ban
+  themselves, and a Mod cannot ban an Admin.
+- **Comment moderation.** `GET /api/v1/admin/comments?filter=all|visible|hidden`
+  and `POST /api/v1/admin/comments/:id/hide`, flipping the `hidden` flag every
+  public read already filters on. The admin page lists the newest 100 with the
+  author, target and state.
+- **Request approval.** `GET /api/v1/admin/requests` (the same pool the
+  `/requests` page shows) and `POST /api/v1/admin/requests/:id/settle` with
+  `approve` or `dismiss`. Approving notifies everyone in the queue; both take the
+  title out of the pool. `pendingRows` and the request helpers now treat only
+  `PENDING` as open, so an admin-closed row stops counting as pending.
+- **Guides.** Verified the extracted pages render and interact: the search field
+  narrows 5 rows to 1 on "subtitle" and to 0 on nonsense, rows link through to
+  the detail pages, the back link returns to the index, 0 console errors.
+- **Snow.** The Christmas layer built its SVG `points` from the same string as
+  the CSS `clip-path`, so every flake logged an invalid-attribute error. Strip
+  the `px` units for the SVG copy: 96 flakes, 0 console errors.
+- **Contrast.** Guides are upstream markup, so their breadcrumb and result
+  counter kept upstream's `white/30` (2.44:1 on black). A scoped override lifts
+  just those two to `white/62`; axe is now clean on `/admin`, `/guides` and
+  `/guides/level-system` at 1440 and 390.
+
+Verified: `svelte-check` 0 errors, 345/345 tests, build 0, eslint 0 errors.
+Ban → victim `/auth/me` 404 and login 403 with the reason; unban restores login.
+Approve → queue 1→0 and the requester's notifications 0→1.

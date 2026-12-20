@@ -41,7 +41,8 @@ const rowAnimeId = (row: RequestRow): string =>
 		.replace(/[^a-z0-9]+/g, '-')
 		.replace(/^-|-$/g, '');
 
-const pendingRows = (): RequestRow[] => db().requests.filter((r) => r.status !== 'SOLVED');
+/** Only PENDING counts as open; an admin closing a row also takes it out of the pool. */
+const pendingRows = (): RequestRow[] => db().requests.filter((r) => r.status === 'PENDING');
 
 /** Every pending request grouped by title, ranked by queue size. */
 export function pool(sort: RequestSort = 'most', q = ''): PoolEntry[] {
@@ -110,7 +111,7 @@ export function myRequests(userId: string) {
 }
 
 export function requestState(animeId: string, userId?: string | null) {
-	const rows = db().requests.filter((r) => rowAnimeId(r) === animeId && r.status !== 'SOLVED');
+	const rows = db().requests.filter((r) => rowAnimeId(r) === animeId && r.status === 'PENDING');
 	const entry = pool('most').find((e) => e.anime_id === animeId);
 	const mine = userId ? rows.find((r) => r.user_id === userId) : undefined;
 	const dayAgo = Date.now() - 24 * 60 * 60 * 1000;
@@ -125,7 +126,7 @@ export function requestState(animeId: string, userId?: string | null) {
 /** Idempotent: asking twice returns the row you already have. */
 export function addRequest(user: { id: string; username: string }, anime: Anime) {
 	const existing = db().requests.find(
-		(r) => r.user_id === user.id && rowAnimeId(r) === anime.anime_id && r.status !== 'SOLVED'
+		(r) => r.user_id === user.id && rowAnimeId(r) === anime.anime_id && r.status === 'PENDING'
 	);
 	if (existing) {
 		const state = requestState(anime.anime_id, user.id);

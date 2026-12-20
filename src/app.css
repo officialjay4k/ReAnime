@@ -192,3 +192,10 @@ header :is(a, button)[aria-label]::after {
 		min-width: 47px !important;
 	}
 }
+
+/* Guides ship as upstream's own markup, so their breadcrumb and result counter
+   keep upstream's white/30 (2.44:1 on black). Lift those two to a passing shade. */
+.guide-html nav.text-white\/30,
+.guide-html .mb-6.text-white\/30 {
+	color: rgb(255 255 255 / 0.62);
+}

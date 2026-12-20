@@ -1698,3 +1698,27 @@ window, and abort `/api/v1/chat/stream` in the audit context — a stream the
 audits do not measure, holding one of six connections per host. The five axe
 scripts (`axe-audit`, `axe-detail`, `axe-watch`, `axe-reduced`, `axe-labels`)
 share the change.
+
+## Admin bans, moderation and request approval
+
+Bans live on the user row (`banned`, `ban_reason`, `ban_until`) instead of a
+separate table: a ban is one flag on the account it applies to, and the store
+already rewrites the whole document on save. Enforcement is deliberately doubled
+— `currentUser` refuses a banned session on every request and the login handler
+refuses to mint a new one — because a single check would leave a banned client
+working until its cookie expired. A ban also deletes that account's sessions, so
+the effect is immediate rather than eventual.
+
+Comment moderation reuses the `hidden` flag every public read already filters on
+rather than introducing a second visibility concept, so a hidden comment cannot
+drift out of sync between the admin list and the public one.
+
+Request approval writes `APPROVED` / `DISMISSED` and a `settled_at` stamp. The
+request helpers now treat only `PENDING` as open; the earlier `status !== 'SOLVED'`
+test would have kept an admin-closed row in the pool forever, which the live test
+caught (queue stayed at 1 after an approve).
+
+Guide contrast: the guides are upstream markup, so their breadcrumb and result
+counter kept upstream's `white/30` (2.44:1). We override those two selectors to
+`white/62` inside a `.guide-html` wrapper instead of editing the extracted files,
+so the extraction stays verbatim and the deviation is visible in one place.

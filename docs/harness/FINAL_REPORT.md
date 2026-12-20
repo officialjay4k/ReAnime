@@ -231,25 +231,43 @@ toggle; the news grid explains an empty category or search.
 - `/api/v1/anime/a-channel-354szx/characters` and `/recommendations` return real
   AniList records; `/api/v1/anime/1030` resolves Pom Poko.
 
+### Closed since the last pass
+
+- **Admin panel** — done. `/admin` is server-gated (anonymous redirects to `/`),
+  with daily quests, the home notice, the registration gate, shop stock, the
+  member table (role select, password reset, ban/unban), comment moderation on
+  the existing `hidden` flag, the request queue with approve/dismiss, and
+  import/export. Bans drop sessions and refuse login; see the "Admin moderation"
+  table in `docs/reanime-notes/ENDPOINTS.md`.
+- **Watch2gether** — real presence, host-driven playback with takeover, and
+  party chat; two-session verified.
+- **Guides** — the extracted index filters 5→1 on "subtitle", links through to
+  each detail page, and the back link returns; 0 console errors.
+- **Community "Mark all read"** — `POST /api/v1/community/mark-all-read` answers
+  200 for a signed-in session and the button issues it from the community page.
+- **Christmas look** — verified in Chromium: the toggle sets `html.xmas`, writes
+  `xmasTheme=1`, and mounts 96 flakes; the flake SVG no longer logs invalid
+  `points`, so the layer runs with 0 console errors.
+
 ### Still open
 
-- **Admin panel**: `Role = 'User' | 'Mod' | 'Admin'` exists in the store, but no
-  `/admin` surface. Planned shape: role-gated server load, user table with role
-  and ban actions, comment moderation through the existing `hidden` flag, request
-  approval.
-- **Watch2gether / Guides interaction parity** (room presence, playback sync,
-  guide deep links) was not re-verified this pass; the routes render.
-- **Community "Mark all read"** calls `POST /api/v1/community/mark-all-read`; the
-  endpoint exists but the signed-in round trip was not re-tested.
-- **Christmas look**: the header toggle flips `html.xmas`, writes the
-  `xmasTheme` cookie and mounts the snow layer; the visual result was not
-  verified in a real browser this pass (no headless browser in this container).
+- **Playback sources.** The player is wired to operator-supplied rows
+  (`/admin` media form) and a public test HLS stream; no third-party source is
+  bundled, by design.
+- **Mail.** Password reset and email verification are surfaced in the UI but
+  there is no mailer, so the admin reset is the recovery path.
+- **WebSocket transport.** Watch2gether polls a 3 s heartbeat instead of holding
+  a socket, because the socket is a Worker-side concern; the payloads match.
+- **Upstream contrast.** The guide breadcrumb and result counter are upstream
+  markup painted at `white/30`; we lift them to `white/62` for 4.5:1, which is a
+  deliberate deviation from pixel parity.
 
 Completion statement: the preview, availability, settings-gating, shell,
-schedule, watch-list and news gaps reported in this session are fixed and
-verified by typecheck, lint, unit tests, build and a route sweep. The admin panel
-and the three interaction-parity items above remain open and are logged here and
-in `docs/harness/DECISIONS.md` rather than left implicit.
+schedule, watch-list, news, admin-panel, watch2gether, guides and Christmas items
+reported earlier are now implemented and verified by typecheck, lint, unit tests,
+build, an authenticated browser pass and an axe sweep. What remains is listed
+under "Still open" above and logged in `docs/harness/DECISIONS.md` rather than
+left implicit.
 
 ## Open-to-friends status (2026-12-18)
 

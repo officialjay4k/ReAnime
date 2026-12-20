@@ -470,3 +470,28 @@ the room survives a dropped connection either way.
 Presence is a row per member (`room_members`), playback one row per room
 (`room_playback`), chat one row per line (`room_chat`) — three collections so
 that each of these frequent writes stays a single-collection update.
+
+## Admin moderation
+
+The panel at `/admin` is server-gated: anonymous gets redirected to `/`, and
+every endpoint below answers 401 without a session and 403 for a role below Mod
+(role changes and self-bans are Admin-only). These are our own surfaces, built to
+the shape of the panel upstream exposes, not extracted endpoints.
+
+| Method | Path | Auth | Request | Response | Notes |
+|--------|------|------|---------|----------|-------|
+| GET | `/api/v1/admin/users?page&limit` | Mod | – | `{users:[{id, username, email, role, level, xp, avatar, email_verified, banned, ban_reason, ban_until}], total}` | newest first |
+| PATCH | `/api/v1/admin/users/{id}/role` | Admin | `{role}` | `{success, id, username, role}` | refuses to demote the last Admin |
+| POST | `/api/v1/admin/users/{id}/password` | Mod | `{password?}` | `{success, username, password}` | random when omitted; drops that account's sessions |
+| POST/DELETE | `/api/v1/admin/users/{id}/ban` | Mod | `{banned, reason?, until?}` | `{success, id, username, banned, reason, until}` | drops sessions; login then 403; `until` self-clears |
+| GET | `/api/v1/admin/comments?filter=all\|visible\|hidden` | Mod | – | `{comments:[{id, body, created_at, hidden, target_type, target_id, username, avatar}]}` | newest 100 |
+| POST | `/api/v1/admin/comments/{id}/hide` | Mod | `{hidden}` | `{success, id, hidden}` | same flag every public read filters on |
+| GET | `/api/v1/admin/requests?sort` | Mod | – | `{requests:[PoolEntry], totals:{pending, titles}}` | the pool `/requests` shows |
+| POST | `/api/v1/admin/requests/{id}/settle` | Mod | `{action:'approve'\|'dismiss'}` | `{success, action, anime_id, affected}` | approve notifies the queue; both remove it from the pool |
+| GET | `/api/v1/admin/backup` | Mod | – | whole document as a download | snapshot before opening registration |
+| GET/POST | `/api/v1/admin/media` | Mod | `{anime_id, episode, language, url}` | `{success, media}` | operator playback rows, http(s) only |
+
+A ban is checked twice on purpose: `currentUser` refuses a banned session on
+every request, and the login handler refuses to mint a new one, so a ban lands
+even for a client holding a valid cookie. A `ban_until` in the past clears the
+flag on the next read.

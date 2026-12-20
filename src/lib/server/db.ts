@@ -79,6 +79,9 @@ export interface User {
 	isPrivate: boolean;
 	showOnlineStatus: boolean;
 	settings: Settings;
+	banned?: boolean;
+	ban_reason?: string;
+	ban_until?: string | null;
 	sync?: Partial<SyncState>;
 	badges: string[];
 	streak: number;
@@ -322,9 +325,11 @@ export interface RequestRow {
 	cover?: string;
 	format?: string;
 	year?: number;
-	status: 'PENDING' | 'SOLVED';
+	status: 'PENDING' | 'SOLVED' | 'APPROVED' | 'DISMISSED';
 	created_at: string;
 	solved_at?: string;
+	/** When an admin closed the request by hand, and which way they closed it. */
+	settled_at?: string;
 }
 
 /**

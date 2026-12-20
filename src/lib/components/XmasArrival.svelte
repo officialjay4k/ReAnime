@@ -243,7 +243,7 @@ url('{frost}');"
 								aria-hidden="true"
 							>
 								<polygon
-									points={s.poly}
+									points={s.poly.replace(/px/g, '')}
 									fill="none"
 									stroke="#ffffff"
 									stroke-opacity="0.85"

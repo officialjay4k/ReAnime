@@ -86,6 +86,8 @@
 			membersLoaded = true;
 			void loadMembers();
 		}
+		if (!commentsLoaded) void loadComments();
+		if (!requestsLoaded) void loadRequests();
 	});
 
 	type Member = {
@@ -97,11 +99,40 @@
 		xp: number;
 		avatar?: string;
 		email_verified: boolean;
+		banned?: boolean;
+		ban_reason?: string;
+		ban_until?: string | null;
+	};
+	type ModComment = {
+		id: string;
+		body: string;
+		created_at: string;
+		hidden: boolean;
+		target_type: string;
+		target_id: string;
+		username: string;
+		avatar: string;
+	};
+	type RequestRow = {
+		anime_id: string;
+		title: string;
+		cover: string;
+		count: number;
+		rank: number;
+		last_requested_at: string;
 	};
 	let members = $state<Member[]>([]);
 	let membersLoaded = $state(false);
 	let memberQuery = $state('');
 	let resetting = $state('');
+	let banning = $state('');
+	let comments = $state<ModComment[]>([]);
+	let commentFilter = $state('all');
+	let commentsLoaded = $state(false);
+	let hiding = $state('');
+	let requests = $state<RequestRow[]>([]);
+	let requestsLoaded = $state(false);
+	let settling = $state('');
 	let lastPassword = $state('');
 	let lastUser = $state('');
 
@@ -119,6 +150,92 @@
 	async function loadMembers() {
 		const res = await fetch('/api/v1/admin/users', { credentials: 'include' }).catch(() => null);
 		if (res?.ok) members = ((await res.json()).users ?? []) as Member[];
+	}
+
+	/** Ban or lift it. The server drops that account's sessions on a ban. */
+	async function toggleBan(member: Member) {
+		banning = member.id;
+		try {
+			const banned = !member.banned;
+			const res = await fetch(`/api/v1/admin/users/${member.id}/ban`, {
+				method: 'POST',
+				credentials: 'include',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify({ banned, reason: banned ? 'Banned from the admin panel' : '' })
+			}).catch(() => null);
+			const body = await res?.json().catch(() => ({}));
+			if (!res?.ok || body?.success === false) {
+				toasts.push('Admin', body?.message ?? 'Could not change that ban', 'error');
+				return;
+			}
+			members = members.map((row) =>
+				row.id === member.id ? { ...row, banned: Boolean(body.banned) } : row
+			);
+			toasts.push('Admin', `${member.username} ${body.banned ? 'banned' : 'unbanned'}.`, 'success');
+		} finally {
+			banning = '';
+		}
+	}
+
+	async function loadComments(filter = commentFilter) {
+		const res = await fetch(`/api/v1/admin/comments?filter=${filter}`, {
+			credentials: 'include'
+		}).catch(() => null);
+		if (res?.ok) comments = ((await res.json()).comments ?? []) as ModComment[];
+		commentsLoaded = true;
+	}
+
+	async function hideComment(row: ModComment) {
+		hiding = row.id;
+		try {
+			const hidden = !row.hidden;
+			const res = await fetch(`/api/v1/admin/comments/${row.id}/hide`, {
+				method: 'POST',
+				credentials: 'include',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify({ hidden })
+			}).catch(() => null);
+			const body = await res?.json().catch(() => ({}));
+			if (!res?.ok || body?.success === false) {
+				toasts.push('Admin', 'Could not change that comment', 'error');
+				return;
+			}
+			comments = comments.map((c) => (c.id === row.id ? { ...c, hidden: Boolean(body.hidden) } : c));
+			toasts.push('Admin', hidden ? 'Comment hidden.' : 'Comment restored.', 'success');
+		} finally {
+			hiding = '';
+		}
+	}
+
+	async function loadRequests() {
+		const res = await fetch('/api/v1/admin/requests', { credentials: 'include' }).catch(() => null);
+		if (res?.ok) requests = ((await res.json()).requests ?? []) as RequestRow[];
+		requestsLoaded = true;
+	}
+
+	async function settleRequest(row: RequestRow, action: 'approve' | 'dismiss') {
+		settling = row.anime_id;
+		try {
+			const res = await fetch(`/api/v1/admin/requests/${encodeURIComponent(row.anime_id)}/settle`, {
+				method: 'POST',
+				credentials: 'include',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify({ action, anime_id: row.anime_id })
+			}).catch(() => null);
+			const body = await res?.json().catch(() => ({}));
+			if (!res?.ok || body?.success === false) {
+				toasts.push('Admin', body?.message ?? 'Could not settle that request', 'error');
+				return;
+			}
+			requests = requests.filter((r) => r.anime_id !== row.anime_id);
+			toasts.push(
+				'Admin',
+				action === 'approve' ? `${row.title} approved; the queue was notified.` : `${row.title} dismissed.`,
+				'success'
+			);
+		} finally {
+			settling = '';
+		}
 	}
 
 	async function setRole(member: Member, role: string) {
@@ -659,13 +776,24 @@
 							<option value="Admin">Admin</option>
 						</select>
 					</label>
-					<button
-						type="button"
-						class="justify-self-start rounded-md border border-white/10 px-2.5 py-1 text-[11px] font-semibold text-zinc-300 hover:bg-white/[0.06] disabled:opacity-50 sm:justify-self-end"
-						onclick={() => resetPassword(member)}
-						disabled={resetting === member.id}
-						>{resetting === member.id ? 'Resetting…' : 'Reset password'}</button
-					>
+					<div class="flex flex-wrap gap-2 sm:justify-self-end">
+						<button
+							type="button"
+							class="rounded-md border border-white/10 px-2.5 py-1 text-[11px] font-semibold text-zinc-300 hover:bg-white/[0.06] disabled:opacity-50"
+							onclick={() => resetPassword(member)}
+							disabled={resetting === member.id}
+							>{resetting === member.id ? 'Resetting…' : 'Reset password'}</button
+						>
+						<button
+							type="button"
+							class="rounded-md border px-2.5 py-1 text-[11px] font-semibold disabled:opacity-50 {member.banned
+								? 'border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/10'
+								: 'border-rose-500/30 text-rose-300 hover:bg-rose-500/10'}"
+							onclick={() => toggleBan(member)}
+							disabled={banning === member.id || member.id === session.user?.id}
+							>{banning === member.id ? '…' : member.banned ? 'Unban' : 'Ban'}</button
+						>
+					</div>
 				</li>
 			{:else}
 				<li class="px-4 py-6 text-center text-xs text-zinc-500">
@@ -694,6 +822,123 @@
 				disabled={busy}>Export JSON</button
 			>
 		</div>
+	</div>
+
+	<div class="mt-8 rounded-xl border border-white/[0.08] bg-white/[0.02]">
+		<div class="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.06] px-4 py-3">
+			<div>
+				<h2 class="text-sm font-bold text-white">Comment moderation</h2>
+				<p class="mt-0.5 text-xs text-zinc-500">
+					{comments.length} comment{comments.length === 1 ? '' : 's'} · hidden ones vanish from every public
+					read
+				</p>
+			</div>
+			<div class="flex items-center gap-2">
+				<label class="text-[10px] tracking-wider text-zinc-500 uppercase">
+					Filter
+					<select
+						class="ml-1 rounded-md border border-white/10 bg-black/40 px-2 py-1 text-xs text-white"
+						bind:value={commentFilter}
+						onchange={() => loadComments(commentFilter)}
+					>
+						<option value="all">All</option>
+						<option value="visible">Visible</option>
+						<option value="hidden">Hidden</option>
+					</select>
+				</label>
+				<button
+					type="button"
+					class="rounded-md border border-white/10 px-3 py-1.5 text-xs font-semibold text-zinc-300 hover:bg-white/[0.06]"
+					onclick={() => loadComments()}>Refresh</button
+				>
+			</div>
+		</div>
+		<ul class="divide-y divide-white/[0.05]">
+			{#each comments as row (row.id)}
+				<li class="flex flex-wrap items-start gap-3 px-4 py-3">
+					<img
+						src={row.avatar || '/rover.jpg'}
+						alt=""
+						loading="lazy"
+						class="size-7 shrink-0 rounded-full bg-zinc-800 object-cover"
+					/>
+					<div class="min-w-0 flex-1">
+						<p class="text-[11px] text-zinc-500">
+							<span class="font-semibold text-zinc-300">{row.username}</span>
+							· {row.target_type} {row.target_id} ·
+							{new Date(row.created_at).toLocaleString()}
+							{#if row.hidden}<span class="ml-1 text-rose-300">hidden</span>{/if}
+						</p>
+						<p class="mt-0.5 text-sm break-words text-zinc-200">{row.body}</p>
+					</div>
+					<button
+						type="button"
+						class="rounded-md border px-2.5 py-1 text-[11px] font-semibold disabled:opacity-50 {row.hidden
+							? 'border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/10'
+							: 'border-rose-500/30 text-rose-300 hover:bg-rose-500/10'}"
+						onclick={() => hideComment(row)}
+						disabled={hiding === row.id}
+						>{hiding === row.id ? '…' : row.hidden ? 'Restore' : 'Hide'}</button
+					>
+				</li>
+			{:else}
+				<li class="px-4 py-6 text-center text-xs text-zinc-500">No comments to moderate.</li>
+			{/each}
+		</ul>
+	</div>
+
+	<div class="mt-8 rounded-xl border border-white/[0.08] bg-white/[0.02]">
+		<div class="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.06] px-4 py-3">
+			<div>
+				<h2 class="text-sm font-bold text-white">Request queue</h2>
+				<p class="mt-0.5 text-xs text-zinc-500">
+					{requests.length} title{requests.length === 1 ? '' : 's'} waiting · approving notifies everyone who
+					asked
+				</p>
+			</div>
+			<button
+				type="button"
+				class="rounded-md border border-white/10 px-3 py-1.5 text-xs font-semibold text-zinc-300 hover:bg-white/[0.06]"
+				onclick={loadRequests}>Refresh</button
+			>
+		</div>
+		<ul class="divide-y divide-white/[0.05]">
+			{#each requests as row (row.anime_id)}
+				<li class="flex flex-wrap items-center gap-3 px-4 py-3">
+					{#if row.cover}
+						<img
+							src={row.cover}
+							alt=""
+							loading="lazy"
+							class="h-14 w-10 shrink-0 rounded bg-zinc-800 object-cover"
+						/>
+					{/if}
+					<div class="min-w-0 flex-1">
+						<p class="truncate text-sm font-semibold text-white">{row.title}</p>
+						<p class="text-[11px] text-zinc-500">
+							{row.count} request{row.count === 1 ? '' : 's'} · rank #{row.rank} · last
+							{new Date(row.last_requested_at).toLocaleDateString()}
+						</p>
+					</div>
+					<div class="flex flex-wrap gap-2">
+						<button
+							type="button"
+							class="rounded-md border border-emerald-500/30 px-2.5 py-1 text-[11px] font-semibold text-emerald-300 hover:bg-emerald-500/10 disabled:opacity-50"
+							onclick={() => settleRequest(row, 'approve')}
+							disabled={settling === row.anime_id}>Approve</button
+						>
+						<button
+							type="button"
+							class="rounded-md border border-white/10 px-2.5 py-1 text-[11px] font-semibold text-zinc-400 hover:bg-white/[0.06] disabled:opacity-50"
+							onclick={() => settleRequest(row, 'dismiss')}
+							disabled={settling === row.anime_id}>Dismiss</button
+						>
+					</div>
+				</li>
+			{:else}
+				<li class="px-4 py-6 text-center text-xs text-zinc-500">The queue is empty.</li>
+			{/each}
+		</ul>
 	</div>
 
 	<div class="mt-8 rounded-xl border border-white/[0.08] bg-white/[0.02] p-4">
