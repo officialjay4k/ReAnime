@@ -411,16 +411,22 @@ export interface InviteRow {
 	uses: { user_id: string; at: string }[];
 }
 
-const DATA_DIR =
+/**
+ * Read from the environment on every call rather than once at import: a runner
+ * that keeps this module alive across test files would otherwise pin the first
+ * file's directory, and two suites would end up writing one document.
+ */
+const resolveDataDir = (): string =>
 	process.env.REANIME_DATA_DIR ??
 	join(
 		process.env.VERCEL ? '/tmp' : process.cwd(),
 		process.env.VERCEL ? 'reanime' : 'data/runtime'
 	);
-const DB_FILE = join(DATA_DIR, 'db.json');
 
 /** Writable state directory, shared by every runtime cache we keep. */
-export const dataDir = (): string => DATA_DIR;
+export const dataDir = (): string => resolveDataDir();
+
+const dbFile = (): string => join(resolveDataDir(), 'db.json');
 
 export const hashPassword = (password: string): string => {
 	const salt = randomBytes(16).toString('hex');
@@ -707,21 +713,36 @@ export function db(): DB {
 	}
 	// Workers have no filesystem; the document lives in Postgres there.
 	try {
-		mkdirSync(DATA_DIR, { recursive: true });
+		mkdirSync(resolveDataDir(), { recursive: true });
 	} catch {
 		cache ??= seed();
 		return cache;
 	}
-	const stamp = existsSync(DB_FILE) ? statSync(DB_FILE).mtimeMs : 0;
+	const file = dbFile();
+	const present = existsSync(file);
+	const stamp = present ? statSync(file).mtimeMs : 0;
 	if (cache && stamp <= cacheStamp) return cache;
-	if (existsSync(DB_FILE)) {
-		cache = hydrate(JSON.parse(readFileSync(DB_FILE, 'utf8')) as DB);
-	} else {
-		cache = seed();
-		writeFileSync(DB_FILE, JSON.stringify(cache, null, 1));
-	}
-	cacheStamp = existsSync(DB_FILE) ? statSync(DB_FILE).mtimeMs : Date.now();
+	const fresh = present ? hydrate(JSON.parse(readFileSync(file, 'utf8')) as DB) : seed();
+	if (!present) writeFileSync(file, JSON.stringify(fresh, null, 1));
+	if (cache) mergeInPlace(cache, fresh);
+	else cache = fresh;
+	cacheStamp = existsSync(file) ? statSync(file).mtimeMs : Date.now();
 	return cache;
+}
+
+/**
+ * Fold a freshly read document into the live one, in place.
+ *
+ * Handlers take `db()` and then `await` the request body, so a reference can be
+ * held across an await. Replacing the object on reload left those holders writing
+ * into an orphan that `save()` never serialised: a signup's session vanished on the
+ * next request and the page answered 401 while the cookie was still valid.
+ */
+function mergeInPlace(live: DB, fresh: DB): void {
+	const target = live as unknown as Record<string, unknown>;
+	for (const key of Object.keys(fresh) as (keyof DB)[]) {
+		target[key as string] = fresh[key];
+	}
 }
 
 /**
@@ -1201,9 +1222,10 @@ export function save(): void {
 	}
 	if (!pgEnabled()) {
 		try {
-			mkdirSync(dirname(DB_FILE), { recursive: true });
-			writeFileSync(DB_FILE, JSON.stringify(cache, null, 1));
-			cacheStamp = statSync(DB_FILE).mtimeMs;
+			const file = dbFile();
+			mkdirSync(dirname(file), { recursive: true });
+			writeFileSync(file, JSON.stringify(cache, null, 1));
+			cacheStamp = statSync(file).mtimeMs;
 		} catch {
 			// Read-only runtime: the in-memory copy serves this instance.
 		}

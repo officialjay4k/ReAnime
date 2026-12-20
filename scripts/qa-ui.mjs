@@ -9,8 +9,12 @@
  * exercises the member-facing actions. Cleanup: scripts/qa-cleanup.mjs.
  */
 import { chromium } from 'playwright';
+import { accountToken, deleteAccount, sweepOnExit } from './lib/qa-account.mjs';
 
-const origin = (process.argv[2] ?? process.env.QA_ORIGIN ?? 'https://ch.4kun.top').replace(/\/$/, '');
+const origin = (process.argv[2] ?? process.env.QA_ORIGIN ?? 'https://ch.4kun.top').replace(
+	/\/$/,
+	''
+);
 const stamp = Date.now().toString(36).slice(-5);
 const testUser = `qaui${stamp}`;
 const testEmail = `${testUser}@example.com`;
@@ -23,6 +27,9 @@ const record = (name, ok, detail = '') => {
 };
 
 const browser = await chromium.launch();
+/** The session cookie of the throwaway account, so the sweep can delete it. */
+let sessionCookie = '';
+sweepOnExit(origin, () => sessionCookie || accountToken(origin, testUser, testPass));
 const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
 const page = await context.newPage();
 
@@ -68,12 +75,17 @@ async function login() {
 		},
 		[testUser, testPass]
 	);
-	const me = await page.evaluate(async () => (await fetch('/api/v1/user', { credentials: 'include' })).ok);
+	const me = await page.evaluate(
+		async () => (await fetch('/api/v1/user', { credentials: 'include' })).ok
+	);
 	record('sign in with the form credentials', me);
 }
 
 await register();
-if (!(await page.evaluate(async () => (await fetch('/api/v1/user', { credentials: 'include' })).ok))) await login();
+if (
+	!(await page.evaluate(async () => (await fetch('/api/v1/user', { credentials: 'include' })).ok))
+)
+	await login();
 
 // ---------------------------------------------------------------- comment
 {
@@ -85,7 +97,11 @@ if (!(await page.evaluate(async () => (await fetch('/api/v1/user', { credentials
 	await post.click();
 	await page.waitForTimeout(2500);
 	const shown = await page.getByText('qa comment from the interface').count();
-	record('post a comment on an anime page', shown > 0, shown ? '' : `was ${before} items, text never appeared`);
+	record(
+		'post a comment on an anime page',
+		shown > 0,
+		shown ? '' : `was ${before} items, text never appeared`
+	);
 }
 
 // -------------------------------------------------------------- watchlist
@@ -173,7 +189,10 @@ if (!(await page.evaluate(async () => (await fetch('/api/v1/user', { credentials
 		await page.waitForTimeout(600);
 		const name = page.locator('input[type=text]').last();
 		await name.fill(`qa list ${stamp}`);
-		await page.getByRole('button', { name: /create|save|add/i }).last().click();
+		await page
+			.getByRole('button', { name: /create|save|add/i })
+			.last()
+			.click();
 		await page.waitForTimeout(2500);
 		const shown = await page.getByText(`qa list ${stamp}`).count();
 		record('create a list', shown > 0, shown ? '' : 'list never appeared');
@@ -214,7 +233,11 @@ if (!(await page.evaluate(async () => (await fetch('/api/v1/user', { credentials
 		});
 		record('claim a quest', after);
 	} else {
-		record('claim a quest', true, 'no claimable quest yet — nothing to click (expected on a fresh account)');
+		record(
+			'claim a quest',
+			true,
+			'no claimable quest yet — nothing to click (expected on a fresh account)'
+		);
 	}
 }
 
@@ -308,7 +331,15 @@ if (!(await page.evaluate(async () => (await fetch('/api/v1/user', { credentials
 }
 
 const failed = steps.filter((s) => !s.ok);
-console.log(`\n${steps.length - failed.length}/${steps.length} interface actions passed on ${origin}`);
+console.log(
+	`\n${steps.length - failed.length}/${steps.length} interface actions passed on ${origin}`
+);
 if (errors.length) console.log('page errors seen: ' + [...new Set(errors)].slice(0, 8).join(' | '));
 console.log(`test account: ${testUser}`);
+
+const jar = await context.cookies(origin);
+const live = jar.find((c) => c.name === 'project_r_token')?.value;
+sessionCookie = live ? `project_r_token=${live}` : await accountToken(origin, testUser, testPass);
+const removed = await deleteAccount(origin, sessionCookie);
+console.log(removed ? 'throwaway account removed' : 'throwaway account could not be removed');
 await browser.close();

@@ -1524,3 +1524,23 @@ the inline-write retry drops the local copy instead of merging it.
 propagates to every isolate. `tests/merge-docs.test.ts` covers the decision.
 Production keeps serving the old code until the next deploy, so the token only
 takes effect then.
+
+## The harness proves which store it is talking to (2026-12-16)
+
+Blanked credentials in `playwright.config.ts` were not enough, because
+`reuseExistingServer` means the config may never start the server at all: a
+`node server.js` started earlier from a shell that exported `DATABASE_URL`
+answered the flow runs and wrote every signup to production. The config looked
+correct and the accounts still appeared.
+
+The harness now treats "which store is behind this port" as an assertion instead
+of an assumption. `e2e/global-setup.ts` asks `/api/v1/health?fresh=1` and aborts
+unless the answer says `database: "json"`; `e2e/flows.spec.ts` repeats the check
+in `beforeAll`. Deletion is unconditional: every account a test or script creates
+is removed through `POST /api/v1/test/account-delete` using its own session, so
+no database credential is needed, and `scripts/lib/qa-account.mjs` installs crash
+handlers so a failed step still sweeps. `npm run test:e2e` wraps the run in
+`scripts/user-count-guard.mjs`, which fails if the member count moved.
+
+The alternative — trusting the config and cleaning up afterwards — is what
+produced a hundred probe accounts twice.

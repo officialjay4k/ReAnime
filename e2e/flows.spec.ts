@@ -18,14 +18,56 @@ const PASSWORD = process.env.FLOW_PASSWORD ?? 'probe-pass-1234';
 
 // These tests sign members up, so they must never point at a deployed host: every
 // run would leave another account in the real user table. A local server is
-// started by `playwright.config.ts` on a store that is deleted after the run.
+// started by `playwright.config.ts` on a store that is deleted after the run, and
+// there is deliberately no opt-out — the production member table grew by a probe
+// account per run while one existed.
 const LOCAL = /^https?:\/\/(127\.0\.0\.1|localhost)(:|\/|$)/.test(BASE);
-if (!LOCAL && process.env.ALLOW_PROD_TESTS !== '1') {
-	throw new Error(
-		`refusing to run signup flows against ${BASE}: set BASE_URL to a local server, ` +
-			'or ALLOW_PROD_TESTS=1 if you really mean to write to that database'
+const describeFlows = LOCAL ? test.describe : test.describe.skip;
+if (!LOCAL)
+	console.warn(
+		`signup flows skipped: ${BASE} is not a local server. Point BASE_URL at the ` +
+			'test server (http://127.0.0.1:12003) to run them.'
 	);
-}
+
+/**
+ * Every account a flow creates, so the run can take them back out. The store the
+ * test server uses is disposable, but a leak that only shows up after the run is
+ * exactly the one that went unnoticed for weeks, so deletion is explicit.
+ */
+const created: { token: string; email: string }[] = [];
+
+test.beforeAll(async ({ playwright }) => {
+	// Second check, at the point of use: `globalSetup` proved the store when the run
+	// began, and this catches a target that changed underneath it.
+	const api = await playwright.request.newContext();
+	try {
+		const health = (await (await api.get(`${BASE}/api/v1/health?fresh=1`)).json()) as {
+			database?: string;
+		};
+		expect(health.database, `${BASE} must be the throwaway JSON store`).toBe('json');
+	} finally {
+		await api.dispose();
+	}
+});
+
+test.afterEach(async ({ playwright }) => {
+	const pending = created.splice(0);
+	for (const account of pending) {
+		const api = await playwright.request.newContext({
+			extraHTTPHeaders: { cookie: `project_r_token=${account.token}` }
+		});
+		try {
+			const gone = await api.post(`${BASE}/api/v1/test/account-delete`);
+			if (!gone.ok())
+				console.warn(
+					`could not delete ${account.email}: ${gone.status()} — ` +
+						'the test server must run with REANIME_TEST_STORE=1'
+				);
+		} finally {
+			await api.dispose();
+		}
+	}
+});
 
 const ANIME = 'one-piece-xamk74';
 
@@ -70,7 +112,7 @@ async function signIn(page: Page) {
 	await signInAs(page, account.email, account.username);
 }
 
-test.describe('@flows signed-in surfaces', () => {
+describeFlows('@flows signed-in surfaces', () => {
 	test.beforeEach(async ({ page }) => {
 		await signIn(page);
 	});
@@ -172,7 +214,7 @@ test.describe('@flows signed-in surfaces', () => {
 	});
 });
 
-test.describe('@flows profile, friends, rooms and posts', () => {
+describeFlows('@flows profile, friends, rooms and posts', () => {
 	test.beforeEach(async ({ page }) => {
 		await signIn(page);
 	});
@@ -326,11 +368,17 @@ async function signInAs(page: Page, email: string, username: string, password = 
 		});
 		expect((await attempt()).ok()).toBeTruthy();
 	}
+	// `page.request` shares the browser context's jar, so the session cookie the
+	// login just set is what the cleanup hook needs to delete this account again.
+	const token = (await page.context().cookies(BASE)).find(
+		(c) => c.name === 'project_r_token'
+	)?.value;
+	if (token) created.push({ token, email });
 	const me = await page.request.get(BASE + '/api/v1/user', { headers });
 	return ((await me.json()) as { user: { username: string } }).user.username;
 }
 
-test.describe('@flows two accounts', () => {
+describeFlows('@flows two accounts', () => {
 	test('a friend request is accepted and both sides see the friend', async ({ browser }) => {
 		const mine = await browser.newContext();
 		const theirs = await browser.newContext();

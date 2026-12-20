@@ -5,13 +5,14 @@
  *
  * A throwaway account is created first (its username is prefixed with `qa-`) so
  * write actions do not touch the owner's data, and the report names every call
- * that did not answer the way the UI expects. The account is swept at the end of
- * the run — and any leftover from a crashed run is swept before it starts — by
- * scripts/qa-cleanup.mjs, which needs `DATABASE_URL`. Without it the script says
- * so and leaves the account named in the report, so nothing silently accumulates.
+ * that did not answer the way the UI expects. The account is deleted at the end
+ * of the run through `/api/v1/test/account-delete` — no database credential
+ * needed — and a crash still sweeps. `DATABASE_URL`, when present, additionally
+ * runs scripts/qa-cleanup.mjs to clear leftovers from earlier runs.
  */
 import { spawnSync } from 'node:child_process';
 import { chromium } from 'playwright';
+import { accountToken, deleteAccount, sweepOnExit } from './lib/qa-account.mjs';
 
 const origin = (process.argv[2] ?? process.env.QA_ORIGIN ?? 'https://ch.4kun.top').replace(
 	/\/$/,
@@ -39,29 +40,35 @@ const ownerName = await (async () => {
 const stamp = Date.now().toString(36).slice(-5);
 const testUser = `qa-${stamp}`;
 
+/** Session cookie of the throwaway account, captured so the sweep can delete it. */
+let sessionCookie = '';
+sweepOnExit(origin, () => sessionCookie || accountToken(origin, testUser, testPass));
+
 /**
- * Sweeps the throwaway accounts this and earlier runs created. A QA pass that
- * only reports "test account: qa-xxxx" leaves a row in the production user table
- * every time it runs, so the sweep is part of the run, not a note for the caller.
+ * Clears accounts earlier runs left behind. It needs the database credential, so
+ * it is best-effort; the account this run creates is deleted through the API
+ * instead, which always works.
  */
-const sweep = (when) => {
-	if (process.env.QA_KEEP_ACCOUNT === '1') return;
-	if (!process.env.DATABASE_URL) {
-		console.log(
-			`\n[${when}] DATABASE_URL is not set: ${testUser} was left in place, run scripts/qa-cleanup.mjs`
-		);
-		return;
-	}
+const sweepLeftovers = (when) => {
+	if (process.env.QA_KEEP_ACCOUNT === '1' || !process.env.DATABASE_URL) return;
 	const result = spawnSync('node', ['scripts/qa-cleanup.mjs', '--apply'], {
 		env: process.env,
 		encoding: 'utf8'
 	});
 	const line = (result.stdout ?? '').split('\n').find((l) => l.startsWith('accounts:')) ?? '';
+	console.log(`[${when}] leftover sweep: ${line || result.stderr?.slice(0, 200) || 'no output'}`);
+};
+
+/** Deletes the account this run created, so the member table is where it started. */
+const sweepOwn = async () => {
+	if (process.env.QA_KEEP_ACCOUNT === '1') return;
+	sessionCookie ||= await accountToken(origin, testUser, testPass);
+	const removed = await deleteAccount(origin, sessionCookie);
 	console.log(
-		`\n[${when}] swept test accounts: ${line || result.stderr?.slice(0, 200) || 'no output'}`
+		removed ? `deleted ${testUser}` : `${testUser} was not deleted — run scripts/qa-cleanup.mjs`
 	);
 };
-sweep('before');
+sweepLeftovers('before');
 const testEmail = `${testUser}@example.com`;
 const testPass = `qa-pass-${stamp}`;
 
@@ -683,4 +690,5 @@ if (failed.length) {
 		);
 }
 console.log(`\ntest account: ${testUser} (id ${testUserId})`);
-sweep('after');
+await sweepOwn();
+sweepLeftovers('after');

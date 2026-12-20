@@ -32,7 +32,14 @@ export const setDatabaseUrl = (next: string | null): void => {
 	pool = null;
 };
 
-const url = (): string => boundUrl ?? process.env.DATABASE_URL ?? '';
+/**
+ * A unit test sets REANIME_TEST_STORE and must never reach a real database: the
+ * fixtures sign up accounts, and a store they can see is a store they pollute.
+ * The check sits here rather than only in the test setup so an import order that
+ * re-exports DATABASE_URL still cannot open a socket.
+ */
+const url = (): string =>
+	process.env.REANIME_TEST_STORE === '1' ? '' : (boundUrl ?? process.env.DATABASE_URL ?? '');
 
 export const pgEnabled = (): boolean => Boolean(url());
 

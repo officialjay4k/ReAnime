@@ -17,6 +17,37 @@ every test that signed up left a row, because the staging server inherited
 3. Anything that creates an account sweeps it. `scripts/qa-actions.mjs` deletes its
    account and that account's rows before and after it runs.
 
+## Why the config alone was not enough
+
+Three things had to be true for an account to land in production, and two of them
+were invisible in the config:
+
+1. **`reuseExistingServer`.** Playwright reuses whatever answers on the target
+   port. A server started earlier from a shell that exported `DATABASE_URL`
+   writes every signup to the live document, and the `webServer` env block —
+   which blanks the variable — is never applied because that process is not
+   started. This was the actual leak: a stale `node server.js` on `:12003` with
+   `DATABASE_URL` set, answering every flow run.
+2. **The flows created accounts and kept them.** `signInAs` signs up on demand
+   and nothing removed the row afterwards.
+3. **The QA scripts swept only on the happy path.** `qa-actions.mjs` deleted its
+   account at the end of the run and only when `DATABASE_URL` was present, so a
+   failed step left the account behind; `qa-ui.mjs` never deleted at all.
+
+## What holds the line now
+
+| Layer           | Mechanism                                                                                                                                                                                                                                    |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Store           | `playwright.config.ts` `webServer.env` blanks `DATABASE_URL` and pins `REANIME_DATA_DIR=.tmp/e2e-store`; `src/lib/server/pg.ts` refuses a real database when `REANIME_TEST_STORE=1`                                                          |
+| Server identity | `e2e/global-setup.ts` reads `/api/v1/health?fresh=1` and **aborts the run** unless the answer says `database: "json"` — a reused server on a real database cannot be mistaken for the test one. `e2e/flows.spec.ts` re-checks in `beforeAll` |
+| Per test        | `e2e/flows.spec.ts` records every session it creates and `afterEach` calls `POST /api/v1/test/account-delete` with that session; `describeFlows` skips on a non-local target                                                                 |
+| Per script      | `scripts/lib/qa-account.mjs` deletes by session cookie (no database credential needed) and installs `uncaughtException`/`unhandledRejection` handlers, so a crash still sweeps; `qa-ui.mjs` and `qa-actions.mjs` both use it                 |
+| Net effect      | `npm run test:e2e` runs under `scripts/user-count-guard.mjs`, which reads the member count before and after and fails the run if it moved                                                                                                    |
+| CI              | `.github/workflows/visual.yml` blanks `DATABASE_URL` in the e2e job, asserts the health payload says `json` before running, and points the production screenshot job at `e2e/visual.spec.ts` only                                            |
+
+Verified: 13 flow tests create and delete accounts, `member count 0 -> 0 (+0)`,
+and a simulated crash mid-run deletes its account before the process exits.
+
 ## Purging
 
 ```bash
@@ -49,13 +80,18 @@ npm run users:watch          # one round every two minutes, prints before -> aft
 The watchdog is a mitigation, not the fix. Once the deploy lands, one purge is
 enough.
 
-## Current state (2026-12-21)
+## Current state (2026-12-16)
 
-| schema                                         | accounts                                                                                |
-| ---------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `reanime` (live)                               | 3 — `owner` Admin, `J5rdyn` Admin, one duplicate `J5rdyn` User row on the owner's email |
-| `cloudhub`                                     | 2                                                                                       |
-| `reanime_audit`, `reanime_pfp`, `reanime_pfp3` | 0                                                                                       |
+| schema                                         | accounts              |
+| ---------------------------------------------- | --------------------- |
+| `reanime` (live)                               | 2 — `J5rdyn`, `owner` |
+| `cloudhub`                                     | 2                     |
+| `reanime_audit`, `reanime_pfp`, `reanime_pfp3` | 0                     |
 
-The duplicate `J5rdyn` row is kept: it carries the owner's email, so it is not
-removed automatically. It holds no data of its own and can be merged by hand.
+Purged with `npm run users:purge --apply` after the writer was stopped: the only
+test account left (`e2evo236c`) was removed and the count has held at 2 across
+four full unit runs and two flow runs.
+
+An earlier duplicate `J5rdyn` row is no longer present. Should one reappear it is
+protected by `REANIME_KEEP` — the keep list protects the username, not a second
+row for it — and has to be removed by hand.

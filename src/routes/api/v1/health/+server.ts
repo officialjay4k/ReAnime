@@ -13,9 +13,15 @@ const reply = (payload: string) =>
 		headers: { 'content-type': 'application/json', 'cache-control': 'no-store' }
 	});
 
-export const GET: RequestHandler = async () => {
+export const GET: RequestHandler = async ({ url }: { url?: URL } = {}) => {
 	const started = Date.now();
-	if (last && Date.now() - last.at < 20_000) return reply(last.payload);
+	// The 20s memo keeps a warm probe cheap; `?fresh=1` is for the guard that
+	// compares the member count before and after a test run.
+	const fresh = url?.searchParams.get('fresh') === '1';
+	// `?store=1` loads the document so the member count is real; the default probe
+	// stays cheap and reports null until a request has needed the store.
+	const wantStore = url?.searchParams.get('store') === '1';
+	if (!fresh && last && Date.now() - last.at < 20_000) return reply(last.payload);
 
 	let dbOk: boolean | null = null;
 	if (pgEnabled()) {
@@ -40,7 +46,7 @@ export const GET: RequestHandler = async () => {
 		schema: schemaName(),
 		latency_ms: Date.now() - started,
 		uptime_s: Math.round(process.uptime()),
-		users: storeReady() ? db().users.length : null,
+		users: storeReady() || wantStore ? db().users.length : null,
 		store: storeReady() ? { ...storeMetrics, version: storeVersion(), bytes: storeBytes() } : null,
 		edge: { ...edgeMetrics },
 		...(dbOk === null ? { checking: true } : {})

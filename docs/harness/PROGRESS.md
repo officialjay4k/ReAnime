@@ -2868,3 +2868,18 @@ deploy, so the purge was repeated until the stale isolates recycled: 255 → 2, 
 code 1000/9109) with any token available here, so the `reset_token` fix and the
 email guard are in `main` and `cf-migration` but not live. The owner's Cloudflare
 credentials need refreshing, then one deploy ships both.
+
+**Test-harness leak closed (2026-12-16).** The recurring regrowth had two causes:
+the flows signed up and never deleted, and — the one that mattered — Playwright
+reused a stale `node server.js` on `:12003` that had `DATABASE_URL` exported, so
+the blanked config was never applied. Fixed by asserting the store at run time
+(health must say `database: "json"`), deleting every account a test creates via
+its own session, sweeping on crash in the QA scripts, and wrapping `npm run
+test:e2e` in a member-count guard. Verified: 13 flows, `member count 0 -> 0`,
+333/333 unit tests four runs in a row, and a simulated crash removes its account.
+Production purged to 2 (`J5rdyn`, `owner`) and has held.
+
+**The friends 404s stopped when the store changed.** With the suite writing to
+Postgres they failed intermittently (404 on accept, 401 after signup), which is
+the shape of an async commit racing the next request; on the throwaway store both
+`friends-api` and `friends-repetition` pass unchanged, four runs in a row.

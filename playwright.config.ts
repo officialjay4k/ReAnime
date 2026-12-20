@@ -13,6 +13,12 @@ import { defineConfig, devices } from '@playwright/test';
  */
 const baseURL = process.env.VISUAL_BASE_URL ?? 'https://ch.4kun.top';
 
+// The suite never needs a database of its own, and an inherited DATABASE_URL is
+// how a signup once landed in production: the server the config starts blanks it,
+// and so does the test process.
+delete process.env.DATABASE_URL;
+delete process.env.PG_SCHEMA;
+
 /** A local target gets a server we start; a deployed host is already running. */
 const localTarget = /^https?:\/\/(127\.0\.0\.1|localhost)(:|\/|$)/.test(
 	process.env.BASE_URL ?? process.env.VISUAL_BASE_URL ?? 'http://127.0.0.1:12003'
@@ -33,6 +39,9 @@ export default defineConfig({
 				env: {
 					DATABASE_URL: '',
 					REANIME_DATA_DIR: '.tmp/e2e-store',
+					// Enables POST /api/v1/test/account-delete so a flow can remove the
+					// accounts it made; the route answers 404 without it.
+					REANIME_TEST_STORE: '1',
 					ALLOW_TEST_EMAILS: '1',
 					PORT: '12003',
 					HOST: '127.0.0.1'

@@ -787,6 +787,43 @@ const logout: Handler = (ctx) => {
 	return ok({ message: 'Logged out', success: true });
 };
 
+/**
+ * Deletes the calling account and every row it owns.
+ *
+ * Only reachable when `REANIME_TEST_STORE=1`, which the Playwright server sets for
+ * its throwaway store and production never does — a browser test that signs up has
+ * to be able to take its account back out again, and no other caller may delete
+ * members this way.
+ */
+const testAccountDelete: Handler = (ctx) => {
+	if (process.env.REANIME_TEST_STORE !== '1')
+		return json({ success: false, message: 'Not found' }, { status: 404 });
+	const user = authed(ctx);
+	const store = db();
+	const id = user.id;
+	const owned = <T extends { user_id?: string; from_id?: string; to_id?: string }>(
+		rows: T[]
+	): T[] => rows.filter((row) => row.user_id !== id && row.from_id !== id && row.to_id !== id);
+	store.users = store.users.filter((u) => u.id !== id);
+	store.sessions = store.sessions.filter((s) => s.user_id !== id);
+	store.progress = owned(store.progress);
+	store.watchlist = owned(store.watchlist);
+	store.watch_sessions = owned(store.watch_sessions ?? []);
+	store.comments = owned(store.comments);
+	store.posts = owned(store.posts);
+	store.notifications = owned(store.notifications ?? []);
+	store.friendships = owned(store.friendships ?? []);
+	store.messages = store.messages.filter((m) => m.from_id !== id && m.to_id !== id);
+	store.lists = owned(store.lists ?? []);
+	store.votes = owned(store.votes ?? []);
+	store.xp_awards = owned(store.xp_awards ?? []);
+	store.aura_awards = owned(store.aura_awards ?? []);
+	store.level_events = owned(store.level_events ?? []);
+	store.shop_claims = owned(store.shop_claims ?? []);
+	save();
+	return ok({ success: true, deleted: id });
+};
+
 /* ------------------------------------------------------------------- user -- */
 
 const getUser: Handler = (ctx) => {
@@ -3630,7 +3667,7 @@ const adminUsers: Handler = (ctx) => {
 		avatar: avatarOf(user),
 		email_verified: user.email_verified !== false
 	}));
-			return ok({ users, total: rows.length });
+	return ok({ users, total: rows.length });
 };
 
 /**
@@ -4657,6 +4694,7 @@ const ROUTES: [RegExp, Record<string, Handler>][] = [
 	[/^\/auth\/human$/, { GET: humanChallenge, POST: humanVerify }],
 	[/^\/registration$/, { GET: registrationInfo }],
 	[/^\/auth\/logout$/, { POST: logout }],
+	[/^\/test\/account-delete$/, { POST: testAccountDelete }],
 	[/^\/user\/anime-notify$/, { GET: getAnimeNotify, POST: setAnimeNotify }],
 	[/^\/auth\/forgot-password$/, { POST: forgotPassword }],
 	[/^\/auth\/reset-password$/, { POST: resetPassword }],
