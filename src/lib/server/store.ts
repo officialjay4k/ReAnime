@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import type { Cookies } from '@sveltejs/kit';
 import catalogData from '../../../data/catalog.json';
 import slugAliases from '../../../data/slug-aliases.json';
-import { db, save, uid, levelFromXp, type User } from '$lib/server/db';
+import { db, save, uid, levelFromXp, refreshFromDatabase, flush, type User } from '$lib/server/db';
 import { countersFor, searchCatalog } from '$lib/server/search-catalog';
 import { animeHas, hasTags } from '$lib/server/filters';
 
@@ -550,11 +550,26 @@ export function currentUser(cookies: Cookies): SessionUser | null {
 	return user ? { user, token } : null;
 }
 
-export function createSession(userId: string): string {
-	const token = `project_r_${uid(32)}`;
-	db().sessions.push({ token, user_id: userId, created_at: new Date().toISOString() });
-	save();
-	return token;
+/**
+ * A session written by one isolate is unknown to another until that isolate
+ * reloads, so a miss falls back to one database read before answering.
+ */
+export async function currentUserFresh(cookies: Cookies): Promise<SessionUser | null> {
+        const hit = currentUser(cookies);
+        if (hit) return hit;
+        if (!cookies.get(TOKEN_COOKIE)) return null;
+        await refreshFromDatabase();
+        return currentUser(cookies);
+}
+
+export async function createSession(userId: string): Promise<string> {
+        const token = `project_r_${uid(32)}`;
+        db().sessions.push({ token, user_id: userId, created_at: new Date().toISOString() });
+        save();
+        // The cookie this returns is used on the very next request, which may be
+        // answered by an isolate that has not seen the row yet.
+        await flush();
+        return token;
 }
 
 export function destroySession(token: string): void {

@@ -735,25 +735,61 @@ let initPromise: Promise<void> | null = null;
  * instead of each racing a null store, and a failed load falls back to the colo
  * copy rather than leaving the isolate empty.
  */
+/**
+ * Reload the document from Postgres into this isolate.
+ *
+ * An isolate keeps the copy it loaded at start, so a session created by another
+ * isolate stays invisible here until it is recycled. Anything that reads an
+ * identity it just wrote asks for a refresh first.
+ */
+export async function refreshFromDatabase(): Promise<void> {
+        if (!pgEnabled()) return;
+        const row = await loadDoc<DB>().catch(() => null);
+        if (!row) return;
+        cache = hydrate(row.doc);
+        pgVersion = row.version;
+        base = cloneDoc(row.doc);
+}
+
+/**
+ * How long an isolate may answer from the copy it already holds.
+ *
+ * Writes are deltas replayed onto the committed document, so a stale base makes
+ * a deletion look intentional: a row another isolate added since this copy was
+ * loaded is absent here, and the next flush removes it. Re-reading inside this
+ * window keeps that exposure to seconds instead of the isolate's lifetime.
+ */
+const DOC_FRESH_MS = 5_000;
+let loadedAt = 0;
+
 export async function initStore(): Promise<void> {
-	if (initPromise) return initPromise;
-	initPromise = initStoreOnce().catch(async (err) => {
-		console.error('[db] init failed:', (err as Error).message);
-		const recovered = await recoverFromEdge();
-		if (!recovered) {
-			// Nothing cached: allow a later request to try the database again.
-			initialised = false;
-			initPromise = null;
-		}
-	});
-	return initPromise;
+        if (initPromise) await initPromise;
+        if (initialised && Date.now() - loadedAt < DOC_FRESH_MS) return;
+        initPromise = initStoreOnce()
+                .catch(async (err) => {
+                        console.error('[db] init failed:', (err as Error).message);
+                        const recovered = await recoverFromEdge();
+                        if (!recovered) {
+                                // Nothing cached: allow a later request to try the database again.
+                                initialised = false;
+                                initPromise = null;
+                        }
+                })
+                .finally(() => {
+                        loadedAt = Date.now();
+                });
+        return initPromise;
 }
 
 async function initStoreOnce(): Promise<void> {
-	if (initialised) return;
-	initialised = true;
-	if (!pgEnabled()) return;
-	lastInit = Date.now();
+        const reloading = initialised;
+        initialised = true;
+        if (!pgEnabled()) return;
+        if (reloading) {
+                await refreshFromDatabase();
+                return;
+        }
+        lastInit = Date.now();
 	// Schema DDL is only needed the first time the database is used; a cold isolate
 	// that finds the table already there spends its one round trip on the document.
 	// The document is large enough that a cold isolate waiting on Postgres shows up
@@ -1219,23 +1255,18 @@ export async function flush(): Promise<void> {
 		dirty = false;
 		return;
 	}
-	dirty = false;
-	lastInlineWrite = Date.now();
-	let next = await writeDoc(cache, pgVersion);
-	if (next === null) {
-		// Another instance committed first: merge their rows in and retry once.
-		const remote = await loadDoc<DB>();
-		if (remote) {
-			cache = mergeDocs(remote.doc, cache);
-			pgVersion = remote.version;
-			next = await writeDoc(cache, pgVersion);
-		}
-	}
-	if (next === null) {
-		dirty = true;
-		return;
-	}
-	pgVersion = next;
+        dirty = false;
+        lastInlineWrite = Date.now();
+        // A whole-document write lost rows whenever another instance committed first:
+        // the fallback appended only rows carrying an `id`, so a session, a vote or a
+        // watchlist entry vanished on every conflict. Replaying the delta keeps them.
+        const origin = cloneDoc(cache);
+        const delta = diffDoc(base, origin);
+        if (delta.empty) return;
+        if (!(await commit(delta, origin))) {
+                dirty = true;
+                return;
+        }
 	const edge = getEdgeCache();
 	if (edge) {
 		await edge.delete(STORE_CACHE_KEY).catch(() => {});

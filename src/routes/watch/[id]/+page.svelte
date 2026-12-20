@@ -218,40 +218,23 @@ import { toV1Subtitles, isMp4Source } from '$lib/player-v1/adapt';
 		}
 	};
 
-	// The server the page renders with can be one of our own rows, which carries no
-	// markers. The resolver's payload does, so it is fetched once per audio track and
-	// the spans land on the timeline without holding up playback.
-	let markers = $state<{ lang: string; intro: { start: number; end: number } | null; outro: { start: number; end: number } | null } | null>(null);
-	$effect(() => {
-		const id = anime?.anime_id;
-		const track = lang;
-		if (!id) return;
-		if (selectedServer?.intro && selectedServer?.outro) return;
-		let cancelled = false;
-		void (async () => {
-			try {
-				const res = await get<any>(
-					`/api/v1/stream/resolve?anime=${encodeURIComponent(id)}&ep=${epNumber}&lang=${track}`
-				);
-				if (cancelled) return;
-				const rows = (res?.servers ?? []) as any[];
-				const pick = rows.find((row) => row.label === server) ?? rows.find((row) => row.intro || row.outro);
-				if (pick) markers = { lang: track, intro: pick.intro ?? null, outro: pick.outro ?? null };
-			} catch {
-				/* no markers is not an error */
-			}
-		})();
-		return () => {
-			cancelled = true;
-		};
+	// The row the page renders with can be one of our own, which carries no markers;
+	// the resolved payload for this track does, and it is already in hand.
+	const markers = $derived.by(() => {
+		const entry = resolvedByKey.find((row) => row.key === `${anime?.anime_id}:${epNumber}:${lang}`);
+		const rows = (entry?.servers ?? []) as any[];
+		const pick = rows.find((row) => row.label === server) ?? rows.find((row) => row.intro || row.outro);
+		return pick ? { intro: pick.intro ?? null, outro: pick.outro ?? null } : null;
 	});
 
 	// Intro and outro spans come from the community skip database, keyed by MAL id;
 	// an episode nobody marked falls back to the player heuristic.
+	let playerDuration = $state(0);
 	let skipSpans = $state<{
 		intro: { start: number; end: number } | null;
 		outro: { start: number; end: number } | null;
 	}>({ intro: null, outro: null });
+	const skipLength = $derived(Math.round(playerDuration) || Number((episode as any)?.duration) || 0);
 	$effect(() => {
 		const mal = (anime as any)?.mal_id;
 		const ep = epNumber;
@@ -262,7 +245,9 @@ import { toV1Subtitles, isMp4Source } from '$lib/player-v1/adapt';
 		let cancelled = false;
 		void (async () => {
 			try {
-				const dur = Number(episode?.duration) || 0;
+				// The catalogue runtime is rounded to whole minutes; the file the player opened is
+				// what the skip database keys its timestamps by, so prefer the measured length.
+				const dur = skipLength;
 				const res = await get<any>(`/api/v1/skip-times?mal=${mal}&ep=${ep}&dur=${dur}`);
 				if (cancelled) return;
 				skipSpans = { intro: res?.intro ?? null, outro: res?.outro ?? null };
@@ -514,7 +499,6 @@ import { toV1Subtitles, isMp4Source } from '$lib/player-v1/adapt';
 	});
 
 	// The v1 player reports position only; duration arrives through onTimeUpdate.
-	let playerDuration = $state(0);
 	const progressSaver = createProgressSaver({
 		target: () =>
 			anime
@@ -830,7 +814,7 @@ import { toV1Subtitles, isMp4Source } from '$lib/player-v1/adapt';
 		{@const answered = resolvedByKey.some(
 			(entry) => entry.key === `${anime?.anime_id}:${epNumber}:${audio}`
 		)}
-		{@const empty = answered && options.length === 0}
+		{@const empty = (answered && options.length === 0) || (audio === 'dub' && !epDub)}
 		<div class="flex w-full flex-row items-center gap-3">
 			<span
 				class="flex w-[70px] flex-shrink-0 flex-row items-center gap-1.5 text-xs font-bold tracking-wider whitespace-nowrap text-zinc-400"
@@ -1248,8 +1232,8 @@ import { toV1Subtitles, isMp4Source } from '$lib/player-v1/adapt';
 										isMp4={isMp4Source(selectedServer?.kind)}
 										audio={lang === 'dub' ? 'dub' : 'sub'}
 										subtitles={toV1Subtitles(selectedServer?.subtitles ?? [])}
-										intro={selectedServer?.intro ?? (markers?.lang === lang ? markers.intro : null) ?? skipSpans.intro ?? null}
-										outro={selectedServer?.outro ?? (markers?.lang === lang ? markers.outro : null) ?? skipSpans.outro ?? null}
+										intro={selectedServer?.intro ?? (markers?.intro ?? null) ?? skipSpans.intro ?? null}
+										outro={selectedServer?.outro ?? (markers?.outro ?? null) ?? skipSpans.outro ?? null}
 										thumbnails={selectedServer?.thumbnails ??
 											servers.find((s: any) => s.thumbnails)?.thumbnails ??
 											''}
@@ -1275,8 +1259,8 @@ import { toV1Subtitles, isMp4Source } from '$lib/player-v1/adapt';
 								autoPlay={autoplay}
 								skipIntro={autoskip && skipIntroOn}
 								skipOutro={autoskip && skipOutroOn}
-								intro={selectedServer?.intro ?? (markers?.lang === lang ? markers.intro : null) ?? skipSpans.intro ?? null}
-								outro={selectedServer?.outro ?? (markers?.lang === lang ? markers.outro : null) ?? skipSpans.outro ?? null}
+								intro={selectedServer?.intro ?? (markers?.intro ?? null) ?? skipSpans.intro ?? null}
+								outro={selectedServer?.outro ?? (markers?.outro ?? null) ?? skipSpans.outro ?? null}
 								chapters={selectedServer?.chapters ?? []}
 								thumbnails={selectedServer?.thumbnails ??
 									servers.find((s: any) => s.thumbnails)?.thumbnails ??

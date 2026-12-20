@@ -105,6 +105,9 @@ export const handle: Handle = async ({ event, resolve }) => {
 	);
 	setStreamSecret(env?.STREAM_TOKEN_SECRET);
 	if (binding?.connectionString) setInlineWrites(true);
+	// A request that changes something must be on disk before it answers; reads
+	// may batch, and the debounce dropped a sign-in's own session row.
+	setUrgentWrite(event.request.method !== 'GET' && event.request.method !== 'HEAD');
 	if (binding?.connectionString)
 		setInlineFeeds(true, (work) => event.platform?.ctx?.waitUntil(work as Promise<void>));
 	initSentry();

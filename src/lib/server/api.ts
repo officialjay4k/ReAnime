@@ -70,6 +70,7 @@ import {
 	episodesFor,
 	nextAiring,
 	currentUser,
+	currentUserFresh,
 	createSession,
 	destroySession,
 	grantXp,
@@ -299,7 +300,7 @@ const login: Handler = async (ctx) => {
 			{ status: 403 }
 		);
 	}
-	const token = createSession(user.id);
+	const token = await createSession(user.id);
 	setSessionCookie(ctx, token);
 	return ok({
 		message: 'Logged in successfully',
@@ -476,7 +477,7 @@ const signup: Handler = async (ctx) => {
 	save();
 
 	if (!sent) {
-		const token = createSession(user.id);
+		const token = await createSession(user.id);
 		setSessionCookie(ctx, token);
 		return ok({
 			message: 'Account created',
@@ -514,7 +515,7 @@ const verifyEmail: Handler = async (ctx) => {
 	user.verify_token = null;
 	user.verify_expires = null;
 	save();
-	const session = createSession(user.id);
+	const session = await createSession(user.id);
 	setSessionCookie(ctx, session);
 	return ok({
 		message: 'Email confirmed',
@@ -675,8 +676,8 @@ const logout: Handler = (ctx) => {
 
 /* ------------------------------------------------------------------- user -- */
 
-const getUser: Handler = (ctx) => {
-	const session = currentUser(ctx.cookies);
+const getUser: Handler = async (ctx) => {
+	const session = await currentUserFresh(ctx.cookies);
 	if (!session) return json({ success: false, user: null }, { status: 401 });
 	return ok({
 		success: true,
@@ -1474,6 +1475,9 @@ const continueWatching: Handler = (ctx) => {
 };
 
 const postProgress: Handler = async (ctx) => {
+	// The write has to land on the account this cookie names, even when the
+	// isolate still holds a document from before the sign-in.
+	await currentUserFresh(ctx.cookies);
 	const user = authed(ctx);
 	const body = await ctx.request.json().catch(() => ({}));
 	const store = db();
