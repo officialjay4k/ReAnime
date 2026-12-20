@@ -4873,7 +4873,11 @@ const streamResolve: Handler = async (ctx) => {
 	};
 	if (!wantBoth) {
 		if (lang === 'dub' && !dubOffered()) return ok(NO_DUB);
-		const playback = await resolvePlayback(id, anilist, ep, lang);
+		const playback = await resolvePlayback(id, anilist, ep, lang, {
+			// `fast` returns the first playable source so the video starts; without it the
+			// sweep waits for every provider and answers with the whole server menu.
+			fast: ctx.url.searchParams.get('fast') === '1'
+		});
 		// Where the milliseconds went, so a slow resolve can be read straight off a curl.
 		const timing = playback.timing
 			? `store;dur=${playback.timing.store}, resolve;dur=${playback.timing.resolve}`

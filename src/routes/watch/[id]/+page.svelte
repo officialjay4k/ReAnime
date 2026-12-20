@@ -13,6 +13,7 @@ import {
 	writeLocalProgress
 } from '$lib/player-v1/progress';
 import { toV1Subtitles, isMp4Source } from '$lib/player-v1/adapt';
+import { mergeServers } from '$lib/server-menu';
 	import { titleOf, post, get, del } from '$lib/api';
 	import { ui, toasts } from '$lib/stores/app.svelte';
 	import { etDateShort } from '$lib/time';
@@ -71,6 +72,8 @@ import { toV1Subtitles, isMp4Source } from '$lib/player-v1/adapt';
 	const inflight = new Set<string>();
 	// Episodes already warmed in the background, so a click never pays for a sweep.
 	const prefetched = new Set<number>();
+	// Episode keys whose menu was already filled after playback started.
+	const filled = new Set<string>();
 
 	// Resolutions are cached per episode, so the list has to be narrowed to the
 	// episode on screen or the previous one keeps winning the lookup.
@@ -140,7 +143,7 @@ import { toV1Subtitles, isMp4Source } from '$lib/player-v1/adapt';
 			for (let attempt = 0; attempt < 3 && !rows.length; attempt++) {
 				if (attempt) await new Promise((r) => setTimeout(r, 700));
 				const res = await get<any>(
-					`/api/v1/stream/resolve?anime=${encodeURIComponent(id)}&ep=${epNumber}&lang=${target}`
+					`/api/v1/stream/resolve?anime=${encodeURIComponent(id)}&ep=${epNumber}&lang=${target}&fast=1`
 				);
 				rows = res?.servers ?? [];
 				reason = res?.error || '';
@@ -570,9 +573,33 @@ import { toV1Subtitles, isMp4Source } from '$lib/player-v1/adapt';
 			() => {}
 		);
 	}
+	// The race returns the first provider that can play, which on a cold title is one
+	// button. Once the episode is actually running, the sweep is asked again for the whole
+	// menu: the providers that lost get to finish and their buttons appear behind the video,
+	// so nothing about the first frame changes.
+	async function fillMenu(): Promise<void> {
+		const id = anime?.anime_id;
+		if (!id) return;
+		const key = `${id}:${epNumber}:${lang}`;
+		if (filled.has(key) || !done.has(key)) return;
+		filled.add(key);
+		try {
+			const res = await get<any>(
+				`/api/v1/stream/resolve?anime=${encodeURIComponent(id)}&ep=${epNumber}&lang=${lang}`
+			);
+			const extra = (res?.servers ?? []) as any[];
+			if (!extra.length) return;
+			resolvedByKey = resolvedByKey.map((entry) =>
+				entry.key === key ? { ...entry, servers: mergeServers(entry.servers, extra) } : entry
+			);
+		} catch {
+			// A fill is a bonus; a failure leaves the menu exactly as it was.
+		}
+	}
 	function saveFromPlayer(t: number, immediate?: boolean) {
 		progressSaver.save(t, playerDuration || 0, immediate);
 		prefetchNextEpisode(t);
+		if (t > 0) void fillMenu();
 	}
 	// The Svelte player reports duration itself; the v1 island reports it separately.
 	function save(t: number, duration: number) {

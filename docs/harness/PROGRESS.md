@@ -3477,3 +3477,30 @@ patch, any deploy path that goes through `npm run build:cf` gets the cron handle
 a path that calls vite build and wrangler deploy directly would not, and that is
 the one assumption worth confirming with whoever owns the deploy.
 
+
+## Stream resolver: the race accelerates the first server, it does not discard the rest
+
+The `Promise.any` race was correct about speed and wrong about the menu: it aborted the
+losing providers, so a cold title resolved to one button and the player had no failover.
+The endpoint now has two answers and the caller picks:
+
+- `GET /api/v1/stream/resolve?...&fast=1` — the player's first call. The first playable
+  provider wins, siblings get a 400 ms grace, the rest are aborted. Measured first frame
+  on a cold title: 2.8 s (Bleach TYBW ep 3).
+- `GET /api/v1/stream/resolve?...` (default) — the whole menu. Every planned provider is
+  allowed to finish inside a 12 s budget, the ladder keeps up to four sources with at most
+  two per provider, and the extras are measured before they are offered so a dead embed is
+  dropped rather than shown. Measured 3 servers in 7–9.5 s on cold episodes.
+
+The watch page calls `fast=1` first, then the default call once playback starts, and merges
+the result with `mergeServers` (`src/lib/server-menu.ts`). The playing source keeps its slot
+name; new rows take the first free slot; rows are matched on provider + embed name, because
+the stream URL is signed and changes on every sweep.
+
+Verified 2026-12-18 on `ch.4kun.top`:
+
+- `jujutsu-kaisen ep2/3`, `bleach-tybw ep2/3`: 3 servers each, every manifest 200.
+- Browser, Bleach ep 3 at 1440: first frame 2.8 s, 3 sub pills + 1 dub pill, all four
+  clicked and playing (readyState 4).
+- The anihq VOE source returns 502 through our own manifest proxy; it is now filtered out
+  by the measurement step instead of appearing as a button that cannot open.

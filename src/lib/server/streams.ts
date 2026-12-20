@@ -308,7 +308,8 @@ export async function resolvePlayback(
 	animeId: string,
 	anilistId: number | string | null | undefined,
 	episode: number | string,
-	lang: 'sub' | 'dub'
+	lang: 'sub' | 'dub',
+	options: { fast?: boolean } = {}
 ): Promise<Playback> {
 	const storeStart = Date.now();
 	const owned = await serversFor(animeId, episode, lang);
@@ -324,7 +325,7 @@ export async function resolvePlayback(
 	}
 
 	const resolveStart = Date.now();
-	const resolved = await resolveStreams(id, episode, lang);
+	const resolved = await resolveStreams(id, episode, lang, options);
 	const timing = { store: resolveStart - storeStart, resolve: Date.now() - resolveStart };
 	if (!resolved.ok) return { servers: [], error: resolved.reason };
 

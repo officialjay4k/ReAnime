@@ -220,6 +220,11 @@ const PROBE_BUDGET_MS = Number(process.env.STREAM_PROBE_BUDGET_MS ?? 300);
 // sibling that answered in the same instant keeps its button, one that did not is
 // cancelled.
 const FIRST_SUCCESS_GRACE_MS = Number(process.env.STREAM_FIRST_GRACE_MS ?? 400);
+// A fill has no viewer waiting on it, so the providers that lost the race are given the
+// time they need to add their buttons to the menu.
+const MENU_BUDGET_MS = Number(process.env.STREAM_MENU_BUDGET_MS ?? 12_000);
+// A cached answer this rich is already a menu, so a fill reuses it instead of scraping.
+const MENU_ENOUGH = 3;
 // A provider that just failed is not worth a second probe on the next episode.
 const FAIL_TTL = 60_000;
 
@@ -594,15 +599,24 @@ const breakerPass = (provider: string): void => {
 export async function resolveStreams(
 	anilistId: string | number,
 	ep: string | number,
-	language: 'sub' | 'dub' = 'sub'
+	language: 'sub' | 'dub' = 'sub',
+	options: { fast?: boolean } = {}
 ): Promise<ResolveResult> {
+	// The default answer is the whole menu: every provider that carries the episode is asked
+	// and all of them are returned, because the player needs a second and a third button when
+	// the first source dies. `fast` is the player's first call, where one playable source is
+	// enough to start the video; the rest arrive by the second, whole-menu call.
+	const fast = Boolean(options.fast);
 	const id = String(anilistId ?? '').trim();
 	if (!/^\d+$/.test(id))
 		return { ok: false, reason: 'This title has no AniList id to match providers against.' };
 
 	const cacheKey = `${id}:${ep}:${language}`;
+	// A one-source answer is not a menu: only `fast` may reuse it.
+	const enough = (value: ResolveResult): boolean =>
+		value.ok && (fast || value.sources.length >= MENU_ENOUGH);
 	const hit = cache.get(cacheKey);
-	if (hit && Date.now() - hit.at < (hit.value.ok ? CACHE_TTL : FAIL_TTL))
+	if (hit && Date.now() - hit.at < (hit.value.ok ? CACHE_TTL : FAIL_TTL) && enough(hit.value))
 		return { ...hit.value, cache: 'memory' };
 	// The isolate map is per isolate; the edge cache is what makes a second resolve
 	// anywhere in the network instant instead of another nine-second sweep.
@@ -613,7 +627,7 @@ export async function resolveStreams(
 			const cached = await edge.match(edgeKey);
 			if (cached) {
 				const value = (await cached.json()) as ResolveResult;
-				if (value?.ok) {
+				if (value?.ok && enough(value)) {
 					cache.set(cacheKey, { at: Date.now(), value });
 					return { ...value, cache: 'edge' };
 				}
@@ -780,7 +794,14 @@ export async function resolveStreams(
 			setTimeout(() => resolve(null), Math.max(0, deadline - Date.now()))
 		)
 	]);
-	if (firstPlayable) {
+	if (!fast) {
+		// The whole menu: every planned provider is allowed to finish, so the answer carries
+		// one button per source instead of only the winner's.
+		await Promise.race([
+			Promise.allSettled(tasks),
+			new Promise<void>((resolve) => setTimeout(resolve, MENU_BUDGET_MS))
+		]);
+	} else if (firstPlayable) {
 		// A sibling that answered in the same instant keeps its menu button.
 		await Promise.race([
 			Promise.allSettled(tasks),
@@ -792,7 +813,9 @@ export async function resolveStreams(
 	// Nothing answered. The sibling answers 5xx for a title it could not scrape on the
 	// first try as often as it answers with streams, so the first few providers are asked
 	// again — in parallel, because the player is still waiting.
-	if (!best) {
+	// Only the fast path spends the last-resort provider's minute: a whole-menu request has
+	// already given every planned provider its full budget.
+	if (!best && fast) {
 		// The last-resort provider carries almost everything but is slow, so it is asked
 		// only here, where the alternative is an empty player.
 		const again = [...new Set([...refused, ...flaky, ...empty, ...planned, ...LAST_RESORT])]
@@ -815,7 +838,7 @@ export async function resolveStreams(
 	if (winner) preferred.set(id, winner.provider);
 	// Four buttons, and the later ones should try a different provider rather than
 	// another CDN of the same one.
-	const merged: StreamSource[] = [];
+	let merged: StreamSource[] = [];
 	if (winner) {
 		const seen = new Set<string>();
 		const perProvider = new Map<string, number>();
@@ -844,6 +867,30 @@ export async function resolveStreams(
 			...others.map((c) => c.sources[1]).filter(Boolean)
 		].filter(Boolean) as StreamSource[];
 		ladder.forEach(push);
+		// A button that cannot open is worse than no button: the extra sources are measured
+		// through the same path the player takes, and a dead one is dropped instead of offered.
+		// The winner was measured when it was ranked, so it is never in question.
+		if (!fast && merged.length > 1) {
+			const extras = merged.slice(1);
+			const checks = await Promise.race([
+				Promise.allSettled(extras.map((source) => measure(source))),
+				new Promise<null>((resolve) => setTimeout(() => resolve(null), 4_000))
+			]);
+			if (checks) {
+				const dead = new Set<StreamSource>();
+				checks.forEach((result, index) => {
+					if (result.status === 'fulfilled' && !result.value.ok) dead.add(extras[index]);
+				});
+				if (dead.size) merged = merged.filter((source) => !dead.has(source));
+			}
+		}
+		// Two providers can hand out the same embed name, and two buttons reading the same
+		// word is a coin toss for the viewer.
+		const labels = new Set<string>();
+		for (const source of merged) {
+			if (labels.has(source.label)) source.label = `${source.label} · ${source.provider}`;
+			labels.add(source.label);
+		}
 	}
 
 	const providerNotes: ProviderNote[] = [...pool]
