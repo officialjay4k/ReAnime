@@ -599,8 +599,32 @@ import { mergeServers } from '$lib/server-menu';
 			resolvedByKey = resolvedByKey.map((entry) =>
 				entry.key === key ? { ...entry, servers: mergeServers(entry.servers, extra) } : entry
 			);
+			void fillSlowMenu();
 		} catch {
 			// A fill is a bonus; a failure leaves the menu exactly as it was.
+		}
+	}
+	// The hosts that take half a minute (animegg among them) are asked on their own call once
+	// the menu is on screen, so their buttons arrive late instead of holding up the ones that
+	// answer in seconds.
+	const slowFilled = new Set<string>();
+	async function fillSlowMenu(): Promise<void> {
+		const id = anime?.anime_id;
+		if (!id) return;
+		const key = `${id}:${epNumber}:${lang}`;
+		if (slowFilled.has(key)) return;
+		slowFilled.add(key);
+		try {
+			const res = await get<any>(
+				`/api/v1/stream/resolve?anime=${encodeURIComponent(id)}&ep=${epNumber}&lang=${lang}&slow=1`
+			);
+			const extra = (res?.servers ?? []) as any[];
+			if (!extra.length) return;
+			resolvedByKey = resolvedByKey.map((entry) =>
+				entry.key === key ? { ...entry, servers: mergeServers(entry.servers, extra) } : entry
+			);
+		} catch {
+			// A late button is a bonus, never a requirement.
 		}
 	}
 	function saveFromPlayer(t: number, immediate?: boolean) {

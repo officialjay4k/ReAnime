@@ -138,11 +138,13 @@ const MENU_PROVIDER_LIMIT = Math.max(PROVIDER_LIMIT, Number(process.env.STREAM_M
 // button; the first frame is long gone by then.
 const MENU_PROVIDER_TIMEOUT_MS = Number(process.env.STREAM_MENU_PROVIDER_TIMEOUT_MS ?? 16_000);
 // Scrapes in flight at once for the menu. The host queues them, so a wider fan-out is slower.
-const MENU_CONCURRENCY = Math.max(1, Number(process.env.STREAM_MENU_CONCURRENCY ?? 4));
+const MENU_CONCURRENCY = Math.max(1, Number(process.env.STREAM_MENU_CONCURRENCY ?? 5));
 // The menu stops as soon as it has this many providers: one per host is the whole point of the
 // round-robin ladder, so waiting for the rest buys nothing. The soft stop is the compromise for
 // a title only three hosts carry, and the hard budget is the ceiling for a title nobody has.
-const MENU_TARGET_PROVIDERS = Math.max(1, Number(process.env.STREAM_MENU_TARGET ?? 4));
+// anikoto needs about eleven seconds and is the fourth host that actually plays; a target of
+// four ends the sweep while it is still scraping and leaves the menu two hosts wide.
+const MENU_TARGET_PROVIDERS = Math.max(1, Number(process.env.STREAM_MENU_TARGET ?? 5));
 const MENU_SOFT_MIN = Math.max(1, Number(process.env.STREAM_MENU_SOFT_MIN ?? 3));
 const MENU_SOFT_BUDGET_MS = Number(process.env.STREAM_MENU_SOFT_BUDGET_MS ?? 12_000);
 // Providers that answer with streams but sit behind the shortlist in `PROVIDERS`. The menu
@@ -234,7 +236,10 @@ async function availability(
 // Provider links are signed and stop resolving within minutes, so a long cache is
 // a cache of 404s. The client re-resolves when playback dies; this keeps the
 // window small enough that it rarely has to.
-const CACHE_TTL = Number(process.env.STREAM_CACHE_TTL_MS ?? 3 * 60_000);
+// A resolved menu is worth keeping: the hosts that carry a title answer the same URLs for
+// hours, and a signed link that ages out answers 403, which evicts this entry (see
+// `evictStreams`) so the next viewer pays for a fresh scrape instead of a dead button.
+const CACHE_TTL = Number(process.env.STREAM_CACHE_TTL_MS ?? 30 * 60_000);
 // Probing a CDN from the Worker's egress is a bonus, never a gate: a slow probe
 // must not delay a source the resolver already returned.
 const PROBE_BUDGET_MS = Number(process.env.STREAM_PROBE_BUDGET_MS ?? 300);
@@ -247,6 +252,16 @@ const FIRST_SUCCESS_GRACE_MS = Number(process.env.STREAM_FIRST_GRACE_MS ?? 400);
 // A fill has no viewer waiting on it, so the providers that lost the race are given the
 // time they need to add their buttons to the menu.
 const MENU_BUDGET_MS = Number(process.env.STREAM_MENU_BUDGET_MS ?? 24_000);
+// The hosts that take half a minute or never answer at all. They are not worth a slot in the
+// first sweep, but every provider is the goal, so a third pass asks them on their own after
+// the menu is already on screen.
+const SLOW_PLAN = (process.env.STREAM_SLOW_PROVIDERS ??
+		'animegg,anipm,anihq,pahenime,kaa,reanime,animenosub,anizone')
+	.split(',')
+	.map((p) => p.trim())
+	.filter(Boolean);
+const SLOW_PROVIDER_TIMEOUT_MS = Number(process.env.STREAM_SLOW_PROVIDER_TIMEOUT_MS ?? 45_000);
+const SLOW_BUDGET_MS = Number(process.env.STREAM_SLOW_BUDGET_MS ?? 55_000);
 // A cached answer this rich is already a menu, so a fill reuses it instead of scraping.
 const MENU_ENOUGH = 3;
 // A provider that just failed is not worth a second probe on the next episode.
@@ -523,6 +538,9 @@ type Candidate = { provider: string; sources: StreamSource[]; score: number; ver
 interface Measurement {
 	ok: boolean;
 	seconds: number;
+	/** The link itself is gone, so no retry can help. */
+	hard?: boolean;
+	status?: number;
 }
 
 /** A stream only counts if its bytes arrive and it is long enough to be an episode. */
@@ -583,8 +601,14 @@ async function measure(source: StreamSource): Promise<Measurement> {
 			}
 		}
 		return { ok: false, seconds: 0 };
-	} catch {
-		return { ok: false, seconds: 0 };
+	} catch (err) {
+		// A 404 is the CDN saying the link is gone; a timeout or a 5xx is often the edge
+		// being refused where the player is not, so those sources stay in the menu.
+		const status = Number(/manifest (\d{3})/.exec((err as Error)?.message ?? '')?.[1] ?? 0);
+		// Only a link the CDN says does not exist is dead for good. A 403 or a 5xx is often one
+		// edge of a CDN refusing one datacentre, and the same URL plays from the next request.
+		const hard = status === 404 || status === 410;
+		return { ok: false, seconds: 0, hard, status };
 	}
 }
 
@@ -624,13 +648,14 @@ export async function resolveStreams(
 	anilistId: string | number,
 	ep: string | number,
 	language: 'sub' | 'dub' = 'sub',
-	options: { fast?: boolean } = {}
+	options: { fast?: boolean; slow?: boolean } = {}
 ): Promise<ResolveResult> {
 	// The default answer is the whole menu: every provider that carries the episode is asked
 	// and all of them are returned, because the player needs a second and a third button when
 	// the first source dies. `fast` is the player's first call, where one playable source is
 	// enough to start the video; the rest arrive by the second, whole-menu call.
 	const fast = Boolean(options.fast);
+	const slow = Boolean(options.slow) && !fast;
 	const id = String(anilistId ?? '').trim();
 	if (!/^\d+$/.test(id))
 		return { ok: false, reason: 'This title has no AniList id to match providers against.' };
@@ -644,7 +669,7 @@ export async function resolveStreams(
 	// call does not repeat the scrape the first call just did.
 	let seed: ResolveResult | null = null;
 	const hit = cache.get(cacheKey);
-	if (hit && Date.now() - hit.at < (hit.value.ok ? CACHE_TTL : FAIL_TTL)) {
+	if (!slow && hit && Date.now() - hit.at < (hit.value.ok ? CACHE_TTL : FAIL_TTL)) {
 		if (enough(hit.value)) return { ...hit.value, cache: 'memory' };
 		if (hit.value.ok && hit.value.sources.length) seed = hit.value;
 	}
@@ -657,8 +682,8 @@ export async function resolveStreams(
 			const cached = await edge.match(edgeKey);
 			if (cached) {
 				const value = (await cached.json()) as ResolveResult;
-				if (value?.ok && enough(value)) {
-					cache.set(cacheKey, { at: Date.now(), value });
+				if (!slow && value?.ok && enough(value)) {
+					if (!slow) cache.set(cacheKey, { at: Date.now(), value });
 					return { ...value, cache: 'edge' };
 				}
 				if (value?.ok && value.sources?.length && !seed) seed = value;
@@ -672,7 +697,7 @@ export async function resolveStreams(
 	// verdict is only consulted when nothing came back.
 	const upCheck = isUp();
 
-	const deadline = Date.now() + BUDGET_MS;
+	const deadline = Date.now() + (slow ? SLOW_BUDGET_MS : BUDGET_MS);
 	const first = preferred.get(id);
 	const rest = PROVIDERS.filter((p) => p !== first);
 	const queue = [
@@ -711,7 +736,9 @@ export async function resolveStreams(
 				...queue.filter((provider) => !confirmed.has(provider) && SHORTLIST.includes(provider)),
 				...queue.filter((provider) => !confirmed.has(provider) && !SHORTLIST.includes(provider))
 			].slice(0, PROVIDER_LIMIT)
-		: menuOrder(queue.filter((provider) => !seeded.has(provider))).slice(0, MENU_PROVIDER_LIMIT);
+		: slow
+				? SLOW_PLAN.filter((provider) => !breakerOpen(provider))
+				: menuOrder(queue.filter((provider) => !seeded.has(provider))).slice(0, MENU_PROVIDER_LIMIT);
 	const tried: string[] = [];
 	const flaky: string[] = [];
 	// Providers that answered 'nothing' on the first ask: the sibling fills its own cache
@@ -845,6 +872,27 @@ export async function resolveStreams(
 				new Promise<void>((resolve) => setTimeout(resolve, FIRST_SUCCESS_GRACE_MS))
 			]);
 		}
+	} else if (slow) {
+		// The third pass: the hosts that need half a minute, asked together and given the time.
+		// It answers with the first one that lands rather than the last: a button at thirty
+		// seconds beats two buttons at fifty.
+		const tasks = planned.map((provider) => {
+			tried.push(provider);
+			return runProvider(provider, SLOW_PROVIDER_TIMEOUT_MS, controller.signal);
+		});
+		await Promise.race([
+			new Promise<void>((resolve) => {
+				const tick = setInterval(() => {
+					if (pool.length) {
+						clearInterval(tick);
+						resolve();
+					}
+				}, 250);
+			}),
+			Promise.all(tasks),
+			new Promise<void>((resolve) => setTimeout(resolve, Math.max(0, deadline - Date.now())))
+		]);
+		controller.abort();
 	} else {
 		// The resolver host queues its own provider scrapes, so eight at once makes each of
 		// them slower than four at a time: the menu runs a small pool and lets the budget end
@@ -962,7 +1010,13 @@ export async function resolveStreams(
 			if (checks) {
 				const dead = new Set<StreamSource>();
 				checks.forEach((result, index) => {
-					if (result.status === 'fulfilled' && !result.value.ok) dead.add(extras[index]);
+					const source = extras[index];
+					if (result.status === 'rejected' || result.value.ok) return;
+					// A source that cannot open is not offered, and the reason is left in the
+					// provider note: "why is this host missing from the menu" is the question.
+					const why = result.value.status ? `http ${result.value.status}` : 'timeout';
+					notes.set(source.provider, `${notes.get(source.provider) ?? 'ok'} · ${source.label} ${why}`);
+					dead.add(source);
 				});
 				if (dead.size) merged = merged.filter((source) => !dead.has(source));
 			}

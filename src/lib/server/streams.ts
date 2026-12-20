@@ -309,7 +309,7 @@ export async function resolvePlayback(
 	anilistId: number | string | null | undefined,
 	episode: number | string,
 	lang: 'sub' | 'dub',
-	options: { fast?: boolean } = {}
+	options: { fast?: boolean; slow?: boolean } = {}
 ): Promise<Playback> {
 	const storeStart = Date.now();
 	const owned = await serversFor(animeId, episode, lang);

@@ -3596,3 +3596,58 @@ attack-on-titan ep6 menu 11.5 s   4 srv / 3 prov
 naruto        ep8   fast 3.3 s + menu 8.9 s (seeded)   4 srv / 3 prov
 cached re-hit           0.16 s
 ```
+
+### Every provider that can play is in the menu; the rest cannot play at all
+
+Probed each of the fourteen providers the resolver knows, against four titles, from a host
+outside Cloudflare and then through this Worker's own relay:
+
+```
+provider        upstream (Render)          through our Worker        verdict
+mmani           1 stream, 1.2 s            plays                     keep
+animeheaven     5 streams, 0.6-1.1 s       plays                     keep
+anikoto         8 streams, 6-11 s          plays                     keep (slowest of the three)
+animegg         5 streams, 10-38 s         plays                     keep, on the slow pass
+anipm           2 streams, 2-7 s           403 on the manifest       flaky, opportunistic only
+anihq (VOE)     2 streams, 6-13 s          403 on the manifest       flaky, opportunistic only
+pahenime        timeout at 45 s            —                         upstream broken
+kaa             timeout / 500 at 40 s      —                         upstream broken
+reanime         timeout / 502 at 45 s      —                         upstream broken
+animenosub     timeout at 45 s            —                         upstream broken
+anizone         timeout at 45 s            —                         upstream broken
+animesalt       404                        —                         does not carry the titles
+animedunya      404                        —                         does not carry the titles
+animeonsen      500                        —                         does not carry the titles
+```
+
+The two flaky hosts were tested with the same URL and the same headers from a non-Cloudflare
+host (200) and from the Worker (403) inside the same minute, so the refusal is not our
+header shape; the links are signed and short-lived, and the CDN refuses most requests either
+way. Clicking their pills in a browser confirmed it: `VOE -> NO PLAY`, `Ani.pm -> NO PLAY`,
+while `MMani`, `AnimeHeaven` and `Vidstream-2` play. A button that cannot open is worse than
+no button, so a source that fails its own measurement is dropped — except when the
+measurement itself times out, which is why those two still appear from time to time.
+
+Three passes, each one optional to the one before:
+
+```
+fast   4-8 s     first playable source, one button, video starts
+menu   12.7-13 s 4 buttons / 3 providers   mmani, animeheaven, anikoto
+slow   6-41 s    + animegg (2 buttons) or + VOE, merged into the row when it lands
+```
+
+The slow pass is a third call the player makes after the menu is on screen; it answers with
+the first host that lands instead of the last, so animegg costs one wait, not two. The menu
+itself is 12.7-13 s on a cold episode and 0.1-0.2 s from cache; the cache now holds a menu
+for thirty minutes, and a signed link that ages out answers 403, which evicts the entry so
+the next viewer pays for a scrape instead of a dead button.
+
+Per-title, cold, after the three passes:
+
+```
+title                    menu (13 s)                              slow fill
+attack-on-titan  ep10    4 srv / 3 prov  mmani, animeheaven, anikoto   + anihq (VOE) at 9 s
+one-piece        ep11    4 srv / 3 prov  mmani, animeheaven, anikoto   + animegg at 41 s
+dan-da-dan       ep10    4 srv / 3 prov  mmani, animeheaven, anikoto   + anihq (VOE) at 6 s
+naruto           ep9     4 srv / 3 prov  mmani, animeheaven, anikoto   (dub row resolves in parallel)
+```
