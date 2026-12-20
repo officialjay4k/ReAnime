@@ -70,7 +70,10 @@ news + news comments), social (`friends`, `friends/add`, `friends/requests`,
    rebuild plays public test HLS streams. Not relayed (D-001).
 2. **Watch2gether media** — original uses Tencent TRTC; the rebuild synchronises
    local playback state and chat only (D-008).
-3. **Chess** — table list and queue are mirrored; the board is not.
+3. **Chess** — the full board is implemented (chess.js move list, legal-move
+   list, 10-minute clocks, resign and draw, PGN export). Verified end to end on
+   2026-12-16: open table, join, 20 legal moves at the start, e4 then e5, resign
+   settles the game as a white win by resignation.
 4. **Home rail width** — ~1 % wider than the original at 1440 (grid gap rounding).
 5. **Article typography** — CMS prose scale approximated with Tailwind overrides.
 6. **Seasonal theme** — palette swap and ornaments reproduced, snow particles
