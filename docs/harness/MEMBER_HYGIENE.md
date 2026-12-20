@@ -46,7 +46,10 @@ were invisible in the config:
 | CI              | `.github/workflows/visual.yml` blanks `DATABASE_URL` in the e2e job, asserts the health payload says `json` before running, and points the production screenshot job at `e2e/visual.spec.ts` only                                            |
 
 Verified: 13 flow tests create and delete accounts, `member count 0 -> 0 (+0)`,
-and a simulated crash mid-run deletes its account before the process exits.
+and a simulated crash mid-run deletes its account before the process exits. The
+guard itself was tested against the real failure: with a `node server.js` holding
+`DATABASE_URL` on `:12003`, the flow run aborts in `global-setup` with
+`database=postgres` and no test executes; production stayed at 2.
 
 ## Purging
 
