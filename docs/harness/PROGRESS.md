@@ -3211,3 +3211,24 @@ ours.
 - [ ] next: nothing blocking; remaining 59 eslint warnings are unused vars in
       vendored-ish page components
 
+
+## 2026-12-16j - touch layout bug, a11y criticals, visual-suite semantics
+
+- [x] found a real touch-device bug with the visual suite: the coarse-pointer
+      rule set `display: inline-block` on links, and because `app.css` is
+      unlayered it outranked Tailwind's layered `.flex`, so every hero CTA
+      stacked its icon above the label (44 px -> 62 px) on phones and tablets.
+      Split into a size rule plus a display rule that skips `.flex`, fixed.
+- [x] axe criticals cleared: password reveal buttons had no name and no handler
+      (now labelled, wired, `aria-pressed` follows the state), and the avatar
+      `alt` vanished when the user had no username.
+- [x] current axe state: 0 critical on 26 routes x 1440/390; 1 serious
+      (color-contrast) on `/profile` and `/profile/preferences` only, both
+      documented in docs/parity/ACCESSIBILITY.md.
+- [x] 355 tests, svelte-check 0 errors, eslint 0 errors, node build ok.
+- [ ] NOTE for the next session: `e2e/visual.spec.ts` reads `VISUAL_BASE_URL`
+      (not `BASE_URL`) and defaults to production, so running it locally without
+      that variable silently screenshots the deployed site. Against production it
+      fails until the fixes above deploy. Against a local build the remaining
+      diffs are catalog content (news 0.55, search 0.29) plus text
+      anti-aliasing on empty-state pages (0.04-0.06), not layout.
