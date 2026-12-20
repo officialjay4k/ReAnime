@@ -695,6 +695,12 @@ const patchSettings: Handler = async (ctx) => {
 	const user = authed(ctx);
 	const body = await ctx.request.json().catch(() => ({}));
 	user.settings = mergeSettings(user.settings, body);
+	// Upstream keeps two booleans as mirrors of the visibility pickers so
+	// older readers (and the player's local cache) still see a flag.
+	if (typeof body.watchlistVisibility === 'string')
+		user.settings.publicWatchlist = body.watchlistVisibility === 'public';
+	if (typeof body.watchingVisibility === 'string')
+		user.settings.hideWatching = body.watchingVisibility === 'private';
 	save();
 	return ok({ success: true, settings: projectSettings(user.settings) });
 };

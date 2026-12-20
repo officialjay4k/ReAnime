@@ -34,6 +34,7 @@ export interface Settings {
 	watchlistVisibility: 'public' | 'friends' | 'private';
 	notifFriends: boolean;
 	notifNews: boolean;
+	pushNotifications: boolean;
 	friendActivity: boolean;
 }
 
@@ -445,6 +446,7 @@ export const defaultSettings = (): Settings => ({
 	watchlistVisibility: 'public',
 	notifFriends: true,
 	notifNews: true,
+	pushNotifications: false,
 	friendActivity: false
 });
 
@@ -473,6 +475,7 @@ export const SETTINGS_KEYS = [
 	'watchlistVisibility',
 	'notifFriends',
 	'notifNews',
+	'pushNotifications',
 	'friendActivity'
 ] as const;
 
