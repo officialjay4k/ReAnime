@@ -79,6 +79,7 @@ class UiState {
 	zoom = $state(read('zoom', 1));
 	xmasTheme = $state(read('xmas_theme', false));
 	dimWatched = $state(read('dim_watched', true));
+	disableAds = $state(readAds());
 	epLangFilter = $state(
 		read<{ sub: boolean; dub: boolean }>('ep_lang_filter', { sub: true, dub: true })
 	);
@@ -95,6 +96,7 @@ class UiState {
 		write('zoom', this.zoom);
 		write('xmas_theme', this.xmasTheme);
 		write('dim_watched', this.dimWatched);
+		writeAds(this.disableAds);
 		write('ep_lang_filter', this.epLangFilter);
 	}
 }

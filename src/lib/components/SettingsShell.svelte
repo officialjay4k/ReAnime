@@ -51,7 +51,8 @@
 		dimWatched: ui.dimWatched,
 		globalChat: ui.chatVisible,
 		sidebar: !ui.sidebarHidden,
-		romaji: ui.romajiTitles
+		romaji: ui.romajiTitles,
+		disableAds: ui.disableAds
 	});
 	const accountState = $state<Record<string, any>>({
 		showComments: false,
@@ -133,6 +134,7 @@
 		ui.romajiTitles = deviceState.romaji;
 		ui.chatVisible = deviceState.globalChat;
 		ui.dimWatched = deviceState.dimWatched;
+		ui.disableAds = deviceState.disableAds;
 		ui.persist();
 		try {
 			localStorage.setItem('project_r_settings', JSON.stringify(deviceState));
@@ -288,6 +290,71 @@
 				}
 				setPush(granted);
 			});
+		}
+
+		// The threshold only means something once a tracker is linked, which is why
+		// the markup ships it disabled; enable it and persist on change.
+		const slider = shell.querySelector<HTMLInputElement>('.sync-slider');
+		if (slider && !slider.dataset.wired) {
+			slider.dataset.wired = '1';
+			const linked = Boolean(sync.anilist || sync.mal);
+			slider.disabled = !linked;
+			const value = Number(accountState.syncPercentage ?? 80);
+			slider.value = String(value);
+			const paintSlider = (n: number) => {
+				const pct = ((n - 50) / 50) * 100;
+				slider.style.background = `linear-gradient(to right, var(--primary) ${pct}%, rgba(255,255,255,0.1) ${pct}%)`;
+				const label = slider.parentElement?.querySelector('.sync-value');
+				if (label) label.textContent = `${n}%`;
+			};
+			paintSlider(value);
+			slider.addEventListener('input', () => paintSlider(Number(slider.value)));
+			slider.addEventListener('change', () => {
+				const previous = Number(accountState.syncPercentage ?? 80);
+				accountState.syncPercentage = Number(slider.value);
+				void saveAccount('syncPercentage').then((saved) => {
+					if (saved) return;
+					accountState.syncPercentage = previous;
+					slider.value = String(previous);
+					paintSlider(previous);
+				});
+			});
+		}
+
+		// Privacy is a segmented control of role=radio buttons, so the visibility
+		// keys are wired here rather than through the radio-input loop below.
+		const tierGroups: Record<string, string> = {
+			'Who can see your watchlist': 'watchlistVisibility',
+			"Who can see what you're watching": 'watchingVisibility'
+		};
+		const tierValue = (label: string) =>
+			label === 'Friends' ? 'friends' : label === 'Nobody' ? 'private' : 'public';
+		for (const group of shell.querySelectorAll<HTMLElement>('.tier-control')) {
+			const key = tierGroups[group.getAttribute('aria-label') ?? ''];
+			if (!key || group.dataset.wired) continue;
+			group.dataset.wired = '1';
+			const buttons = Array.from(group.querySelectorAll<HTMLButtonElement>('button[role="radio"]'));
+			const paint = () => {
+				const current = String(accountState[key] ?? 'public');
+				for (const button of buttons) {
+					const on = tierValue(button.textContent?.trim() ?? '') === current;
+					button.classList.toggle('active', on);
+					button.setAttribute('aria-checked', String(on));
+				}
+			};
+			paint();
+			for (const button of buttons) {
+				button.addEventListener('click', () => {
+					const previous = String(accountState[key] ?? 'public');
+					accountState[key] = tierValue(button.textContent?.trim() ?? '');
+					paint();
+					void saveAccount(key).then((saved) => {
+						if (saved) return;
+						accountState[key] = previous;
+						paint();
+					});
+				});
+			}
 		}
 
 		for (const input of shell.querySelectorAll<HTMLInputElement>(
@@ -1100,6 +1167,19 @@
 									class="toggle-switch active c-vqvdfg"
 									><span class="toggle-thumb active c-vqvdfg"></span></button
 								> <span class="pref-label c-vqvdfg">Friend activity</span>
+							</div>
+						</div>
+						<div class="pref-item c-vqvdfg">
+							<div class="pref-desc c-vqvdfg">
+								<h3>Friend requests</h3>
+								<p>Alerts when someone asks to add you.</p>
+							</div>
+							<div class="pref-control c-vqvdfg">
+								<button
+									type="button"
+									aria-label="Toggle Friend requests"
+									class="toggle-switch c-vqvdfg"><span class="toggle-thumb c-vqvdfg"></span></button
+								> <span class="pref-label c-vqvdfg">Friend requests</span>
 							</div>
 						</div>
 						<div class="pref-item c-vqvdfg">

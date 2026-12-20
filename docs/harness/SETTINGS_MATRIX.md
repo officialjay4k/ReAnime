@@ -155,3 +155,24 @@ key that never existed.
 * Push notifications need a real service worker push subscription; this build
   reflects `Notification.permission` and requests it, but never fires a push.
   The live account payload has no push key, so there is nothing to persist.
+
+## Verified pass (2026-12-16)
+
+`scripts/audit-settings.mjs` drives every control in the live shell, re-reads
+`GET /api/v1/user/settings`, and puts the value back. 20/20 checks pass.
+
+What the pass changed, and why the table above needed it:
+
+| Finding | Fix |
+|---|---|
+| Privacy tiers are `role=radio` buttons inside `.tier-control`, so the wiring that looked for `input[name="watchlistVisibility"]` matched nothing and both groups were inert | the groups are wired by their `aria-label`, painted from `accountState`, and saved through `PATCH /user/settings` |
+| `Disable Ads` wrote `deviceState.disableAds`, a key `UiState` did not have, so `disable_ads` never changed | `UiState.disableAds` exists, is read from `disable_ads` (`"true"`/`"false"` strings), and is written by `persist()` |
+| The sync threshold slider shipped `disabled` with no handler | enabled while a tracker is linked, `syncPercentage` saved on release, label and fill follow the value |
+| `notifFriends` had no control (the payload key and the wiring map both existed, the row did not) | `Friend requests` row added beside `Friend activity` |
+| `SettingsSections.svelte` was an older, smaller duplicate of the settings screen that nothing imported | deleted; `SettingsShell.svelte` is the only settings surface |
+| "Global chat" sink was documented as `project_r_global_chat` | the toggle drives `project_r_chat_visible` (what the chat bar reads); `project_r_global_chat` remains the dock's open state |
+
+`Dim watched episodes`, `Global chat`, `Anime titles` and `Disable Ads` were
+re-checked across a reload, because they are device state, not account state.
+`Sync threshold reflects tracker state` asserts the slider is disabled on an
+account with no tracker, which is what the live screen does.

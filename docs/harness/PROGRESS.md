@@ -2618,3 +2618,12 @@ Also this pass: a subresource pass over sixteen pages shows no missing assets
 (the shop was asking for effect stills that do not exist, including front
 layers upstream answers 404 for), and parity screenshots at 390/768/1440 live in
 `docs/parity/2026-12-16/`.
+
+### Settings, one control at a time
+Every preference on `/profile/preferences` is now driven by
+`scripts/audit-settings.mjs` (20 checks) against the real shell: each server key
+is flipped, re-read from `GET /api/v1/user/settings`, and restored; each device
+key is checked in `localStorage` and again after a reload. The pass found and
+fixed four inert controls (privacy tiers, Disable Ads, sync threshold,
+notifFriends) and removed a dead duplicate settings component. Matrix updated in
+`docs/harness/SETTINGS_MATRIX.md`.
