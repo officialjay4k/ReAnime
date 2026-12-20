@@ -35,6 +35,14 @@ const markers = [
 		commit: '0948815',
 		path: '/login',
 		expect: (res) => res.status === 307 || res.status === 308
+	},
+	{
+		// The ban, moderation and request-queue endpoints landed together; an
+		// anonymous read answers 401 once they exist and 404 before.
+		name: 'admin moderation API',
+		commit: '89ebc9c',
+		path: '/api/v1/admin/requests',
+		expect: (res) => res.status === 401 || res.status === 403
 	}
 ];
 
