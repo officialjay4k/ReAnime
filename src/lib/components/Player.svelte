@@ -673,19 +673,43 @@
 			const target = event.target as HTMLElement | null;
 			return target?.closest<HTMLElement>('.art-progress') ?? null;
 		};
+		// A press on the rail hands the pointer to the bar, so later moves report the
+		// video as their target; the rail from the press is what the preview follows.
+		let dragRail: HTMLElement | null = null;
 		root.addEventListener(
 			'pointermove',
 			(event: PointerEvent) => {
-				const rail = railOf(event);
+				const rail = railOf(event) ?? dragRail;
 				if (rail) show(rail, event.clientX);
 			},
 			true
 		);
-		root.addEventListener('pointerleave', close, true);
-		root.addEventListener('pointerdown', (event: PointerEvent) => {
-			const rail = railOf(event);
-			if (rail) show(rail, event.clientX);
-		});
+		// pointerleave does not bubble but still reaches a capture listener on an
+		// ancestor, so moving between the rail's own children would close the tile
+		// mid-drag; only a leave that exits the shell counts.
+		root.addEventListener(
+			'pointerleave',
+			(event: PointerEvent) => {
+				const next = event.relatedTarget as Node | null;
+				if (!next || !root.contains(next)) close();
+			},
+			true
+		);
+		root.addEventListener(
+			'pointerdown',
+			(event: PointerEvent) => {
+				const rail = railOf(event);
+				if (!rail) return;
+				dragRail = rail;
+				show(rail, event.clientX);
+			},
+			true
+		);
+		const endDrag = (): void => {
+			dragRail = null;
+		};
+		window.addEventListener('pointerup', endDrag, true);
+		window.addEventListener('pointercancel', endDrag, true);
 		close();
 	};
 
