@@ -3282,3 +3282,16 @@ ours.
 - [x] verified after the fix: target-size **0 nodes** across 26 routes at 390
       with touch emulation; 358 tests; svelte-check 0 errors; eslint 0 errors;
       node and Cloudflare builds ok.
+
+- [x] finished the two partial contrast fixes from earlier sessions: `/xp`
+      still had `.xp-line-time`/`.xp-end` at 3.04:1 and `/schedule` still had the
+      inactive day tabs at 4.48:1 (inherited `#737983` at `opacity:.85`). Both
+      overridden in `app.css`, vendored sheets untouched.
+- [x] **a11y is now fully clean**: `AUDIT_BASE=http://127.0.0.1:12000 node
+      scripts/axe-audit.mjs` signed in reports `critical 0 serious 0 all 0` on
+      all **52** route/viewport combinations. The previously documented
+      exception on `/profile` is gone.
+- [x] CI green on the runner for `9394307`, `0337100` and `1547c9f` (install,
+      lint, typecheck, tests, Cloudflare build).
+- [ ] still blocked on a valid Cloudflare token (the `/news` fix cannot ship)
+      and on the Hyperdrive connection string (no direct live-DB validation).
