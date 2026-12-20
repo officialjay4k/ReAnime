@@ -20,6 +20,11 @@ const totals = {};
 for (const r of routes) {
   await page.goto(B + r, { waitUntil: 'networkidle' }).catch(() => {});
   await page.waitForTimeout(400);
+  // Entrance animations fade text in from `opacity: 0`, and axe samples whatever
+  // opacity the element happens to have: a heading at 30% through its fade reads
+  // as 2:1 contrast. Judge the settled page, which is what a reader sees.
+  await page.addStyleTag({ content: '*, *::before, *::after { animation: none !important; transition: none !important; opacity: 1 !important; }' });
+  await page.waitForTimeout(150);
   let res;
   try {
     res = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();

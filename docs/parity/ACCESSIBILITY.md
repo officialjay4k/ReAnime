@@ -101,3 +101,50 @@ What changed (`src/app.css`):
 
 Result: five routes, 41 stops each, every stop with a visible ring.
 `docs/parity/focus-ring-search-input.png` shows the search field ringed.
+
+## Lighthouse mobile, and what it cost (2026-12-16)
+
+`scripts/lighthouse-mobile.mjs` runs Lighthouse with mobile emulation;
+`scripts/lcp-throttled.mjs` measures LCP directly under the same profile
+(1.6 Mbps, 150 ms RTT, 4x CPU) so a carousel slide change is not mistaken for a
+slow page.
+
+The first run was bleak: **FCP 8.4 s, LCP 21.5 s, 3.2 MB** on `/home`. Three
+causes, all fixed:
+
+1. **Nothing was compressed.** `build/index.js` served the 470 kB document as
+   470 kB. Cloudflare compresses in production; the local and audit servers did
+   not, so every measurement taken against them measured the missing gzip.
+   `server.js` now puts `sirv` (with the build's pre-compressed variants) in
+   front of SvelteKit and runs the rest through `compression`. FCP 8.4 s → 2.6 s.
+2. **Every card was a hero image.** 59 covers at `cover_image.large` (~180 kB
+   each) with `loading="eager"` and `fetchpriority="high"`. Cards now carry
+   `srcset` (`medium 230w`, `large 460w`, `extra_large 600w`) with `sizes`, and
+   load lazily; the blurred flip backdrop and the 64 px row thumbnail use
+   `medium`. 3.2 MB → 1.1 MB.
+3. **The hero downloaded both breakpoints.** A `background-image` on a
+   `display: none` element is still fetched, so a phone pulled the desktop
+   `w1280` banner for all three warm slides. The layers now take their URL from
+   a `--art` custom property that only the visible breakpoint applies.
+
+| route | perf | a11y | best-practices | seo | FCP | LCP | CLS |
+|---|---|---|---|---|---|---|---|
+| `/home` | 71 | 100 | 100 | 66 | 2.6 s | 6.1 s | 0.000 |
+| `/search` | 77 | 100 | 100 | 58 | 2.5 s | 4.8 s | 0.000 |
+| `/anime/naruto-bjfend` | 76 | 100 | 100 | 66 | 2.6 s | 5.3 s | 0.000 |
+
+`/home`'s LCP is the hero carousel: every slide that fades in is a new LCP
+candidate, and Lighthouse keeps the last one. Paused, the same page settles at
+~1.5 s (`scripts/lcp-throttled.mjs`). The autoplay is upstream's behaviour and
+is kept.
+
+SEO is capped on purpose: `app.html` ships `noindex, nofollow, noarchive`. A
+rebuilt clone should not compete with the site it studies in search results.
+
+## axe: measure the settled page
+
+`scripts/axe-audit.mjs` was sampling entrance animations mid-fade and reading
+`opacity: 0.3` text as 2:1 contrast. It now injects
+`animation/transition: none; opacity: 1` before analysing, which is what a
+reader actually sees. With that correction the eleven audited routes report
+**zero** violations, critical or serious.

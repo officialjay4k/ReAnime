@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { titleOf, hrefFor, post, get, del, type AnimeCardData } from '$lib/api';
 	import { ui, toasts } from '$lib/stores/app.svelte';
+	import { coverSrcset } from '$lib/img';
 	import { session } from '$lib/stores/session.svelte';
 
 	let {
@@ -237,10 +238,11 @@
 			>
 				<img
 					src={anime.cover_image.large}
+					srcset={coverSrcset(anime.cover_image)}
+					sizes="(max-width: 480px) 46vw, (max-width: 768px) 31vw, (max-width: 1280px) 23vw, 200px"
 					alt={title}
 					class="h-full w-full object-cover transition-opacity duration-300 opacity-100"
-					loading="eager"
-					fetchpriority="high"
+					loading="lazy"
 					decoding="async"
 				/>
 
@@ -448,7 +450,7 @@
 					{#if flipped}
 						<div class="absolute inset-0 overflow-hidden rounded-lg">
 							<img
-								src={anime.cover_image.large}
+								src={anime.cover_image.medium ?? anime.cover_image.large}
 								alt=""
 								class="h-full w-full scale-125 object-cover blur-2xl"
 								aria-hidden="true"
@@ -623,7 +625,7 @@
 	<a {href} class="group flex gap-3 rounded-lg p-1.5 transition-colors hover:bg-white/5">
 		<div class="relative aspect-[3/4] w-16 shrink-0 overflow-hidden rounded-md bg-zinc-900">
 			<img
-				src={anime.cover_image.large}
+				src={anime.cover_image.medium ?? anime.cover_image.large}
 				alt={title}
 				class="h-full w-full object-cover"
 				loading="lazy"

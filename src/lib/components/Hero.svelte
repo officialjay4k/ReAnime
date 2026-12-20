@@ -43,9 +43,8 @@
 		>
 			{#each slides as anime, i}
 				<div
-					class="sb-bleed-layer absolute inset-0 hidden bg-cover bg-[center_25%] sm:block"
-					style="background-image: {warm(i) ? `url(${backdrop(anime)})` : 'none'}; opacity: {i ===
-					index
+					class="hero-art hero-art--desktop sb-bleed-layer absolute inset-0 bg-cover"
+					style="--art: {warm(i) ? `url(${backdrop(anime)})` : 'none'}; opacity: {i === index
 						? 1
 						: 0}; transition: opacity 700ms ease-in-out;"
 					aria-hidden={i !== index}
@@ -58,9 +57,9 @@
 					></div>
 				</div>
 				<div
-					class="absolute inset-0 bg-cover bg-top sm:hidden"
-					style="background-image: {warm(i)
-						? `url(${anime.cover_image?.extra_large ?? backdrop(anime)})`
+					class="hero-art hero-art--mobile absolute inset-0 bg-cover"
+					style="--art: {warm(i)
+						? `url(${anime.cover_image?.large || tmdb(anime.banner_image, 'w500') || backdrop(anime)})`
 						: 'none'}; opacity: {i === index ? 1 : 0}; transition: opacity 700ms ease-in-out;"
 					aria-hidden="true"
 				>
@@ -255,3 +254,28 @@
 		</div>
 	</section>
 {/if}
+
+<style>
+	/* A background image on a `display: none` element is still fetched, so the
+	   phone was downloading the desktop banner for every warm slide and vice
+	   versa. Only the layer the breakpoint shows is given the URL. */
+	.hero-art--desktop {
+		display: none;
+	}
+	.hero-art--mobile {
+		display: block;
+		background-position: top;
+		background-image: var(--art);
+	}
+	@media (min-width: 640px) {
+		.hero-art--mobile {
+			display: none;
+			background-image: none;
+		}
+		.hero-art--desktop {
+			display: block;
+			background-position: center 25%;
+			background-image: var(--art);
+		}
+	}
+</style>
