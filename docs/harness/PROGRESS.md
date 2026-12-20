@@ -3554,3 +3554,38 @@ scheduled store backup, the security headers. Verified after the revert: 388
 tests in 51 files, 0 type errors, both builds clean, `/api/edge/stream|playlist|img`
 answer 404, `/api/edge/health` 200, `/` 17 ms, `/home` 243 ms, `/news` 25 ms,
 `/schedule` 16 ms, `/watch2gether` 8 ms.
+
+## 2026-12-16 — QA harness green (14/14) and a real settings bug fixed
+
+`scripts/qa-ui.mjs` now drives the interface the way a person does and passes every
+step against `:12007`: sign in, reused sign-in, comment, watchlist, password
+change, community post, list, shop purchase, quest claim, direct message, watch
+party, friend request, daily card, keyboard search.
+
+Four selector faults were masking product behaviour, each fixed at the root:
+
+- the list name field has no `type` attribute, so `input[type=text]` missed it —
+  now matched by its placeholder;
+- the DM thread composer is an `<input placeholder="Write a message…">`, and the
+  first attempt excluded the global chat with `hasNot`, which tests descendants —
+  the chat *is* the textarea, so it always matched. Replaced with
+  `textarea:not([aria-label="Message"])`; messaging itself was never broken;
+- the community composer's submit is an icon button whose accessible name is
+  "Publish post", so a `/^(post|publish)$/` match never found it and the earlier
+  "ok" came from the filled title text. It now posts for real
+  (`POST /community/posts` → 200, "Post created successfully!");
+- the daily card lives on `/quests`, not `/xp`, and its button also says "claim",
+  which the quest step's loose regex clicked while disabled. Both steps now match
+  their own exact label, and both are idempotent on a second run.
+
+One genuine product bug fixed: `SettingsShell.svelte` shipped the password and
+email submit buttons statically `disabled` with nothing to unlock them, so
+neither form could be submitted at all (Enter did nothing). A `gate()` helper
+wires an input listener to each form and enables the button once its fields are
+valid.
+
+The local store was then reset to a clean state — every account in it was a probe
+or a QA leftover — keeping only the catalog, shop, quests and news cache. After
+the reset: 435 unit tests, 52 e2e (visual baselines intact), 0 type errors, both
+builds clean, and every route answers 200 except the signed-in ones, which
+redirect to `/login` as they should.

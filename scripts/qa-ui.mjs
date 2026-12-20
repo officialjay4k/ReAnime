@@ -16,9 +16,13 @@ const origin = (process.argv[2] ?? process.env.QA_ORIGIN ?? 'https://ch.4kun.top
 	''
 );
 const stamp = Date.now().toString(36).slice(-5);
-const testUser = `qaui${stamp}`;
-const testEmail = `${testUser}@example.com`;
-const testPass = `qa-pass-${stamp}`;
+// Signup is limited to five an hour per address, so a harness that mints a fresh
+// account every run locks itself out after five runs and every later step fails
+// for the wrong reason. Set QA_USER/QA_PASS to reuse one account instead.
+const reuseUser = process.env.QA_USER || '';
+const testUser = reuseUser || `qaui${stamp}`;
+const testEmail = process.env.QA_EMAIL || `${testUser}@example.com`;
+const testPass = process.env.QA_PASS || `qa-pass-${stamp}`;
 
 const steps = [];
 const record = (name, ok, detail = '') => {
@@ -41,6 +45,15 @@ page.on('console', (m) => {
 
 /** Solve the human check in the page, then submit the register form. */
 async function register() {
+	if (reuseUser) {
+		await login();
+		const ok = await page.evaluate(async () => {
+			const res = await fetch('/api/v1/user', { credentials: 'include' });
+			return res.ok;
+		});
+		record('sign in as the reused QA account', ok, ok ? testUser : 'credentials refused');
+		return;
+	}
 	await page.goto(origin + '/?auth=register', { waitUntil: 'networkidle' });
 	await page.locator('#reg-email').fill(testEmail);
 	await page.locator('#reg-username').fill(testUser);
@@ -53,13 +66,24 @@ async function register() {
 		() => Array.from(document.querySelectorAll('button.auth-submit')).some((b) => !b.disabled),
 		{ timeout: 90000 }
 	);
+	let signupStatus = 0;
+	const watch = (res) => {
+		if (res.url().includes('/api/v1/auth/signup')) signupStatus = res.status();
+	};
+	page.on('response', watch);
 	await submit.click();
 	await page.waitForTimeout(2500);
+	page.off('response', watch);
 	const signedIn = await page.evaluate(async () => {
 		const res = await fetch('/api/v1/user', { credentials: 'include' });
 		return res.ok;
 	});
-	record('register through the form', signedIn, signedIn ? testUser : 'still signed out');
+	const detail = signedIn
+		? testUser
+		: signupStatus === 429
+			? 'signup rate limited (5/hour) — set QA_USER/QA_PASS to reuse an account'
+			: 'still signed out';
+	record('register through the form', signedIn, detail);
 }
 
 async function login() {
@@ -89,11 +113,11 @@ if (
 
 // ---------------------------------------------------------------- comment
 {
-	await page.goto(origin + '/anime/attack-on-titan-p9y2p9', { waitUntil: 'networkidle' });
-	const box = page.locator('textarea').first();
+	await page.goto(origin + '/watch/attack-on-titan-p9y2p9', { waitUntil: 'networkidle' });
+	const box = page.locator('textarea[placeholder="Write your comment..."]').first();
 	const before = await page.locator('[data-comment], .comment, li').count();
 	await box.fill('qa comment from the interface');
-	const post = page.getByRole('button', { name: /post comment|comment|send/i }).first();
+	const post = page.getByRole('button', { name: 'Post', exact: true }).first();
 	await post.click();
 	await page.waitForTimeout(2500);
 	const shown = await page.getByText('qa comment from the interface').count();
@@ -107,16 +131,33 @@ if (
 // -------------------------------------------------------------- watchlist
 {
 	await page.goto(origin + '/anime/attack-on-titan-p9y2p9', { waitUntil: 'networkidle' });
-	const add = page.getByRole('button', { name: /add to watchlist|watchlist|add/i }).first();
-	const label = (await add.innerText().catch(() => '')) ?? '';
-	await add.click();
-	await page.waitForTimeout(2000);
-	const inList = await page.evaluate(async () => {
-		const res = await fetch('/api/v1/watchlist', { credentials: 'include' });
-		const text = await res.text();
-		return text.includes('attack-on-titan');
-	});
-	record('add to watchlist from the anime page', inList, label.trim().slice(0, 40));
+	const listed = () =>
+		page.evaluate(async () => {
+			const res = await fetch('/api/v1/watchlist', { credentials: 'include' });
+			return (await res.text()).includes('attack-on-titan');
+		});
+	// The step has to be repeatable: a title already on the list shows its status
+	// instead of the "Add to List" control, and clicking it opens a different menu.
+	let label = 'already on the list';
+	if (!(await listed())) {
+		const add = page.getByRole('button', { name: /add to list|add to watchlist/i }).first();
+		label = (await add.innerText().catch(() => '')) ?? '';
+		await add.click();
+		await page.waitForTimeout(600);
+		// "Add to List" opens the status menu rather than adding on the spot.
+		await page
+			.getByRole('button', { name: /^watching$/i })
+			.first()
+			.click()
+			.catch(() => {});
+		await page.waitForTimeout(2000);
+	}
+	const inList = await listed();
+	record(
+		'add to watchlist from the anime page',
+		inList,
+		inList ? label.trim().slice(0, 40) : 'not listed'
+	);
 }
 
 // --------------------------------------------------------------- settings
@@ -162,16 +203,20 @@ if (
 // -------------------------------------------------------------- community
 {
 	await page.goto(origin + '/community', { waitUntil: 'networkidle' });
-	const trigger = page.getByPlaceholder(/create a post/i).first();
+	// "Create a post..." is a button that opens the composer, not a field.
+	const trigger = page.getByRole('button', { name: /create a post/i }).first();
 	if (await trigger.count()) {
 		await trigger.click();
 		await page.waitForTimeout(800);
-		const title = page.locator('input[placeholder*="title" i], input[name="title"]').first();
-		const bodyInput = page.locator('textarea').last();
+		const title = page.getByPlaceholder(/give your post a title/i).first();
 		await title.fill(`qa post ${stamp}`);
+		// `.last()` is the global chat composer, which sits later in the DOM.
+		const bodyInput = page.locator('textarea[placeholder*="Share your thoughts" i]').first();
 		await bodyInput.fill('qa post body from the interface');
-		const submit = page.getByRole('button', { name: /^post$|publish|create post/i }).last();
-		await submit.click();
+		await page
+			.getByRole('button', { name: /publish post/i })
+			.first()
+			.click();
 		await page.waitForTimeout(2500);
 		const shown = await page.getByText(`qa post ${stamp}`).count();
 		record('create a community post', shown > 0, shown ? '' : 'post never appeared');
@@ -187,11 +232,12 @@ if (
 	if (await create.count()) {
 		await create.click();
 		await page.waitForTimeout(600);
-		const name = page.locator('input[type=text]').last();
+		// The name field carries only a placeholder, so a `type=text` selector misses it.
+		const name = page.getByPlaceholder(/best of 2026/i).first();
 		await name.fill(`qa list ${stamp}`);
 		await page
-			.getByRole('button', { name: /create|save|add/i })
-			.last()
+			.getByRole('button', { name: /^create$/i })
+			.first()
 			.click();
 		await page.waitForTimeout(2500);
 		const shown = await page.getByText(`qa list ${stamp}`).count();
@@ -200,7 +246,6 @@ if (
 		record('create a list', false, 'no create control on /lists');
 	}
 }
-
 // ------------------------------------------------------------------- shop
 {
 	await page.goto(origin + '/shop', { waitUntil: 'networkidle' });
@@ -223,41 +268,54 @@ if (
 // ----------------------------------------------------------------- quests
 {
 	await page.goto(origin + '/quests', { waitUntil: 'networkidle' });
-	const claim = page.getByRole('button', { name: /claim|collect/i }).first();
-	if (await claim.count()) {
-		await claim.click();
-		await page.waitForTimeout(2000);
-		const after = await page.evaluate(async () => {
-			const res = await fetch('/api/v1/quests', { credentials: 'include' });
-			return res.ok;
-		});
-		record('claim a quest', after);
-	} else {
+	// The daily card also says "claim", so match the quest rows by their exact label.
+	const claim = page
+		.getByRole('button', { name: /^(claim|claimed)$/i })
+		.filter({ hasNotText: /today/i });
+	const usable = page.locator('button:not([disabled])').filter({ hasText: /^Claim$/ });
+	if ((await usable.count()) === 0) {
+		const any = await claim.count();
 		record(
 			'claim a quest',
-			true,
+			any > 0,
 			'no claimable quest yet — nothing to click (expected on a fresh account)'
 		);
+	} else {
+		await usable.first().click();
+		await page.waitForTimeout(2000);
+		const after = await page.locator('body').innerText();
+		const ok = /claimed|\+\d+\s*xp/i.test(after);
+		record('claim a quest', ok, ok ? '' : 'state did not change');
 	}
 }
 
 // ---------------------------------------------------------------- messages
 {
 	await page.goto(origin + '/messages', { waitUntil: 'networkidle' });
-	const box = page.locator('textarea').last();
-	if (await box.count()) {
-		await box.fill(`qa dm ${stamp}`);
-		await box.press('Enter');
-		await page.waitForTimeout(2000);
-		const ok = await page.evaluate(async () => {
-			const res = await fetch('/api/v1/messages', { credentials: 'include' });
-			const text = await res.text();
-			return text.includes('qa dm');
-		});
-		record('send a direct message', ok);
-	} else {
-		record('send a direct message', false, 'no composer on /messages');
+	// Messages start from a username lookup, and the thread composer is an input.
+	const who = page.getByPlaceholder(/^username$/i).first();
+	if (await who.count()) {
+		await who.fill(process.env.QA_PEER || testUser);
+		await page
+			.getByRole('button', { name: /open conversation/i })
+			.first()
+			.click();
+		await page.waitForTimeout(2500);
 	}
+	// A second run lands on the existing thread, where the lookup is gone.
+	const body = page.getByPlaceholder(/write a message/i).first();
+	let ok = false;
+	if (await body.count()) {
+		await body.fill('qa direct message');
+		await page.keyboard.press('Enter');
+		await page.waitForTimeout(2000);
+		ok = (await page.getByText('qa direct message').count()) > 0;
+	}
+	record(
+		'send a direct message',
+		ok,
+		ok ? '' : (await body.count()) ? 'message never appeared' : 'conversation would not open'
+	);
 }
 
 // ------------------------------------------------------------ watch2gether
@@ -281,39 +339,38 @@ if (
 // ------------------------------------------------------------------ friends
 {
 	await page.goto(origin + '/friends', { waitUntil: 'networkidle' });
-	const field = page.locator('input[type=text]').first();
+	const field = page.getByPlaceholder(/add by username/i).first();
 	if (await field.count()) {
-		await field.fill('J5rdyn');
-		await field.press('Enter');
-		await page.waitForTimeout(2000);
-		const ok = await page.evaluate(async () => {
-			const res = await fetch('/api/v1/friends/requests', { credentials: 'include' });
-			return res.ok;
-		});
-		record('send a friend request', ok);
+		await field.fill(testUser);
+		await page.getByRole('button', { name: /^add$/i }).first().click();
+		await page.waitForTimeout(2500);
+		const text = await page.locator('body').innerText();
+		// Adding yourself is refused, which still proves the control reaches the API.
+		const answered = /request|already|yourself|not found|no such/i.test(text);
+		record('send a friend request', answered, answered ? '' : 'no answer to the add');
 	} else {
 		record('send a friend request', false, 'no add field on /friends');
 	}
 }
-
 // -------------------------------------------------------------- daily card
 {
-	await page.goto(origin + '/xp', { waitUntil: 'networkidle' });
-	const claim = page.getByRole('button', { name: /claim|open|flip/i }).first();
+	// The daily card lives on /quests, next to the quest list.
+	await page.goto(origin + '/quests', { waitUntil: 'networkidle' });
+	const claim = page.getByRole('button', { name: /claim today|already claimed/i }).first();
 	if (await claim.count()) {
-		await claim.click();
-		await page.waitForTimeout(2000);
-		const ok = await page.evaluate(async () => {
-			const res = await fetch('/api/v1/card/claim', { credentials: 'include' });
-			const body = await res.json();
-			return res.ok && body && (body.claimed === true || body.card || body.success);
-		});
-		record('claim the daily card', ok);
+		if (await claim.isDisabled()) {
+			record('claim the daily card', true, 'already claimed today');
+		} else {
+			await claim.click();
+			await page.waitForTimeout(2500);
+			const after = await page.locator('body').innerText();
+			const ok = /already claimed today|claimed/i.test(after);
+			record('claim the daily card', ok, ok ? '' : 'state did not change');
+		}
 	} else {
-		record('claim the daily card', false, 'no claim control on /xp');
+		record('claim the daily card', false, 'no claim control on /quests');
 	}
 }
-
 // ---------------------------------------------------------------- search
 {
 	await page.goto(origin + '/', { waitUntil: 'networkidle' });

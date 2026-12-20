@@ -540,6 +540,32 @@
 				} else toasts.push('Security', body?.message ?? 'Could not update your email.', 'error');
 			});
 		}
+		// The captured markup ships both buttons with a static `disabled` and leaves
+		// them to the page's own script. Nothing opened them, so neither form could
+		// ever be submitted — pressing Enter did nothing at all.
+		const gate = (form: HTMLElement, button: HTMLButtonElement, ready: () => boolean) => {
+			if (button.dataset.gated) return;
+			button.dataset.gated = '1';
+			const sync = () => (button.disabled = !ready());
+			form.addEventListener('input', sync);
+			sync();
+		};
+		const field = (form: HTMLElement, id: string) =>
+			form.querySelector<HTMLInputElement>(`#${id}`)?.value ?? '';
+		if (passwordForm && passwordButton)
+			gate(passwordForm, passwordButton, () => {
+				const next = field(passwordForm, 'new-pw');
+				return (
+					!!field(passwordForm, 'current-pw') &&
+					next.length >= 8 &&
+					next === field(passwordForm, 'confirm-pw')
+				);
+			});
+		if (emailForm && emailButton)
+			gate(emailForm, emailButton, () => {
+				const next = field(emailForm, 'change-email-new');
+				return next.includes('@') && !!field(emailForm, 'change-email-pw');
+			});
 	}
 
 	function wireSync() {
@@ -1333,7 +1359,7 @@
 							<label>Per-Anime Overrides</label>
 							<div class="pref-control c-vqvdfg" style="justify-content: space-between; gap: 16px;">
 								<span
-																			style="flex: 1; min-width: 0; font-size: 12px; font-weight: 500; color: rgba(255, 255, 255, 0.62);"
+									style="flex: 1; min-width: 0; font-size: 12px; font-weight: 500; color: rgba(255, 255, 255, 0.62);"
 									>1 anime ignores the rules above with its own setting.</span
 								>
 								<button
@@ -1887,11 +1913,11 @@
 									autocomplete="current-password"
 								/>
 								<button
-										class="pw-toggle c-vqvdfg"
-										type="button"
-										aria-label="Show password"
-										aria-pressed="false"
-												onclick={togglePw}
+									class="pw-toggle c-vqvdfg"
+									type="button"
+									aria-label="Show password"
+									aria-pressed="false"
+									onclick={togglePw}
 									><svg
 										xmlns="http://www.w3.org/2000/svg"
 										width="24"
@@ -1923,11 +1949,11 @@
 									autocomplete="new-password"
 								/>
 								<button
-										class="pw-toggle c-vqvdfg"
-										type="button"
-										aria-label="Show password"
-										aria-pressed="false"
-												onclick={togglePw}
+									class="pw-toggle c-vqvdfg"
+									type="button"
+									aria-label="Show password"
+									aria-pressed="false"
+									onclick={togglePw}
 									><svg
 										xmlns="http://www.w3.org/2000/svg"
 										width="24"
@@ -2036,11 +2062,11 @@
 									autocomplete="current-password"
 								/>
 								<button
-										class="pw-toggle c-vqvdfg"
-										type="button"
-										aria-label="Show password"
-										aria-pressed="false"
-												onclick={togglePw}
+									class="pw-toggle c-vqvdfg"
+									type="button"
+									aria-label="Show password"
+									aria-pressed="false"
+									onclick={togglePw}
 									><svg
 										xmlns="http://www.w3.org/2000/svg"
 										width="24"
