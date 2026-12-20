@@ -169,6 +169,23 @@ blocked`); the Worker reaches AniList through `https://ch.4kun.top/api/anilist/*
   `cloudhubv2-*`. Vercel deploys need `VERCEL_ORG_ID` +
   `VERCEL_PROJECT_ID` because the token cannot read the account.
 
+## Streaming is another lane (owner, 2026-12-20)
+
+Do **not** modify the player, the stream resolver, or any `/proxy`, `/stream` or
+`/edge` route. That is streaming's lane, and changes here broke the live player
+once already.
+
+- Off limits: `src/lib/components/Player.svelte`, `src/routes/watch/**`,
+  `src/lib/server/anivexa.ts`, `src/lib/server/streams.ts`,
+  `src/lib/server/media.ts`, `src/lib/server/stream-token.ts`, and the
+  `/api/edge/stream`, `/api/edge/playlist`, `/api/edge/img` routes.
+- In lane: pages, backend, database, catalog, and performance work that does not
+  change what the player plays or how it resolves a source.
+- A performance pass is not a licence to swap a working stream path for a new one.
+
+`/api/edge/health`, `/search`, `/flags`, `/turnstile` and the R2 media route are
+not streaming and may be worked on.
+
 ## Cache policy (added 2026-12-20)
 
 Documents are never cacheable. `src/lib/server/cache-headers.ts` is applied in
