@@ -1649,10 +1649,11 @@ Verified in the browser, not just in the file: `divide-white/[0.06]` now compute
 to `oklab(… / 0.06)` on the row it applies to, and `bg-amber-500/[0.06]` to
 `oklab(0.769 0.064 0.177 / 0.06)`.
 
-Two notes for the next run. `npm run build` builds for Cloudflare by default, so a
-node build for staging needs `ADAPTER=node npm run build`; without it the server
-serves whatever `build/` held before, which is how a rebuilt stylesheet appeared
-unchanged. And the class audit now reads component `<style>` blocks and ignores
+Two notes for the next run. `npm run build` targets Vercel by default, so the
+staging server needs `ADAPTER=node npm run build` and the Worker needs
+`ADAPTER=cloudflare`; without the matching adapter the server keeps serving
+whatever `build/` held before, which is how a rebuilt stylesheet appeared
+unchanged while the asset hash stayed identical. And the class audit now reads component `<style>` blocks and ignores
 template-expression fragments, so scoped classes like `ar-zone` are no longer
 reported as undefined: 251 → 178, of which 145 are hooks (`lucide-*`, `group/*`,
 `cb*`, `ep-*`) that upstream's own sheet does not define either — leaving them
