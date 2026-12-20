@@ -1,0 +1,199 @@
+import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { XP_RULES } from '$lib/server/xp';
+
+/**
+ * Watch payouts used to be decided by numbers the browser sent: `currentTime`,
+ * `duration`, and a fraction derived from them. A page that posted
+ * `{currentTime: 9999, duration: 9999}` was paid for an episode it never played,
+ * and nothing tied the post to a watch page being open.
+ *
+ * The guard here issues a signed lease when the player opens, and only counts
+ * wall-clock time between heartbeats that arrive while that lease is valid. The
+ * client can still lie about *which* second it is on; it cannot lie about how
+ * long it has been open, cannot replay the same seconds twice, and cannot mint
+ * its own lease.
+ */
+
+export const WATCH_RULES = {
+	/** A lease outlives any episode; it is the player session, not the video. */
+	leaseTtlSecs: 6 * 60 * 60,
+	/** A heartbeat credits at most this much wall clock, so a 10-minute gap pays 45 s. */
+	beatMaxGapSecs: 45,
+	/** Two beats inside the same second credit nothing. */
+	beatMinGapSecs: 1,
+	/** Never credit more than this from one beat, whatever the timestamps say. */
+	maxBeatCreditSecs: 60,
+	/** Episode awards need this many accounted seconds, whatever the client claims. */
+	minAccountedSecs: XP_RULES.minEpisodeSecs,
+	/** Fraction of the episode that must be accounted for, when the length is known. */
+	payFraction: XP_RULES.watchedFraction,
+	/** More than this many episode payouts inside an hour pauses payouts for review. */
+	maxEpisodeAwardsPerHour: 6,
+	/** How long a soft freeze lasts before payouts resume on their own. */
+	freezeHours: 24
+} as const;
+
+export type WatchSession = {
+	id: string;
+	user_id: string;
+	anime_id: string;
+	episode_id: string;
+	/** Seconds accounted from heartbeats, never from client claims. */
+	seconds: number;
+	/** Distinct minute buckets credited, so a replayed beat cannot add a second minute. */
+	minutes: string[];
+	started_at: string;
+	last_beat_at: string;
+	lease_expires_at: string;
+	paid_at?: string | null;
+	anomalies: number;
+};
+
+const secret = () =>
+	process.env.WATCH_LEASE_SECRET ??
+	process.env.STREAM_TOKEN_SECRET ??
+	process.env.SESSION_SECRET ??
+	'dev-watch-lease';
+
+const b64 = (value: Buffer | string) => Buffer.from(value).toString('base64url');
+
+const sign = (payload: string) =>
+	createHmac('sha256', secret()).update(payload).digest('base64url');
+
+export type LeaseClaims = {
+	sub: string;
+	anime: string;
+	episode: string;
+	iat: number;
+	exp: number;
+	nonce: string;
+};
+
+/** Called when the player mounts. The claims are what the guard later trusts. */
+export function issueLease(
+	userId: string,
+	animeId: string,
+	episodeId: string,
+	now = Date.now()
+): { lease: string; claims: LeaseClaims } {
+	const claims: LeaseClaims = {
+		sub: userId,
+		anime: animeId,
+		episode: episodeId,
+		iat: Math.floor(now / 1000),
+		exp: Math.floor(now / 1000) + WATCH_RULES.leaseTtlSecs,
+		nonce: randomBytes(9).toString('base64url')
+	};
+	const payload = b64(JSON.stringify(claims));
+	return { lease: `${payload}.${sign(payload)}`, claims };
+}
+
+export function verifyLease(
+	lease: string | undefined | null,
+	now = Date.now()
+): LeaseClaims | null {
+	if (!lease || typeof lease !== 'string') return null;
+	const [payload, signature] = lease.split('.');
+	if (!payload || !signature) return null;
+	const expected = sign(payload);
+	const a = Buffer.from(signature);
+	const b = Buffer.from(expected);
+	if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
+	try {
+		const claims = JSON.parse(Buffer.from(payload, 'base64url').toString()) as LeaseClaims;
+		if (!claims?.sub || !claims?.anime || !claims?.episode) return null;
+		if (claims.exp * 1000 < now) return null;
+		return claims;
+	} catch {
+		return null;
+	}
+}
+
+export const leaseKey = (userId: string, animeId: string, episodeId: string) =>
+	`${userId}|${animeId}|${episodeId}`;
+
+export function newSession(claims: LeaseClaims, now = Date.now()): WatchSession {
+	const at = new Date(now).toISOString();
+	return {
+		id: leaseKey(claims.sub, claims.anime, claims.episode),
+		user_id: claims.sub,
+		anime_id: claims.anime,
+		episode_id: claims.episode,
+		seconds: 0,
+		minutes: [],
+		started_at: at,
+		last_beat_at: at,
+		lease_expires_at: new Date(claims.exp * 1000).toISOString(),
+		paid_at: null,
+		anomalies: 0
+	};
+}
+
+/**
+ * Credits a heartbeat. Returns how many seconds this beat added and whether the
+ * beat looked impossible (a gap far beyond the interval, or a clock running
+ * backwards). Impossible beats add nothing and count as an anomaly.
+ */
+export function creditBeat(
+	session: WatchSession,
+	now = Date.now()
+): { session: WatchSession; credited: number; anomaly: boolean } {
+	const last = Date.parse(session.last_beat_at) || now;
+	const gap = (now - last) / 1000;
+	const expired = Date.parse(session.lease_expires_at) < now;
+	const anomaly = gap < -WATCH_RULES.beatMinGapSecs || gap > WATCH_RULES.beatMaxGapSecs * 20;
+	if (expired || gap < WATCH_RULES.beatMinGapSecs) {
+		return { session, credited: 0, anomaly: false };
+	}
+	const credited = Math.min(gap, WATCH_RULES.beatMaxGapSecs, WATCH_RULES.maxBeatCreditSecs);
+	const before = session.seconds;
+	const after = before + credited;
+	const minutes = new Set(session.minutes);
+	for (let m = Math.floor(before / 60); m <= Math.floor(after / 60); m++) {
+		if (m * 60 < after) minutes.add(String(m));
+	}
+	return {
+		session: {
+			...session,
+			seconds: after,
+			minutes: [...minutes].sort((a, b) => Number(a) - Number(b)),
+			last_beat_at: new Date(now).toISOString(),
+			anomalies: session.anomalies + (anomaly ? 1 : 0)
+		},
+		credited,
+		anomaly
+	};
+}
+
+/**
+ * Whether a session has watched enough to be paid. `episodeSeconds` is the
+ * length the server knows about; when it is unknown only the floor applies.
+ */
+export function payoutReady(session: WatchSession, episodeSeconds?: number | null): boolean {
+	if (session.seconds < WATCH_RULES.minAccountedSecs) return false;
+	if (!episodeSeconds || episodeSeconds <= 0) return true;
+	return session.seconds >= episodeSeconds * WATCH_RULES.payFraction;
+}
+
+/** True while an account's payouts are paused for review. */
+export function frozen(
+	user: { trust?: { frozen_until?: string | null } | null },
+	now = Date.now()
+) {
+	const until = user.trust?.frozen_until;
+	if (!until) return false;
+	return Date.parse(until) > now;
+}
+
+export function freeze(
+	user: { trust?: Record<string, unknown> | null },
+	reason: string,
+	now = Date.now()
+) {
+	user.trust = {
+		...(user.trust ?? {}),
+		frozen_at: new Date(now).toISOString(),
+		frozen_until: new Date(now + WATCH_RULES.freezeHours * 3_600_000).toISOString(),
+		reason
+	};
+}

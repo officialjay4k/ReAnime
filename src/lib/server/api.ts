@@ -114,6 +114,17 @@ import { sendMail, verificationEmail, resetEmail, mailEnabled } from '$lib/serve
 import { rateLimit, clientKey } from '$lib/server/ratelimit';
 import { challenge, solutionValid, issueToken, tokenValid } from '$lib/server/human';
 import { completionAward, episodeAward, socialAward, streakAward } from '$lib/server/xp-award';
+import {
+	WATCH_RULES,
+	creditBeat,
+	freeze,
+	frozen,
+	issueLease,
+	leaseKey,
+	newSession,
+	payoutReady,
+	verifyLease
+} from '$lib/server/watch-guard';
 import { auraComment, auraLike, auraPost, auraRating, auraWatchlist } from '$lib/server/aura';
 import { registrationGate } from '$lib/server/registration';
 import { notify } from '$lib/server/notify';
@@ -1521,6 +1532,20 @@ const continueWatching: Handler = (ctx) => {
 	});
 };
 
+/** The length the server knows for an episode, in seconds; null when unknown. */
+const episodeLength = (animeId: string, episodeId: string): number | null => {
+	const anime =
+		resolveAnime(animeId) ??
+		searchCatalog().anime.find((entry) => entry.anime_id === animeId) ??
+		null;
+	if (!anime) return null;
+	const episode = episodesFor(anime).find(
+		(entry) => entry.episode_id === episodeId || String(entry.number) === episodeId
+	);
+	const duration = Number(episode?.duration ?? 0);
+	return duration > 0 ? duration : null;
+};
+
 const postProgress: Handler = async (ctx) => {
 	const user = authed(ctx);
 	const body = await ctx.request.json().catch(() => ({}));
@@ -1549,35 +1574,149 @@ const postProgress: Handler = async (ctx) => {
 	else store.progress.push(row);
 
 	const at = new Date().toISOString();
-	const fraction = row.duration > 0 ? row.current_time / row.duration : 0;
-	const episode = episodeAward({
-		ledger: awardLedger(user.id),
-		animeId: row.anime_id,
-		episodeId: row.episode_id,
-		watchedFraction: fraction,
-		seconds: row.duration,
-		level: user.level,
-		at
-	});
-	applyAward(user, episode);
-	if (episode.amount > 0) {
-		const lastPaidDay =
-			awardLedger(user.id)
-				.filter((r) => r.amount > 0 && r.key.startsWith('streak:'))
-				.map((r) => r.at.slice(0, 10))
-				.sort()
-				.pop() ?? null;
-		const streak = streakAward({
+	// Position is the browser's business — it is what the player resumes from. What
+	// gets paid is the time this server has seen the player open, against a lease
+	// it signed itself. Without a lease the progress still saves; it just pays
+	// nothing, and says so.
+	const lease =
+		verifyLease(String(body.lease ?? ctx.request.headers.get('x-watch-lease') ?? '')) ?? null;
+	const claimed =
+		lease && lease.sub === user.id && lease.anime === animeId && lease.episode === episodeId;
+	if (!claimed) {
+		applyAward(user, {
+			amount: 0,
+			reason: 'Watch session not verified',
+			key: `episode:${animeId}:${episodeId}`
+		});
+		save();
+		return ok({ success: true, progress: row, xp: 0, accounted_secs: 0, verified: false });
+	}
+
+	store.watch_sessions ??= [];
+	const sessionId = leaseKey(user.id, animeId, episodeId);
+	let session = store.watch_sessions.find((entry) => entry.id === sessionId);
+	if (!session) {
+		session = newSession(lease);
+		store.watch_sessions.push(session);
+	}
+	const beat = creditBeat(session);
+	Object.assign(session, beat.session);
+	// The player may be open on several devices; only the row this request found is
+	// rewritten, so a second tab cannot roll the counter back.
+
+	if (frozen(user)) {
+		save();
+		return ok({
+			success: true,
+			progress: row,
+			xp: 0,
+			accounted_secs: session.seconds,
+			verified: true,
+			paused: true
+		});
+	}
+
+	const episodeSeconds = episodeLength(animeId, episodeId);
+	const alreadyPaid = Boolean(session.paid_at);
+	let paid = 0;
+	if (!alreadyPaid && payoutReady(session, episodeSeconds)) {
+		const fraction = episodeSeconds ? Math.min(1, session.seconds / episodeSeconds) : 1;
+		const decision = episodeAward({
 			ledger: awardLedger(user.id),
-			streak: user.streak,
-			lastPaidDay,
+			animeId,
+			episodeId,
+			watchedFraction: fraction,
+			seconds: session.seconds,
+			level: user.level,
 			at
 		});
-		user.streak = streak.streak;
-		applyAward(user, streak.decision);
+		if (decision.amount > 0) {
+			session.paid_at = at;
+			paid = decision.amount;
+			const recent = awardLedger(user.id).filter(
+				(entry) =>
+					entry.amount > 0 &&
+					entry.key.startsWith('episode:') &&
+					Date.now() - Date.parse(entry.at) < 3_600_000
+			).length;
+			if (recent >= WATCH_RULES.maxEpisodeAwardsPerHour) {
+				freeze(user, 'Episode payouts faster than a person can watch');
+				applyAward(user, {
+					amount: 0,
+					reason: 'Payouts paused for review',
+					key: `episode:${animeId}:${episodeId}`
+				});
+				save();
+				return ok({
+					success: true,
+					progress: row,
+					xp: 0,
+					accounted_secs: session.seconds,
+					verified: true,
+					paused: true
+				});
+			}
+		}
+		applyAward(user, decision);
+		if (decision.amount > 0) {
+			const lastPaidDay =
+				awardLedger(user.id)
+					.filter((entry) => entry.amount > 0 && entry.key.startsWith('streak:'))
+					.map((entry) => entry.at.slice(0, 10))
+					.sort()
+					.pop() ?? null;
+			const streak = streakAward({
+				ledger: awardLedger(user.id),
+				streak: user.streak,
+				lastPaidDay,
+				at
+			});
+			user.streak = streak.streak;
+			applyAward(user, streak.decision);
+		}
+	} else if (alreadyPaid) {
+		applyAward(user, {
+			amount: 0,
+			reason: 'Episode already paid',
+			key: `episode:${animeId}:${episodeId}`
+		});
 	}
+
 	save();
-	return ok({ success: true, progress: row, xp: episode.amount });
+	return ok({
+		success: true,
+		progress: row,
+		xp: paid,
+		accounted_secs: session.seconds,
+		verified: true,
+		ready: payoutReady(session, episodeSeconds)
+	});
+};
+
+/**
+ * The player asks for a lease when it mounts. Claims are bound to the account and
+ * the episode, so a lease for one episode cannot pay another.
+ */
+const watchLease: Handler = async (ctx) => {
+	const user = authed(ctx);
+	const body = await ctx.request.json().catch(() => ({}));
+	const animeId = String(body.animeId ?? body.anime_id ?? '');
+	const episodeId = String(body.episodeId ?? body.episode_id ?? '1');
+	if (!animeId) return json({ success: false, message: 'animeId required' }, { status: 400 });
+	const { lease, claims } = issueLease(user.id, animeId, episodeId);
+	const store = db();
+	store.watch_sessions ??= [];
+	const sessionId = leaseKey(user.id, animeId, episodeId);
+	const existing = store.watch_sessions.find((entry) => entry.id === sessionId);
+	if (existing) existing.lease_expires_at = new Date(claims.exp * 1000).toISOString();
+	else store.watch_sessions.push(newSession(claims));
+	save();
+	return ok({
+		success: true,
+		lease,
+		expires_at: new Date(claims.exp * 1000).toISOString(),
+		accounted_secs: existing?.seconds ?? 0
+	});
 };
 
 /* ------------------------------------------------------- watchlist + lists -- */
@@ -4421,6 +4560,7 @@ const ROUTES: [RegExp, Record<string, Handler>][] = [
 	],
 	[/^\/schedule$/, { GET: scheduleHandler }],
 	[/^\/watch\/continue$/, { GET: continueWatching }],
+	[/^\/watch\/lease$/, { POST: watchLease }],
 	[/^\/watchlist$/, { GET: watchlistList, POST: watchlistUpsert, DELETE: watchlistRemove }],
 	[
 		/^\/watchlist\/([^/]+)$/,

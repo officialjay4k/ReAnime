@@ -74,6 +74,12 @@ export interface User {
 	seleniteSpent?: number;
 	last_claim: string | null;
 	claimed_quests: string[];
+	/** Set when payouts are paused for review; never a ban, and it lapses on its own. */
+	trust?: {
+		frozen_at?: string;
+		frozen_until?: string;
+		reason?: string;
+	};
 	email_verified?: boolean;
 	verify_token?: string | null;
 	verify_expires?: string | null;
@@ -337,6 +343,8 @@ export interface DB {
 	xp_awards?: import('./xp-award').AwardRow[];
 	/** Every Selenite payment, paid or refused. */
 	aura_awards?: import('./aura').AuraRow[];
+	/** Signed watch leases and the seconds accounted against them. */
+	watch_sessions?: import('./watch-guard').WatchSession[];
 }
 
 export interface NewsViewRow {
@@ -939,7 +947,8 @@ export const COLLECTIONS = [
 	'media',
 	'news_views',
 	'chess_tables',
-	'chess_games'
+	'chess_games',
+	'watch_sessions'
 ] as const;
 
 /**
@@ -995,7 +1004,8 @@ const ROW_KEY: Record<string, (row: Record<string, any>) => string> = {
 	// One claim per user, item and day; the timestamp supplies the day.
 	shop_claims: (r) => `${r.user_id}|${r.item_id}|${String(r.at ?? '').slice(0, 10)}`,
 	level_events: (r) => `${r.user_id}|${r.level}`,
-	invites: (r) => String(r.code ?? r.id ?? '')
+	invites: (r) => String(r.code ?? r.id ?? ''),
+	watch_sessions: (r) => String(r.id ?? `${r.user_id}|${r.anime_id}|${r.episode_id}`)
 };
 
 const rowKey = (collection: string, row: Record<string, any>): string => {

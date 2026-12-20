@@ -570,6 +570,26 @@ export function destroySession(token: string): void {
 export function applyAward(user: User, decision: import('./xp-award').Decision): void {
 	const store = db();
 	if (!store.xp_awards) store.xp_awards = [];
+	// The ledger check lives in xp-award, but two requests can both pass it before
+	// either writes: the second one would pay twice. The key is the identity of the
+	// payout, so it is enforced here, at the one place every payout goes through.
+	if (decision.amount > 0) {
+		const alreadyPaid = store.xp_awards.some(
+			(row) => row.user_id === user.id && row.key === decision.key && row.amount > 0
+		);
+		if (alreadyPaid) {
+			store.xp_awards.unshift({
+				user_id: user.id,
+				key: decision.key,
+				amount: 0,
+				reason: 'Already paid',
+				at: new Date().toISOString()
+			});
+			if (store.xp_awards.length > 5000) store.xp_awards.length = 5000;
+			save();
+			return;
+		}
+	}
 	store.xp_awards.unshift({
 		user_id: user.id,
 		key: decision.key,

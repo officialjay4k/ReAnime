@@ -443,9 +443,30 @@
 	});
 
 	let saved = 0;
+	// Payouts are decided from this lease, not from the numbers posted below: the
+	// server counts the time the player has been open. A failed lease still saves
+	// progress, it just does not pay.
+	let lease = $state<string | null>(null);
+	let leaseFor = '';
+	async function ensureLease() {
+		if (!anime) return;
+		const key = `${anime.anime_id}:${epNumber}`;
+		if (lease && leaseFor === key) return;
+		try {
+			const res = await post<{ lease?: string }>('/api/v1/watch/lease', {
+				animeId: anime.anime_id,
+				episodeId: epNumber
+			});
+			lease = res?.lease ?? null;
+			leaseFor = key;
+		} catch {
+			lease = null;
+		}
+	}
 	async function save(t: number, duration: number, pct: number) {
 		if (!anime || Math.abs(t - saved) < 15) return;
 		saved = t;
+		await ensureLease();
 		await post('/api/v1/watch/progress', {
 			animeId: anime.anime_id,
 			episodeId: epNumber,
@@ -453,7 +474,8 @@
 			server,
 			currentTime: t,
 			duration,
-			progress: pct
+			progress: pct,
+			lease
 		}).catch(() => {});
 	}
 
