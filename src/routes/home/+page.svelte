@@ -4,6 +4,7 @@
 	import AnimeCard from '$lib/components/AnimeCard.svelte';
 	import ScheduleWidget from '$lib/components/ScheduleWidget.svelte';
 	import NoticeBanner from '$lib/components/NoticeBanner.svelte';
+	import ContinueWatchingV1 from '$lib/components/ContinueWatchingV1.svelte';
 	import TopTrending from '$lib/components/TopTrending.svelte';
 	import { titleOf } from '$lib/api';
 	import { ui } from '$lib/stores/app.svelte';
@@ -121,7 +122,9 @@
 		<div class="space-y-8 lg:col-span-8 xl:col-span-9">
 			<NoticeBanner notice={data.notice} />
 
-			{#if data.watching && data.watching.length}
+			{#if data.features?.playerV1}
+			<ContinueWatchingV1 rows={data.watching ?? []} />
+			{:else if data.watching && data.watching.length}
 			<section>
 				<div class="mb-5 flex items-center justify-between">
 					<div class="flex items-center gap-3">

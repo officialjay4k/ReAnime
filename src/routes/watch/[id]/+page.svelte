@@ -7,6 +7,7 @@
 	import CommentsSection from '$lib/components/CommentsSection.svelte';
 	import Player from '$lib/components/Player.svelte';
 import PlayerIsland from '$lib/player-v1/PlayerIsland.svelte';
+import { createProgressSaver } from '$lib/player-v1/progress';
 import { toV1Subtitles, isMp4Source } from '$lib/player-v1/adapt';
 	import { titleOf, post, get, del } from '$lib/api';
 	import { ui, toasts } from '$lib/stores/app.svelte';
@@ -406,26 +407,27 @@ import { toV1Subtitles, isMp4Source } from '$lib/player-v1/adapt';
 			.catch(() => {});
 	});
 
-	let saved = 0;
 	// The v1 player reports position only; duration arrives through onTimeUpdate.
 	let playerDuration = $state(0);
+	const progressSaver = createProgressSaver({
+		target: () =>
+			anime
+				? {
+						animeId: anime.anime_id,
+						episodeId: epNumber,
+						server,
+						language: lang as 'sub' | 'dub'
+					}
+				: null,
+		resumeAt: () => data.resume?.currentTime ?? 0,
+		send: (row) => post('/api/v1/watch/progress', row)
+	});
 	function saveFromPlayer(t: number, immediate?: boolean) {
-		void immediate;
-		const duration = playerDuration || 0;
-		void save(t, duration, duration > 0 ? (t / duration) * 100 : 0);
+		progressSaver.save(t, playerDuration || 0, immediate);
 	}
-	async function save(t: number, duration: number, pct: number) {
-		if (!anime || Math.abs(t - saved) < 15) return;
-		saved = t;
-		await post('/api/v1/watch/progress', {
-			animeId: anime.anime_id,
-			episodeId: epNumber,
-			language: lang,
-			server,
-			currentTime: t,
-			duration,
-			progress: pct
-		}).catch(() => {});
+	// The Svelte player reports duration itself; the v1 island reports it separately.
+	function save(t: number, duration: number) {
+		progressSaver.save(t, duration || playerDuration || 0);
 	}
 
 	// Relations arrive as bare AniList links; ones we have no artwork or title for

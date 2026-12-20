@@ -29,7 +29,7 @@ const getCached = <T>(
 const empty: Row = { data: [], next_cursor: null, has_more: false };
 
 export const load: PageLoad = async ({ fetch, parent }) => {
-	const { user } = await parent();
+	const { user, features } = await parent();
 	// Continue-watching is per account, so asking for it signed out only earns a 401.
 	const continueRail = user
 		? get<{ data: any[] }>(fetch, '/api/v1/watch/continue?limit=10', { data: [] })
@@ -60,6 +60,7 @@ export const load: PageLoad = async ({ fetch, parent }) => {
 			upcoming: upcoming.data,
 			upcoming_cursor: upcoming.next_cursor
 		},
+		features,
 		hero: trending.data,
 		watching: watching.data,
 		posts: posts.posts,
