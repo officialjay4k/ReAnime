@@ -81,38 +81,6 @@ animation: none;
 transition: none !important;
 }
 }
-/* Upstream opens with the labelled 14rem rail; the icon-only rail is what its
-   "Shrink the sidebar to symbols" button switches to. Same rules as the
-   settings-page rail, one rem narrower. */
-.sb.is-expanded {
-width: 14rem;
-grid-template-columns: minmax(0, 1fr);
-justify-items: stretch;
-padding-inline: 0.5rem;
-}
-.sb.is-expanded .sb-item {
-width: 100%;
-justify-content: flex-start;
-gap: 0.6875rem;
-padding-left: 0.75rem;
-}
-.sb.is-expanded .sb-rule {
-width: 100%;
-}
-.sb.is-expanded .sb-marker {
-width: calc(100% - 1rem);
-}
-/* The vendored sheet only un-hides labels under .is-wide; the expanded rail
-   needs the same treatment. */
-.sb.is-expanded .sb-label {
-display: block;
-overflow: hidden;
-font-size: 12.5px;
-font-weight: 600;
-white-space: nowrap;
-text-overflow: ellipsis;
-}
-
 /* Same scrollbar chrome as the original: a 10px rail with a translucent thumb. */
 ::-webkit-scrollbar {
 width: 10px;
@@ -130,11 +98,10 @@ border: 2px solid transparent;
 background: padding-box content-box rgba(255, 255, 255, 0.2);
 }
 
-/* The watch page leaves a 42px gutter between the player and the episode list,
-   and the player column takes whatever is left. */
+/* 16px between the player and the episode list, matching the reference. */
 @media (min-width: 64rem) {
 .watch-row {
-column-gap: 2.625rem;
+column-gap: 1rem;
 }
 }
 

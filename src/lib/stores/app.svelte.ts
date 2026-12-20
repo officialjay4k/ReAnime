@@ -51,9 +51,6 @@ const guestId = (): string => {
 class UiState {
 	guest = $state(guestId());
 	sidebarHidden = $state(read('sidebar_hidden', false));
-	// The original opens with the labelled 14rem rail and only shrinks to symbols
-	// on request; the icon-only rail is the collapsed state, not the default.
-	sidebarExpanded = $state(read('sidebar_expanded', true));
 	sidebarMore = $state(read('sidebar_more', false));
 	romajiTitles = $state(read('romaji_titles', false));
 	theaterMode = $state(read('theater_mode', false));
@@ -68,7 +65,6 @@ class UiState {
 
 	persist() {
 		write('sidebar_hidden', this.sidebarHidden);
-		write('sidebar_expanded', this.sidebarExpanded);
 		write('sidebar_more', this.sidebarMore);
 		write('romaji_titles', this.romajiTitles);
 		write('theater_mode', this.theaterMode);

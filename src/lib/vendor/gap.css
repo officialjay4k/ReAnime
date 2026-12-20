@@ -418,9 +418,9 @@
 @media (width >= 64rem){.lg\:max-h-\[calc\(100vh-7rem\)\]{max-height: calc(100vh - 7rem);}
 .lg\:grid-cols-\[1fr_360px\]{grid-template-columns: 1fr 360px;}
 .lg\:grid-cols-\[1fr_440px\]{grid-template-columns: 1fr 440px;}
-.lg\:pl-56{padding-left: calc(var(--spacing) * 56);}
 @media (hover: hover){:is(:where(.group):hover .lg\:group-hover\:opacity-100){opacity: 100%;}}}
 @media (width >= 80rem){.xl\:w-\[348px\]{width: 348px;}
+.xl\:w-\[374px\]{width: 374px;}
 .xl\:grid-cols-\[1fr_440px\]{grid-template-columns: 1fr 440px;}
 .xl\:gap-0{gap: 0px;}
 .xl\:pr-16{padding-right: calc(var(--spacing) * 16);}

@@ -124,7 +124,6 @@ const settingsView = $derived(page.url.pathname === '/profile' || page.url.pathn
 <IconSprite />
 
 {#if landing}
-	<Header {user} {unread} onsearch={() => (paletteOpen = true)} />
 	<main id="main" class="flex-1">
 		{@render children()}
 	</main>
@@ -134,9 +133,7 @@ const settingsView = $derived(page.url.pathname === '/profile' || page.url.pathn
                         ? ''
                         : settingsView
                                 ? 'sb-open lg:pl-60'
-                                : ui.sidebarExpanded
-                                        ? 'sb-open lg:pl-56'
-                                        : 'sb-open lg:pl-16'} sb-shift"
+                                : 'sb-open lg:pl-16'} sb-shift"
         >
 		<Header {user} {unread} onsearch={() => (paletteOpen = true)} />
 		{#if !errorView}<Sidebar />{/if}

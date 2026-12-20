@@ -978,7 +978,7 @@ import { toV1Subtitles, isMp4Source } from '$lib/player-v1/adapt';
 	</div>
 {/snippet}
 
-<div class="watch-page-enter mt-4 px-2 lg:px-4 xl:pr-16 xl:pl-12">
+<div class="watch-page-enter mt-4 px-2 lg:px-4 xl:px-8">
 	<div class="watch-row flex flex-col gap-4 lg:flex-row lg:items-stretch lg:justify-center">
 		{#if anime && !theatre}
 			<aside
@@ -1563,7 +1563,7 @@ import { toV1Subtitles, isMp4Source } from '$lib/player-v1/adapt';
 
 		{#if !theatre}
 			<aside
-				class="watch-episodes-enter relative flex w-full shrink-0 flex-col gap-3 pr-2 lg:max-h-[calc(100vh-7rem)] lg:w-[clamp(300px,calc(26vw_/_var(--vz)),380px)] lg:self-stretch xl:w-[348px]"
+				class="watch-episodes-enter relative flex w-full shrink-0 flex-col gap-3 pr-2 lg:max-h-[calc(100vh-7rem)] lg:w-[clamp(300px,calc(26vw_/_var(--vz)),380px)] lg:self-stretch xl:w-[374px]"
 			>
 				<div class="flex flex-row flex-wrap items-center justify-between gap-2">
 					<div class="flex items-center gap-2">
