@@ -3386,3 +3386,29 @@ step, so deploying is a separate action. Because build:cf now runs the entry
 patch, any deploy path that goes through `npm run build:cf` gets the cron handler;
 a path that calls vite build and wrangler deploy directly would not, and that is
 the one assumption worth confirming with whoever owns the deploy.
+## 2026-12-20 — queue items 1-3 re-verified, edge routes proved in workerd
+**974dd9a2 page switches, verified rather than assumed.** Live (ch.4kun.top) TTFB:
+`/` 0.74 s, `/home` 1.03 s, `/schedule` 0.18 s, `/news` 1.61 s, `/leaderboard`
+0.24 s, `/search` 0.58 s, `/shop` 0.22 s. No page is near the 54 s that started
+the task. Locally warm: `/home` 26 ms, `/leaderboard` 44 ms, `/settings` 1.6 ms,
+`/schedule` 19 ms. The one multi-second path is `/news` on a cold isolate (3.1 s
+locally, 1.6 s live): `refresh()` already writes the cache, the store row and the
+edge copy before it touches the publishers' og:image pages, so the cost is the
+documented first-request RSS fetch (three hosts, cold DNS/TLS) bounded by
+`COLD_WAIT_MS = 5000`. Not a regression, and not worth trading a correct first
+paint for.
+**bf313a0e anti-cheat, verified.** `tests/watch-guard.test.ts` 16/16.
+**e41896b4 polish, verified.** `AUDIT_BASE=http://127.0.0.1:12000 node
+scripts/axe-audit.mjs` after `npx playwright install chromium`: 52 routes, every
+one `critical 0 serious 0 all 0`. Legacy paths answer 308 as documented
+(`/settings` → `/profile/preferences`, `/w2g` → `/watch2gether`, `/browse` →
+`/search`), `/watchlist` is a real 200.
+**Edge routes proved in the deploy runtime.** The edge work had only been run
+under Node, and the deploy is about to carry it, so it was run under workerd with
+`wrangler dev --local` and a config stripped of Hyperdrive (the edge app answers
+before routing and touches no database). Results: `/api/edge/health` 200;
+`/api/edge/playlist` rewrites a real Mux manifest; `/api/edge/stream` with a Range
+header answers `206` with `Content-Range: bytes 0-1499/272412`; a private address
+answers `{"message":"private address"}`; an off-list host answers `host not
+allowed: evil.example`; `/api/edge/search?limit=500` returns 20. Nothing in the
+new surface depends on a Node-only API under `nodejs_compat`.
