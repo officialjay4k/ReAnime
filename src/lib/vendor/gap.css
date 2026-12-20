@@ -11,6 +11,9 @@
   .bottom-3 {
     bottom: calc(var(--spacing) * 3);
   }
+  .-m-2 {
+    margin: calc(var(--spacing) * -2);
+  }
   .mx-4 {
     margin-inline: calc(var(--spacing) * 4);
   }
@@ -539,6 +542,14 @@
     :is(:where(.group):hover .group-hover\:duration-1000) {
       --tw-duration: 1000ms;
       transition-duration: 1000ms;
+    }
+    :is(:where(.group\/btn):hover .group-hover\/btn\:bg-black\/90) {
+      background-color: color-mix(in srgb, #000 90%, transparent);
+    }
+    @supports (color: color-mix(in lab, red, red)) {
+      :is(:where(.group\/btn):hover .group-hover\/btn\:bg-black\/90) {
+        background-color: color-mix(in oklab, var(--color-black) 90%, transparent);
+      }
     }
     :is(:where(.group\/carousel):hover .group-hover\/carousel\:opacity-100) {
       opacity: 100%;

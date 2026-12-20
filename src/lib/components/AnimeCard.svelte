@@ -251,34 +251,38 @@
 						class="pointer-events-none absolute top-1.5 right-1.5 z-30 opacity-100 transition-opacity duration-150 sm:opacity-0 sm:group-hover:opacity-100"
 					>
 						<button
-							class="pointer-events-auto flex size-7 items-center justify-center rounded-full bg-black/70 text-white transition-colors hover:bg-black/90"
+							class="group/btn pointer-events-auto -m-2 flex size-11 items-center justify-center rounded-full"
 							aria-label="Manage Watchlist"
 							onclick={openFlip}
 						>
-							{#if status}
-								<svg
-									viewBox="0 0 24 24"
-									fill="none"
-									stroke="currentColor"
-									stroke-width="2"
-									stroke-linecap="round"
-									stroke-linejoin="round"
-									class="size-3.5"
-									aria-hidden="true"><use href="#pr-icon-pencil"></use></svg
-								>
-							{:else}
-								<svg
-									viewBox="0 0 24 24"
-									fill="none"
-									stroke="currentColor"
-									stroke-width="2"
-									stroke-linecap="round"
-									stroke-linejoin="round"
-									class="size-4"
-									aria-hidden="true"><use href="#pr-icon-plus"></use></svg
-								>
-							{/if}
-						</button>
+							<span
+								class="flex size-7 items-center justify-center rounded-full bg-black/70 text-white transition-colors group-hover/btn:bg-black/90"
+							>
+								{#if status}
+									<svg
+										viewBox="0 0 24 24"
+										fill="none"
+										stroke="currentColor"
+										stroke-width="2"
+										stroke-linecap="round"
+										stroke-linejoin="round"
+										class="size-3.5"
+										aria-hidden="true"><use href="#pr-icon-pencil"></use></svg
+									>
+								{:else}
+									<svg
+										viewBox="0 0 24 24"
+										fill="none"
+										stroke="currentColor"
+										stroke-width="2"
+										stroke-linecap="round"
+										stroke-linejoin="round"
+										class="size-4"
+										aria-hidden="true"><use href="#pr-icon-plus"></use></svg
+									>
+								{/if}
+							</span></button
+						>
 					</div>
 				{/if}
 

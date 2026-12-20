@@ -2,6 +2,22 @@
 
 Living log. Read this first if the session restarts.
 
+## 2026-12-16j — polish: the card overlay button was 28 px on touch
+
+**#3 e41896b4 polish.** Axe is clean (52/52 route×width, 0 critical, 0 serious,
+0 any) and the console sweep reports no errors on 26 signed-in routes. The
+touch-target audit did not: 56 controls under 44 px on `/home` and `/search`,
+all the same one — the "Manage Watchlist" overlay on every anime card, a 28 px
+circle in the card's corner.
+
+It is now a 44 px button with `-m-2` cancelling the layout growth and the 28 px
+circle as an inner span, so the painted control is unchanged and the hit area
+meets the 44 px rule. `scripts/audit-targets.mjs` reports 0 across the nine
+routes it walks, the card still opens the sign-in gate when anonymous (checked
+by clicking one), and `e2e/flows.spec.ts` is 42/42.
+
+**Gates.** 435 tests across 60 files, svelte-check 0 errors, node build clean.
+
 ## 2026-12-16i — queue re-check: page perf holds, one anti-cheat hole closed
 
 The queue's items were already marked done, so this pass re-measured them rather
@@ -3305,7 +3321,7 @@ ours.
 ## 2026-12-16k - CI gate on main, production latency, target-size root cause
 
 - [x] **CI install failure closed on the runner.** `fix(ci): align vitest with
-    the peer range wrangler requires` (7306ef8) is in `c2ef16e`, and the
+  the peer range wrangler requires` (7306ef8) is in `c2ef16e`, and the
       dispatched run at that commit (`50648824552`) finished **success**, so
       `npm ci` now resolves cleanly on the runner with npm 12 and npm 10.
 - [x] **main had no push CI at all.** The only workflow was `visual.yml`, and
@@ -3357,7 +3373,7 @@ ours.
       inactive day tabs at 4.48:1 (inherited `#737983` at `opacity:.85`). Both
       overridden in `app.css`, vendored sheets untouched.
 - [x] **a11y is now fully clean**: `AUDIT_BASE=http://127.0.0.1:12000 node
-    scripts/axe-audit.mjs` signed in reports `critical 0 serious 0 all 0` on
+  scripts/axe-audit.mjs` signed in reports `critical 0 serious 0 all 0` on
       all **52** route/viewport combinations. The previously documented
       exception on `/profile` is gone.
 - [x] CI green on the runner for `9394307`, `0337100` and `1547c9f` (install,
