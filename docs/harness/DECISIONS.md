@@ -1304,3 +1304,15 @@ it. And `pushNotifications` is gone from the stored settings: upstream's
 `/user/settings` object has exactly sixteen keys and its "Browser Notifications"
 row is a `Notification.requestPermission()` prompt, not a preference, so the row
 stays as a browser-permission control and the payload matches upstream again.
+
+## Shop effects only list art we actually hold
+
+The shop preview asked for `/profile-effects/<id>-b.webp` and `-f.webp` for
+every catalogue entry, but only eighteen ids have stills on disk and just six of
+those have a front layer (upstream itself answers 404 for `-f.webp`, so the
+front slot is drawn only where a file exists). The profile-effect catalogue was
+trimmed to the eighteen ids with art, `front: true` marks the six with a front
+still, and the page renders the front layer behind `{#if item.front}`. A
+network pass over sixteen pages now shows no missing subresources; the only
+remaining non-200 is `/api/v1/stream/segment` answering 502 in the sandbox,
+because the external provider the relay proxies is unreachable from here.

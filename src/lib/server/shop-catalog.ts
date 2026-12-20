@@ -16,6 +16,8 @@ export interface CatalogItem {
 	rarity?: 'common' | 'rare' | 'legendary' | 'mythic' | 'ultra_mythic';
 	seasonId?: string;
 	claims?: number;
+	/** true when a front layer (``-f.webp``) exists beside the back still. */
+	front?: boolean;
 	image: string | null;
 }
 
@@ -475,39 +477,6 @@ export const UPSTREAM_CATALOG: CatalogItem[] = [
 	},
 	{
 		type: 'profile_effect',
-		id: 'sakura',
-		name: 'Sakura Storm',
-		description: 'A gust of petals crosses the banner and a ring of them circles the avatar.',
-		price: 125,
-		rarity: 'legendary',
-		seasonId: 'profile-effects',
-		claims: 135,
-		image: '/cosmetics/sakura.avif'
-	},
-	{
-		type: 'profile_effect',
-		id: 'starfall',
-		name: 'Starfall',
-		description: 'A meteor shower crosses the banner and the last one hits the avatar.',
-		price: 125,
-		rarity: 'legendary',
-		seasonId: 'profile-effects',
-		claims: 102,
-		image: null
-	},
-	{
-		type: 'profile_effect',
-		id: 'kochou',
-		name: 'Kochou',
-		description: 'Glowing butterflies burst from the avatar and stream across the banner.',
-		price: 125,
-		rarity: 'legendary',
-		seasonId: 'profile-effects',
-		claims: 59,
-		image: null
-	},
-	{
-		type: 'profile_effect',
 		id: 'koi',
 		name: 'Koi',
 		description: 'Two koi leap across the banner, then circle the avatar.',
@@ -541,28 +510,6 @@ export const UPSTREAM_CATALOG: CatalogItem[] = [
 	},
 	{
 		type: 'profile_effect',
-		id: 'raijin',
-		name: 'Raijin',
-		description: 'Lightning walks down the banner and strikes the avatar.',
-		price: 150,
-		rarity: 'mythic',
-		seasonId: 'profile-effects',
-		claims: 43,
-		image: null
-	},
-	{
-		type: 'profile_effect',
-		id: 'crimson',
-		name: 'Crimson Slash',
-		description: 'Three blade cuts cross the banner and an X lands on the avatar.',
-		price: 150,
-		rarity: 'mythic',
-		seasonId: 'profile-effects',
-		claims: 98,
-		image: null
-	},
-	{
-		type: 'profile_effect',
 		id: 'hanabi',
 		name: 'Hanabi',
 		description: 'Fireworks burst over the banner, with a gold one behind the avatar.',
@@ -592,6 +539,7 @@ export const UPSTREAM_CATALOG: CatalogItem[] = [
 		rarity: 'mythic',
 		seasonId: 'profile-effects',
 		claims: 32,
+		front: true,
 		image: null
 	},
 	{
@@ -603,6 +551,7 @@ export const UPSTREAM_CATALOG: CatalogItem[] = [
 		rarity: 'mythic',
 		seasonId: 'profile-effects',
 		claims: 10,
+		front: true,
 		image: '/cosmetics/kitsune.avif'
 	},
 	{
@@ -614,6 +563,7 @@ export const UPSTREAM_CATALOG: CatalogItem[] = [
 		rarity: 'mythic',
 		seasonId: 'profile-effects',
 		claims: 20,
+		front: true,
 		image: null
 	},
 	{
@@ -625,17 +575,6 @@ export const UPSTREAM_CATALOG: CatalogItem[] = [
 		rarity: 'mythic',
 		seasonId: 'profile-effects',
 		claims: 145,
-		image: null
-	},
-	{
-		type: 'profile_effect',
-		id: 'seraph',
-		name: 'Seraph',
-		description: 'Wings of light unfold behind the avatar under a halo.',
-		price: 175,
-		rarity: 'mythic',
-		seasonId: 'profile-effects',
-		claims: 113,
 		image: null
 	},
 	{
@@ -658,6 +597,7 @@ export const UPSTREAM_CATALOG: CatalogItem[] = [
 		rarity: 'mythic',
 		seasonId: 'profile-effects',
 		claims: 62,
+		front: true,
 		image: null
 	},
 	{
@@ -702,6 +642,7 @@ export const UPSTREAM_CATALOG: CatalogItem[] = [
 		rarity: 'mythic',
 		seasonId: 'profile-effects',
 		claims: 41,
+		front: true,
 		image: null
 	},
 	{
@@ -735,6 +676,7 @@ export const UPSTREAM_CATALOG: CatalogItem[] = [
 		rarity: 'mythic',
 		seasonId: 'profile-effects',
 		claims: 85,
+		front: true,
 		image: null
 	},
 	{

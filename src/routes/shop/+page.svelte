@@ -19,6 +19,7 @@
 		claims?: number;
 		seasonId?: string;
 		brand?: string;
+		front?: boolean;
 		image?: string | null;
 	};
 	type Category = {
@@ -501,18 +502,20 @@
 													draggable="false"
 												/>
 											</div>
-											<img
-												class="pe-still pe-still-front c-s8xmg0"
-												src={`/profile-effects/${item.id}-f.webp`}
-												onerror={(e) =>
-													((e.currentTarget as HTMLImageElement).style.visibility = 'hidden')}
-												srcset={`/profile-effects/${item.id}-f-sm.webp 300w, /profile-effects/${item.id}-f.webp 600w`}
-												sizes="(min-width: 640px) 200px, 48vw"
-												alt=""
-												loading="lazy"
-												decoding="async"
-												draggable="false"
-											/>
+											{#if item.front}
+												<img
+													class="pe-still pe-still-front c-s8xmg0"
+													src={`/profile-effects/${item.id}-f.webp`}
+													onerror={(e) =>
+														((e.currentTarget as HTMLImageElement).style.visibility = 'hidden')}
+													srcset={`/profile-effects/${item.id}-f-sm.webp 300w, /profile-effects/${item.id}-f.webp 600w`}
+													sizes="(min-width: 640px) 200px, 48vw"
+													alt=""
+													loading="lazy"
+													decoding="async"
+													draggable="false"
+												/>
+											{/if}
 										</div>
 									</div>
 								{:else}
