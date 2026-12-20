@@ -3949,10 +3949,27 @@ const chatStream: Handler = (ctx) => {
  * the page offers the official provider instead.
  */
 const streamSources: Handler = async (ctx) => {
-	const animeId = ctx.url.searchParams.get('anime') ?? ctx.url.searchParams.get('id') ?? '';
+	const slug =
+		ctx.url.searchParams.get('anime') ??
+		ctx.url.searchParams.get('id') ??
+		ctx.url.searchParams.get('slug') ??
+		'';
 	const ep = ctx.url.searchParams.get('ep') ?? '1';
 	const lang = ctx.url.searchParams.get('lang') === 'dub' ? 'dub' : 'sub';
-	const sources = await serversFor(animeId, ep, lang);
+	const anime = slug ? (resolveAnime(slug) ?? animeFor(slug) ?? undefined) : undefined;
+	const anilist = ctx.url.searchParams.get('anilist') ?? anime?.anilist_id ?? null;
+	// Titles known only through the resolver still have sources; consulting the
+	// local media table alone left the documented `?anilist=` shape empty.
+	if (anime || anilist) {
+		const id = anime?.anime_id ?? String(anilist);
+		const playback = await resolvePlayback(id, anilist, ep, lang);
+		return ok({
+			success: playback.servers.length > 0,
+			provider: playback.provider ?? null,
+			sources: playback.servers
+		});
+	}
+	const sources = await serversFor(slug, ep, lang);
 	return ok({ success: true, provider: sources[0]?.provider ?? null, sources });
 };
 

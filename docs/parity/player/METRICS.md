@@ -32,7 +32,11 @@ sites. `v1` is `https://www.4kun.top/watch?id=154587&ep=1`, `clone` is
    player pill at 12px instead of 16px. Re-declared the breakpoint radius
    utilities in `radius.css`.
 5. Missing "Capture frame" button — added, canvas → PNG download.
-6. Quality menu button disappeared for guests: `maxHeight` filtered the level
+6. `/api/v1/stream/sources` only consulted the local media table, so the
+   documented `?anilist=` call (and a slug call) answered with an empty list
+   while `/stream/resolve` returned servers. It now accepts `anilist`, `anime`,
+   `id` and `slug`, and resolves through the same playback path.
+7. Quality menu button disappeared for guests: `maxHeight` filtered the level
    list to nothing on single-rendition streams. It now only caps the starting
    level and the menu lists every rendition.
 
