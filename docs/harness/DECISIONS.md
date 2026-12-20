@@ -1722,3 +1722,14 @@ Guide contrast: the guides are upstream markup, so their breadcrumb and result
 counter kept upstream's `white/30` (2.44:1). We override those two selectors to
 `white/62` inside a `.guide-html` wrapper instead of editing the extracted files,
 so the extraction stays verbatim and the deviation is visible in one place.
+## 2026-12-20 — Supabase/Hono task (70da7fd8): spec files absent, criteria taken from the brief
+The task named `/workspace/project/SUPABASE_OPTIMIZATION_SPEC.md` and
+`/workspace/project/HONO_EDGE_PLAN.md`. Neither file exists on this machine (the
+directory holds only `ReAnime` and `vendor`), and a filesystem search finds no
+copy. Rather than stop, the work follows the acceptance criteria stated in the
+brief itself: a Hono edge surface for stream and proxy only, never in front of
+all of SvelteKit; no whole-document reads in audited paths; paginated lists
+capped at 20; no N+1; edge-cached public reads; batched writes with a 60-second
+visibility window and an idempotency key; R2/KV/DO/search/cron where each fits.
+If the real spec surfaces later it may ask for more, but none of this conflicts
+with it: the edge routes are additive and the store code is unchanged.
