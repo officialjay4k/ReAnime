@@ -27,6 +27,7 @@ import { clearartFor } from '$lib/hero-art';
 import { leave, touch, watchingEpisode, watchingTitle, isViewerId } from '$lib/server/presence';
 import logos from '../../../data/logos.json';
 import {
+	refreshFromDatabase,
 	storeReady,
 	db,
 	save,
@@ -62,6 +63,7 @@ import { nextLikeCount, resolveVote, type Vote } from '$lib/server/comment-votes
 import { xpPage } from '$lib/server/xp';
 import scheduleData from '../../../data/schedule.json';
 import {
+	userByIdentifier,
 	byId,
 	resolveAnime,
 	bucket,
@@ -291,9 +293,7 @@ const login: Handler = async (ctx) => {
 			{ status: 429 }
 		);
 	}
-	const user = db().users.find(
-		(u) => u.email.toLowerCase() === identifier || u.username.toLowerCase() === identifier
-	);
+	const user = await userByIdentifier(identifier);
 	if (!user || !verifyPassword(password, user.password)) {
 		return json({ message: 'Invalid email or password', success: false }, { status: 401 });
 	}
@@ -1459,7 +1459,9 @@ const progressFor = async (userId: string): Promise<Progress[]> => {
 				  where s.id = 'main' and p ->> 'user_id' = $1`,
 				[userId]
 			),
-			new Promise<{ row: Progress }[]>((resolve) => setTimeout(() => resolve([]), 2_500))
+			// A cold Hyperdrive connection can take longer than the auth lookups'
+			// budget; the shelf and the resume point are worth waiting for.
+			new Promise<{ row: Progress }[]>((resolve) => setTimeout(() => resolve([]), 8_000))
 		]);
 		return rows.map((r) => r.row);
 	} catch {
@@ -1476,14 +1478,13 @@ const continueWatching: Handler = async (ctx) => {
 	// from the most recent episode.
 	const store = db();
 	const remote = await progressFor(user.id);
-	if (remote.length) {
-		// Replace this user's rows outright: keeping the local copy of a row the
-		// remote list also returns renders the same episode twice.
-		store.progress = [...store.progress.filter((p) => p.user_id !== user.id), ...remote];
-	}
+	// The rows just read win over this isolate's copy, which may predate them, but
+	// nothing is written back: assigning here would queue the whole array for commit
+	// and a stale array deletes rows other isolates wrote.
+	const mine = remote.length ? remote : store.progress.filter((p) => p.user_id === user.id);
 	const latest = new Map<string, Progress>();
-	for (const p of store.progress) {
-		if (p.user_id !== user.id || !byId(p.anime_id)) continue;
+	for (const p of mine) {
+		if (!byId(p.anime_id)) continue;
 		const seen = latest.get(p.anime_id);
 		if (!seen || +new Date(p.updated_at) > +new Date(seen.updated_at)) latest.set(p.anime_id, p);
 	}
@@ -1540,8 +1541,11 @@ const postProgress: Handler = async (ctx) => {
 		language: (body.language === 'dub' ? 'dub' : 'sub') as 'sub' | 'dub',
 		updated_at: new Date().toISOString()
 	};
+	// The row is written below and read back from the row; pushing it into the
+	// in-memory document would put the whole array in this isolate's delta, and
+	// that array knows nothing about rows another isolate wrote, so a later
+	// commit would drop them (and double up this one).
 	if (existing) Object.assign(existing, row);
-	else store.progress.push(row);
 	if (pgEnabled())
 		await replaceRow('progress', row, {
 			user_id: row.user_id,
@@ -1549,33 +1553,39 @@ const postProgress: Handler = async (ctx) => {
 			episode_id: row.episode_id
 		});
 
+	// The award path writes whole arrays back (users, xp_awards, notifications), so
+	// the document it mutates has to be the current one: a copy loaded before
+	// another isolate's signup would delete that account when this write commits.
+	await refreshFromDatabase();
+	const account = db().users.find((u) => u.id === user.id);
+	if (!account) return ok({ success: true, progress: row, xp: 0 });
 	const at = new Date().toISOString();
 	const fraction = row.duration > 0 ? row.current_time / row.duration : 0;
 	const episode = episodeAward({
-		ledger: awardLedger(user.id),
+		ledger: awardLedger(account.id),
 		animeId: row.anime_id,
 		episodeId: row.episode_id,
 		watchedFraction: fraction,
 		seconds: row.duration,
-		level: user.level,
+		level: account.level,
 		at
 	});
-	applyAward(user, episode);
+	applyAward(account, episode);
 	if (episode.amount > 0) {
 		const lastPaidDay =
-			awardLedger(user.id)
+			awardLedger(account.id)
 				.filter((r) => r.amount > 0 && r.key.startsWith('streak:'))
 				.map((r) => r.at.slice(0, 10))
 				.sort()
 				.pop() ?? null;
 		const streak = streakAward({
-			ledger: awardLedger(user.id),
-			streak: user.streak,
+			ledger: awardLedger(account.id),
+			streak: account.streak,
 			lastPaidDay,
 			at
 		});
-		user.streak = streak.streak;
-		applyAward(user, streak.decision);
+		account.streak = streak.streak;
+		applyAward(account, streak.decision);
 	}
 	save();
 	return ok({ success: true, progress: row, xp: episode.amount });
@@ -2044,11 +2054,14 @@ const watchData: Handler = async (ctx) => {
 	// No episode in the URL means "resume": the newest progress row wins, and a
 	// viewer with no history starts at the first episode. `ep=latest` follows the
 	// airing order, which is what the "latest episode" cards link to.
-	const resume = user
-		? db()
-				.progress.filter((p) => p.user_id === user.id && p.anime_id === anime.anime_id)
-				.sort((a, b) => b.updated_at.localeCompare(a.updated_at))[0]
-		: undefined;
+	// The row, not this isolate's copy: the position may have been written by the
+	// other device a moment ago, and a stale copy would resume from the start.
+	const fresh = user ? (await progressFor(user.id)).filter((p) => p.anime_id === anime.anime_id) : [];
+	const rows =
+		fresh.length || !user
+			? fresh
+			: db().progress.filter((p) => p.user_id === user.id && p.anime_id === anime.anime_id);
+	const resume = rows.sort((a, b) => b.updated_at.localeCompare(a.updated_at))[0];
 	const ep =
 		requested === 'latest'
 			? String(eps.at(-1)?.episode_id ?? '1')
@@ -2095,7 +2108,18 @@ const watchData: Handler = async (ctx) => {
 		next: eps.find((e) => e.number === Number(ep) + 1) ?? null,
 		prev: eps.find((e) => e.number === Number(ep) - 1) ?? null,
 		// Episode numbers the viewer has finished, so the list can dim them.
-		watched: watchedEpisodes(anime.anime_id, user)
+		watched: watchedEpisodes(anime.anime_id, user),
+		// The page resumes the player from this, so a second device picks up where
+		// the first one stopped instead of starting over.
+		resume: resume
+			? {
+					episodeId: resume.episode_id,
+					currentTime: resume.current_time,
+					duration: resume.duration,
+					language: resume.language,
+					server: resume.server
+			  }
+			: null
 	});
 };
 

@@ -647,6 +647,41 @@ async function userRow(userId: string): Promise<User | null> {
         }
 }
 
+async function identifierRow(identifier: string): Promise<User | null> {
+        if (!pgEnabled()) return null;
+        try {
+                const rows = await query<{ user: User }>(
+                        `select u as user
+                           from ${stateTable()} s
+                           cross join lateral jsonb_array_elements(s.doc -> 'users') u
+                          where s.id = 'main'
+                            and (lower(u ->> 'email') = $1 or lower(u ->> 'username') = $1)
+                          limit 1`,
+                        [identifier]
+                );
+                return rows[0]?.user ?? null;
+        } catch (err) {
+                console.error('[store] identifier lookup failed:', (err as Error).message);
+                return null;
+        }
+}
+
+/**
+ * Sign-in needs the account as it is now, not as this isolate last saw it. A
+ * copy loaded before the signup has no row at all, and one loaded before the
+ * confirmation link was clicked still reads unverified, so the database is
+ * asked whenever the cached answer would refuse the login.
+ */
+export async function userByIdentifier(identifier: string): Promise<User | null> {
+        const wanted = identifier.trim().toLowerCase();
+        const local = db().users.find(
+                (u) =>
+                        u.email.toLowerCase() === wanted || u.username.toLowerCase() === wanted
+        );
+        if (local && local.email_verified !== false) return local;
+        return (await within(identifierRow(wanted), 2_500)) ?? local ?? null;
+}
+
 async function sessionRow(token: string): Promise<User | null> {
         if (!pgEnabled()) return null;
         try {

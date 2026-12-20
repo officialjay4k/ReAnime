@@ -184,3 +184,19 @@ Hashed assets under `/_app/immutable/*` are the only thing cached for a year
 against any environment after touching headers, a hook, or `_headers`; it fails
 on a storable document or a non-immutable asset and prints `cf-cache-status`.
 Background: `docs/harness/CACHING.md`.
+
+## Harness notes (append-only, agent-maintained)
+
+- The live store is `reanime.state` (`PG_SCHEMA` unset → default `reanime`); `cloudhub.state`
+  is the older copy from before the current Worker config and is no longer written.
+  Both hold the owner row now, so a rollback to either schema keeps logins working.
+- Test accounts must be deleted in teardown. `.tmp/lib/acct.mjs` (`deleteAccount`,
+  `guardCleanup`) removes the user and every row that references it, in both schemas;
+  `.tmp/final-e2e.mjs`, `.tmp/cross-device.mjs` and `.tmp/continue-check.mjs` use it.
+  Never leave an account behind: production counts must stay at the real users only.
+- Progress reads race a cold Hyperdrive connection: `progressFor` waits 8 s, and the
+  layout loader resolves the session from the row (`currentUserFresh`) instead of the
+  isolate's copy, otherwise a fresh isolate paints signed-out and the player skips
+  every write.
+- `.tmp/purge.mjs` deletes anything whose username matches the test prefixes or whose
+  email is a test domain, keeping `KEEP_EMAILS` (default the two real accounts).
