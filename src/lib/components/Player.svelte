@@ -526,6 +526,24 @@
 	// the hovered timestamp is also sampled off the video element as it plays.
 	const frameCache = new Map<number, string>();
 	const FRAME_STEP = 10;
+	// The provider sheet is a network fetch and can fail on its own; a frame off the
+	// playing video is always local, so it backs every preview path.
+	const snapshotFrame = (): string | undefined => {
+		const video = art?.video;
+		if (!video || !video.videoWidth) return undefined;
+		const canvas = document.createElement('canvas');
+		canvas.width = 160;
+		canvas.height = 90;
+		const context = canvas.getContext('2d');
+		if (!context) return undefined;
+		try {
+			context.drawImage(video, 0, 0, canvas.width, canvas.height);
+			return canvas.toDataURL('image/webp', 0.6);
+		} catch {
+			return undefined;
+		}
+	};
+
 	const captureFrame = (): void => {
 		const player = art;
 		const video = player?.video;
@@ -630,7 +648,8 @@
 					`position:absolute;left:${-cue.x}px;top:${-cue.y}px;max-width:none;max-height:none;` +
 					`width:${width};height:${height};`;
 			} else {
-				const frame = nearestFrame(time) || poster;
+				captureFrame();
+				const frame = nearestFrame(time) || poster || snapshotFrame();
 				if (!frame) return;
 				tile.style.setProperty('background-image', `url("${frame}")`, 'important');
 				tile.style.setProperty('background-position', 'center', 'important');

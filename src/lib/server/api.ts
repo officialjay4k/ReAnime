@@ -31,6 +31,7 @@ import {
 	storeReady,
 	db,
 	save,
+	flush,
 	uid,
 	publicUser,
 	selfUser,
@@ -126,7 +127,7 @@ import {
 	offerDraw,
 	myTable
 } from './chess';
-import { pgEnabled, currentVersion } from './pg';
+import { pgEnabled, currentVersion, findUser } from './pg';
 import { getEdgeCache } from './edge-cache';
 
 type Ctx = { cookies: Cookies; url: URL; request: Request; params: Record<string, string> };
@@ -282,9 +283,18 @@ const login: Handler = async (ctx) => {
 			{ status: 429 }
 		);
 	}
-	const user = db().users.find(
+	let user = db().users.find(
 		(u) => u.email.toLowerCase() === identifier || u.username.toLowerCase() === identifier
 	);
+	// The local copy can predate a signup by a few seconds; a stale copy rejects a
+	// password that was just set, so the committed row is asked before giving up.
+	if (!user && pgEnabled()) {
+		const committed = await findUser(identifier).catch(() => null);
+		if (committed) {
+			db().users.push(committed as User);
+			user = db().users[db().users.length - 1];
+		}
+	}
 	if (!user || !verifyPassword(password, user.password)) {
 		return json({ message: 'Invalid email or password', success: false }, { status: 401 });
 	}
@@ -473,6 +483,17 @@ const signup: Handler = async (ctx) => {
 		);
 	}
 	save();
+	// The commit happens after the response unless it is verified here, and an account
+	// the client believes it created but the store never saw is a sign-in failure later.
+	if (pgEnabled() && !(await findUser(email).catch(() => null))) {
+		await flush().catch(() => {});
+		if (!(await findUser(email).catch(() => null))) {
+			return json(
+				{ message: 'Account could not be saved, please try again', success: false },
+				{ status: 503 }
+			);
+		}
+	}
 
 	if (!sent) {
 		const token = createSession(user.id);

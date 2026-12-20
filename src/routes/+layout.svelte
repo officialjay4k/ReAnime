@@ -120,6 +120,7 @@ const settingsView = $derived(page.url.pathname === '/profile' || page.url.pathn
 <IconSprite />
 
 {#if landing}
+	<Header {user} {unread} onsearch={() => (paletteOpen = true)} />
 	<main id="main" class="flex-1">
 		{@render children()}
 	</main>

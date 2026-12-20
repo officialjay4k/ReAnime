@@ -1063,7 +1063,10 @@ export function save(): void {
  * what makes a retry safe: another instance's unrelated rows stay, ours land,
  * and an update to a row both of us touched resolves to the newest writer.
  */
-const MAX_WRITE_ATTEMPTS = 6;
+// One row holds the whole document, so a busy page (progress, presence, chat) makes
+// conflicts routine. A dropped delta is an account or a vote that never existed, so the
+// retry budget has to outlast a burst rather than a single race.
+const MAX_WRITE_ATTEMPTS = 24;
 
 async function commit(delta: Delta, origin: DB): Promise<boolean> {
 	if (delta.empty) return true;
@@ -1082,7 +1085,7 @@ async function commit(delta: Delta, origin: DB): Promise<boolean> {
 			return true;
 		}
 		// Someone committed first: reload and replay onto their document.
-		await new Promise((r) => setTimeout(r, 15 * (attempt + 1)));
+		await new Promise((r) => setTimeout(r, 5 + Math.random() * 15 * Math.min(attempt + 1, 6)));
 	}
 	return false;
 }
@@ -1155,9 +1158,12 @@ export async function flush(): Promise<void> {
 			return false;
 		}
 	};
-	if (!delta.empty && !(await land())) {
+	for (let round = 0; round < 5; round++) {
+		if (delta.empty) break;
+		if (await land()) break;
 		await closePool();
-		if (!(await land())) {
+		if (round === 4) {
+			console.error('[db] write did not land after', round + 1, 'rounds');
 			dirty = true;
 			return;
 		}
