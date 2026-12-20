@@ -6,6 +6,8 @@
 	import AnimeRating from '$lib/components/AnimeRating.svelte';
 	import CommentsSection from '$lib/components/CommentsSection.svelte';
 	import Player from '$lib/components/Player.svelte';
+import PlayerIsland from '$lib/player-v1/PlayerIsland.svelte';
+import { toV1Subtitles, isMp4Source } from '$lib/player-v1/adapt';
 	import { titleOf, post, get, del } from '$lib/api';
 	import { ui, toasts } from '$lib/stores/app.svelte';
 
@@ -405,6 +407,13 @@
 	});
 
 	let saved = 0;
+	// The v1 player reports position only; duration arrives through onTimeUpdate.
+	let playerDuration = $state(0);
+	function saveFromPlayer(t: number, immediate?: boolean) {
+		void immediate;
+		const duration = playerDuration || 0;
+		void save(t, duration, duration > 0 ? (t / duration) * 100 : 0);
+	}
 	async function save(t: number, duration: number, pct: number) {
 		if (!anime || Math.abs(t - saved) < 15) return;
 		saved = t;
@@ -1073,6 +1082,29 @@
 								allowfullscreen
 							></iframe>
 						{:else if STREAM}
+							{#if data.features?.playerV1}
+								{#key `${epNumber}-${lang}`}
+									<PlayerIsland
+										streamUrl={STREAM}
+										isMp4={isMp4Source(selectedServer?.kind)}
+										audio={lang === 'dub' ? 'dub' : 'sub'}
+										subtitles={toV1Subtitles(selectedServer?.subtitles ?? [])}
+										intro={skipSpans.intro ?? selectedServer?.intro ?? null}
+										outro={skipSpans.outro ?? selectedServer?.outro ?? null}
+										autoPlay={autoplay}
+										autoSkip={autoskip}
+										autoNext={autonext}
+										initialTime={data.resume?.currentTime ?? 0}
+										userId={data.user?.id}
+										maxHeight={data.user ? undefined : 480}
+										onProgress={saveFromPlayer}
+										onTimeUpdate={(t: number, d: number) => (playerDuration = d)}
+										onEnded={() => {
+											if (autonext && epNumber < episodes.length) location.href = link(epNumber + 1);
+										}}
+									/>
+								{/key}
+							{:else}
 							<Player
 								src={STREAM}
 								forceSubs={lang === 'hsub'}
@@ -1106,6 +1138,7 @@
 								}}
 								ontheater={() => (theatre = !theatre)}
 							/>
+						{/if}
 						{:else}
 							<div class="grid h-full place-items-center overflow-y-auto px-6 py-8">
 								<div class="max-w-md text-center">

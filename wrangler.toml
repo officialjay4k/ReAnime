@@ -13,6 +13,8 @@ workers_dev = true
 [vars]
 SUPABASE_TABLE = "state"
 ANIVEXA_API_URL = "https://cloudhubv2-anivexa.itzjay4kyt.workers.dev"
+# The v1 player port. "off" restores the previous player without a revert.
+PLAYER_V1 = "on"
 
 [assets]
 binding = "ASSETS"

@@ -2021,6 +2021,19 @@ const watchData: Handler = async (ctx) => {
 		eps[0];
 	const episodeNumber = episode?.number ?? Number(ep);
 	const servers = await serversFor(card.anime_id, episodeNumber, lang);
+	// Where this episode was left off, so the player can resume. Scoped to the
+	// episode on screen, not the newest row for the series.
+	const resumeRow = user
+		? db().progress.find(
+				(p) =>
+					p.user_id === user.id &&
+					p.anime_id === anime.anime_id &&
+					String(p.episode_id) === String(ep)
+		  )
+		: undefined;
+	const episodeResume = resumeRow
+		? { currentTime: resumeRow.current_time, duration: resumeRow.duration }
+		: null;
 	const links = (animeFor(card.anime_id)?.external_links ?? anime.external_links ?? []) as {
 		site?: string;
 		url?: string;
@@ -2055,7 +2068,8 @@ const watchData: Handler = async (ctx) => {
 		next: eps.find((e) => e.number === Number(ep) + 1) ?? null,
 		prev: eps.find((e) => e.number === Number(ep) - 1) ?? null,
 		// Episode numbers the viewer has finished, so the list can dim them.
-		watched: watchedEpisodes(anime.anime_id, user)
+		watched: watchedEpisodes(anime.anime_id, user),
+		resume: episodeResume
 	});
 };
 
