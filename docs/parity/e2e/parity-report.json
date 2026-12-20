@@ -1,0 +1,75 @@
+{
+  "widths": [
+    {
+      "width": 390,
+      "island": true,
+      "video": true,
+      "videoBox": {
+        "w": 364,
+        "h": 205
+      },
+      "chromeButtons": 10,
+      "overflowX": -10,
+      "episodeList": true,
+      "errors": []
+    },
+    {
+      "width": 768,
+      "island": true,
+      "video": true,
+      "videoBox": {
+        "w": 742,
+        "h": 417
+      },
+      "chromeButtons": 10,
+      "overflowX": -10,
+      "episodeList": true,
+      "errors": []
+    },
+    {
+      "width": 1440,
+      "island": true,
+      "video": true,
+      "videoBox": {
+        "w": 912,
+        "h": 513
+      },
+      "chromeButtons": 10,
+      "overflowX": -10,
+      "episodeList": true,
+      "errors": []
+    },
+    {
+      "width": 1920,
+      "island": true,
+      "video": true,
+      "videoBox": {
+        "w": 1010,
+        "h": 568
+      },
+      "chromeButtons": 10,
+      "overflowX": -10,
+      "episodeList": true,
+      "errors": []
+    }
+  ],
+  "keyboard": {
+    "pausedAfterK": true,
+    "seekFrom": 5,
+    "seekRight": 15,
+    "seekLeft": 5,
+    "muted": true,
+    "unmuted": true,
+    "captionsBefore": [
+      "showing",
+      "showing"
+    ],
+    "captionsAfter": [
+      "showing"
+    ]
+  },
+  "axe": [],
+  "reducedMotion": "1e-06s",
+  "touch": 5,
+  "touchTotal": 10
+}

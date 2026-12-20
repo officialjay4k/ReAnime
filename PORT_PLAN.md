@@ -1,6 +1,7 @@
 # PORT_PLAN — v1 player → v2 (`player-v1-port`)
 
-Status: **awaiting manager approval. No code written yet.**
+Status: **approved; batches 1–5 landed on `player-v1-port`.** Deploy is blocked on a
+write-scoped Cloudflare token — see `docs/harness/DECISIONS.md`.
 Branch: `player-v1-port` (cut from `cf-migration` @ `d99b309`).
 Flag: `player_v1` (wrangler var, default `on` in preview, `off` on the live domain until parity passes).
 Deploy: Cloudflare only (`ADAPTER=cloudflare npm run build` → `wrangler deploy`, Worker `cloudhubv2-app`, `ch.4kun.top`).
@@ -193,6 +194,19 @@ the fallback is to satisfy libass from our relay as-is and log the delta.
 
 ---
 
-**Decision requested:** approve §2 (React island) and §3.3 (vendoring libass) or redirect.
-On approval I start at §3.1 and land it in batches: assets → island → HD → progress/continue →
-parity pass, committing each batch on `player-v1-port`.
+---
+
+## 8. Batches landed
+
+| Batch | Commit | What it contains |
+| --- | --- | --- |
+| 1 assets | prior | `liquid.css`, `stream-glass.css`, `playerLibs.ts` |
+| 2 island | prior | `VideoPlayer.tsx`, `GlassSlider.tsx`, `adapt.ts`, `PlayerIsland.svelte`, flag gate |
+| 3 HD | prior | manifest-derived `qualityLevels`, Auto/rendition menu, level tracking |
+| 4 progress | `c95b1ea` | `progress.ts` (30 s throttle, pause flush, no 0-over-resume), `ContinueWatchingV1.svelte`, watch-page wiring |
+| 5 parity | this commit | parity audit at 390/768/1440/1920, keyboard matrix, axe (0 violations after three `aria-label`s), reduced motion, `docs/parity/PLAYER-V1-PORT.md` |
+
+Deploy state: `ADAPTER=cloudflare npm run build` is green and the build runs under
+`wrangler dev --local` with the island mounted. `wrangler deploy` is refused by the
+read-only Cloudflare token in this environment; the exact command and the required
+scopes are in `docs/harness/DECISIONS.md`.

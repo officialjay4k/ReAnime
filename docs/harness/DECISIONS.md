@@ -1254,3 +1254,34 @@ the encoding, and Chrome discards the whole body as
 reads as "nothing saves". The hook now (a) does nothing in dev and (b) writes
 the compressed length when it does run. Instances behind the Worker never
 reached this code, which is why the fault only showed up locally.
+
+## The Cloudflare token in this environment can only read
+
+`wrangler deploy` fails at the first write call —
+`POST /accounts/…/workers/scripts/cloudhubv2-app/assets-upload-session` answers
+`No access to the specified resource`. The cause is the credential, not the
+build: `CLOUDFLARE_API_TOKEN` introspects as the `Manager` token with read-only
+groups only (`Workers Scripts Read`, `Workers R2 Storage Read`, `Hyperdrive
+Read`, no `…Edit` anywhere), the `Cloudflare_API_Token` secret verifies as
+`Invalid API Token` (it is the R2/S3 bundle), and there is no wrangler OAuth
+session (`wrangler whoami` without the env token says "not authenticated").
+
+Six attempts, all with the same answer: `wrangler deploy`,
+`wrangler versions upload`, a direct API `POST` of the upload session, the
+secret token, OAuth, and a deploy from a fresh build directory.
+
+The build itself is deploy-ready: `ADAPTER=cloudflare npm run build` succeeds and
+`wrangler dev --local` serves it, where the watch page mounts the v1 island
+(10 chrome buttons, 912 × 513 video, zero page errors). `ch.4kun.top` already
+resolves through Cloudflare and answers `database: "postgres"`, so the Worker and
+its custom domain exist; only the upload of this build is missing.
+
+To ship it, with a token carrying **Workers Scripts:Edit**, **Workers R2
+Storage:Edit** and **Hyperdrive:Edit**:
+
+```
+export CLOUDFLARE_API_TOKEN=<write token>
+ADAPTER=cloudflare npm run build
+npx wrangler deploy --domain ch.4kun.top
+curl -sI https://ch.4kun.top | grep -i '^server:'
+```

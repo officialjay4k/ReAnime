@@ -1555,7 +1555,7 @@ export default function VideoPlayer({
           )}
 
           <div className="relative pointer-events-auto z-[10005]" ref={volMenuRef}>
-            <button onClick={() => { setShowVolMenu(!showVolMenu); setShowSubsMenu(false); setShowQualityMenu(false); }} className="w-10 h-10 glass rounded-xl flex items-center justify-center text-white/80 hover:text-white hover:bg-white/20 transition-all outline-none shrink-0 border border-white/10 shadow-lg z-50">
+            <button onClick={() => { setShowVolMenu(!showVolMenu); setShowSubsMenu(false); setShowQualityMenu(false); }} title="Volume" aria-label="Volume" className="w-10 h-10 glass rounded-xl flex items-center justify-center text-white/80 hover:text-white hover:bg-white/20 transition-all outline-none shrink-0 border border-white/10 shadow-lg z-50">
               <VolumeIcon size={18} className="md:w-5 md:h-5" />
             </button>
             {showVolMenu && (
@@ -1573,7 +1573,7 @@ export default function VideoPlayer({
             <RotateCcw size={18} className="md:w-[26px] md:h-[26px]" />
             <span className="absolute text-[7px] md:text-[10px] font-bold mt-0.5">10</span>
           </button>
-          <button onClick={togglePlay} disabled={playbackLocked} className="w-16 h-16 md:w-24 md:h-24 rounded-full glass pointer-events-auto hover:bg-white/20 active:bg-white/30 transition-all flex items-center justify-center text-white shadow-[0_0_30px_rgba(255,255,255,0.15)] disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-transparent">
+          <button onClick={togglePlay} disabled={playbackLocked} aria-label={isPlaying ? 'Pause' : 'Play'} className="w-16 h-16 md:w-24 md:h-24 rounded-full glass pointer-events-auto hover:bg-white/20 active:bg-white/30 transition-all flex items-center justify-center text-white shadow-[0_0_30px_rgba(255,255,255,0.15)] disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-transparent">
             {isLoading && !error
               ? <Loader2 size={24} className="md:w-10 md:h-10 animate-spin" />
               : isPlaying
@@ -1613,7 +1613,7 @@ export default function VideoPlayer({
 
             {subtitles.length > 0 && (
               <div className="relative">
-                <button onClick={() => { if (playbackLocked) return; setShowSubsMenu(!showSubsMenu); setShowQualityMenu(false); setShowVolMenu(false); setShowSubSettings(false); setShowControls(true); }} disabled={playbackLocked} className={`w-10 h-10 md:w-12 md:h-12 rounded-full glass flex items-center justify-center transition-colors disabled:cursor-not-allowed disabled:opacity-35 ${activeSubIndex !== null ? 'text-system-blue border-system-blue/50 bg-system-blue/10 shadow-[0_0_15px_rgba(59,130,246,0.3)]' : 'text-white hover:bg-white/20 border-white/10'}`}>
+                <button onClick={() => { if (playbackLocked) return; setShowSubsMenu(!showSubsMenu); setShowQualityMenu(false); setShowVolMenu(false); setShowSubSettings(false); setShowControls(true); }} disabled={playbackLocked} title="Subtitles" aria-label="Subtitles" className={`w-10 h-10 md:w-12 md:h-12 rounded-full glass flex items-center justify-center transition-colors disabled:cursor-not-allowed disabled:opacity-35 ${activeSubIndex !== null ? 'text-system-blue border-system-blue/50 bg-system-blue/10 shadow-[0_0_15px_rgba(59,130,246,0.3)]' : 'text-white hover:bg-white/20 border-white/10'}`}>
                   <Subtitles size={18} className="md:w-5 md:h-5" />
                 </button>
                 {showSubsMenu && (
