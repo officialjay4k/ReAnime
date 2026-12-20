@@ -2954,3 +2954,26 @@ parser is now PostCSS; `src/lib/vendor/gap.css` went 36 KB → 41 KB with 16 rul
 regained and 5 stale ones dropped. Verified by computed style in Chromium, then
 `npm test` 336/336, `svelte-check` 0 errors, `audit-console` clean, `audit-pages`
 18/18, `audit-targets` 0 controls under 44 px.
+
+### Audit sweep, post-fix
+
+All harness scripts run against a fresh build:
+
+| Script | Result |
+|---|---|
+| `npm test` | 336/336 |
+| `svelte-check` | 0 errors, 97 warnings |
+| `audit-console` | clean across 13 routes |
+| `audit-pages` | 18/18 |
+| `audit-targets` | 0 controls under 44 px across 9 routes |
+| `capture-parity` | /home and watch page at 1440/768/390 refreshed |
+| `npm run build` | clean for node, Vercel and Cloudflare adapters |
+
+The audit servers are throwaway: `PORT=12013 DATABASE_URL='' REANIME_DATA_DIR=.tmp/audit-store-json
+REANIME_TEST_STORE=1 ALLOW_TEST_EMAILS=1 node server.js`, signed up through the
+human challenge, deleted with the store. Production Postgres is never used for
+probe accounts — signup there refuses test domains precisely so that mistake
+cannot happen quietly.
+
+Still open: the Cloudflare deploy, which needs a valid API token; the cutover is
+scripted and documented in `docs/harness/CUTOVER.md`.
