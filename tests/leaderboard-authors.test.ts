@@ -1,6 +1,6 @@
 import './isolate-data-dir';
 import { describe, expect, it } from 'vitest';
-import { db, save } from '../src/lib/server/db';
+import { db, save, type Comment } from '../src/lib/server/db';
 import { call } from './helpers/api';
 
 /**
@@ -12,30 +12,30 @@ import { call } from './helpers/api';
  * whole point of the snapshot.
  */
 
-const importComment = (overrides: Partial<ReturnType<typeof db>['comments'][number]>) => {
-	const store = db();
-	store.comments.push({
-		id: 'imported-comment-1',
-		user_id: 'upstream:4821',
-		target_type: 'anime',
-		target_id: 'probe-title',
-		body: 'this has unnecessarily good animation',
-		likes: 34,
-		dislikes: 0,
-		created_at: new Date().toISOString(),
-		pinned: false,
-		hidden: false,
-		spoiler: false,
-		author_snapshot: {
-			username: 'YuriDopted',
-			avatar: 'https://static.anicdn.cc/uploads/YuriDopted.png',
-			level: 12,
-			role: 'User'
-		},
-		source_id: '4821',
-		...overrides
-	});
-	save();
+const importComment = (overrides: Partial<Comment>) => {
+const row: Comment = {
+id: 'imported-comment-1',
+user_id: 'upstream:4821',
+target_type: 'anime',
+target_id: 'probe-title',
+body: 'this has unnecessarily good animation',
+parent_id: null,
+likes: 34,
+dislikes: 0,
+created_at: new Date().toISOString(),
+pinned: false,
+hidden: false,
+spoiler: false,
+author_snapshot: {
+username: 'YuriDopted',
+avatar: 'https://static.anicdn.cc/uploads/YuriDopted.png',
+level: 12,
+role: 'User'
+},
+source_id: '4821'
+};
+db().comments.push(Object.assign(row, overrides));
+save();
 };
 
 describe('leaderboard comment authors', () => {
