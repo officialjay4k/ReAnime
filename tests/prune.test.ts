@@ -1,6 +1,6 @@
 import './isolate-data-dir';
 import { describe, it, expect } from 'vitest';
-import { prune, type DB } from '../src/lib/server/db';
+import { pruneDoc, type DB } from '../src/lib/server/db';
 
 const day = 86_400_000;
 
@@ -33,13 +33,13 @@ function doc(): DB {
 describe('document pruning', () => {
 	it('drops sessions older than the cookie lifetime', () => {
 		const d = doc();
-		prune(d);
+		pruneDoc(d);
 		expect(d.sessions.map((s) => s.token)).toEqual(['fresh']);
 	});
 
 	it('keeps the newest notifications for each reader', () => {
 		const d = doc();
-		prune(d);
+		pruneDoc(d);
 		expect(d.notifications).toHaveLength(200);
 		expect(d.notifications[0].title).toBe('t0');
 		expect(d.notifications.at(-1)?.title).toBe('t199');
@@ -47,8 +47,9 @@ describe('document pruning', () => {
 
 	it('caps level history and the chat window', () => {
 		const d = doc();
-		prune(d);
-		expect(d.level_events).toHaveLength(500);
+		pruneDoc(d);
+		// The cap is per user, not global: one account keeps its last 40 level-ups.
+		expect(d.level_events).toHaveLength(40);
 		expect(d.level_events.at(-1)?.level).toBe(699);
 		expect(d.chat).toHaveLength(30);
 	});
@@ -59,7 +60,7 @@ describe('document pruning', () => {
 		d.notifications = d.notifications.slice(0, 3);
 		d.level_events = [];
 		d.chat = [];
-		prune(d);
+		pruneDoc(d);
 		expect(d.notifications).toHaveLength(3);
 	});
 });

@@ -55,7 +55,7 @@ import {
 	type Progress,
 	type Comment as CommentRow
 } from '$lib/server/db';
-import { randomBytes } from 'node:crypto';
+import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { DEFAULT_AVATAR, avatarOf } from '$lib/avatar';
 import { askKind, canAccept, pairOf } from '$lib/server/friends';
 import { nextLikeCount, resolveVote, type Vote } from '$lib/server/comment-votes';
@@ -112,6 +112,8 @@ import { shopPayload, shopItems, SLOT_OF, findItem } from '$lib/server/shop';
 import { chat } from '$lib/server/chat';
 import { sendMail, verificationEmail, resetEmail, mailEnabled } from '$lib/server/mail';
 import { addressOf, clientKey, policyFor, rateLimit, take } from '$lib/server/ratelimit';
+import { pruneAndFlush } from '$lib/server/maintenance';
+import { turnstileGate } from '$lib/server/turnstile';
 import { challenge, solutionValid, issueToken, tokenValid } from '$lib/server/human';
 import { completionAward, episodeAward, socialAward, streakAward } from '$lib/server/xp-award';
 import {
@@ -448,6 +450,21 @@ const signup: Handler = async (ctx) => {
 	const username = String(body.username ?? '').trim();
 	const password = String(body.password ?? '');
 	const code = String(body.code ?? body.invite ?? '').trim();
+	const turnstile = await turnstileGate(
+		body,
+		process.env.TURNSTILE_SECRET ?? '',
+		addressOf(ctx.request)
+	);
+	if (turnstile.required && !turnstile.ok) {
+		return json(
+			{
+				message: 'Complete the Turnstile check and try again',
+				success: false,
+				reason: turnstile.reason
+			},
+			{ status: 400 }
+		);
+	}
 
 	if (!rateLimit(clientKey(ctx.request, 'signup'), 5, HOUR)) {
 		return json({ message: 'Too many signups, try again later', success: false }, { status: 429 });
@@ -685,6 +702,26 @@ const setAnimeNotify: Handler = async (ctx) => {
 
 /** Health lives on its own route (`src/routes/api/v1/health/+server.ts`) so a
  *  cold isolate answers a 40-byte probe without the whole feature graph. */
+
+/**
+ * The cron target. Cloudflare's scheduled trigger cannot import this module, so
+ * `workers/entry.js` calls this endpoint with a bearer token. A token that is not
+ * configured means the endpoint is closed, not open: an unauthenticated prune
+ * would be a way to empty the session table.
+ */
+const maintenance: Handler = async (ctx) => {
+	const secret = process.env.MAINTENANCE_TOKEN ?? '';
+	if (!secret)
+		return json({ success: false, message: 'Maintenance is not configured' }, { status: 503 });
+	const given = ctx.request.headers.get('authorization') ?? '';
+	const expected = `Bearer ${secret}`;
+	// Constant-time comparison so the token cannot be guessed a byte at a time.
+	const same =
+		given.length === expected.length && timingSafeEqual(Buffer.from(given), Buffer.from(expected));
+	if (!same) return json({ success: false, message: 'Forbidden' }, { status: 403 });
+	const report = await pruneAndFlush();
+	return ok({ success: true, ...report });
+};
 
 const logout: Handler = (ctx) => {
 	const session = currentUser(ctx.cookies);
@@ -4611,6 +4648,7 @@ const ROUTES: [RegExp, Record<string, Handler>][] = [
 	[/^\/site$/, { GET: siteNotice }],
 	[/^\/admin\/export$/, { GET: adminExport }],
 	[/^\/admin\/import$/, { POST: adminImport }],
+	[/^\/maintenance$/, { POST: maintenance }],
 	[/^\/guidelines$/, { GET: guidelines }],
 	[/^\/site\/config$/, { GET: siteConfig }],
 	[/^\/chat\/stream$/, { GET: chatStream }],

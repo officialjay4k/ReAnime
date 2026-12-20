@@ -1,5 +1,5 @@
 name = "cloudhubv2-app"
-main = ".svelte-kit/cloudflare/_worker.js"
+main = "workers/entry.js"
 compatibility_date = "2025-09-01"
 compatibility_flags = ["nodejs_compat"]
 workers_dev = true
@@ -33,3 +33,27 @@ id = "919b13bc3d1d49ab9428ca9c745dafd2"
 [[services]]
 binding = "ANIVEXA"
 service = "cloudhubv2-anivexa"
+
+# Cron: the maintenance endpoint (expired sessions, abandoned watch sessions).
+# `workers/entry.js` is the wrapper that gives the scheduled event somewhere to
+# land; it delegates fetch to the adapter's generated worker.
+[triggers]
+crons = ["17 */6 * * *"]
+
+# Bindings the edge app (`/api/edge/*`) uses when they exist. Create them first,
+# then paste the ids, otherwise `wrangler deploy` refuses an unknown binding:
+#   npx wrangler kv namespace create FLAGS
+#   npx wrangler kv namespace create CACHE
+#   npx wrangler r2 bucket create reanime-media
+#
+# [[kv_namespaces]]
+# binding = "FLAGS"
+# id = "<from wrangler kv namespace create FLAGS>"
+#
+# [[kv_namespaces]]
+# binding = "CACHE"
+# id = "<from wrangler kv namespace create CACHE>"
+#
+# [[r2_buckets]]
+# binding = "MEDIA"
+# bucket_name = "reanime-media"

@@ -20,6 +20,7 @@ import { compressesUpstream } from '$lib/server/runtime';
 import { dev } from '$app/environment';
 import { initSentry, captureError } from '$lib/server/sentry';
 import { setInlineFeeds } from '$lib/server/news-feed';
+import { edge as edgeApi } from '$lib/server/edge/app';
 
 /** Resolve `work`, or give up after `ms` so a stalled dependency cannot hang the request. */
 async function deadline<T>(work: Promise<T>, label: string, ms: number): Promise<T | undefined> {
@@ -89,7 +90,20 @@ const compress = async (request: Request, response: Response): Promise<Response>
  * committed, and make sure our own writes are durable before the response
  * leaves, so a serverless instance can be recycled at any point.
  */
+/**
+ * `/api/edge/*` is answered by the Hono app before SvelteKit routing: these are
+ * binding-shaped answers (KV flags, R2 media, cached search) that should not pay
+ * for the page graph. Everything else falls through untouched.
+ */
+async function edgeRoute(event: Parameters<Handle>[0]['event']): Promise<Response | null> {
+	if (!event.url.pathname.startsWith('/api/edge/')) return null;
+	const env = (event.platform?.env ?? {}) as Record<string, unknown>;
+	return edgeApi.fetch(event.request, env as never, event.platform?.ctx as never);
+}
+
 export const handle: Handle = async ({ event, resolve }) => {
+	const handled = await edgeRoute(event);
+	if (handled) return handled;
 	// Workers reach Postgres through Hyperdrive; the pool cannot read a binding.
 	const binding = (
 		event.platform?.env as { HYPERDRIVE?: { connectionString?: string } } | undefined

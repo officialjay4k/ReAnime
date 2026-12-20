@@ -1143,34 +1143,8 @@ const MAX_NOTIFICATIONS_PER_USER = 200;
 const MAX_LEVEL_EVENTS = 500;
 const DOC_WARN_BYTES = 1_000_000;
 
-export function prune(doc: DB): void {
-	const now = Date.now();
-	if (Array.isArray(doc.sessions)) {
-		// Sessions carry no expiry of their own; 30 days matches the cookie.
-		doc.sessions = doc.sessions.filter((s) => {
-			const at = Date.parse(s.created_at ?? '');
-			return Number.isNaN(at) || now - at < 30 * 86_400_000;
-		});
-	}
-	if (Array.isArray(doc.notifications)) {
-		const byUser = new Map<string, Notification[]>();
-		for (const n of doc.notifications) {
-			const list = byUser.get(n.user_id) ?? [];
-			list.push(n);
-			byUser.set(n.user_id, list);
-		}
-		const kept: Notification[] = [];
-		for (const list of byUser.values()) {
-			list.sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
-			kept.push(...list.slice(0, MAX_NOTIFICATIONS_PER_USER));
-		}
-		doc.notifications = kept;
-	}
-	if (Array.isArray(doc.level_events) && doc.level_events.length > MAX_LEVEL_EVENTS) {
-		doc.level_events = doc.level_events.slice(-MAX_LEVEL_EVENTS);
-	}
-	if (Array.isArray(doc.chat) && doc.chat.length > 30) doc.chat = doc.chat.slice(-30);
-}
+/** Rows the pruning rules have dropped since this isolate started. */
+export const pruneMetrics = { sessions: 0, watchSessions: 0 };
 
 let writeEpoch = 0;
 
@@ -1180,7 +1154,7 @@ export const writeMark = (): number => writeEpoch;
 export function save(): void {
 	if (!cache) return;
 	writeEpoch++;
-	prune(cache);
+	pruneDoc(cache);
 	if (pgEnabled() && Buffer.byteLength(JSON.stringify(cache)) > DOC_WARN_BYTES) {
 		console.warn(
 			`[db] document is ${(Buffer.byteLength(JSON.stringify(cache)) / 1024 / 1024).toFixed(2)} MB`
@@ -1214,22 +1188,28 @@ export function save(): void {
  * egress bill. User content (posts, comments, lists, messages) is never touched.
  */
 const SESSION_KEEP = 8;
-const SESSION_MAX_AGE_DAYS = 120;
+const SESSION_MAX_AGE_DAYS = 30;
 const AWARD_KEEP = 200;
 const LEVEL_EVENT_KEEP = 40;
 
 export function pruneDoc(doc: DB): DB {
 	const now = Date.now();
+	// The cookie lives 30 days, so a row older than that can no longer authenticate
+	// anyone; keeping it only grows the document every write has to send.
 	const cutoff = now - SESSION_MAX_AGE_DAYS * 86_400_000;
 
 	const byUser = new Map<string, typeof doc.sessions>();
-	for (const session of doc.sessions) {
+	for (const session of doc.sessions ?? []) {
 		const at = Date.parse(session.created_at ?? '') || 0;
-		if (at && at < cutoff) continue;
+		if (at && at < cutoff) {
+			pruneMetrics.sessions++;
+			continue;
+		}
 		const list = byUser.get(session.user_id) ?? [];
 		list.push(session);
 		byUser.set(session.user_id, list);
 	}
+	const beforeCap = [...byUser.values()].reduce((n, list) => n + list.length, 0);
 	doc.sessions = [...byUser.values()].flatMap((list) =>
 		list.length <= SESSION_KEEP
 			? list
@@ -1237,6 +1217,35 @@ export function pruneDoc(doc: DB): DB {
 					.sort((a, b) => Date.parse(b.created_at ?? '') - Date.parse(a.created_at ?? ''))
 					.slice(0, SESSION_KEEP)
 	);
+	pruneMetrics.sessions += beforeCap - doc.sessions.length;
+
+	if (Array.isArray(doc.watch_sessions)) {
+		// A session with no heartbeat for two days can never pay out: the lease expired
+		// long ago, and a payout needs beats.
+		const beforeWatch = doc.watch_sessions.length;
+		doc.watch_sessions = doc.watch_sessions.filter((s) => {
+			const at = Date.parse(s.last_beat_at ?? s.started_at ?? '');
+			return Number.isNaN(at) || now - at < 2 * 86_400_000;
+		});
+		pruneMetrics.watchSessions += beforeWatch - doc.watch_sessions.length;
+	}
+
+	if (Array.isArray(doc.notifications)) {
+		const perUser = new Map<string, Notification[]>();
+		for (const n of doc.notifications) {
+			const list = perUser.get(n.user_id) ?? [];
+			list.push(n);
+			perUser.set(n.user_id, list);
+		}
+		const kept: Notification[] = [];
+		for (const list of perUser.values()) {
+			list.sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+			kept.push(...list.slice(0, MAX_NOTIFICATIONS_PER_USER));
+		}
+		doc.notifications = kept;
+	}
+
+	if (Array.isArray(doc.chat) && doc.chat.length > 30) doc.chat = doc.chat.slice(-30);
 
 	const trimAwards = <T extends { user_id: string }>(rows: T[] | undefined): T[] | undefined => {
 		if (!rows || rows.length <= AWARD_KEEP * 4) return rows;
@@ -1253,16 +1262,19 @@ export function pruneDoc(doc: DB): DB {
 	doc.xp_awards = trimAwards(doc.xp_awards);
 	doc.aura_awards = trimAwards(doc.aura_awards);
 
-	if (doc.level_events.length > LEVEL_EVENT_KEEP * 4) {
+	if (Array.isArray(doc.level_events) && doc.level_events.length > LEVEL_EVENT_KEEP * 4) {
+		// Keep each account's newest level-ups, not its first ones: the profile shows
+		// recent history, so trimming from the front would hide what people came to see.
 		const counts = new Map<string, number>();
 		const kept: typeof doc.level_events = [];
-		for (const row of doc.level_events) {
+		for (let i = doc.level_events.length - 1; i >= 0; i--) {
+			const row = doc.level_events[i];
 			const seen = counts.get(row.user_id) ?? 0;
 			if (seen >= LEVEL_EVENT_KEEP) continue;
 			counts.set(row.user_id, seen + 1);
 			kept.push(row);
 		}
-		doc.level_events = kept;
+		doc.level_events = kept.reverse();
 	}
 	return doc;
 }
@@ -1299,7 +1311,11 @@ export const PARTIAL_WRITE_KEYS = new Set([
  */
 export function canWritePartial(delta: Delta): boolean {
 	const touched = Object.keys(delta.collections);
-	return touched.length === 1 && Object.keys(delta.top).length === 0 && PARTIAL_WRITE_KEYS.has(touched[0]);
+	return (
+		touched.length === 1 &&
+		Object.keys(delta.top).length === 0 &&
+		PARTIAL_WRITE_KEYS.has(touched[0])
+	);
 }
 
 async function commit(delta: Delta, origin: DB): Promise<boolean> {
