@@ -1283,3 +1283,14 @@ A sweep of every `<button>` in the app turned up four that did nothing:
 `POST /friends/block` on a missing user answers 404 and on yourself 400; the
 happy path needs a second account, and sign-up is behind the human check, so
 it stays UNTESTED (see COVERAGE.md) instead of being faked with seeded users.
+
+## Comment votes are tri-state, like upstream's
+
+The capture shows `POST /anime/comment/like` taking
+`{commentId, likeState: "like"|"dislike"|"none"}` and rows carrying
+`isLiked`/`isUnliked` plus a dislike count, so the handler accepts `likeState`
+(the old `{id, like}` boolean still works) and replies with `likes`,
+`dislikes`, `likeState`, `isLiked` and `isUnliked`. The stored row keeps a
+`dislikes` counter so the number survives a reload, and the UI's dislike button
+now votes instead of sitting inert. Verified with a comment created and deleted
+through the API: dislike → like → none walked the counters back to zero.

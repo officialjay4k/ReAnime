@@ -134,6 +134,7 @@ export interface Comment {
 	body: string;
 	parent_id: string | null;
 	likes: number;
+	dislikes?: number;
 	created_at: string;
 	pinned: boolean;
 	hidden: boolean;

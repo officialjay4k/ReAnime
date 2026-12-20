@@ -438,10 +438,11 @@
 						{#each days as row, index (`${row.day}-${index}`)}
 							{@const total = dayTotal(row)}
 							{@const segs = segments(row)}
-							<button
-								type="button"
+							<div
 								class="xp-col"
 								class:is-dim={hover !== null && hover !== index}
+								role="img"
+								tabindex="0"
 								aria-label="{labelFor(row, index)}: {n(total)} XP"
 								onmouseenter={() => (hover = index)}
 								onmouseleave={() => (hover = null)}
@@ -486,7 +487,7 @@
 										{/if}
 									</span>
 								{/if}
-							</button>
+							</div>
 						{/each}
 					</div>
 				</div>

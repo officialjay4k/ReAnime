@@ -82,7 +82,9 @@
 				placeholder="Message…"
 				class="flex-1 rounded border border-white/10 bg-black/40 px-2 py-1.5 text-xs text-white outline-none focus:border-primary/60"
 			/>
-			<button class="rounded bg-primary px-3 text-[11px] font-bold text-black">Send</button>
+			<button type="submit" class="rounded bg-primary px-3 text-[11px] font-bold text-black"
+				>Send</button
+			>
 		</form>
 	</aside>
 </div>

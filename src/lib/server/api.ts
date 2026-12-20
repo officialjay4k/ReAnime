@@ -2433,7 +2433,10 @@ const commentShape = (
 		body: c.body,
 		parent_id: c.parent_id,
 		likes: c.likes,
+		dislikes: c.dislikes ?? 0,
 		user_like: voteOf('comment', c.id, viewer) === 1,
+		isLiked: voteOf('comment', c.id, viewer) === 1,
+		isUnliked: voteOf('comment', c.id, viewer) === -1,
 		created_at: c.created_at,
 		time: timeAgo(c.created_at),
 		pinned: c.pinned,
@@ -2597,6 +2600,7 @@ const commentVote = (c: CommentRow, userId: string, want: 1 | -1 | 0) => {
 	const dislikes = (db().votes ?? []).filter(
 		(v) => v.target_type === 'comment' && v.target_id === c.id && v.direction === -1
 	).length;
+	c.dislikes = dislikes;
 	return { likes: c.likes, dislikes, state };
 };
 
@@ -2605,8 +2609,20 @@ const likeComment: Handler = async (ctx) => {
 	const body = await ctx.request.json().catch(() => ({}));
 	const c = db().comments.find((x) => x.id === body.id);
 	if (!c) return json({ success: false }, { status: 404 });
-	const { likes, dislikes, state } = commentVote(c, user.id, body.like === false ? 0 : 1);
-	return ok({ success: true, likes, dislikes, user_vote: state, user_like: state === 1 });
+	const want =
+		body.likeState === 'dislike' ? -1 : body.likeState === 'none' ? 0 : body.like === false ? 0 : 1;
+	const { likes, dislikes, state } = commentVote(c, user.id, want as 1 | -1 | 0);
+	const likeState = state === 1 ? 'like' : state === -1 ? 'dislike' : 'none';
+	return ok({
+		success: true,
+		likes,
+		dislikes,
+		user_vote: state,
+		user_like: state === 1,
+		isLiked: state === 1,
+		isUnliked: state === -1,
+		likeState
+	});
 };
 
 const votePost: Handler = async (ctx) => {
