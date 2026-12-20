@@ -177,6 +177,26 @@ async function settle(page: Page) {
 			await Promise.all(
 				[...document.images].filter(inView).map((img) => img.decode().catch(() => undefined))
 			);
+			// Card covers are CSS background images, which `document.images` never sees:
+			// the news grid painted black boxes while every <img> had already decoded.
+			// Preload each URL so the frame paints the same bytes on every run.
+			const backgrounds = new Set<string>();
+			for (const element of document.querySelectorAll('*')) {
+				const style = getComputedStyle(element).backgroundImage;
+				if (!style || style === 'none') continue;
+				for (const match of style.matchAll(/url\("?([^")]+)"?\)/g)) backgrounds.add(match[1]);
+			}
+			await Promise.all(
+				[...backgrounds].slice(0, 60).map(
+					(url) =>
+						new Promise<void>((resolve) => {
+							const probe = new Image();
+							probe.onload = () => resolve();
+							probe.onerror = () => resolve();
+							probe.src = url;
+						})
+				)
+			);
 			await document.fonts.ready;
 		}),
 		page.waitForTimeout(6000)

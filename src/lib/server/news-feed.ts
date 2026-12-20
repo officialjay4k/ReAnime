@@ -7,6 +7,9 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { dataPath } from '$lib/server/data-path';
+// Covers resolved by a local run. The Worker's publisher fetches are refused
+// often enough that og:image comes back empty and every card paints blank.
+import knownImagesRaw from '../../../data/news-images.json?raw';
 import { db, save } from '$lib/server/db';
 
 export interface FeedArticle {
@@ -24,6 +27,8 @@ export interface FeedArticle {
 	read_minutes: number;
 	tags: string[];
 }
+
+const KNOWN_IMAGES: Record<string, string> = JSON.parse(knownImagesRaw) as Record<string, string>;
 
 const FEEDS = [
 	{ url: 'https://www.animecorner.me/feed/', name: 'Anime Corner' },
@@ -152,11 +157,12 @@ const parseRss = (xml: string, source: string): FeedArticle[] => {
 		const published = pick(item, 'pubDate') || pick(item, 'published') || pick(item, 'updated');
 		const when = published ? new Date(published) : new Date();
 		const excerpt = (paragraphs[0] ?? '').slice(0, 240);
+		const slug = slugify(`${title}-${source.split(' ')[0]}`);
 		out.push({
-			slug: slugify(`${title}-${source.split(' ')[0]}`),
+			slug,
 			title,
 			desc: excerpt,
-			image,
+			image: image || KNOWN_IMAGES[slug] || '',
 			source,
 			link,
 			published_at: Number.isNaN(when.getTime()) ? new Date().toISOString() : when.toISOString(),
