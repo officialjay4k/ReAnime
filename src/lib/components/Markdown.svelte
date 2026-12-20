@@ -6,14 +6,20 @@
 	const escape = (s: string) =>
 		s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
+	// Same allowlist as the server renderer: an escaped string still carries a
+	// scheme, and `[x](javascript:...)` would otherwise become a live anchor.
+	const safeUrl = (url: string) => (/^(?:https?:\/\/|\/(?!\/))/i.test(url) ? url : '');
+
 	const inline = (raw: string) =>
 		escape(raw)
-			.replace(/!\[[^\]]*\]\((https?:\/\/[^\s)]+)\)/g, '')
+			.replace(/!\[[^\]]*\]\(([^)\s]+)\)/g, (match, src) => (safeUrl(src) ? '' : match))
 			.replace(/\|\|(.+?)\|\|/g, '<button type="button" class="spoiler" data-spoiler>$1</button>')
-			.replace(
-				/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,
-				'<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>'
-			)
+			.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (match, label, href) => {
+				const url = safeUrl(href);
+				return url
+					? `<a href="${url}" target="_blank" rel="noopener noreferrer">${label}</a>`
+					: match;
+			})
 			.replace(/(^|\s)_([^_]+)_(?=\s|$)/g, '$1<em>$2</em>')
 			.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
 			.replace(/`([^`]+)`/g, '<code>$1</code>');
@@ -26,8 +32,8 @@
 			buffer = [];
 		};
 		for (const line of String(text ?? '').split('\n')) {
-			const img = line.match(/^\s*!\[[^\]]*\]\((https?:\/\/[^\s)]+)\)\s*$/);
-			if (img) {
+			const img = line.match(/^\s*!\[[^\]]*\]\(([^)\s]+)\)\s*$/);
+			if (img && safeUrl(img[1])) {
 				flush();
 				out.push({ kind: 'img', src: img[1] });
 			} else {

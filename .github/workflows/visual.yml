@@ -1,6 +1,13 @@
 name: Visual regression
 
 on:
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'static/**'
+      - 'e2e/**'
+      - 'playwright.config.ts'
+      - 'package.json'
   workflow_dispatch:
     inputs:
       base_url:
@@ -16,6 +23,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: write
 
 concurrency:
   group: visual-${{ github.ref }}
@@ -68,3 +76,59 @@ jobs:
           name: baselines
           path: e2e/visual.spec.ts-snapshots/
           retention-days: 7
+
+  # Pull requests are compared against a local build of the branch, so a PR
+  # cannot merge on a drifted frame and does not depend on a deploy having
+  # happened. The scheduled job above still checks what actually shipped.
+  pull-request:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      VISUAL_BASE_URL: http://127.0.0.1:12003
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Build
+        run: ADAPTER=node npm run build
+
+      - name: Start the server
+        run: |
+          PORT=12003 nohup node server.js > server.log 2>&1 &
+          for i in $(seq 1 40); do
+            if curl -fsS -o /dev/null http://127.0.0.1:12003/api/v1/health; then break; fi
+            sleep 1
+          done
+          curl -fsS -o /dev/null http://127.0.0.1:12003/api/v1/health
+
+      - name: Run visual suite
+        run: PLAYWRIGHT_JSON_OUTPUT_NAME=test-results/visual.json npx playwright test --reporter=json,list
+
+      - name: Diff summary
+        if: always()
+        run: node scripts/visual-summary.mjs test-results/visual.json
+
+      - name: Upload diff images
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-diff
+          path: |
+            test-results/
+            playwright-report/
+          retention-days: 14
+
+      - name: Server log
+        if: always()
+        run: tail -n 200 server.log || true
