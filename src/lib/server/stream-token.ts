@@ -30,6 +30,9 @@ const key = (): string =>
 	process.env.DATABASE_URL?.trim() ||
 	(ephemeral ||= randomBytes(32).toString('hex'));
 
+/** The same key the relay signs with, for cookies that must verify across isolates. */
+export const secretKey = (): string => key();
+
 export const b64 = (value: string): string => Buffer.from(value, 'utf8').toString('base64url');
 export const unb64 = (value: string): string => Buffer.from(value, 'base64url').toString('utf8');
 

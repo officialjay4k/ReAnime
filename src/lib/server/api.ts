@@ -55,6 +55,7 @@ import {
 	type Comment as CommentRow
 } from '$lib/server/db';
 import { randomBytes } from 'node:crypto';
+import { appendRow, replaceRow } from '$lib/server/pg';
 import { DEFAULT_AVATAR, avatarOf } from '$lib/avatar';
 import { askKind, canAccept, pairOf } from '$lib/server/friends';
 import { nextLikeCount, resolveVote, type Vote } from '$lib/server/comment-votes';
@@ -71,6 +72,8 @@ import {
 	nextAiring,
 	currentUser,
 	currentUserFresh,
+	IDENT_COOKIE,
+	identFor,
 	createSession,
 	destroySession,
 	grantXp,
@@ -128,7 +131,7 @@ import {
 	offerDraw,
 	myTable
 } from '$lib/server/chess';
-import { pgEnabled, currentVersion } from '$lib/server/pg';
+import { currentVersion, pgEnabled, query, stateTable } from '$lib/server/pg';
 import { getEdgeCache } from '$lib/server/edge-cache';
 
 type Ctx = { cookies: Cookies; url: URL; request: Request; params: Record<string, string> };
@@ -262,15 +265,19 @@ const periodBucket = (period: string) =>
 
 /* ------------------------------------------------------------------- auth -- */
 
-const setSessionCookie = (ctx: Ctx, token: string) =>
-	ctx.cookies.set('project_r_token', token, {
-		path: '/',
-		httpOnly: true,
-		sameSite: 'lax',
-		// Local dev and test hosts are plain http; anything public is https only.
-		secure: ctx.url.protocol === 'https:',
-		maxAge: 60 * 60 * 24 * 400
-	});
+const cookieOptions = (ctx: Ctx) => ({
+	path: '/',
+	httpOnly: true,
+	sameSite: 'lax' as const,
+	// Local dev and test hosts are plain http; anything public is https only.
+	secure: ctx.url.protocol === 'https:',
+	maxAge: 60 * 60 * 24 * 400
+});
+
+const setSessionCookie = (ctx: Ctx, token: string, userId?: string) => {
+	ctx.cookies.set('project_r_token', token, cookieOptions(ctx));
+	if (userId) ctx.cookies.set(IDENT_COOKIE, identFor(userId), cookieOptions(ctx));
+};
 
 const login: Handler = async (ctx) => {
 	const body = await ctx.request.json().catch(() => ({}));
@@ -301,7 +308,7 @@ const login: Handler = async (ctx) => {
 		);
 	}
 	const token = await createSession(user.id);
-	setSessionCookie(ctx, token);
+	setSessionCookie(ctx, token, user.id);
 	return ok({
 		message: 'Logged in successfully',
 		token,
@@ -450,6 +457,7 @@ const signup: Handler = async (ctx) => {
 		verify_expires: new Date(Date.now() + DAY).toISOString()
 	};
 	db().users.push(user);
+	if (pgEnabled()) await appendRow('users', user, 'id', user.id);
 
 	const mail = verificationEmail(username, verifyToken);
 	// Without a mailer there is no link to click, so verification is skipped
@@ -478,7 +486,7 @@ const signup: Handler = async (ctx) => {
 
 	if (!sent) {
 		const token = await createSession(user.id);
-		setSessionCookie(ctx, token);
+		setSessionCookie(ctx, token, user.id);
 		return ok({
 			message: 'Account created',
 			token,
@@ -516,7 +524,7 @@ const verifyEmail: Handler = async (ctx) => {
 	user.verify_expires = null;
 	save();
 	const session = await createSession(user.id);
-	setSessionCookie(ctx, session);
+	setSessionCookie(ctx, session, user.id);
 	return ok({
 		message: 'Email confirmed',
 		success: true,
@@ -671,6 +679,7 @@ const logout: Handler = (ctx) => {
 	const session = currentUser(ctx.cookies);
 	if (session) destroySession(session.token);
 	ctx.cookies.delete('project_r_token', { path: '/' });
+	ctx.cookies.delete(IDENT_COOKIE, { path: '/' });
 	return ok({ message: 'Logged out', success: true });
 };
 
@@ -1436,6 +1445,28 @@ const scheduleHandlerLocal: Handler = (ctx) => {
 
 /* ----------------------------------------------------------------- watch -- */
 
+/** A user's progress rows, read from the row itself. The document an isolate
+ *  holds can predate the last tick, and the shelf must not show an empty state
+ *  for an episode that was just watched. */
+const progressFor = async (userId: string): Promise<Progress[]> => {
+	if (!pgEnabled()) return [];
+	try {
+		const rows = await Promise.race([
+			query<{ row: Progress }>(
+				`select p as row
+				   from ${stateTable()} s
+				   cross join lateral jsonb_array_elements(s.doc -> 'progress') p
+				  where s.id = 'main' and p ->> 'user_id' = $1`,
+				[userId]
+			),
+			new Promise<{ row: Progress }[]>((resolve) => setTimeout(() => resolve([]), 2_500))
+		]);
+		return rows.map((r) => r.row);
+	} catch {
+		return [];
+	}
+};
+
 const continueWatching: Handler = async (ctx) => {
 	await currentUserFresh(ctx.cookies);
 	const user = authed(ctx);
@@ -1443,8 +1474,15 @@ const continueWatching: Handler = async (ctx) => {
 	// Progress is tracked per episode, so a series you have watched three
 	// episodes of has three rows. The shelf shows one card per series, taken
 	// from the most recent episode.
+	const store = db();
+	const remote = await progressFor(user.id);
+	if (remote.length) {
+		// Replace this user's rows outright: keeping the local copy of a row the
+		// remote list also returns renders the same episode twice.
+		store.progress = [...store.progress.filter((p) => p.user_id !== user.id), ...remote];
+	}
 	const latest = new Map<string, Progress>();
-	for (const p of db().progress) {
+	for (const p of store.progress) {
 		if (p.user_id !== user.id || !byId(p.anime_id)) continue;
 		const seen = latest.get(p.anime_id);
 		if (!seen || +new Date(p.updated_at) > +new Date(seen.updated_at)) latest.set(p.anime_id, p);
@@ -1504,6 +1542,12 @@ const postProgress: Handler = async (ctx) => {
 	};
 	if (existing) Object.assign(existing, row);
 	else store.progress.push(row);
+	if (pgEnabled())
+		await replaceRow('progress', row, {
+			user_id: row.user_id,
+			anime_id: row.anime_id,
+			episode_id: row.episode_id
+		});
 
 	const at = new Date().toISOString();
 	const fraction = row.duration > 0 ? row.current_time / row.duration : 0;

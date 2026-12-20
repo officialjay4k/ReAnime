@@ -645,7 +645,7 @@ import { toV1Subtitles, isMp4Source } from '$lib/player-v1/adapt';
 
 	const SHORTCUTS: { keys: string[]; label: string; sep?: string }[] = [
 		{ keys: ['Space', 'K'], label: 'Play / Pause' },
-		{ keys: ['←', '→'], label: 'Seek 5s' },
+		{ keys: ['←', '→'], label: 'Seek 10s' },
 		{ keys: ['J', 'L'], label: 'Seek 10s' },
 		{ keys: ['0', '9'], sep: '–', label: 'Jump to 0–90%' },
 		{ keys: ['Home', 'End'], label: 'Start / End' },
@@ -1416,7 +1416,7 @@ import { toV1Subtitles, isMp4Source } from '$lib/player-v1/adapt';
 											<div
 												class="grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-1.5 text-xs whitespace-nowrap text-zinc-300"
 											>
-												{#each SHORTCUTS as row (row.label)}
+												{#each SHORTCUTS as row (row.keys.join("+"))}
 													<span>
 														{#each row.keys as key, i (key)}
 															{#if i > 0}<span class="text-zinc-600">{row.sep ?? ' '}</span

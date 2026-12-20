@@ -1520,7 +1520,10 @@ export default function VideoPlayer({
   // subtitle menu so the `c` shortcut and the menu can never disagree.
   const toggleCaptions = () => {
     if (playbackLocked || subtitles.length === 0) return;
-    if (activeSubIndex === null) {
+    // `activeSubIndex` is React state and can lag a toggle that just turned the
+    // captions off, which made the second press cycle "off" again instead of
+    // restoring the remembered track. The ref is written synchronously.
+    if (!subtitleEnabledRef.current || activeSubIndex === null) {
       const index = resolveSubtitleIndex(subtitles, subtitleTrackRef.current);
       toggleSubtitle(subtitles[index], index);
       return;

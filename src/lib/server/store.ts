@@ -6,7 +6,9 @@ import type { Cookies } from '@sveltejs/kit';
 import catalogData from '../../../data/catalog.json';
 import slugAliases from '../../../data/slug-aliases.json';
 import { db, save, uid, levelFromXp, refreshFromDatabase, flush, type User } from '$lib/server/db';
-import { pgEnabled, query, stateTable } from '$lib/server/pg';
+import { createHmac, timingSafeEqual } from 'node:crypto';
+import { secretKey } from '$lib/server/stream-token';
+import { appendRow, pgEnabled, query, replaceRow, stateTable } from '$lib/server/pg';
 import { countersFor, searchCatalog } from '$lib/server/search-catalog';
 import { animeHas, hasTags } from '$lib/server/filters';
 
@@ -536,6 +538,39 @@ export function nextAiring(animeId: string) {
 
 export const TOKEN_COOKIE = 'project_r_token';
 
+/**
+ * A second cookie that names the account without asking the database. A Worker
+ * may hand a request to an isolate that never saw the sign-in, and a pooler that
+ * stalls for a moment must not turn a signed-in page into a 401; the signature
+ * makes the cookie as trustworthy as the session row it stands in for.
+ */
+export const IDENT_COOKIE = 'project_r_ident';
+
+const IDENT_TTL_MS = 400 * 24 * 60 * 60 * 1000;
+
+function identKey(): string {
+	return `ident:${secretKey()}`;
+}
+
+export function identFor(userId: string): string {
+        const exp = Date.now() + IDENT_TTL_MS;
+        const payload = `${userId}.${exp}`;
+        const mac = createHmac('sha256', identKey()).update(payload).digest('base64url');
+        return `${payload}.${mac}`;
+}
+
+export function identUserId(value: string | undefined): string | null {
+        if (!value) return null;
+        const [userId, expRaw, mac] = value.split('.');
+        const exp = Number(expRaw);
+        if (!userId || !mac || !Number.isFinite(exp) || Date.now() > exp) return null;
+        const want = createHmac('sha256', identKey()).update(`${userId}.${expRaw}`).digest('base64url');
+        const given = Buffer.from(mac);
+        const expected = Buffer.from(want);
+        if (given.length !== expected.length) return null;
+        return timingSafeEqual(given, expected) ? userId : null;
+}
+
 export interface SessionUser {
 	user: User;
 	token: string;
@@ -559,6 +594,19 @@ export async function currentUserFresh(cookies: Cookies): Promise<SessionUser | 
         const hit = currentUser(cookies);
         if (hit) return hit;
         const token = cookies.get(TOKEN_COOKIE);
+        const identId = identUserId(cookies.get(IDENT_COOKIE));
+        if (identId) {
+                const local = db().users.find((u) => u.id === identId);
+                if (local) {
+                        if (token) adoptSession(local, token);
+                        return { user: local, token: token ?? '' };
+                }
+                const row = await within(userRow(identId), 2_500);
+                if (row) {
+                        if (token) adoptSession(row, token);
+                        return { user: row, token: token ?? '' };
+                }
+        }
         if (!token) return null;
         // One row out of the document, for the request whose isolate loaded its copy
         // before the sign-in. The whole document is 80 kB and can miss a deadline;
@@ -579,6 +627,24 @@ function within<T>(work: Promise<T | null>, ms: number): Promise<T | null> {
                 work,
                 new Promise<null>((resolve) => setTimeout(() => resolve(null), ms))
         ]);
+}
+
+async function userRow(userId: string): Promise<User | null> {
+        if (!pgEnabled()) return null;
+        try {
+                const rows = await query<{ user: User }>(
+                        `select u as user
+                           from ${stateTable()} s
+                           cross join lateral jsonb_array_elements(s.doc -> 'users') u
+                          where s.id = 'main' and u ->> 'id' = $1
+                          limit 1`,
+                        [userId]
+                );
+                return rows[0]?.user ?? null;
+        } catch (err) {
+                console.error('[store] user lookup failed:', (err as Error).message);
+                return null;
+        }
 }
 
 async function sessionRow(token: string): Promise<User | null> {
@@ -616,8 +682,10 @@ function adoptSession(user: User, token: string): void {
 
 export async function createSession(userId: string): Promise<string> {
         const token = `project_r_${uid(32)}`;
-        db().sessions.push({ token, user_id: userId, created_at: new Date().toISOString() });
+        const row = { token, user_id: userId, created_at: new Date().toISOString() };
+        db().sessions.push(row);
         save();
+        if (pgEnabled()) await appendRow('sessions', row, 'token', token);
         // The cookie this returns is used on the very next request, which may be
         // answered by an isolate that has not seen the row yet.
         await flush();
