@@ -118,6 +118,7 @@ import { challenge, solutionValid, issueToken, tokenValid } from '$lib/server/hu
 import { completionAward, episodeAward, socialAward, streakAward } from '$lib/server/xp-award';
 import {
 	WATCH_RULES,
+	concurrentSession,
 	creditBeat,
 	freeze,
 	frozen,
@@ -1635,6 +1636,25 @@ const postProgress: Handler = async (ctx) => {
 		session = newSession(lease);
 		store.watch_sessions.push(session);
 	}
+	// Two episodes at once is not something a person does; refuse the credit and
+	// count a strike, so a tab farm pays nothing instead of six times.
+	const rival = concurrentSession(store.watch_sessions, user.id, sessionId);
+	if (rival) {
+		session.anomalies = (session.anomalies ?? 0) + 1;
+		if (session.anomalies >= WATCH_RULES.maxConcurrentStrikes) {
+			freeze(user, 'Two episodes playing at once');
+		}
+		save();
+		return ok({
+			success: true,
+			progress: row,
+			xp: 0,
+			accounted_secs: session.seconds,
+			verified: true,
+			concurrent: true
+		});
+	}
+
 	const beat = creditBeat(session);
 	Object.assign(session, beat.session);
 	// The player may be open on several devices; only the row this request found is
@@ -3489,10 +3509,17 @@ const questProgress = (userId: string, id: string): number => {
 	const todayOf = (value?: string) => String(value ?? '').slice(0, 10) === today;
 	switch (id) {
 		case 'watch_3':
+			// Progress rows are saved even for a player that never opened, so the quest counts
+			// the sessions the guard actually credited time to.
 			return new Set(
-				data.progress
-					.filter((p) => p.user_id === userId && todayOf(p.updated_at))
-					.map((p) => `${p.anime_id}:${p.episode_id}`)
+				(data.watch_sessions ?? [])
+					.filter(
+						(entry) =>
+							entry.user_id === userId &&
+							todayOf(entry.last_beat_at) &&
+							entry.seconds >= WATCH_RULES.minAccountedSecs
+					)
+					.map((entry) => `${entry.anime_id}:${entry.episode_id}`)
 			).size;
 		case 'comment_1':
 			return data.comments.filter((c) => c.user_id === userId && todayOf(c.created_at)).length;

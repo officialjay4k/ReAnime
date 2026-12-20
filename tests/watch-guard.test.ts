@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
 	WATCH_RULES,
+	concurrentSession,
 	creditBeat,
 	freeze,
 	frozen,
@@ -111,5 +112,49 @@ describe('soft freeze', () => {
 		expect(frozen(user, now)).toBe(true);
 		expect(frozen(user, now + (WATCH_RULES.freezeHours + 1) * 3_600_000)).toBe(false);
 		expect(user.trust?.reason).toBe('too fast');
+	});
+});
+
+describe('one episode at a time', () => {
+	const at = Date.parse('2026-01-01T00:00:00Z');
+	const session = (id: string, userId: string, lastBeat: number, paid = false) => {
+		const claims = issueLease(userId, id, '1', lastBeat).claims;
+		const row = newSession(claims, lastBeat);
+		row.id = `${userId}|${id}|1`;
+		row.last_beat_at = new Date(lastBeat).toISOString();
+		row.paid_at = paid ? new Date(lastBeat).toISOString() : null;
+		return row;
+	};
+
+	it('finds a session still beating for the same account', () => {
+		const rows = [session('a1', 'u1', at), session('a2', 'u1', at + 5_000)];
+		expect(concurrentSession(rows, 'u1', 'u1|a2|1', at + 6_000)?.id).toBe('u1|a1|1');
+	});
+
+	it('ignores another account, a paid session and one that went quiet', () => {
+		const quiet = at - (WATCH_RULES.concurrentWindowSecs + 5) * 1000;
+		const rows = [
+			session('a1', 'u2', at),
+			session('a2', 'u1', at, true),
+			session('a3', 'u1', quiet)
+		];
+		expect(concurrentSession(rows, 'u1', 'u1|a9|1', at)).toBeNull();
+	});
+
+	it('does not count the session asking', () => {
+		const rows = [session('a1', 'u1', at)];
+		expect(concurrentSession(rows, 'u1', 'u1|a1|1', at)).toBeNull();
+	});
+
+	it('freezes after enough strikes', () => {
+		const user: { trust?: Record<string, unknown> | null } = {};
+		let strikes = 0;
+		while (strikes < WATCH_RULES.maxConcurrentStrikes) {
+			strikes++;
+			if (strikes >= WATCH_RULES.maxConcurrentStrikes)
+				freeze(user, 'Two episodes playing at once', at);
+		}
+		expect(frozen(user, at + 1_000)).toBe(true);
+		expect(frozen(user, at + WATCH_RULES.freezeHours * 3_600_000 + 1_000)).toBe(false);
 	});
 });

@@ -29,6 +29,10 @@ export const WATCH_RULES = {
 	payFraction: XP_RULES.watchedFraction,
 	/** More than this many episode payouts inside an hour pauses payouts for review. */
 	maxEpisodeAwardsPerHour: 6,
+	/** A second session beating inside this window is two episodes playing at once. */
+	concurrentWindowSecs: 90,
+	/** Strikes from concurrent sessions before payouts pause. */
+	maxConcurrentStrikes: 3,
 	/** How long a soft freeze lasts before payouts resume on their own. */
 	freezeHours: 24
 } as const;
@@ -163,6 +167,25 @@ export function creditBeat(
 		credited,
 		anomaly
 	};
+}
+
+/**
+ * A person watches one episode at a time. Opening six tabs and beating all of them
+ * is the cheapest way to farm payouts, so a beat that lands while another session
+ * for the same account is still beating credits nothing.
+ */
+export function concurrentSession(
+	sessions: WatchSession[],
+	userId: string,
+	sessionId: string,
+	now = Date.now()
+): WatchSession | null {
+	const cutoff = now - WATCH_RULES.concurrentWindowSecs * 1000;
+	for (const other of sessions) {
+		if (other.user_id !== userId || other.id === sessionId || other.paid_at) continue;
+		if ((Date.parse(other.last_beat_at) || 0) > cutoff) return other;
+	}
+	return null;
 }
 
 /**

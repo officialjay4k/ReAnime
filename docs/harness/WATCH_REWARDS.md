@@ -77,13 +77,33 @@ why a payout did not happen instead of guessing.
 - A heartbeat loop that ran the full threshold paid the episode once and then
   refused the rest with "Episode already paid".
 
-Unit coverage: `tests/watch-guard.test.ts` (12 cases) — tampering, expiry,
-replay, long gaps, minute uniqueness, threshold arithmetic, freeze lapse.
+Unit coverage: `tests/watch-guard.test.ts` (16 cases) — tampering, expiry,
+replay, long gaps, minute uniqueness, threshold arithmetic, freeze lapse,
+concurrent sessions.
+
+## One episode at a time
+
+Wall-clock accounting made a single session honest, and left the cheapest farm
+open: six tabs on six episodes, all beating, all accruing. Nothing tied the
+credit to a person watching one thing.
+
+`concurrentSession()` answers whether another session for the same account beat
+inside `concurrentWindowSecs` (90). A beat that finds one credits nothing,
+counts a strike on the asking session, and at `maxConcurrentStrikes` (3) freezes
+payouts for the usual 24 hours. Paid sessions and sessions that went quiet are
+ignored, so finishing an episode and opening the next one is unaffected.
+
+The watch quest had the same shape of hole from the other side: `watch_3`
+counted progress rows, and the progress endpoint saves a row even for a player
+that never opened, so three crafted POSTs completed the quest. It now counts
+verified watch sessions — rows the guard credited at least
+`minAccountedSecs` to, touched today.
 
 ## Limits
 
 - The client still chooses *which* second it claims to be on; only the time the
   player is open is provable. That is the honest ceiling without server-side
   playback telemetry.
-- A session row is one row per account/anime/episode and is not pruned. It is
-  small, but a future pass should drop sessions older than the lease window.
+- A session row is one row per account/anime/episode. The maintenance sweep
+  drops abandoned ones (no beat, no payment, older than the lease window), so
+  the collection no longer grows without bound.
