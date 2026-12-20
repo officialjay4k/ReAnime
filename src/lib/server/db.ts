@@ -14,6 +14,7 @@ import {
 import { getEdgeCache } from '$lib/server/edge-cache';
 
 const STORE_CACHE_KEY = 'https://ch.4kun.top/__store-cache/doc';
+const STORE_VERSION_KEY = 'https://ch.4kun.top/__store-cache/version';
 const STORE_LAST_KEY = 'https://ch.4kun.top/__store-cache/doc/last';
 
 export type Role = 'User' | 'Mod' | 'Admin';
@@ -823,35 +824,91 @@ async function initStoreOnce(): Promise<void> {
  */
 let lastInit = 0;
 
-export async function refreshStore(): Promise<void> {
+/**
+ * The version probe is one small row, but it is one round trip on every request
+ * that reaches this isolate. Most of them find the same number, so the answer is
+ * shared through the colo cache for a few seconds: a reader is at most that far
+ * behind, and a caller that needs certainty passes `force`.
+ */
+const VERSION_TTL = 5;
+let probing: Promise<void> | null = null;
+
+async function probeVersion(): Promise<number> {
+	const edge = getEdgeCache();
+	if (edge) {
+		try {
+			const hit = await edge.match(STORE_VERSION_KEY);
+			if (hit) {
+				const cached = (await hit.json()) as { version?: number };
+				if (typeof cached?.version === 'number') return cached.version;
+			}
+		} catch {
+			/* an empty cache is not an error */
+		}
+	}
+	const version = await currentVersion();
+	if (edge) {
+		try {
+			await edge.put(
+				STORE_VERSION_KEY,
+				new Response(JSON.stringify({ version }), {
+					headers: {
+						'content-type': 'application/json',
+						'cache-control': `public, max-age=${VERSION_TTL}`
+					}
+				})
+			);
+		} catch {
+			/* caching is an optimisation */
+		}
+	}
+	return version;
+}
+
+/**
+ * Serverless instances each hold a copy of the document, so a request must not
+ * act on a stale one. Refreshing per request keeps reads current; the write path
+ * merges when another instance committed first, so appends (signups, chat,
+ * comments) are never dropped by a lost update.
+ *
+ * One probe runs at a time per isolate: a page that fans out eight calls used to
+ * queue eight identical version queries behind a pool of two connections.
+ */
+export async function refreshStore(options: { force?: boolean } = {}): Promise<void> {
 	// A fresh isolate just read the document; a second read in the same breath only
 	// adds a round trip to the first paint.
-	if (Date.now() - lastInit < 1000) return;
+	if (!options.force && Date.now() - lastInit < 1000) return;
 	if (!pgEnabled() || !cache) return;
 	// Inline mode has no background write to protect, and skipping the check while
 	// dirty left an isolate serving its own stale copy forever.
 	if (!inlineWrites && (dirty || pending)) return;
+	if (probing) return probing;
 	const now = Date.now();
-	if (now - lastRefresh < 200) return;
+	if (!options.force && now - lastRefresh < 2_000) return;
 	lastRefresh = now;
-	try {
-		// A version probe is one small row; the document is 12 kB. Most requests
-		// find the version unchanged and stop here.
-		if ((await currentVersion()) <= pgVersion) return;
-		const row = await loadDoc<DB>();
-		// The awaits above are real interleaving points: a handler in this isolate
-		// may have started mutating while the read was in flight.
-		if (!row) return;
-		if (!inlineWrites && (dirty || pending)) return;
-		if (row.version > pgVersion) {
-			adopt(dirty ? mergeDocs(row.doc, cache) : row.doc);
-			// What is committed is the remote copy, so our unsaved rows still diff out.
-			base = cloneDoc(row.doc);
-			pgVersion = row.version;
+	probing = (async () => {
+		try {
+			// A version probe is one small row; the document is 30 kB. Most requests
+			// find the version unchanged and stop here.
+			if (!options.force && (await probeVersion()) <= pgVersion) return;
+			const row = await loadDoc<DB>();
+			// The awaits above are real interleaving points: a handler in this isolate
+			// may have started mutating while the read was in flight.
+			if (!row) return;
+			if (!inlineWrites && (dirty || pending)) return;
+			if (row.version > pgVersion || options.force) {
+				adopt(dirty ? mergeDocs(row.doc, cache) : row.doc);
+				// What is committed is the remote copy, so our unsaved rows still diff out.
+				base = cloneDoc(row.doc);
+				pgVersion = row.version;
+			}
+		} catch (err) {
+			console.error('[db] refresh failed:', (err as Error).message);
+		} finally {
+			probing = null;
 		}
-	} catch (err) {
-		console.error('[db] refresh failed:', (err as Error).message);
-	}
+	})();
+	return probing;
 }
 
 export const COLLECTIONS = [

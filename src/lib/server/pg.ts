@@ -112,40 +112,48 @@ function withDeadline<T>(work: Promise<T>, ms = QUERY_DEADLINE): Promise<T> {
 	});
 }
 
-const CONNECTION_LOST =
-	/socket has been closed|Connection terminated|ECONNRESET|EPIPE|not queryable|timeout exceeded|ECONNREFUSED|ETIMEDOUT|getaddrinfo|Connection refused|deadline exceeded/i;
+/** A socket that died under us: worth one fresh connection. */
+const SOCKET_LOST =
+	/socket has been closed|Connection terminated|ECONNRESET|EPIPE|not queryable|ECONNREFUSED|ETIMEDOUT|getaddrinfo|Connection refused/i;
+
+/** A pooler that accepted the socket and then said nothing. */
+const STALLED = /timeout exceeded|deadline exceeded/i;
+
+/**
+ * Total time one `query()` may spend, retries included. Three blind retries of a
+ * four-second deadline is sixteen seconds for a single statement, and a page
+ * switch that fans out a handful of them used to take the better part of a
+ * minute. A caller now fails inside this budget and serves its fallback.
+ */
+const QUERY_BUDGET = Number(process.env.PG_QUERY_BUDGET ?? 6_000);
+/** PG_TRACE=1 prints every statement, for counting round trips per request. */
+const TRACE = process.env.PG_TRACE === '1';
 
 export async function query<T = unknown>(sql: string, params: unknown[] = []): Promise<T[]> {
-	try {
-		const started = Date.now();
-		const res = await withDeadline(getPool().query(sql, params));
-		const spent = Date.now() - started;
-		if (spent > 500)
-			console.log('[pg] slow query', spent, 'ms', sql.slice(0, 60).replace(/\s+/g, ' '));
-		return res.rows as T[];
-	} catch (err) {
-		// Hyperdrive recycles idle sockets under us; a pooled client that was closed
-		// mid-flight fails once and the retry lands on a fresh connection.
-		if (!CONNECTION_LOST.test(err instanceof Error ? err.message : String(err))) throw err;
-		// The pooler refuses or stalls a connect now and then; a fresh connection a moment
-		// later usually lands, so try a few times before failing the request.
-		let lastError: unknown = err;
-		for (let attempt = 0; attempt < 3; attempt++) {
-			try {
-				await dropPool();
-				const res = await withDeadline(getPool().query(sql, params));
-				return res.rows as T[];
-			} catch (retryError) {
-				lastError = retryError;
-				if (
-					!CONNECTION_LOST.test(
-						retryError instanceof Error ? retryError.message : String(retryError)
-					)
-				)
-					throw retryError;
+	const started = Date.now();
+	let attempt = 0;
+	for (;;) {
+		try {
+			const res = await withDeadline(getPool().query(sql, params));
+			if (TRACE) console.log('[pg]', sql.slice(0, 40).replace(/\s+/g, ' '));
+			const spent = Date.now() - started;
+			if (spent > 500)
+				console.log('[pg] slow query', spent, 'ms', sql.slice(0, 60).replace(/\s+/g, ' '));
+			return res.rows as T[];
+		} catch (err) {
+			const message = err instanceof Error ? err.message : String(err);
+			if (!SOCKET_LOST.test(message) && !STALLED.test(message)) throw err;
+			// Retrying a stall only multiplies the wait: the pooler is busy, not gone, and
+			// the next attempt queues behind the same backlog. Drop the pool so the
+			// following request gets a fresh socket, and answer now.
+			if (STALLED.test(message)) {
+				void dropPool();
+				throw err;
 			}
+			attempt++;
+			if (attempt > 2 || Date.now() - started > QUERY_BUDGET) throw err;
+			await dropPool();
 		}
-		throw lastError;
 	}
 }
 

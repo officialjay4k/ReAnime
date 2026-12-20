@@ -256,6 +256,51 @@ const homeUpcomingRows: Handler = (ctx) => {
 	});
 };
 
+/**
+ * Everything the front page draws, in one call.
+ *
+ * The page used to ask for eight endpoints. Each one re-parsed the cookies,
+ * resolved the viewer and opened its own write mark, and a stalled store turned
+ * that fan-out into eight separate chances to wait. This handler runs the same
+ * eight in process and answers once, so the page load is one call and one place
+ * to bound. The individual endpoints stay for rails that paginate on their own.
+ */
+const homeBundle: Handler = async (ctx) => {
+	const viewer = currentUser(ctx.cookies)?.user ?? null;
+	const sub = async (path: string, handler: Handler): Promise<any> => {
+		try {
+			const res = await handler({ ...ctx, url: new URL(path, ctx.url) });
+			return res.ok ? await res.json() : null;
+		} catch {
+			return null;
+		}
+	};
+	const [latest, fresh, upcoming, trending, posts, schedule, watching, site] = await Promise.all([
+		sub('/home/latest-aired?limit=12', homeLatest),
+		sub('/home/new-on-site?limit=12', homeNew),
+		sub('/home/upcoming?limit=12', homeUpcomingRows),
+		sub('/top/anime?period=today&limit=10', topAnime),
+		sub('/community/top-posts?limit=5', topPosts),
+		sub('/schedule?week=0&slim=1&lean=1', scheduleHandler),
+		viewer ? sub('/watch/continue?limit=10', continueWatching) : null,
+		sub('/site', siteNotice)
+	]);
+
+	return ok({
+		latest_aired: latest?.data ?? [],
+		latest_aired_cursor: latest?.next_cursor ?? null,
+		new_on_site: fresh?.data ?? [],
+		new_on_site_cursor: fresh?.next_cursor ?? null,
+		upcoming: upcoming?.data ?? [],
+		upcoming_cursor: upcoming?.next_cursor ?? null,
+		trending: trending?.data ?? [],
+		posts: posts?.posts ?? [],
+		schedule: schedule?.schedule ?? [],
+		watching: watching?.data ?? [],
+		notice: site?.notice ?? null
+	});
+};
+
 const periodBucket = (period: string) =>
 	period === 'week' ? 'popular' : period === 'month' ? 'top_rated' : 'trending';
 
@@ -4348,6 +4393,7 @@ const ROUTES: [RegExp, Record<string, Handler>][] = [
 	[/^\/home\/latest-aired$/, { GET: homeLatest }],
 	[/^\/home\/new-on-site$/, { GET: homeNew }],
 	[/^\/home\/upcoming$/, { GET: homeUpcomingRows }],
+	[/^\/home$/, { GET: homeBundle }],
 	[/^\/anime\/comments\/([^/]+)\/([^/]+)$/, { GET: episodeComments }],
 	[/^\/anime\/comment$/, { POST: postComment }],
 	[/^\/anime\/comment\/like$/, { POST: likeComment }],

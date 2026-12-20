@@ -471,12 +471,12 @@ The live watch page rendered as overlapping layers: the episode panel spanned
 1660 px, the player column measured 0×0, and the whole row overflowed the
 viewport. Measured with Playwright at 1920×1080:
 
-| Element | Broken | After fix |
-|---|---|---|
-| player container | 0 × 0 | 1050 × 591 |
-| anime sidebar | 320 (offscreen at x=-19) | 320 at x=96 |
-| episode panel | 1660 | 380 |
-| row width | 1782 with overflow | 1782, no overflow |
+| Element          | Broken                   | After fix         |
+| ---------------- | ------------------------ | ----------------- |
+| player container | 0 × 0                    | 1050 × 591        |
+| anime sidebar    | 320 (offscreen at x=-19) | 320 at x=96       |
+| episode panel    | 1660                     | 380               |
+| row width        | 1782 with overflow       | 1782, no overflow |
 
 Root cause: the app is written in Tailwind, but no Tailwind build ever ran over
 `src/`. The only stylesheet is the compiled upstream sheet (`src/lib/vendor/`,
@@ -508,7 +508,7 @@ npx vercel alias set <preview-url> ch.4kun.top --token "$VERCEL_TOKEN" --scope t
 
 Verified afterwards on `ch.4kun.top`: player 1050×591, sidebar 320, episode panel
 380, screenshots in `docs/parity/{watch,home,anime}-*-fixed.png`. The alias means
-the live site now points at a *preview* deployment; the next production deploy
+the live site now points at a _preview_ deployment; the next production deploy
 should be issued once the daily quota resets so the production alias is owned by
 a production deployment again.
 
@@ -760,7 +760,7 @@ What still ships, and why it is not "mirrored data":
   records — public third-party metadata that any client can fetch — not content
   authored by the site they were captured from. Without them every detail page
   and the schedule are blank, and the harness requires a populated catalogue.
-- **`scripts/scrub-detail-snapshot.py`** rebuilds the two fields that *were*
+- **`scripts/scrub-detail-snapshot.py`** rebuilds the two fields that _were_
   theirs: `discussions` is emptied (threads come from our store) and `seo` is
   regenerated from the title's own name, year, genres and synopsis, with a
   relative canonical. Re-run it after any re-capture.
@@ -893,13 +893,13 @@ unsetting the variable still needed a redeploy — which was rate limited (see
 below). The gate now lives in the store (`site.registration`) and the
 environment is only a fallback:
 
-| stored | `SIGNUP_CODE` | result |
-| --- | --- | --- |
-| `open` | set or unset | anyone can register |
-| `invite` + code | ignored | the code is required |
-| `invite` + blank code | ignored | treated as open, never a lockout |
-| absent | set | code required (behaviour of older stores) |
-| absent | unset | open |
+| stored                | `SIGNUP_CODE` | result                                    |
+| --------------------- | ------------- | ----------------------------------------- |
+| `open`                | set or unset  | anyone can register                       |
+| `invite` + code       | ignored       | the code is required                      |
+| `invite` + blank code | ignored       | treated as open, never a lockout          |
+| absent                | set           | code required (behaviour of older stores) |
+| absent                | unset         | open                                      |
 
 The dialog asks `/api/v1/registration` when the register tab opens and renders
 the invite field only when a code is required. `/admin` has a "Who can
@@ -1005,7 +1005,7 @@ Anikoto returns the same episode from several CDNs, and which of them answers
 depends on where the request comes from: this container is blocked by the
 Cloudflare challenge on `fetch1.nexabloom.top`, while Vercel's egress is not.
 Dropping the blocked origins would have made the production menu differ from
-what the sandbox sees, so `resolveStreams` only *orders* sources — reachable
+what the sandbox sees, so `resolveStreams` only _orders_ sources — reachable
 first — and leaves the rest in the list. The player starts on a server that
 answered during the probe, and the menu still shows everything the provider
 offered, which is what upstream does.
@@ -1015,10 +1015,10 @@ offered, which is what upstream does.
 Settings writes nine device prefs to `localStorage.project_r_settings` and, for
 four of them, also mirrors them into the `ui` store, which the shell reads:
 
-| pref | written | consumed |
-|------|---------|----------|
-| sidebar, romaji, globalChat, dimWatched | yes | yes — `ui.sidebarHidden`, `ui.romajiTitles` (Header, Footer), `ui.chatVisible`, `ui.dimWatched` |
-| autoPlay, autoNext, skipIntro, skipOutro, preferDub | yes | **no** |
+| pref                                                | written | consumed                                                                                        |
+| --------------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------- |
+| sidebar, romaji, globalChat, dimWatched             | yes     | yes — `ui.sidebarHidden`, `ui.romajiTitles` (Header, Footer), `ui.chatVisible`, `ui.dimWatched` |
+| autoPlay, autoNext, skipIntro, skipOutro, preferDub | yes     | **no**                                                                                          |
 
 Evidence: `grep -rn "project_r_settings" src` returns only `SettingsShell.svelte`
 (lines 84 and 116). The watch route never reads the blob —
@@ -1248,7 +1248,7 @@ state, and each caller restores its previous value on failure.
 ## Response framing is a contract, not a detail
 
 The compression hook set `content-encoding` and dropped `content-length`. Under
-`vite dev` the middleware restores the *uncompressed* length without restoring
+`vite dev` the middleware restores the _uncompressed_ length without restoring
 the encoding, and Chrome discards the whole body as
 `ERR_CONTENT_LENGTH_MISMATCH`; the app sees every read and write fail, which
 reads as "nothing saves". The hook now (a) does nothing in dev and (b) writes
@@ -1369,3 +1369,28 @@ neither the adapter's cache nor the edge keeps a copy. Hashed assets keep
 The cost is a revalidation request per navigation, answered `304` from the
 Worker when nothing changed — cheaper than being broken for four hours. Details,
 verification commands and the zone settings to check are in `CACHING.md`.
+
+## 2026-12-20 — Store refresh on API routes keeps the probe, not the skip
+
+The backlog item said "skip `refreshStore` on API routes". Skipping it entirely
+would leave a long-lived isolate serving another user's data from minutes ago on
+every client-side fetch, which is worse than the problem it solves. What the item
+was really after — no per-request full-document load — is now true: a request
+does one `select version` (shared through the colo cache for five seconds) and
+reads the 31 kB document only when the version moved. Logged here because the
+implemented behaviour deliberately differs from the wording.
+
+## 2026-12-20 — `mergeDocs` identity comes from `rowKey`
+
+Rows are matched by the same identity the delta writer uses (token for sessions,
+user+anime for watchlist, user+target for votes) rather than `row.id`. The old
+match silently dropped every row without an `id`, which is what produced the
+comments 401 and lost watchlist entries across isolates.
+
+## 2026-12-20 — Backlog specs that were not in the repository
+
+Items 70da7fd8, bf313a0e, 45189584 and e41896b4 reference
+`SUPABASE_OPTIMIZATION_SPEC.md`, `HONO_EDGE_PLAN.md`,
+`ANTICHEAT_RESILIENCE_SPEC.md` and `PRODUCT_POLISH_SPEC.md`. None of those files
+exist here (searched the whole filesystem). Scope was taken from the acceptance
+criteria in the queue itself and written down per item under `docs/harness/`.

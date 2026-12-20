@@ -11,6 +11,7 @@ import {
 	setUrgentWrite,
 	storeReady
 } from '$lib/server/db';
+import { currentUser, TOKEN_COOKIE } from '$lib/server/store';
 import { setDatabaseUrl, setSchema } from '$lib/server/pg';
 import { setAnivexaBase, setAnivexaFetch } from '$lib/server/anivexa';
 import { setEdgeCache } from '$lib/server/edge-cache';
@@ -116,10 +117,23 @@ export const handle: Handle = async ({ event, resolve }) => {
 		// A stale read is invisible; a request blocked behind a stalled Postgres is not.
 		// The document loads once per isolate, and the version poll runs in the background.
 		if (!storeReady()) {
-			// A cold isolate pays the connection cost. Three seconds is the most a
-			// person will wait for a first byte; past that the colo copy is better.
-			await deadline(initStore(), 'initStore', 3_000);
-			if (!storeReady()) await deadline(recoverFromEdge(), 'recover', 800);
+			// The colo copy first: a hit in this datacentre costs a millisecond, while
+			// Postgres costs a pooler handshake. A cold isolate that finds a copy paints
+			// at once and lets `initStore` finish behind the request.
+			await deadline(recoverFromEdge(), 'recover', 800);
+			if (!storeReady()) {
+				// Nothing cached: this request has to wait for the database. Three seconds
+				// is the most a person will wait for a first byte.
+				await deadline(initStore(), 'initStore', 3_000);
+				if (!storeReady()) await deadline(recoverFromEdge(), 'recover', 800);
+			}
+		}
+		void initStore().catch(() => {});
+		// A session this isolate has not seen yet is not a missing session: the sign-in
+		// may have been committed by another isolate a moment ago. One forced read per
+		// (isolate, session) pair, and only for a cookie the local copy does not know.
+		if (storeReady() && event.cookies.get(TOKEN_COOKIE) && !currentUser(event.cookies)) {
+			await deadline(refreshStore({ force: true }), 'auth-refresh', 1_500);
 		}
 		void refreshStore().catch(() => {});
 	}
