@@ -2645,3 +2645,13 @@ Worker versions: `afd1183b` (volume), `af578941` (mobile collapse),
 `docs/parity/watch-preview-overlay-1440.png`,
 `docs/parity/watch-controls-verified-1440.png`,
 `docs/parity/watch-controls-390.png`.
+
+## 2026-12-18 — player checklist batch (player-v1-port)
+
+Done: episode badge shapes (4px text-only pill, 34x19 vs v1 35x19), one
+provider per source button (Vidstream-2/HD-2/VidStreaming, verified switch),
+6 ms seek preview from our own relay sprite plus instant canvas fallback,
+persisted+instant volume/mute/rate/subtitle prefs, keyboard pass
+(arrows/m/f/c/i/,/./0-9/Home/End), provider fallback on playback error.
+Commit `b5de0e3`, Worker version `10d88e31`, live on ch.4kun.top.
+Next: home/landing grid parity (6-col v1 grid vs our carousels).
