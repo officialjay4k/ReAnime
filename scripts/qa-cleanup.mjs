@@ -6,7 +6,8 @@
  * usernames, defaults below). Everything else is removed only when it looks like
  * a test: a throwaway email domain, or a probe/test username prefix. An account
  * that matches neither is printed for review and left alone, so a genuine signup
- * can never be swept up. A backup of the document is written before applying.
+ * can never be swept up. `REANIME_TEST_EMAIL` widens the email pattern for a
+ * schema that only ever held fixtures. A backup of the document is written before applying.
  *
  *   pg_schema=cloudhub node scripts/qa-cleanup.mjs            # dry run
  *   pg_schema=cloudhub node scripts/qa-cleanup.mjs --apply
@@ -50,7 +51,11 @@ const KEEP = new Set(
 		.map((value) => value.trim().toLowerCase())
 		.filter(Boolean)
 );
-const TEST_EMAIL = /@(example\.(test|com|org|net)|mailinator\.com|test\.local|invalid|localhost)$/i;
+const TEST_EMAIL = new RegExp(
+	process.env.REANIME_TEST_EMAIL ??
+		'@(example\\.(test|com|org|net)|mailinator\\.com|test\\.local|invalid|localhost)$',
+	'i'
+);
 const TEST_NAME =
 	/^(qa-|qaui|probe|perf|e2e|smoke|pprobe|persaudit|persist|peer|fresh|throwaway|tmp-|test[-_]?user)/i;
 const protectedUser = (u) =>
@@ -127,6 +132,9 @@ drop('ratings', 'ratings', (r) => testIds.has(r.user_id), 'rating');
 console.log(hits.length ? hits.map((h) => '  ' + h).join('\n') : '  nothing to remove');
 
 if (apply) {
+	// The generation token makes every warm isolate drop its stale copy instead of
+	// merging the removed rows back in on its next write.
+	doc.reset_token = Date.now().toString(36);
 	await pool.query(`update ${schema}.state set doc = $1, version = version + 1 where id = 'main'`, [
 		doc
 	]);

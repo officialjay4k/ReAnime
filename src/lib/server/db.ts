@@ -917,7 +917,7 @@ export async function refreshStore(options: { force?: boolean } = {}): Promise<v
 			if (!row) return;
 			if (!inlineWrites && (dirty || pending)) return;
 			if (row.version > pgVersion || options.force) {
-				adopt(dirty ? mergeDocs(row.doc, cache) : row.doc);
+				adopt(dirty && !remoteWins(cache, row.doc) ? mergeDocs(row.doc, cache) : row.doc);
 				// What is committed is the remote copy, so our unsaved rows still diff out.
 				base = cloneDoc(row.doc);
 				pgVersion = row.version;
@@ -966,6 +966,20 @@ export const COLLECTIONS = [
  * another isolate committed — which is what made a comment POST answer 401 while
  * the page still showed the user signed in.
  */
+/**
+ * A purge is a deletion the additive merge cannot see: a row missing from the
+ * remote copy looks exactly like a row this isolate has not written yet, so
+ * `mergeDocs` puts it back and the next write commits it. `reset_token` marks the
+ * document generation instead — when the remote carries a different token the
+ * remote wins outright and unsaved local rows are dropped, which is what an admin
+ * purge means.
+ */
+const resetToken = (doc: DB | null): string =>
+	String((doc as unknown as Record<string, unknown> | null)?.reset_token ?? '');
+
+export const remoteWins = (local: DB | null, remote: DB): boolean =>
+	Boolean(local) && resetToken(local) !== resetToken(remote);
+
 export function mergeDocs(remote: DB, local: DB): DB {
 	const merged = { ...remote } as DB;
 	for (const key of collectionNames(remote, local)) {
@@ -1459,7 +1473,9 @@ export async function flush(): Promise<void> {
 		// Another instance committed first: merge their rows in and retry once.
 		const remote = await loadDoc<DB>();
 		if (remote) {
-			cache = mergeDocs(remote.doc, cache);
+			// A generation change means rows were deleted remotely; merging our copy
+			// back would undo that deletion on the next write.
+			cache = remoteWins(cache, remote.doc) ? cloneDoc(remote.doc) : mergeDocs(remote.doc, cache);
 			pgVersion = remote.version;
 			next = await writeDoc(cache, pgVersion);
 		}

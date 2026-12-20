@@ -1488,3 +1488,39 @@ email domain or probe username prefix, protects real members through
 `REANIME_KEEP`, backs the document up before writing, and leaves anything it
 cannot classify untouched in a REVIEW list. Production was purged to the two real
 members and verified at `jsonb_array_length(doc->'users') = 2`.
+
+## Five schemas, and the one production actually reads (2026-12-21)
+
+The purge first ran against `cloudhub`, the schema `wrangler.toml` names, and the
+user count on the live site did not move. The database holds five `state` rows:
+
+| schema          | users before | after               |
+| --------------- | ------------ | ------------------- |
+| `cloudhub`      | 30           | 2 (owner, J5rdyn)   |
+| `reanime`       | 193          | 2 (two J5rdyn rows) |
+| `reanime_audit` | 13           | 0                   |
+| `reanime_pfp`   | 4            | 0                   |
+| `reanime_pfp3`  | 6            | 0                   |
+
+`reanime` is the live document — its version climbs on every page view while the
+others are frozen. `reanime_audit`, `reanime_pfp` and `reanime_pfp3` are probe
+sandboxes; their accounts are fixtures (`@e.com`, `@t.dev`) so the widened email
+pattern is passed through `REANIME_TEST_EMAIL` for those runs only, never as a
+default. Two `J5rdyn` rows share the owner's email, one Admin created a minute
+before a plain User row; both carry no data, and neither is removed because the
+email is the owner's.
+
+## A purge is a deletion the merge cannot see (2026-12-21)
+
+`mergeDocs` is additive: a row missing from the remote copy is indistinguishable
+from a row this isolate has not written yet, so a warm isolate that still held the
+pre-purge document put the removed accounts back on its next commit. That is how
+the user table could climb again after a cleanup.
+
+The document now carries `reset_token`. When the remote token differs from the
+local one, the remote wins outright: `refreshStore` adopts it without merging, and
+the inline-write retry drops the local copy instead of merging it.
+`scripts/qa-cleanup.mjs` stamps a new token whenever it applies, so a purge
+propagates to every isolate. `tests/merge-docs.test.ts` covers the decision.
+Production keeps serving the old code until the next deploy, so the token only
+takes effect then.
