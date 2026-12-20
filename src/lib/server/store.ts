@@ -601,7 +601,7 @@ export async function currentUserFresh(cookies: Cookies): Promise<SessionUser | 
                         if (token) adoptSession(local, token);
                         return { user: local, token: token ?? '' };
                 }
-                const row = await within(userRow(identId), 2_500);
+                const row = await within(userRow(identId), 8_000);
                 if (row) {
                         if (token) adoptSession(row, token);
                         return { user: row, token: token ?? '' };
@@ -611,7 +611,7 @@ export async function currentUserFresh(cookies: Cookies): Promise<SessionUser | 
         // One row out of the document, for the request whose isolate loaded its copy
         // before the sign-in. The whole document is 80 kB and can miss a deadline;
         // this asks the database the single question the request is waiting on.
-        const direct = await within(sessionRow(token), 2_500);
+        const direct = await within(sessionRow(token), 8_000);
         if (direct) {
                 adoptSession(direct, token);
                 return { user: direct, token };
@@ -679,7 +679,7 @@ export async function userByIdentifier(identifier: string): Promise<User | null>
                         u.email.toLowerCase() === wanted || u.username.toLowerCase() === wanted
         );
         if (local && local.email_verified !== false) return local;
-        return (await within(identifierRow(wanted), 2_500)) ?? local ?? null;
+        return (await within(identifierRow(wanted), 8_000)) ?? local ?? null;
 }
 
 async function sessionRow(token: string): Promise<User | null> {

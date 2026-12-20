@@ -1914,6 +1914,7 @@ export default function VideoPlayer({
             <span className="text-[11px] md:text-sm font-medium text-white/90 tabular-nums tracking-wide w-9 md:w-12 text-center">{formatTime(currentTime)}</span>
             <div
               ref={barRef}
+              data-testid="seek-bar"
               className="flex-1 relative flex items-center h-6 touch-none"
               onPointerMove={handleBarMove}
               onPointerLeave={handleBarLeave}
@@ -1943,6 +1944,7 @@ export default function VideoPlayer({
               />
               {(isScrubbing || hoverTime !== null) && safeDuration > 0 && (
                 <div
+                  data-testid="seek-preview"
                   className="absolute -top-2 z-30 pointer-events-none -translate-x-1/2 -translate-y-full"
                   style={{ left: `${Math.max(0, Math.min(100, (((isScrubbing ? scrubValue : hoverTime!) / safeDuration) * 100)))}%` }}
                 >
