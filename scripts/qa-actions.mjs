@@ -5,9 +5,12 @@
  *
  * A throwaway account is created first (its username is prefixed with `qa-`) so
  * write actions do not touch the owner's data, and the report names every call
- * that did not answer the way the UI expects. Cleanup is the caller's job:
- * scripts/qa-cleanup.mjs removes the account and everything it created.
+ * that did not answer the way the UI expects. The account is swept at the end of
+ * the run — and any leftover from a crashed run is swept before it starts — by
+ * scripts/qa-cleanup.mjs, which needs `DATABASE_URL`. Without it the script says
+ * so and leaves the account named in the report, so nothing silently accumulates.
  */
+import { spawnSync } from 'node:child_process';
 import { chromium } from 'playwright';
 
 const origin = (process.argv[2] ?? process.env.QA_ORIGIN ?? 'https://ch.4kun.top').replace(
@@ -35,6 +38,30 @@ const ownerName = await (async () => {
 })();
 const stamp = Date.now().toString(36).slice(-5);
 const testUser = `qa-${stamp}`;
+
+/**
+ * Sweeps the throwaway accounts this and earlier runs created. A QA pass that
+ * only reports "test account: qa-xxxx" leaves a row in the production user table
+ * every time it runs, so the sweep is part of the run, not a note for the caller.
+ */
+const sweep = (when) => {
+	if (process.env.QA_KEEP_ACCOUNT === '1') return;
+	if (!process.env.DATABASE_URL) {
+		console.log(
+			`\n[${when}] DATABASE_URL is not set: ${testUser} was left in place, run scripts/qa-cleanup.mjs`
+		);
+		return;
+	}
+	const result = spawnSync('node', ['scripts/qa-cleanup.mjs', '--apply'], {
+		env: process.env,
+		encoding: 'utf8'
+	});
+	const line = (result.stdout ?? '').split('\n').find((l) => l.startsWith('accounts:')) ?? '';
+	console.log(
+		`\n[${when}] swept test accounts: ${line || result.stderr?.slice(0, 200) || 'no output'}`
+	);
+};
+sweep('before');
 const testEmail = `${testUser}@example.com`;
 const testPass = `qa-pass-${stamp}`;
 
@@ -656,3 +683,4 @@ if (failed.length) {
 		);
 }
 console.log(`\ntest account: ${testUser} (id ${testUserId})`);
+sweep('after');

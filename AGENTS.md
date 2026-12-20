@@ -161,7 +161,7 @@ verified five separate ways. Work continues until the last item is finished.
   `workers/resolver/prepare.mjs` + `scripts/deploy-resolver.sh` from
   walterwhite-69/Anivexa-API. `ANIVEXA_API_URL` defaults to it.
 - AniList refuses Cloudflare Worker egress (`403 You have been manually
-  blocked`); the Worker reaches AniList through `https://ch.4kun.top/api/anilist/*`
+blocked`); the Worker reaches AniList through `https://ch.4kun.top/api/anilist/*`
   (`src/routes/api/anilist/[...path]/+server.ts`). Do not remove that route.
 - Subtitle hosts need the stream referer, which is signed into
   `/api/v1/stream/subtitle` URLs.
@@ -184,3 +184,22 @@ Hashed assets under `/_app/immutable/*` are the only thing cached for a year
 against any environment after touching headers, a hook, or `_headers`; it fails
 on a storable document or a non-immutable asset and prints `cf-cache-status`.
 Background: `docs/harness/CACHING.md`.
+
+## Test data never lands in production (added 2026-12-21)
+
+The user table is the owner's real data. A test that signs up leaves a row there
+forever, and thirty such rows had accumulated before this rule existed.
+
+- **Playwright** starts its own server on `.tmp/e2e-store` with `DATABASE_URL`
+  blanked (`playwright.config.ts`), and `e2e/global-setup.ts` /
+  `e2e/global-teardown.ts` delete that store before and after the run. Flow tests
+  refuse to run against a non-local `BASE_URL` unless `ALLOW_PROD_TESTS=1`.
+- **Scripts that write to a deployment** (`scripts/qa-actions.mjs`) sweep their
+  throwaway accounts with `scripts/qa-cleanup.mjs` before and after the run.
+- **`scripts/qa-cleanup.mjs`** removes any account that looks like a test (probe
+  prefixes, `example.*` / `mailinator.com` emails) and keeps real ones via
+  `REANIME_KEEP`. It backs the document up to `.tmp/` before writing, prints a
+  REVIEW list for anything it cannot classify, and is safe to run twice.
+- Check with
+  `select jsonb_array_length(doc->'users') from cloudhub.state where id = 'main'`
+  — it should be the real members only.

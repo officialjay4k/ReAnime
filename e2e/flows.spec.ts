@@ -16,6 +16,17 @@ import { expect, test, type Page } from '@playwright/test';
 const BASE = process.env.BASE_URL ?? 'http://127.0.0.1:12003';
 const PASSWORD = process.env.FLOW_PASSWORD ?? 'probe-pass-1234';
 
+// These tests sign members up, so they must never point at a deployed host: every
+// run would leave another account in the real user table. A local server is
+// started by `playwright.config.ts` on a store that is deleted after the run.
+const LOCAL = /^https?:\/\/(127\.0\.0\.1|localhost)(:|\/|$)/.test(BASE);
+if (!LOCAL && process.env.ALLOW_PROD_TESTS !== '1') {
+	throw new Error(
+		`refusing to run signup flows against ${BASE}: set BASE_URL to a local server, ` +
+			'or ALLOW_PROD_TESTS=1 if you really mean to write to that database'
+	);
+}
+
 const ANIME = 'one-piece-xamk74';
 
 /**

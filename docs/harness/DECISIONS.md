@@ -1347,7 +1347,7 @@ the site and a genuine miss on a phone. On coarse pointers the star grows to
 ~15×44.
 
 The header and hero followed later, by a route that does not redraw anything:
-`@media (pointer: coarse)` grows the *box* of `.hdr button`, `.hdr a[href]`,
+`@media (pointer: coarse)` grows the _box_ of `.hdr button`, `.hdr a[href]`,
 `.hero-cta`, `.skip-link`, `.sb-item` and `.user-menu-item` to 44 px. A mouse
 still sees upstream's 32–40 px geometry and the desktop screenshots are
 unchanged; a finger gets the target it needs. Re-measured with
@@ -1469,3 +1469,22 @@ straight from a third-party feed. Both were failing the parity suite.
 Chosen: the screenshot mask now includes `.gc-root` and `img[src^="http"]`, so the
 suite compares geometry, type and colour of what we render and ignores live
 content we do not control. Baselines were regenerated at 390, 768 and 1440.
+
+## A signup in a test is a row in production (2026-12-21)
+
+The flow suite signs members up, and the local staging server inherits
+`DATABASE_URL` from the shell. So `node server.js` on `:12003` was serving the
+production document, and every run added `perf-*` accounts to the real user
+table. Thirty accounts had accumulated (twenty-one `qa-*` from API sweeps, six
+`probe*`/`mailinator` from probing, plus audit leftovers) against two real
+members.
+
+Chosen: tests get their own store. `playwright.config.ts` starts the local server
+with `DATABASE_URL` blanked and `REANIME_DATA_DIR=.tmp/e2e-store`, global setup
+wipes that directory and global teardown deletes it, and `e2e/flows.spec.ts`
+refuses a non-local `BASE_URL` unless `ALLOW_PROD_TESTS=1`. `qa-actions.mjs`
+sweeps before and after itself, and `qa-cleanup.mjs` now classifies by throwaway
+email domain or probe username prefix, protects real members through
+`REANIME_KEEP`, backs the document up before writing, and leaves anything it
+cannot classify untouched in a REVIEW list. Production was purged to the two real
+members and verified at `jsonb_array_length(doc->'users') = 2`.
