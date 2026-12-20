@@ -23,6 +23,7 @@
 		"deploy:check": "node scripts/deploy-status.mjs"
 	},
 	"devDependencies": {
+		"@axe-core/playwright": "^4.14.1",
 		"@playwright/test": "^1.66.1",
 		"@sveltejs/adapter-cloudflare": "^7.2.10",
 		"@sveltejs/adapter-node": "^5.2.12",

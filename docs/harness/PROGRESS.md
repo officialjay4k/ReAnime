@@ -2606,3 +2606,15 @@ Verified: `Cyberpunk: Edgerunners 2`, `The Apothecary Diaries Season 3`,
   our source): `eslint` reports 0 errors, 49 warnings. `vitest` 173/173 pass,
   `svelte-check` 0 errors, `vite build` exit 0, and a route sweep of all 41
   pages answers 200 for every real route (placeholders with fake ids 404).
+
+## Pass: axe sweep and the accessibility fixes it earned
+
+Eleven pages audited with axe (WCAG 2.0/2.1 A+AA) through `scripts/axe-audit.mjs`:
+`/`, `/home`, `/search`, `/anime/:id`, `/community`, `/shop`,
+`/profile/preferences`, `/schedule`, `/news`, `/xp`, `/watch/:id`. All criticals
+and serious findings are fixed except the `/schedule` fade sample, which is
+documented in `docs/parity/ACCESSIBILITY.md` with the reduced-motion proof.
+Also this pass: a subresource pass over sixteen pages shows no missing assets
+(the shop was asking for effect stills that do not exist, including front
+layers upstream answers 404 for), and parity screenshots at 390/768/1440 live in
+`docs/parity/2026-12-16/`.

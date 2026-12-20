@@ -188,12 +188,15 @@ function wireSyncService(deps: SettingsDeps) {
 function wirePasswordToggles() {
 	for (const button of document.querySelectorAll<HTMLButtonElement>('.pw-toggle')) {
 		if (!once(button, 'wired')) continue;
+		button.setAttribute('aria-label', 'Show password');
+		button.setAttribute('aria-pressed', 'false');
 		button.addEventListener('click', () => {
 			const input = button.parentElement?.querySelector<HTMLInputElement>('input');
 			if (!input) return;
 			const reveal = input.type === 'password';
 			input.type = reveal ? 'text' : 'password';
 			button.setAttribute('aria-label', reveal ? 'Hide password' : 'Show password');
+			button.setAttribute('aria-pressed', String(reveal));
 			button.classList.toggle('revealed', reveal);
 		});
 	}

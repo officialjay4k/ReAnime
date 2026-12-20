@@ -216,7 +216,6 @@
 		{href}
 		class="group block {flipped ? '' : 'hover:-translate-y-1'} transition-transform duration-200"
 		style={animating ? 'perspective: 1000px;' : undefined}
-		aria-label={title}
 		onmouseenter={measure}
 		onmouseleave={() => (marquee = false)}
 		onclick={(e) => {
@@ -621,11 +620,7 @@
 		</div>
 	</a>
 {:else}
-	<a
-		{href}
-		class="group flex gap-3 rounded-lg p-1.5 transition-colors hover:bg-white/5"
-		aria-label={title}
-	>
+	<a {href} class="group flex gap-3 rounded-lg p-1.5 transition-colors hover:bg-white/5">
 		<div class="relative aspect-[3/4] w-16 shrink-0 overflow-hidden rounded-md bg-zinc-900">
 			<img
 				src={anime.cover_image.large}

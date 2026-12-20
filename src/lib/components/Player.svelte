@@ -323,6 +323,35 @@
 	// extra menus are dropped there too. Inline priority is needed: the skin's own
 	// control rules outrank a stylesheet-level display declaration.
 	const MOBILE_HIDDEN = ['quality', 'subtitle', 'screenshot', 'setting', 'pip', 'fullscreen'];
+	// The skin labels its controls with aria-label on plain divs, which ARIA
+	// forbids; the controls do act as buttons, so say so and let the keyboard
+	// reach them. The selector lists scroll, so they need a tab stop too.
+	const controlWatch: { observer: MutationObserver | null } = { observer: null };
+
+	const makeControlsReachable = (): void => {
+		if (!shell) return;
+		for (const node of shell.querySelectorAll<HTMLElement>('.art-control[aria-label]')) {
+			if (node.dataset.roleFixed) continue;
+			node.dataset.roleFixed = '1';
+			node.setAttribute('role', 'button');
+			if (!node.hasAttribute('tabindex')) node.setAttribute('tabindex', '0');
+			node.addEventListener('keydown', (event) => {
+				if (event.key !== 'Enter' && event.key !== ' ') return;
+				event.preventDefault();
+				node.click();
+			});
+		}
+		// The icon inside a control repeats the control's label, so drop it there.
+		for (const icon of shell.querySelectorAll<HTMLElement>('.art-icon[aria-label]')) {
+			icon.removeAttribute('aria-label');
+		}
+		for (const list of document.querySelectorAll<HTMLElement>('.art-selector-list')) {
+			if (list.dataset.roleFixed) continue;
+			list.dataset.roleFixed = '1';
+			list.setAttribute('tabindex', '0');
+		}
+	};
+
 	const syncControlVisibility = (): void => {
 		if (!shell) return;
 		const hide = window.innerWidth <= 768;
@@ -685,6 +714,10 @@
 			mountChromeSkin();
 
 			syncControlVisibility();
+			makeControlsReachable();
+			// Menus build their option lists when they open, so keep watching.
+			controlWatch.observer = new MutationObserver(() => makeControlsReachable());
+			controlWatch.observer.observe(document.body, { childList: true, subtree: true });
 
 			applySettings(art, [], []);
 			art.on('ready', () => {
@@ -803,6 +836,7 @@
 	});
 
 	onDestroy(() => {
+		controlWatch.observer?.disconnect();
 		hls?.destroy();
 		art?.destroy(false);
 	});

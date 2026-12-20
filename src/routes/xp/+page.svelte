@@ -669,3 +669,7 @@
 		</div>
 	{/if}
 </div>
+
+<svelte:head>
+	<title>XP &amp; Level - Re:ANIME</title>
+</svelte:head>

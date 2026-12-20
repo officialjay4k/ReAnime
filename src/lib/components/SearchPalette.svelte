@@ -233,7 +233,6 @@
 										tabindex="0"
 										class="search-row flex cursor-pointer items-center space-x-4 px-4 py-2.5 c-pxvrwf"
 										class:is-active={active === i}
-										aria-label={titleOf(anime as any)}
 										aria-selected={active === i}
 										onclick={() => go(anime)}
 										onkeydown={(e) => e.key === 'Enter' && go(anime)}
@@ -277,7 +276,6 @@
 										tabindex="0"
 										class="search-row flex cursor-pointer items-center space-x-4 border-b border-white/[0.05] px-4 py-3 last:border-b-0 c-pxvrwf"
 										class:is-active={active === i}
-										aria-label={titleOf(anime as any)}
 										aria-selected={active === i}
 										onclick={() => go(anime)}
 										onkeydown={(e) => e.key === 'Enter' && go(anime)}

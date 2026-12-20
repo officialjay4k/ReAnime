@@ -3,3 +3,7 @@
 </script>
 
 <SettingsShell initial="preferences" />
+
+<svelte:head>
+	<title>Preferences - Re:ANIME</title>
+</svelte:head>

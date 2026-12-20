@@ -1416,6 +1416,7 @@
 									step="5"
 									disabled
 									class="sync-slider c-vqvdfg"
+									aria-label="Sync percentage"
 									style="background: linear-gradient(to right, var(--primary) 60%, rgba(255,255,255,0.1) 60%);"
 								/> <span class="sync-value c-vqvdfg">80%</span>
 							</div>

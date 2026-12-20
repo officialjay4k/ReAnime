@@ -479,7 +479,7 @@
 					<a
 						href="/notifications"
 						class="group relative p-2 text-gray-400 transition-colors duration-300 outline-none hover:text-primary c-1xr3cp0"
-						aria-label="Notifications alt+T"
+						aria-label={`${unread > 0 ? `${unread} unread ` : ''}Notifications alt+T`}
 					>
 						<svg
 							xmlns="http://www.w3.org/2000/svg"

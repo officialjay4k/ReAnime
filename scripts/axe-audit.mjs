@@ -1,0 +1,43 @@
+import { chromium } from 'playwright';
+import { AxeBuilder } from '@axe-core/playwright';
+
+const B = 'http://127.0.0.1:12000';
+const login = await fetch(B + '/api/v1/auth/login', {
+  method: 'POST', headers: { 'content-type': 'application/json' },
+  body: JSON.stringify({ identifier: 'perf-probe@example.test', password: 'probe-pass-1234' })
+});
+const [name, value] = (login.headers.get('set-cookie') || '').split(';')[0].split('=');
+
+const browser = await chromium.launch();
+const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+await ctx.addCookies([{ name, value, domain: '127.0.0.1', path: '/' }]);
+const page = await ctx.newPage();
+
+const routes = ['/', '/home', '/search?q=naruto', '/anime/naruto-bjfend', '/community',
+  '/shop', '/profile/preferences', '/schedule', '/news', '/xp', '/watch/naruto-bjfend'];
+
+const totals = {};
+for (const r of routes) {
+  await page.goto(B + r, { waitUntil: 'networkidle' }).catch(() => {});
+  await page.waitForTimeout(400);
+  let res;
+  try {
+    res = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  } catch (e) {
+    console.log(r, 'axe failed', e.message);
+    continue;
+  }
+  const crit = res.violations.filter((v) => v.impact === 'critical');
+  const ser = res.violations.filter((v) => v.impact === 'serious');
+  for (const v of res.violations) {
+    totals[v.id] = totals[v.id] || { impact: v.impact, nodes: 0, pages: new Set() };
+    totals[v.id].nodes += v.nodes.length;
+    totals[v.id].pages.add(r);
+  }
+  console.log(String(r).padEnd(28), 'critical', crit.length, 'serious', ser.length, 'all', res.violations.length);
+}
+console.log('--- rule totals');
+for (const [id, t] of Object.entries(totals).sort((a, b) => b[1].nodes - a[1].nodes).slice(0, 15)) {
+  console.log(String(id).padEnd(34), t.impact, String(t.nodes).padStart(4), 'nodes on', t.pages.size, 'pages');
+}
+await browser.close();
