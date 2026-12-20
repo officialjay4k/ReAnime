@@ -224,11 +224,63 @@ const loadFeeds = async (): Promise<FeedArticle[]> => {
 	return list;
 };
 
+/**
+ * The document is the only copy every instance can see. An isolate cache answers
+ * one worker, the edge cache one colo, and on a runtime with neither (this
+ * deployment reports `runtime: node` and no cache binding) every request was cold:
+ * it raced the feeds against a 400 ms timer, answered an empty list, and the
+ * refresh behind it was cancelled when the response ended. That is the flapping
+ * /api/v1/news — one article, then none. The row is written inside the request so
+ * the flush before the response makes it durable.
+ */
+const STORE_ID = 'feed';
+const STORE_MAX = 40;
+
+/** Bodies are fetched per article and cached separately; carrying 60 of them here
+ *  would put the feed in every document commit. */
+const toStore = (items: FeedArticle[]) =>
+	items.slice(0, STORE_MAX).map(({ body: _body, ...rest }) => rest);
+
+const readStore = (): { at: number; items: FeedArticle[] } | null => {
+	try {
+		const row = db().news_cache?.find((entry) => entry.id === STORE_ID);
+		if (!row || !Array.isArray(row.items) || !row.items.length) return null;
+		const items = row.items.map((raw) => {
+			const item = raw as unknown as FeedArticle;
+			return { ...item, body: item.body?.length ? item.body : [item.excerpt] };
+		});
+		return { at: Number(row.at) || 0, items };
+	} catch {
+		return null;
+	}
+};
+
+const writeStore = (at: number, items: FeedArticle[]): void => {
+	if (!items.length) return;
+	try {
+		const store = db();
+		store.news_cache ??= [];
+		const trimmed = toStore(items);
+		const row = store.news_cache.find((entry) => entry.id === STORE_ID);
+		if (row) {
+			row.at = at;
+			row.items = trimmed;
+		} else {
+			store.news_cache.push({ id: STORE_ID, at, items: trimmed });
+		}
+		save();
+	} catch {
+		/* the in-process copy still serves this instance */
+	}
+};
+
 const EDGE_KEY = 'https://reanime.internal/__news-feed.json';
 const EDGE_TTL_S = Math.round(TTL_MS / 1000);
-// Only a cold isolate with no copy anywhere pays this. The edge copy makes the
-// next one in the colo free.
-const COLD_WAIT_MS = 400;
+// Only the first request after a deployment has no copy anywhere. It waits for the
+// feeds so the shared row is written while the response is still open; every later
+// request reads that row instead of paying this. Three feeds cold take about 4 s
+// (DNS and TLS to three hosts), so the window is wide enough not to answer empty.
+const COLD_WAIT_MS = 5000;
 
 const edgeCache = (): Cache | null => {
 	const store = (globalThis as { caches?: { default?: Cache } }).caches;
@@ -271,11 +323,13 @@ const refresh = (): Promise<FeedArticle[]> => {
 			}
 			cache = { at: Date.now(), items };
 			writeEdge(items);
+			writeStore(cache.at, items);
 			// The publisher pages behind the images are the slow half. The list is
 			// already cached and served before they are touched.
 			const filled = enrichImages(items).then((done) => {
 				cache = { at: cache.at, items: done };
 				writeEdge(done);
+				writeStore(cache.at, done);
 			});
 			filled.catch(() => {});
 			if (inlineFeeds) keepAlive?.(filled);
@@ -309,6 +363,13 @@ export const feedArticles = async (): Promise<FeedArticle[]> => {
 		cache = { at: Date.now(), items: edge };
 		void refresh();
 		return edge;
+	}
+
+	const stored = readStore();
+	if (stored) {
+		cache = { at: stored.at, items: stored.items };
+		if (Date.now() - stored.at > TTL_MS) void refresh();
+		return stored.items;
 	}
 
 	if (age < EMPTY_TTL_MS) return [];

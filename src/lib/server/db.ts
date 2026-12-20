@@ -390,6 +390,9 @@ export interface DB {
 	media: MediaRow[];
 	/** Read counters for news articles, keyed by slug. */
 	news_views: NewsViewRow[];
+	/** The parsed news feed, shared by every instance so a cold one reads it
+	 *  instead of racing the publishers and answering an empty list. */
+	news_cache?: NewsCacheRow[];
 	/** Open chess seats in The Hall, and every board that has been played. */
 	chess_tables?: import('./chess').ChessTable[];
 	chess_games?: import('./chess').ChessGame[];
@@ -404,6 +407,12 @@ export interface DB {
 export interface NewsViewRow {
 	id: string;
 	views: number;
+}
+
+export interface NewsCacheRow {
+	id: string;
+	at: number;
+	items: Record<string, unknown>[];
 }
 
 /**
@@ -662,6 +671,7 @@ function seed(): DB {
 		quests: [],
 		media: [],
 		news_views: [],
+		news_cache: [],
 		lists: []
 	};
 }
@@ -702,6 +712,7 @@ let lastRefresh = 0;
  */
 function hydrate(doc: DB): DB {
 	if (!doc.news_views) doc.news_views = [];
+	if (!Array.isArray(doc.news_cache)) doc.news_cache = [];
 	// "Show comments" used to ship with a false default that nothing read, so every
 	// account carries an off value it never chose. Turn the section on once; the
 	// toggle owns it from here.
@@ -1042,6 +1053,7 @@ export const COLLECTIONS = [
 	'quests',
 	'media',
 	'news_views',
+	'news_cache',
 	'chess_tables',
 	'chess_games',
 	'watch_sessions'
@@ -1109,6 +1121,7 @@ const ROW_KEY: Record<string, (row: Record<string, any>) => string> = {
 	watchlist: (r) => `${r.user_id}|${r.anime_id}`,
 	progress: (r) => String(r.id ?? `${r.user_id}|${r.anime_id}|${r.episode_id}`),
 	news_views: (r) => String(r.id ?? r.slug ?? ''),
+   news_cache: (r) => String(r.id ?? ''),
 	chess_games: (r) => String(r.id ?? r.table_id ?? ''),
 	chess_tables: (r) => String(r.id ?? r.code ?? ''),
 	// One claim per user, item and day; the timestamp supplies the day.
@@ -1406,6 +1419,7 @@ export const PARTIAL_WRITE_KEYS = new Set([
 	'xp_awards',
 	'aura_awards',
 	'news_views',
+	'news_cache',
 	'room_members',
 	'room_playback',
 	'room_chat'
