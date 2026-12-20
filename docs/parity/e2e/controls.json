@@ -1,0 +1,130 @@
+{
+ "watchUrl": "https://ch.4kun.top/watch/one-piece-xamk74?ep=1",
+ "passed": 13,
+ "total": 14,
+ "results": [
+  {
+   "name": "play/pause button",
+   "ok": true,
+   "detail": {
+    "before": false,
+    "after": true
+   }
+  },
+  {
+   "name": "resume after pause",
+   "ok": true,
+   "detail": {}
+  },
+  {
+   "name": "space toggles playback",
+   "ok": true,
+   "detail": {
+    "before": false,
+    "after": true
+   }
+  },
+  {
+   "name": "seek by rail click",
+   "ok": true,
+   "detail": {
+    "from": 8.67,
+    "to": 886.35
+   }
+  },
+  {
+   "name": "seek preview image on hover",
+   "ok": true,
+   "detail": {
+    "found": true,
+    "display": "block",
+    "width": 160,
+    "height": 90,
+    "hasImg": true,
+    "imgLoaded": true,
+    "imgNatural": "1760x810",
+    "stamp": "09:51"
+   }
+  },
+  {
+   "name": "volume drag",
+   "ok": true,
+   "detail": {
+    "from": 1,
+    "to": 0.45
+   }
+  },
+  {
+   "name": "mute button",
+   "ok": true,
+   "detail": {
+    "before": false,
+    "after": true
+   }
+  },
+  {
+   "name": "HD menu lists levels",
+   "ok": true,
+   "detail": {
+    "items": [
+     "Auto",
+     "1080p"
+    ]
+   }
+  },
+  {
+   "name": "HD level switch keeps playing",
+   "ok": true,
+   "detail": {
+    "switched": true,
+    "paused": false,
+    "time": 902.51
+   }
+  },
+  {
+   "name": "subtitle menu lists tracks",
+   "ok": true,
+   "detail": {
+    "items": [
+     "Off",
+     "English (Track 1)",
+     "English (Track 2)"
+    ]
+   }
+  },
+  {
+   "name": "fullscreen enters",
+   "ok": true,
+   "detail": {
+    "before": false,
+    "after": true
+   }
+  },
+  {
+   "name": "playback still advancing",
+   "ok": true,
+   "detail": {
+    "from": 911.21,
+    "to": 916.22
+   }
+  },
+  {
+   "name": "still on the watch route",
+   "ok": true,
+   "detail": {
+    "url": "/watch/one-piece-xamk74?ep=1"
+   }
+  },
+  {
+   "name": "preview survives blocked sprite",
+   "ok": false,
+   "detail": {
+    "found": true,
+    "display": "none",
+    "hasImg": true,
+    "imgLoaded": true,
+    "srcKind": "data:image/webp;base64"
+   }
+  }
+ ]
+}
