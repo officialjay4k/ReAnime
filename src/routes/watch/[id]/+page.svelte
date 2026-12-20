@@ -8,6 +8,7 @@
 	import { titleOf, post, get, del } from '$lib/api';
 	import { ui, toasts } from '$lib/stores/app.svelte';
 	import { etDateShort } from '$lib/time';
+	import { session } from '$lib/stores/session.svelte';
 
 	const data = $derived(page.data as any);
 	const anime = $derived(data.anime);
@@ -521,6 +522,8 @@
 	$effect(() => {
 		if (!anime) return;
 		let live = true;
+		// Account state: signed out this is a guaranteed 401.
+		if (!session.user) return;
 		get<{ watchlist: { anime_id: string; status: string }[] }>('/api/v1/watchlist')
 			.then((res) => {
 				if (!live) return;

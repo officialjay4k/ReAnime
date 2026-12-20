@@ -31,6 +31,7 @@ import {
 	db,
 	save,
 	flush,
+	writeMark,
 	uid,
 	publicUser,
 	selfUser,
@@ -4383,11 +4384,13 @@ export async function dispatch(request: Request, url: URL, cookies: Cookies): Pr
 		match.slice(1).forEach((value, i) => {
 			if (value !== undefined) params[keys[i] ?? `p${i}`] = value;
 		});
+		const started = Date.now();
+		const mark = writeMark();
 		const response = await handler({ cookies, url, request, params });
-		// Flush from the module instance that made the change: a bundled build can hold
-		// more than one copy of the store module, and the hook's flush only sees its own.
-		// Without this a write answered 200 and never reached the database.
-		await flush();
+		console.log('[req]', request.method, path, response.status, Date.now() - started + 'ms');
+		// Only a request that changed something waits for its commit. A read that flushed
+		// anyway queued behind whatever write another request had in flight.
+		if (writeMark() !== mark) await flush();
 		return response;
 	}
 	return json(

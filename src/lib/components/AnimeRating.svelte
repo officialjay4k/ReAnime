@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { get, post } from '$lib/api';
 	import { toasts } from '$lib/stores/app.svelte';
+	import { session } from '$lib/stores/session.svelte';
 
 	let {
 		animeId,
@@ -31,6 +32,8 @@
 				if (live) rating = { average: res.average, total: res.total };
 			})
 			.catch(() => null);
+		// The average is public; my own score is not.
+		if (!session.user) return;
 		get<{ watchlist: { anime_id: string; score: number }[] }>('/api/v1/watchlist')
 			.then((res) => {
 				if (!live) return;

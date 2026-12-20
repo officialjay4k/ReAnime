@@ -1254,3 +1254,14 @@ the encoding, and Chrome discards the whole body as
 reads as "nothing saves". The hook now (a) does nothing in dev and (b) writes
 the compressed length when it does run. Instances behind the Worker never
 reached this code, which is why the fault only showed up locally.
+
+## Guest requests must never hit account endpoints
+
+`GET /api/v1/user`, `/api/v1/watchlist`, `/api/v1/user/xp` and
+`/api/v1/user/anime-notify` all answer 401 when signed out. The client used to
+ask for them anyway on every page, so a signed-out visitor saw five or six red
+rows in the console and paid for the round trips. `session.hydrate()` now marks
+a guest as a known state, the layout only re-reads the account when there is
+one, and each component that reads account state checks `session.user` first.
+The page loaders take identity from `parent()` instead of calling
+`/api/v1/user` a second time. Verified: ten routes, zero responses >= 400.

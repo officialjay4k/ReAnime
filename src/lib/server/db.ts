@@ -834,6 +834,9 @@ export async function refreshStore(): Promise<void> {
 	if (now - lastRefresh < 200) return;
 	lastRefresh = now;
 	try {
+		// A version probe is one small row; the document is 12 kB. Most requests
+		// find the version unchanged and stop here.
+		if ((await currentVersion()) <= pgVersion) return;
 		const row = await loadDoc<DB>();
 		// The awaits above are real interleaving points: a handler in this isolate
 		// may have started mutating while the read was in flight.
@@ -1072,8 +1075,14 @@ export function prune(doc: DB): void {
 	if (Array.isArray(doc.chat) && doc.chat.length > 30) doc.chat = doc.chat.slice(-30);
 }
 
+let writeEpoch = 0;
+
+/** Counts `save()` calls, so a caller can tell whether its own request wrote. */
+export const writeMark = (): number => writeEpoch;
+
 export function save(): void {
 	if (!cache) return;
+	writeEpoch++;
 	prune(cache);
 	if (pgEnabled() && Buffer.byteLength(JSON.stringify(cache)) > DOC_WARN_BYTES) {
 		console.warn(

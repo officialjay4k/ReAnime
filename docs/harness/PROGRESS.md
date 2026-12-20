@@ -2575,3 +2575,12 @@ Verified: `Cyberpunk: Edgerunners 2`, `The Apothecary Diaries Season 3`,
   nothing to fix.
 - Separate, still open: `scripts/qa-ui.mjs` cannot pass the register step
   (submit stays disabled) — the QA UI run is parked.
+## 2026-12-16 — cold-start and read-path work
+
+- `dispatch()` only awaits `flush()` when the request actually called `save()`;
+  before, every read queued behind whatever write was in flight.
+- `refreshStore()` probes `select version` (one small row) and only reads the
+  12 kB document when the version moved.
+- Removed the guest 401 fan-out described in DECISIONS.md.
+- Measured on the local node build: /home 31 ms median, /search 32 ms,
+  /community 5 ms, /shop 4 ms, /schedule 10 ms. Persistence audit 9/9 twice.

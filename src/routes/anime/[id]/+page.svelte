@@ -207,6 +207,8 @@
 	let notifyMode = $state<'off' | 'new' | 'all'>('off');
 	$effect(() => {
 		if (!anime?.anime_id) return;
+		// Both of these are account state; asking signed out is a guaranteed 401.
+		if (!session.user) return;
 		let live = true;
 		fetch('/api/v1/watchlist', { credentials: 'include' })
 			.then((res) => res.json())

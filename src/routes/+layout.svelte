@@ -68,7 +68,9 @@
 	// sign-in or sign-out in a dialog applies immediately.
 	session.hydrate(data.user);
 	$effect(() => {
-		void session.refresh();
+		// Signed out, `refresh()` can only ever return 401; the loader already said
+		// so. Signed in, it keeps XP and level counters current.
+		if (data.user) void session.refresh();
 	});
 	const user = $derived(session.ready ? session.user : data.user);
 	let unread = $state(0);
