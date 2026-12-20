@@ -285,6 +285,11 @@
 	}
 	.ar-star {
 		position: relative;
+		/* The svg carries the 48px size, but before the stylesheet is applied the star
+		   has no content box and its two half-star buttons measure 0x0. The minimum
+		   keeps each zone a legal target from the first paint. */
+		min-width: 3rem;
+		min-height: 3rem;
 		transition: transform 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
 	}
 	.ar-star:hover {

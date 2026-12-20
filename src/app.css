@@ -170,7 +170,7 @@ header :is(a, button)[aria-label]::after {
 		input:not([type='hidden']),
 		select,
 		textarea
-	):not(.player-shell *) {
+	):not(.player-shell *):not(.ar-zone) {
 		min-height: 44px !important;
 		min-width: 44px !important;
 	}
