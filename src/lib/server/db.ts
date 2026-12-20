@@ -91,6 +91,8 @@ export interface User {
 		frozen_at?: string;
 		frozen_until?: string;
 		reason?: string;
+		/** When each concurrent-session strike landed, newest last. Pruned to an hour. */
+		strikes?: number[];
 	};
 	email_verified?: boolean;
 	verify_token?: string | null;

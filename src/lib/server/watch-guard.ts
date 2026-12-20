@@ -208,6 +208,27 @@ export function frozen(
 	return Date.parse(until) > now;
 }
 
+/**
+ * Record one concurrent-session strike on the account and say whether payouts pause.
+ *
+ * The count belongs to the account, not to the session: a session id is derived from
+ * the episode, so a tab farm that alternates episodes starts a fresh counter each
+ * time and never reaches the limit. Strikes older than an hour are dropped, so a
+ * household that genuinely opens two tabs once is not frozen a week later.
+ */
+export function strike(
+	user: { trust?: Record<string, unknown> | null },
+	now = Date.now()
+): { strikes: number; frozen: boolean } {
+	const trust = (user.trust ??= {});
+	const kept = ((trust.strikes as number[] | undefined) ?? []).filter(
+		(at) => now - at < 3_600_000
+	);
+	kept.push(now);
+	trust.strikes = kept;
+	return { strikes: kept.length, frozen: kept.length >= WATCH_RULES.maxConcurrentStrikes };
+}
+
 export function freeze(
 	user: { trust?: Record<string, unknown> | null },
 	reason: string,

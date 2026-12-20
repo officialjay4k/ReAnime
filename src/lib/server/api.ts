@@ -137,6 +137,7 @@ import {
 	leaseKey,
 	newSession,
 	payoutReady,
+	strike,
 	verifyLease
 } from '$lib/server/watch-guard';
 import { auraComment, auraLike, auraPost, auraRating, auraWatchlist } from '$lib/server/aura';
@@ -1693,9 +1694,8 @@ const postProgress: Handler = async (ctx) => {
 	const rival = concurrentSession(store.watch_sessions, user.id, sessionId);
 	if (rival) {
 		session.anomalies = (session.anomalies ?? 0) + 1;
-		if (session.anomalies >= WATCH_RULES.maxConcurrentStrikes) {
-			freeze(user, 'Two episodes playing at once');
-		}
+		const counted = strike(user);
+		if (counted.frozen) freeze(user, 'Two episodes playing at once');
 		save();
 		return ok({
 			success: true,

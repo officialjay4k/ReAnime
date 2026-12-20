@@ -9,6 +9,7 @@ import {
 	leaseKey,
 	newSession,
 	payoutReady,
+	strike,
 	verifyLease
 } from '../src/lib/server/watch-guard';
 
