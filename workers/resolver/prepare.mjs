@@ -36,9 +36,60 @@ replace(
   const cmd = \`curl -s -L -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36" -H "Accept: text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8" -H "Accept-Language: en-US,en;q=0.9" "\${url}"\`;
   return child_process.execSync(cmd, { encoding: "utf-8", maxBuffer: 10 * 1024 * 1024 });
 }`,
-`function fetchHtml(url) {
-  throw new Error("animedunya shells out to curl, which this runtime does not provide");
+`async function fetchHtml(url) {
+  const res = await fetch(url, {
+    headers: {
+      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+      Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8",
+      "Accept-Language": "en-US,en;q=0.9"
+    }
+  });
+  if (!res.ok) throw new Error(\`animedunya \${res.status}\`);
+  return await res.text();
 }`
+);
+// The curl call was synchronous, so its callers have to await the fetch.
+replace('providers/animedunya.js', 'const html = fetchHtml(', 'const html = await fetchHtml(');
+replace('providers/animedunya.js', 'const html = fetchHtml(', 'const html = await fetchHtml(');
+
+// wreq-js drives a native TLS client that the Workers runtime cannot load, so the
+// session wrapper is replaced with plain fetch: the providers keep their own
+// headers and warm-up calls, they just lose the browser fingerprint.
+writeFileSync(
+  join(target, 'core/wreq.js'),
+  `const sessions = new Set();
+
+// wreq-js sends a full browser header set; without it several sites answer 403.
+const DEFAULT_HEADERS = {
+  'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+  'accept-language': 'en-US,en;q=0.9',
+  'sec-ch-ua': '"Chromium";v="131", "Not_A Brand";v="24"',
+  'sec-ch-ua-mobile': '?0',
+  'sec-ch-ua-platform': '"Windows"'
+};
+
+export async function wreqFetch(url, options = {}) {
+  const { session, browser, os, warm, ...request } = options;
+  sessions.add(session ?? 'default');
+  for (const item of warm ?? []) {
+    await fetch(item.url, {
+      method: item.method ?? 'GET',
+      headers: item.headers,
+      body: item.body,
+      redirect: item.redirect ?? 'follow'
+    }).catch(() => null);
+  }
+  const headers = new Headers(request.headers ?? {});
+  for (const [name, value] of Object.entries(DEFAULT_HEADERS)) {
+    if (!headers.has(name)) headers.set(name, value);
+  }
+  return fetch(url, { ...request, headers });
+}
+
+export async function closeWreqSessions() {
+  sessions.clear();
+}
+`
 );
 
 // node:vm is missing too; the megaplay key extractor only needs a scoped script run.

@@ -23,25 +23,27 @@ import { b64, signQuery } from '$lib/server/stream-token';
 const DEFAULT_BASE = 'https://cloudhubv2-anivexa.itzjay4kyt.workers.dev';
 
 /** Providers, most reliable first; `STREAM_PROVIDERS` overrides the list. */
-export const PROVIDERS: string[] = process.env.STREAM_PROVIDERS?.split(',')
-	.map((p) => p.trim())
-	.filter(Boolean) ?? [
-	'anikoto',
-	'reanime',
-	'kaa',
-	'anipm',
-	'animenosub',
-	'pahenime',
-	'animegg',
-	'mmani',
-	'animeheaven',
-	'anihq',
-	'anizone',
-	'animesalt',
-	'animedunya',
-	'animeonsen',
-	'animenosub',
-	'pahenime'
+export const PROVIDERS: string[] = [
+	...new Set(
+		process.env.STREAM_PROVIDERS?.split(',')
+			.map((p) => p.trim())
+			.filter(Boolean) ?? [
+			'reanime',
+			'kaa',
+			'anihq',
+			'anikoto',
+			'pahenime',
+			'animegg',
+			'anipm',
+			'animeheaven',
+			'animenosub',
+			'anizone',
+			'animesalt',
+			'mmani',
+			'animedunya',
+			'animeonsen'
+		]
+	)
 ];
 
 export interface SubtitleTrack {
@@ -121,8 +123,10 @@ const call = async (url: string, init?: RequestInit): Promise<Response> => {
 const base = (): string =>
 	(baseOverride || process.env.ANIVEXA_API_URL?.trim() || DEFAULT_BASE).replace(/\/+$/, '');
 
-const BUDGET_MS = Number(process.env.STREAM_RESOLVE_BUDGET_MS ?? 12_000);
-const PROVIDER_TIMEOUT_MS = Number(process.env.STREAM_PROVIDER_TIMEOUT_MS ?? 3_500);
+const BUDGET_MS = Number(process.env.STREAM_RESOLVE_BUDGET_MS ?? 11_000);
+const PROVIDER_TIMEOUT_MS = Number(process.env.STREAM_PROVIDER_TIMEOUT_MS ?? 2_500);
+// Providers asked at the same time; the sibling resolver serialises its own fetches.
+const PROVIDER_WINDOW = Number(process.env.STREAM_PROVIDER_WINDOW ?? 4);
 // Provider links are signed and stop resolving within minutes, so a long cache is
 // a cache of 404s. The client re-resolves when playback dies; this keeps the
 // window small enough that it rarely has to.
@@ -132,12 +136,12 @@ const CACHE_TTL = Number(process.env.STREAM_CACHE_TTL_MS ?? 3 * 60_000);
 const PROBE_BUDGET_MS = Number(process.env.STREAM_PROBE_BUDGET_MS ?? 300);
 // Enough distinct providers to fill the menu is the goal now: the reference
 // player offers one button per provider, not one CDN twice.
-const COLLECT_MS = Number(process.env.STREAM_COLLECT_MS ?? 5_000);
+const COLLECT_MS = Number(process.env.STREAM_COLLECT_MS ?? 10_000);
 // Once one provider can play, the menu's other buttons are worth only a short wait.
 const FIRST_SUCCESS_GRACE_MS = Number(process.env.STREAM_FIRST_GRACE_MS ?? 1_200);
-const TARGET_PROVIDERS = Number(process.env.STREAM_TARGET_PROVIDERS ?? 3);
 // The first wave is the one the player waits for; the third button is not worth more.
-const FIRST_WAVE_CAP_MS = Number(process.env.STREAM_FIRST_WAVE_CAP_MS ?? 2_400);
+// How long an answer with nothing in hand keeps waiting for the first provider.
+const FIRST_WAVE_CAP_MS = Number(process.env.STREAM_FIRST_WAVE_CAP_MS ?? 8_000);
 // A provider that just failed is not worth a second probe on the next episode.
 const FAIL_TTL = 60_000;
 
@@ -164,7 +168,14 @@ async function getJson(url: string, timeout = 25_000): Promise<any> {
 		headers: { accept: 'application/json', 'user-agent': 'ReAnime/1.0 (+stream resolver)' },
 		signal: AbortSignal.timeout(timeout)
 	});
-	if (!res.ok) throw new Error(`resolver ${res.status}`);
+	if (!res.ok) {
+		// The sibling names the failing upstream in the body; the message stays short so
+		// the breaker's status check still recognises it.
+		const body = await res.text().catch(() => '');
+		const err = new Error(`resolver ${res.status}`) as Error & { body?: string };
+		err.body = body.slice(0, 300);
+		throw err;
+	}
 	return res.json();
 }
 
@@ -198,8 +209,7 @@ const owners = new Map<string, string>();
 // Providers that have answered with streams before go first; the rest are
 // only swept when the productive ones come back empty.
 const productive = new Set<string>();
-const MAX_SWEEP = Number(process.env.STREAM_MAX_SWEEP ?? 6);
-const BONUS_WAVE_MS = Number(process.env.STREAM_BONUS_WAVE_MS ?? 1_500);
+const RETRY_MS = Number(process.env.STREAM_RETRY_MS ?? 1_200);
 
 /** Provider that last worked for a title: the next episode starts there. */
 const preferred = new Map<string, string>();
@@ -300,11 +310,12 @@ async function fromProvider(
 	provider: string,
 	anilistId: string,
 	ep: string,
-	language: 'sub' | 'dub'
+	language: 'sub' | 'dub',
+	timeoutMs = PROVIDER_TIMEOUT_MS
 ): Promise<StreamSource[]> {
 	const data = await getJson(
 		`${base()}/watch/${provider}/${anilistId}/${language}/${provider}-${ep}`,
-		PROVIDER_TIMEOUT_MS
+		timeoutMs
 	);
 	const rows: any[] = Array.isArray(data?.streams) ? data.streams : [];
 	return rows.map((row) => toSource(row, provider, language)).filter(Boolean) as StreamSource[];
@@ -330,6 +341,73 @@ const mp4Duration = (head: Buffer): number => {
 	const duration = head.readUInt32BE(at + 20);
 	return timescale ? duration / timescale : 0;
 };
+
+export interface ProviderProbe {
+	provider: string;
+	ok: boolean;
+	status: 'ok' | 'empty' | 'error';
+	ms: number;
+	streams: number;
+	kinds: string[];
+	subtitles: number;
+	detail?: string;
+}
+
+/**
+ * Ask one provider for one episode and report what came back, without the
+ * scoring, probing and merging the player path does. Diagnostics only: the
+ * answer is the shape the sibling returned, so a provider that is down can be
+ * told apart from one that simply does not carry the title.
+ */
+export async function probeProvider(
+	provider: string,
+	anilistId: string,
+	ep: string,
+	language: 'sub' | 'dub'
+): Promise<ProviderProbe> {
+	const startedAt = Date.now();
+	try {
+		// The probe is a health check, not a player: it waits far longer than the sweep does,
+		// so a provider that is merely slow is not reported as broken.
+		const sources = await fromProvider(
+			provider,
+			anilistId,
+			ep,
+			language,
+			Number(process.env.STREAM_PROBE_TIMEOUT_MS ?? 20_000)
+		);
+		const ms = Date.now() - startedAt;
+		const kinds = [...new Set(sources.map((s) => s.type))];
+		return {
+			provider,
+			ok: sources.length > 0,
+			status: sources.length ? 'ok' : 'empty',
+			ms,
+			streams: sources.length,
+			kinds,
+			subtitles: sources.reduce((n, s) => n + s.subtitles.length, 0)
+		};
+	} catch (err) {
+		return {
+			provider,
+			ok: false,
+			status: 'error',
+			ms: Date.now() - startedAt,
+			streams: 0,
+			kinds: [],
+			subtitles: 0,
+			detail: [
+				(err as Error)?.message ?? 'failed',
+				((err as Error & { body?: string })?.body ?? '').replace(/\s+/g, ' ').slice(0, 160)
+			]
+				.filter(Boolean)
+				.join(' · ')
+		};
+	}
+}
+
+/** One provider's answer: its sources, and the score that decides the winner. */
+type Candidate = { provider: string; sources: StreamSource[]; score: number; verified: boolean };
 
 interface Measurement {
 	ok: boolean;
@@ -402,9 +480,9 @@ async function measure(source: StreamSource): Promise<Measurement> {
 const FULL_EPISODE = 120;
 
 /**
- * Resolve a playable source list. Providers are tried in parallel batches of
- * three inside a time budget; the first full-length result wins, and a shorter
- * clip is kept as a fallback so the player still has something to show.
+ * Resolve a playable source list. Every provider is asked at once inside one time
+ * budget; the first full-length result wins, and a shorter clip is kept as a fallback
+ * so the player still has something to show.
  */
 /**
  * A provider that just failed three times in a row is not asked again for a minute:
@@ -477,30 +555,36 @@ export async function resolveStreams(
 	].filter((provider) => !breakerOpen(provider));
 	const tried: string[] = [];
 	const flaky: string[] = [];
-	const pool: { provider: string; sources: StreamSource[]; score: number; verified: boolean }[] =
-		[];
-	let best: { provider: string; sources: StreamSource[]; score: number; verified: boolean } | null =
-		null;
+	// Providers that answered 'nothing' on the first ask: the sibling fills its own cache
+	// between two calls, so an empty answer is worth one more question.
+	const empty: string[] = [];
+	const refused: string[] = [];
+	const pool: Candidate[] = [];
+	let best: Candidate | null = null;
 
 	/** Fetch and score one provider; null when it has nothing measurable. */
 	const notes = new Map<string, string>();
 	const diagnostics = () =>
 		notes.size ? ` Details: ${[...notes].map(([p, why]) => `${p} ${why}`).join('; ')}` : '';
-        const attempt = async (provider: string) => {
-                let sources: StreamSource[];
-                try {
-                        sources = await fromProvider(provider, id, String(ep), language);
-                } catch (err) {
-                        notes.set(provider, (err as Error)?.message ?? 'failed');
-                        breakerFail(provider);
-                        throw err;
-                }
-                if (!sources.length) {
-                        notes.set(provider, 'no streams');
-                        breakerFail(provider);
-                        return null;
-                }
-                breakerPass(provider);
+	const attempt = async (provider: string) => {
+		let sources: StreamSource[];
+		try {
+			sources = await fromProvider(provider, id, String(ep), language);
+		} catch (err) {
+			const message = (err as Error)?.message ?? 'failed';
+			notes.set(provider, message);
+			// The sibling answers 5xx when a provider does not carry the title at all. Counting
+			// that as an outage opened every breaker after three obscure titles, leaving the
+			// next popular one with no providers.
+			if (!/^resolver \d{3}$/.test(message)) breakerFail(provider);
+			throw err;
+		}
+		if (!sources.length) {
+			notes.set(provider, 'no streams');
+			empty.push(provider);
+			return null;
+		}
+		breakerPass(provider);
 		// Providers often list one CDN several times and a second CDN that answers
 		// where the first is blocked, so probe each distinct origin before choosing.
 		const byOrigin = new Map<string, StreamSource>();
@@ -514,7 +598,10 @@ export async function resolveStreams(
 			: await Promise.race([
 					Promise.all(probes.map(([, source]) => measure(source))),
 					new Promise<Measurement[]>((resolve) =>
-						setTimeout(() => resolve(probes.map(() => ({ ok: false, seconds: 0 }))), PROBE_BUDGET_MS)
+						setTimeout(
+							() => resolve(probes.map(() => ({ ok: false, seconds: 0 }))),
+							PROBE_BUDGET_MS
+						)
 					)
 				]);
 		const reachable = new Set(probes.filter((_, i) => measured[i].ok).map(([origin]) => origin));
@@ -543,85 +630,80 @@ export async function resolveStreams(
 	};
 
 	const collectDeadline = Math.min(deadline, Date.now() + COLLECT_MS);
-	const distinctVerified = () =>
-		new Set(pool.filter((c) => c.verified && c.sources.length).map((c) => c.provider));
 	/** Providers that answered with something playable, probe or no probe. */
-	const readyCount = () => new Set(pool.map((c) => c.provider)).size;
 	let firstSuccessAt = 0;
 	/** Apply one provider's answer as soon as it lands, so a slow sibling cannot hold it. */
 	const runProvider = async (provider: string) => {
+		const startedAt = Date.now();
 		try {
 			const candidate = await attempt(provider);
+			notes.set(provider, `${Date.now() - startedAt}ms`);
 			if (!candidate) return;
 			pool.push(candidate);
 			productive.add(candidate.provider);
 			if (!best || candidate.score > best.score) best = candidate;
 			if (!firstSuccessAt) firstSuccessAt = Date.now();
-		} catch {
-			flaky.push(provider);
+		} catch (err) {
+			const message = (err as Error)?.message ?? '';
+			// A 5xx is a scrape that failed, not a title that is absent: it is worth one retry.
+			if (/^resolver \d{3}$/.test(message)) refused.push(provider);
+			else flaky.push(provider);
 		}
 	};
-	while (queue.length && Date.now() < collectDeadline) {
-		const batch = queue.splice(0, 3);
-		tried.push(...batch);
-		// The player is waiting on this answer, so the wave ends at whichever comes first:
-		// the whole batch, its budget, or a short grace after the first provider that plays.
-		const wave = Promise.all(batch.map(runProvider));
-		const until =
-			Date.now() +
-			Math.max(
-				250,
-				Math.min(
-					collectDeadline - Date.now(),
-					// The first wave is what the player waits for; later waves only add
-					// buttons, so they get a short leash.
-					tried.length <= 3 ? Math.min(PROVIDER_TIMEOUT_MS, FIRST_WAVE_CAP_MS) : BONUS_WAVE_MS
-				)
-			);
-		while (Date.now() < until) {
-			const done = await Promise.race([
-				wave.then(() => true),
-				new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 50))
-			]);
-			if (done) break;
-			// One provider already plays; its siblings only fill the menu, so they get a
-			// short grace rather than the whole budget.
-			if (readyCount() >= 2 && firstSuccessAt && Date.now() - firstSuccessAt >= FIRST_SUCCESS_GRACE_MS)
-				break;
+	// A window that refills as answers land, rather than waves: a wave waits for its slowest
+	// member before the next provider is even asked, which is how a title carried by the
+	// fourth provider took fourteen seconds. The window stays small because the sibling
+	// resolver queues its own provider fetches — asking all fifteen at once made eleven of
+	// them time out, which is slower than asking four at a time.
+	const waveStart = Date.now();
+	const inFlight = new Set<Promise<void>>();
+	let next = 0;
+	const launch = () => {
+		while (inFlight.size < PROVIDER_WINDOW && next < queue.length) {
+			const provider = queue[next++];
+			tried.push(provider);
+			const task: Promise<void> = runProvider(provider).finally(() => inFlight.delete(task));
+			inFlight.add(task);
 		}
-		// The wave is over; another one would only add a button the user can get on a
-		// reload, and the prefetch already warms it for the next episode.
-		if (readyCount() >= 2) break;
+	};
+	launch();
+	while (Date.now() < collectDeadline) {
+		if (!inFlight.size && next >= queue.length) break;
+		await Promise.race([
+			Promise.race([...inFlight]),
+			new Promise<void>((resolve) => setTimeout(resolve, 50))
+		]);
+		launch();
+		// Once something plays, its siblings only fill the menu, so they get a short grace.
 		if (firstSuccessAt && Date.now() - firstSuccessAt >= FIRST_SUCCESS_GRACE_MS) break;
-		if (distinctVerified().size >= TARGET_PROVIDERS) break;
-		// Sweeping the whole catalogue costs seconds; a shortlist covers the titles
-		// whose usual providers answered.
-		if (tried.length >= MAX_SWEEP && distinctVerified().size > 0) break;
+		// Nothing has answered yet: stopping now would return an empty player for a title
+		// that is merely slow, so the wait continues until the hard ceiling.
+		if (!firstSuccessAt && Date.now() - waveStart >= FIRST_WAVE_CAP_MS) break;
 	}
 
-	// A provider that times out or 429s under load is worth one sequential retry;
-	// a second parallel sweep would cost the whole budget for the same coverage.
+	// A provider that timed out or dropped a connection is worth one short retry. Two at
+	// most, because the player is still waiting and a provider that answered "nothing"
+	// would only answer "nothing" again.
+	// Nothing answered. The sibling answers 5xx for a title it could not scrape on the
+	// first try as often as it answers with streams, so the first few providers are asked
+	// again — in parallel, under one short cap, because the player is still waiting.
 	if (!best) {
-		for (const provider of flaky) {
-			if (Date.now() >= deadline) break;
-			try {
-				const candidate = await attempt(provider);
-				if (!candidate) continue;
-				pool.push(candidate);
-				if (!best || candidate.score > best.score) best = candidate;
-			} catch {
-				/* still flaky; the caller reports the failure */
-			}
-			if (best && best.score >= 1000) break;
+		const again = [...new Set([...flaky, ...empty, ...refused])].slice(0, 3);
+		if (again.length) {
+			await Promise.race([
+				Promise.all(again.map(runProvider)),
+				new Promise<void>((resolve) => setTimeout(resolve, RETRY_MS))
+			]);
 		}
 	}
 
-	if (best) preferred.set(id, best.provider);
+	// `best` is written from inside the provider tasks, so the compiler cannot narrow it
+	// and the winner is read through one alias instead.
+	const winner = best as Candidate | null;
+	if (winner) preferred.set(id, winner.provider);
 	// Four buttons, and the later ones should try a different provider rather than
 	// another CDN of the same one.
 	const merged: StreamSource[] = [];
-	// `best` is assigned from inside a provider task, so the compiler will not narrow it.
-	const winner = best;
 	if (winner) {
 		const seen = new Set<string>();
 		const perProvider = new Map<string, number>();
@@ -655,8 +737,8 @@ export async function resolveStreams(
 	const providerNotes: ProviderNote[] = [...pool]
 		.sort((a, b) => b.score - a.score)
 		.map((c) => ({ provider: c.provider, verified: c.verified, note: notes.get(c.provider) }));
-	const value: ResolveResult = best
-		? { ok: true, provider: best.provider, sources: merged, providers: providerNotes }
+	const value: ResolveResult = winner
+		? { ok: true, provider: winner.provider, sources: merged, providers: providerNotes }
 		: (await upCheck)
 			? {
 					ok: false,
@@ -717,23 +799,23 @@ export function decodeManifest(body: Buffer, playlistKey?: string): string {
 
 /** Strip the image wrapper and un-XOR a segment when the provider wraps them. */
 const RIFF_WEBP = (payload: Buffer): Buffer => {
-        const head = Buffer.alloc(12);
-        head.write('RIFF', 0, 'latin1');
-        head.writeUInt32LE(4 + payload.length, 4);
-        head.write('WEBP', 8, 'latin1');
-        return Buffer.concat([head, payload]);
+	const head = Buffer.alloc(12);
+	head.write('RIFF', 0, 'latin1');
+	head.writeUInt32LE(4 + payload.length, 4);
+	head.write('WEBP', 8, 'latin1');
+	return Buffer.concat([head, payload]);
 };
 
 const looksLikeMedia = (buf: Buffer): boolean =>
-        buf.length >= 4 &&
-        (buf[0] === 0x47 ||
-                ['VP8 ', 'VP8L', 'VP8X'].includes(buf.subarray(0, 4).toString('latin1')) ||
-                (buf.length >= 8 && buf.subarray(4, 8).toString('latin1') === 'ftyp'));
+	buf.length >= 4 &&
+	(buf[0] === 0x47 ||
+		['VP8 ', 'VP8L', 'VP8X'].includes(buf.subarray(0, 4).toString('latin1')) ||
+		(buf.length >= 8 && buf.subarray(4, 8).toString('latin1') === 'ftyp'));
 
 const unxor = (buf: Buffer): Buffer => {
-        const out = Buffer.from(buf);
-        for (let i = 0; i < out.length; i++) out[i] ^= FLIX_XOR[i % FLIX_XOR.length];
-        return out;
+	const out = Buffer.from(buf);
+	for (let i = 0; i < out.length; i++) out[i] ^= FLIX_XOR[i % FLIX_XOR.length];
+	return out;
 };
 
 /**
@@ -742,17 +824,17 @@ const unxor = (buf: Buffer): Buffer => {
  * rebuilt; anything already playable is passed through untouched.
  */
 export function unwrapSegment(body: Buffer): Buffer {
-        const isWebp =
-                body.length > 12 &&
-                body.subarray(0, 4).toString('latin1') === 'RIFF' &&
-                body.subarray(8, 12).toString('latin1') === 'WEBP';
-        const isPng =
-                body.length > 8 &&
-                body.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
-        const payload = isWebp ? body.subarray(12) : isPng ? body.subarray(8) : null;
-        const candidates = payload ? [payload, unxor(payload)] : [body, unxor(body)];
-        const decoded = candidates.find(looksLikeMedia) ?? body;
-        return decoded.subarray(0, 4).toString('latin1').startsWith('VP8') ? RIFF_WEBP(decoded) : decoded;
+	const isWebp =
+		body.length > 12 &&
+		body.subarray(0, 4).toString('latin1') === 'RIFF' &&
+		body.subarray(8, 12).toString('latin1') === 'WEBP';
+	const isPng =
+		body.length > 8 &&
+		body.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
+	const payload = isWebp ? body.subarray(12) : isPng ? body.subarray(8) : null;
+	const candidates = payload ? [payload, unxor(payload)] : [body, unxor(body)];
+	const decoded = candidates.find(looksLikeMedia) ?? body;
+	return decoded.subarray(0, 4).toString('latin1').startsWith('VP8') ? RIFF_WEBP(decoded) : decoded;
 }
 
 // Every URI in a playlist has to come back through us, or the player fetches it
@@ -760,53 +842,53 @@ export function unwrapSegment(body: Buffer): Buffer {
 // the URL is proxied: playlists stay playlists, keys stay keys, everything else is
 // media.
 const URI_KINDS: [RegExp, 'manifest' | 'segment' | 'key'][] = [
-        [/^#EXT-X-KEY/, 'key'],
-        [/^#EXT-X-SESSION-KEY/, 'key'],
-        [/^#EXT-X-MAP/, 'segment'],
-        [/^#EXT-X-PART/, 'segment'],
-        [/^#EXT-X-PRELOAD-HINT/, 'segment'],
-        [/^#EXT-X-MEDIA/, 'manifest'],
-        [/^#EXT-X-I-FRAME-STREAM-INF/, 'manifest'],
-        [/^#EXT-X-RENDITION-REPORT/, 'manifest']
+	[/^#EXT-X-KEY/, 'key'],
+	[/^#EXT-X-SESSION-KEY/, 'key'],
+	[/^#EXT-X-MAP/, 'segment'],
+	[/^#EXT-X-PART/, 'segment'],
+	[/^#EXT-X-PRELOAD-HINT/, 'segment'],
+	[/^#EXT-X-MEDIA/, 'manifest'],
+	[/^#EXT-X-I-FRAME-STREAM-INF/, 'manifest'],
+	[/^#EXT-X-RENDITION-REPORT/, 'manifest']
 ];
 
 const kindForUri = (tag: string, uri: string): 'manifest' | 'segment' | 'key' => {
-        const known = URI_KINDS.find(([re]) => re.test(tag));
-        if (known) return known[1];
-        if (/\.m3u8(\?|$)/i.test(uri)) return 'manifest';
-        if (/\.key(\?|$)/i.test(uri)) return 'key';
-        return 'segment';
+	const known = URI_KINDS.find(([re]) => re.test(tag));
+	if (known) return known[1];
+	if (/\.m3u8(\?|$)/i.test(uri)) return 'manifest';
+	if (/\.key(\?|$)/i.test(uri)) return 'key';
+	return 'segment';
 };
 
 export const rewrite = (
-        manifest: string,
-        baseUrl: string,
-        playlistKey?: string,
-        referer?: string
+	manifest: string,
+	baseUrl: string,
+	playlistKey?: string,
+	referer?: string
 ): string => {
-        const proxied = (uri: string, kind: 'manifest' | 'segment' | 'key'): string => {
-                const absolute = new URL(uri, baseUrl).toString();
-                const query = signQuery(
-                        b64(absolute),
-                        playlistKey ? b64(playlistKey) : '',
-                        referer ? b64(referer) : ''
-                );
-                return `/api/v1/stream/${kind}?${query}`;
-        };
+	const proxied = (uri: string, kind: 'manifest' | 'segment' | 'key'): string => {
+		const absolute = new URL(uri, baseUrl).toString();
+		const query = signQuery(
+			b64(absolute),
+			playlistKey ? b64(playlistKey) : '',
+			referer ? b64(referer) : ''
+		);
+		return `/api/v1/stream/${kind}?${query}`;
+	};
 
-        const lines = manifest.split(/\r?\n/).map((line) => {
-                if (!line) return line;
-                if (line.startsWith('#')) {
-                        // A tag can carry more than one URI (session keys, parts, hints), so
-                        // every occurrence is replaced rather than just the first.
-                        return line.replace(/URI="([^"]*)"/g, (_match, uri: string) =>
-                                uri ? `URI="${proxied(uri, kindForUri(line, uri))}"` : _match
-                        );
-                }
-                const kind = /\.m3u8(\?|$)/i.test(line) ? 'manifest' : 'segment';
-                return proxied(line, kind);
-        });
-        return lines.join('\n');
+	const lines = manifest.split(/\r?\n/).map((line) => {
+		if (!line) return line;
+		if (line.startsWith('#')) {
+			// A tag can carry more than one URI (session keys, parts, hints), so
+			// every occurrence is replaced rather than just the first.
+			return line.replace(/URI="([^"]*)"/g, (_match, uri: string) =>
+				uri ? `URI="${proxied(uri, kindForUri(line, uri))}"` : _match
+			);
+		}
+		const kind = /\.m3u8(\?|$)/i.test(line) ? 'manifest' : 'segment';
+		return proxied(line, kind);
+	});
+	return lines.join('\n');
 };
 
 export async function fetchManifest(
@@ -843,7 +925,9 @@ const xorTsSync = (head: Buffer): boolean => {
 /** A wrapped container or an XORed segment is the only thing that must be repaired. */
 const needsUnwrap = (head: Buffer): boolean => {
 	const riff = head.length > 12 && head.subarray(0, 4).toString('latin1') === 'RIFF';
-	const png = head.length > 8 && head.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
+	const png =
+		head.length > 8 &&
+		head.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
 	return riff || png || xorTsSync(head);
 };
 

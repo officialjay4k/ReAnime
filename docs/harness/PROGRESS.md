@@ -3009,3 +3009,32 @@ both caches:
 
 `server-timing: store;dur=…, resolve;dur=…` is now on the resolve response so the
 split can be read straight off a curl.
+
+## Provider alignment pass (Anivexa README)
+
+Read the Anivexa-API README end to end and rebuilt the resolver from upstream
+`49c8fa3` instead of the stale copy it was pinned to, then re-probed all fourteen
+providers before touching the site.
+
+- `prepare.mjs` now keeps `animedunya` alive on the Workers runtime: its curl
+  shell-out became a fetch with the same headers, and both callers await it.
+- `core/wreq.js` is replaced with a fetch shim that keeps the session and
+  warm-up contract and adds the Chrome header set `wreq-js` sends. That alone
+  took `pahenime` and `animegg` from 403/timeout to working.
+- The provider ladder is reordered by measured health, and the FlixCloud decode,
+  segment unwrap and playback headers were checked line by line against the
+  README (they match).
+- New diagnostic route `GET /api/v1/stream/probe?anilist=&ep=&lang=`: asks every
+  provider in parallel, retries timeouts once, and reports status, latency,
+  stream count, source types and subtitle count — never URLs.
+
+Result on live: **6 of 14 providers answer** (`reanime`, `kaa`, `anikoto`,
+`anihq`, `pahenime`, `animegg`). The other eight are blocked upstream:
+`anipm` and `animeheaven` work from Node but 403/empty from Cloudflare Workers
+egress; `animenosub`, `anizone`, `animeonsen` and `animedunya` answer 403 to
+datacenter IPs everywhere; `animesalt` and `mmani` fail their own catalogue
+matching even from Node. The README's `PROXY_URL` is the documented remedy and
+is not wired, because the Worker build cannot open a CONNECT tunnel today.
+
+Full table, per-provider verdicts and the Node-vs-Worker comparison:
+`docs/reanime-notes/PROVIDER_PROBE.md`.

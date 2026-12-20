@@ -18,6 +18,8 @@ import {
 	fetchManifest,
 	fetchSegment,
 	isUp,
+	probeProvider,
+	PROVIDERS,
 	resolverBase,
 	toVtt,
 	MEDIA_HEADERS
@@ -4385,6 +4387,42 @@ const streamSources: Handler = async (ctx) => {
 	return ok({ success: true, provider: sources[0]?.provider ?? null, sources });
 };
 
+/**
+ * Ask every provider for one episode and report each answer. Diagnostics for the
+ * operator: it answers with counts and latencies, never with stream URLs, and it
+ * is the only way to tell a provider that is down from one that lacks the title.
+ */
+const streamProbe: Handler = async (ctx) => {
+	const anilist = (ctx.url.searchParams.get('anilist') ?? '16498').replace(/\D/g, '');
+	const ep = (ctx.url.searchParams.get('ep') ?? '1').replace(/[^\d.]/g, '');
+	const lang = ctx.url.searchParams.get('lang') === 'dub' ? 'dub' : 'sub';
+	if (!anilist) return json({ success: false, message: 'Bad anilist id' }, { status: 400 });
+	const results = await Promise.all(
+		PROVIDERS.map((provider) => probeProvider(provider, anilist, ep || '1', lang))
+	);
+	// A title the sibling has never seen is built once for every provider at the same
+	// time, so the first pass can time out everywhere. Retrying only the timeouts
+	// separates a cold catalogue from a provider that is actually down.
+	const retried = results.filter((row) => row.status === 'error' && row.ms >= 19_000);
+	if (retried.length) {
+		const again = await Promise.all(
+			retried.map((row) => probeProvider(row.provider, anilist, ep || '1', lang))
+		);
+		for (const row of again) {
+			const at = results.findIndex((existing) => existing.provider === row.provider);
+			if (at >= 0) results[at] = row;
+		}
+	}
+	return ok({
+		success: true,
+		anilist,
+		ep: ep || '1',
+		lang,
+		answering: results.filter((r) => r.ok).length,
+		providers: results.sort((a, b) => Number(b.ok) - Number(a.ok) || a.ms - b.ms)
+	});
+};
+
 /** Providers that can appear in the server menu on this deployment. */
 const streamProviders: Handler = () => {
 	const providers = [...new Set((db().media ?? []).map((row) => row.provider || 'local'))];
@@ -4500,7 +4538,7 @@ const streamResolve: Handler = async (ctx) => {
 		providers: playback.providers ?? null,
 		error: playback.error ?? null
 	});
-	const primary = shape((lang === 'dub' && dub ? dub : sub));
+	const primary = shape(lang === 'dub' && dub ? dub : sub);
 	return ok({ ...primary, variants: { sub: shape(sub), dub: dub ? shape(dub) : NO_DUB } });
 };
 
@@ -4711,6 +4749,7 @@ const scheduleHandler: Handler = async (ctx) => {
 const ROUTES: [RegExp, Record<string, Handler>][] = [
 	[/^\/stream\/sources$/, { GET: streamSources }],
 	[/^\/stream\/providers$/, { GET: streamProviders }],
+	[/^\/stream\/probe$/, { GET: streamProbe }],
 	[/^\/stream\/resolve$/, { GET: streamResolve }],
 	[/^\/stream\/status$/, { GET: streamStatus }],
 	[/^\/stream\/manifest$/, { GET: streamManifest }],
