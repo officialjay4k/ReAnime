@@ -31,7 +31,7 @@ Writes kept "not landing" in the audit while the document version advanced, and
 pages took 5–30 s on a warm server. Both were one bug.
 
 - **Root cause.** `schedule()` in `src/lib/server/db.ts` assigned `pending`
-  *after* the async body had already re-queued a follow-up run. The outer
+  _after_ the async body had already re-queued a follow-up run. The outer
   assignment then overwrote the live promise with the finished one, so
   `pending` stayed truthy forever. `schedule()` returned early on every later
   call (`if (pending) return`), no new write was ever queued, and `flush()`
@@ -70,7 +70,7 @@ reverts". The store was fine. The **transport** was not.
 
 - **Root cause.** `src/hooks.server.ts` compressed text responses by hand and
   deleted `content-length` after setting `content-encoding`. The Vite dev
-  middleware then re-added the *uncompressed* length and dropped the encoding,
+  middleware then re-added the _uncompressed_ length and dropped the encoding,
   so a 150-byte gzip body arrived under `content-length: 376`. Chrome aborts
   that as `net::ERR_CONTENT_LENGTH_MISMATCH`, the app's `fetch` rejects, and
   every write looks like a no-op. `curl` hid it because curl tolerates the
@@ -2439,7 +2439,7 @@ Verified: `Cyberpunk: Edgerunners 2`, `The Apothecary Diaries Season 3`,
 
 - **Audio**: playback starts unmuted at the last saved volume (`reanime:volume`,
   `reanime:muted`); the muted-start workaround is gone. Verified live: `muted:false,
-  vol:1` on first load, `vol:0.4` restored after a reload.
+vol:1` on first load, `vol:0.4` restored after a reload.
 - **Server switching**: the resolver used to hand the same CDN back as two buttons
   and to include a provider whose manifest 403s (kaa, HD-4). Buttons are now deduped
   by origin and only probe-verified providers fill the extra slots, so the menu shows
@@ -2514,8 +2514,6 @@ Verified: `Cyberpunk: Edgerunners 2`, `The Apothecary Diaries Season 3`,
   `npx wrangler deploy --domain ch.4kun.top`, then run the checklist in the
   runbook. Rollback is re-creating the CNAME.
 
-
-
 ## 2026-12-16 — Preferences smoke green; deploy blocked on credentials
 
 - **Done.** The preferences Playwright smoke that previously exited 1 now passes
@@ -2563,6 +2561,7 @@ Verified: `Cyberpunk: Edgerunners 2`, `The Apothecary Diaries Season 3`,
 ## Profile pictures (task 80d601d4) — 2026-12-19
 
 **Done**
+
 - Pipeline traced end to end. `POST /api/v1/user/avatar` stores the upload in
   `user.pfp` (https URL or a data URL capped at 400 KB). A local probe uploaded a
   PNG and both `/api/v1/profile/<name>` and `/api/v1/leaderboard` returned it, so
@@ -2570,7 +2569,7 @@ Verified: `Cyberpunk: Edgerunners 2`, `The Apothecary Diaries Season 3`,
 - Live read before the fix: `ch.4kun.top` leaderboard has two members (`owner`,
   `J5rdyn`) and both carry `pfp: ''`; the single community post carries
   `author_avatar: ''`. Neither account ever uploaded a picture, so the payload
-  was honest and the *renderers* were the defect.
+  was honest and the _renderers_ were the defect.
 - Server: `author_avatar` (posts, threads, news, comments) goes through
   `avatarOf`; leaderboard rows, the live-comment strip, watch2gether hosts and
   `publicUser` now carry a resolved `avatar` beside the raw `pfp`.
@@ -2589,6 +2588,7 @@ Verified: `Cyberpunk: Edgerunners 2`, `The Apothecary Diaries Season 3`,
 - Written up in `docs/reanime-notes/PROFILE-PICTURES.md`.
 
 **Next / open**
+
 - Deployment: still blocked, `Cloudflare_API_Token` fails `/user/tokens/verify`
   with code 1000 again today. The fix is committed and pushed
   (`32b190e`) but the live worker keeps serving the old bundle until someone
@@ -2598,6 +2598,7 @@ Verified: `Cyberpunk: Edgerunners 2`, `The Apothecary Diaries Season 3`,
   nothing to fix.
 - Separate, still open: `scripts/qa-ui.mjs` cannot pass the register step
   (submit stays disabled) — the QA UI run is parked.
+
 ## 2026-12-16 — cold-start and read-path work
 
 - `dispatch()` only awaits `flush()` when the request actually called `save()`;
@@ -2643,6 +2644,7 @@ layers upstream answers 404 for), and parity screenshots at 390/768/1440 live in
 `docs/parity/2026-12-16/`.
 
 ### Settings, one control at a time
+
 Every preference on `/profile/preferences` is now driven by
 `scripts/audit-settings.mjs` (20 checks) against the real shell: each server key
 is flipped, re-read from `GET /api/v1/user/settings`, and restored; each device
@@ -2652,6 +2654,7 @@ notifFriends) and removed a dead duplicate settings component. Matrix updated in
 `docs/harness/SETTINGS_MATRIX.md`.
 
 ### Page sweep
+
 `scripts/audit-pages.mjs` (18 checks) loads every route signed in and asserts a
 200, its own heading, no placeholder copy, a populated title page, a watch page
 with a mounted player, and a real search empty state. The sweep caught two of
@@ -2660,6 +2663,7 @@ one real thing: the watch page's player mounts asynchronously, so the check now
 waits for `video`/`.player-shell` instead of a fixed delay.
 
 ### Performance notes
+
 The home payload is 477 KB of HTML: 122 KB of it is the devalue SSR payload and
 86 KB is 312 inline SVG icons from the vendor markup. The icon set is the one
 obvious win left (an SVG sprite would cut most of it) and it is a visual-risk
@@ -2668,6 +2672,7 @@ dynamic import and never appears in a home page's script list; the rails and the
 hero now share one trending list instead of two serialised copies.
 
 ### Accessibility sweep, all routes
+
 `scripts/axe-audit.mjs` now covers 21 routes (it had 11) and both it and
 `axe-detail.mjs` take `AUDIT_BASE`. The wider sweep found three real defects the
 narrow one never looked at: 13 contrast failures on the account pane, the
@@ -2676,7 +2681,9 @@ pane. All fixed at the source in `bundle.css`/`app-extras.css` and the two
 templates; the sweep is 0 critical / 0 serious across all 21 routes.
 
 ### Motion, stability, targets, dead controls
+
 Four more gates, all green or documented:
+
 - `scripts/cross-browser.mjs` loads seven routes in Chromium, Firefox and WebKit;
   every one is a 200 with content in all three engines.
 - `scripts/axe-reduced.mjs` with `prefers-reduced-motion: reduce` — no violations.
@@ -2689,6 +2696,7 @@ Four more gates, all green or documented:
   DECISIONS).
 
 ### Cache poisoning fix (urgent)
+
 Documents were edge- and browser-cacheable: `s-maxage=60` put every anonymous
 page into the adapter's `caches.default` and the zone's Browser Cache TTL turned
 that into `max-age=14400`, so browsers kept a shell across a deploy and the page
@@ -2703,6 +2711,7 @@ plus `no-store` CDN hints, hashed assets stay immutable.
 - 182 unit tests pass; node and Cloudflare builds both exit 0
 
 ### Cache fix: deploy status
+
 `main` is fast-forwarded to the fix (`01bfdc6`) so the canonical pipeline can
 ship it. Deploying from here is still blocked: `CLOUDFLARE_API_TOKEN` is absent
 and the `Cloudflare_API_Token` secret fails `/user/tokens/verify` (code 1000),
@@ -2754,15 +2763,15 @@ from the criteria (see DECISIONS.md).
 
 ## Overnight queue — session 3
 
-| Item | Status | Evidence |
-| --- | --- | --- |
-| 974dd9a2 page switches 54 s | done | earlier session; `PERF_INVESTIGATION.md` |
-| XP economy / award ledger audit | done | `WATCH_REWARDS.md`, `tests/watch-guard.test.ts` |
-| Visual regression gate | done | `VISUAL_REGRESSION.md`, 30 baselines, PR job |
-| Comment sanitization | done | `tests/markdown-xss.test.ts`, browser check |
-| Rate limiting / abuse | done | `ABUSE_LIMITS.md`, `tests/ratelimit.test.ts` |
-| bf313a0e anti-cheat | done | `WATCH_REWARDS.md`, `tests/watch-guard.test.ts` |
-| e41896b4 polish | done | axe 0/21 routes, `audit-console.mjs`, DECISIONS.md |
+| Item                            | Status | Evidence                                           |
+| ------------------------------- | ------ | -------------------------------------------------- |
+| 974dd9a2 page switches 54 s     | done   | earlier session; `PERF_INVESTIGATION.md`           |
+| XP economy / award ledger audit | done   | `WATCH_REWARDS.md`, `tests/watch-guard.test.ts`    |
+| Visual regression gate          | done   | `VISUAL_REGRESSION.md`, 30 baselines, PR job       |
+| Comment sanitization            | done   | `tests/markdown-xss.test.ts`, browser check        |
+| Rate limiting / abuse           | done   | `ABUSE_LIMITS.md`, `tests/ratelimit.test.ts`       |
+| bf313a0e anti-cheat             | done   | `WATCH_REWARDS.md`, `tests/watch-guard.test.ts`    |
+| e41896b4 polish                 | done   | axe 0/21 routes, `audit-console.mjs`, DECISIONS.md |
 
 Still open: nothing from the queue is unstarted.
 
@@ -2813,3 +2822,49 @@ navigation starts must treat the destroyed context as success.
 
 Status: `@flows` 11/11 passing twice in a row, 292 unit tests, svelte-check 0
 errors.
+
+## 2026-12-21 — the member table is only real people again
+
+The user table had grown to 193 accounts on the live document and 30 on the
+`cloudhub` one. Every test that signed up left a row there, because the local
+staging server inherited `DATABASE_URL` from the shell and so served production.
+
+**Stopped at the source.**
+
+- `playwright.config.ts` starts the local server with `DATABASE_URL` blanked on
+  `REANIME_DATA_DIR=.tmp/e2e-store`; `e2e/global-setup.ts` wipes that store and
+  `e2e/global-teardown.ts` deletes it. A full flows run now leaves nothing behind:
+  39 passed, production still at its own count afterwards.
+- `e2e/flows.spec.ts` refuses a non-local `BASE_URL` unless `ALLOW_PROD_TESTS=1`.
+- `scripts/qa-actions.mjs` sweeps its throwaway accounts before and after itself.
+- `src/lib/server/email-guard.ts` rejects the reserved domains (RFC 2606
+  `example.com`, `*.test`, `*.invalid`, `*.localhost`) and disposable inboxes at
+  registration, so a script pointed at production by mistake cannot register at
+  all. `ALLOW_TEST_EMAILS=1` stands it down for the test server only.
+  `tests/email-guard.test.ts` covers both directions.
+
+**Purged.** `scripts/qa-cleanup.mjs` now classifies by throwaway email domain or
+probe username prefix, protects real members through `REANIME_KEEP`, writes a
+backup to `.tmp/` before touching the document, prints a REVIEW list for anything
+it cannot classify, and stamps a new `reset_token`.
+
+| schema           | before | after |
+| ---------------- | ------ | ----- |
+| `cloudhub`       | 30     | 2     |
+| `reanime` (live) | 193    | 2     |
+| `reanime_audit`  | 13     | 0     |
+| `reanime_pfp`    | 4      | 0     |
+| `reanime_pfp3`   | 6      | 0     |
+
+**Why a purge did not hold at first.** `mergeDocs` is additive, so a warm isolate
+holding the pre-purge document wrote the removed rows back on its next commit —
+the count jumped to 255 within minutes of the first purge. `reset_token` fixes
+that in code (`refreshStore` and the inline-write retry both drop the local copy
+when the generation changes), but production serves the old build until the next
+deploy, so the purge was repeated until the stale isolates recycled: 255 → 2, then
+2 → 2 on the next round, verified over several minutes.
+
+**Still open.** `npx wrangler deploy` cannot authenticate (`Invalid API Token`,
+code 1000/9109) with any token available here, so the `reset_token` fix and the
+email guard are in `main` and `cf-migration` but not live. The owner's Cloudflare
+credentials need refreshing, then one deploy ships both.

@@ -33,6 +33,7 @@ export default defineConfig({
 				env: {
 					DATABASE_URL: '',
 					REANIME_DATA_DIR: '.tmp/e2e-store',
+					ALLOW_TEST_EMAILS: '1',
 					PORT: '12003',
 					HOST: '127.0.0.1'
 				}

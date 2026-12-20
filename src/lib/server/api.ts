@@ -24,6 +24,7 @@ import {
 } from '$lib/server/anivexa';
 import { b64, signQuery, unb64, verifyQuery } from '$lib/server/stream-token';
 import { clearartFor } from '$lib/hero-art';
+import { isThrowawayEmail } from '$lib/server/email-guard';
 import { leave, touch, watchingEpisode, watchingTitle, isViewerId } from '$lib/server/presence';
 import logos from '../../../data/logos.json';
 import {
@@ -520,6 +521,16 @@ const signup: Handler = async (ctx) => {
 	}
 	if (!email.includes('@') || username.length < 3 || password.length < 6) {
 		return json({ message: 'Check the form and try again', success: false }, { status: 400 });
+	}
+	if (isThrowawayEmail(email)) {
+		return json(
+			{
+				message: 'Use an address that can receive mail',
+				success: false,
+				reason: 'throwaway-email'
+			},
+			{ status: 400 }
+		);
 	}
 	if (!USERNAME_RE.test(username)) {
 		return json(
