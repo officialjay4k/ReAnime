@@ -2693,3 +2693,26 @@ deploy, `curl -sI https://ch.4kun.top/home` must show
 `cache-control: no-cache, must-revalidate` and `cf-cache-status: DYNAMIC` or
 `BYPASS`; `AUDIT_BASE=https://ch.4kun.top node scripts/audit-cache.mjs` must
 pass all nine routes.
+
+## 2026-12-20 — overnight queue
+
+Order of work and where each item stands. Acceptance criteria are the ones from
+the queue; the specs named there were not in the repository, so scope was taken
+from the criteria (see DECISIONS.md).
+
+1. **974dd9a2 — 54 s page switches.** DONE. `query()` has a budget and does not
+   retry a stall; cold isolates read the colo copy before Postgres;
+   `refreshStore` is single-flight with a 5 s shared version answer; `/home`
+   asks one endpoint instead of eight; a session unknown to the isolate forces
+   one read, and `mergeDocs` keeps rows without an id (the comments 401).
+   Measured: `/home` 26 ms, `/leaderboard` 45 ms, `/settings` 4 ms warm, one
+   version select per request. `docs/harness/PERF_INVESTIGATION.md`.
+2. **70da7fd8 — egress and queries.** DONE for the store: writes no longer read
+   the document first (62 kB → 31 kB per like), unbounded collections are
+   pruned (31.4 kB/162 sessions → 20.8 kB/30 sessions), list endpoints clamp and
+   `/admin/users` paginates, `/api/v1/health` reports store and edge counters,
+   `scripts/audit-secrets.mjs` fails on a credential in the client bundle.
+   `docs/harness/EGRESS.md`.
+3. **bf313a0e — watch reward anti-cheat.** NEXT.
+4. **45189584 — visual regression.** TODO.
+5. **e41896b4 — product polish.** TODO.

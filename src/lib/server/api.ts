@@ -28,6 +28,7 @@ import { leave, touch, watchingEpisode, watchingTitle, isViewerId } from '$lib/s
 import logos from '../../../data/logos.json';
 import {
 	storeReady,
+	storeMetrics,
 	db,
 	save,
 	flush,
@@ -128,7 +129,7 @@ import {
 	myTable
 } from '$lib/server/chess';
 import { pgEnabled, currentVersion } from '$lib/server/pg';
-import { getEdgeCache } from '$lib/server/edge-cache';
+import { getEdgeCache, edgeMetrics } from '$lib/server/edge-cache';
 
 type Ctx = { cookies: Cookies; url: URL; request: Request; params: Record<string, string> };
 type Handler = (ctx: Ctx) => Response | Promise<Response>;
@@ -704,6 +705,8 @@ const health: Handler = async () => {
 		latency_ms: Date.now() - started,
 		uptime_s: Math.round(process.uptime()),
 		users: storeReady() ? db().users.length : null,
+		store: storeReady() ? { ...storeMetrics } : null,
+		edge: { ...edgeMetrics },
 		...(dbOk === null ? { checking: true } : {})
 	});
 	if (dbOk !== false) lastHealth = { payload, at: Date.now() };
@@ -3338,7 +3341,12 @@ const requireAdmin = (ctx: Ctx) => {
 /** Member list for the admin page. No password material leaves the store. */
 const adminUsers: Handler = (ctx) => {
 	requireAdmin(ctx);
-	const users = db().users.map((user) => ({
+	const page = Math.max(1, Number(ctx.url.searchParams.get('page') ?? 1) || 1);
+	const limit = Math.min(100, Math.max(10, Number(ctx.url.searchParams.get('limit') ?? 50) || 50));
+	const rows = [...db().users].sort((a, b) =>
+		String(b.created_at ?? '').localeCompare(String(a.created_at ?? ''))
+	);
+	const users = rows.slice((page - 1) * limit, page * limit).map((user) => ({
 		id: user.id,
 		username: user.username,
 		email: user.email,

@@ -11,7 +11,7 @@ import {
 	insertDoc,
 	currentVersion
 } from '$lib/server/pg';
-import { getEdgeCache } from '$lib/server/edge-cache';
+import { getEdgeCache, edgeGet, edgePut } from '$lib/server/edge-cache';
 
 const STORE_CACHE_KEY = 'https://ch.4kun.top/__store-cache/doc';
 const STORE_VERSION_KEY = 'https://ch.4kun.top/__store-cache/version';
@@ -669,7 +669,7 @@ function hydrate(doc: DB): DB {
 	if (!Array.isArray(doc.invites)) doc.invites = [];
 	if (!Array.isArray(doc.quests)) doc.quests = [];
 	if (!Array.isArray(doc.shop)) doc.shop = [];
-	return doc;
+	return pruneDoc(doc);
 }
 
 // Sync scripts rewrite the db file out of process; reload when the file is newer.
@@ -830,38 +830,43 @@ let lastInit = 0;
  * shared through the colo cache for a few seconds: a reader is at most that far
  * behind, and a caller that needs certainty passes `force`.
  */
+/**
+ * Counters for the read path. They are what "edge cache hit rate" means here:
+ * how often a request was answered from the local copy, from the shared version
+ * answer, or by reading the whole document. `/api/v1/health` reports them.
+ */
+export const storeMetrics = {
+	probes: 0,
+	probeHits: 0,
+	docReads: 0,
+	writes: 0,
+	reset() {
+		this.probes = 0;
+		this.probeHits = 0;
+		this.docReads = 0;
+		this.writes = 0;
+	}
+};
+
 const VERSION_TTL = 5;
 let probing: Promise<void> | null = null;
 
 async function probeVersion(): Promise<number> {
-	const edge = getEdgeCache();
-	if (edge) {
-		try {
-			const hit = await edge.match(STORE_VERSION_KEY);
-			if (hit) {
-				const cached = (await hit.json()) as { version?: number };
-				if (typeof cached?.version === 'number') return cached.version;
-			}
-		} catch {
-			/* an empty cache is not an error */
-		}
+	const hit = await edgeGet(STORE_VERSION_KEY);
+	if (hit) {
+		const cached = (await hit.json().catch(() => null)) as { version?: number } | null;
+		if (typeof cached?.version === 'number') return cached.version;
 	}
 	const version = await currentVersion();
-	if (edge) {
-		try {
-			await edge.put(
-				STORE_VERSION_KEY,
-				new Response(JSON.stringify({ version }), {
-					headers: {
-						'content-type': 'application/json',
-						'cache-control': `public, max-age=${VERSION_TTL}`
-					}
-				})
-			);
-		} catch {
-			/* caching is an optimisation */
-		}
-	}
+	await edgePut(
+		STORE_VERSION_KEY,
+		new Response(JSON.stringify({ version }), {
+			headers: {
+				'content-type': 'application/json',
+				'cache-control': `public, max-age=${VERSION_TTL}`
+			}
+		})
+	);
 	return version;
 }
 
@@ -1186,14 +1191,92 @@ export function save(): void {
  * what makes a retry safe: another instance's unrelated rows stay, ours land,
  * and an update to a row both of us touched resolves to the newest writer.
  */
+/**
+ * Collections that only ever grow are trimmed here, not in the handlers: the
+ * document is read and written whole, so an audit log nobody prunes becomes the
+ * egress bill. User content (posts, comments, lists, messages) is never touched.
+ */
+const SESSION_KEEP = 8;
+const SESSION_MAX_AGE_DAYS = 120;
+const AWARD_KEEP = 200;
+const LEVEL_EVENT_KEEP = 40;
+
+export function pruneDoc(doc: DB): DB {
+	const now = Date.now();
+	const cutoff = now - SESSION_MAX_AGE_DAYS * 86_400_000;
+
+	const byUser = new Map<string, typeof doc.sessions>();
+	for (const session of doc.sessions) {
+		const at = Date.parse(session.created_at ?? '') || 0;
+		if (at && at < cutoff) continue;
+		const list = byUser.get(session.user_id) ?? [];
+		list.push(session);
+		byUser.set(session.user_id, list);
+	}
+	doc.sessions = [...byUser.values()].flatMap((list) =>
+		list.length <= SESSION_KEEP
+			? list
+			: [...list]
+					.sort((a, b) => Date.parse(b.created_at ?? '') - Date.parse(a.created_at ?? ''))
+					.slice(0, SESSION_KEEP)
+	);
+
+	const trimAwards = <T extends { user_id: string }>(rows: T[] | undefined): T[] | undefined => {
+		if (!rows || rows.length <= AWARD_KEEP * 4) return rows;
+		const counts = new Map<string, number>();
+		const kept: T[] = [];
+		for (const row of rows) {
+			const seen = counts.get(row.user_id) ?? 0;
+			if (seen >= AWARD_KEEP) continue;
+			counts.set(row.user_id, seen + 1);
+			kept.push(row);
+		}
+		return kept;
+	};
+	doc.xp_awards = trimAwards(doc.xp_awards);
+	doc.aura_awards = trimAwards(doc.aura_awards);
+
+	if (doc.level_events.length > LEVEL_EVENT_KEEP * 4) {
+		const counts = new Map<string, number>();
+		const kept: typeof doc.level_events = [];
+		for (const row of doc.level_events) {
+			const seen = counts.get(row.user_id) ?? 0;
+			if (seen >= LEVEL_EVENT_KEEP) continue;
+			counts.set(row.user_id, seen + 1);
+			kept.push(row);
+		}
+		doc.level_events = kept;
+	}
+	return doc;
+}
+
 const MAX_WRITE_ATTEMPTS = 6;
 
+/**
+ * The document is the unit of storage, so a write has to send all of it. It does
+ * not have to *read* all of it first: the common case is that nothing else has
+ * committed since this isolate last looked, and the version in the `where`
+ * clause already proves that. Reading first cost 31 kB per like.
+ */
 async function commit(delta: Delta, origin: DB): Promise<boolean> {
 	if (delta.empty) return true;
 	for (let attempt = 0; attempt < MAX_WRITE_ATTEMPTS; attempt++) {
+		if (attempt === 0 && cache && pgVersion > 0) {
+			const optimistic = pruneDoc(applyDelta(cache, delta));
+			const written = await writeDoc(optimistic, pgVersion);
+			storeMetrics.writes++;
+			if (written !== null) {
+				const leftover = diffDoc(origin, cache);
+				base = cloneDoc(optimistic);
+				adopt(applyDelta(optimistic, leftover));
+				pgVersion = written;
+				return true;
+			}
+			// Another instance committed in between: fall through to the read-and-replay.
+		}
 		const remote = await loadDoc<DB>();
 		const source = remote ? remote.doc : cache!;
-		const next = applyDelta(source, delta);
+		const next = pruneDoc(applyDelta(source, delta));
 		const version = remote ? await writeDoc(next, remote.version) : await insertDoc(next);
 		if (version !== null) {
 			// Anything a handler changed while this write was in flight
