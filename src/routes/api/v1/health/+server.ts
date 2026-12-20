@@ -1,5 +1,5 @@
 import type { RequestHandler } from './$types';
-import { currentVersion, pgEnabled, schemaName } from '$lib/server/pg';
+import { currentVersion, schemaName, storeBackend } from '$lib/server/doc-store';
 import { db, storeBytes, storeMetrics, storeReady, storeVersion } from '$lib/server/db';
 import { edgeMetrics } from '$lib/server/edge-cache';
 
@@ -24,7 +24,7 @@ export const GET: RequestHandler = async ({ url }: { url?: URL } = {}) => {
 	if (!fresh && last && Date.now() - last.at < 20_000) return reply(last.payload);
 
 	let dbOk: boolean | null = null;
-	if (pgEnabled()) {
+	if (storeBackend() !== 'none') {
 		const probe = currentVersion().then(
 			() => true,
 			() => false
@@ -42,7 +42,7 @@ export const GET: RequestHandler = async ({ url }: { url?: URL } = {}) => {
 	const payload = JSON.stringify({
 		status: dbOk === false ? 'DOWN' : 'UP',
 		ok: dbOk !== false,
-		database: pgEnabled() ? 'postgres' : 'json',
+		database: storeBackend(),
 		schema: schemaName(),
 		latency_ms: Date.now() - started,
 		uptime_s: Math.round(process.uptime()),

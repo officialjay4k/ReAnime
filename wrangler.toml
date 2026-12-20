@@ -20,7 +20,13 @@ PG_SCHEMA = "reanime"
 PG_POOL_MAX = "2"
 PG_CONNECT_TIMEOUT = "1500"
 PG_QUERY_TIMEOUT = "15000"
-ANIVEXA_API_URL = "https://cloudhubv2-anivexa.itzjay4kyt.workers.dev"
+# The Anivexa aggregator runs on Render (free instance, kept warm by a scheduled
+# ping). A Worker cannot subrequest another Worker's workers.dev host, so this one
+# is reached over the public internet rather than a service binding.
+ANIVEXA_API_URL = "https://anivexa-api-v8f4.onrender.com"
+# Providers asked per resolve. Each `/watch` call is a scrape on the API host, so
+# three is the ceiling: the availability probe picks which three.
+STREAM_PROVIDER_LIMIT = "3"
 # The v1 player port. "off" restores the previous player without a revert.
 PLAYER_V1 = "on"
 

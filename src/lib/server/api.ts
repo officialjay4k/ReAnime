@@ -51,6 +51,7 @@ import {
 	projectSettings,
 	mergeSettings,
 	COLLECTIONS,
+	revokeSession,
 	type User,
 	type Role,
 	type WatchlistEntry,
@@ -783,9 +784,10 @@ const maintenance: Handler = async (ctx) => {
 	return ok({ success: true, ...report });
 };
 
-const logout: Handler = (ctx) => {
+const logout: Handler = async (ctx) => {
 	const session = currentUser(ctx.cookies);
-	if (session) destroySession(session.token);
+	// Both stores: the local row stops this isolate, the Redis key stops the others.
+	if (session) await revokeSession(session.token);
 	ctx.cookies.delete('project_r_token', { path: '/' });
 	return ok({ message: 'Logged out', success: true });
 };

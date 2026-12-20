@@ -20,7 +20,7 @@ import { getEdgeCache } from '$lib/server/edge-cache';
 import { Buffer } from 'node:buffer';
 import { b64, signQuery } from '$lib/server/stream-token';
 
-const DEFAULT_BASE = 'https://cloudhubv2-anivexa.itzjay4kyt.workers.dev';
+const DEFAULT_BASE = 'https://anivexa-api-v8f4.onrender.com';
 
 /** Providers, most reliable first; `STREAM_PROVIDERS` overrides the list. */
 export const PROVIDERS: string[] = [
@@ -124,9 +124,78 @@ const base = (): string =>
 	(baseOverride || process.env.ANIVEXA_API_URL?.trim() || DEFAULT_BASE).replace(/\/+$/, '');
 
 const BUDGET_MS = Number(process.env.STREAM_RESOLVE_BUDGET_MS ?? 11_000);
-const PROVIDER_TIMEOUT_MS = Number(process.env.STREAM_PROVIDER_TIMEOUT_MS ?? 2_500);
+// A cold title, and every dub track, is scraped slower than a warm sub: at 2.5 s the
+// first dub resolve for a title regularly came back with no server at all.
+const PROVIDER_TIMEOUT_MS = Number(process.env.STREAM_PROVIDER_TIMEOUT_MS ?? 4_500);
 // Providers asked at the same time; the sibling resolver serialises its own fetches.
 const PROVIDER_WINDOW = Number(process.env.STREAM_PROVIDER_WINDOW ?? 4);
+// Providers asked per resolve. Every `/watch` call is a scrape on the API host, so the
+// shortlist is what keeps one page view from costing fourteen of them.
+const PROVIDER_LIMIT = Math.max(1, Number(process.env.STREAM_PROVIDER_LIMIT ?? 3));
+/** Probed first, most complete catalogue first; `STREAM_SHORTLIST` overrides the order. */
+const SHORTLIST = (() => {
+	const raw = process.env.STREAM_SHORTLIST?.split(',')
+		.map((p) => p.trim())
+		.filter(Boolean);
+	return raw?.length ? raw : ['anihq', 'pahenime', 'anizone'];
+})();
+// A title's episode list changes at most once a week, so a ten-minute memory of "who has
+// episode N" costs nothing and saves the probe on every resolve after the first.
+const AVAILABILITY_TTL = 10 * 60_000;
+// The probe is an optimisation, never a gate: past this it is abandoned and the usual
+// provider order stands, so a slow catalogue never delays the first stream.
+const AVAILABILITY_BUDGET_MS = Number(process.env.STREAM_AVAILABILITY_MS ?? 1_500);
+const availableFor = new Map<string, { at: number; has: Set<string> }>();
+
+/**
+ * True when a `/episodes` payload lists `ep` for `provider` in `language`. A provider that
+ * errored carries `{ error, stack }` and lists nothing, which reads the same as a title it
+ * does not carry.
+ */
+export function catalogueHasEpisode(
+	data: unknown,
+	provider: string,
+	language: 'sub' | 'dub',
+	ep: string
+): boolean {
+	const rows = (data as Record<string, { episodes?: Record<string, unknown> }> | null)?.[provider]
+		?.episodes?.[language];
+	return (
+		Array.isArray(rows) && rows.some((row: { number?: number }) => String(row?.number ?? '') === ep)
+	);
+}
+
+/**
+ * One `/episodes/<a>/<b>/<c>/<id>` call answers "who actually has this episode", which is
+ * the difference between three provider scrapes and fourteen. A probe that fails or names
+ * nobody is not evidence of absence: the caller keeps its usual order.
+ */
+async function availability(
+	id: string,
+	ep: string,
+	language: 'sub' | 'dub',
+	providers: string[]
+): Promise<Set<string> | null> {
+	const key = `${id}:${ep}:${language}`;
+	const hit = availableFor.get(key);
+	if (hit && Date.now() - hit.at < AVAILABILITY_TTL) return hit.has;
+	const probe = (async () => {
+		const data = await getJson(
+			`${base()}/episodes/${providers.join('/')}/${id}`,
+			AVAILABILITY_BUDGET_MS * 2
+		);
+		const has = new Set<string>();
+		for (const provider of providers)
+			if (catalogueHasEpisode(data, provider, language, ep)) has.add(provider);
+		return has;
+	})();
+	const has = await Promise.race([
+		probe.catch(() => null),
+		new Promise<null>((resolve) => setTimeout(() => resolve(null), AVAILABILITY_BUDGET_MS))
+	]);
+	if (has) availableFor.set(key, { at: Date.now(), has });
+	return has;
+}
 // Provider links are signed and stop resolving within minutes, so a long cache is
 // a cache of 404s. The client re-resolves when playback dies; this keeps the
 // window small enough that it rarely has to.
@@ -138,7 +207,7 @@ const PROBE_BUDGET_MS = Number(process.env.STREAM_PROBE_BUDGET_MS ?? 300);
 // player offers one button per provider, not one CDN twice.
 const COLLECT_MS = Number(process.env.STREAM_COLLECT_MS ?? 10_000);
 // Once one provider can play, the menu's other buttons are worth only a short wait.
-const FIRST_SUCCESS_GRACE_MS = Number(process.env.STREAM_FIRST_GRACE_MS ?? 1_200);
+const FIRST_SUCCESS_GRACE_MS = Number(process.env.STREAM_FIRST_GRACE_MS ?? 1_800);
 // The first wave is the one the player waits for; the third button is not worth more.
 // How long an answer with nothing in hand keeps waiting for the first provider.
 const FIRST_WAVE_CAP_MS = Number(process.env.STREAM_FIRST_WAVE_CAP_MS ?? 8_000);
@@ -553,6 +622,24 @@ export async function resolveStreams(
 		...rest.filter((p) => productive.has(p)),
 		...rest.filter((p) => !productive.has(p))
 	].filter((provider) => !breakerOpen(provider));
+	// Ask the catalogue who has this episode before asking anyone for streams: the probe
+	// costs one call for the whole shortlist, and it is what keeps a resolve at two or
+	// three scrapes instead of fourteen. Providers it names move to the front; the rest
+	// still pad the queue when it names fewer than the limit.
+	const probe = await availability(
+		id,
+		String(ep),
+		language,
+		SHORTLIST.filter((provider) => !breakerOpen(provider))
+	);
+	const planned = (
+		probe?.size
+			? [
+					...queue.filter((provider) => probe.has(provider)),
+					...queue.filter((provider) => !probe.has(provider))
+				]
+			: queue
+	).slice(0, PROVIDER_LIMIT);
 	const tried: string[] = [];
 	const flaky: string[] = [];
 	// Providers that answered 'nothing' on the first ask: the sibling fills its own cache
@@ -566,10 +653,10 @@ export async function resolveStreams(
 	const notes = new Map<string, string>();
 	const diagnostics = () =>
 		notes.size ? ` Details: ${[...notes].map(([p, why]) => `${p} ${why}`).join('; ')}` : '';
-	const attempt = async (provider: string) => {
+	const attempt = async (provider: string, timeoutMs: number) => {
 		let sources: StreamSource[];
 		try {
-			sources = await fromProvider(provider, id, String(ep), language);
+			sources = await fromProvider(provider, id, String(ep), language, timeoutMs);
 		} catch (err) {
 			const message = (err as Error)?.message ?? 'failed';
 			notes.set(provider, message);
@@ -633,10 +720,10 @@ export async function resolveStreams(
 	/** Providers that answered with something playable, probe or no probe. */
 	let firstSuccessAt = 0;
 	/** Apply one provider's answer as soon as it lands, so a slow sibling cannot hold it. */
-	const runProvider = async (provider: string) => {
+	const runProvider = async (provider: string, timeoutMs = PROVIDER_TIMEOUT_MS) => {
 		const startedAt = Date.now();
 		try {
-			const candidate = await attempt(provider);
+			const candidate = await attempt(provider, timeoutMs);
 			notes.set(provider, `${Date.now() - startedAt}ms`);
 			if (!candidate) return;
 			pool.push(candidate);
@@ -659,8 +746,8 @@ export async function resolveStreams(
 	const inFlight = new Set<Promise<void>>();
 	let next = 0;
 	const launch = () => {
-		while (inFlight.size < PROVIDER_WINDOW && next < queue.length) {
-			const provider = queue[next++];
+		while (inFlight.size < PROVIDER_WINDOW && next < planned.length) {
+			const provider = planned[next++];
 			tried.push(provider);
 			const task: Promise<void> = runProvider(provider).finally(() => inFlight.delete(task));
 			inFlight.add(task);
@@ -668,7 +755,7 @@ export async function resolveStreams(
 	};
 	launch();
 	while (Date.now() < collectDeadline) {
-		if (!inFlight.size && next >= queue.length) break;
+		if (!inFlight.size && next >= planned.length) break;
 		await Promise.race([
 			Promise.race([...inFlight]),
 			new Promise<void>((resolve) => setTimeout(resolve, 50))
@@ -681,18 +768,21 @@ export async function resolveStreams(
 		if (!firstSuccessAt && Date.now() - waveStart >= FIRST_WAVE_CAP_MS) break;
 	}
 
-	// A provider that timed out or dropped a connection is worth one short retry. Two at
-	// most, because the player is still waiting and a provider that answered "nothing"
-	// would only answer "nothing" again.
 	// Nothing answered. The sibling answers 5xx for a title it could not scrape on the
 	// first try as often as it answers with streams, so the first few providers are asked
-	// again — in parallel, under one short cap, because the player is still waiting.
+	// again — in parallel, because the player is still waiting.
 	if (!best) {
-		const again = [...new Set([...flaky, ...empty, ...refused])].slice(0, 3);
-		if (again.length) {
+		const again = [...new Set([...flaky, ...empty, ...refused, ...planned.slice(0, 2)])].slice(
+			0,
+			4
+		);
+		// Nothing plays, so the wait is already sunk: spend what is left of the budget on one
+		// more ask instead of returning an empty menu the player cannot use.
+		const patient = Math.min(RETRY_MS + PROVIDER_TIMEOUT_MS, deadline - Date.now());
+		if (again.length && patient >= 1_000) {
 			await Promise.race([
-				Promise.all(again.map(runProvider)),
-				new Promise<void>((resolve) => setTimeout(resolve, RETRY_MS))
+				Promise.all(again.map((provider) => runProvider(provider))),
+				new Promise<void>((resolve) => setTimeout(resolve, patient))
 			]);
 		}
 	}

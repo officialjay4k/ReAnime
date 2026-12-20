@@ -10,8 +10,10 @@ import {
 	flush,
 	setInlineWrites,
 	setUrgentWrite,
-	storeReady
+	storeReady,
+	restoreSession
 } from '$lib/server/db';
+import { storeBackend } from '$lib/server/doc-store';
 import { currentUser, TOKEN_COOKIE } from '$lib/server/store';
 import { setDatabaseUrl, setSchema } from '$lib/server/pg';
 import { setAnivexaBase, setAnivexaFetch } from '$lib/server/anivexa';
@@ -160,11 +162,25 @@ export const handle: Handle = async ({ event, resolve }) => {
 			}
 		}
 		void initStore().catch(() => {});
+		// Redis answers a version probe in one small round trip, so a stale copy is worth
+		// waiting out rather than answering from: a sign-in committed by another isolate
+		// has to be visible to the request that follows it. The probe is one small key,
+		// so every request pays it and none of them answers from a stale copy.
+		if (storeReady() && storeBackend() === 'redis') {
+			await deadline(refreshStore({ force: true }), 'refresh', 700);
+		}
 		// A session this isolate has not seen yet is not a missing session: the sign-in
-		// may have been committed by another isolate a moment ago. One forced read per
-		// (isolate, session) pair, and only for a cookie the local copy does not know.
+		// may have been committed by another isolate a moment ago. Redis answers that
+		// in one round trip; the document read behind it is the slow fallback.
 		if (storeReady() && event.cookies.get(TOKEN_COOKIE) && !currentUser(event.cookies)) {
-			await deadline(refreshStore({ force: true }), 'auth-refresh', 1_500);
+			await deadline(
+				restoreSession(event.cookies.get(TOKEN_COOKIE) ?? ''),
+				'session-restore',
+				1_200
+			);
+			if (!currentUser(event.cookies)) {
+				await deadline(refreshStore({ force: true }), 'auth-refresh', 1_500);
+			}
 		}
 		void refreshStore().catch(() => {});
 	}
