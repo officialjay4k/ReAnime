@@ -442,12 +442,9 @@
 								class="xp-col"
 								class:is-dim={hover !== null && hover !== index}
 								role="img"
-								tabindex="0"
 								aria-label="{labelFor(row, index)}: {n(total)} XP"
 								onmouseenter={() => (hover = index)}
 								onmouseleave={() => (hover = null)}
-								onfocus={() => (hover = index)}
-								onblur={() => (hover = null)}
 							>
 								{#if total > 0}
 									<span class="xp-stack" style="height: {heightOf(total)}%">

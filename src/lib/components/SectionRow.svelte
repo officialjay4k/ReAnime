@@ -38,7 +38,7 @@
 				>{/if}
 			<div class="hidden gap-1 sm:flex">
 				<button
-					class="rounded border border-white/10 bg-black/40 p-1.5 text-white transition-colors hover:bg-black/70 disabled:opacity-30"
+					class="carousel-arrow rounded border border-white/10 bg-black/40 p-1.5 text-white transition-colors hover:bg-black/70 disabled:opacity-30"
 					aria-label="Previous {title.toLowerCase()}"
 					disabled={atStart}
 					onclick={() => slide(-1)}
@@ -58,7 +58,7 @@
 					>
 				</button>
 				<button
-					class="rounded border border-white/10 bg-black/40 p-1.5 text-white transition-colors hover:bg-black/70 disabled:opacity-30"
+					class="carousel-arrow rounded border border-white/10 bg-black/40 p-1.5 text-white transition-colors hover:bg-black/70 disabled:opacity-30"
 					aria-label="Next {title.toLowerCase()}"
 					disabled={atEnd}
 					onclick={() => slide(1)}

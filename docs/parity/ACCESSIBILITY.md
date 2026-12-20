@@ -43,3 +43,42 @@ reports zero violations (`scripts/axe-reduced.mjs`), and the settled colour
 `#83838d` on black measures 4.9:1. The animation is kept because it is
 upstream's motion, and the fix for anyone who needs stable contrast already
 exists: the reduced-motion preference.
+
+## Touch targets (2026-12-16, 390x844, signed in)
+
+`scripts/touch-targets.mjs` measures every interactive element and groups the
+undersized ones; `scripts/target-size-aa.mjs` applies WCAG 2.2 AA 2.5.8 with the
+spacing exception (a target under 24x24 px passes only if no other target's
+centre is within 24 px).
+
+What the sweep found and what was done:
+
+- Bar icons (search, bell, user menu, HUD menu) measure 36x36 and carousel
+  arrows 28x28, which is upstream's sizing. Both now carry an inset
+  `::after` pseudo-element that lifts the hit area to 44 px without moving a
+  pixel of layout (`src/app.css`, `.carousel-arrow`).
+- The XP chart's day columns were tab stops at 7 px wide. They are hover-only
+  readouts, not controls, so the tab stop and its focus handlers are gone; the
+  `role="img"` label still announces each day in browse mode.
+- Result: across ten routes, no target is below 24 px *and* crowded, so 2.5.8
+  passes with the spacing exception. The 44 px figure in the harness brief is
+  Apple's guidance and above WCAG AA; matching it everywhere would break the
+  density upstream ships (footer link rows, vote buttons, toggles). Recorded as
+  a deliberate parity choice.
+
+## Cross-browser smoke (2026-12-16, chromium + firefox + webkit)
+
+`scripts/cross-browser.mjs` signs in and loads seven routes per engine, logging
+status, painted text length and console/page errors.
+
+| Engine | Result |
+|--------|--------|
+| chromium | 7/7 routes 200, no console errors |
+| firefox | 7/7 routes 200, no console errors |
+| webkit | 7/7 routes 200, no console errors |
+
+One measured difference: on `/anime/:id` firefox reports less `innerText` than
+chromium. The season deck carries `content-visibility: auto` (upstream's own
+rule), and Firefox excludes skipped subtrees from `innerText` even after they
+render. Screenshotting the deck in both engines shows the same cards, same text
+and boxes within a scrollbar's width, so nothing is actually missing.
