@@ -214,6 +214,31 @@
 	});
 	const STREAM = $derived(selectedServer?.hls ?? data.hls ?? data.hlsFallback ?? '');
 	const STREAM_FALLBACK = $derived(data.hlsFallback ?? '');
+
+	// Provider links carry a signature with a short life. When the player dies on a
+	// segment the cache is holding a link that has aged out, so ask once more with
+	// the cache bypassed and hand back the fresh link for the same server.
+	async function refreshStream(): Promise<string | null> {
+		const id = anime?.anime_id;
+		if (!id) return null;
+		const key = `${id}:${epNumber}:${lang}`;
+		try {
+			const res = await get<any>(
+				`/api/v1/stream/resolve?anime=${encodeURIComponent(id)}&ep=${epNumber}&lang=${lang}&fresh=1`
+			);
+			const rows = (res?.servers ?? []) as any[];
+			if (!rows.length) return null;
+			resolvedByKey = [
+				...resolvedByKey.filter((entry) => entry.key !== key),
+				{ key, servers: rows }
+			];
+			const same = rows.find((row) => row.id === selectedServer?.id) ?? rows[0];
+			const url = same?.hls ?? null;
+			return url && url !== STREAM ? url : null;
+		} catch {
+			return null;
+		}
+	}
 	const embed = data.embed ?? null;
 	const onEmbed = $derived(Boolean(embed) && server === embed.label);
 
@@ -1099,6 +1124,7 @@
 								kind={selectedServer?.kind ?? 'hls'}
 								tracks={selectedServer?.subtitles ?? []}
 								fallback={STREAM_FALLBACK !== STREAM ? STREAM_FALLBACK : ''}
+								resolveFresh={refreshStream}
 								poster={episode?.thumbnail || anime.banner_image || anime.cover_image?.large}
 								title="{title} episode {epNumber}"
 								onprogress={save}

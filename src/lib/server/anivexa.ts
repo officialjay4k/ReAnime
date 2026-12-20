@@ -123,7 +123,10 @@ const base = (): string =>
 
 const BUDGET_MS = Number(process.env.STREAM_RESOLVE_BUDGET_MS ?? 25_000);
 const PROVIDER_TIMEOUT_MS = Number(process.env.STREAM_PROVIDER_TIMEOUT_MS ?? 6_000);
-const CACHE_TTL = 10 * 60_000;
+// Provider links are signed and stop resolving within minutes, so a long cache is
+// a cache of 404s. The client re-resolves when playback dies; this keeps the
+// window small enough that it rarely has to.
+const CACHE_TTL = Number(process.env.STREAM_CACHE_TTL_MS ?? 3 * 60_000);
 // Probing a CDN from the Worker's egress is a bonus, never a gate: a slow probe
 // must not delay a source the resolver already returned.
 const PROBE_BUDGET_MS = Number(process.env.STREAM_PROBE_BUDGET_MS ?? 2_500);
@@ -183,6 +186,9 @@ export const resolverBase = base;
 /* --------------------------------------------------------------- resolve -- */
 
 const cache = new Map<string, { at: number; value: ResolveResult }>();
+// Which cache entry handed out a given upstream URL, so a 404 on that URL can drop
+// the entry still telling everyone else to use it.
+const owners = new Map<string, string>();
 
 // Providers that have answered with streams before go first; the rest are
 // only swept when the productive ones come back empty.
@@ -344,9 +350,22 @@ async function measure(source: StreamSource): Promise<Measurement> {
 				continue;
 			}
 			const seconds = playlistDuration(manifest);
-			// A parsed media playlist already proves the source; fetching a segment
-			// costs more time than the extra confidence is worth.
-			if (seconds > 0) return { ok: true, seconds };
+			// A parsed playlist is not proof: providers hand out playlists whose every
+			// segment answers 404, and a source like that strands the player on an
+			// error card. One ranged read of the first segment settles it.
+			if (seconds > 0) {
+				try {
+					const res = await fetch(url, {
+						headers: { ...mediaHeaders(source.referer), range: 'bytes=0-1' },
+						signal: AbortSignal.timeout(3_000)
+					});
+					if (res.status === 403 || res.status === 404 || res.status === 410)
+						return { ok: false, seconds: 0 };
+					return { ok: true, seconds };
+				} catch {
+					return { ok: true, seconds };
+				}
+			}
 			// A manifest that parsed is already a playable source. The byte probe is a
 			// confidence boost, not a gate: several CDNs refuse a range request from
 			// an edge while serving the browser happily.
@@ -595,6 +614,7 @@ export async function resolveStreams(
 				reason: `No provider had episode ${ep} (tried ${tried.join(', ')}).${diagnostics()}`
 			};
 	cache.set(cacheKey, { at: Date.now(), value });
+	if (value.ok) for (const source of value.sources) owners.set(source.url, cacheKey);
 	if (edge && value.ok) {
 		try {
 			await edge.put(
@@ -608,6 +628,18 @@ export async function resolveStreams(
 		}
 	}
 	return value;
+}
+
+/**
+ * Forget the resolution that handed out `url`. Called when the CDN answers 403/404
+ * for it: the link is dead, so keeping it cached only spreads the failure.
+ */
+export function evictStreams(url: string): boolean {
+	const key = owners.get(url);
+	if (!key) return false;
+	owners.delete(url);
+	cache.delete(key);
+	return true;
 }
 
 /* ---------------------------------------------------------------- proxying -- */

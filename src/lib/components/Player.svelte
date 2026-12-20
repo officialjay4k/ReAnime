@@ -8,6 +8,7 @@
 	let {
 		src,
 		fallback = '',
+		resolveFresh,
 		poster = '',
 		title = '',
 		kind = 'hls',
@@ -30,6 +31,7 @@
 	}: {
 		src: string;
 		fallback?: string;
+		resolveFresh?: () => Promise<string | null>;
 		poster?: string;
 		title?: string;
 		/** 'mp4' plays natively; 'hls' goes through hls.js. */
@@ -99,6 +101,7 @@
 	let art: Artplayer | null = null;
 	let hls: Hls | null = null;
 	let usedFallback = false;
+	let usedRefresh = false;
 	let playerGeneration = 0;
 	let boost: { ctx: AudioContext; gain: GainNode } | null = null;
 
@@ -408,6 +411,15 @@
 					if (fallback && !usedFallback) {
 						usedFallback = true;
 						player.switchUrl(fallback);
+						return;
+					}
+					// Last resort: the provider link may simply have aged out.
+					if (resolveFresh && !usedRefresh) {
+						usedRefresh = true;
+						void resolveFresh().then((url) => {
+							if (url) player.switchUrl(url);
+							else player.notice.show = 'This stream could not be loaded.';
+						});
 						return;
 					}
 					player.notice.show = 'This stream could not be loaded.';

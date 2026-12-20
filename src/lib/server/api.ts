@@ -4090,10 +4090,12 @@ const streamManifest: Handler = async (ctx) => {
 		const manifest = await fetchManifest(url, keyOf(ctx), refererOf(ctx));
 		return mediaResponse(manifest, 'application/vnd.apple.mpegurl', 'private, max-age=30');
 	} catch (err) {
-		return json(
-			{ success: false, message: err instanceof Error ? err.message : 'Manifest failed' },
-			{ status: 502 }
-		);
+		const message = err instanceof Error ? err.message : 'Manifest failed';
+		if (/\b(403|404|410)\b/.test(message)) {
+			const { evictStreams } = await import('./anivexa');
+			evictStreams(url);
+		}
+		return json({ success: false, message }, { status: 502 });
 	}
 };
 
@@ -4105,10 +4107,14 @@ const streamSegment: Handler = async (ctx) => {
 		const { body, type } = await fetchSegment(url, refererOf(ctx));
 		return mediaResponse(body, type, 'public, max-age=86400, immutable');
 	} catch (err) {
-		return json(
-			{ success: false, message: err instanceof Error ? err.message : 'Segment failed' },
-			{ status: 502 }
-		);
+		const message = err instanceof Error ? err.message : 'Segment failed';
+		// A signed link that has aged out answers 403/404 forever; drop the cached
+		// resolve so the next request (the player retries once) gets a fresh one.
+		if (/\b(403|404|410)\b/.test(message)) {
+			const { evictStreams } = await import('./anivexa');
+			evictStreams(url);
+		}
+		return json({ success: false, message }, { status: 502 });
 	}
 };
 
