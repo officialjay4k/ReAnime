@@ -100,7 +100,7 @@
 			aria-roledescription="carousel"
 			aria-label={title}
 		>
-			{#each items as anime (anime.anime_id)}
+			{#each items as anime, __key (anime.anime_id + ':' + __key)}
 				<div class="w-[42%] shrink-0 snap-start sm:w-[30%] md:w-[23%] lg:w-[18%] xl:w-[15.2%]">
 					<AnimeCard {anime} />
 				</div>

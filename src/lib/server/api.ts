@@ -67,7 +67,7 @@ import {
 } from '$lib/server/db';
 import { radio } from '$lib/server/radio';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
-import { avatarOf } from '$lib/avatar';
+import { avatarOf, DEFAULT_AVATAR } from '$lib/avatar';
 import { askKind, canAccept, pairOf } from '$lib/server/friends';
 import { nextLikeCount, resolveVote, type Vote } from '$lib/server/comment-votes';
 import { xpPage } from '$lib/server/xp';
@@ -115,7 +115,7 @@ import {
 import { availability } from '$lib/server/availability';
 import { searchCatalog } from '$lib/server/search-catalog';
 import { filterVocabulary, facetCounts, facetValues } from '$lib/server/filters';
-import { animeFor, relatedFor } from '$lib/server/anime-detail';
+import { animeFor, charactersFor, relatedFor } from '$lib/server/anime-detail';
 import { remoteRelated, resolveAnime as resolveRemoteAnime } from '$lib/server/anime-resolve';
 import { QUESTS, claimDaily, dailyState } from '$lib/server/economy';
 import { lobbyPage } from '$lib/server/w2g';
@@ -1372,10 +1372,13 @@ const animeRating: Handler = (ctx) => {
 };
 
 const animeCharacters: Handler = (ctx) => {
-	const mirrored =
-		relatedFor(ctx.params.slug)?.characters ?? remoteRelated(ctx.params.slug)?.characters;
-	if (!mirrored) return json({ success: false }, { status: 404 });
-	return json(mirrored);
+	const cast = charactersFor(ctx.params.slug);
+	if (!cast?.characters?.length) return json({ success: false }, { status: 404 });
+	return ok({
+		success: true,
+		characters: cast.characters,
+		languages: cast.languages ?? []
+	});
 };
 
 const titleKey = (value: unknown) =>
@@ -2902,7 +2905,7 @@ const commentAuthor = (c: ReturnType<typeof db>['comments'][number]) => {
 	return {
 		name: user?.username ?? snap?.username ?? 'deleted',
 		id: c.user_id,
-		avatar: user ? avatarOf(user) : (snap?.avatar ?? ''),
+		avatar: user ? avatarOf(user) : snap?.avatar?.trim() || DEFAULT_AVATAR,
 		frame: user?.avatarFrame ?? snap?.frame ?? '',
 		plate: user?.nameplate ?? snap?.plate ?? '',
 		level: user?.level ?? snap?.level ?? 1,
@@ -4793,13 +4796,13 @@ const leaderboard: Handler = (ctx) => {
 		.sort((a, b) => b.likes - a.likes)
 		.slice(0, 5)
 		.map((c, i) => {
-			const author = db().users.find((u) => u.id === c.user_id);
+			const author = commentAuthor(c);
 			return {
 				id: c.id,
 				user_vote: voteOf('comment', c.id, viewerId(ctx)),
 				rank: i + 1,
-				author: author?.username ?? 'deleted',
-				avatar: avatarOf(author),
+				author: author.name,
+				avatar: author.avatar,
 				ago: timeAgo(c.created_at),
 				body: c.body.slice(0, 160),
 				likes: String(c.likes),

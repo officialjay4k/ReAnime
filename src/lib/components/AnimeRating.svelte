@@ -97,7 +97,7 @@
 		role="group"
 		aria-label="Rate this anime from 1 to 10 (half a star = 1 point)"
 	>
-		{#each [1, 2, 3, 4, 5] as star (star)}
+		{#each [1, 2, 3, 4, 5] as star, __key (star + ':' + __key)}
 			<span class="ar-star">
 				<svg
 					viewBox="0 0 24 24"

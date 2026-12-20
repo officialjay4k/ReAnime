@@ -332,7 +332,7 @@
 							data-embla-container=""
 							style={`transform: translate3d(-${slide * (100 / visible)}%, 0px, 0px); transition: transform .35s cubic-bezier(.4,0,.2,1);`}
 						>
-							{#each pinned as item (item.id)}
+							{#each pinned as item, __key (item.id + ':' + __key)}
 								<div
 									aria-roledescription="slide"
 									class="min-w-0 shrink-0 grow-0 basis-full ps-4 pl-4 md:basis-1/2 lg:basis-1/3"
@@ -645,7 +645,7 @@
 											role="menu"
 											class="absolute left-0 top-full z-50 mt-1 min-w-32 overflow-hidden rounded-lg bg-popover p-1 text-popover-foreground shadow-md ring-1 ring-foreground/10"
 										>
-											{#each categoryNames as name (name)}
+											{#each categoryNames as name, __key (name + ':' + __key)}
 												<button
 													type="button"
 													role="menuitemradio"
@@ -1069,7 +1069,7 @@
 
 			<div class="relative flex flex-col">
 				<h2 class="sr-only">Posts</h2>
-				{#each filtered as item (item.id)}
+				{#each filtered as item, __key (item.id + ':' + __key)}
 					<div
 						class="group relative flex flex-col border-b border-border bg-transparent py-4 transition duration-200 hover:bg-muted/5 lg:px-2 lg:py-5"
 					>
@@ -1215,7 +1215,7 @@
 									</div>
 								</div>
 							{:else if mediaUrls(item).length === 1}
-								{#each mediaUrls(item) as href (href)}
+								{#each mediaUrls(item) as href, __key (href + ':' + __key)}
 									<div
 										class="group relative mt-4 w-full overflow-hidden rounded-xl border border-border/50"
 									>
@@ -1525,7 +1525,7 @@
 							>
 						</div>
 						<div class="p-2">
-							{#each topWeek as person (person.rank)}
+							{#each topWeek as person, __key (person.rank + ':' + __key)}
 								<a
 									class="group relative flex cursor-pointer items-center gap-3 overflow-hidden rounded-lg p-3 transition-colors hover:bg-muted/50"
 									href="/@{person.username}"

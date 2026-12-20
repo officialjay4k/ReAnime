@@ -179,7 +179,7 @@
 						<div
 							class="-mx-4 flex gap-4 overflow-x-auto px-4 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
 						>
-							{#each watching as row (row.continueId)}
+							{#each watching as row, __key (row.continueId + ':' + __key)}
 								<div class="w-[48%] shrink-0 sm:w-[48%] md:w-1/3 lg:w-1/4">
 									<a
 										href="/watch/{row.animeId}?ep={row.episodeId}&lang={row.language}&server={row.server}"
@@ -324,7 +324,7 @@
 					<div
 						class="select-none grid grid-cols-2 gap-4 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-6 transition-opacity duration-500 opacity-100 c-1744olk"
 					>
-						{#each latestRows as anime (anime.anime_id)}
+						{#each latestRows as anime, __key (anime.anime_id + ':' + __key)}
 							<AnimeCard {anime} episode="latest" />
 						{/each}
 					</div>
@@ -387,7 +387,7 @@
 				<div
 					class="select-none grid grid-cols-2 gap-4 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-6 transition-opacity duration-500 opacity-100 c-1744olk"
 				>
-					{#each freshRows as anime (anime.anime_id)}
+					{#each freshRows as anime, __key (anime.anime_id + ':' + __key)}
 						<AnimeCard {anime} />
 					{/each}
 				</div>
@@ -449,7 +449,7 @@
 				<div
 					class="select-none grid grid-cols-2 gap-4 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-6 transition-opacity duration-500 opacity-100 c-1744olk"
 				>
-					{#each upcomingRows as anime (anime.anime_id)}
+					{#each upcomingRows as anime, __key (anime.anime_id + ':' + __key)}
 						<AnimeCard {anime} />
 					{/each}
 				</div>

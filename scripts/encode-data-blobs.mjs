@@ -6,6 +6,7 @@ const root = new URL('../data/', import.meta.url);
 const files = [
 	'anime-detail.json.gz',
 	'anime-related.json.gz',
+	'characters.json.gz',
 	'episodes-full.json.gz',
 	'episodes-meta.json.gz',
 	'tag-membership.json.gz',

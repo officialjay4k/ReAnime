@@ -111,7 +111,7 @@
 		{#if watchlist.length}
 			<h2 class="mt-8 mb-3 text-sm font-bold text-white">Watchlist</h2>
 			<div class="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-5">
-				{#each watchlist as anime (anime.anime_id)}
+				{#each watchlist as anime, __key (anime.anime_id + ':' + __key)}
 					<a href="/anime/{anime.anime_id}" class="group">
 						<div class="aspect-[2/3] overflow-hidden rounded-lg bg-zinc-900">
 							<img

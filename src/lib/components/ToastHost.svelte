@@ -5,7 +5,7 @@
 <div
 	class="pointer-events-none fixed right-4 bottom-4 z-[10120] flex w-[min(92vw,22rem)] flex-col gap-2"
 >
-	{#each toasts.items as toast (toast.id)}
+	{#each toasts.items as toast, __key (toast.id + ':' + __key)}
 		<div
 			class="pointer-events-auto flex items-start gap-3 rounded-xl border border-white/10 bg-[#0b0b0d]/95 px-4 py-3 shadow-2xl shadow-black/70 backdrop-blur-xl"
 			role="status"

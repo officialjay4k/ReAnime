@@ -572,7 +572,7 @@
 								</button>
 								{#if listMode}
 									<div class="mt-1 rounded-md bg-black/40">
-										{#each myLists as list (list.listId)}
+										{#each myLists as list, __key (list.listId + ':' + __key)}
 											<button
 												class="flex w-full items-center gap-1.5 px-2 py-1 text-left text-[10px] {list.contains
 													? 'text-primary'

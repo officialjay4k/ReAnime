@@ -10,6 +10,7 @@ import { gunzipSync } from 'node:zlib';
 import { dataPath } from '$lib/server/data-path';
 import detailBlob from '../../../data/anime-detail.json.gz.b64?raw';
 import relatedBlob from '../../../data/anime-related.json.gz.b64?raw';
+import charactersBlob from '../../../data/characters.json.gz.b64?raw';
 import episodesBlob from '../../../data/episodes-full.json.gz.b64?raw';
 import episodeMetaBlob from '../../../data/episodes-meta.json.gz.b64?raw';
 import airingBlob from '../../../data/airing.json.gz.b64?raw';
@@ -18,6 +19,7 @@ import catalogBlob from '../../../data/search-catalog.json.gz.b64?raw';
 const BLOBS: Record<string, string> = {
 	'anime-detail.json.gz': detailBlob,
 	'anime-related.json.gz': relatedBlob,
+	'characters.json.gz': charactersBlob,
 	'episodes-full.json.gz': episodesBlob,
 	'episodes-meta.json.gz': episodeMetaBlob,
 	'airing.json.gz': airingBlob

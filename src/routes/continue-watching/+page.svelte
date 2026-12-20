@@ -25,7 +25,7 @@
 
 	{#if items.length}
 		<div class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-			{#each items as row (row.continueId)}
+			{#each items as row, __key (row.continueId + ':' + __key)}
 				<div class="group relative">
 					<a href="/watch/{row.animeId}?ep={row.episodeId}&lang={row.language}" class="block">
 						<div class="relative aspect-video overflow-hidden rounded-lg bg-zinc-900">

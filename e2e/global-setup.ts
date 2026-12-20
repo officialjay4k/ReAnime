@@ -1,4 +1,34 @@
+import { readdirSync, statSync } from 'node:fs';
+import { join } from 'node:path';
 import { isLocalTarget, resetStore } from './store';
+
+/**
+ * Newest modification time under the directories the server bundle is built from.
+ *
+ * `node server.js` serves whatever sits in `build/`, and a plain `vite build`
+ * writes a Vercel function instead of that directory. A bundle from an older
+ * commit therefore keeps answering long after the source moved on — the suite
+ * once passed a detail-page crash the working tree had already fixed, because it
+ * was testing a bundle three commits old.
+ */
+function newestSourceMtime(root: string): number {
+	let newest = 0;
+	const walk = (dir: string) => {
+		for (const entry of readdirSync(dir, { withFileTypes: true })) {
+			const path = join(dir, entry.name);
+			if (entry.isDirectory()) walk(path);
+			else newest = Math.max(newest, statSync(path).mtimeMs);
+		}
+	};
+	for (const dir of ['src', 'data', 'static']) {
+		try {
+			walk(join(root, dir));
+		} catch {
+			// A checkout without one of these contributes nothing.
+		}
+	}
+	return newest;
+}
 
 /**
  * Prepares the store and proves the server is the throwaway one.
@@ -15,6 +45,23 @@ export default async function globalSetup(): Promise<void> {
 	if (!isLocalTarget(base)) return;
 
 	resetStore();
+
+	const bundle = join(process.cwd(), 'build', 'handler.js');
+	let bundleMtime: number;
+	try {
+		bundleMtime = statSync(bundle).mtimeMs;
+	} catch {
+		throw new Error(
+			`no server bundle at ${bundle}. Run \`npm run build:node\` — plain \`npm run build\` targets Vercel and writes no build/ directory.`
+		);
+	}
+	const sourceMtime = newestSourceMtime(process.cwd());
+	if (sourceMtime > bundleMtime) {
+		const minutes = Math.round((sourceMtime - bundleMtime) / 60000);
+		throw new Error(
+			`build/ is ${minutes} min older than the working tree. Run \`npm run build:node\` so the suite tests the code you just changed.`
+		);
+	}
 
 	const deadline = Date.now() + 60_000;
 	let last = '';

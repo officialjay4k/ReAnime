@@ -37,7 +37,7 @@
 	<aside class="rounded-xl border border-white/5 bg-white/[0.02] p-2">
 		<h1 class="px-2 py-2 text-sm font-bold text-white">Messages</h1>
 		<ul class="space-y-0.5">
-			{#each data.conversations ?? [] as conv (conv.username)}
+			{#each data.conversations ?? [] as conv, __key (conv.username + ':' + __key)}
 				<li>
 					<button
 						class="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left transition-colors {peer ===
@@ -82,7 +82,7 @@
 			</header>
 
 			<div class="flex-1 space-y-2 overflow-y-auto p-4">
-				{#each messages as message (message.id)}
+				{#each messages as message, __key (message.id + ':' + __key)}
 					<div class="flex {message.mine ? 'justify-end' : 'justify-start'}">
 						<div
 							class="max-w-[75%] rounded-2xl px-3 py-1.5 text-sm {message.mine

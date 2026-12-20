@@ -147,7 +147,7 @@
 		>
 			All <span class="ml-1 text-[11px] text-zinc-500">{counts.All ?? 0}</span>
 		</a>
-		{#each FOLDERS as [id, label, color] (id)}
+		{#each FOLDERS as [id, label, color], __row (id + ':' + __row)}
 			<a
 				href={folderHref(id)}
 				class="rounded-t-md px-3 py-2 text-sm font-semibold transition {activeFolder === id
@@ -182,7 +182,7 @@
 		</div>
 	{:else if view === 'grid'}
 		<div class="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6">
-			{#each sorted as row (row.anime_id)}
+			{#each sorted as row, __key (row.anime_id + ':' + __key)}
 				<AnimeCard
 					anime={row.anime}
 					progress={row.progress}
@@ -193,7 +193,7 @@
 		</div>
 	{:else}
 		<ul class="mt-4 divide-y divide-white/[0.06]">
-			{#each sorted as row (row.anime_id)}
+			{#each sorted as row, __key (row.anime_id + ':' + __key)}
 				<li class="flex gap-3 py-3">
 					<a
 						href="/anime/{row.anime_id}"
@@ -258,7 +258,7 @@
 								onchange={(event) => save(row, { status: event.currentTarget.value })}
 								class="h-7 min-w-[108px] rounded border border-white/10 bg-zinc-900 px-1.5 text-[11px] text-zinc-200 focus:border-primary focus:outline-none"
 							>
-								{#each FOLDERS as [id, label] (id)}
+								{#each FOLDERS as [id, label], __row (id + ':' + __row)}
 									<option value={id}>{label}</option>
 								{/each}
 							</select>
@@ -291,7 +291,7 @@
 								class="h-7 min-w-[108px] rounded border border-white/10 bg-zinc-900 px-1.5 text-[11px] text-zinc-200 focus:border-primary focus:outline-none"
 							>
 								<option value="0">No score</option>
-								{#each Array.from({ length: 10 }, (_, i) => 10 - i) as value (value)}
+								{#each Array.from({ length: 10 }, (_, i) => 10 - i) as value, __key (value + ':' + __key)}
 									<option value={String(value)}>{value}</option>
 								{/each}
 							</select>

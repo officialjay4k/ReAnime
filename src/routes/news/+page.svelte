@@ -186,7 +186,7 @@
 			</p>
 		{/if}
 		<ul class="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 2xl:grid-cols-5">
-			{#each page_ as article (article.slug)}
+			{#each page_ as article, __key (article.slug + ':' + __key)}
 				<li class="news-card-item">
 					<a href={`/news/${article.slug}`} class="news-card" data-appkit-preload-data="hover">
 						<div class="news-thumb">

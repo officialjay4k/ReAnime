@@ -221,7 +221,7 @@
 				</div>
 
 				<div class="rm-table c-ynvv9a">
-					{#each [{ side: 'black' as const }, { side: 'white' as const }] as seat (seat.side)}
+					{#each [{ side: 'black' as const }, { side: 'white' as const }] as seat, __key (seat.side + ':' + __key)}
 						{@const player = seat.side === 'black' ? game.black_player : game.white_player}
 						{@const rating = seat.side === 'black' ? game.black_rating : game.white_rating}
 						<div class="seat c-ynvv9a">
@@ -480,7 +480,7 @@
 						</div>
 						{#if pairs.length}
 							<ol class="c-ynvv9a">
-								{#each pairs as row (row.n)}
+								{#each pairs as row, __key (row.n + ':' + __key)}
 									<li class="c-ynvv9a">
 										<span class="sheet-n chx-num c-ynvv9a">{row.n}</span>
 										<span class="sheet-m c-ynvv9a">{row.white}</span>

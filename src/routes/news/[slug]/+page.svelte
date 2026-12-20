@@ -164,7 +164,7 @@
 				<section class="art-anime c-10gs21q">
 					<h2 class="art-anime-title c-10gs21q">Anime in this article</h2>
 					<div class="not-prose tags c-1um6ups">
-						{#each related as rel (rel.href)}
+						{#each related as rel, __key (rel.href + ':' + __key)}
 							<a href={rel.href} title={rel.title.split('\n')[0]} class="tag c-1um6ups">
 								<img
 									class="tag-bg c-1um6ups"
@@ -206,7 +206,7 @@
 
 			{#if article.tags?.length}
 				<div class="art-tags c-10gs21q">
-					{#each article.tags as tag (tag)}
+					{#each article.tags as tag, __key (tag + ':' + __key)}
 						<a href={`/news?q=${tag.replace(/^#/, '')}`} class="art-tag c-10gs21q">{tag}</a>
 					{/each}
 				</div>

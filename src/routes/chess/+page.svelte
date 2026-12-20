@@ -117,7 +117,7 @@
 		</header>
 
 		<div class="kinds c-maz6hp" role="tablist" aria-label="What the table is played for">
-			{#each kinds as k (k.id)}
+			{#each kinds as k, __key (k.id + ':' + __key)}
 				<button
 					type="button"
 					role="tab"
@@ -156,7 +156,7 @@
 						/>
 					</label>
 					<div class="chx-chips slip-chips c-maz6hp">
-						{#each [10, 25, 50, 100, 250] as chip (chip)}
+						{#each [10, 25, 50, 100, 250] as chip, __key (chip + ':' + __key)}
 							<button
 								type="button"
 								class="chx-chip c-maz6hp"
@@ -202,7 +202,7 @@
 
 		{#if (hall.open ?? []).length}
 			<div class="tables c-maz6hp">
-				{#each hall.open as table (table.id)}
+				{#each hall.open as table, __key (table.id + ':' + __key)}
 					<button type="button" class="tbl c-maz6hp" onclick={() => joinTable(table.id)}>
 						<span class="tbl-seat c-maz6hp">
 							<span class="tbl-free c-maz6hp">+</span>
@@ -294,7 +294,7 @@
 				</div>
 			</div>
 			<div class="results c-maz6hp">
-				{#each shown as game (game.id)}
+				{#each shown as game, __key (game.id + ':' + __key)}
 					<a class="res c-maz6hp" href={`/chess/${game.id}`}>
 						<span class="res-board c-maz6hp">
 							<MiniBoard fen={game.fen} />
@@ -320,7 +320,7 @@
 				<h2 class="chx-kicker">Ladder</h2>
 			</div>
 			<ol class="ladder c-maz6hp" class:is-split={split}>
-				{#each hall.ladder as row (row.name)}
+				{#each hall.ladder as row, __key (row.name + ':' + __key)}
 					<li class="lad c-maz6hp">
 						<span class="lad-rank chx-num c-maz6hp">{row.rank}</span>
 						<img class="chx-avatar is-small" src={row.pfp || '/rover.jpg'} alt="" loading="lazy" />

@@ -32,7 +32,7 @@
 	</div>
 
 	<ul class="mt-4 divide-y divide-white/5 overflow-hidden rounded-xl border border-white/5">
-		{#each services as service (service.name)}
+		{#each services as service, __key (service.name + ':' + __key)}
 			<li class="flex items-center gap-3 px-4 py-3">
 				<span
 					class="size-2 rounded-full {service.status === 'up'
@@ -63,7 +63,7 @@
 	<h2 class="mt-8 mb-3 text-sm font-bold text-white">Incident history</h2>
 	{#if incidents.length}
 		<ul class="space-y-2">
-			{#each incidents as incident (incident.id)}
+			{#each incidents as incident, __key (incident.id + ':' + __key)}
 				<li class="rounded-lg border border-white/5 bg-white/[0.02] p-3">
 					<p class="text-sm font-semibold text-zinc-200">{incident.title}</p>
 					<p class="mt-0.5 text-xs text-zinc-500">{incident.time} · {incident.status}</p>

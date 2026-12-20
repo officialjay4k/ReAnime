@@ -255,7 +255,7 @@
 						No comments this week yet.
 					</div>
 				{/if}
-				{#each visibleComments as c (c.rank)}
+				{#each visibleComments as c, __key (c.rank + ':' + __key)}
 					<article
 						class="dg-card relative flex items-start gap-3 w-full p-4 rounded-xl hover:-translate-y-[1px] animate-in fade-in-0 slide-in-from-top-2 duration-300 ease-out fill-mode-backwards"
 					>
@@ -406,7 +406,7 @@
 			<div
 				class="grid grid-cols-3 gap-3 md:gap-3 w-full max-w-[570px] mx-auto mb-10 md:mb-16 px-3 md:px-0"
 			>
-				{#each podiumOrder as order (order)}
+				{#each podiumOrder as order, __key (order + ':' + __key)}
 					{@const p = podium.find((x) => x.rank === order)}
 					{#if !p}
 						<div
@@ -538,7 +538,7 @@
 					</div>
 				</div>
 				<div class="flex flex-col gap-1.5 md:gap-2">
-					{#each contenders as c (c.rank)}
+					{#each contenders as c, __key (c.rank + ':' + __key)}
 						<a
 							class="flex items-stretch gap-1 w-full h-12 md:h-14 group hover:scale-[1.01] transition-transform duration-200"
 							href={c.href}
@@ -626,7 +626,7 @@
 			</div>
 
 			<div class="lb-list flex flex-col gap-3" style="row-gap: 27px">
-				{#each visibleAnime as a (a.href)}
+				{#each visibleAnime as a, __key (a.href + ':' + __key)}
 					<a
 						class="dg-card dg-accent flex items-stretch gap-3.5 w-full p-3 md:p-4 rounded-xl hover:-translate-y-[1px] group animate-in fade-in-0 slide-in-from-top-2 duration-300 ease-out fill-mode-backwards"
 						href={a.href}

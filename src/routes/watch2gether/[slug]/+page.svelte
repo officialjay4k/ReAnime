@@ -181,7 +181,7 @@
 		<div class="flex items-center gap-2 border-b border-white/5 px-3 py-2">
 			<h2 class="text-xs font-bold tracking-widest text-zinc-400 uppercase">In the room</h2>
 			<div class="ml-auto flex -space-x-2">
-				{#each members.slice(0, 5) as member (member.id)}
+				{#each members.slice(0, 5) as member, __key (member.id + ':' + __key)}
 					<img
 						src={member.pfp || '/rover.jpg'}
 						alt={member.username}
@@ -197,7 +197,7 @@
 			Party chat
 		</h2>
 		<div class="flex-1 space-y-2 overflow-y-auto p-3">
-			{#each messages as message (message.id)}
+			{#each messages as message, __key (message.id + ':' + __key)}
 				<div class="text-sm">
 					<span class="text-xs font-bold text-zinc-300">{message.username}</span>
 					<span class="ml-1 text-zinc-200">{message.body}</span>

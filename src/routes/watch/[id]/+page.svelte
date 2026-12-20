@@ -734,7 +734,7 @@
 <h1 class="sr-only">Watch {title} Episode {epNumber}</h1>
 
 {#snippet serverRows(pills: boolean)}
-	{#each audioRows as [label, audio] (audio)}
+	{#each audioRows as [label, audio], __row (audio + ':' + __row)}
 		{@const options = audio === 'hsub' ? ['H-SUB'] : namesFor(audio)}
 		{#if options.length || audio === lang || (audio === 'dub' && epDub)}
 			<div class="flex w-full flex-row items-center gap-3">
@@ -780,7 +780,7 @@
 					<div
 						class="flex flex-1 flex-row items-center rounded-lg bg-black/40 p-1 ring-1 ring-white/5"
 					>
-						{#each options as option (option)}
+						{#each options as option, __key (option + ':' + __key)}
 							<button
 								type="button"
 								onclick={() => pickSource(audio, option)}
@@ -799,7 +799,7 @@
 					</div>
 				{:else}
 					<div class="flex flex-1 flex-wrap items-center gap-2">
-						{#each options as option (option)}
+						{#each options as option, __key (option + ':' + __key)}
 							<button
 								type="button"
 								onclick={() => pickSource(audio, option)}
@@ -1049,7 +1049,7 @@
 						<div
 							class="relative z-10 flex shrink-0 flex-col gap-2.5 border-t border-white/5 pt-4 text-[13px]"
 						>
-							{#each info as [label, value] (label)}
+							{#each info as [label, value], __row (label + ':' + __row)}
 								<div class="flex gap-2">
 									<span class="w-[70px] shrink-0 font-medium text-zinc-500">{label}:</span>
 									<span class="truncate text-zinc-200">{value}</span>
@@ -1063,7 +1063,7 @@
 									>Tags</span
 								>
 								<div class="mt-2 flex flex-wrap gap-1.5">
-									{#each anime.tags.slice(0, 8) as tag (tag.id)}
+									{#each anime.tags.slice(0, 8) as tag, __key (tag.id + ':' + __key)}
 										<a
 											href="/search?tag={encodeURIComponent(tag.name)}"
 											title={tag.description}
@@ -1261,7 +1261,7 @@
 							</div>
 						</div>
 
-						{#each toolbar as tool (tool.id)}
+						{#each toolbar as tool, __key (tool.id + ':' + __key)}
 							<div
 								class="tb-slot relative {tool.id === 'theater' || tool.id === 'keys'
 									? 'hidden lg:flex'
@@ -1305,7 +1305,7 @@
 											<div
 												class="grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-1.5 text-xs whitespace-nowrap text-zinc-300"
 											>
-												{#each SHORTCUTS as row (row.label)}
+												{#each SHORTCUTS as row, __key (row.label + ':' + __key)}
 													<span>
 														{#each row.keys as key, i (key)}
 															{#if i > 0}<span class="text-zinc-600">{row.sep ?? ' '}</span
@@ -1381,7 +1381,7 @@
 										role="menu"
 										aria-label="Watchlist status"
 									>
-										{#each WATCH_STATUSES as option (option)}
+										{#each WATCH_STATUSES as option, __key (option + ':' + __key)}
 											<button
 												type="button"
 												role="menuitemradio"
@@ -1501,7 +1501,7 @@
 						<span class="text-[9px] font-semibold text-zinc-400">{relations.length} ENTRIES</span>
 					</div>
 					<div class="flex flex-wrap gap-2.5">
-						{#each relations as rel (rel.anime_id)}
+						{#each relations as rel, __key (rel.anime_id + ':' + __key)}
 							<a
 								href="/anime/{rel.anime_id}"
 								class="group relative flex h-[75px] w-[calc(50%-5px)] items-center justify-center overflow-hidden rounded-[10px] border border-zinc-800/80 transition duration-300 hover:scale-[1.02]"
@@ -1701,7 +1701,7 @@
 						<div
 							class="episode-grid no-scrollbar max-h-[26rem] content-start gap-1.5 overflow-y-auto p-0.5 pt-1"
 						>
-							{#each visible as ep (ep.number)}
+							{#each visible as ep, __key (ep.number + ':' + __key)}
 								<a
 									href={link(ep.number)}
 									data-episode={ep.number}
@@ -1736,7 +1736,7 @@
 							class="no-scrollbar flex h-full max-h-[26rem] !w-full !max-w-full flex-col overflow-y-auto transition duration-300 lg:max-h-full lg:min-h-0 lg:flex-1 lg:gap-0"
 							data-episodes-container=""
 						>
-							{#each visible as ep (ep.number)}
+							{#each visible as ep, __key (ep.number + ':' + __key)}
 								<div class="ep-collapse episode-stagger w-full shrink-0">
 									<div class="ep-collapse-inner">
 										<a
@@ -1874,7 +1874,7 @@
 							</div>
 							<div class="relative min-h-[100px] w-full">
 								<div class="related-list space-y-2 transition duration-300">
-									{#each relations.slice(0, showAllRelations ? relations.length : 5) as rel (rel.anime_id)}
+									{#each relations.slice(0, showAllRelations ? relations.length : 5) as rel, __key (rel.anime_id + ':' + __key)}
 										<a href="/anime/{rel.anime_id}">
 											<div
 												class="bg-card-background mb-3 flex h-[5.4rem] gap-2 overflow-hidden rounded-lg pr-1 transition duration-300 ease-out hover:scale-[0.975] hover:bg-[#27272c] md:gap-3"
@@ -1933,7 +1933,7 @@
 								<div
 									class="no-scrollbar flex w-full flex-col transition duration-300 lg:max-h-[25rem] lg:overflow-y-scroll"
 								>
-									{#each shownRecs as rec (rec.anime_id)}
+									{#each shownRecs as rec, __key (rec.anime_id + ':' + __key)}
 										<a href="/anime/{rec.anime_id}">
 											<div
 												class="bg-card-background mb-3 flex h-[5.4rem] gap-2 overflow-hidden rounded-lg pr-1 transition duration-300 ease-out hover:scale-[0.975] hover:bg-[#27272c] md:gap-3"

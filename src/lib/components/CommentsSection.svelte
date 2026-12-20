@@ -225,7 +225,7 @@
 			>
 		</div>
 		<div class="hidden space-x-2 sm:flex">
-			{#each SORTS as option (option.value)}
+			{#each SORTS as option, __key (option.value + ':' + __key)}
 				<button
 					class="flex items-center gap-1.5 rounded-md px-3 py-1 text-sm transition-colors disabled:opacity-70 {sort ===
 					option.value
@@ -330,7 +330,7 @@
 				<p class="py-6 text-center text-xs text-zinc-500">No comments yet. Be the first.</p>
 			{:else}
 				<div class="comment-list space-y-6">
-					{#each sorted as comment (comment.id)}
+					{#each sorted as comment, __key (comment.id + ':' + __key)}
 						<div
 							id="comment-{comment.id}"
 							class="comment-container group relative rounded-lg transition duration-1000"

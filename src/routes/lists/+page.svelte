@@ -97,7 +97,7 @@
 
 		{#if items.length}
 			<div class="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6">
-				{#each items as anime (anime.anime_id)}
+				{#each items as anime, __key (anime.anime_id + ':' + __key)}
 					<div class="group/item relative">
 						<AnimeCard {anime} showRemove onremove={() => removeItem(anime.anime_id)} />
 					</div>
@@ -154,7 +154,7 @@
 
 		{#if data.lists.length}
 			<ul class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-				{#each data.lists as list (list.listId)}
+				{#each data.lists as list, __key (list.listId + ':' + __key)}
 					<li>
 						<a
 							href="/lists?folder={list.listId}"

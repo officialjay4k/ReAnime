@@ -404,7 +404,7 @@
 						class="hidden flex-1 flex-col rounded-lg border border-zinc-800 bg-zinc-900/50 p-4 text-white shadow md:flex"
 					>
 						<div class="flex h-max flex-col gap-4 select-none">
-							{#each info as [label, value] (label)}
+							{#each info as [label, value]}
 								<div class="flex flex-col gap-1">
 									<p class="text-xs font-medium text-gray-500">{label}</p>
 									<span class="text-sm text-gray-300">{value}</span>
@@ -413,7 +413,7 @@
 						</div>
 						{#if externalLinks.length}
 							<div class="mt-auto flex flex-col gap-3 border-t border-zinc-800 pt-4">
-								{#each externalLinks as link (link.label)}
+								{#each externalLinks as link}
 									<a
 										href={link.url}
 										target="_blank"
@@ -504,7 +504,7 @@
 						</div>
 
 						<div class="flex flex-wrap justify-center gap-2 md:justify-start">
-							{#each anime.genres ?? [] as genre (genre)}
+							{#each anime.genres ?? [] as genre}
 								<a
 									href="/search?genre={encodeURIComponent(genre)}"
 									class="genre-tag rounded-full px-2 py-1 text-sm transition">{genre}</a
@@ -628,7 +628,7 @@
 										<div
 											class="absolute top-full left-0 z-50 mt-1 w-40 overflow-hidden rounded-md border border-zinc-700 bg-zinc-900 py-1 shadow-xl"
 										>
-											{#each ['watching', 'completed', 'planned', 'dropped'] as status (status)}
+											{#each ['watching', 'completed', 'planned', 'dropped'] as status}
 												<button
 													class="block w-full px-3 py-1.5 text-left text-sm text-zinc-200 capitalize hover:bg-zinc-800"
 													onclick={() => setWatchlist(status)}>{status}</button
@@ -662,7 +662,7 @@
 											class="absolute top-full right-0 z-50 mt-1 w-52 overflow-hidden rounded-md border border-zinc-700 bg-zinc-900 py-1 shadow-xl"
 										>
 											<p class="px-3 py-1.5 text-xs text-zinc-500">Notify me about</p>
-											{#each [{ mode: 'off', label: 'Nothing' }, { mode: 'new', label: 'New episodes' }, { mode: 'all', label: 'Every episode' }] as opt (opt.mode)}
+											{#each [{ mode: 'off', label: 'Nothing' }, { mode: 'new', label: 'New episodes' }, { mode: 'all', label: 'Every episode' }] as opt}
 												<button
 													type="button"
 													class="block w-full px-3 py-1.5 text-left text-sm text-zinc-200 hover:bg-zinc-800 {notifyMode ===
@@ -699,7 +699,7 @@
 						</div>
 
 						<div class="flex flex-wrap justify-center gap-2 md:justify-start">
-							{#each metaPills as pill (pill)}
+							{#each metaPills as pill}
 								<div
 									class="rounded-md border border-zinc-700 bg-zinc-800/30 px-2 py-1 text-xs font-medium text-white"
 								>
@@ -718,7 +718,7 @@
 							aria-label="Anime information"
 							class="flex touch-pan-y gap-x-6 overflow-x-auto pb-2 select-none md:pb-0"
 						>
-							{#each info as [label, value] (label)}
+							{#each info as [label, value]}
 								<div class="flex flex-col gap-1">
 									<p class="text-xs font-medium text-gray-500">{label}</p>
 									<span class="text-sm whitespace-nowrap text-gray-300">{value}</span>
@@ -728,7 +728,7 @@
 								<div class="flex flex-col items-center gap-1">
 									<p class="text-xs font-medium text-gray-500">External Links</p>
 									<div class="flex items-center gap-4">
-										{#each externalLinks as link (link.label)}
+										{#each externalLinks as link}
 											<a
 												href={link.url}
 												target="_blank"
@@ -752,7 +752,7 @@
 							role="tablist"
 							aria-label="Anime details"
 						>
-							{#each TABS as label, index (label)}
+							{#each TABS as label, index}
 								<button
 									type="button"
 									role="tab"
@@ -778,7 +778,7 @@
 											<div class="mb-6">
 												<h2 class="mb-2 text-lg font-semibold text-white">Alternative Titles</h2>
 												<div class="flex flex-wrap gap-2">
-													{#each anime.synonyms as synonym (synonym)}
+													{#each anime.synonyms as synonym}
 														<span class="rounded bg-zinc-800/50 px-2 py-1 text-sm text-gray-400"
 															>{synonym}</span
 														>
@@ -791,7 +791,7 @@
 											<div class="mb-6">
 												<h2 class="mb-2 text-lg font-semibold text-white">Studios</h2>
 												<div class="flex flex-wrap gap-2">
-													{#each anime.studios as studio (studio.id)}
+													{#each anime.studios as studio}
 														<a
 															href="/search?studio={encodeURIComponent(studio.name)}"
 															class="rounded bg-zinc-800/50 px-3 py-1.5 text-sm text-gray-300 transition-colors hover:bg-zinc-700/50 hover:text-white"
@@ -817,7 +817,7 @@
 													{/if}
 												</div>
 												<div class="flex flex-wrap gap-2">
-													{#each showSpoilers ? [...tags, ...spoilerTags] : tags as tag (tag.id)}
+													{#each showSpoilers ? [...tags, ...spoilerTags] : tags as tag}
 														<a
 															href="/search?tag={encodeURIComponent(tag.name)}"
 															title={tag.description}
@@ -835,7 +835,7 @@
 										<div class="mb-6">
 											<h2 class="mb-4 text-lg font-semibold text-white">Stats</h2>
 											<div class="grid grid-cols-2 gap-4 md:grid-cols-4">
-												{#each [['Episodes', anime.episodes_total ?? 'N/A'], ['Duration', `${anime.duration ?? 0}m`], ['Subbed', anime.subbed ?? 0], ['Dubbed', anime.dubbed ?? 0]] as [label, value] (label)}
+												{#each [['Episodes', anime.episodes_total ?? 'N/A'], ['Duration', `${anime.duration ?? 0}m`], ['Subbed', anime.subbed ?? 0], ['Dubbed', anime.dubbed ?? 0]] as [label, value]}
 													<div class="flex flex-col items-center rounded-lg bg-zinc-800/50 p-3">
 														<span class="text-xs text-gray-400">{label}</span>
 														<span class="text-xl font-bold text-white">{value}</span>
@@ -864,7 +864,7 @@
 													>
 												</div>
 												<div class="disc-deck grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-													{#each discussions.slice(0, discussionLimit) as post (post.id)}
+													{#each discussions.slice(0, discussionLimit) as post}
 														<div class="min-w-0">
 															<a
 																href="/community/{post.slug}"
@@ -926,7 +926,7 @@
 																	>
 																	{#if (post.tags ?? []).length}
 																		<span class="ml-auto flex shrink-0 items-center gap-1.5 pl-2">
-																			{#each post.tags as tag (tag)}
+																			{#each post.tags as tag}
 																				<span class="disc-tag bg-zinc-700/70 text-zinc-200"
 																					>{tag}</span
 																				>
@@ -973,7 +973,7 @@
 												<div
 													class="season-deck grid grid-cols-[repeat(auto-fill,minmax(170px,1fr))] gap-3"
 												>
-													{#each showAllRelations ? relations : relationCards as rel, index (rel.anime_id)}
+													{#each showAllRelations ? relations : relationCards as rel, index}
 														<div class="season-deal" style="--i: {index}">
 															<a
 																href="/anime/{rel.anime_id}"
@@ -1087,7 +1087,7 @@
 															role="listbox"
 															class="absolute top-full right-0 z-50 mt-1 max-h-64 w-40 overflow-y-auto rounded-md border border-zinc-700 bg-zinc-900 py-1 shadow-xl"
 														>
-															{#each languages as option (option)}
+															{#each languages as option}
 																<button
 																	role="option"
 																	aria-selected={language === option}
@@ -1108,7 +1108,7 @@
 											{/if}
 										</div>
 										<div class="season-deck grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-3">
-											{#each castRows.slice(0, castLimit) as character, index (character.id)}
+											{#each castRows.slice(0, castLimit) as character, index}
 												{@const actor = (character.voice_actors ?? []).find(
 													(v: any) => v.language === language
 												)}
@@ -1199,7 +1199,7 @@
 												bind:this={segmentThumb}
 												class="season-segment-thumb pointer-events-none absolute top-1 bottom-1 rounded-md bg-primary"
 											></div>
-											{#each RELATED_SEGMENTS as seg (seg.id)}
+											{#each RELATED_SEGMENTS as seg}
 												<button
 													type="button"
 													role="tab"
@@ -1226,7 +1226,7 @@
 										<div
 											class="season-deck grid scroll-mt-24 grid-cols-[repeat(auto-fill,minmax(170px,1fr))] gap-3"
 										>
-											{#each relatedFiltered.slice(0, relatedLimit) as rel, index (rel.anime_id)}
+											{#each relatedFiltered.slice(0, relatedLimit) as rel, index}
 												<div class="season-deal" style="--i: {index}">
 													<a
 														href="/anime/{rel.anime_id}"
@@ -1294,7 +1294,7 @@
 										<div
 											class="grid grid-cols-2 gap-4 sm:grid-cols-[repeat(auto-fill,minmax(130px,1fr))] md:grid-cols-[repeat(auto-fill,minmax(150px,1fr))] xl:grid-cols-[repeat(auto-fill,minmax(165px,1fr))]"
 										>
-											{#each recommendations as rec (rec.id)}
+											{#each recommendations as rec}
 												<div class="mb-6">
 													<AnimeCard anime={asCard(rec)} />
 												</div>

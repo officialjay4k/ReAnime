@@ -430,7 +430,7 @@
 						}}>Reset filters</button
 					>
 				{/if}
-				{#each liveSeasons as season (season.id)}
+				{#each liveSeasons as season, __key (season.id + ':' + __key)}
 					<span>
 						Ends in <span class="text-gray-300 tabular-nums"
 							><span class="cd-inline c-12yp1jc">{countdownTo(season.endsAt)}</span></span
@@ -447,7 +447,7 @@
 		<div
 			class="grid grid-cols-2 gap-3.5 sm:grid-cols-[repeat(auto-fill,minmax(145px,1fr))] sm:gap-4 md:grid-cols-[repeat(auto-fill,minmax(160px,1fr))] xl:grid-cols-[repeat(auto-fill,minmax(175px,1fr))]"
 		>
-			{#each items as item (`${item.type}:${item.id}`)}
+			{#each items as item, __key (`${item.type}:${item.id}` + ':' + __key)}
 				<div class="shop-card-wrapper relative c-1day7zy" style={varsOf(item)}>
 					<div
 						class="shop-card group c-1day7zy"

@@ -54,7 +54,7 @@
 	</button>
 	{#if open}
 		<div class="rs-menu" role="listbox" aria-label="Ranking size">
-			{#each LIMITS as option (option.id)}
+			{#each LIMITS as option, __key (option.id + ':' + __key)}
 				<button
 					type="button"
 					role="option"

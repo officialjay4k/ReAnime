@@ -224,7 +224,7 @@
 				</button>
 
 				<div class="flex items-center gap-1.5 2xl:gap-4">
-					{#each dayWindow as i (i)}
+					{#each dayWindow as i, __key (i + ':' + __key)}
 						<button
 							class="group flex cursor-pointer flex-col items-center gap-1.5 focus:outline-none"
 							aria-label="{labels[i]} {tileDate(i)}"
@@ -272,7 +272,7 @@
 
 			<div class="relative min-h-[50px]">
 				<div class="space-y-2">
-					{#each visibleRows as row (row.key)}
+					{#each visibleRows as row, __key (row.key + ':' + __key)}
 						{@render rowLink(row)}
 					{:else}
 						<p class="py-6 text-center text-xs text-zinc-500">Nothing scheduled.</p>
@@ -280,7 +280,7 @@
 				</div>
 				{#if extraRows.length}
 					<div class="mt-2 space-y-0">
-						{#each extraRows as row (row.key)}{@render rowLink(row)}{/each}
+						{#each extraRows as row, __key (row.key + ':' + __key)}{@render rowLink(row)}{/each}
 					</div>
 				{/if}
 			</div>

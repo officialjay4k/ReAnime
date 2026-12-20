@@ -54,7 +54,7 @@
 	</button>
 	{#if open}
 		<div class="rs-menu" role="listbox" aria-label="Time range">
-			{#each RANGES as option (option.id)}
+			{#each RANGES as option, __key (option.id + ':' + __key)}
 				<button
 					type="button"
 					role="option"

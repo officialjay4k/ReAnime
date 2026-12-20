@@ -15,6 +15,7 @@ type Detail = { anime: any; resume: any; discussions: { posts: any[]; total: num
 let store: Record<string, Detail> | null = null;
 let aliases: Record<string, string> | null = null;
 let related: Record<string, any> | null = null;
+let cast: Record<string, { characters: any[]; languages: string[] }> | null = null;
 
 function load(): Record<string, Detail> {
 	store ??= loadSnapshot<Record<string, Detail>>('anime-detail.json.gz');
@@ -208,4 +209,20 @@ export function animeFor(id: string): any | null {
 export function relatedFor(id: string): { characters: any; recommendations: any } | null {
 	related ??= loadSnapshot<Record<string, any>>('anime-related.json.gz');
 	return related[id] ?? related[aliasMap()[id]] ?? null;
+}
+
+/**
+ * The cast tab's payload. `characters.json.gz` covers every title with an
+ * AniList id; the older `anime-related` mirror only carries the pages we
+ * captured, so it is the fallback rather than the source.
+ */
+export function charactersFor(id: string): { characters: any[]; languages: string[] } | null {
+	cast ??= loadSnapshot<Record<string, { characters: any[]; languages: string[] }>>(
+		'characters.json.gz'
+	);
+	const key = aliasMap()[id] ?? id;
+	const own = cast[key] ?? cast[id];
+	if (own?.characters?.length) return own;
+	const mirrored = relatedFor(id)?.characters;
+	return mirrored?.characters?.length ? mirrored : (own ?? null);
 }

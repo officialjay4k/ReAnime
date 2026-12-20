@@ -105,7 +105,7 @@
 		</div>
 		<div class="px-7 pb-7">
 			<div class="mb-6 grid grid-cols-4 gap-3">
-				{#each targets as target (target.label)}
+				{#each targets as target, __key (target.label + ':' + __key)}
 					<a
 						href={target.href()}
 						target="_blank"

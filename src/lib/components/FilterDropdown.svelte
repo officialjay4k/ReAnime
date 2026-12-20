@@ -182,7 +182,7 @@
 
 		{#if kind === 'grid'}
 			<div class="c-1lw77zl grid max-h-80 grid-cols-1 gap-3 overflow-y-auto p-4">
-				{#each visible as option (option)}
+				{#each visible as option, __key (option + ':' + __key)}
 					<label class="c-1lw77zl group flex cursor-pointer items-center space-x-3">
 						<input
 							type="checkbox"
@@ -208,7 +208,7 @@
 					class="search-input c-1lw77zl mb-3 w-full rounded-lg border border-gray-600/50 bg-gray-800/50 px-3 py-2 text-sm text-white placeholder-gray-400 transition-colors duration-200 focus:border-primary/50 focus:outline-none"
 				/>
 				<div class="c-1lw77zl grid max-h-48 grid-cols-2 gap-2 overflow-y-auto sm:grid-cols-3">
-					{#each visible as option (option)}
+					{#each visible as option, __key (option + ':' + __key)}
 						<button
 							type="button"
 							onclick={() => pick(option)}
@@ -234,7 +234,7 @@
 				/>
 			</div>
 			<div class="c-1lw77zl flex max-h-72 flex-col gap-3 overflow-y-auto p-3 pt-1">
-				{#each visible as option (option)}
+				{#each visible as option, __key (option + ':' + __key)}
 					<label class="c-1lw77zl group flex cursor-pointer items-center space-x-2">
 						<input
 							type="checkbox"
@@ -251,7 +251,7 @@
 				{/each}
 			</div>
 		{:else}
-			{#each options as option (option)}
+			{#each options as option, __key (option + ':' + __key)}
 				<button
 					type="button"
 					onclick={() => pick(option)}

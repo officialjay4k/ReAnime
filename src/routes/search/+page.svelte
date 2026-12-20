@@ -600,7 +600,7 @@
 			<div class="c-1lw77zl mt-6 flex h-full w-full flex-row gap-6 px-4">
 				<div class="c-1lw77zl hidden min-w-[220px] flex-col gap-4 lg:flex">
 					<FilterGroup title="Season">
-						{#each [{ value: 'WINTER', label: 'Winter' }, { value: 'SPRING', label: 'Spring' }, { value: 'SUMMER', label: 'Summer' }, { value: 'FALL', label: 'Fall' }] as option (option.value)}
+						{#each [{ value: 'WINTER', label: 'Winter' }, { value: 'SPRING', label: 'Spring' }, { value: 'SUMMER', label: 'Summer' }, { value: 'FALL', label: 'Fall' }] as option, __key (option.value + ':' + __key)}
 							<FilterOption
 								type="radio"
 								name="radio-season"
@@ -612,7 +612,7 @@
 					</FilterGroup>
 
 					<FilterGroup title="Format">
-						{#each [['TV', 'TV'], ['MOVIE', 'Movie'], ['SPECIAL', 'Special'], ['OVA', 'OVA'], ['ONA', 'ONA'], ['MUSIC', 'Music']] as [value, label] (value)}
+						{#each [['TV', 'TV'], ['MOVIE', 'Movie'], ['SPECIAL', 'Special'], ['OVA', 'OVA'], ['ONA', 'ONA'], ['MUSIC', 'Music']] as [value, label], __row (value + ':' + __row)}
 							<FilterOption
 								type="radio"
 								name="radio-format"
@@ -624,7 +624,7 @@
 					</FilterGroup>
 
 					<FilterGroup title="Status">
-						{#each ['Finished', 'Releasing', 'Not Yet Released', 'Cancelled'] as value (value)}
+						{#each ['Finished', 'Releasing', 'Not Yet Released', 'Cancelled'] as value, __key (value + ':' + __key)}
 							<FilterOption
 								type="radio"
 								name="radio-status"
@@ -636,7 +636,7 @@
 					</FilterGroup>
 
 					<FilterGroup title="Origin">
-						{#each [{ value: 'JP', label: 'Japan' }, { value: 'KR', label: 'South Korea' }, { value: 'CN', label: 'China' }, { value: 'TW', label: 'Taiwan' }] as option (option.value)}
+						{#each [{ value: 'JP', label: 'Japan' }, { value: 'KR', label: 'South Korea' }, { value: 'CN', label: 'China' }, { value: 'TW', label: 'Taiwan' }] as option, __key (option.value + ':' + __key)}
 							<FilterOption
 								type="radio"
 								name="radio-origin"
@@ -648,7 +648,7 @@
 					</FilterGroup>
 
 					<FilterGroup title="Audio">
-						{#each [{ value: 'SUB', label: 'Sub' }, { value: 'DUB', label: 'Dub' }, { value: 'SUB_DUB', label: 'Sub & Dub' }] as option (option.value)}
+						{#each [{ value: 'SUB', label: 'Sub' }, { value: 'DUB', label: 'Dub' }, { value: 'SUB_DUB', label: 'Sub & Dub' }] as option, __key (option.value + ':' + __key)}
 							<FilterOption
 								type="radio"
 								name="radio-audio"
@@ -660,7 +660,7 @@
 					</FilterGroup>
 
 					<FilterGroup title="Rating">
-						{#each ['G', 'PG', 'PG-13', 'R', 'R+', 'Rx'] as rating (rating)}
+						{#each ['G', 'PG', 'PG-13', 'R', 'R+', 'Rx'] as rating, __key (rating + ':' + __key)}
 							<FilterOption
 								type="radio"
 								name="radio-rating"
@@ -672,7 +672,7 @@
 					</FilterGroup>
 
 					<FilterGroup title="Sort by">
-						{#each Object.entries(SORT_VALUES) as [label, value] (value)}
+						{#each Object.entries(SORT_VALUES) as [label, value], __row (value + ':' + __row)}
 							<FilterOption
 								type="radio"
 								name="radio-sort"
@@ -695,7 +695,7 @@
 							<div
 								class="c-1lw77zl grid grid-cols-2 gap-4 sm:grid-cols-[repeat(auto-fill,minmax(130px,1fr))] md:grid-cols-[repeat(auto-fill,minmax(150px,1fr))] xl:grid-cols-[repeat(auto-fill,minmax(165px,1fr))]"
 							>
-								{#each results as anime (anime.anime_id)}
+								{#each results as anime, __key (anime.anime_id + ':' + __key)}
 									<div class="c-1lw77zl mb-6">
 										<AnimeCard {anime} />
 									</div>
@@ -780,7 +780,7 @@
 											></path>
 										</svg>
 									</button>
-									{#each pages as n (n)}
+									{#each pages as n, __key (n + ':' + __key)}
 										<button
 											class="{paginationBtn} {n === currentPage
 												? 'bg-primary text-black'

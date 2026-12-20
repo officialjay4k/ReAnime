@@ -323,7 +323,7 @@
 						>
 					</div>
 					<ol class="divide-y divide-border/30">
-						{#each topWeek as person (person.rank)}
+						{#each topWeek as person, __key (person.rank + ':' + __key)}
 							<li class="flex items-center gap-3 px-5 py-3">
 								<span class="w-4 text-sm font-black text-muted-foreground">{person.rank}</span>
 								<img

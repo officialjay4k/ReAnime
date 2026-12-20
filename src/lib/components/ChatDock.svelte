@@ -321,7 +321,7 @@
 			<div class="gc-inner c-87anbi" class:has-mini={radio}>
 				<div class="gc-main c-87anbi">
 					<div class="gc-log c-87anbi" bind:this={scroller}>
-						{#each messages as m (m.id)}
+						{#each messages as m, __key (m.id + ':' + __key)}
 							<div class="gc-msg c-87anbi">
 								<div class="gc-av c-87anbi">
 									<span class="gc-av-fb c-87anbi">{(m.name || '?').slice(0, 1).toUpperCase()}</span>

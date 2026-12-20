@@ -741,7 +741,7 @@
 			</p>
 		{/if}
 		<ul class="divide-y divide-white/[0.05]">
-			{#each visibleMembers as member (member.id)}
+			{#each visibleMembers as member, __key (member.id + ':' + __key)}
 				<li class="grid gap-3 px-4 py-3 sm:grid-cols-[minmax(0,1fr)_7.5rem_auto] sm:items-center">
 					<div class="flex min-w-0 items-center gap-3">
 						<img
@@ -854,7 +854,7 @@
 			</div>
 		</div>
 		<ul class="divide-y divide-white/[0.05]">
-			{#each comments as row (row.id)}
+			{#each comments as row, __key (row.id + ':' + __key)}
 				<li class="flex flex-wrap items-start gap-3 px-4 py-3">
 					<img
 						src={row.avatar || '/rover.jpg'}
@@ -903,7 +903,7 @@
 			>
 		</div>
 		<ul class="divide-y divide-white/[0.05]">
-			{#each requests as row (row.anime_id)}
+			{#each requests as row, __key (row.anime_id + ':' + __key)}
 				<li class="flex flex-wrap items-center gap-3 px-4 py-3">
 					{#if row.cover}
 						<img

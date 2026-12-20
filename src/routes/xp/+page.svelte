@@ -448,7 +448,7 @@
 							>
 								{#if total > 0}
 									<span class="xp-stack" style="height: {heightOf(total)}%">
-										{#each segs as seg (seg.key)}
+										{#each segs as seg, __key (seg.key + ':' + __key)}
 											<span
 												class="xp-seg"
 												style="background: {seg.color}; height: {(seg.value / total) * 100}%"
@@ -464,7 +464,7 @@
 									>
 										<span class="xp-tip-day">{labelFor(row, index)}</span>
 										<span class="xp-tip-total">{n(total)} XP</span>
-										{#each segs as seg (seg.key)}
+										{#each segs as seg, __key (seg.key + ':' + __key)}
 											<span class="xp-tip-line"
 												><i style="background: {seg.color}"></i>{seg.key === 'extra'
 													? 'Extra episodes'
@@ -500,7 +500,7 @@
 				</div>
 				{#if groups.length}
 					<div class="xp-days">
-						{#each groups as group (group.day)}
+						{#each groups as group, __key (group.day + ':' + __key)}
 							<div class="xp-day">
 								<div class="xp-day-head">
 									<span>{group.label}</span>

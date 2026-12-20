@@ -133,7 +133,7 @@
 			{#if tab === 'friends'}
 				{#if visible.length}
 					<ul class="space-y-2">
-						{#each visible as friend (friend.username)}
+						{#each visible as friend, __key (friend.username + ':' + __key)}
 							<li
 								class="flex items-center gap-3 rounded-xl border border-white/5 bg-white/[0.02] p-3"
 							>
@@ -221,7 +221,7 @@
 				{/if}
 			{:else if tab === 'requests'}
 				<ul class="space-y-2">
-					{#each requests as r (r.id ?? r.from ?? r.username)}
+					{#each requests as r, __key (r.id ?? r.from ?? r.username + ':' + __key)}
 						<li
 							class="flex items-center gap-3 rounded-xl border border-white/5 bg-white/[0.02] p-3"
 						>
@@ -245,7 +245,7 @@
 				</ul>
 			{:else if tab === 'notifications'}
 				<ul class="space-y-2">
-					{#each notifications as n (n.id)}
+					{#each notifications as n, __key (n.id + ':' + __key)}
 						<li
 							class="rounded-xl border border-white/5 bg-white/[0.02] p-3 text-[12px] text-zinc-300"
 						>
@@ -259,7 +259,7 @@
 				</ul>
 			{:else}
 				<ul class="space-y-2">
-					{#each blocked as b (b.id ?? b.username)}
+					{#each blocked as b, __key (b.id ?? b.username + ':' + __key)}
 						<li
 							class="flex items-center gap-3 rounded-xl border border-white/5 bg-white/[0.02] p-3"
 						>

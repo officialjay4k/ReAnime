@@ -181,7 +181,7 @@
 				</div>
 			{:else if items.length}
 				<div class="pf-grid">
-					{#each items as anime (anime.anime_id)}
+					{#each items as anime, __key (anime.anime_id + ':' + __key)}
 						<AnimeCard {anime} />
 					{/each}
 				</div>

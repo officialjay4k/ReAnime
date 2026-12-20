@@ -78,7 +78,7 @@
 			<span class="h-4 w-1 rounded-full bg-primary"></span> Quests
 		</h2>
 		<ul class="space-y-2">
-			{#each data.quests?.quests ?? [] as quest (quest.id)}
+			{#each data.quests?.quests ?? [] as quest, __key (quest.id + ':' + __key)}
 				<li class="rounded-xl border border-white/5 bg-white/[0.02] p-3">
 					<div class="flex items-center gap-2">
 						<p class="flex-1 text-sm font-semibold text-zinc-200">{quest.title}</p>
