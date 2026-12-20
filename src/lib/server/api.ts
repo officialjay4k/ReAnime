@@ -4052,6 +4052,15 @@ const refererOf = (ctx: Ctx): string | undefined => {
 	return raw ? unb64(raw) : undefined;
 };
 
+const mediaStream = (body: ReadableStream<Uint8Array>, type: string, cache: string) =>
+	new Response(body, {
+		headers: {
+			'content-type': type,
+			'cache-control': cache,
+			'access-control-allow-origin': '*'
+		}
+	});
+
 const mediaResponse = (
 	body: string | Buffer | Uint8Array,
 	type: string,
@@ -4133,9 +4142,27 @@ const streamManifest: Handler = async (ctx) => {
 	if (!signed(ctx)) return json({ success: false, message: 'Bad stream token' }, { status: 403 });
 	const url = upstreamOf(ctx);
 	if (!url) return json({ success: false, message: 'Missing stream url' }, { status: 400 });
+	// A playlist is small and re-requested by every viewer of the same episode, so the
+	// edge holds it for a few seconds; the signed query is already part of the key.
+	const edge = getEdgeCache();
+	const cacheKey = new Request(ctx.request.url, { method: 'GET' });
+	if (edge) {
+		try {
+			const hit = await edge.match(cacheKey);
+			if (hit) return hit;
+		} catch {
+			/* a cache miss is not an error */
+		}
+	}
 	try {
 		const manifest = await fetchManifest(url, keyOf(ctx), refererOf(ctx));
-		return mediaResponse(manifest, 'application/vnd.apple.mpegurl', 'private, max-age=30');
+		const response = mediaResponse(
+			manifest,
+			'application/vnd.apple.mpegurl',
+			'public, max-age=5, s-maxage=30'
+		);
+		if (edge) void edge.put(cacheKey, response.clone()).catch(() => {});
+		return response;
 	} catch (err) {
 		const message = err instanceof Error ? err.message : 'Manifest failed';
 		if (/\b(403|404|410)\b/.test(message)) {
@@ -4151,8 +4178,10 @@ const streamSegment: Handler = async (ctx) => {
 	const url = upstreamOf(ctx);
 	if (!url) return json({ success: false, message: 'Missing segment url' }, { status: 400 });
 	try {
-		const { body, type } = await fetchSegment(url, refererOf(ctx));
-		return mediaResponse(body, type, 'public, max-age=86400, immutable');
+		const { body, stream, type } = await fetchSegment(url, refererOf(ctx));
+		// A playable segment goes out as it arrives; only a wrapped one is buffered.
+		if (stream) return mediaStream(stream, type, 'public, max-age=86400, immutable');
+		return mediaResponse(body ?? new Uint8Array(), type, 'public, max-age=86400, immutable');
 	} catch (err) {
 		const message = err instanceof Error ? err.message : 'Segment failed';
 		// A signed link that has aged out answers 403/404 forever; drop the cached
@@ -4254,12 +4283,10 @@ const streamThumb: Handler = async (ctx) => {
 	const url = upstreamOf(ctx);
 	if (!url) return json({ success: false, message: 'Missing sprite url' }, { status: 400 });
 	try {
-		const { body, type } = await fetchSegment(url, MEDIA_HEADERS.referer);
-		return mediaResponse(
-			body,
-			type.startsWith('image/') ? type : 'image/jpeg',
-			'public, max-age=86400, immutable'
-		);
+		const { body, stream, type } = await fetchSegment(url, MEDIA_HEADERS.referer);
+		const kind = type.startsWith('image/') ? type : 'image/jpeg';
+		if (stream) return mediaStream(stream, kind, 'public, max-age=86400, immutable');
+		return mediaResponse(body ?? new Uint8Array(), kind, 'public, max-age=86400, immutable');
 	} catch (err) {
 		return json(
 			{ success: false, message: err instanceof Error ? err.message : 'Sprite failed' },

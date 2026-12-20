@@ -218,6 +218,34 @@ import { toV1Subtitles, isMp4Source } from '$lib/player-v1/adapt';
 		}
 	};
 
+	// The server the page renders with can be one of our own rows, which carries no
+	// markers. The resolver's payload does, so it is fetched once per audio track and
+	// the spans land on the timeline without holding up playback.
+	let markers = $state<{ lang: string; intro: { start: number; end: number } | null; outro: { start: number; end: number } | null } | null>(null);
+	$effect(() => {
+		const id = anime?.anime_id;
+		const track = lang;
+		if (!id) return;
+		if (selectedServer?.intro && selectedServer?.outro) return;
+		let cancelled = false;
+		void (async () => {
+			try {
+				const res = await get<any>(
+					`/api/v1/stream/resolve?anime=${encodeURIComponent(id)}&ep=${epNumber}&lang=${track}`
+				);
+				if (cancelled) return;
+				const rows = (res?.servers ?? []) as any[];
+				const pick = rows.find((row) => row.label === server) ?? rows.find((row) => row.intro || row.outro);
+				if (pick) markers = { lang: track, intro: pick.intro ?? null, outro: pick.outro ?? null };
+			} catch {
+				/* no markers is not an error */
+			}
+		})();
+		return () => {
+			cancelled = true;
+		};
+	});
+
 	// Intro and outro spans come from the community skip database, keyed by MAL id;
 	// an episode nobody marked falls back to the player heuristic.
 	let skipSpans = $state<{
@@ -1220,8 +1248,8 @@ import { toV1Subtitles, isMp4Source } from '$lib/player-v1/adapt';
 										isMp4={isMp4Source(selectedServer?.kind)}
 										audio={lang === 'dub' ? 'dub' : 'sub'}
 										subtitles={toV1Subtitles(selectedServer?.subtitles ?? [])}
-										intro={selectedServer?.intro ?? skipSpans.intro ?? null}
-										outro={selectedServer?.outro ?? skipSpans.outro ?? null}
+										intro={selectedServer?.intro ?? (markers?.lang === lang ? markers.intro : null) ?? skipSpans.intro ?? null}
+										outro={selectedServer?.outro ?? (markers?.lang === lang ? markers.outro : null) ?? skipSpans.outro ?? null}
 										thumbnails={selectedServer?.thumbnails ??
 											servers.find((s: any) => s.thumbnails)?.thumbnails ??
 											''}
@@ -1247,8 +1275,8 @@ import { toV1Subtitles, isMp4Source } from '$lib/player-v1/adapt';
 								autoPlay={autoplay}
 								skipIntro={autoskip && skipIntroOn}
 								skipOutro={autoskip && skipOutroOn}
-								intro={selectedServer?.intro ?? skipSpans.intro ?? null}
-								outro={selectedServer?.outro ?? skipSpans.outro ?? null}
+								intro={selectedServer?.intro ?? (markers?.lang === lang ? markers.intro : null) ?? skipSpans.intro ?? null}
+								outro={selectedServer?.outro ?? (markers?.lang === lang ? markers.outro : null) ?? skipSpans.outro ?? null}
 								chapters={selectedServer?.chapters ?? []}
 								thumbnails={selectedServer?.thumbnails ??
 									servers.find((s: any) => s.thumbnails)?.thumbnails ??

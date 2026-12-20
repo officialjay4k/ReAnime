@@ -716,7 +716,10 @@ export default function VideoPlayer({
                 maxBufferLength: 30,
                 maxMaxBufferLength: 60,
                 maxBufferSize: 60 * 1000 * 1000,
+                // A source labelled HD should open at HD. ABR still downshifts when the
+                // measured throughput cannot hold it, but the first frame is not 480p.
                 startLevel: -1,
+                abrEwmaDefaultEstimate: 8_000_000,
                 fragLoadingMaxRetry: 4,
                 manifestLoadingMaxRetry: 3,
                 levelLoadingMaxRetry: 4,
@@ -735,6 +738,21 @@ export default function VideoPlayer({
               myHls.on(window.Hls.Events.MANIFEST_PARSED, (event: any, data: any) => {
                 if (isMounted) setIsLoading(false);
                 applyAudio();
+
+                // ABR alone opens a multi-rendition source at its lowest level and then
+                // never climbs while the buffer stays full, so the first fragment is taken
+                // from the best rendition and ABR is handed back once it is measured.
+                const rendered = myHls.levels ?? [];
+                if (rendered.length > 1) {
+                  const top = rendered.reduce((best: number, level: any, i: number) =>
+                    (level.height ?? 0) > (rendered[best]?.height ?? 0) ? i : best, 0);
+                  if (top > 0) {
+                    myHls.currentLevel = top;
+                    myHls.once(window.Hls.Events.FRAG_BUFFERED, () => {
+                      if (hlsRef.current === myHls && myHls.currentLevel === top) myHls.currentLevel = -1;
+                    });
+                  }
+                }
                 // Retried on the media events below; assigning here is a no-op
                 // because the element is not seekable yet.
                 tryResume(artInstance?.video);

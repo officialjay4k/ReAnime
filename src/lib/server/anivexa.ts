@@ -736,53 +736,58 @@ export function unwrapSegment(body: Buffer): Buffer {
         return decoded.subarray(0, 4).toString('latin1').startsWith('VP8') ? RIFF_WEBP(decoded) : decoded;
 }
 
-const rewrite = (
-	manifest: string,
-	baseUrl: string,
-	playlistKey?: string,
-	referer?: string
-): string => {
-	const lines = manifest.split(/\r?\n/).map((line) => {
-		if (!line) return line;
-		if (line.startsWith('#')) {
-			// Renditions (audio, subtitles) are playlists of their own: a relative URI
-			// resolved against our origin and stalled the player on a 404 while the
-			// video track waited for its audio.
-			if (line.startsWith('#EXT-X-MEDIA')) {
-				return line.replace(/URI="([^"]+)"/, (_match, uri: string) => {
-					const absolute = new URL(uri, baseUrl).toString();
-					const query = signQuery(
-						b64(absolute),
-						playlistKey ? b64(playlistKey) : '',
-						referer ? b64(referer) : ''
-					);
-					return `URI="/api/v1/stream/manifest?${query}"`;
-				});
-			}
+// Every URI in a playlist has to come back through us, or the player fetches it
+// from the provider's origin and dies on the missing referer. The tag decides how
+// the URL is proxied: playlists stay playlists, keys stay keys, everything else is
+// media.
+const URI_KINDS: [RegExp, 'manifest' | 'segment' | 'key'][] = [
+        [/^#EXT-X-KEY/, 'key'],
+        [/^#EXT-X-SESSION-KEY/, 'key'],
+        [/^#EXT-X-MAP/, 'segment'],
+        [/^#EXT-X-PART/, 'segment'],
+        [/^#EXT-X-PRELOAD-HINT/, 'segment'],
+        [/^#EXT-X-MEDIA/, 'manifest'],
+        [/^#EXT-X-I-FRAME-STREAM-INF/, 'manifest'],
+        [/^#EXT-X-RENDITION-REPORT/, 'manifest']
+];
 
-			if (line.startsWith('#EXT-X-KEY') || line.startsWith('#EXT-X-MAP')) {
-				return line.replace(/URI="([^"]+)"/, (_match, uri: string) => {
-					const absolute = new URL(uri, baseUrl).toString();
-					const query = signQuery(
-						b64(absolute),
-						playlistKey ? b64(playlistKey) : '',
-						referer ? b64(referer) : ''
-					);
-					return `URI="/api/v1/stream/key?${query}"`;
-				});
-			}
-			return line;
-		}
-		const absolute = new URL(line, baseUrl).toString();
-		const query = signQuery(
-			b64(absolute),
-			playlistKey ? b64(playlistKey) : '',
-			referer ? b64(referer) : ''
-		);
-		const kind = /\.m3u8(\?|$)/i.test(absolute) ? 'manifest' : 'segment';
-		return `/api/v1/stream/${kind}?${query}`;
-	});
-	return lines.join('\n');
+const kindForUri = (tag: string, uri: string): 'manifest' | 'segment' | 'key' => {
+        const known = URI_KINDS.find(([re]) => re.test(tag));
+        if (known) return known[1];
+        if (/\.m3u8(\?|$)/i.test(uri)) return 'manifest';
+        if (/\.key(\?|$)/i.test(uri)) return 'key';
+        return 'segment';
+};
+
+export const rewrite = (
+        manifest: string,
+        baseUrl: string,
+        playlistKey?: string,
+        referer?: string
+): string => {
+        const proxied = (uri: string, kind: 'manifest' | 'segment' | 'key'): string => {
+                const absolute = new URL(uri, baseUrl).toString();
+                const query = signQuery(
+                        b64(absolute),
+                        playlistKey ? b64(playlistKey) : '',
+                        referer ? b64(referer) : ''
+                );
+                return `/api/v1/stream/${kind}?${query}`;
+        };
+
+        const lines = manifest.split(/\r?\n/).map((line) => {
+                if (!line) return line;
+                if (line.startsWith('#')) {
+                        // A tag can carry more than one URI (session keys, parts, hints), so
+                        // every occurrence is replaced rather than just the first.
+                        return line.replace(/URI="([^"]*)"/g, (_match, uri: string) =>
+                                uri ? `URI="${proxied(uri, kindForUri(line, uri))}"` : _match
+                        );
+                }
+                const kind = /\.m3u8(\?|$)/i.test(line) ? 'manifest' : 'segment';
+                return proxied(line, kind);
+        });
+        return lines.join('\n');
 };
 
 export async function fetchManifest(
@@ -809,18 +814,104 @@ function segmentType(body: Buffer, upstream: string | null): string {
 	return upstream || 'application/octet-stream';
 }
 
-export async function fetchSegment(
-	url: string,
-	referer?: string
-): Promise<{ body: Buffer; type: string }> {
+const MAX_SEGMENT_BYTES = 128 * 1024 * 1024;
+
+const xorTsSync = (head: Buffer): boolean => {
+	const sync = [0, 188, 376].filter((i) => i < head.length);
+	return sync.length > 0 && sync.every((i) => (head[i] ^ FLIX_XOR[i % FLIX_XOR.length]) === 0x47);
+};
+
+/** A wrapped container or an XORed segment is the only thing that must be repaired. */
+const needsUnwrap = (head: Buffer): boolean => {
+	const riff = head.length > 12 && head.subarray(0, 4).toString('latin1') === 'RIFF';
+	const png = head.length > 8 && head.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
+	return riff || png || xorTsSync(head);
+};
+
+/** Bytes that prove a segment is already playable, so it can be streamed as-is. */
+const playableHead = (head: Buffer): boolean => {
+	if (head.length < 8) return false;
+	if (head[0] === 0x47) return true;
+	const box = head.subarray(4, 8).toString('latin1');
+	return ['ftyp', 'styp', 'moof', 'sidx', 'mdat', 'moov'].includes(box);
+};
+
+export interface SegmentResult {
+	/** Present when the segment is passed straight through. */
+	stream?: ReadableStream<Uint8Array>;
+	/** Present when it had to be buffered and unwrapped. */
+	body?: Buffer;
+	type: string;
+}
+
+/**
+ * Segments are the bulk of the traffic, so they are streamed. Only a segment that is
+ * wrapped, XORed or mislabelled needs the whole body in memory to be repaired.
+ */
+export async function fetchSegment(url: string, referer?: string): Promise<SegmentResult> {
 	const res = await fetch(url, {
 		headers: mediaHeaders(referer),
 		signal: AbortSignal.timeout(20_000)
 	});
-	if (!res.ok) throw new Error(`segment ${res.status}`);
-	const raw = Buffer.from(await res.arrayBuffer());
-	const body = unwrapSegment(raw);
-	return { body, type: segmentType(body, res.headers.get('content-type')) };
+	if (!res.ok || !res.body) throw new Error(`segment ${res.status}`);
+
+	const upstream = res.headers.get('content-type');
+	const reader = res.body.getReader();
+	const first = await reader.read();
+	if (first.done) return { body: Buffer.alloc(0), type: segmentType(Buffer.alloc(0), upstream) };
+
+	const head = Buffer.from(first.value);
+	// Encryption (AES-128) leaves bytes that look like nothing, and they need no repair:
+	// only a wrapped sprite or an XORed segment has to be rebuilt before it is sent.
+	const streamable = playableHead(head) ? !/image\//i.test(upstream ?? '') : !needsUnwrap(head);
+	if (streamable) {
+		let sent = head.length;
+		const stream = new ReadableStream<Uint8Array>({
+			start(controller) {
+				controller.enqueue(new Uint8Array(head));
+			},
+			async pull(controller) {
+				const { done, value } = await reader.read();
+				if (done) {
+					controller.close();
+					return;
+				}
+				sent += value.length;
+				if (sent > MAX_SEGMENT_BYTES) {
+					void reader.cancel('segment too large');
+					controller.error(new Error('segment too large'));
+					return;
+				}
+				controller.enqueue(value);
+			},
+			cancel(reason) {
+				void reader.cancel(reason);
+			}
+		});
+		// Encrypted TS arrives labelled image/* by some CDNs; hls.js ignores the type but a
+		// native player will not, so the bytes are announced as what they decrypt to.
+		const streamType = playableHead(head)
+			? segmentType(head, upstream)
+			: /^image\//i.test(upstream ?? '') || !upstream
+				? 'video/mp2t'
+				: upstream;
+		return { stream, type: streamType };
+	}
+
+	const chunks: Buffer[] = [head];
+	let total = head.length;
+	for (;;) {
+		const { done, value } = await reader.read();
+		if (done) break;
+		total += value.length;
+		if (total > MAX_SEGMENT_BYTES) {
+			void reader.cancel('segment too large');
+			throw new Error('segment too large');
+		}
+		chunks.push(Buffer.from(value));
+	}
+	const body = unwrapSegment(Buffer.concat(chunks));
+	return { body, type: segmentType(body, upstream) };
 }
 
 export async function fetchKey(url: string, referer?: string): Promise<Buffer> {
