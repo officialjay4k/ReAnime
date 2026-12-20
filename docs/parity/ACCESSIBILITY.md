@@ -212,8 +212,38 @@ which exercises the copy that only appears when a list is empty. That is how
 `/watch2gether`'s "Rooms appear here as soon as somebody opens one." was caught
 at `text-zinc-600` (2.9:1) and lifted to `text-zinc-400`.
 
-Result: **51 of 52 route×width combinations clean**; the remaining one is the
-documented 28×28 watchlist corner button on a 60 px poster at 390.
+Result: **51 of 52 route×width combinations clean**; the remaining one is
+measured and explained below.
+
+### The one remaining finding, measured
+
+`/search?q=naruto` at 390 px reports one WCAG 2.2 `target-size` node: the
+watchlist corner button on a poster card. axe's reason is not the button's size
+— it is 28×28, above the 24 px floor — but `partiallyObscured`: *"smallest space
+is 18px by 28px"*. Querying every element whose box intersects the button on the
+live page names the two obscurers:
+
+| element | overlap | note |
+|---|---|---|
+| play glyph, `size-12` at `scale-80` | 31×21 px | decorative; the whole card is the link |
+| top meta row (`PG-13`, `border-r`) | 27×10 px | badge strip across the poster top |
+
+At 390 px the search grid gives each poster 60×80 px. A 38 px play circle
+centred in a 60 px poster leaves 11 px per side, so no corner of that poster can
+hold an unobscured 24×24 target. Growing the button to 36 px changes nothing —
+axe still reports 18 px of visible width, because the cover scales with the card,
+not with the button (verified: `size-9` produced `18px by 36px`).
+
+Three fixes were considered and rejected: hiding the play glyph on phones (a
+visible parity loss for a decorative element), moving the control into the card
+footer (it would be a second control on a flip interaction whose click handler
+toggles flip *and* navigation — real regression risk for one node), and widening
+the phone grid to two columns (changes upstream's density). The action itself
+stays reachable: the button is 28 px, and the same control exists at full size on
+the detail page.
+
+The sweep prints this node every run rather than suppressing it, so a *new*
+finding on this route cannot hide behind the known one.
 
 ## Transport hardening (2026-12-16f)
 

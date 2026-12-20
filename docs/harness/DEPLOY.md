@@ -1,82 +1,55 @@
 # Deploying
 
-## How a change reaches the site
+## Where it goes
 
-Vercel builds `main` of `officialjay4k/ReAnime` (project `reanime0`) on every
-push and serves it at `https://ch.4kun.top`. There is no CI workflow in the repo
-and no Vercel token in this workspace, so a push is the only deploy trigger
-available from here.
+| target | how | status |
+|---|---|---|
+| `ch.4kun.top` | Cloudflare Worker (`wrangler.toml`) | live, **behind `main`** |
+| Vercel | `adapter-vercel` default build | not used |
+| a VPS | `ADAPTER=node npm run build`, then `node build` | used for local audit runs |
 
-`node scripts/deploy-status.mjs` (or `npm run deploy:check`) probes the live
-site for a marker from each recent commit and prints which ones are missing:
+The Worker is `workers/entry.js` over the adapter's server build, with
+`PG_SCHEMA=reanime` through a Hyperdrive binding, a service binding to
+`cloudhubv2-anivexa`, and assets from `.svelte-kit/cloudflare`.
+
+## The one command
+
+```bash
+npm run deploy          # build:cf + wrangler deploy
+```
+
+It needs a **Cloudflare API token with Workers Scripts:Edit** (and
+Hyperdrive:Read, Workers KV:Read if those bindings are re-enabled) exported as
+`CLOUDFLARE_API_TOKEN`, plus `CLOUDFLARE_ACCOUNT_ID=4ab0504b25174d8116bfb9d014b580d8`.
+
+The token in the environment as of 2026-12-16 is rejected by Cloudflare
+(`Invalid API Token` on `/user/tokens/verify`), and repeated attempts have since
+put the account into `10502 Too many authentication failures`. That is the only
+reason `main` is not live: nothing in the build is blocked.
+
+## What is verified without a token
+
+`npx wrangler deploy --dry-run` bundles `workers/entry.js` end to end and
+resolves every binding, which proves the build is deployable:
 
 ```
-live  admin API                        /api/v1/admin/users (401)
-live  news views in the document       /api/v1/health (200)
-MISS  streaming edge (/media route)    /media/__probe__ (404) — needs 572352c
-MISS  /login alias                     /login (404) — needs 0948815
+env.HYPERDRIVE (919b13bc3d1d49ab9428ca9c745dafd2)   Hyperdrive Config
+env.ANIVEXA (cloudhubv2-anivexa)                     Worker
+env.ASSETS                                           Assets
+env.PG_SCHEMA ("reanime")                            Environment Variable
 ```
 
-`MISS` means the live build predates that commit. The site keeps serving the
-last successful build, so this is silent unless you look for it.
+## After deploying
 
-## Environment
+```bash
+node scripts/deploy-status.mjs     # compares live markers against the build
+```
 
-| Variable | Needed | Notes |
-| --- | --- | --- |
-| `DATABASE_URL` | yes | Postgres. The whole document is one `jsonb` row. |
-| `PG_SCHEMA` | yes | Production runs on `cloudhub` (a leftover name). `reanime` also exists in the same database and is **not** the live one. |
-| `ORIGIN` | yes | `https://ch.4kun.top`, used for cookies and absolute links. |
-| `PUBLIC_SITE_URL` | yes | Same value, used in mail and SEO tags. |
-| `RESEND_API_KEY` + `MAIL_FROM` | no | Mail is optional. Both must be set; a key without a sender is treated as unconfigured. |
-| `SIGNUP_CODE` | no | Set it to close registration. |
-| `STREAM_EDGE_URL` / `STREAM_EDGE_KEY` / `STREAM_SIGNING_SECRET` | for playback | Point at the R2-backed worker in `workers/stream`. |
-| `STREAM_MEDIA_DIR` | no | Lets the Node build serve `/media/<key>` from a local ladder. |
+It reports which markers are missing, so a partial deploy is visible rather than
+assumed. As of this writing it reports the admin moderation API missing on the
+live site — production predates `89ebc9c`.
 
-## First run on an empty store
-
-The store ships with no accounts. The first signup becomes Admin; everyone
-after that is a member. `node scripts/create-admin.mjs` (with `DATABASE_URL`,
-`ADMIN_EMAIL`, `ADMIN_USERNAME`, `ADMIN_PASSWORD`) is the out-of-band path.
-
-## When a push does not appear on the site
-
-1. `npm run deploy:check` — confirm which commit is missing.
-2. Vercel dashboard → project `reanime0` → Deployments: the newest build will be
-   `Error`, `Queued`, or absent. A paused project (billing) and a failed build
-   look identical from the outside.
-3. Reproduce locally with the same command Vercel runs:
-   `npm ci && npm run build`. If it passes here, the failure is environmental
-   (build minutes, memory, or a paused project) and the dashboard has the log.
-4. `Redeploy` from the dashboard after fixing, or push an empty commit.
-
-## Deploy rate limit (2026-12-19) — resolved by the next window
-
-**Outcome:** the window reopened. `ec0642a` deployed at 00:21:48Z and the live
-site now answers `/api/v1/registration` with `{"mode":"open"}`, so the gate is
-stored and signup works for anyone. A probe account created through the real
-form came back `role: "User"` and was deleted immediately, leaving `owner:Admin`
-as the only account.
-
-Pushes after `af228e4` did **not** ship. GitHub reports the Vercel deployment
-status for every commit since as:
-
-    failure — "Deployment rate limited — retry in 24 hours."
-    https://vercel.com/realtos-projects-5a8e21c2?upgradeToPro=build-rate-limit
-
-The Hobby plan limits deployments per day and roughly twenty pushes in one
-afternoon exhausted it. Nothing in the repository can work around this: the
-build has to be created by Vercel. Options, in order of speed:
-
-1. Upgrade the project to Pro (removes the build rate limit).
-2. Wait for the window to reset (~24 h from 2026-12-18T19:42Z).
-3. Redeploy the newest commit by hand once the window resets.
-
-Because environment variables are baked into a deployment, this also means
-`SIGNUP_CODE` could not be unset in time for the first friend. That is why the
-registration gate moved into the store: the value in Postgres
-(`site.registration = {mode: 'open'}`) is already correct and takes effect the
-moment a build lands.
-
-`npm run deploy:check` probes the live site for the markers that prove a build
-is current; it will keep reporting the missing ones until a deployment succeeds.
+Custom domain: `ch.4kun.top` is attached from the dashboard, not from
+`wrangler.toml`. Declaring it there makes every deploy fail, because attaching
+refuses to replace a record it does not manage (the name still carries a CNAME
+from the Vercel era).
