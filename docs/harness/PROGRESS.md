@@ -2678,3 +2678,18 @@ plus `no-store` CDN hints, hashed assets stay immutable.
 - `docs/harness/CACHING.md` covers the four cache layers and the zone settings
   to check if production still returns `cf-cache-status: HIT`
 - 182 unit tests pass; node and Cloudflare builds both exit 0
+
+### Cache fix: deploy status
+`main` is fast-forwarded to the fix (`01bfdc6`) so the canonical pipeline can
+ship it. Deploying from here is still blocked: `CLOUDFLARE_API_TOKEN` is absent
+and the `Cloudflare_API_Token` secret fails `/user/tokens/verify` (code 1000),
+so `wrangler deploy` cannot authenticate. Someone with a valid token must run
+`npx wrangler deploy`, then purge the zone cache once.
+
+Production today: documents come back with **no** `cache-control` at all (the
+deployed build predates this change), assets correctly show
+`cf-cache-status: HIT` with `public, immutable, max-age=31536000`. After the
+deploy, `curl -sI https://ch.4kun.top/home` must show
+`cache-control: no-cache, must-revalidate` and `cf-cache-status: DYNAMIC` or
+`BYPASS`; `AUDIT_BASE=https://ch.4kun.top node scripts/audit-cache.mjs` must
+pass all nine routes.

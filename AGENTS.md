@@ -168,3 +168,19 @@ verified five separate ways. Work continues until the last item is finished.
 - Cloudflare: never touch existing resources; new streaming resources are named
   `cloudhubv2-*`. Vercel deploys need `VERCEL_ORG_ID` +
   `VERCEL_PROJECT_ID` because the token cannot read the account.
+
+## Cache policy (added 2026-12-20)
+
+Documents are never cacheable. `src/lib/server/cache-headers.ts` is applied in
+`handle` to every HTML response: `no-cache, must-revalidate` plus
+`cdn-cache-control: no-store` and `cloudflare-cdn-cache-control: no-store`.
+Do not add `s-maxage` or a positive `max-age` to a document — that is what broke
+the site after deploys: the adapter stored the page in `caches.default`, the
+zone rewrote the browser TTL to `max-age=14400`, and browsers kept a shell
+across a deploy that renamed every chunk.
+
+Hashed assets under `/_app/immutable/*` are the only thing cached for a year
+(the adapter generates `_headers` for them). Run `node scripts/audit-cache.mjs`
+against any environment after touching headers, a hook, or `_headers`; it fails
+on a storable document or a non-immutable asset and prints `cf-cache-status`.
+Background: `docs/harness/CACHING.md`.
