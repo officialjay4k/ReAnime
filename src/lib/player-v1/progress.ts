@@ -54,6 +54,23 @@ JSON.stringify({ t, d, at: Date.now() } satisfies LocalProgress)
 }
 }
 
+/** Halfway through is where a viewer is staying, and the minutes left are enough for a
+ * cold scrape to finish before the next episode is clicked. */
+export const PREFETCH_AT = 0.5;
+
+/** True when the next episode is worth warming: halfway, a next exists, once per episode. */
+export function shouldPrefetchNext(
+time: number,
+duration: number,
+hasNext: boolean,
+alreadyPrefetched: boolean,
+saveData = false
+): boolean {
+if (alreadyPrefetched || !hasNext || saveData) return false;
+if (!(duration > 0) || !(time > 0)) return false;
+return time / duration >= PREFETCH_AT;
+}
+
 export interface ProgressRow {
 animeId: string;
 episodeId: string | number;

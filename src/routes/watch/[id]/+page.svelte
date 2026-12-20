@@ -6,7 +6,12 @@
 	import CommentsSection from '$lib/components/CommentsSection.svelte';
 	import Player from '$lib/components/Player.svelte';
 import PlayerIsland from '$lib/player-v1/PlayerIsland.svelte';
-import { createProgressSaver, readLocalProgress, writeLocalProgress } from '$lib/player-v1/progress';
+import {
+	createProgressSaver,
+	readLocalProgress,
+	shouldPrefetchNext,
+	writeLocalProgress
+} from '$lib/player-v1/progress';
 import { toV1Subtitles, isMp4Source } from '$lib/player-v1/adapt';
 	import { titleOf, post, get, del } from '$lib/api';
 	import { ui, toasts } from '$lib/stores/app.svelte';
@@ -153,18 +158,6 @@ import { toV1Subtitles, isMp4Source } from '$lib/player-v1/adapt';
 		} finally {
 			// A failed resolve stays open so the next server pick asks again.
 			if (rows.length) done.add(key);
-			// The next episode is one click away; resolving it now keeps that click instant
-			// and keeps the sweep off the path of the episode being watched.
-			if (
-				rows.length &&
-				!prefetched.has(epNumber + 1) &&
-				episodes.some((e: any) => e.number === epNumber + 1)
-			) {
-				prefetched.add(epNumber + 1);
-				void get(
-					`/api/v1/stream/resolve?anime=${encodeURIComponent(id)}&ep=${epNumber + 1}&lang=${target}`
-				).catch(() => {});
-			}
 			inflight.delete(key);
 			pendingKeys = pendingKeys.filter((entry) => entry !== key);
 		}
@@ -557,8 +550,29 @@ import { toV1Subtitles, isMp4Source } from '$lib/player-v1/adapt';
 				? post('/api/v1/watch/progress', row, immediate ? { keepalive: true } : {})
 				: Promise.resolve(null)
 	});
+	// Warming the next episode at resolve time competed with the first episode's own
+	// manifest and segments for the viewer's connection, and a scrape that lost that race
+	// had nothing to show for it. Halfway through, the viewer is staying and the rest of
+	// the episode is plenty of time for the scrape to finish, so the next click lands on a
+	// warm edge cache.
+	function prefetchNextEpisode(time: number) {
+		const id = anime?.anime_id;
+		if (!id) return;
+		const next = epNumber + 1;
+		const hasNext = episodes.some((e: any) => e.number === next);
+		const saveData = Boolean(
+			(navigator as { connection?: { saveData?: boolean } } | undefined)?.connection?.saveData
+		);
+		if (!shouldPrefetchNext(time, playerDuration || 0, hasNext, prefetched.has(next), saveData))
+			return;
+		prefetched.add(next);
+		void get(`/api/v1/stream/resolve?anime=${encodeURIComponent(id)}&ep=${next}&lang=${lang}`).catch(
+			() => {}
+		);
+	}
 	function saveFromPlayer(t: number, immediate?: boolean) {
 		progressSaver.save(t, playerDuration || 0, immediate);
+		prefetchNextEpisode(t);
 	}
 	// The Svelte player reports duration itself; the v1 island reports it separately.
 	function save(t: number, duration: number) {

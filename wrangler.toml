@@ -36,6 +36,10 @@ STREAM_PROVIDER_TIMEOUT_MS = "20000"
 # first scrape for a cold title. The page shows its player skeleton meanwhile and
 # the answer is cached, so the wait is paid once per title, not per viewer.
 STREAM_RESOLVE_BUDGET_MS = "25000"
+# A sibling that answered inside this window keeps its server button on a cold first
+# play. 400 ms keeps the first frame early; 1200 ms trades most of a second for a
+# fuller menu.
+STREAM_FIRST_GRACE_MS = "1200"
 # The v1 player port. "off" restores the previous player without a revert.
 PLAYER_V1 = "on"
 
