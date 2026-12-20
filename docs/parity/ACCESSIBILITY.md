@@ -294,3 +294,24 @@ Measured with `isMobile: true, hasTouch: true` at 390 px:
 
 The visual suite compares against production, which still runs the older build, so its
 failures stay until the next deploy; the local build renders the fixed row.
+
+## Criticals cleared (2026-12-16i)
+
+Axe on `/profile` and `/profile/preferences` reported two critical rules; both are fixed.
+
+| rule | nodes | cause | fix |
+|---|---|---|---|
+| `button-name` | 6 | the password reveal buttons are icon-only and had no name, and no handler either | `aria-label` plus a `togglePw` handler that flips the field to text, then swaps the label to "Hide password" and sets `aria-pressed` |
+| `image-alt` | 2 | `alt={user.username}` drops the attribute when the user object has no name, so the logged-out avatar rendered with no alt | `alt={user.username || 'Your avatar'}` |
+
+Verified by clicking the toggle twice on the running build: `password -> text -> password`,
+with `aria-label` and `aria-pressed` following the state.
+
+Remaining: `color-contrast`, 6 nodes on the same two pages.
+
+- `.tier-btn.active` is an axe false positive. The active pill is an absolutely positioned
+  sibling (`.tier-thumb`, `background: var(--primary)`) that axe cannot see while walking
+  ancestors, so it measures dark green text against the dark track. Real background is lime.
+- `.tier-btn:nth-child(4)` and the `AniList` label of `.sync-service-trigger` inherit
+  `--foreground` at 30-55 % white in the guest view, about 2.3:1 on the dark track. That is
+  upstream's muted styling, kept for parity and recorded here as a known deviation.
