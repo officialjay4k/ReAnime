@@ -1,3 +1,18 @@
+## An unimplemented method is a 405, not a silent read
+
+The router resolved a handler with `handlers[request.method] ?? handlers.GET`.
+That fallback meant any wrong-method request ran the route's read handler: a
+`PATCH /api/v1/user` on a route registered without PATCH answered `200` with the
+current user, so a mutation the server never performed looked applied to the
+client, and a genuine routing mistake could never be caught by a test.
+
+Now an unmatched method answers `405` with an `Allow` header naming the methods
+the route does implement, and `tests/methods.test.ts` holds that line.
+
+This was found while trying to prove an end-to-end test could fail: with the
+equip route deleted, the shop's "Equip" still reported success, because the
+dispatcher had quietly served it the GET handler.
+
 ## The store ships empty and the first account runs the site
 
 Production carried a seeded `demo@reanime.local` / `demo1234` account with the
@@ -1557,7 +1572,7 @@ Two rules were added to the existing `@media (pointer: coarse)` block in
 - `button`, `[role='button']`, `[role='tab']`, `[role='menuitem']`, text inputs,
   `select` and `textarea` get `min-height/min-width: 44px`;
 - links outside prose (`p`, `blockquote`) get the same box with `display:
-  inline-block` so they stay in the text flow.
+inline-block` so they stay in the text flow.
 
 The declarations are `!important` because the controls are sized by Tailwind
 utilities (`h-7`, `w-7`), which outrank a `:where()` selector, and those utilities
@@ -1570,7 +1585,7 @@ Two findings were the harness, not the site:
   30 s timeout. The audit now waits for `domcontentloaded` plus a fixed settle.
 - the chat-rules panel is drawn at `scale(.94)`, so a correct 44 px control
   measured 41. Animations are disabled before measuring, and the controls inside
-  that one panel are sized to 47 px so they *render* at 44.
+  that one panel are sized to 47 px so they _render_ at 44.
 
 Result: **0 controls under 44 px across 9 routes**, axe unchanged at 0 critical /
 0 serious, CLS unchanged at 0.000, mobile and desktop layout unchanged.
@@ -1671,7 +1686,7 @@ headers and no body.
 One such request is invisible. A browser holds six connections per host, so six
 frozen asset requests stop every later navigation: the axe run sat on its second
 route for ninety seconds while `curl` to the same page answered in 24 ms. The
-tell was `curl` to a *missing* `_app` chunk never returning while a missing
+tell was `curl` to a _missing_ `_app` chunk never returning while a missing
 `/nope.js` returned 404 in under a millisecond — sirv had never seen the second.
 
 Chosen: serve static files ourselves in `server.js`. Each request stats the path,
@@ -1722,7 +1737,9 @@ Guide contrast: the guides are upstream markup, so their breadcrumb and result
 counter kept upstream's `white/30` (2.44:1). We override those two selectors to
 `white/62` inside a `.guide-html` wrapper instead of editing the extracted files,
 so the extraction stays verbatim and the deviation is visible in one place.
+
 ## 2026-12-20 — Supabase/Hono task (70da7fd8): spec files absent, criteria taken from the brief
+
 The task named `/workspace/project/SUPABASE_OPTIMIZATION_SPEC.md` and
 `/workspace/project/HONO_EDGE_PLAN.md`. Neither file exists on this machine (the
 directory holds only `ReAnime` and `vendor`), and a filesystem search finds no

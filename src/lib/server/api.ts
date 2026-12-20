@@ -63,9 +63,9 @@ import {
 	type Comment as CommentRow,
 	type Room,
 	type RoomPlayback,
-	type RoomChat,
-	type DB
+	type RoomChat
 } from '$lib/server/db';
+import { radio } from '$lib/server/radio';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { avatarOf } from '$lib/avatar';
 import { askKind, canAccept, pairOf } from '$lib/server/friends';
@@ -1509,31 +1509,7 @@ const facetList =
 	(ctx) =>
 		ok({ values: facetValues(kind, ctx.url.searchParams.get('q') ?? '') });
 
-/**
- * The station the chat dock tunes into. Shape only for now: an empty station
- * reports `now: null` and the dock renders no player, which is the honest state
- * until there is an ingestion path for tracks.
- */
-interface RadioTrack {
-	id: string;
-	title: string;
-	artist: string;
-	source: string;
-	requester: string | null;
-	art: string;
-	duration: number;
-}
-
-interface RadioStation {
-	now: (RadioTrack & { elapsed: number; listeners: number }) | null;
-	queue: RadioTrack[];
-	played: RadioTrack[];
-}
-
-const radioStation = (): RadioStation =>
-	((db() as DB & { radio?: RadioStation }).radio ??= { now: null, queue: [], played: [] });
-
-const getRadio: Handler = () => ok(radioStation());
+const getRadio: Handler = () => ok(radio.state);
 
 const searchFilters: Handler = () => ok({ success: true, ...filterVocabulary() });
 
@@ -5423,8 +5399,15 @@ export async function dispatch(request: Request, url: URL, cookies: Cookies): Pr
 	for (const [re, handlers] of ROUTES) {
 		const match = re.exec(path);
 		if (!match) continue;
-		const handler = handlers[request.method] ?? handlers.GET;
-		if (!handler) return json({ success: false, message: 'Method not allowed' }, { status: 405 });
+		// Falling back to GET for an unmatched method made a wrong-method request look
+		// like a success: a PATCH that reached a read handler answered 200 with the
+		// current user, so a mutation the server never performed looked applied.
+		const handler = handlers[request.method];
+		if (!handler)
+			return json(
+				{ success: false, message: 'Method not allowed' },
+				{ status: 405, headers: { Allow: Object.keys(handlers).join(', ') } }
+			);
 		const params: Record<string, string> = {};
 		const keys = ['slug', 'episode', 'username'];
 		match.slice(1).forEach((value, i) => {

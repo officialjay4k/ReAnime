@@ -212,6 +212,38 @@ describeFlows('@flows signed-in surfaces', () => {
 			});
 		}
 	});
+
+	test('a claimed cosmetic is worn at once, and another can be swapped in', async ({ page }) => {
+		await page.goto(`${BASE}/shop`);
+
+		// The cards are divs with role=button; the accessible name is the visible pill
+		// text plus the sr-only label, so match without anchoring. A claim arrives
+		// already worn, which is why the first card becomes "Currently Wearing".
+		const claimable = page.getByRole('button', { name: /Claim · / });
+		await expect(claimable.first()).toBeVisible();
+		const first = (await claimable.first().getByRole('heading').innerText()).trim();
+		const cardFor = (name: string) =>
+			page
+				.getByRole('button')
+				.filter({ has: page.getByRole('heading', { name, exact: true }) })
+				.first();
+
+		await claimable.first().click();
+		await expect(cardFor(first)).toContainText('Currently Wearing', { timeout: 8000 });
+
+		// A second claim takes the slot, leaving the first frame owned but unworn — the
+		// state the Equip button exists for. Asserting on the named card, not a count,
+		// is what makes this fail when equipping is broken rather than merely no-op.
+		await claimable.first().click();
+		await expect(cardFor(first)).toContainText('Equip Frame', { timeout: 8000 });
+		await cardFor(first).click();
+		await expect(cardFor(first)).toContainText('Currently Wearing', { timeout: 8000 });
+
+		// A reload drops the optimistic overlay, so a frame still worn afterwards was
+		// written to the account rather than painted on the page.
+		await page.reload();
+		await expect(cardFor(first)).toContainText('Currently Wearing', { timeout: 8000 });
+	});
 });
 
 describeFlows('@flows profile, friends, rooms and posts', () => {

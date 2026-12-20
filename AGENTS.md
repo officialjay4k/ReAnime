@@ -211,6 +211,11 @@ forever, and thirty such rows had accumulated before this rule existed.
   blanked (`playwright.config.ts`), and `e2e/global-setup.ts` /
   `e2e/global-teardown.ts` delete that store before and after the run. Flow tests
   refuse to run against a non-local `BASE_URL` unless `ALLOW_PROD_TESTS=1`.
+- **Flow tests run the built app, not the source.** `playwright.config.ts` starts
+  `node server.js`, which serves `build/` — and `npm run build` alone produces the
+  _Vercel_ bundle, so `build/` keeps whatever the last `ADAPTER=node npm run build`
+  wrote. Run that before any e2e run that should see your change; otherwise the
+  suite silently tests week-old code (a test that should have failed passes).
 - **Scripts that write to a deployment** (`scripts/qa-actions.mjs`) sweep their
   throwaway accounts with `scripts/qa-cleanup.mjs` before and after the run.
 - **`scripts/qa-cleanup.mjs`** removes any account that looks like a test (probe

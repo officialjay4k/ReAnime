@@ -228,7 +228,9 @@
 				headers: { 'Content-Type': 'application/json' },
 				body: JSON.stringify({ [field]: item.id })
 			}).catch(() => null);
-			if (res && !res.ok) {
+			// A failed request and no request at all are the same failure here: the
+			// cosmetic is not on the account, so the pill must go back.
+			if (!res || !res.ok) {
 				if (slot) {
 					if (previous) optimisticEquip[slot] = previous;
 					else delete optimisticEquip[slot];

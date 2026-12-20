@@ -1,5 +1,6 @@
 import './isolate-data-dir';
 import { describe, expect, it } from 'vitest';
+import { radio } from '$lib/server/radio';
 import { call } from './helpers/api';
 
 /**
@@ -25,5 +26,19 @@ describe('radio station', () => {
 		expect(body).toHaveProperty('now');
 		expect(body).toHaveProperty('queue');
 		expect(body).toHaveProperty('played');
+	});
+
+	// The endpoint has to read the live station, not a copy: a requested track is
+	// what the dock's mini player draws, so it must appear on the next poll.
+	it('serves a requested track as the current one', async () => {
+		radio.request('Test Signal', 'Harness', 'someone');
+
+		const res = await call(null, '/radio');
+		const now = res.body.now as Record<string, unknown>;
+
+		expect(now?.title).toBe('Test Signal');
+		expect(now?.artist).toBe('Harness');
+		expect(now?.requester).toBe('someone');
+		expect(typeof now?.elapsed).toBe('number');
 	});
 });

@@ -35,7 +35,7 @@ export const call = async (
 		body: init.body === undefined ? undefined : JSON.stringify(init.body)
 	});
 	const response = await dispatch(request, url, jar(token));
-	return { status: response.status, body: await response.json() };
+	return { status: response.status, headers: response.headers, body: await response.json() };
 };
 
 let seq = 0;
