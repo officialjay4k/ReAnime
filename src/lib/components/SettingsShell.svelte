@@ -1315,7 +1315,7 @@
 							<label>Per-Anime Overrides</label>
 							<div class="pref-control c-vqvdfg" style="justify-content: space-between; gap: 16px;">
 								<span
-									style="flex: 1; min-width: 0; font-size: 12px; font-weight: 500; color: rgba(255, 255, 255, 0.45);"
+																			style="flex: 1; min-width: 0; font-size: 12px; font-weight: 500; color: rgba(255, 255, 255, 0.62);"
 									>1 anime ignores the rules above with its own setting.</span
 								>
 								<button

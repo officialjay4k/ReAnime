@@ -3135,3 +3135,15 @@ Cross-engine smoke (`chromium`, `firefox`, `webkit` × 9 pages at 390): every pa
 element, no console errors. Firefox logs three errors on `/news` that come from
 youtube.com's own embed rejecting its `__Secure-YEC` cookie — third-party, not
 ours.
+
+## 2026-12-16d - accessibility and cross-engine pass
+
+- [x] axe across 26 routes x 1440/390 with WCAG 2.2 tags (52/53 clean; one
+      documented exception on a 60px poster at 390)
+- [x] eight contrast/target defects fixed; two click-swallowing overlays made
+      pointer-events-none
+- [x] chromium/firefox/webkit smoke on nine routes, keyboard order at 390
+- [x] 350 tests, svelte-check 0 errors, eslint 0 errors, node+cloudflare builds
+- [ ] next: nothing blocking; remaining 59 eslint warnings are unused vars in
+      vendored-ish page components
+

@@ -185,6 +185,14 @@ header :is(a, button)[aria-label]::after {
 		align-content: center;
 	}
 
+	/* A poster's corner action sits inside a 48-60px wide card, so the 44px box
+	   spills past the poster edge and under the neighbouring image. Keep the
+	   drawn 28px for these: still above the 24px AA minimum, and fully clickable. */
+	.group button[aria-label='Manage Watchlist'] {
+		min-width: 0 !important;
+		min-height: 0 !important;
+	}
+
 	/* The chat-rules panel is drawn at `scale(.94)`, so a 44 px control inside it
 	   renders at 41. Size those controls for the scale they end up at. */
 	.gc-rules-panel :is(button, a[href]) {
@@ -205,6 +213,14 @@ header :is(a, button)[aria-label]::after {
    Black clears 4.5:1 in both states and reads the same at 12px bold. */
 .bg-primary.text-primary-foreground {
 	color: #000;
+}
+
+/* XP chart axis labels ship at #5b5f69 (3.1:1 on the card). Lift them to the
+   grey the rest of the page's secondary text uses; the extra class outranks the
+   vendored rule regardless of stylesheet order. */
+.xp-card .xp-gridline span,
+.xp-card .xp-axis {
+	color: #8b8f99;
 }
 
 /* The schedule's desktop episode label is #83838d on black: 4.47:1, a hair

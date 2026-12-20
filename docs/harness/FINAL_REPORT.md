@@ -350,3 +350,34 @@ production lists only the two real members on the leaderboard.
 **Still untested:** the same list as above — no second engine (Firefox/WebKit)
 run this session, no automated axe pass on the pages touched here, and mobile
 390 was checked by hand only.
+
+## Addendum — 2026-12-16 (accessibility and cross-engine pass)
+
+That "still untested" line is now closed.
+
+**Cross-engine.** `chromium`, `firefox` and `webkit` each load nine routes at 390
+(`/`, `/schedule`, `/community`, `/guides`, `/login`, an anime detail, a watch
+page, `/news`, `/requests`): every page returns 200, CLS is 0 (the watch page
+0.0009), the first interactive element paints a 2px focus ring, and no console
+error comes from our code. Firefox's three errors on `/news` are youtube.com's own
+embed rejecting its `__Secure-YEC` cookie in a third-party context. WebKit needed
+`npx playwright install-deps webkit` before it would launch here.
+
+**Keyboard.** Tabbing the home page at 390 reaches the skip link first, then the
+search field, the filter chip, the suggestion links, the hero buttons — a linear
+order with no trap, wrapping back to the skip link after the last control.
+
+**axe.** `npm run a11y:sweep` now drives `scripts/axe-audit.mjs` over 26 routes at
+1440 and 390 with the WCAG 2.0/2.1/2.2 A+AA tags, emulating a touch pointer at
+390. 52 of 53 page-widths are clean. Eight defects were fixed (primary badge
+contrast, password-reveal target, two register-panel labels, the half-star rating
+targets, the watch relations counter, the prefs override label, the XP chart axis
+and the schedule episode label), and two click-swallowing overlays on poster cards
+became `pointer-events-none`, which also makes the watchlist corner button
+reachable. One accepted exception is recorded in `docs/parity/ACCESSIBILITY.md`:
+the 28px corner action on a 60px poster reports 18px unobscured at 390.
+
+**Tests and gates.** 350 tests in 45 files pass, `svelte-check` reports 0 errors,
+`eslint .` reports 0 errors (it now ignores `playwright-report/`,
+`test-results/` and the verbatim upstream bundles under `src/lib/vendor/`), and
+both the Node and Cloudflare builds exit 0.

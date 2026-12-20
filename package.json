@@ -24,7 +24,7 @@
     "deploy:check": "node scripts/deploy-status.mjs",
     "users:purge": "node scripts/qa-cleanup.mjs --apply",
     "users:watch": "node scripts/purge-watch.mjs --schema reanime --every 120",
-    "a11y:sweep": "node scripts/a11y-sweep.mjs"
+    "a11y:sweep": "node scripts/axe-audit.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

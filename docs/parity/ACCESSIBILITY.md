@@ -1,4 +1,38 @@
 
+## axe-core sweep (2026-12-16d, 26 routes × 1440/390, WCAG 2.0/2.1/2.2 A+AA)
+
+`scripts/axe-audit.mjs` (`npm run a11y:sweep`) now runs both widths, adds the
+WCAG 2.2 tags, covers 26 routes (signed in when an audit account exists, public
+routes otherwise) and emulates a touch pointer at 390 so `pointer: coarse` styles
+are actually exercised.
+
+Result: **52 of 53 page-widths clean**; one accepted exception below.
+
+Fixed in this pass:
+
+| Page | Rule | Cause | Fix |
+| --- | --- | --- | --- |
+| `/community` | `color-contrast` | primary badge label 4.3:1, worse at the inactive tab's 75% opacity | `.bg-primary.text-primary-foreground { color:#000 }` |
+| `/login`, `/register` | `target-size` | password reveal was a 16×16 target | 36px hit area, icon unchanged |
+| `/` | `color-contrast` | register-panel suggestion copy 4.46:1 and the "Cloudflare" label 4.05:1 | `text-zinc-500`→`text-zinc-400`, `opacity-60`→`opacity-80` |
+| `/watch` | `target-size` | half-star zones are 10×20 at the 20px star size | star grows to 48px (24px per half-zone) everywhere; 44px tall on touch |
+| `/watch` (390) | `target-size` | relations counter 2.25:1 | `text-zinc-600`→`text-zinc-400` |
+| `/profile`, `/profile/preferences` | `color-contrast` | override label at `rgba(255,255,255,.45)` | `0.62` |
+| `/xp` | `color-contrast` | chart axis labels `#5b5f69` (3.1:1) | `.xp-card .xp-gridline span`, `.xp-axis` → `#8b8f99` |
+| `/schedule` | `color-contrast` | desktop episode label `#83838d` (4.47:1) | `#8b8b95` |
+
+Two behaviour fixes fell out of the target-size work: the poster's decorative
+hover scrim (`bg-black/60`) and the corner-action wrapper both swallowed clicks,
+so the watchlist button was only reachable in its middle. Both are
+`pointer-events-none` now, with the button itself `pointer-events-auto`.
+
+**Accepted exception.** On `/search` at 390 the card corner action measures 28×28
+(above the 24px AA minimum) but axe reports only 18px unobscured: the poster's own
+clipping edge covers the rest. It is upstream's 28px control in a 60px poster;
+growing it to 44 spills past the poster and lands under the next card's image
+(tried, measured, reverted). The global 44px rule therefore exempts
+`.group button[aria-label='Manage Watchlist']`.
+
 ## axe-core sweep (2026-12-18, WCAG 2.0/2.1 A+AA rulesets, 1440x900, signed in)
 
 Pages with zero violations: `/`, `/guides`, `/watch2gether`, `/news`, `/schedule`,

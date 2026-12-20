@@ -248,10 +248,10 @@
 
 				{#if !showRemove}
 					<div
-						class="absolute top-1.5 right-1.5 z-30 opacity-100 transition-opacity duration-150 sm:opacity-0 sm:group-hover:opacity-100"
+						class="pointer-events-none absolute top-1.5 right-1.5 z-30 opacity-100 transition-opacity duration-150 sm:opacity-0 sm:group-hover:opacity-100"
 					>
 						<button
-							class="flex size-7 items-center justify-center rounded-full bg-black/70 text-white transition-colors hover:bg-black/90"
+							class="pointer-events-auto flex size-7 items-center justify-center rounded-full bg-black/70 text-white transition-colors hover:bg-black/90"
 							aria-label="Manage Watchlist"
 							onclick={openFlip}
 						>
@@ -423,7 +423,7 @@
 					</button>
 				{:else if !flipped}
 					<div
-						class="absolute inset-0 flex items-center justify-center bg-black/60 opacity-0 transition-opacity duration-200 group-hover:opacity-100"
+						class="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/60 opacity-0 transition-opacity duration-200 group-hover:opacity-100"
 					>
 						<div
 							class="flex size-12 scale-80 items-center justify-center rounded-full bg-white/90 text-black transition-transform duration-200 group-hover:scale-100"
