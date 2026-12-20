@@ -6,6 +6,7 @@ import type { Cookies } from '@sveltejs/kit';
 import catalogData from '../../../data/catalog.json';
 import slugAliases from '../../../data/slug-aliases.json';
 import { db, save, uid, levelFromXp, refreshFromDatabase, flush, type User } from '$lib/server/db';
+import { pgEnabled, query, stateTable } from '$lib/server/pg';
 import { countersFor, searchCatalog } from '$lib/server/search-catalog';
 import { animeHas, hasTags } from '$lib/server/filters';
 
@@ -557,9 +558,60 @@ export function currentUser(cookies: Cookies): SessionUser | null {
 export async function currentUserFresh(cookies: Cookies): Promise<SessionUser | null> {
         const hit = currentUser(cookies);
         if (hit) return hit;
-        if (!cookies.get(TOKEN_COOKIE)) return null;
+        const token = cookies.get(TOKEN_COOKIE);
+        if (!token) return null;
+        // One row out of the document, for the request whose isolate loaded its copy
+        // before the sign-in. The whole document is 80 kB and can miss a deadline;
+        // this asks the database the single question the request is waiting on.
+        const direct = await within(sessionRow(token), 2_500);
+        if (direct) {
+                adoptSession(direct, token);
+                return { user: direct, token };
+        }
         await refreshFromDatabase();
         return currentUser(cookies);
+}
+
+/** A stalled pool must not hold the request open: past the budget the isolate
+ *  answers with the document it already has. */
+function within<T>(work: Promise<T | null>, ms: number): Promise<T | null> {
+        return Promise.race([
+                work,
+                new Promise<null>((resolve) => setTimeout(() => resolve(null), ms))
+        ]);
+}
+
+async function sessionRow(token: string): Promise<User | null> {
+        if (!pgEnabled()) return null;
+        try {
+                const rows = await query<{ user: User }>(
+                        `select u as user
+                           from ${stateTable()} s
+                           cross join lateral jsonb_array_elements(s.doc -> 'users') u
+                          where s.id = 'main'
+                            and exists (
+                                  select 1 from jsonb_array_elements(s.doc -> 'sessions') x
+                                   where x ->> 'token' = $1 and x ->> 'user_id' = u ->> 'id')
+                          limit 1`,
+                        [token]
+                );
+                return rows[0]?.user ?? null;
+        } catch (err) {
+                console.error('[store] session lookup failed:', (err as Error).message);
+                return null;
+        }
+}
+
+/** Puts the rows read straight from Postgres into the live document, so the rest
+ *  of the request resolves the same account through the ordinary path. */
+function adoptSession(user: User, token: string): void {
+        const store = db();
+        const at = store.users.findIndex((u) => u.id === user.id);
+        if (at === -1) store.users.push(user);
+        else store.users[at] = user;
+        if (!store.sessions.some((s) => s.token === token)) {
+                store.sessions.push({ token, user_id: user.id, created_at: new Date().toISOString() });
+        }
 }
 
 export async function createSession(userId: string): Promise<string> {

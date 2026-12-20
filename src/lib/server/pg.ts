@@ -53,7 +53,23 @@ function connectionString(): string {
 	return parsed.toString();
 }
 
+let requestSeq = 0;
+let poolSeq = -1;
+
+/** Workers bind a socket to the request that opened it: a pool left over from an
+ *  earlier request answers with a closed socket, or never answers at all. */
+export const beginRequest = (): void => {
+	requestSeq += 1;
+};
+
 function getPool(): Pool {
+	if (pool && poolSeq === requestSeq) return pool;
+	if (pool) {
+		const stale = pool;
+		pool = null;
+		if (stale.totalCount === stale.idleCount) void stale.end().catch(() => {});
+	}
+	poolSeq = requestSeq;
 	if (!pool) {
 		// Hyperdrive already terminates TLS for the origin; a local or plain socket
 		// connection must not ask for it.
@@ -66,7 +82,7 @@ function getPool(): Pool {
 			idleTimeoutMillis: 10_000,
 			// Workers cancel a request that never answers, so a stalled socket has to fail
 			// on its own timer instead of holding the page open.
-			connectionTimeoutMillis: Number(process.env.PG_CONNECT_TIMEOUT ?? 1_500),
+			connectionTimeoutMillis: Number(process.env.PG_CONNECT_TIMEOUT ?? 3_000),
 			keepAlive: true,
 			statement_timeout: Number(process.env.PG_QUERY_TIMEOUT ?? 8_000),
 			// Client-side guard as well: a pooler that stops answering must not leave the
@@ -172,6 +188,8 @@ updated_at timestamptz not null default now()
 revoke all on schema ${SCHEMA} from public;
 `);
 }
+
+export const stateTable = (): string => `${SCHEMA}.state`;
 
 export async function loadDoc<T>(): Promise<{ doc: T; version: number } | null> {
 	const rows = await query<{ doc: T; version: string }>(

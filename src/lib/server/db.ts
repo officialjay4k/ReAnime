@@ -744,7 +744,10 @@ let initPromise: Promise<void> | null = null;
  */
 export async function refreshFromDatabase(): Promise<void> {
         if (!pgEnabled()) return;
-        const row = await loadDoc<DB>().catch(() => null);
+        const row = await Promise.race([
+                loadDoc<DB>().catch(() => null),
+                new Promise<null>((resolve) => setTimeout(() => resolve(null), 3_000))
+        ]);
         if (!row) return;
         cache = hydrate(row.doc);
         pgVersion = row.version;

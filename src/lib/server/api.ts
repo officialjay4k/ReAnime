@@ -1436,7 +1436,8 @@ const scheduleHandlerLocal: Handler = (ctx) => {
 
 /* ----------------------------------------------------------------- watch -- */
 
-const continueWatching: Handler = (ctx) => {
+const continueWatching: Handler = async (ctx) => {
+	await currentUserFresh(ctx.cookies);
 	const user = authed(ctx);
 	const limit = Number(ctx.url.searchParams.get('limit') ?? 10);
 	// Progress is tracked per episode, so a series you have watched three
@@ -1631,7 +1632,8 @@ function watchlistPayload(rows: WatchlistEntry[], url: URL) {
 	};
 }
 
-const watchlistList: Handler = (ctx) => {
+const watchlistList: Handler = async (ctx) => {
+	await currentUserFresh(ctx.cookies);
 	const user = authed(ctx);
 	return ok(
 		watchlistPayload(

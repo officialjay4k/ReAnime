@@ -11,7 +11,7 @@ import {
 	setUrgentWrite,
 	storeReady
 } from '$lib/server/db';
-import { setDatabaseUrl, setSchema } from '$lib/server/pg';
+import { beginRequest, setDatabaseUrl, setSchema } from '$lib/server/pg';
 import { setAnivexaBase, setAnivexaFetch } from '$lib/server/anivexa';
 import { setEdgeCache } from '$lib/server/edge-cache';
 import { setStreamSecret } from '$lib/server/stream-token';
@@ -104,6 +104,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 		(event.platform as unknown as { caches?: { default?: Cache } } | undefined)?.caches?.default
 	);
 	setStreamSecret(env?.STREAM_TOKEN_SECRET);
+	beginRequest();
 	if (binding?.connectionString) setInlineWrites(true);
 	// A request that changes something must be on disk before it answers; reads
 	// may batch, and the debounce dropped a sign-in's own session row.
