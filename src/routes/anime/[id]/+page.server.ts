@@ -7,8 +7,70 @@ import { currentUser, episodesFor } from '$lib/server/store';
 import { db } from '$lib/server/db';
 import { availability } from '$lib/server/availability';
 import { requestState } from '$lib/server/requests';
+import { avatarOf } from '$lib/avatar';
 
 const sparse = (anime: any): boolean => !anime?.description || !(anime?.relations?.length ?? 0);
+
+/**
+ * Threads filed against this title, in the shape the detail page renders: the card
+ * shows a vote count, a reply count and who posted it, and the page slices the list
+ * and grows it with "Show more".
+ */
+function discussionsFor(slug: string, viewerId?: string | null) {
+	const store = db();
+	return store.posts
+		.filter((post) => post.anime?.slug === slug)
+		.sort((a, b) => b.votes - a.votes || b.comments - a.comments)
+		.slice(0, 12)
+		.map((post) => {
+			const author = store.users.find((u) => u.id === post.user_id);
+			return {
+				id: post.id,
+				slug: post.slug,
+				title: post.title,
+				likes: post.votes,
+				replies: post.comments,
+				author: author?.username ?? 'deleted',
+				author_display_name: author?.display_name ?? author?.username ?? 'deleted',
+				author_avatar: avatarOf(author),
+				created_at: post.created_at,
+				tags: post.category ? [post.category] : [],
+				viewer_voted: viewerId
+					? (store.votes ?? []).some(
+							(v) => v.user_id === viewerId && v.target_type === 'post' && v.target_id === post.id
+						)
+					: false
+			};
+		});
+}
+
+/**
+ * The reference detail page's head, field for field: the title carries the year and
+ * the "watch online free" clause, the description names the genres and episode count,
+ * and the canonical/og:url pair points at the title's own URL on whichever host serves
+ * it. A title without a year drops the parenthetical rather than printing "(0)".
+ */
+function seoFor(anime: any, slug: string, origin: string) {
+	const name = String(anime?.title?.user_preferred ?? anime?.title?.romaji ?? slug);
+	const year = Number(anime?.season_year ?? 0);
+	const heading = year > 0 ? `${name} (${year})` : name;
+	const genres = (Array.isArray(anime?.genres) ? anime.genres : []).slice(0, 4).join(', ');
+	const count = Number(anime?.episodes_total ?? 0);
+	const description = `Watch ${name} free online on Re:ANIME. Stream ${
+		genres ? `${genres} ` : ''
+	}anime with ${count} episodes in HD with English subs and dubs on reanime.to.`;
+	const image = String(
+		anime?.cover_image?.medium ?? anime?.cover_image?.large ?? anime?.cover_image?.extra_large ?? ''
+	);
+	return {
+		title: `${heading} - Watch Online Free | Re:ANIME`,
+		description,
+		keywords: `${name}, watch ${name} online free, ${genres}, reanime, reanime.to`,
+		canonical: `${origin}/anime/${slug}`,
+		image,
+		robots: 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1'
+	};
+}
 
 /**
  * Same data node upstream renders: `{anime, resume, discussions, seo}`.
@@ -75,13 +137,18 @@ export const load: PageServerLoad = async ({ params, cookies, url }) => {
 		detail.anime.episodes_total = episodes.length;
 	}
 
+	const filed = Array.isArray(detail.discussions)
+		? detail.discussions
+		: (detail.discussions?.posts ?? []);
+	const discussions = [...filed, ...discussionsFor(detail.anime.anime_id, session?.user.id)];
+
 	return {
 		anime: detail.anime,
 		episodes,
 		flags,
 		requests,
 		resume: progress ?? null,
-		discussions: detail.discussions,
-		seo: detail.seo
+		discussions: { posts: discussions, total: discussions.length },
+		seo: seoFor(detail.anime, params.id, url.origin)
 	};
 };

@@ -104,7 +104,7 @@
 		loadingMore = true;
 		try {
 			const res = await fetch(
-				`/api/v1/community/posts?sort=${sort}&category=all&limit=10&offset=${pageNo * 10}`
+				`/api/v1/community/posts?sort=${sort}${data.discuss ? `&anime=${encodeURIComponent(data.discuss)}` : ''}&category=all&limit=10&offset=${pageNo * 10}`
 			);
 			const json = await res.json();
 			more = [...more, ...(json.posts ?? [])];
@@ -168,6 +168,8 @@
 				category: slugFor(postingIn),
 				images: [],
 				flair: postingIn,
+				// Arriving from a title page files the thread against that anime.
+				anime: data.discuss ?? undefined,
 				pinned: false
 			});
 			toasts.push('Post created successfully!', 'It is at the top of the feed.', 'default');
@@ -176,7 +178,10 @@
 			wholeSpoiler = false;
 			previewMode = false;
 			composerOpen = false;
-			const listed = await fetch(`/api/v1/community/posts?sort=${sort}`, { cache: 'no-store' })
+			const listed = await fetch(
+				`/api/v1/community/posts?sort=${sort}${data.discuss ? `&anime=${encodeURIComponent(data.discuss)}` : ''}`,
+				{ cache: 'no-store' }
+			)
 				.then((r) => (r.ok ? r.json() : null))
 				.catch(() => null);
 			if (listed?.posts) fresh = listed.posts;

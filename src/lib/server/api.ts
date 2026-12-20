@@ -2471,6 +2471,26 @@ const postCover = (p: { title: string; media?: { url: string }[] }) => {
 	return `data:image/svg+xml,${encodeURIComponent(svg.toWellFormed())}`;
 };
 
+/**
+ * A thread can belong to a title: the reference detail page lists the threads filed
+ * against that anime. The slug is resolved through the catalogue rather than trusted
+ * from the body, so a row cannot point at a title that does not exist.
+ */
+function animeAttachment(raw: unknown) {
+	const slug = String(raw ?? '').trim();
+	if (!slug) return null;
+	const anime = animeFor(slug) as any;
+	if (!anime) return null;
+	return {
+		id: Number(anime.anilist_id ?? anime.id ?? 0),
+		slug,
+		title: String(anime.title?.user_preferred ?? anime.title?.romaji ?? slug),
+		cover: String(anime.cover_image?.large ?? anime.cover_image?.extra_large ?? ''),
+		year: Number(anime.season_year ?? 0) || undefined,
+		genres: Array.isArray(anime.genres) ? anime.genres.slice(0, 4) : []
+	};
+}
+
 const postShape = (
 	p: (typeof db)['prototype'] extends never ? never : ReturnType<typeof db>['posts'][number],
 	viewer: string | null = null
@@ -2678,15 +2698,36 @@ const communityTrending: Handler = (ctx) => {
 	return ok({ posts: rows });
 };
 
+/** Votes and replies weighted against age, so a fresh thread outranks a stale hit. */
+const hotness = (p: { votes: number; comments: number; created_at: string }) => {
+	const hours = Math.max(1, (Date.now() - +new Date(p.created_at)) / 3_600_000);
+	return (p.votes * 2 + p.comments * 3) / Math.pow(hours + 2, 1.5);
+};
+
 const listPosts: Handler = (ctx) => {
 	const page = Number(ctx.url.searchParams.get('page') ?? 1);
 	const limit = pageLimit(ctx.url.searchParams.get('limit'), 10);
 	const offset = Number(ctx.url.searchParams.get('offset') ?? (page - 1) * limit);
 	const perPage = pageLimit(ctx.url.searchParams.get('limit'), 16);
-	const live = [...db().posts].sort(
-		(a, b) =>
-			Number(b.pinned) - Number(a.pinned) || +new Date(b.created_at) - +new Date(a.created_at)
-	);
+	const sort = ctx.url.searchParams.get('sort') ?? 'new';
+	// A title's own page asks for the threads filed against it, and the board's
+	// "discuss this anime" link asks for the same list.
+	const anime = ctx.url.searchParams.get('anime') ?? ctx.url.searchParams.get('discuss');
+	const byAge = (a: ReturnType<typeof db>['posts'][number], b: ReturnType<typeof db>['posts'][number]) =>
+		+new Date(b.created_at) - +new Date(a.created_at);
+	const ORDER: Record<string, (a: ReturnType<typeof db>['posts'][number], b: ReturnType<typeof db>['posts'][number]) => number> = {
+		new: byAge,
+		top: (a, b) => b.votes - a.votes || b.comments - a.comments || byAge(a, b),
+		// Hacker-News style decay, so a thread with a burst of votes yesterday does not
+		// outrank one being read today.
+		hot: (a, b) => hotness(b) - hotness(a),
+		old: (a, b) => byAge(b, a)
+	};
+	const live = [...db().posts]
+		.filter((p) => !anime || p.anime?.slug === anime)
+		.sort(
+			(a, b) => Number(b.pinned) - Number(a.pinned) || (ORDER[sort] ?? byAge)(a, b)
+		);
 	const all = live.map((p) => postShape(p, viewerId(ctx)));
 	const slice = all.slice((page - 1) * perPage, page * perPage);
 	return ok({
@@ -2694,7 +2735,8 @@ const listPosts: Handler = (ctx) => {
 		posts: slice,
 		total: all.length,
 		page,
-		totalPages: Math.max(1, Math.ceil(all.length / perPage))
+		totalPages: Math.max(1, Math.ceil(all.length / perPage)),
+		sort
 	});
 };
 
@@ -2790,6 +2832,7 @@ const createPost: Handler = async (ctx) => {
 		locked: false,
 		spoiler: Boolean(body.spoiler) || /\|\|[\s\S]*\|\|/.test(content),
 		images: Array.isArray(body.images) ? body.images : [],
+		anime: animeAttachment(body.anime),
 		slug
 	};
 	db().posts.push(post);

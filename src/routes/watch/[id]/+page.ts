@@ -38,6 +38,9 @@ ep: String(data.episode?.number ?? ep ?? '1'),
 lang: url.searchParams.get('lang') ?? 'sub',
 // Only an explicit choice outranks the "Default to Dubbed" preference.
 langExplicit: url.searchParams.has('lang'),
-server: url.searchParams.get('server') ?? 'HD-2'
+server: url.searchParams.get('server') ?? 'HD-2',
+// Resolved here rather than from `location`, so the canonical is in the HTML a
+// crawler receives instead of only appearing after hydration.
+canonical: `${url.origin}/watch/${params.id}?ep=${Number(data.episode?.number ?? ep ?? 1)}`
 };
 };

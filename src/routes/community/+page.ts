@@ -2,8 +2,11 @@ import type { PageLoad } from './$types';
 
 export const load: PageLoad = async ({ fetch, url }) => {
 	const sort = url.searchParams.get('sort') ?? 'new';
+	// A title page links here to show the threads filed against that anime.
+	const discuss = url.searchParams.get('discuss');
+	const filter = discuss ? `&anime=${encodeURIComponent(discuss)}` : '';
 	const [postsRes, boardRes, catsRes, statsRes, pinnedRes] = await Promise.all([
-		fetch(`/api/v1/community/posts?sort=${sort}`).catch(() => null),
+		fetch(`/api/v1/community/posts?sort=${sort}${filter}`).catch(() => null),
 		fetch('/api/v1/leaderboard').catch(() => null),
 		fetch('/api/v1/community/categories').catch(() => null),
 		fetch('/api/v1/community/stats').catch(() => null),
@@ -24,6 +27,7 @@ export const load: PageLoad = async ({ fetch, url }) => {
 		...data,
 		posts,
 		sort,
+		discuss,
 		categories: cats.categories ?? [],
 		stats: stats ? { online: stats.online_count, members: stats.members } : null,
 		// The trending endpoint can hand back the same story twice; the rail keys on id.

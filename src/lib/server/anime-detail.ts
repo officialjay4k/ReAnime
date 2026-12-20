@@ -6,11 +6,11 @@ import { availability } from '$lib/server/availability';
 
 /**
  * Per-title detail rows: the AniList/TMDB metadata for each catalogue entry,
- * keyed by slug. `discussions` is always empty here — threads come from this
- * deployment's own store — and `seo` is generated from the title's own fields
- * by `scripts/scrub-detail-snapshot.py`.
+ * keyed by slug. The mirrored `discussions` node is the reference's empty
+ * `{posts, total}` envelope — this deployment's own threads are merged into it
+ * by the route — and `seo` is rebuilt from the title's own fields.
  */
-type Detail = { anime: any; resume: any; discussions: any; seo: any };
+type Detail = { anime: any; resume: any; discussions: { posts: any[]; total: number }; seo: any };
 
 let store: Record<string, Detail> | null = null;
 let aliases: Record<string, string> | null = null;

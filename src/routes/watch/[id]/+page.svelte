@@ -14,6 +14,7 @@
 	const title = $derived(anime ? titleOf(anime, ui.romajiTitles) : 'Unknown Title');
 	const episodes = $derived<any[]>(data.episodes ?? []);
 	const epNumber = $derived(Number(data.ep) || 1);
+	const canonicalUrl = $derived(data.canonical ?? '');
 	const episode = $derived(episodes.find((e: any) => e.number === epNumber) ?? episodes[0]);
 	// The settings shell writes device preferences to localStorage; they are read
 	// synchronously so the player knows about them before it mounts.
@@ -708,10 +709,25 @@
 </script>
 
 <svelte:head>
-	<title>Watch {title} Episode {epNumber} Online Free | ReAnime</title>
+	<title>{title} - Episode {epNumber} | Re:ANIME</title>
 	<meta
 		name="description"
-		content="Watch {title} episode {epNumber} online in HD, subbed and dubbed, on ReAnime."
+		content="Watch {title} Episode {epNumber} free online on Re:ANIME. Stream in HD with English subs and dubs on reanime.to."
+	/>
+	<link rel="canonical" href={canonicalUrl} />
+	<meta property="og:type" content="video.episode" />
+	<meta property="og:site_name" content="Re:ANIME" />
+	<meta property="og:url" content={canonicalUrl} />
+	<meta property="og:title" content="Watch {title} Episode {epNumber} Online Free | Re:ANIME" />
+	<meta
+		property="og:description"
+		content="Watch {title} Episode {epNumber} free online on Re:ANIME. Stream in HD with English subs and dubs on reanime.to."
+	/>
+	<meta name="twitter:card" content="summary_large_image" />
+	<meta name="twitter:title" content="Watch {title} Episode {epNumber} Online Free | Re:ANIME" />
+	<meta
+		name="twitter:description"
+		content="Watch {title} Episode {epNumber} free online on Re:ANIME. Stream in HD with English subs and dubs on reanime.to."
 	/>
 </svelte:head>
 
