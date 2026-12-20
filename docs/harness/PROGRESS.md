@@ -2977,3 +2977,44 @@ cannot happen quietly.
 
 Still open: the Cloudflare deploy, which needs a valid API token; the cutover is
 scripted and documented in `docs/harness/CUTOVER.md`.
+
+## Queue re-verification (2026-12-20, after the CSS fix)
+
+Each queued item was re-measured against a fresh node build rather than trusted
+from its own write-up.
+
+**974dd9a2 — page switches.** `/home` 24–28 ms warm, `/leaderboard` 5–6 ms,
+`/settings` 0.6–1 ms, `/api/v1/home` 12 ms. Eight requests produced three
+statements in `PG_TRACE`: two `select version from reanime.state` and one document
+read, so the 5 s shared version answer holds. `refreshStore` is single-flight
+(`probing`), `/home` calls one endpoint, and `mergeDocs` matches rows by
+`rowKey` — sessions, votes, watchlist entries and other id-less rows survive a
+merge. Comments round-trip live: anonymous POST 401, signed-in POST 200, list
+read back under the episode key, still there on a fresh request.
+
+**70da7fd8 — egress and the edge.** Writes take the optimistic path (version in
+the `where`, no read first) with partial writes for the ten hot collections;
+`tests/partial-write.test.ts`, `merge-docs`, `prune` and `prune-doc` pass (22
+cases). `anime/list?limit=99999` clamps to 38 rows, `limit=2` returns 2,
+`/admin/users` pages at 10–100 with a `total`. `/api/v1/health` reports store and
+edge counters. `scripts/audit-secrets.mjs` passes over 379 client files. The Hono
+edge surface answers: `/api/edge/health` 200, `/api/edge/flags` 200 with defaults
+and site key, `PUT /api/edge/flags` 403 without the token, `/api/edge/search`
+returns catalogue rows, `/api/edge/media/*` 501 without R2 and 404 on `..`.
+
+**bf313a0e — anti-cheat.** Live: a second episode leased inside the 90 s window
+is refused (`concurrent: true`, `xp: 0`), strikes accumulate, and after three the
+account carries `trust.frozen_until` a day out with the reason recorded. One gap
+fixed: the concurrent branch never reported `paused`, so a frozen client kept
+retrying — it now does, verified live (`paused: true`). `tests/watch-guard.test.ts`
+16 cases pass, freeze expiry included.
+
+**e41896b4 — polish.** axe: 21/21 routes at zero violations (`critical 0 serious
+0 all 0`). Old paths `/settings`, `/w2g`, `/browse` answer 308 to
+`/profile/preferences`, `/watch2gether`, `/search`.
+
+**Found while verifying:** rebuilding under a running server left pages
+referencing chunks the build had replaced, and a request for one of those hung
+with no headers — six of them froze every later navigation. `server.js` now
+serves static files itself and a miss falls through to a 404. Details in
+DECISIONS.md; the deploy note is rebuild-then-restart.

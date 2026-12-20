@@ -1658,3 +1658,43 @@ template-expression fragments, so scoped classes like `ar-zone` are no longer
 reported as undefined: 251 → 178, of which 145 are hooks (`lucide-*`, `group/*`,
 `cb*`, `ep-*`) that upstream's own sheet does not define either — leaving them
 unstyled is the faithful choice.
+
+## A vanished asset hung the connection instead of answering 404 (2026-12-20)
+
+Rebuilding under a running server made every page reference a chunk name the
+build no longer had. `sirv` caches the `stat` of each path it has answered and
+streams the file on later requests; the cached answer outlived the file, the
+stream emitted `ENOENT` after the response had begun, and the `uncaughtException`
+filter added earlier swallowed it. The response was then left open with no
+headers and no body.
+
+One such request is invisible. A browser holds six connections per host, so six
+frozen asset requests stop every later navigation: the axe run sat on its second
+route for ninety seconds while `curl` to the same page answered in 24 ms. The
+tell was `curl` to a *missing* `_app` chunk never returning while a missing
+`/nope.js` returned 404 in under a millisecond — sirv had never seen the second.
+
+Chosen: serve static files ourselves in `server.js`. Each request stats the path,
+a miss falls through to SvelteKit (which 404s), and a read that fails mid-flight
+ends the response rather than leaving it open. `/_app/immutable/*` keeps
+`max-age=31536000, immutable`; everything else drops to an hour, because a logo
+that never revalidates is its own bug. `sirv` is no longer a direct dependency
+(it remains a transitive one through `@sveltejs/kit`).
+
+Verified: the missing chunk answers `404` in 2 ms, the current chunk `200` with
+`content-type`, `content-length`, `etag` and the immutable header, and the axe
+audit completes 21 routes in one pass.
+
+The deploy consequence is worth stating plainly: `build/` is replaced in place,
+so a running process keeps its old manifest until it restarts. Rebuild, then
+restart — the canonical path in `CUTOVER.md` already does.
+
+## Audit scripts were waiting for a network that never idles (2026-12-20)
+
+The axe scripts used `waitUntil: 'networkidle'`. The chat stream never closes, so
+no page ever reaches idle: each route burned the 30 s navigation timeout before
+the audit even started. They now wait for `domcontentloaded` plus a settle
+window, and abort `/api/v1/chat/stream` in the audit context — a stream the
+audits do not measure, holding one of six connections per host. The five axe
+scripts (`axe-audit`, `axe-detail`, `axe-watch`, `axe-reduced`, `axe-labels`)
+share the change.

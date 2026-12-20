@@ -10,6 +10,10 @@ const [name, value] = (login.headers.get('set-cookie') || '').split(';')[0].spli
 
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+// The chat stream never closes, and a browser only holds six connections per host:
+// after a few routes a navigation waits for a socket that will not free. Aborting it
+// changes nothing about the DOM these audits measure.
+await ctx.route('**/api/v1/chat/stream*', (route) => route.abort());
 await ctx.addCookies([{ name, value, domain: '127.0.0.1', path: '/' }]);
 const page = await ctx.newPage();
 
@@ -20,8 +24,8 @@ const routes = ['/', '/home', '/search?q=naruto', '/anime/naruto-bjfend', '/comm
 
 const totals = {};
 for (const r of routes) {
-  await page.goto(B + r, { waitUntil: 'networkidle' }).catch(() => {});
-  await page.waitForTimeout(400);
+  await page.goto(B + r, { waitUntil: 'domcontentloaded' }).catch(() => {});
+  await page.waitForTimeout(1500);
   // Entrance animations fade text in from `opacity: 0`, and axe samples whatever
   // opacity the element happens to have: a heading at 30% through its fade reads
   // as 2:1 contrast. Judge the settled page, which is what a reader sees.

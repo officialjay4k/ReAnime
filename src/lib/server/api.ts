@@ -1734,13 +1734,16 @@ const postProgress: Handler = async (ctx) => {
 		const counted = strike(user);
 		if (counted.frozen) freeze(user, 'Two episodes playing at once');
 		save();
+		// `paused` is what tells the player to stop beating; a frozen account that only
+		// ever saw the concurrent answer would keep retrying for a day.
 		return ok({
 			success: true,
 			progress: row,
 			xp: 0,
 			accounted_secs: session.seconds,
 			verified: true,
-			concurrent: true
+			concurrent: true,
+			paused: frozen(user)
 		});
 	}
 
