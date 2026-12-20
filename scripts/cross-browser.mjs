@@ -1,6 +1,6 @@
 import { chromium, firefox, webkit } from 'playwright';
 
-const B = 'http://127.0.0.1:12000';
+const B = process.env.AUDIT_BASE ?? 'http://127.0.0.1:12003';
 const login = await fetch(B + '/api/v1/auth/login', {
   method: 'POST', headers: { 'content-type': 'application/json' },
   body: JSON.stringify({ identifier: 'perf-probe@example.test', password: 'probe-pass-1234' })

@@ -2651,3 +2651,16 @@ narrow one never looked at: 13 contrast failures on the account pane, the
 leaderboard and the message preview, and a missing `<title>` on the account
 pane. All fixed at the source in `bundle.css`/`app-extras.css` and the two
 templates; the sweep is 0 critical / 0 serious across all 21 routes.
+
+### Motion, stability, targets, dead controls
+Four more gates, all green or documented:
+- `scripts/cross-browser.mjs` loads seven routes in Chromium, Firefox and WebKit;
+  every one is a 200 with content in all three engines.
+- `scripts/axe-reduced.mjs` with `prefers-reduced-motion: reduce` — no violations.
+- `scripts/audit-cls.mjs` (new) reads Cumulative Layout Shift from the page at
+  390 px: worst route 0.018, all six inside the 0.1 budget, LCP 144–660 ms.
+- `scripts/audit-buttons.mjs` clicked every control on ten routes (~350 buttons)
+  and reported no dead ones.
+- `scripts/audit-targets.mjs` (new) found the 10×20 half-star zones; they are now
+  ~15×44 on touch. Header chrome stays at 36–40 px to match upstream (see
+  DECISIONS).

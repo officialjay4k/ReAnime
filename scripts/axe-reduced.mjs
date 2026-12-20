@@ -3,7 +3,7 @@
 import { chromium } from 'playwright';
 import { AxeBuilder } from '@axe-core/playwright';
 
-const B = process.env.BASE_URL || 'http://127.0.0.1:12000';
+const B = process.env.AUDIT_BASE || 'http://127.0.0.1:12003';
 const login = await fetch(`${B}/api/v1/auth/login`, {
   method: 'POST',
   headers: { 'content-type': 'application/json' },

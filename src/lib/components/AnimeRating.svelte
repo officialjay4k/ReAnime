@@ -290,6 +290,18 @@
 	.ar-star:hover {
 		transform: translateY(-1px) scale(1.12);
 	}
+	/* A half-star is the smallest hit zone on the page: 10x20 at the desktop
+	   size, which is a miss waiting to happen on a phone. Grow the star on touch
+	   pointers and give both zones the full row height. */
+	@media (pointer: coarse) {
+		.ar-star :global(svg) {
+			width: 1.85rem;
+			height: 1.85rem;
+		}
+		.ar-zone {
+			min-height: 44px;
+		}
+	}
 	.ar-fill {
 		position: absolute;
 		inset: 0;

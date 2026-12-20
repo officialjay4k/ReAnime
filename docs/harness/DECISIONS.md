@@ -1334,3 +1334,20 @@ the shell.
 
 Everything else in the vendor palette is untouched, so the pages still read as
 the same design.
+
+## Touch targets: AA now, 44 px where the layout allows
+
+WCAG 2.5.8 (AA, 2.2) asks for 24×24 CSS px. The brief asks for 44 px, which is
+the older AAA figure. `scripts/audit-targets.mjs` measures every control at
+390 px and prints both lists.
+
+What we fixed: the half-star rating zones were 10×20 — the smallest targets on
+the site and a genuine miss on a phone. On coarse pointers the star grows to
+1.85rem and both zones take the full 44 px row height, so each half-star is now
+~15×44.
+
+What we left: the header icon buttons and the nav chips sit at 36–40 px, which
+is upstream's own geometry and clears AA. Padding them to 44 px would move the
+header's baseline and the whole page's top spacing, so the choice is to match
+the original and record the gap rather than redraw the chrome. Inline links in
+prose (genre, studio, year) are exempt under the inline-link exception.
