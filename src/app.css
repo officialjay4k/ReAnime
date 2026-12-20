@@ -114,3 +114,19 @@ header :is(a, button)[aria-label]::after {
 .carousel-arrow {
 	position: relative;
 }
+
+/* Tailwind's preflight leaves `:focus` with a transparent outline and a ring
+   variable nothing sets, so nothing in the bar, the cards or the forms shows
+   where focus is. Draw one, in the accent colour, for keyboard focus only. */
+:root :is(a, button, [role='button'], input, select, textarea, summary, [tabindex]):focus-visible {
+	outline: 2px solid #ef4444 !important;
+	outline-offset: 2px !important;
+}
+
+/* Field-level rules in the vendor sheet force `outline: none !important` on the
+   inputs themselves at a specificity a plain override cannot beat, so the ring
+   is drawn on the field's own box instead. */
+:root :has(> input:focus-visible, > select:focus-visible, > textarea:focus-visible) {
+	outline: 2px solid #ef4444 !important;
+	outline-offset: 2px !important;
+}

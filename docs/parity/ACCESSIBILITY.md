@@ -82,3 +82,22 @@ chromium. The season deck carries `content-visibility: auto` (upstream's own
 rule), and Firefox excludes skipped subtrees from `innerText` even after they
 render. Screenshotting the deck in both engines shows the same cards, same text
 and boxes within a scrollbar's width, so nothing is actually missing.
+
+## Keyboard pass (2026-12-16)
+
+`scripts/keyboard-pass.mjs` tabs through five routes and, at every stop, asks
+whether the focused element (or the field wrapper it sits in) draws an outline
+or a shadow. Before the fix nothing did: Tailwind's preflight leaves `:focus`
+with `outline: 2px solid transparent` and a `--tw-ring-color` that nothing sets,
+and the search page's own rules add `outline: none !important` at a specificity
+a plain override cannot beat.
+
+What changed (`src/app.css`):
+
+- a `:focus-visible` rule on the accent colour (`#ef4444`, 2px, 2px offset) for
+  links, buttons, `role="button"`, fields, `summary` and tab stops;
+- the search page's fields cannot take an outline of their own, so the ring is
+  drawn on the field wrapper with `:has(> input:focus-visible)`.
+
+Result: five routes, 41 stops each, every stop with a visible ring.
+`docs/parity/focus-ring-search-input.png` shows the search field ringed.
