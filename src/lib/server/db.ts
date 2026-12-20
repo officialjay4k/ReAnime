@@ -880,17 +880,30 @@ export const COLLECTIONS = [
 	'chess_games'
 ] as const;
 
-/** Additive merge: remote wins for known ids, our new rows are appended. */
-function mergeDocs(remote: DB, local: DB): DB {
+/**
+ * Additive merge: the committed row wins for a known identity, our new rows are
+ * appended. Identity comes from `rowKey`, not from `id`: a session carries a
+ * token, a watchlist entry a user/anime pair, a vote a user/target triple. Matching
+ * on `id` dropped all three, so a sign-in made on one isolate vanished the moment
+ * another isolate committed — which is what made a comment POST answer 401 while
+ * the page still showed the user signed in.
+ */
+export function mergeDocs(remote: DB, local: DB): DB {
 	const merged = { ...remote } as DB;
-	for (const key of COLLECTIONS) {
-		const localRows = (local as unknown as Record<string, { id?: string }[]>)[key];
+	for (const key of collectionNames(remote, local)) {
+		const localRows = (local as unknown as Record<string, Record<string, any>[]>)[key];
 		if (!Array.isArray(localRows)) continue;
 		const remoteRows = (
-			(remote as unknown as Record<string, { id?: string }[]>)[key] ?? []
+			(remote as unknown as Record<string, Record<string, any>[]>)[key] ?? []
 		).slice();
-		const seen = new Set(remoteRows.map((r) => r.id));
-		for (const row of localRows) if (row.id && !seen.has(row.id)) remoteRows.push(row);
+		const seen = new Set(remoteRows.map((row) => rowKey(key, row)));
+		for (const row of localRows) {
+			const id = rowKey(key, row);
+			if (!seen.has(id)) {
+				remoteRows.push(row);
+				seen.add(id);
+			}
+		}
 		(merged as unknown as Record<string, unknown>)[key] = remoteRows;
 	}
 	return merged;
@@ -916,7 +929,11 @@ const ROW_KEY: Record<string, (row: Record<string, any>) => string> = {
 	progress: (r) => String(r.id ?? `${r.user_id}|${r.anime_id}|${r.episode_id}`),
 	news_views: (r) => String(r.id ?? r.slug ?? ''),
 	chess_games: (r) => String(r.id ?? r.table_id ?? ''),
-	chess_tables: (r) => String(r.id ?? r.code ?? '')
+	chess_tables: (r) => String(r.id ?? r.code ?? ''),
+	// One claim per user, item and day; the timestamp supplies the day.
+	shop_claims: (r) => `${r.user_id}|${r.item_id}|${String(r.at ?? '').slice(0, 10)}`,
+	level_events: (r) => `${r.user_id}|${r.level}`,
+	invites: (r) => String(r.code ?? r.id ?? '')
 };
 
 const rowKey = (collection: string, row: Record<string, any>): string => {
