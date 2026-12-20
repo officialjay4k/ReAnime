@@ -249,3 +249,25 @@ button[aria-label='Hide password'] {
 	min-height: 2.25rem;
 	right: 0.25rem;
 }
+
+/* Upstream's XpPage.css draws the activity timestamps, the chart axis and the
+   "that's everything" note at #5b5f69, which is 3.04:1 on the #0c0d10 card — under
+   the 4.5:1 that 11.5px text needs. Raised to the nearest tone that passes (4.63:1)
+   here instead of editing the vendored copy, so the override stays visible as ours.
+   `!important` because the vendor sheet is imported from the page and lands later. */
+.xp-line-time,
+.xp-axis,
+.xp-gridline span,
+.xp-end {
+color: #767c88 !important;
+}
+
+/* The schedule day tabs inherit #737983 and fade it to 85%, which composites to
+   4.48:1 — just under the 4.5:1 the 10px labels need, and it is the state every
+   visitor sees while the day's list loads. Only the inactive tabs are touched, so
+   the selected tab keeps upstream's brighter colour. #7d838d is 5.15:1. */
+.tab-btn[aria-selected='false'] .tab-day,
+.tab-btn[aria-selected='false'] .tab-date {
+color: #7d838d !important;
+opacity: 1 !important;
+}

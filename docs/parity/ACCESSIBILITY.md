@@ -315,3 +315,32 @@ Remaining: `color-contrast`, 6 nodes on the same two pages.
 - `.tier-btn:nth-child(4)` and the `AniList` label of `.sync-service-trigger` inherit
   `--foreground` at 30-55 % white in the guest view, about 2.3:1 on the dark track. That is
   upstream's muted styling, kept for parity and recorded here as a known deviation.
+
+## 2026-12-16k — target-size root cause and the last contrast gaps
+
+**Target-size on `/watch` at 390 (5 serious nodes) is fixed at the source.** The
+blanket 2.5.8 rule in `app.css` gave every button `min-width: 44px !important`
+under `pointer: coarse`. Two half-star zones share one 48 px star, so each grew
+to 44 px and overlapped its sibling by 40 px; axe reported the covered left
+zones as undersized. `.ar-zone` is now exempt from that rule and `.ar-star`
+carries an explicit 48 px minimum, so a zone is 24x48 at rest — the 2.5.8 floor
+— and clicking "Rate 6 out of 10" still persists `score=6`.
+
+**Two earlier contrast fixes were partial:**
+
+| route | what was still failing | fix |
+|---|---|---|
+| `/xp` | `.xp-line-time`, `.xp-end` at `#5b5f69` (3.04:1); the earlier fix only covered the axis labels | `#767c88` (4.63:1), override kept in `app.css` so the vendored `XpPage.css` stays verbatim |
+| `/schedule` | inactive day tabs inherit `#737983` at `opacity:.85` (4.48:1) | `.tab-btn[aria-selected='false'] .tab-day/.tab-date` → `#7d838d` at full opacity (5.15:1); the selected tab keeps upstream's colour |
+
+**Audit caveat worth keeping in mind.** `scripts/axe-audit.mjs` injects
+`animation: none; transition: none; opacity: 1` before sampling, which is right
+for entrance fades but also hides contrast lost to a *static* opacity. Both
+fixes above were confirmed with a second, unforced run at 1.4 s and 3 s after
+load, where the schedule rows are clean (the 2.9:1 and 1.8:1 readings at 600 ms
+were mid-fade frames, not the settled page).
+
+**Current state: `AUDIT_BASE=http://127.0.0.1:12000 node scripts/axe-audit.mjs`
+signed in as the probe account reports `critical 0 serious 0 all 0` on all 52
+route/viewport combinations** (26 routes x 1440 and 390, WCAG 2.0/2.1/2.2 A+AA
+tags). No documented exceptions remain.
