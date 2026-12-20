@@ -1,9 +1,6 @@
 import './isolate-data-dir';
 import { describe, expect, it } from 'vitest';
-import type { Cookies } from '@sveltejs/kit';
-import { dispatch } from '../src/lib/server/api';
-import { challenge, issueToken } from '../src/lib/server/human';
-import { TOKEN_COOKIE } from '../src/lib/server/store';
+import { call, signup } from './helpers/api';
 
 /**
  * The friend lifecycle over the real router and the real store, so a change to
@@ -11,53 +8,6 @@ import { TOKEN_COOKIE } from '../src/lib/server/store';
  * remove, and the refusals around each.
  */
 
-const jar = (token: string | null) =>
-	({
-		get: (name: string) => (name === TOKEN_COOKIE ? (token ?? undefined) : undefined),
-		getAll: () => [],
-		set: () => {},
-		delete: () => {},
-		serialize: () => ''
-	}) as unknown as Cookies;
-
-const call = async (
-	token: string | null,
-	path: string,
-	init: { method?: string; body?: unknown; ip?: string } = {}
-) => {
-	const url = new URL(`http://local/api/v1${path}`);
-	const request = new Request(url, {
-		method: init.method ?? 'GET',
-		headers: {
-			'content-type': 'application/json',
-			// Signups are rate limited per address; each fake client gets its own.
-			...(init.ip ? { 'cf-connecting-ip': init.ip } : {})
-		},
-		body: init.body === undefined ? undefined : JSON.stringify(init.body)
-	});
-	const response = await dispatch(request, url, jar(token));
-	return { status: response.status, body: await response.json() };
-};
-
-let seq = 0;
-const signup = async (): Promise<{ token: string; username: string }> => {
-	const name = `probe${++seq}${Date.now().toString(36).slice(-4)}`;
-	const chal = challenge();
-	const res = await call(null, '/auth/signup', {
-		method: 'POST',
-		ip: `203.0.113.${seq}`,
-		body: {
-			email: `${name}@example.test`,
-			username: name,
-			password: 'friends-pass-1234',
-			human: { challenge: chal.challenge, token: issueToken(chal.challenge) }
-		}
-	});
-	expect(res.status).toBe(200);
-	return { token: res.body.token as string, username: name };
-};
-
-// A request row names the sender as `from`; a friend row names them `username`.
 const names = (rows: { username?: string; from?: string }[]) =>
 	rows.map((r) => r.username ?? r.from ?? '').sort();
 
