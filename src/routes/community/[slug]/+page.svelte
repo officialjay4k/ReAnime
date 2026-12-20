@@ -7,6 +7,7 @@
 	import { renderMarkdown } from '$lib/markdown';
 	import { decorUrl } from '$lib/decor';
 	import CommentsSection from '$lib/components/CommentsSection.svelte';
+	import { shareDescription as shareDescriptionOf, shareImageUrl } from '$lib/share';
 
 	const data = $derived(page.data as any);
 	const thread = $derived(data.post ?? data.thread ?? data);
@@ -36,6 +37,10 @@
 	}
 
 	const body = $derived(renderMarkdown(thread?.content ?? ''));
+
+	const shareUrl = $derived(`https://ch.4kun.top/community/${thread?.id ?? page.params.slug}`);
+	const shareDescription = $derived(shareDescriptionOf(thread?.content));
+	const shareImage = $derived(shareImageUrl(thread?.image || thread?.cover));
 	const avatar = $derived(thread?.author_avatar || thread?.authorPfp || '/rover.jpg');
 	const level = $derived(Number(thread?.author_level ?? 1));
 	const rankName = $derived(
@@ -90,6 +95,22 @@
 
 <svelte:head>
 	<title>{thread?.title} — ReAnime Community</title>
+	<meta name="description" content={shareDescription} />
+	<link rel="canonical" href={shareUrl} />
+	<meta property="og:type" content="article" />
+	<meta property="og:site_name" content="ReAnime" />
+	<meta property="og:title" content={thread?.title} />
+	<meta property="og:description" content={shareDescription} />
+	<meta property="og:url" content={shareUrl} />
+	<meta property="og:image" content={shareImage} />
+	<meta name="twitter:card" content="summary_large_image" />
+	<meta name="twitter:title" content={thread?.title} />
+	<meta name="twitter:description" content={shareDescription} />
+	{#if thread?.author}<meta property="article:author" content={thread.author} />{/if}
+	{#if thread?.created_at}<meta
+			property="article:published_time"
+			content={thread.created_at}
+		/>{/if}
 </svelte:head>
 
 <div class="mx-auto max-w-[1240px] px-4 pt-20 pb-16 sm:px-6">
