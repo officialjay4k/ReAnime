@@ -3232,3 +3232,53 @@ ours.
       fails until the fixes above deploy. Against a local build the remaining
       diffs are catalog content (news 0.55, search 0.29) plus text
       anti-aliasing on empty-state pages (0.04-0.06), not layout.
+
+
+## 2026-12-16k - CI gate on main, production latency, target-size root cause
+
+- [x] **CI install failure closed on the runner.** `fix(ci): align vitest with
+      the peer range wrangler requires` (7306ef8) is in `c2ef16e`, and the
+      dispatched run at that commit (`50648824552`) finished **success**, so
+      `npm ci` now resolves cleanly on the runner with npm 12 and npm 10.
+- [x] **main had no push CI at all.** The only workflow was `visual.yml`, and
+      it ran on `pull_request` plus dispatch. That is why a dependency mismatch
+      could reach the runner with nothing checking it. Added
+      `.github/workflows/ci.yml`: `npm ci`, eslint, svelte-check, vitest and the
+      Cloudflare build on every push to main and every pull request.
+- [x] **production latency, 12 samples per route (TTFB):**
+
+      | route | p50 | p95 |
+      |---|---|---|
+      | / | 95 ms | 469 ms |
+      | /home | 161 ms | 548 ms |
+      | /news | **1295 ms** | 1309 ms |
+      | /leaderboard | 95 ms | 148 ms |
+      | /community | 104 ms | 117 ms |
+      | /schedule | 100 ms | 123 ms |
+      | /api/v1/health | 96 ms | 119 ms |
+
+      `/news` was the only outlier, exactly the 1200 ms race `93f4150` removes
+      (cache the parsed feed, enrich images in the background, share the cache
+      through the edge). Local measurement after the fix: `/news` 0.4-0.6 s,
+      `/api/news` 2 ms.
+- [ ] **BLOCKED: the fix is not deployed.** `npx wrangler whoami` returns
+      `Invalid access token [code: 9109]`, so there is no way to push to
+      Cloudflare from this environment. Production still runs the old `/news`
+      path until someone deploys. Everything else in this list is pushed.
+- [ ] **BLOCKED: live database not reachable.** `ensureSchema()` is already one
+      round trip (`pg.ts:180`), so there is nothing to optimise there. The
+      Supabase project available to this session (`CloudHub`) has no `reanime`
+      schema — 87 tables in `public`, none in `reanime` — so it is not the
+      database the worker talks to through Hyperdrive. Direct validation needs
+      that connection string, which is not in this environment.
+- [x] **WCAG 2.2 target-size, root-caused.** The blanket 2.5.8 rule in
+      `app.css` gave *every* button `min-width: 44px !important` under
+      `pointer: coarse`. Two half-star zones share one 48 px star, so each grew
+      to 44 px, overlapped its sibling by 40 px, and axe reported the covered
+      left zones on `/watch` at 390 (5 serious nodes). `.ar-star` now has an
+      explicit 48 px minimum and `.ar-zone` is exempt from the blanket rule.
+      Zones measure 24x48 at rest — the 2.5.8 floor — and clicking "Rate 6"
+      still persists `score=6`.
+- [x] verified after the fix: target-size **0 nodes** across 26 routes at 390
+      with touch emulation; 358 tests; svelte-check 0 errors; eslint 0 errors;
+      node and Cloudflare builds ok.
