@@ -6,9 +6,15 @@ import type { RequestHandler } from './$types';
 // browser parsed gzip as CSS and the page rendered unstyled.
 const RAW = new TextEncoder().encode(css);
 
+const ETAG = `"vendor-${RAW.length}"`;
+
 const headers = new Headers({
 'content-type': 'text/css; charset=utf-8',
-'cache-control': 'public, max-age=31536000, immutable'
+etag: ETAG,
+'cache-control': 'no-cache, must-revalidate'
 });
 
-export const GET: RequestHandler = () => new Response(RAW, { headers });
+export const GET: RequestHandler = ({ request }) =>
+	request.headers.get('if-none-match') === ETAG
+		? new Response(null, { status: 304, headers })
+		: new Response(RAW, { headers });

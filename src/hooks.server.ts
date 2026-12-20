@@ -160,7 +160,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 		!event.request.headers.get('cookie') &&
 		!sent.headers.has('cache-control')
 	) {
-		sent.headers.set('cache-control', 'public, max-age=0, s-maxage=60, stale-while-revalidate=300');
+		sent.headers.set('cache-control', 'no-cache, must-revalidate');
 	}
 	return sent;
 };
