@@ -1,4 +1,6 @@
 import './isolate-data-dir';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, it, expect } from 'vitest';
 import { DEFAULT_AVATAR, avatarOf } from '../src/lib/avatar';
 import { publicUser, selfUser, xpForLevel } from '../src/lib/server/db';
@@ -60,4 +62,32 @@ describe('a profile always carries something to render', () => {
 		expect(mine.avatar).toBe(DEFAULT_AVATAR);
 		expect(mine.email).toBe('kaz@example.com');
 	});
+});
+
+describe('every avatar fallback points at a file we ship', () => {
+const walk = (dir: string): string[] =>
+readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+const full = join(dir, entry.name);
+return entry.isDirectory() ? walk(full) : full.endsWith('.svelte') ? [full] : [];
+});
+
+it('the shared default is the mascot on disk', () => {
+expect(DEFAULT_AVATAR).toBe('/rover.jpg');
+expect(existsSync(join(process.cwd(), 'static', DEFAULT_AVATAR))).toBe(true);
+});
+
+it('no template falls back to a missing image', () => {
+// Templates predate the helper and inline `|| '/file.jpg'`; this keeps those
+// literals honest without rewriting thirty call sites.
+const missing = walk(join(process.cwd(), 'src'))
+.flatMap((file) => {
+const text = readFileSync(file, 'utf8');
+return [...text.matchAll(/\|\|\s*'(\/[\w./-]+\.(?:jpg|jpeg|png|webp|gif|svg))'/g)].map(
+([, path]) => ({ file, path })
+);
+})
+.filter(({ path }) => !existsSync(join(process.cwd(), 'static', path)))
+.map(({ file, path }) => `${file}: ${path}`);
+expect(missing).toEqual([]);
+});
 });
