@@ -1,0 +1,157 @@
+#!/usr/bin/env python3
+"""Scope the v1 player stylesheets to `.player-v1`.
+
+The v1 sheets are page-level: they set html/body, *, ::selection, scrollbars and
+60+ keyframes. The player needs the component rules and the --glass-* variables
+and nothing else, so this pass
+
+  * drops the page-level rules in @layer base except the :root variable block,
+  * unwraps @layer components/utilities,
+  * prefixes every remaining selector with `.player-v1`,
+  * renames keyframes to `pv1-*` and rewrites the animation references.
+
+Usage: scope-player-css.py <src.css> <dest.css>
+"""
+
+import re
+import sys
+
+ROOT = '.player-v1'
+
+
+def split_top(text: str, sep: str) -> list[str]:
+    parts, depth, buf = [], 0, ''
+    for ch in text:
+        if ch in '([':
+            depth += 1
+        elif ch in ')]':
+            depth -= 1
+        if ch == sep and depth == 0:
+            parts.append(buf)
+            buf = ''
+        else:
+            buf += ch
+    parts.append(buf)
+    return parts
+
+
+def parse(text: str) -> list[dict]:
+    """Return a flat list of {prelude, body} / {at, prelude, body} nodes."""
+    nodes, i, n = [], 0, len(text)
+    while i < n:
+        if text[i].isspace():
+            i += 1
+            continue
+        # statement at-rule (no block): @tailwind, @charset, @import
+        m = re.match(r'@[\w-]+[^;{}]*;', text[i:])
+        if m:
+            nodes.append({'stmt': m.group(0).strip()})
+            i += m.end()
+            continue
+        start = i
+        brace = text.find('{', start)
+        if brace == -1:
+            break
+        prelude = re.sub(r'/\*.*?\*/', '', text[start:brace], flags=re.S).strip()
+        depth = 0
+        i = brace
+        while i < n:
+            ch = text[i]
+            if ch == '{':
+                depth += 1
+            elif ch == '}':
+                depth -= 1
+                if depth == 0:
+                    break
+            i += 1
+        body = text[brace + 1:i]
+        # i sits on the matching '}'
+        i += 1
+        if prelude.startswith('@'):
+            name = re.match(r'@([\w-]+)', prelude).group(1)
+            rest = prelude[len(name) + 1:].strip()
+            nodes.append({'at': name, 'prelude': rest, 'body': body})
+        else:
+            nodes.append({'prelude': prelude, 'body': body})
+    return nodes
+
+
+def prefix_selector(sel: str) -> str:
+    sel = sel.strip()
+    if not sel:
+        return sel
+    if sel.startswith(ROOT):
+        return sel
+    if sel == ':root':
+        return ROOT
+    if sel.startswith(':root'):
+        return ROOT + sel[len(':root'):]
+    head = re.split(r'[\s>+~:.\[]', sel, maxsplit=1)[0]
+    if head in ('html', 'body'):
+        return ROOT + sel[len(head):]
+    if sel == '*':
+        return f'{ROOT} *'
+    if sel.startswith('*'):
+        return f'{ROOT} {sel}'
+    if sel.startswith('::') or sel.startswith(':'):
+        # pseudo-element on the host (::selection and friends): keep it scoped
+        return f'{ROOT}{sel}'
+    return f'{ROOT} {sel}'
+
+
+def emit_rules(nodes: list[dict], keyframes: set[str]) -> str:
+    out = []
+    for node in nodes:
+        if 'stmt' in node:
+            continue  # @tailwind / @charset
+        if 'at' in node:
+            name, prelude, body = node['at'], node['prelude'], node['body']
+            if name == 'layer':
+                if prelude == 'base':
+                    for inner in parse(body):
+                        if inner.get('prelude', '').strip() == ':root':
+                            out.append(f'{ROOT} {{{inner["body"].rstrip()}\n}}')
+                    continue
+                out.append(emit_rules(parse(body), keyframes))
+                continue
+            if name in ('media', 'supports', 'container'):
+                out.append(f'@{name} {prelude} {{\n{emit_rules(parse(body), keyframes)}\n}}')
+                continue
+            if name == 'keyframes':
+                new = 'pv1-' + prelude
+                keyframes.add(prelude)
+                out.append(f'@keyframes {new} {{{body.rstrip()}\n}}')
+                continue
+            if name in ('font-face', 'property', 'counter-style'):
+                out.append(f'@{name} {prelude} {{{body.rstrip()}\n}}')
+                continue
+            continue
+        prelude = node['prelude']
+        selectors = [prefix_selector(s) for s in split_top(prelude, ',')]
+        selectors = [s for s in selectors if s]
+        if not selectors:
+            continue
+        out.append(f'{", ".join(selectors)} {{{node["body"].rstrip()}\n}}')
+    return '\n\n'.join(out)
+
+
+def main(src_path: str, dest_path: str) -> None:
+    text = open(src_path).read()
+    nodes = parse(text)
+    keyframes: set[str] = set()
+    body = emit_rules(nodes, keyframes)
+    # animation references now point at the renamed keyframes
+    for name in sorted(keyframes, key=len, reverse=True):
+        body = re.sub(rf'(animation(?:-name)?\s*:[^;}}]*)\b{re.escape(name)}\b', rf'\1pv1-{name}', body)
+    header = (
+        '/* Generated by scripts/scope-player-css.py from the v1 stylesheet\n'
+        f' * ({src_path}). Every selector is scoped to .player-v1 so the rest of the\n'
+        ' * site is untouched. Do not edit by hand: re-run the script. */\n\n'
+    )
+    open(dest_path, 'w').write(header + body + '\n')
+    print(f'{src_path} -> {dest_path}: {len(text.splitlines())} lines in, '
+          f'{len((header + body).splitlines())} out, {len(keyframes)} keyframes')
+
+
+if __name__ == '__main__':
+    main(sys.argv[1], sys.argv[2])
