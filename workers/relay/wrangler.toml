@@ -1,0 +1,13 @@
+name = "anivexa-relay"
+main = "src/index.ts"
+compatibility_date = "2025-01-01"
+
+# The provider API runs on Render, whose IPs six provider sites challenge. This
+# worker fetches on its behalf from Cloudflare's edge, limited to provider hosts.
+[vars]
+UPSTREAM_TIMEOUT_MS = "25000"
+
+# Smart Placement runs the Worker near the sites it fetches instead of near the
+# caller, which changes the egress address a challenged site sees.
+[placement]
+mode = "smart"

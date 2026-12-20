@@ -137,7 +137,7 @@ const SHORTLIST = (() => {
 	const raw = process.env.STREAM_SHORTLIST?.split(',')
 		.map((p) => p.trim())
 		.filter(Boolean);
-	return raw?.length ? raw : ['anihq', 'pahenime', 'anizone'];
+	return raw?.length ? raw : ['anihq', 'reanime', 'anikoto', 'animegg'];
 })();
 // A title's episode list changes at most once a week, so a ten-minute memory of "who has
 // episode N" costs nothing and saves the probe on every resolve after the first.
@@ -624,22 +624,22 @@ export async function resolveStreams(
 	].filter((provider) => !breakerOpen(provider));
 	// Ask the catalogue who has this episode before asking anyone for streams: the probe
 	// costs one call for the whole shortlist, and it is what keeps a resolve at two or
-	// three scrapes instead of fourteen. Providers it names move to the front; the rest
-	// still pad the queue when it names fewer than the limit.
+	// three scrapes instead of fourteen. Its hits come first, then the shortlist it could
+	// not confirm, and only then providers outside it: a probe that names one provider
+	// must not spend the other two slots on whatever sits early in `PROVIDERS`.
 	const probe = await availability(
 		id,
 		String(ep),
 		language,
 		SHORTLIST.filter((provider) => !breakerOpen(provider))
 	);
-	const planned = (
-		probe?.size
-			? [
-					...queue.filter((provider) => probe.has(provider)),
-					...queue.filter((provider) => !probe.has(provider))
-				]
-			: queue
-	).slice(0, PROVIDER_LIMIT);
+	const hits = probe ? queue.filter((provider) => probe.has(provider)) : [];
+	const confirmed = new Set(hits);
+	const planned = [
+		...hits,
+		...queue.filter((provider) => !confirmed.has(provider) && SHORTLIST.includes(provider)),
+		...queue.filter((provider) => !confirmed.has(provider) && !SHORTLIST.includes(provider))
+	].slice(0, PROVIDER_LIMIT);
 	const tried: string[] = [];
 	const flaky: string[] = [];
 	// Providers that answered 'nothing' on the first ask: the sibling fills its own cache

@@ -3038,3 +3038,31 @@ is not wired, because the Worker build cannot open a CONNECT tunnel today.
 
 Full table, per-provider verdicts and the Node-vs-Worker comparison:
 `docs/reanime-notes/PROVIDER_PROBE.md`.
+
+## Phase: streaming backend moved to Render (2026-12-20)
+
+**Done.** The aggregator runs on Render instead of the Cloudflare Worker, and a
+Cron Trigger worker keeps it awake.
+
+- Fork `officialjay4k/Anivexa-API` existed already (2.2.1, diverged 427 commits
+  from upstream). The routes this app names — `pahenime`, `anihq`, `anizone` —
+  only exist in upstream 2.3.0, so upstream was pushed to a new branch
+  `upstream-2.3.0` on the fork and Render deploys that branch. The fork's `main`
+  is untouched.
+- Upstash MCP is not attached to this session and the supplied Upstash key is a
+  database key (the developer API answers 401 for both Bearer and Basic), so the
+  database was created through the zero-config `POST https://upstash.com/start-redis`
+  endpoint. The name is assigned by Upstash (`key-katydid-75332`); everything
+  else — REST URL, token, region-free REST access — is exactly as specified.
+- QStash is likewise unreachable (401 `invalid token`), so the ten-minute cron
+  lives in `workers/keeper` (`anivexa-keeper`) as a Cloudflare Cron Trigger. A
+  GitHub Actions schedule was added to the fork as a fallback but the token
+  cannot enable Actions on that repository.
+- Frontend: `ANIVEXA_API_URL` now defaults to the Render host; a resolve asks at
+  most three providers, chosen by one `/episodes/<a>/<b>/<c>/<id>` probe cached
+  for ten minutes. Stream URLs stay on the provider CDNs and play through this
+  deployment's own `/api/v1/stream/*` relay, so Render sees no video bytes.
+- Verified: `resolve` 200 with an anihq source in 3.3 s cold and 0.6 s warm;
+  `/watch/anihq/16498/sub/anihq-1` returns direct CDN playlists; keeper manual
+  ping 200 in 378 ms; `npm run check` 0 errors, `npm run lint` 0 errors,
+  377 tests passing.

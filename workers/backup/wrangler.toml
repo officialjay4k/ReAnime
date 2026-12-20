@@ -1,0 +1,19 @@
+name = "reanime-backup"
+main = "src/index.ts"
+compatibility_date = "2025-01-01"
+
+# The document store is one Upstash key; every snapshot copies it and the session
+# mirror into R2, so a lost Redis costs hours of writes, not the accounts.
+[vars]
+UPSTASH_REDIS_REST_URL = "https://huge-boa-204754.upstash.io"
+SCHEMA = "reanime"
+RETENTION_DAYS = "30"
+
+[[r2_buckets]]
+binding = "BACKUPS"
+bucket_name = "reanime-backups"
+
+# Six-hourly: the document changes on every comment, claim and login, and R2 free
+# storage is far larger than thirty days of fourteen-kilobyte snapshots.
+[triggers]
+crons = ["0 */6 * * *"]

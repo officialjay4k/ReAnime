@@ -11,6 +11,8 @@
  */
 
 const TARGET = 'https://anivexa-api-v8f4.onrender.com/map/16498';
+/** Where the last ping is recorded, so a missed schedule is visible from outside. */
+const BEAT_KEY = 'reanime:keeper:last';
 
 interface Ping {
         ok: boolean;
@@ -19,6 +21,28 @@ interface Ping {
         at: string;
         error?: string;
 }
+
+interface Env {
+        UPSTASH_REDIS_REST_URL?: string;
+        UPSTASH_REDIS_REST_TOKEN?: string;
+}
+
+async function record(env: Env, beat: Ping): Promise<void> {
+        const url = env.UPSTASH_REDIS_REST_URL?.trim();
+        const token = env.UPSTASH_REDIS_REST_TOKEN?.trim();
+        if (!url || !token) return;
+        try {
+                await fetch(url, {
+                        method: 'POST',
+                        headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+                        // A heartbeat older than a day says nothing; the cron rewrites it every ten minutes.
+                        body: JSON.stringify(['SET', BEAT_KEY, JSON.stringify(beat), 'EX', 86_400])
+                });
+        } catch {
+                /* a missed heartbeat must not fail the ping */
+        }
+}
+
 
 async function ping(): Promise<Ping> {
         const started = Date.now();
@@ -40,14 +64,15 @@ async function ping(): Promise<Ping> {
 }
 
 export default {
-        async scheduled(_event: ScheduledEvent, _env: unknown, ctx: ExecutionContext): Promise<void> {
-                ctx.waitUntil(ping());
+        async scheduled(_event: ScheduledEvent, env: Env, ctx: ExecutionContext): Promise<void> {
+                ctx.waitUntil(ping().then((beat) => record(env, beat)));
         },
 
         // A manual request reports the last ping, so the schedule can be checked
         // without waiting for the next tick.
-        async fetch(): Promise<Response> {
+        async fetch(_request: Request, env: Env): Promise<Response> {
                 const result = await ping();
+                await record(env, result);
                 return new Response(JSON.stringify(result, null, 2), {
                         status: result.ok ? 200 : 502,
                         headers: { 'content-type': 'application/json' }
