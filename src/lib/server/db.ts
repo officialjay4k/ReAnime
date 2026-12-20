@@ -729,6 +729,16 @@ export function db(): DB {
 export const storeReady = (): boolean => Boolean(cache);
 
 /**
+ * Which document this isolate is serving, and how big it is.
+ *
+ * A deploy once pointed production at the wrong schema and nothing in the health
+ * answer said so: the probe reported `UP`, and the member list it served was a
+ * copy frozen weeks earlier. These two numbers make that visible from outside.
+ */
+export const storeVersion = (): number => pgVersion;
+export const storeBytes = (): number => (cache ? JSON.stringify(cache).length : 0);
+
+/**
  * Serves the colo copy of the last document that loaded, for a cold isolate that
  * cannot reach Postgres. Without it the request waits out the platform budget and
  * paints an empty page; the copy is minutes old at worst.

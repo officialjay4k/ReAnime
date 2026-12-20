@@ -1,6 +1,6 @@
 import type { RequestHandler } from './$types';
-import { currentVersion, pgEnabled } from '$lib/server/pg';
-import { db, storeMetrics, storeReady } from '$lib/server/db';
+import { currentVersion, pgEnabled, schemaName } from '$lib/server/pg';
+import { db, storeBytes, storeMetrics, storeReady, storeVersion } from '$lib/server/db';
 import { edgeMetrics } from '$lib/server/edge-cache';
 
 // The liveness probe lives on its own route so its module graph stays small: the
@@ -29,14 +29,19 @@ export const GET: RequestHandler = async () => {
 		]);
 	}
 
+	// `schema` and `store.version` are here because a deploy once pointed the app at
+	// the other document and the probe still said UP while serving a frozen member
+	// list. Both numbers are cheap: the schema is a constant, the version an integer
+	// this isolate already tracks.
 	const payload = JSON.stringify({
 		status: dbOk === false ? 'DOWN' : 'UP',
 		ok: dbOk !== false,
 		database: pgEnabled() ? 'postgres' : 'json',
+		schema: schemaName(),
 		latency_ms: Date.now() - started,
 		uptime_s: Math.round(process.uptime()),
 		users: storeReady() ? db().users.length : null,
-		store: storeReady() ? { ...storeMetrics } : null,
+		store: storeReady() ? { ...storeMetrics, version: storeVersion(), bytes: storeBytes() } : null,
 		edge: { ...edgeMetrics },
 		...(dbOk === null ? { checking: true } : {})
 	});

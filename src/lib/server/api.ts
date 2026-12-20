@@ -3630,7 +3630,7 @@ const adminUsers: Handler = (ctx) => {
 		avatar: avatarOf(user),
 		email_verified: user.email_verified !== false
 	}));
-	return ok({ users, total: users.length });
+			return ok({ users, total: rows.length });
 };
 
 /**
