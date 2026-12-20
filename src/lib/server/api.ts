@@ -683,47 +683,8 @@ const setAnimeNotify: Handler = async (ctx) => {
 	return ok({ success: true, anime_id: id, mode });
 };
 
-const HEALTH_KEY = 'https://ch.4kun.top/__health-cache';
-let lastHealth: { payload: string; at: number } | null = null;
-
-const health: Handler = async () => {
-	const started = Date.now();
-	const reply = (payload: string) =>
-		new Response(payload, {
-			headers: { 'content-type': 'application/json', 'cache-control': 'no-store' }
-		});
-
-	// A liveness probe must answer even when the database socket stalls, so it serves
-	// the last measurement and lets the database answer on its own schedule.
-	if (lastHealth && Date.now() - lastHealth.at < 20_000) return reply(lastHealth.payload);
-
-	let dbOk: boolean | null = null;
-	if (pgEnabled()) {
-		const probe = currentVersion().then(
-			() => true,
-			() => false
-		);
-		dbOk = await Promise.race([
-			probe,
-			new Promise<null>((resolve) => setTimeout(() => resolve(null), 60))
-		]);
-	}
-
-	const payload = JSON.stringify({
-		status: dbOk === false ? 'DOWN' : 'UP',
-		ok: dbOk !== false,
-		database: pgEnabled() ? 'postgres' : 'json',
-		latency_ms: Date.now() - started,
-		uptime_s: Math.round(process.uptime()),
-		users: storeReady() ? db().users.length : null,
-		store: storeReady() ? { ...storeMetrics } : null,
-		edge: { ...edgeMetrics },
-		...(dbOk === null ? { checking: true } : {})
-	});
-	if (dbOk !== false) lastHealth = { payload, at: Date.now() };
-
-	return reply(payload);
-};
+/** Health lives on its own route (`src/routes/api/v1/health/+server.ts`) so a
+ *  cold isolate answers a 40-byte probe without the whole feature graph. */
 
 const logout: Handler = (ctx) => {
 	const session = currentUser(ctx.cookies);
@@ -4665,7 +4626,7 @@ const ROUTES: [RegExp, Record<string, Handler>][] = [
 	[/^\/auth\/forgot$/, { POST: forgotPassword }],
 	[/^\/auth\/reset$/, { POST: resetPassword }],
 	[/^\/skip-times$/, { GET: skipTimes }],
-	[/^\/health$/, { GET: health }]
+	[/^\/health$/, { GET: () => new Response('Moved to /api/v1/health', { status: 404 }) }]
 ];
 
 /**

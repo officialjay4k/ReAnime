@@ -72,3 +72,33 @@ the database is reached only from the server through `pg`.
   the next real step if traffic grows.
 - Reading a delta instead of the document on a version bump needs a change log
   table; it is worth doing only when the document stops fitting in one read.
+
+## One collection at a time
+
+The document is a single `jsonb` row, so any write used to send all of it: a like
+inside `votes` cost the same as a settings change. `writeCollection()` uses
+`jsonb_set` on the one key when the delta touches exactly one collection and no
+top-level value, which is the shape of chat, votes, progress, sessions,
+notifications and watch sessions:
+
+```sql
+update <schema>.state
+   set doc = jsonb_set(doc, '{chat}', $1::jsonb, true), version = version + 1, updated_at = now()
+ where id = 'main' and version = $2
+returning version
+```
+
+`canWritePartial()` decides, and refuses anything else: two collections moved, a
+top-level value moved, or a collection whose traffic does not justify the extra
+path (`users`, `anime` and the rest keep the full-document write).
+
+`/api/v1/health` reports the split so the saving is measured rather than
+assumed:
+
+```json
+{ "store": { "writes": 3, "partialWrites": 2, "partialSavedBytes": 142212 } }
+```
+
+Measured on the audit server with three chat messages: two writes took the
+partial path and skipped 142 kB of document upload. The third was a full write
+because it also touched a top-level value.

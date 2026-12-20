@@ -7,6 +7,7 @@ import {
 	pgEnabled,
 	ensureSchema,
 	loadDoc,
+	writeCollection,
 	writeDoc,
 	insertDoc,
 	currentVersion
@@ -848,10 +849,16 @@ export const storeMetrics = {
 	probeHits: 0,
 	docReads: 0,
 	writes: 0,
+	/** Writes that sent one collection instead of the whole document. */
+	partialWrites: 0,
+	/** Bytes a full-document write would have sent for those. */
+	partialSavedBytes: 0,
 	reset() {
 		this.probes = 0;
 		this.probeHits = 0;
 		this.docReads = 0;
+		this.partialWrites = 0;
+		this.partialSavedBytes = 0;
 		this.writes = 0;
 	}
 };
@@ -1268,13 +1275,56 @@ const MAX_WRITE_ATTEMPTS = 6;
  * committed since this isolate last looked, and the version in the `where`
  * clause already proves that. Reading first cost 31 kB per like.
  */
+/**
+ * Collections written often enough that sending the whole document for one row
+ * is waste. Everything else keeps the full-document path: it is simpler, and the
+ * saving only matters where the traffic is.
+ */
+export const PARTIAL_WRITE_KEYS = new Set([
+	'chat',
+	'messages',
+	'sessions',
+	'notifications',
+	'votes',
+	'progress',
+	'watch_sessions',
+	'xp_awards',
+	'aura_awards',
+	'news_views'
+]);
+
+/**
+ * True when the delta is one collection and no top-level value, and that
+ * collection is one the partial path covers.
+ */
+export function canWritePartial(delta: Delta): boolean {
+	const touched = Object.keys(delta.collections);
+	return touched.length === 1 && Object.keys(delta.top).length === 0 && PARTIAL_WRITE_KEYS.has(touched[0]);
+}
+
 async function commit(delta: Delta, origin: DB): Promise<boolean> {
 	if (delta.empty) return true;
 	for (let attempt = 0; attempt < MAX_WRITE_ATTEMPTS; attempt++) {
 		if (attempt === 0 && cache && pgVersion > 0) {
 			const optimistic = pruneDoc(applyDelta(cache, delta));
-			const written = await writeDoc(optimistic, pgVersion);
+			// A single-collection delta rewrites one key, not the document.
+			const touched = Object.keys(delta.collections);
+			const narrow =
+				touched.length === 1 &&
+				Object.keys(delta.top).length === 0 &&
+				PARTIAL_WRITE_KEYS.has(touched[0]);
+			const written = narrow
+				? await writeCollection(touched[0], (optimistic as never)[touched[0]] ?? [], pgVersion)
+				: await writeDoc(optimistic, pgVersion);
 			storeMetrics.writes++;
+			if (written !== null && narrow) {
+				storeMetrics.partialWrites++;
+				storeMetrics.partialSavedBytes += Math.max(
+					0,
+					JSON.stringify(optimistic).length -
+						JSON.stringify((optimistic as never)[touched[0]] ?? []).length
+				);
+			}
 			if (written !== null) {
 				const leftover = diffDoc(origin, cache);
 				base = cloneDoc(optimistic);

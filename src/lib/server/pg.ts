@@ -201,6 +201,30 @@ export async function writeDoc(doc: unknown, expectedVersion: number): Promise<n
 	return rows.length ? Number(rows[0].version) : null;
 }
 
+/**
+ * Rewrites one collection instead of the whole document.
+ *
+ * The document is a single jsonb row, so a like used to send 20 kB to change one
+ * row inside `votes`. `jsonb_set` on the one key keeps the rest of the document
+ * where it is: the write is proportional to what changed. Only used when the
+ * delta touches exactly one collection and no top-level value, which is the
+ * shape of every chat, vote, progress and session write.
+ */
+export async function writeCollection(
+	collection: string,
+	rows: unknown[],
+	expectedVersion: number
+): Promise<number | null> {
+	const rowsResult = await query<{ version: string }>(
+		`update ${SCHEMA}.state
+    set doc = jsonb_set(doc, $1::text[], $2::jsonb, true), version = version + 1, updated_at = now()
+  where id = 'main' and version = $3
+  returning version`,
+		[`{${collection}}`, JSON.stringify(rows), expectedVersion]
+	);
+	return rowsResult.length ? Number(rowsResult[0].version) : null;
+}
+
 export async function insertDoc(doc: unknown): Promise<number> {
 	const rows = await query<{ version: string }>(
 		`insert into ${SCHEMA}.state (id, doc) values ('main', $1::jsonb)
