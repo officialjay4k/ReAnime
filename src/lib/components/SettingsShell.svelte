@@ -342,11 +342,17 @@
 			const buttons = Array.from(group.querySelectorAll<HTMLButtonElement>('button[role="radio"]'));
 			const paint = () => {
 				const current = String(accountState[key] ?? 'public');
-				for (const button of buttons) {
+				let index = 0;
+				buttons.forEach((button, i) => {
 					const on = tierValue(button.textContent?.trim() ?? '') === current;
+					if (on) index = i;
 					button.classList.toggle('active', on);
 					button.setAttribute('aria-checked', String(on));
-				}
+				});
+				// The thumb is the selection: the markup's fixed index put the green pill
+				// under "Nobody" whatever the user chose, so the active label sat on the dark
+				// track at 2.3:1 and an inactive one on the pill at 1.4:1.
+				group.querySelector<HTMLElement>('.tier-seg')?.style.setProperty('--i', String(index));
 			};
 			paint();
 			for (const button of buttons) {

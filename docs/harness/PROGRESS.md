@@ -3295,3 +3295,39 @@ ours.
       lint, typecheck, tests, Cloudflare build).
 - [ ] still blocked on a valid Cloudflare token (the `/news` fix cannot ship)
       and on the Hyperdrive connection string (no direct live-DB validation).
+
+## Store backup (2026-12-20)
+
+Production keeps every account, session, comment, watchlist row, credit and XP
+award in one Redis document, and nothing else holds a copy. The backup job is
+built and drilled; the two production credentials are not in this environment,
+so the cron has to run with secrets.
+
+**What is in place.** `src/lib/server/store-backup.ts` reads the keyspace over
+either transport (Upstash REST, which production uses, or a plain Redis socket),
+records each key's type and TTL, seals one gzipped envelope with a sha256, and
+refuses a snapshot with no keys or no `:doc:` key so an empty run cannot rotate
+a good copy out. `scripts/backup-store-r2.ts` uploads it, reads the object back,
+expands it, compares digests, prunes past `BACKUP_KEEP`, and reports which keys
+carry an expiry. `.github/workflows/store-backup.yml` runs it twice a day
+(03:17 and 15:17 UTC) and keeps the report as an artifact.
+
+**Drilled.** Against a RESP stub holding a 7-user document and two 30-day
+sessions: 3 keys, 477 bytes plaintext, 315 gzipped, read back and digest-matched,
+`expiring_keys` listing both sessions. `tests/store-backup.test.ts` covers both
+transports against real sockets, the SCAN cursor loop, the TTL report, the
+envelope round-trip, a wrong digest, and the empty/incomplete refusals.
+
+**Blocked, and exactly what unblocks it.** `UPSTASH_REDIS_REST_URL` +
+`UPSTASH_REDIS_REST_TOKEN` (or `REDIS_URL`) and `R2_ENDPOINT`, `R2_BUCKET`,
+`R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` must be set as repository secrets.
+The Cloudflare API token available here returns "Authentication error", and the
+Redis URL appears nowhere in this repository.
+
+**Two findings that matter more than the backup.** First, production is not
+built from this repository: its health answers `database: "redis"`, while every
+commit here has answered `postgres` or `json`, and `reanime:doc` appears in no
+commit. The news latency improvement measured on 2026-12-20 was the edge cache
+warming, not the store fix in `a452588` — that fix is on main but is not what is
+serving ch.4kun.top. Second, the sessions in that store carry a 30-day TTL, so
+the expiring keys are the ones a restore must rebuild first.
