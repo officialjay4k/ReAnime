@@ -1733,3 +1733,24 @@ capped at 20; no N+1; edge-cached public reads; batched writes with a 60-second
 visibility window and an idempotency key; R2/KV/DO/search/cron where each fits.
 If the real spec surfaces later it may ask for more, but none of this conflicts
 with it: the edge routes are additive and the store code is unchanged.
+
+## Two stream proxies, and only one of them has a consumer
+
+`/api/edge/playlist|stream` (this repo's edge app, `src/lib/server/edge/stream.ts`)
+and the player's own pipeline (`src/lib/server/anivexa.ts`) both wrap publisher
+URIs, and they do it differently: the edge app rewrites into
+`/api/edge/stream?u=<percent-encoded URL>`, the anivexa pipeline wraps into
+`?u=<base64url>`. Only the second is called by the player — `grep -rn
+"edge/playlist\|edge/stream" src/` outside `src/lib/server/edge` returns nothing.
+
+So the edge proxy is verified and deployed but currently unconsumed. That is
+recorded rather than fixed: switching the player onto it is a behaviour change to
+a working path, and the reason to prefer the edge version (Range passthrough,
+manifest recursion, an allow-list, a private-address refusal) is a reason to
+migrate deliberately, not to do it inside a perf pass.
+
+Playback is **UNTESTED from this sandbox**: `verify-playback.mjs` against
+`https://ch.4kun.top/watch/one-piece-xamk74` reports 0 segments and no duration
+because the provider hosts are not reachable from here (animenewsnetwork answered
+403 on a plain fetch), so the result says nothing about production. What it does
+confirm is that the deployed player issues no `/api/edge/*` requests.
