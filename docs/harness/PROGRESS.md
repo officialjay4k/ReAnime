@@ -2883,3 +2883,11 @@ Production purged to 2 (`J5rdyn`, `owner`) and has held.
 Postgres they failed intermittently (404 on accept, 401 after signup), which is
 the shape of an async commit racing the next request; on the throwaway store both
 `friends-api` and `friends-repetition` pass unchanged, four runs in a row.
+
+**Live count vs stored document (2026-12-16).** After the purge the document
+holds 2 members, but `/api/v1/health?store=1` answered 2, 3 or null depending on
+which isolate took the request: isolates warm since before the purge still hold
+their pre-purge copy in memory. Nothing writes it back (an isolate only commits on
+a write), and the `reset_token` build would reject such a write — but that build
+is not deployed. So the remaining visible discrepancy is bounded by isolate
+lifetime, and the deploy stays the open item.
