@@ -420,7 +420,7 @@
 									>{order}</span
 								>
 								<span
-									class="text-[8px] md:text-[10px] font-black uppercase tracking-widest text-white/35"
+									class="text-[8px] md:text-[10px] font-black uppercase tracking-widest text-white/60"
 									>Open slot</span
 								>
 								<button
@@ -516,7 +516,7 @@
 				</div>
 				{#if !contenders.length}
 					<p
-						class="py-6 text-center text-[9px] md:text-xs uppercase tracking-[0.08em] md:tracking-[0.25em] text-white/35"
+						class="py-6 text-center text-[9px] md:text-xs uppercase tracking-[0.08em] md:tracking-[0.25em] text-white/60"
 					>
 						Ranks 4–{limit} are open. Watch and comment to claim one.
 					</p>

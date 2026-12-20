@@ -17,6 +17,12 @@
 
 	const sections = ['account', 'preferences', 'sync', 'security'] as const;
 	type Section = (typeof sections)[number];
+	const titles: Record<Section, string> = {
+		account: 'Account',
+		preferences: 'Preferences',
+		sync: 'Sync',
+		security: 'Security'
+	};
 
 	/** Device preferences are written to localStorage and the ui store; the rest
 	 *  go to the account so they follow the user between devices. */
@@ -629,6 +635,14 @@
 	});
 </script>
 
+<svelte:head>
+	<title>{titles[initial]} · Re:ANIME</title>
+	<meta
+		name="description"
+		content="Manage your Re:ANIME account, preferences, sync and security."
+	/>
+</svelte:head>
+
 <div class="flex-1 c-vqvdfg">
 	<div
 		class="settings-shell rail-nav is-ready drts c-vqvdfg"
@@ -845,7 +859,7 @@
 									Joined {joinedDate} <span class="join-ago c-vqvdfg">· {joinedAgo}</span>
 								</div>
 								<div
-									class="mt-1.5 flex items-center gap-1.5 text-[11px] font-medium text-white/30 c-vqvdfg"
+									class="mt-1.5 flex items-center gap-1.5 text-[11px] font-medium text-white/60 c-vqvdfg"
 								>
 									<svg
 										xmlns="http://www.w3.org/2000/svg"

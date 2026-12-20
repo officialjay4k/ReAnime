@@ -1,7 +1,7 @@
 import { chromium } from 'playwright';
 import { AxeBuilder } from '@axe-core/playwright';
 
-const B = 'http://127.0.0.1:12000';
+const B = process.env.AUDIT_BASE ?? 'http://127.0.0.1:12003';
 const login = await fetch(B + '/api/v1/auth/login', {
   method: 'POST', headers: { 'content-type': 'application/json' },
   body: JSON.stringify({ identifier: 'perf-probe@example.test', password: 'probe-pass-1234' })
@@ -14,7 +14,9 @@ await ctx.addCookies([{ name, value, domain: '127.0.0.1', path: '/' }]);
 const page = await ctx.newPage();
 
 const routes = ['/', '/home', '/search?q=naruto', '/anime/naruto-bjfend', '/community',
-  '/shop', '/profile/preferences', '/schedule', '/news', '/xp', '/watch/naruto-bjfend'];
+  '/shop', '/profile', '/profile/preferences', '/schedule', '/news', '/xp',
+  '/watch/naruto-bjfend', '/notifications', '/messages', '/friends', '/watchlist',
+  '/lists', '/watch2gether', '/leaderboard', '/quests', '/continue-watching'];
 
 const totals = {};
 for (const r of routes) {

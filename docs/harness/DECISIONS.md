@@ -1316,3 +1316,21 @@ still, and the page renders the front layer behind `{#if item.front}`. A
 network pass over sixteen pages now shows no missing subresources; the only
 remaining non-200 is `/api/v1/stream/segment` answering 502 in the sandbox,
 because the external provider the relay proxies is unreachable from here.
+
+## Contrast: vendor greys raised to clear 4.5:1
+
+Upstream's settings pane and leaderboard set small labels at 25–45% white on a
+black background — 1.9:1 for `.join-ago`, 2.4:1 for `.char-count`, 3.65:1 for the
+leaderboard's `.rs-trigger`, and 4.42:1 for `.form-hint`, which is under AA even
+though it looks fine on a bright monitor. The destructive button was white on
+`#ef4444` (3.76:1).
+
+We raise those values rather than copy them: the greys go to 65–55% white and
+the button to `#dc2626`, which lands between 4.8:1 and 7:1. The visible
+difference is a slightly brighter label; the reason is that axe flags every one
+of them and "the original does it too" is not an answer a screen-reader user can
+use. Same for the missing `<title>` on the account pane, which now comes from
+the shell.
+
+Everything else in the vendor palette is untouched, so the pages still read as
+the same design.

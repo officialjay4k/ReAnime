@@ -2643,3 +2643,11 @@ obvious win left (an SVG sprite would cut most of it) and it is a visual-risk
 refactor, so it is logged rather than done. `hls.js` (588 KB) is behind a
 dynamic import and never appears in a home page's script list; the rails and the
 hero now share one trending list instead of two serialised copies.
+
+### Accessibility sweep, all routes
+`scripts/axe-audit.mjs` now covers 21 routes (it had 11) and both it and
+`axe-detail.mjs` take `AUDIT_BASE`. The wider sweep found three real defects the
+narrow one never looked at: 13 contrast failures on the account pane, the
+leaderboard and the message preview, and a missing `<title>` on the account
+pane. All fixed at the source in `bundle.css`/`app-extras.css` and the two
+templates; the sweep is 0 critical / 0 serious across all 21 routes.
