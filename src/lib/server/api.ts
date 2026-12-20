@@ -4415,6 +4415,15 @@ const refererOf = (ctx: Ctx): string | undefined => {
 	return raw ? unb64(raw) : undefined;
 };
 
+const mediaStream = (body: ReadableStream<Uint8Array>, type: string, cache: string) =>
+	new Response(body, {
+		headers: {
+			'content-type': type,
+			'cache-control': cache,
+			'access-control-allow-origin': '*'
+		}
+	});
+
 const mediaResponse = (
 	body: string | Buffer | Uint8Array,
 	type: string,
@@ -4439,7 +4448,24 @@ const streamResolve: Handler = async (ctx) => {
 		return json({ success: false, servers: [], error: 'Unknown title.' }, { status: 404 });
 	const wantBoth = ctx.url.searchParams.get('lang') === 'both';
 	const id = anime?.anime_id ?? slug;
+	// A dub sweep costs a provider request per provider; an episode without the tag has
+	// nothing to find, so it is never started.
+	const dubOffered = (): boolean => {
+		if (!anime) return true;
+		const row = episodesFor(anime as any).find((entry) => Number(entry.number) === Number(ep));
+		if (row) return Boolean((row as { dub?: boolean }).dub);
+		return Number((anime as { dubbed?: number }).dubbed ?? 0) > 0;
+	};
+	const NO_DUB = {
+		success: false,
+		provider: null,
+		servers: [] as unknown[],
+		cache: null,
+		providers: null,
+		error: 'This episode has no dub.'
+	};
 	if (!wantBoth) {
+		if (lang === 'dub' && !dubOffered()) return ok(NO_DUB);
 		const playback = await resolvePlayback(id, anilist, ep, lang);
 		return ok({
 			success: playback.servers.length > 0,
@@ -4452,9 +4478,10 @@ const streamResolve: Handler = async (ctx) => {
 	}
 	// Both audio tracks are offered on every episode, so a dub is one click away
 	// even when the page opened on the sub (and the other way round).
+	const dubWanted = dubOffered();
 	const [sub, dub] = await Promise.all([
 		resolvePlayback(id, anilist, ep, 'sub'),
-		resolvePlayback(id, anilist, ep, 'dub')
+		dubWanted ? resolvePlayback(id, anilist, ep, 'dub') : Promise.resolve(null)
 	]);
 	const shape = (playback: typeof sub) => ({
 		success: playback.servers.length > 0,
@@ -4464,8 +4491,8 @@ const streamResolve: Handler = async (ctx) => {
 		providers: playback.providers ?? null,
 		error: playback.error ?? null
 	});
-	const primary = shape(lang === 'dub' ? dub : sub);
-	return ok({ ...primary, variants: { sub: shape(sub), dub: shape(dub) } });
+	const primary = shape((lang === 'dub' && dub ? dub : sub));
+	return ok({ ...primary, variants: { sub: shape(sub), dub: dub ? shape(dub) : NO_DUB } });
 };
 
 /** Where the resolver points and whether it answers. */
@@ -4478,9 +4505,27 @@ const streamManifest: Handler = async (ctx) => {
 	if (!signed(ctx)) return json({ success: false, message: 'Bad stream token' }, { status: 403 });
 	const url = upstreamOf(ctx);
 	if (!url) return json({ success: false, message: 'Missing stream url' }, { status: 400 });
+	// A playlist is small and re-requested by every viewer of the same episode, so the
+	// edge holds it for a few seconds; the signed query is already part of the key.
+	const edge = getEdgeCache();
+	const cacheKey = new Request(ctx.request.url, { method: 'GET' });
+	if (edge) {
+		try {
+			const hit = await edge.match(cacheKey);
+			if (hit) return hit;
+		} catch {
+			/* a cache miss is not an error */
+		}
+	}
 	try {
 		const manifest = await fetchManifest(url, keyOf(ctx), refererOf(ctx));
-		return mediaResponse(manifest, 'application/vnd.apple.mpegurl', 'private, max-age=30');
+		const response = mediaResponse(
+			manifest,
+			'application/vnd.apple.mpegurl',
+			'public, max-age=5, s-maxage=30'
+		);
+		if (edge) void edge.put(cacheKey, response.clone()).catch(() => {});
+		return response;
 	} catch (err) {
 		const message = err instanceof Error ? err.message : 'Manifest failed';
 		if (/\b(403|404|410)\b/.test(message)) {
@@ -4496,9 +4541,10 @@ const streamSegment: Handler = async (ctx) => {
 	const url = upstreamOf(ctx);
 	if (!url) return json({ success: false, message: 'Missing segment url' }, { status: 400 });
 	try {
-		const { body, type } = await fetchSegment(url, refererOf(ctx));
-		if (!body) return json({ success: false, message: 'Empty segment' }, { status: 502 });
-		return mediaResponse(body, type, 'public, max-age=86400, immutable');
+		const { body, stream, type } = await fetchSegment(url, refererOf(ctx));
+		// A playable segment goes out as it arrives; only a wrapped one is buffered.
+		if (stream) return mediaStream(stream, type, 'public, max-age=86400, immutable');
+		return mediaResponse(body ?? new Uint8Array(), type, 'public, max-age=86400, immutable');
 	} catch (err) {
 		const message = err instanceof Error ? err.message : 'Segment failed';
 		// A signed link that has aged out answers 403/404 forever; drop the cached
@@ -4600,13 +4646,10 @@ const streamThumb: Handler = async (ctx) => {
 	const url = upstreamOf(ctx);
 	if (!url) return json({ success: false, message: 'Missing sprite url' }, { status: 400 });
 	try {
-		const { body, type } = await fetchSegment(url, MEDIA_HEADERS.referer);
-		if (!body) return json({ success: false, message: 'Empty sprite' }, { status: 502 });
-		return mediaResponse(
-			body,
-			type.startsWith('image/') ? type : 'image/jpeg',
-			'public, max-age=86400, immutable'
-		);
+		const { body, stream, type } = await fetchSegment(url, MEDIA_HEADERS.referer);
+		const kind = type.startsWith('image/') ? type : 'image/jpeg';
+		if (stream) return mediaStream(stream, kind, 'public, max-age=86400, immutable');
+		return mediaResponse(body ?? new Uint8Array(), kind, 'public, max-age=86400, immutable');
 	} catch (err) {
 		return json(
 			{ success: false, message: err instanceof Error ? err.message : 'Sprite failed' },
