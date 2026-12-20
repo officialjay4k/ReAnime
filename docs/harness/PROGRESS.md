@@ -3355,3 +3355,16 @@ the next request that closes the window, so a crash can lose a minute of views a
 never a comment. 5 tests driving the clock by hand.
 Item 4, N+1: no per-item await found in the list handlers; the list paths map over
 already-loaded rows. Nothing to change.
+Item 5, cron and R2: done. wrangler.toml declared `crons = ["17 */6 * * *"]` but the
+generated Worker entry exported only `fetch`, so every tick fired into nothing and
+the store had no backup. `workers/scheduled-backup.js` reads the keyspace over
+Upstash REST and writes the same envelope the TypeScript module does, gzipped with
+CompressionStream (the Worker has no node:zlib), to the MEDIA R2 binding, keeping
+30 copies, and refusing an empty snapshot so a bad read cannot rotate a good copy
+out. `scripts/patch-worker-scheduled.mjs` wires it into the generated entry after
+`build:cf`, idempotently, because an edit to the entry would last until the next
+build. Verified: build:cf patches the entry, the patch is idempotent, and
+`wrangler deploy --dry-run` bundles it. 8 tests.
+Still open: nothing reaches production from this repo until the deploy pipeline is
+confirmed — production /api/health reports `database: "redis"` and no commit here
+ever emitted that string, so the live worker appears to run a different codebase.
