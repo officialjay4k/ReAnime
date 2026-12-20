@@ -2882,18 +2882,17 @@ const animeComments: Handler = (ctx) => {
  * about. `list_folder` rides along so the notification list re-checks the
  * preference at read time.
  */
-const notifyWatchers = (actor: User, targetId: string) => {
+const notifyWatchers = (actor: User, targetId: string, told: Set<string>) => {
 	const animeId = animeOfTarget(targetId);
 	const store = db();
-	const seen = new Set<string>();
 	const anime = resolveAnime(animeId);
 	for (const row of store.watchlist.filter((entry) => entry.anime_id === animeId)) {
-		if (row.user_id === actor.id || seen.has(row.user_id)) continue;
+		if (told.has(row.user_id)) continue;
 		const watcher = store.users.find((entry) => entry.id === row.user_id);
 		if (!watcher) continue;
 		const folders = watcher.settings?.notifFolders ?? [];
 		if (folders.length && !folders.includes(row.status)) continue;
-		seen.add(row.user_id);
+		told.add(row.user_id);
 		notify(
 			watcher.id,
 			'anime',
@@ -2905,6 +2904,80 @@ const notifyWatchers = (actor: User, targetId: string) => {
 			row.status
 		);
 	}
+};
+
+/**
+ * One comment can be worth several notifications: the post's author, everyone
+ * watching the anime, the author of the comment being replied to, and anyone
+ * named with @. A person who is two of those at once gets one notification, not
+ * two, so every branch shares `told` and checks it before writing.
+ */
+const notifyCommentCreated = (
+	actor: User,
+	comment: { id: string; body: string; parent_id: string | null },
+	targetId: string,
+	targetType: string
+) => {
+	const told = new Set<string>([actor.id]);
+	const isPost = targetType === 'post';
+	const href = isPost ? `/community/${targetId}` : `/watch/${targetId}`;
+	const store = db();
+
+	if (isPost) {
+		const post = store.posts.find((p) => p.id === targetId);
+		if (post && !told.has(post.user_id)) {
+			told.add(post.user_id);
+			notify(
+				post.user_id,
+				'community',
+				'New comment',
+				`${actor.username} replied to your post`,
+				href,
+				actor.pfp || null,
+				actor.id
+			);
+		}
+	} else {
+		notifyWatchers(actor, targetId, told);
+	}
+
+	if (comment.parent_id) {
+		const parent = store.comments.find((x) => x.id === comment.parent_id);
+		if (parent && !told.has(parent.user_id)) {
+			told.add(parent.user_id);
+			notify(
+				parent.user_id,
+				'community',
+				'New reply',
+				`${actor.username} replied to your comment`,
+				href,
+				actor.pfp || null,
+				actor.id
+			);
+		}
+	}
+
+	for (const name of mentionedUsernames(comment.body)) {
+		const target = store.users.find((u) => u.username.toLowerCase() === name);
+		if (!target || told.has(target.id)) continue;
+		told.add(target.id);
+		notify(
+			target.id,
+			'community',
+			'Mention',
+			`${actor.username} mentioned you in a comment`,
+			href,
+			actor.pfp || null,
+			actor.id
+		);
+	}
+};
+
+/** `@name` as people type it; the caller resolves the name against real users. */
+const mentionedUsernames = (body: string): string[] => {
+	const names = new Set<string>();
+	for (const match of body.matchAll(/@([A-Za-z0-9_.-]{2,32})/g)) names.add(match[1].toLowerCase());
+	return [...names];
 };
 
 const postComment: Handler = async (ctx) => {
@@ -2929,33 +3002,7 @@ const postComment: Handler = async (ctx) => {
 		spoiler: Boolean(body.spoiler)
 	};
 	db().comments.push(c);
-	if (targetType === 'post') {
-		const post = db().posts.find((p) => p.id === targetId);
-		if (post)
-			notify(
-				post.user_id,
-				'community',
-				'New comment',
-				`${user.username} replied to your post`,
-				`/community/${post.id}`,
-				user.pfp || null,
-				user.id
-			);
-	}
-	if (targetType === 'episode') notifyWatchers(user, targetId);
-	if (targetType === 'episode' && c.parent_id) {
-		const parent = db().comments.find((x) => x.id === c.parent_id);
-		if (parent)
-			notify(
-				parent.user_id,
-				'community',
-				'New reply',
-				`${user.username} replied to your comment`,
-				`/watch/${targetId}`,
-				user.pfp || null,
-				user.id
-			);
-	}
+	notifyCommentCreated(user, c, targetId, targetType);
 	applyAward(
 		user,
 		socialAward({
@@ -3817,6 +3864,21 @@ const claimShop: Handler = async (ctx) => {
 	if (!item) return json({ success: false, message: 'Unknown item' }, { status: 404 });
 	if (body.type && body.type !== item.type)
 		return json({ success: false, message: 'Type mismatch' }, { status: 400 });
+	// Buying the same item twice used to charge twice and leave two claims, which is
+	// the cheapest exploit there is: the second purchase buys nothing and still costs.
+	// An item is owned once; claiming it again is a no-op that says so.
+	if (db().shop_claims.some((c) => c.user_id === user.id && c.item_id === item.id)) {
+		return ok({
+			success: true,
+			already_owned: true,
+			wallet: {
+				available: user.selenite,
+				earned: user.seleniteEarned ?? 0,
+				spent: user.seleniteSpent ?? 0
+			},
+			owned: { type: item.type, id: item.id }
+		});
+	}
 	if (user.selenite < item.price)
 		return json({ success: false, message: 'Not enough Selenite' }, { status: 402 });
 	user.selenite -= item.price;
