@@ -222,6 +222,12 @@ const span = (raw: any): { start: number; end: number; title?: string } | undefi
 			}
 		: undefined;
 
+const flatSpan = (start: unknown, end: unknown): { start: number; end: number } | undefined => {
+	const s = Number(start);
+	const e = Number(end);
+	return Number.isFinite(s) && Number.isFinite(e) && e > s ? { start: s, end: e } : undefined;
+};
+
 const toSource = (stream: any, provider: string, language: 'sub' | 'dub'): StreamSource | null => {
 	const origin = String(stream?.url ?? '').trim();
 	if (!/^https?:\/\//i.test(origin)) return null;
@@ -271,8 +277,8 @@ const toSource = (stream: any, provider: string, language: 'sub' | 'dub'): Strea
 		thumbnails: stream?.thumbnails_vtt
 			? `/api/v1/stream/thumbnails?${signQuery(b64(String(stream.thumbnails_vtt)), '', referer ? b64(referer) : '')}`
 			: undefined,
-		intro: span(stream?.intro),
-		outro: span(stream?.outro),
+		intro: span(stream?.intro) ?? flatSpan(stream?.intro_start, stream?.intro_end),
+		outro: span(stream?.outro) ?? flatSpan(stream?.outro_start, stream?.outro_end),
 		chapters: Array.isArray(stream?.chapters)
 			? stream.chapters
 					.filter((c: any) => Number.isFinite(c?.start) && Number.isFinite(c?.end))
@@ -395,6 +401,31 @@ const FULL_EPISODE = 120;
  * three inside a time budget; the first full-length result wins, and a shorter
  * clip is kept as a fallback so the player still has something to show.
  */
+/**
+ * A provider that just failed three times in a row is not asked again for a minute:
+ * the sweep is a race against the first playable manifest, and a dead host only
+ * costs the other providers time.
+ */
+const breaker = new Map<string, { fails: number; until: number }>();
+const BREAKER_THRESHOLD = 3;
+const BREAKER_COOLDOWN_MS = 60_000;
+const breakerOpen = (provider: string): boolean => {
+	const state = breaker.get(provider);
+	return Boolean(state && state.until > Date.now());
+};
+const breakerFail = (provider: string): void => {
+	const state = breaker.get(provider) ?? { fails: 0, until: 0 };
+	state.fails += 1;
+	if (state.fails >= BREAKER_THRESHOLD) {
+		state.until = Date.now() + BREAKER_COOLDOWN_MS;
+		state.fails = 0;
+	}
+	breaker.set(provider, state);
+};
+const breakerPass = (provider: string): void => {
+	breaker.delete(provider);
+};
+
 export async function resolveStreams(
 	anilistId: string | number,
 	ep: string | number,
@@ -443,7 +474,7 @@ export async function resolveStreams(
 		...(first ? [first] : []),
 		...rest.filter((p) => productive.has(p)),
 		...rest.filter((p) => !productive.has(p))
-	];
+	].filter((provider) => !breakerOpen(provider));
 	const tried: string[] = [];
 	const flaky: string[] = [];
 	const pool: { provider: string; sources: StreamSource[]; score: number; verified: boolean }[] =
@@ -455,18 +486,21 @@ export async function resolveStreams(
 	const notes = new Map<string, string>();
 	const diagnostics = () =>
 		notes.size ? ` Details: ${[...notes].map(([p, why]) => `${p} ${why}`).join('; ')}` : '';
-	const attempt = async (provider: string) => {
-		let sources: StreamSource[];
-		try {
-			sources = await fromProvider(provider, id, String(ep), language);
-		} catch (err) {
-			notes.set(provider, (err as Error)?.message ?? 'failed');
-			throw err;
-		}
-		if (!sources.length) {
-			notes.set(provider, 'no streams');
-			return null;
-		}
+        const attempt = async (provider: string) => {
+                let sources: StreamSource[];
+                try {
+                        sources = await fromProvider(provider, id, String(ep), language);
+                } catch (err) {
+                        notes.set(provider, (err as Error)?.message ?? 'failed');
+                        breakerFail(provider);
+                        throw err;
+                }
+                if (!sources.length) {
+                        notes.set(provider, 'no streams');
+                        breakerFail(provider);
+                        return null;
+                }
+                breakerPass(provider);
 		// Providers often list one CDN several times and a second CDN that answers
 		// where the first is blocked, so probe each distinct origin before choosing.
 		const byOrigin = new Map<string, StreamSource>();

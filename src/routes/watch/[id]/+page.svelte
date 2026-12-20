@@ -169,14 +169,53 @@ import { toV1Subtitles, isMp4Source } from '$lib/player-v1/adapt';
 	};
 
 	// A provider that cannot serve this viewer (geo-block, dead host, VPN filtering)
-	// should not end playback: the next source in the row is tried once, and the
-	// failed one is skipped for the rest of the episode.
+	// should not end playback. Waiting on each source in turn costs the viewer the sum of
+	// every dead host's timeout, so every remaining source is probed at once and the first
+	// manifest that answers takes over.
 	let failedServers = $state<string[]>([]);
-	const fallbackFromError = (): void => {
-		const list = namesFor(lang === 'dub' ? 'dub' : 'sub').map((entry) => entry.id);
-		const next = list.find((id) => id !== server && !failedServers.includes(id));
-		failedServers = [...failedServers, server];
-		if (next) pickSource(lang, next);
+	let failingOver = false;
+	const probeSource = async (entry: any): Promise<string | null> => {
+		const url = String(entry?.hls ?? '');
+		if (!url) return null;
+		const ctrl = new AbortController();
+		const timer = setTimeout(() => ctrl.abort(), 2500);
+		try {
+			const res = await fetch(url, { signal: ctrl.signal });
+			if (!res.ok) return null;
+			const body = await res.text();
+			return body.trimStart().startsWith('#EXTM3U') ? String(entry.id) : null;
+		} catch {
+			return null;
+		} finally {
+			clearTimeout(timer);
+		}
+	};
+	const fallbackFromError = async (): Promise<void> => {
+		// One sweep per failure: a player that fires several errors must not fan out into
+		// overlapping probes.
+		if (failingOver) return;
+		failedServers = [...new Set([...failedServers, server])];
+		const list = (servers as any[]).filter(
+			(entry) =>
+				(entry?.language ?? 'sub') === lang &&
+				entry?.id !== server &&
+				entry?.hls &&
+				!failedServers.includes(entry.id)
+		);
+		if (!list.length) return;
+		failingOver = true;
+		try {
+			const winner = await Promise.any(
+				list.map(async (entry) => {
+					const id = await probeSource(entry);
+					if (!id) throw new Error('unreachable');
+					return id;
+				})
+			).catch(() => null);
+			if (winner) pickSource(lang, winner);
+		} finally {
+			failingOver = false;
+		}
 	};
 
 	// Intro and outro spans come from the community skip database, keyed by MAL id;
@@ -223,9 +262,10 @@ import { toV1Subtitles, isMp4Source } from '$lib/player-v1/adapt';
 		lang;
 		void resolveLang(lang);
 		// The other track resolves in parallel, so switching audio never waits on a cold
-		// provider sweep and neither button is ever missing.
-		void resolveLang(lang === 'dub' ? 'sub' : 'dub');
-		if (lang !== 'dub' && epDub) void resolveLang('dub');
+		// provider sweep. A sub-only episode has no dub to find, so its providers are not
+		// swept at all.
+		const other = lang === 'dub' ? 'sub' : 'dub';
+		if (other === 'sub' || epDub) void resolveLang(other);
 	});
 	const STREAM = $derived(selectedServer?.hls ?? data.hls ?? data.hlsFallback ?? '');
 	const STREAM_FALLBACK = $derived(data.hlsFallback ?? '');
@@ -1180,8 +1220,8 @@ import { toV1Subtitles, isMp4Source } from '$lib/player-v1/adapt';
 										isMp4={isMp4Source(selectedServer?.kind)}
 										audio={lang === 'dub' ? 'dub' : 'sub'}
 										subtitles={toV1Subtitles(selectedServer?.subtitles ?? [])}
-										intro={skipSpans.intro ?? selectedServer?.intro ?? null}
-										outro={skipSpans.outro ?? selectedServer?.outro ?? null}
+										intro={selectedServer?.intro ?? skipSpans.intro ?? null}
+										outro={selectedServer?.outro ?? skipSpans.outro ?? null}
 										thumbnails={selectedServer?.thumbnails ??
 											servers.find((s: any) => s.thumbnails)?.thumbnails ??
 											''}
@@ -1207,8 +1247,8 @@ import { toV1Subtitles, isMp4Source } from '$lib/player-v1/adapt';
 								autoPlay={autoplay}
 								skipIntro={autoskip && skipIntroOn}
 								skipOutro={autoskip && skipOutroOn}
-								intro={skipSpans.intro ?? selectedServer?.intro ?? null}
-								outro={skipSpans.outro ?? selectedServer?.outro ?? null}
+								intro={selectedServer?.intro ?? skipSpans.intro ?? null}
+								outro={selectedServer?.outro ?? skipSpans.outro ?? null}
 								chapters={selectedServer?.chapters ?? []}
 								thumbnails={selectedServer?.thumbnails ??
 									servers.find((s: any) => s.thumbnails)?.thumbnails ??

@@ -4076,7 +4076,24 @@ const streamResolve: Handler = async (ctx) => {
 		return json({ success: false, servers: [], error: 'Unknown title.' }, { status: 404 });
 	const wantBoth = ctx.url.searchParams.get('lang') === 'both';
 	const id = anime?.anime_id ?? slug;
+	// A dub sweep costs a provider request per provider; an episode without the tag has
+	// nothing to find, so it is never started.
+	const dubOffered = (): boolean => {
+		if (!anime) return true;
+		const row = episodesFor(anime as any).find((entry) => Number(entry.number) === Number(ep));
+		if (row) return Boolean((row as { dub?: boolean }).dub);
+		return Number((anime as { dubbed?: number }).dubbed ?? 0) > 0;
+	};
+	const NO_DUB = {
+		success: false,
+		provider: null,
+		servers: [] as unknown[],
+		cache: null,
+		providers: null,
+		error: 'This episode has no dub.'
+	};
 	if (!wantBoth) {
+		if (lang === 'dub' && !dubOffered()) return ok(NO_DUB);
 		const playback = await resolvePlayback(id, anilist, ep, lang);
 		return ok({
 			success: playback.servers.length > 0,
@@ -4089,9 +4106,10 @@ const streamResolve: Handler = async (ctx) => {
 	}
 	// Both audio tracks are offered on every episode, so a dub is one click away
 	// even when the page opened on the sub (and the other way round).
+	const dubWanted = dubOffered();
 	const [sub, dub] = await Promise.all([
 		resolvePlayback(id, anilist, ep, 'sub'),
-		resolvePlayback(id, anilist, ep, 'dub')
+		dubWanted ? resolvePlayback(id, anilist, ep, 'dub') : Promise.resolve(null)
 	]);
 	const shape = (playback: typeof sub) => ({
 		success: playback.servers.length > 0,
@@ -4101,8 +4119,8 @@ const streamResolve: Handler = async (ctx) => {
 		providers: playback.providers ?? null,
 		error: playback.error ?? null
 	});
-	const primary = shape(lang === 'dub' ? dub : sub);
-	return ok({ ...primary, variants: { sub: shape(sub), dub: shape(dub) } });
+	const primary = shape((lang === 'dub' && dub ? dub : sub));
+	return ok({ ...primary, variants: { sub: shape(sub), dub: dub ? shape(dub) : NO_DUB } });
 };
 
 /** Where the resolver points and whether it answers. */
@@ -4302,6 +4320,9 @@ const ROUTES: [RegExp, Record<string, Handler>][] = [
 	[/^\/stream\/media$/, { GET: streamMedia }],
 	[/^\/stream\/subtitle$/, { GET: streamSubtitle }],
 	[/^\/stream\/thumbnails$/, { GET: streamThumbnails }],
+	// The reference player asks for `/proxy/hls`; same signed relay, same handler.
+	[/^\/proxy\/hls$/, { GET: streamManifest }],
+	[/^\/proxy\/segment$/, { GET: streamSegment }],
 	[/^\/stream\/thumb$/, { GET: streamThumb }],
 	[/^\/user$/, { GET: getUser }],
 	[/^\/user\/settings$/, { GET: getSettings, PATCH: patchSettings, POST: patchSettings }],
