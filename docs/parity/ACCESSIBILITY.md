@@ -272,3 +272,25 @@ status text and body survive the re-wrap, a 304 stays bodyless, and the chat
 first `event: batch` with the headers attached, so the re-wrap did not buffer.
 `tests/security-headers.test.ts` covers the first four; `audit-console` is clean
 across 22 routes with the policy active.
+
+## Touch layout bug found by the visual suite (2026-12-16h)
+
+The 44 px touch-target rule for links used to set `display: inline-block`. This file is
+unlayered and Tailwind's utilities live in `@layer utilities`, so the rule beat `.flex`
+regardless of specificity. On any coarse pointer (every phone and tablet) that turned
+flex CTAs into `inline-block`: the icon, being `display: block`, dropped onto its own
+line and every hero button grew from 44 px to 62 px, shifting the page below it.
+
+Fixed by splitting the rule: one unlayered rule for the 44 px minimum, and a second one
+that changes `display` only for links that are not already `.flex` / `.inline-flex`, and
+then to `inline-flex` so a leading icon keeps its row.
+
+Measured with `isMobile: true, hasTouch: true` at 390 px:
+
+| | before | after |
+|---|---|---|
+| `/` hero CTA box | 157 x 62 px, icon above label | 157 x 44 px, single row |
+| `(pointer: coarse)` | matched | matched |
+
+The visual suite compares against production, which still runs the older build, so its
+failures stay until the next deploy; the local build renders the fixed row.

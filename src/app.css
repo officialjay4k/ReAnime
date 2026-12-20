@@ -176,14 +176,24 @@ header :is(a, button)[aria-label]::after {
 	}
 
 	/* A title in a card list is a link, not prose, so it needs the target too.
-	   `inline-block` keeps it in the text flow while giving the box room to grow.
-	   Links inside a paragraph are exempt: they are read, not tapped. */
-	:where(a[href]):not(:where(p, blockquote) a):not(.player-shell *) {
-		display: inline-block;
-		min-height: 44px !important;
-		min-width: 44px !important;
-		align-content: center;
-	}
+   Links inside a paragraph are exempt: they are read, not tapped.
+
+   Size and display are two rules on purpose. This file is unlayered and Tailwind's
+   utilities sit in `@layer utilities`, so anything here outranks `.flex` whatever the
+   specificity: a bare `display: inline-block` turned every hero CTA into a stack of
+   icon over label on touch input. Only links that are not already flex get a display
+   change, and it is `inline-flex` so a leading icon keeps its row. */
+:where(a[href]):not(:where(p, blockquote) a):not(.player-shell *) {
+	min-height: 44px !important;
+	min-width: 44px !important;
+}
+
+:where(a[href]):not(:where(p, blockquote) a):not(.player-shell *):not(.flex):not(
+		.inline-flex
+	) {
+	display: inline-flex;
+	align-items: center;
+}
 
 	/* A poster's corner action sits inside a 48-60px wide card, so the 44px box
 	   spills past the poster edge and under the neighbouring image. Keep the
