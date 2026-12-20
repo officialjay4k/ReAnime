@@ -12,8 +12,10 @@ fails when a frame drifts or when a page stops carrying its content.
 | Baselines | `e2e/visual.spec.ts-snapshots/*.png`, 30 files (10 routes × 3 viewports) |
 | Gate | `.github/workflows/visual.yml` → `pull-request` job: builds the branch, serves it on `:12003`, runs the suite, blocks the merge on any drift |
 
-`/settings` does not exist: the nav's Settings entry points at
-`/profile/preferences`, which is the page tested here.
+`/settings` is an alias: it answers `308` to `/profile/preferences`, which is the
+page tested here. The suite targets the deployment, so a local run diffs the
+data-driven frames (`/watch` streams and poster, `/news` relative timestamps,
+`/leaderboard` XP) rather than the layout; compare those against production.
 
 ## What each test asserts
 

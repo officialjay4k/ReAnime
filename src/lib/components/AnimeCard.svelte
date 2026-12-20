@@ -460,7 +460,7 @@
 					{/if}
 					<div class="relative flex h-full flex-col">
 						<div class="flex items-center justify-between px-3 pt-3 pb-2">
-							<span class="text-[9px] font-bold tracking-[0.15em] text-white/40 uppercase"
+							<span class="text-[9px] font-bold tracking-[0.15em] text-white/60 uppercase"
 								>Add to list</span
 							>
 							<button
@@ -587,7 +587,7 @@
 												<span class="truncate">{list.name}</span>
 											</button>
 										{:else}
-											<p class="px-2 py-1 text-[10px] text-white/40">No lists yet</p>
+											<p class="px-2 py-1 text-[10px] text-white/60">No lists yet</p>
 										{/each}
 									</div>
 								{/if}

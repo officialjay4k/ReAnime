@@ -2713,9 +2713,21 @@ from the criteria (see DECISIONS.md).
    `/admin/users` paginates, `/api/v1/health` reports store and edge counters,
    `scripts/audit-secrets.mjs` fails on a credential in the client bundle.
    `docs/harness/EGRESS.md`.
-3. **bf313a0e — watch reward anti-cheat.** NEXT.
-4. **45189584 — visual regression.** TODO.
-5. **e41896b4 — product polish.** TODO.
+3. **bf313a0e — watch reward anti-cheat.** DONE. A beat that lands while another
+   session for the same account is still beating credits nothing and counts a
+   strike; three strikes freeze payouts for the day. The `watch_3` quest counts
+   verified sessions instead of progress rows, so three crafted POSTs no longer
+   complete it. `tests/watch-guard.test.ts` 16 cases.
+4. **45189584 — visual regression.** DONE (earlier session).
+5. **e41896b4 — product polish.** DONE. Contrast: the four readable
+   `text-white/40` labels moved to `/60`; axe now reports zero violations on 21
+   routes and prints the offending node, not just the rule. Touch targets: header,
+   hero, skip link and menu items grow to 44 px under `pointer: coarse` only
+   (404 → 339 undersized controls at 390 px; the dense chip rows are documented
+   in DECISIONS.md as a deliberate stop). Old paths (`/settings`, `/w2g`,
+   `/browse`, twelve more) answer a 308 to the page that replaced them.
+   `scripts/audit-console.mjs` is new: 24 signed-in routes, zero console errors,
+   zero failed requests. Page sweep 18/18, CLS 6/6 inside budget.
 
 ## Overnight queue — session 3
 
@@ -2726,5 +2738,7 @@ from the criteria (see DECISIONS.md).
 | Visual regression gate | done | `VISUAL_REGRESSION.md`, 30 baselines, PR job |
 | Comment sanitization | done | `tests/markdown-xss.test.ts`, browser check |
 | Rate limiting / abuse | done | `ABUSE_LIMITS.md`, `tests/ratelimit.test.ts` |
+| bf313a0e anti-cheat | done | `WATCH_REWARDS.md`, `tests/watch-guard.test.ts` |
+| e41896b4 polish | done | axe 0/21 routes, `audit-console.mjs`, DECISIONS.md |
 
 Still open: nothing from the queue is unstarted.

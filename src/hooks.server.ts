@@ -2,6 +2,7 @@ import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
 import type { Handle, HandleServerError } from '@sveltejs/kit';
 import { applyDocumentCacheHeaders, isDocument } from '$lib/server/cache-headers';
 import { redirect } from '@sveltejs/kit';
+import { aliasTarget } from '$lib/server/aliases';
 import {
 	initStore,
 	recoverFromEdge,
@@ -104,6 +105,11 @@ async function edgeRoute(event: Parameters<Handle>[0]['event']): Promise<Respons
 export const handle: Handle = async ({ event, resolve }) => {
 	const handled = await edgeRoute(event);
 	if (handled) return handled;
+	// Old paths keep working; a redirect costs one round trip and no store access.
+	if (event.request.method === 'GET' || event.request.method === 'HEAD') {
+		const alias = aliasTarget(event.url.pathname, event.url.search);
+		if (alias) redirect(308, alias);
+	}
 	// Workers reach Postgres through Hyperdrive; the pool cannot read a binding.
 	const binding = (
 		event.platform?.env as { HYPERDRIVE?: { connectionString?: string } } | undefined

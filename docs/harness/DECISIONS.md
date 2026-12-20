@@ -1346,11 +1346,21 @@ the site and a genuine miss on a phone. On coarse pointers the star grows to
 1.85rem and both zones take the full 44 px row height, so each half-star is now
 ~15×44.
 
-What we left: the header icon buttons and the nav chips sit at 36–40 px, which
-is upstream's own geometry and clears AA. Padding them to 44 px would move the
-header's baseline and the whole page's top spacing, so the choice is to match
-the original and record the gap rather than redraw the chrome. Inline links in
-prose (genre, studio, year) are exempt under the inline-link exception.
+The header and hero followed later, by a route that does not redraw anything:
+`@media (pointer: coarse)` grows the *box* of `.hdr button`, `.hdr a[href]`,
+`.hero-cta`, `.skip-link`, `.sb-item` and `.user-menu-item` to 44 px. A mouse
+still sees upstream's 32–40 px geometry and the desktop screenshots are
+unchanged; a finger gets the target it needs. Re-measured with
+`scripts/audit-targets.mjs` at 390 px: 404 undersized controls across nine
+routes before, 339 after, with the header, hero and skip link cleared.
+
+What is still under 44 px: the dense secondary chips — sub/dub badges,
+carousel dots and arrows, the episode number grid, the watchlist icon on a card.
+They sit 4–8 px apart in rows whose spacing is part of the layout, so growing
+each box makes neighbouring hit areas overlap and a tap lands on the wrong
+episode. That is worse than a small target, so they keep their designed size and
+the gap is recorded here instead of hidden. Inline links in prose (genre,
+studio, year) are exempt under the inline-link exception.
 
 ## Documents are never cacheable (2026-12-20)
 
