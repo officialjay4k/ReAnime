@@ -2977,3 +2977,35 @@ cannot happen quietly.
 
 Still open: the Cloudflare deploy, which needs a valid API token; the cutover is
 scripted and documented in `docs/harness/CUTOVER.md`.
+
+## Resolve latency (2026-12-20)
+
+The player's cold resolve spent its time in three places that had nothing to do
+with the provider that finally answered: an advisory health probe awaited in
+front of the sweep (up to 8 s on a cold sibling), a batch that waited for its
+slowest member before the first source could be used, and a CDN probe that ran
+before anything was returned.
+
+Changes, all in the resolve path:
+
+- the health probe runs beside the sweep and is only consulted when nothing came back;
+- a provider's answer is applied as soon as it lands, and the wave ends at the
+  first success plus a 1.2 s grace, or at a 2.4 s first-wave cap, whichever is first;
+- the CDN probe is capped at 300 ms, checks one origin, and is skipped for a
+  provider that already played in this isolate;
+- a failed provider is remembered for 60 s instead of 5 s;
+- the edge entry lives 180 s, matching how long provider links survive;
+- the watch page warms the resolver while it renders, and the player prefetches
+  the next episode once one plays.
+
+Measured on live (`ch.4kun.top`), fresh episode numbers so every request missed
+both caches:
+
+| | before | after |
+| --- | --- | --- |
+| cold resolve | 6.3 s / 4.7 s / 5.2 s (8.7 s reported) | 2.4 s / 2.5 s / 3.7 s |
+| warm resolve | 0.84 s | 0.06–0.10 s |
+| next episode (prefetched) | full sweep | 10 ms to first frame |
+
+`server-timing: store;dur=…, resolve;dur=…` is now on the resolve response so the
+split can be read straight off a curl.

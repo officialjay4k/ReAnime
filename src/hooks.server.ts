@@ -125,6 +125,17 @@ export const handle: Handle = async ({ event, resolve }) => {
 		(event.platform as unknown as { caches?: { default?: Cache } } | undefined)?.caches?.default
 	);
 	setStreamSecret(env?.STREAM_TOKEN_SECRET);
+	// A watch page is always followed by a resolve, and the sibling resolver pays a cold
+	// start on its first call. Starting that call while the document renders keeps the
+	// cold start off the player's path.
+	if (event.request.method === 'GET' && event.url.pathname.startsWith('/watch/')) {
+		event.platform?.ctx?.waitUntil(
+			(async () => {
+				const { isUp } = await import('$lib/server/anivexa');
+				await isUp();
+			})() as Promise<void>
+		);
+	}
 	if (binding?.connectionString) setInlineWrites(true);
 	if (binding?.connectionString)
 		setInlineFeeds(true, (work) => event.platform?.ctx?.waitUntil(work as Promise<void>));

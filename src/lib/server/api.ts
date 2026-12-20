@@ -160,7 +160,8 @@ import { getEdgeCache, edgeMetrics } from '$lib/server/edge-cache';
 type Ctx = { cookies: Cookies; url: URL; request: Request; params: Record<string, string> };
 type Handler = (ctx: Ctx) => Response | Promise<Response>;
 
-const ok = (data: unknown, status = 200) => json(data as object, { status });
+const ok = (data: unknown, status = 200, headers?: Record<string, string>) =>
+	json(data as object, { status, ...(headers ? { headers } : {}) });
 const authed = (ctx: Ctx): User => {
 	const session = currentUser(ctx.cookies);
 	if (!session) throw error(401, 'Not signed in');
@@ -4467,14 +4468,22 @@ const streamResolve: Handler = async (ctx) => {
 	if (!wantBoth) {
 		if (lang === 'dub' && !dubOffered()) return ok(NO_DUB);
 		const playback = await resolvePlayback(id, anilist, ep, lang);
-		return ok({
-			success: playback.servers.length > 0,
-			provider: playback.provider ?? null,
-			servers: playback.servers,
-			cache: playback.cache ?? 'miss',
-			providers: playback.providers ?? null,
-			error: playback.error ?? null
-		});
+		// Where the milliseconds went, so a slow resolve can be read straight off a curl.
+		const timing = playback.timing
+			? `store;dur=${playback.timing.store}, resolve;dur=${playback.timing.resolve}`
+			: undefined;
+		return ok(
+			{
+				success: playback.servers.length > 0,
+				provider: playback.provider ?? null,
+				servers: playback.servers,
+				cache: playback.cache ?? 'miss',
+				providers: playback.providers ?? null,
+				error: playback.error ?? null
+			},
+			200,
+			timing ? { 'server-timing': timing } : undefined
+		);
 	}
 	// Both audio tracks are offered on every episode, so a dub is one click away
 	// even when the page opened on the sub (and the other way round).

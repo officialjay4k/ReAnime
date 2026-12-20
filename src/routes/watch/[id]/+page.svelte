@@ -65,6 +65,8 @@ import { toV1Subtitles, isMp4Source } from '$lib/player-v1/adapt';
 	let failure = $state('');
 	const done = new Set<string>();
 	const inflight = new Set<string>();
+	// Episodes already warmed in the background, so a click never pays for a sweep.
+	const prefetched = new Set<number>();
 
 	// Resolutions are cached per episode, so the list has to be narrowed to the
 	// episode on screen or the previous one keeps winning the lookup.
@@ -152,6 +154,18 @@ import { toV1Subtitles, isMp4Source } from '$lib/player-v1/adapt';
 		} finally {
 			// A failed resolve stays open so the next server pick asks again.
 			if (rows.length) done.add(key);
+			// The next episode is one click away; resolving it now keeps that click instant
+			// and keeps the sweep off the path of the episode being watched.
+			if (
+				rows.length &&
+				!prefetched.has(epNumber + 1) &&
+				episodes.some((e: any) => e.number === epNumber + 1)
+			) {
+				prefetched.add(epNumber + 1);
+				void get(
+					`/api/v1/stream/resolve?anime=${encodeURIComponent(id)}&ep=${epNumber + 1}&lang=${target}`
+				).catch(() => {});
+			}
 			inflight.delete(key);
 			pendingKeys = pendingKeys.filter((entry) => entry !== key);
 		}

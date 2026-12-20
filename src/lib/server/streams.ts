@@ -284,6 +284,8 @@ export interface Playback {
 	error?: string;
 	/** Which providers answered, and which refused the probe. */
 	providers?: { provider: string; verified: boolean; note?: string }[];
+	/** Where the milliseconds went, for the `server-timing` header. */
+	timing?: { store: number; resolve: number };
 }
 
 /**
@@ -308,8 +310,9 @@ export async function resolvePlayback(
 	episode: number | string,
 	lang: 'sub' | 'dub'
 ): Promise<Playback> {
+	const storeStart = Date.now();
 	const owned = await serversFor(animeId, episode, lang);
-	if (owned.length) return { servers: owned };
+	if (owned.length) return { servers: owned, timing: { store: Date.now() - storeStart, resolve: 0 } };
 
 	const { resolveStreams } = await import('./anivexa');
 	const id = String(anilistId ?? '').trim();
@@ -320,7 +323,9 @@ export async function resolvePlayback(
 		};
 	}
 
+	const resolveStart = Date.now();
 	const resolved = await resolveStreams(id, episode, lang);
+	const timing = { store: resolveStart - storeStart, resolve: Date.now() - resolveStart };
 	if (!resolved.ok) return { servers: [], error: resolved.reason };
 
 	const servers: ServerOption[] = resolved.sources.map((source, index) => ({
@@ -344,6 +349,7 @@ export async function resolvePlayback(
 		embed: null
 	}));
 	return {
+		timing,
 		servers,
 		provider: resolved.provider,
 		cache: resolved.cache ?? 'miss',

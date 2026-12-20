@@ -121,20 +121,25 @@ const call = async (url: string, init?: RequestInit): Promise<Response> => {
 const base = (): string =>
 	(baseOverride || process.env.ANIVEXA_API_URL?.trim() || DEFAULT_BASE).replace(/\/+$/, '');
 
-const BUDGET_MS = Number(process.env.STREAM_RESOLVE_BUDGET_MS ?? 25_000);
-const PROVIDER_TIMEOUT_MS = Number(process.env.STREAM_PROVIDER_TIMEOUT_MS ?? 6_000);
+const BUDGET_MS = Number(process.env.STREAM_RESOLVE_BUDGET_MS ?? 12_000);
+const PROVIDER_TIMEOUT_MS = Number(process.env.STREAM_PROVIDER_TIMEOUT_MS ?? 3_500);
 // Provider links are signed and stop resolving within minutes, so a long cache is
 // a cache of 404s. The client re-resolves when playback dies; this keeps the
 // window small enough that it rarely has to.
 const CACHE_TTL = Number(process.env.STREAM_CACHE_TTL_MS ?? 3 * 60_000);
 // Probing a CDN from the Worker's egress is a bonus, never a gate: a slow probe
 // must not delay a source the resolver already returned.
-const PROBE_BUDGET_MS = Number(process.env.STREAM_PROBE_BUDGET_MS ?? 2_500);
+const PROBE_BUDGET_MS = Number(process.env.STREAM_PROBE_BUDGET_MS ?? 300);
 // Enough distinct providers to fill the menu is the goal now: the reference
 // player offers one button per provider, not one CDN twice.
-const COLLECT_MS = Number(process.env.STREAM_COLLECT_MS ?? 9_000);
+const COLLECT_MS = Number(process.env.STREAM_COLLECT_MS ?? 5_000);
+// Once one provider can play, the menu's other buttons are worth only a short wait.
+const FIRST_SUCCESS_GRACE_MS = Number(process.env.STREAM_FIRST_GRACE_MS ?? 1_200);
 const TARGET_PROVIDERS = Number(process.env.STREAM_TARGET_PROVIDERS ?? 3);
-const FAIL_TTL = 5_000;
+// The first wave is the one the player waits for; the third button is not worth more.
+const FIRST_WAVE_CAP_MS = Number(process.env.STREAM_FIRST_WAVE_CAP_MS ?? 2_400);
+// A provider that just failed is not worth a second probe on the next episode.
+const FAIL_TTL = 60_000;
 
 export const MEDIA_HEADERS = {
 	'user-agent':
@@ -172,12 +177,12 @@ export async function isUp(): Promise<boolean> {
 	try {
 		// A cold sibling Worker answers in seconds; 2.5 s marked it down and
 		// then served that verdict for a minute.
-		const res = await call(`${base()}/`, { signal: AbortSignal.timeout(8000) });
+		const res = await call(`${base()}/`, { signal: AbortSignal.timeout(2_000) });
 		upValue = res.status < 500;
 	} catch {
 		upValue = false;
 	}
-	upUntil = Date.now() + (upValue ? 60_000 : 10_000);
+	upUntil = Date.now() + (upValue ? 60_000 : 30_000);
 	return upValue;
 }
 
@@ -458,14 +463,9 @@ export async function resolveStreams(
 		}
 	}
 
-	if (!(await isUp())) {
-		const value: ResolveResult = {
-			ok: false,
-			reason: `The episode resolver at ${base()} is not answering.`
-		};
-		cache.set(cacheKey, { at: Date.now(), value });
-		return value;
-	}
+	// The probe is advisory: a sweep that answers proves the resolver is up, so its
+	// verdict is only consulted when nothing came back.
+	const upCheck = isUp();
 
 	const deadline = Date.now() + BUDGET_MS;
 	const first = preferred.get(id);
@@ -506,13 +506,17 @@ export async function resolveStreams(
 		const byOrigin = new Map<string, StreamSource>();
 		for (const source of sources)
 			if (!byOrigin.has(source.origin)) byOrigin.set(source.origin, source);
-		const probes = [...byOrigin.entries()].slice(0, 4);
-		const measured = await Promise.race([
-			Promise.all(probes.map(([, source]) => measure(source))),
-			new Promise<Measurement[]>((resolve) =>
-				setTimeout(() => resolve(probes.map(() => ({ ok: false, seconds: 0 }))), PROBE_BUDGET_MS)
-			)
-		]);
+		const probes = [...byOrigin.entries()].slice(0, 1);
+		// A provider that already played in this isolate is trusted: the probe only ranks
+		// sources, and it is the last second the player waits for.
+		const measured: Measurement[] = productive.has(provider)
+			? probes.map(() => ({ ok: true, seconds: 0 }))
+			: await Promise.race([
+					Promise.all(probes.map(([, source]) => measure(source))),
+					new Promise<Measurement[]>((resolve) =>
+						setTimeout(() => resolve(probes.map(() => ({ ok: false, seconds: 0 }))), PROBE_BUDGET_MS)
+					)
+				]);
 		const reachable = new Set(probes.filter((_, i) => measured[i].ok).map(([origin]) => origin));
 		const seconds = measured.reduce(
 			(max, item) => (item.ok && item.seconds > max ? item.seconds : max),
@@ -541,45 +545,54 @@ export async function resolveStreams(
 	const collectDeadline = Math.min(deadline, Date.now() + COLLECT_MS);
 	const distinctVerified = () =>
 		new Set(pool.filter((c) => c.verified && c.sources.length).map((c) => c.provider));
-	while (queue.length && Date.now() < collectDeadline) {
-		const batch = queue.splice(0, 3);
-		tried.push(...batch);
-		// A provider that never answers must not hold the sweep past its budget.
-		const settled = await Promise.race([
-			Promise.allSettled(batch.map(attempt)),
-			new Promise<PromiseSettledResult<Awaited<ReturnType<typeof attempt>>>[]>((resolve) =>
-				setTimeout(
-					() =>
-						resolve(
-							batch.map(
-								() => ({ status: 'rejected', reason: new Error('budget') }) as PromiseRejectedResult
-							)
-						),
-					Math.max(
-						250,
-						Math.min(
-							collectDeadline - Date.now(),
-							// The first wave is what the player waits for; later waves only add
-							// buttons, so they get a short leash.
-							tried.length <= 3 ? PROVIDER_TIMEOUT_MS : BONUS_WAVE_MS
-						)
-					)
-				)
-			)
-		]);
-		for (const [i, result] of settled.entries()) {
-			if (result.status === 'rejected') {
-				flaky.push(batch[i]);
-				continue;
-			}
-			const candidate = result.value;
-			if (!candidate) continue;
+	/** Providers that answered with something playable, probe or no probe. */
+	const readyCount = () => new Set(pool.map((c) => c.provider)).size;
+	let firstSuccessAt = 0;
+	/** Apply one provider's answer as soon as it lands, so a slow sibling cannot hold it. */
+	const runProvider = async (provider: string) => {
+		try {
+			const candidate = await attempt(provider);
+			if (!candidate) return;
 			pool.push(candidate);
 			productive.add(candidate.provider);
 			if (!best || candidate.score > best.score) best = candidate;
+			if (!firstSuccessAt) firstSuccessAt = Date.now();
+		} catch {
+			flaky.push(provider);
 		}
-		// One provider is enough to start playing, but the menu wants a button per
-		// provider, so the sweep continues until it has a few or runs out of budget.
+	};
+	while (queue.length && Date.now() < collectDeadline) {
+		const batch = queue.splice(0, 3);
+		tried.push(...batch);
+		// The player is waiting on this answer, so the wave ends at whichever comes first:
+		// the whole batch, its budget, or a short grace after the first provider that plays.
+		const wave = Promise.all(batch.map(runProvider));
+		const until =
+			Date.now() +
+			Math.max(
+				250,
+				Math.min(
+					collectDeadline - Date.now(),
+					// The first wave is what the player waits for; later waves only add
+					// buttons, so they get a short leash.
+					tried.length <= 3 ? Math.min(PROVIDER_TIMEOUT_MS, FIRST_WAVE_CAP_MS) : BONUS_WAVE_MS
+				)
+			);
+		while (Date.now() < until) {
+			const done = await Promise.race([
+				wave.then(() => true),
+				new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 50))
+			]);
+			if (done) break;
+			// One provider already plays; its siblings only fill the menu, so they get a
+			// short grace rather than the whole budget.
+			if (readyCount() >= 2 && firstSuccessAt && Date.now() - firstSuccessAt >= FIRST_SUCCESS_GRACE_MS)
+				break;
+		}
+		// The wave is over; another one would only add a button the user can get on a
+		// reload, and the prefetch already warms it for the next episode.
+		if (readyCount() >= 2) break;
+		if (firstSuccessAt && Date.now() - firstSuccessAt >= FIRST_SUCCESS_GRACE_MS) break;
 		if (distinctVerified().size >= TARGET_PROVIDERS) break;
 		// Sweeping the whole catalogue costs seconds; a shortlist covers the titles
 		// whose usual providers answered.
@@ -607,7 +620,9 @@ export async function resolveStreams(
 	// Four buttons, and the later ones should try a different provider rather than
 	// another CDN of the same one.
 	const merged: StreamSource[] = [];
-	if (best) {
+	// `best` is assigned from inside a provider task, so the compiler will not narrow it.
+	const winner = best;
+	if (winner) {
 		const seen = new Set<string>();
 		const perProvider = new Map<string, number>();
 		const push = (source: StreamSource) => {
@@ -621,21 +636,20 @@ export async function resolveStreams(
 			merged.push(source);
 		};
 		const others = [...pool]
-			.filter((c) => c.provider !== best.provider && c.verified && c.sources.length)
+			.filter((c) => c.provider !== winner.provider && c.sources.length)
 			.sort((a, b) => b.score - a.score);
-		const firsts = [
-			best.sources[0],
+		// The winning provider's own second source goes out before another provider's
+		// first: a source we already know plays beats an unknown one in the menu.
+		const ladder = [
+			...winner.sources.slice(0, 2),
 			...others.map((c) => ({
 				...c.sources[0],
 				id: `${c.provider}:${c.sources[0].id}`,
 				label: `${c.sources[0].label} · ${c.provider}`
-			}))
+			})),
+			...others.map((c) => c.sources[1]).filter(Boolean)
 		].filter(Boolean) as StreamSource[];
-		firsts.forEach(push);
-		const seconds = [best.sources[1], ...others.map((c) => c.sources[1])].filter(
-			Boolean
-		) as StreamSource[];
-		seconds.forEach(push);
+		ladder.forEach(push);
 	}
 
 	const providerNotes: ProviderNote[] = [...pool]
@@ -643,10 +657,15 @@ export async function resolveStreams(
 		.map((c) => ({ provider: c.provider, verified: c.verified, note: notes.get(c.provider) }));
 	const value: ResolveResult = best
 		? { ok: true, provider: best.provider, sources: merged, providers: providerNotes }
-		: {
-				ok: false,
-				reason: `No provider had episode ${ep} (tried ${tried.join(', ')}).${diagnostics()}`
-			};
+		: (await upCheck)
+			? {
+					ok: false,
+					reason: `No provider had episode ${ep} (tried ${tried.join(', ')}).${diagnostics()}`
+				}
+			: {
+					ok: false,
+					reason: `The episode resolver at ${base()} is not answering.`
+				};
 	cache.set(cacheKey, { at: Date.now(), value });
 	if (value.ok) for (const source of value.sources) owners.set(source.url, cacheKey);
 	if (edge && value.ok) {
@@ -654,7 +673,7 @@ export async function resolveStreams(
 			await edge.put(
 				edgeKey,
 				new Response(JSON.stringify(value), {
-					headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=600' }
+					headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=180' }
 				})
 			);
 		} catch {
