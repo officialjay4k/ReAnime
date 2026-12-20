@@ -85,22 +85,23 @@ enough.
 
 ## Current state (2026-12-16)
 
-| Where                          | Accounts                   | Note                                     |
-| ------------------------------ | -------------------------- | ---------------------------------------- |
-| `reanime` document (the truth) | 2 — `J5rdyn`, `owner`      | verified twice, `scripts/qa-cleanup.mjs` |
-| `cloudhub`                     | 2                          |                                          |
-| `reanime_audit` + pfp schemas  | 0                          |                                          |
-| live worker isolates           | 2, 3 or `null` per isolate | see below                                |
+| Where                          | Accounts              | Note                                     |
+| ------------------------------ | --------------------- | ---------------------------------------- |
+| `reanime` document (the truth) | 2 — `J5rdyn`, `owner` | verified twice, `scripts/qa-cleanup.mjs` |
+| `cloudhub`                     | 2                     |                                          |
+| `reanime_audit` + pfp schemas  | 0                     |                                          |
+| live worker isolates           | 2 after recycle       | see below                                |
 
 The live count varies because `/api/v1/health?store=1` reports the document an
 isolate holds in memory, and isolates that were warm before the purge still hold
 their pre-purge copy: six samples gave `2, None, 3, None, 2, 3`, and one isolate
-still answered 3 after seven idle minutes. The stored document is 2 and the purge
-held — no stale isolate has written its extra row back, because an isolate only
-commits when it serves a write. The divergence closes when those isolates recycle,
-or immediately after the deploy that carries `reset_token`, which makes a stale
-isolate's write lose. That deploy is still blocked: `npx wrangler deploy` cannot
-authenticate, and no admin endpoint would push a purge through a warm isolate
+still answered 3 after seven idle minutes. The stored document was 2 throughout
+and the purge held — no stale isolate wrote its extra row back, because an isolate
+only commits when it serves a write. The last check, after the stale isolates had
+recycled, read **2 both live and stored**, so the divergence closed on its own.
+The deploy that carries `reset_token` makes that permanent by rejecting a stale
+isolate's write; it is still blocked, because `npx wrangler deploy` cannot
+authenticate and no admin endpoint would push a purge through a warm isolate
 (there is no user-delete route; `/admin/import` would need the owner's password).
 
 The one test account removed was `e2evo236c`. Since then the document has held at
