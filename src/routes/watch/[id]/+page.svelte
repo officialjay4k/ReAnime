@@ -604,6 +604,9 @@ import { mergeServers } from '$lib/server-menu';
 	// The Svelte player reports duration itself; the v1 island reports it separately.
 	function save(t: number, duration: number) {
 		progressSaver.save(t, duration || playerDuration || 0);
+		// The legacy player reports progress through here, and it needs the same menu fill as
+		// the island: without it the page keeps the single button the race returned.
+		if (t > 0) void fillMenu();
 	}
 
 	// Relations arrive as bare AniList links; ones we have no artwork or title for

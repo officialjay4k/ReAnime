@@ -329,9 +329,21 @@ export async function resolvePlayback(
 	const timing = { store: resolveStart - storeStart, resolve: Date.now() - resolveStart };
 	if (!resolved.ok) return { servers: [], error: resolved.reason };
 
+	// Two providers can hand out the same embed name, and two buttons reading the same word
+	// is a coin toss for the viewer. A slot name like "HD-2" says nothing either, so it is
+	// replaced by the provider it came from.
+	const names = new Set<string>();
+	const uniqueLabel = (base: string, provider: string) => {
+		const pretty = provider === 'reanime' ? 'ReAnime' : provider.charAt(0).toUpperCase() + provider.slice(1);
+		const stem = !base || /^HD-\d+$/i.test(base) ? pretty : base;
+		let label = stem;
+		for (let n = 2; names.has(label); n++) label = `${stem} ${n}`;
+		names.add(label);
+		return label;
+	};
 	const servers: ServerOption[] = resolved.sources.map((source, index) => ({
 		id: serverName(index),
-		label: source.server || serverName(index),
+		label: uniqueLabel(source.server || serverName(index), source.provider),
 		quality: 'auto',
 		language: lang,
 		provider: source.provider,

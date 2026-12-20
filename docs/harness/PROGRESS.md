@@ -3504,3 +3504,45 @@ Verified 2026-12-18 on `ch.4kun.top`:
   clicked and playing (readyState 4).
 - The anihq VOE source returns 502 through our own manifest proxy; it is now filtered out
   by the measurement step instead of appearing as a button that cannot open.
+
+### The menu was capped at three providers, and that cap was the bug
+
+`PROVIDER_LIMIT = 3` with `SHORTLIST = mmani, anihq, anikoto` meant a whole-menu request never
+asked anyone else, so no amount of waiting could add a fourth button. The availability probe
+could not fix it either: it costs one `/episodes` call per provider named and a fourteen
+provider probe runs past its 1.5 s budget every time, so it always returned null and the
+blind order stood — and that order puts `reanime` and `kaa` (both of which hang) ahead of
+`animeheaven`, which answers with five streams.
+
+What the menu does now, and only the menu:
+
+- plans eight providers in a latency order — shortlist, then `anipm, animeheaven, pahenime,
+  animegg`, then the rest — instead of three in `PROVIDERS` order;
+- runs them as a pool of four, because the resolver host queues its own scrapes and eight at
+  once made every one of them slower than four at a time;
+- gives each scrape 16 s and the sweep 24 s. Nothing waits on this call: the video is already
+  playing by the time it lands;
+- builds the ladder round-robin, one source per provider before any provider gets a second;
+- measures every extra source before offering it, and drops the ones that cannot open.
+
+Measured on `ch.4kun.top` after deploy `a94b39a4`, all manifests 200:
+
+```
+attack-on-titan  ep1  4 servers / 3 providers
+  HD-2 MMani R-HD   mmani        HD-1 AnimeHeaven  animeheaven
+  HD-3 Vidstream-2  anikoto      HD-4 AnimeHeaven 2 animeheaven
+one-piece        ep1  4 servers / 3 providers  (same shape)
+naruto           ep1  4 servers / 3 providers  (same shape)
+```
+
+Why the others stay out, checked one provider at a time against the resolver for AoT ep 1:
+mmani 1 stream, anikoto 8, animeheaven 5, anipm 2 — all included; anihq 2 but both are VOE
+links that 502 through our manifest proxy, so they are dropped; pahenime 403, kaa and animegg
+500, reanime and anizone time out, animenosub / animedunya / animeonsen / animesalt return
+zero streams. `kaa` and `animegg` do not carry this episode in practice, which is why asking
+them produced nothing rather than producing buttons.
+
+Browser, One Piece ep 2 at 1440: fast call 1 server, fill 4 servers, five visible pills
+(three sub, one dub) and all five clicked and playing. The fill only ran on the island player
+before this; the legacy player reported progress through `save()` and never asked for the
+menu, so the page kept its single button. Both paths fill now.

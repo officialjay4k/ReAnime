@@ -130,6 +130,24 @@ const PROVIDER_TIMEOUT_MS = Number(process.env.STREAM_PROVIDER_TIMEOUT_MS ?? 4_5
 // Providers asked per resolve. Every `/watch` call is a scrape on the API host, so the
 // shortlist is what keeps one page view from costing fourteen of them.
 const PROVIDER_LIMIT = Math.max(1, Number(process.env.STREAM_PROVIDER_LIMIT ?? 3));
+// The menu is a background call, so it may ask every provider the availability probe names
+// instead of the three the first frame can afford. Every one of them is a scrape, hence a
+// ceiling: the sweep that found the winner has already proved the resolver is up.
+const MENU_PROVIDER_LIMIT = Math.max(PROVIDER_LIMIT, Number(process.env.STREAM_MENU_PROVIDERS ?? 8));
+// Nothing waits on the menu, so a provider that needs nine seconds to scrape still earns a
+// button; the first frame is long gone by then.
+const MENU_PROVIDER_TIMEOUT_MS = Number(process.env.STREAM_MENU_PROVIDER_TIMEOUT_MS ?? 16_000);
+// Scrapes in flight at once for the menu. The host queues them, so a wider fan-out is slower.
+const MENU_CONCURRENCY = Math.max(1, Number(process.env.STREAM_MENU_CONCURRENCY ?? 4));
+// Providers that answer with streams but sit behind the shortlist in `PROVIDERS`. The menu
+// asks them before the ones that hang, because a slot spent on a provider that never answers
+// is a button the viewer does not get.
+const MENU_PREFERENCE = (process.env.STREAM_MENU_PREFERENCE ?? 'anipm,animeheaven,pahenime,animegg')
+        .split(',')
+        .map((p) => p.trim())
+        .filter(Boolean);
+// Buttons in the menu. One per provider first, so this is really "how many hosts".
+const MENU_SOURCES = Math.max(4, Number(process.env.STREAM_MENU_SOURCES ?? 6));
 /**
  * Asked first, in this order, because the order is a promise about latency: mmani answers
  * in about a second, anihq in four to six, anikoto in eight to eleven. The first playable
@@ -222,7 +240,7 @@ const PROBE_BUDGET_MS = Number(process.env.STREAM_PROBE_BUDGET_MS ?? 300);
 const FIRST_SUCCESS_GRACE_MS = Number(process.env.STREAM_FIRST_GRACE_MS ?? 400);
 // A fill has no viewer waiting on it, so the providers that lost the race are given the
 // time they need to add their buttons to the menu.
-const MENU_BUDGET_MS = Number(process.env.STREAM_MENU_BUDGET_MS ?? 12_000);
+const MENU_BUDGET_MS = Number(process.env.STREAM_MENU_BUDGET_MS ?? 24_000);
 // A cached answer this rich is already a menu, so a fill reuses it instead of scraping.
 const MENU_ENOUGH = 3;
 // A provider that just failed is not worth a second probe on the next episode.
@@ -649,13 +667,12 @@ export async function resolveStreams(
 		...rest.filter((p) => productive.has(p)),
 		...rest.filter((p) => !productive.has(p))
 	].filter((provider) => !breakerOpen(provider));
-	// The probe answers "who has this episode", and it earns its round trip only when the
-	// shortlist is longer than the slots we may spend, because then it decides who is asked.
-	// With three fast providers and three slots it cannot change the plan, so it is skipped
-	// and the first scrape starts one call earlier. A failed probe is not evidence of
-	// absence either way: the shortlist order stands.
+	// The probe answers "who has this episode", but it costs one `/episodes` call for every
+	// provider named, and a cold one of those runs past its budget. The fast path keeps it for
+	// the case where the shortlist is longer than the slots; the menu skips it and plans by
+	// expected answer time instead, because a probe that times out would decide nothing.
 	const probe =
-		PROVIDER_LIMIT < SHORTLIST.length
+		fast && PROVIDER_LIMIT < SHORTLIST.length
 			? await availability(
 					id,
 					String(ep),
@@ -665,11 +682,22 @@ export async function resolveStreams(
 			: null;
 	const hits = probe ? queue.filter((provider) => probe.has(provider)) : [];
 	const confirmed = new Set(hits);
-	const planned = [
-		...hits,
-		...queue.filter((provider) => !confirmed.has(provider) && SHORTLIST.includes(provider)),
-		...queue.filter((provider) => !confirmed.has(provider) && !SHORTLIST.includes(provider))
-	].slice(0, PROVIDER_LIMIT);
+	// The menu's own order: the shortlist first, then the providers known to answer with
+	// streams, then whatever is left in `PROVIDERS` order.
+	const preferredOrder = [
+		...SHORTLIST,
+		...MENU_PREFERENCE,
+		...PROVIDERS.filter((p) => !SHORTLIST.includes(p) && !MENU_PREFERENCE.includes(p))
+	];
+	const menuOrder = (list: string[]) =>
+		[...list].sort((a, b) => preferredOrder.indexOf(a) - preferredOrder.indexOf(b));
+	const planned = fast
+		? [
+				...hits,
+				...queue.filter((provider) => !confirmed.has(provider) && SHORTLIST.includes(provider)),
+				...queue.filter((provider) => !confirmed.has(provider) && !SHORTLIST.includes(provider))
+			].slice(0, PROVIDER_LIMIT)
+		: menuOrder(queue).slice(0, MENU_PROVIDER_LIMIT);
 	const tried: string[] = [];
 	const flaky: string[] = [];
 	// Providers that answered 'nothing' on the first ask: the sibling fills its own cache
@@ -776,36 +804,48 @@ export async function resolveStreams(
 	// cancelled rather than waited for, because its button is worth less than the seconds
 	// the viewer would spend on a spinner. One stream is enough to start the player.
 	const controller = new AbortController();
-	const tasks = planned.map((provider) => {
-		tried.push(provider);
-		return runProvider(provider, PROVIDER_TIMEOUT_MS, controller.signal);
-	});
-	// An empty answer rejects, so a provider that carries nothing cannot end the race.
-	const firstAnswer = Promise.any(
-		tasks.map((task) =>
-			task.then((candidate) =>
-				candidate ? candidate : Promise.reject(new Error('no streams'))
+	let firstPlayable: Candidate | null = null;
+	if (fast) {
+		const tasks = planned.map((provider) => {
+			tried.push(provider);
+			return runProvider(provider, PROVIDER_TIMEOUT_MS, controller.signal);
+		});
+		// An empty answer rejects, so a provider that carries nothing cannot end the race.
+		const firstAnswer = Promise.any(
+			tasks.map((task) =>
+				task.then((candidate) =>
+					candidate ? candidate : Promise.reject(new Error('no streams'))
+				)
 			)
-		)
-	).catch(() => null);
-	const firstPlayable = await Promise.race([
-		firstAnswer,
-		new Promise<null>((resolve) =>
-			setTimeout(() => resolve(null), Math.max(0, deadline - Date.now()))
-		)
-	]);
-	if (!fast) {
-		// The whole menu: every planned provider is allowed to finish, so the answer carries
-		// one button per source instead of only the winner's.
-		await Promise.race([
-			Promise.allSettled(tasks),
-			new Promise<void>((resolve) => setTimeout(resolve, MENU_BUDGET_MS))
+		).catch(() => null);
+		firstPlayable = await Promise.race([
+			firstAnswer,
+			new Promise<null>((resolve) =>
+				setTimeout(() => resolve(null), Math.max(0, deadline - Date.now()))
+			)
 		]);
-	} else if (firstPlayable) {
-		// A sibling that answered in the same instant keeps its menu button.
+		if (firstPlayable) {
+			// A sibling that answered in the same instant keeps its menu button.
+			await Promise.race([
+				Promise.allSettled(tasks),
+				new Promise<void>((resolve) => setTimeout(resolve, FIRST_SUCCESS_GRACE_MS))
+			]);
+		}
+	} else {
+		// The resolver host queues its own provider scrapes, so eight at once makes each of
+		// them slower than four at a time: the menu runs a small pool and lets the budget end
+		// it. Every planned provider still finishes, so the answer carries the whole menu.
+		const pending = [...planned];
+		const worker = async () => {
+			for (let provider = pending.shift(); provider; provider = pending.shift()) {
+				tried.push(provider);
+				await runProvider(provider, MENU_PROVIDER_TIMEOUT_MS, controller.signal).catch(() => null);
+			}
+		};
+		const pool = Array.from({ length: Math.min(MENU_CONCURRENCY, pending.length) }, worker);
 		await Promise.race([
-			Promise.allSettled(tasks),
-			new Promise<void>((resolve) => setTimeout(resolve, FIRST_SUCCESS_GRACE_MS))
+			Promise.all(pool),
+			new Promise<void>((resolve) => setTimeout(resolve, Math.max(0, deadline - Date.now())))
 		]);
 	}
 	controller.abort();
@@ -836,8 +876,10 @@ export async function resolveStreams(
 	// and the winner is read through one alias instead.
 	const winner = best as Candidate | null;
 	if (winner) preferred.set(id, winner.provider);
-	// Four buttons, and the later ones should try a different provider rather than
-	// another CDN of the same one.
+	// Four buttons on the fast path, one per provider before any provider gets a second: a
+	// button that tries a different host is worth more to a stalled viewer than another CDN
+	// of the one already playing. The menu asks for every provider that carries the episode.
+	const cap = fast ? 4 : MENU_SOURCES;
 	let merged: StreamSource[] = [];
 	if (winner) {
 		const seen = new Set<string>();
@@ -845,7 +887,7 @@ export async function resolveStreams(
 		const push = (source: StreamSource) => {
 			// Deduplicate on the stream URL itself: two CDNs of one provider are two
 			// genuine sources, the same URL twice is a button that changes nothing.
-			if (merged.length >= 4 || seen.has(source.origin)) return;
+			if (merged.length >= cap || seen.has(source.origin)) return;
 			const used = perProvider.get(source.provider) ?? 0;
 			if (used >= 2) return;
 			perProvider.set(source.provider, used + 1);
@@ -855,17 +897,25 @@ export async function resolveStreams(
 		const others = [...pool]
 			.filter((c) => c.provider !== winner.provider && c.sources.length)
 			.sort((a, b) => b.score - a.score);
-		// The winning provider's own second source goes out before another provider's
-		// first: a source we already know plays beats an unknown one in the menu.
-		const ladder = [
-			...winner.sources.slice(0, 2),
-			...others.map((c) => ({
-				...c.sources[0],
-				id: `${c.provider}:${c.sources[0].id}`,
-				label: `${c.sources[0].label} · ${c.provider}`
-			})),
-			...others.map((c) => c.sources[1]).filter(Boolean)
-		].filter(Boolean) as StreamSource[];
+		// Round one is one source per provider, so every host that carries the episode earns a
+		// button before any host gets a second. Round two fills the remaining slots with the
+		// runners-up.
+		const ladder: StreamSource[] = [];
+		for (let round = 0; round < 2; round++) {
+			for (const candidate of [winner, ...others]) {
+				const source = candidate.sources[round];
+				if (!source) continue;
+				ladder.push(
+					round === 0 && candidate !== winner
+						? {
+								...source,
+								id: `${candidate.provider}:${source.id}`,
+								label: `${source.label} · ${candidate.provider}`
+							}
+						: source
+				);
+			}
+		}
 		ladder.forEach(push);
 		// A button that cannot open is worse than no button: the extra sources are measured
 		// through the same path the player takes, and a dead one is dropped instead of offered.
@@ -874,7 +924,7 @@ export async function resolveStreams(
 			const extras = merged.slice(1);
 			const checks = await Promise.race([
 				Promise.allSettled(extras.map((source) => measure(source))),
-				new Promise<null>((resolve) => setTimeout(() => resolve(null), 4_000))
+				new Promise<null>((resolve) => setTimeout(() => resolve(null), 8_000))
 			]);
 			if (checks) {
 				const dead = new Set<StreamSource>();
