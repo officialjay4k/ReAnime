@@ -5266,12 +5266,24 @@ export async function dispatch(request: Request, url: URL, cookies: Cookies): Pr
 		});
 		const started = Date.now();
 		const mark = writeMark();
-		const response = await handler({ cookies, url, request, params });
-		console.log('[req]', request.method, path, response.status, Date.now() - started + 'ms');
-		// Only a request that changed something waits for its commit. A read that flushed
-		// anyway queued behind whatever write another request had in flight.
-		if (writeMark() !== mark) await flush();
-		return response;
+		try {
+			const response = await handler({ cookies, url, request, params });
+			console.log('[req]', request.method, path, response.status, Date.now() - started + 'ms');
+			// Only a request that changed something waits for its commit. A read that flushed
+			// anyway queued behind whatever write another request had in flight.
+			if (writeMark() !== mark) await flush();
+			return response;
+		} catch (thrown) {
+			// `error(401, …)` from a guard would otherwise reach SvelteKit and render the
+			// HTML error page, which an API client cannot parse.
+			const status = (thrown as { status?: number }).status ?? 500;
+			const body = (thrown as { body?: { message?: string } }).body;
+			const message = body?.message ?? (thrown as Error)?.message ?? 'Something went wrong';
+			console.log('[req]', request.method, path, status, Date.now() - started + 'ms');
+			if (writeMark() !== mark) await flush();
+			if (status >= 500) console.error('[api]', request.method, path, thrown);
+			return json({ success: false, message }, { status });
+		}
 	}
 	return json(
 		{ success: false, message: `No route for ${request.method} ${path}` },

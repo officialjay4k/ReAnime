@@ -112,9 +112,12 @@ describe('comment likes', () => {
 	});
 
 	it('needs a session to like', async () => {
-		await expect(
-			call(null, '/anime/comment/like', { method: 'POST', body: { id: 'x', likeState: 'like' } })
-		).rejects.toMatchObject({ status: 401 });
+		const res = await call(null, '/anime/comment/like', {
+			method: 'POST',
+			body: { id: 'x', likeState: 'like' }
+		});
+		expect(res.status).toBe(401);
+		expect(res.body.success).toBe(false);
 	});
 });
 

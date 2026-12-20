@@ -18,7 +18,9 @@ with our account (role `User`), so its contract is reconstructed from call sites
 * Shapes are `{ success: boolean, ...payload }`; list endpoints return a bare
   array or `{ items: [...] }` depending on age of the handler (noted per route).
 * Errors: HTTP 401 `{success:false,message:"Unauthorized"}`, 403 for role-gated
-  handlers, 429 with `Retry-After` on the auth + comment buckets.
+  handlers, 429 with `Retry-After` on the auth + comment buckets. Our router
+  answers every guard failure the same way (`{success:false,message}` with the
+  thrown status) instead of letting SvelteKit render the HTML error page.
 * Read endpoints are `cache-control: no-store` (SSR data) or
   `public, max-age=30, stale-while-revalidate=300` (`/top/anime`, `/schedule`).
 * Images come from `s4.anilist.co` (covers/banners), `cdn.reanime.cz` (avatars,

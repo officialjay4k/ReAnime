@@ -3081,6 +3081,26 @@ Done:
   just those two to `white/62`; axe is now clean on `/admin`, `/guides` and
   `/guides/level-system` at 1440 and 390.
 
-Verified: `svelte-check` 0 errors, 345/345 tests, build 0, eslint 0 errors.
-Ban → victim `/auth/me` 404 and login 403 with the reason; unban restores login.
-Approve → queue 1→0 and the requester's notifications 0→1.
+Verified: `svelte-check` 0 errors, 350/350 tests, build 0, eslint 0 errors.
+Ban → victim `/watchlist` 200→401, login 403 with the reason, `/profile` signed
+out; unban restores login. Approve → queue 1→0 and the requester's notifications
+0→1.
+
+### Guard failures are JSON, not an HTML error page
+
+`dispatch` used to let a guard's `error(401, 'Not signed in')` reach SvelteKit,
+which answered `/api/v1/*` with the HTML error document — an API client could not
+read the reason. The router now catches it and answers `{success:false,message}`
+with the thrown status; a 500 is logged and reported the same way. Verified
+anonymously: `/watchlist`, `/notifications`, `/messages` and `/admin/users` all
+answer `401 {"success":false,"message":"Not signed in"}`.
+
+`/auth/me` does not exist in this app (the layout resolves the session through
+`currentUser(cookies)`), so the earlier ban check that pointed at it was
+measuring a 404 that would happen anyway. The ban itself is real: an authed
+`/watchlist` flips 200 → 401 the moment the ban lands.
+
+`tests/admin-moderation.test.ts` now pins bans (session drop, 403 login, unban),
+self-ban refusal, non-admin lockout, comment hide/unhide and request approval.
+Fixtures go through `save()`: `db()` reloads from the file once its mtime moves,
+so a push that never reached disk is dropped.
