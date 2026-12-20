@@ -2958,7 +2958,8 @@ const commentsFor = (
 	page = 1,
 	viewer: string | null = null,
 	sort = 'new',
-	targetCommentId = ''
+	targetCommentId = '',
+	parentId = ''
 ) => {
 	const rows = db().comments.filter(
 		(c) => c.target_type === targetType && c.target_id === targetId && !c.hidden
@@ -2967,6 +2968,23 @@ const commentsFor = (
 		rows
 			.filter((c) => c.parent_id === id)
 			.sort((a, b) => +new Date(a.created_at) - +new Date(b.created_at));
+	// `parent_id` expands one comment's replies, which is how upstream serves them.
+	if (parentId) {
+		const thread = repliesOf(parentId);
+		const slice = thread.slice((page - 1) * 15, page * 15);
+		return {
+			success: true,
+			comments: slice.map((c) => commentShape(c, viewer)),
+			total: thread.length,
+			total_comments: rows.length,
+			total_root_comments: rows.filter((c) => !c.parent_id).length,
+			page,
+			has_more: page * 15 < thread.length,
+			sort: 'old',
+			targetCommentId: parentId,
+			totalPages: Math.max(1, Math.ceil(thread.length / 15))
+		};
+	}
 	const roots = rows.filter((c) => !c.parent_id);
 	const order = (COMMENT_SORTS as readonly string[]).includes(sort) ? sort : 'new';
 	const sorted = [...roots].sort((a, b) => {
@@ -3006,7 +3024,8 @@ const episodeComments: Handler = (ctx) => {
 			page,
 			viewerId(ctx),
 			ctx.url.searchParams.get('sort') ?? 'new',
-			ctx.url.searchParams.get('target') ?? ''
+			ctx.url.searchParams.get('target') ?? '',
+			ctx.url.searchParams.get('parent_id') ?? ''
 		)
 	);
 };
@@ -3022,7 +3041,8 @@ const animeComments: Handler = (ctx) => {
 			page,
 			viewerId(ctx),
 			ctx.url.searchParams.get('sort') ?? 'new',
-			ctx.url.searchParams.get('target') ?? ''
+			ctx.url.searchParams.get('target') ?? '',
+			ctx.url.searchParams.get('parent_id') ?? ''
 		)
 	);
 };

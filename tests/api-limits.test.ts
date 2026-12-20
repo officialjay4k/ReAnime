@@ -21,9 +21,14 @@ import { publicUser } from '$lib/server/db';
 describe('page sizes', () => {
 	it('never returns more than a page, whatever is asked for', () => {
 		expect(pageLimit('10000')).toBe(MAX_PAGE);
-		expect(pageLimit('21')).toBe(MAX_PAGE);
+		expect(pageLimit('101')).toBe(MAX_PAGE);
 		expect(pageLimit('20')).toBe(20);
 		expect(pageLimit('5')).toBe(5);
+	});
+	it('honours the page size the search grid asks for', () => {
+		// The grid asks for 36 and advances the offset by 36. A ceiling below
+		// that rendered 20 rows per page and skipped the other 16.
+		expect(pageLimit('36')).toBe(36);
 	});
 
 	it('falls back when the value is missing or nonsense', () => {

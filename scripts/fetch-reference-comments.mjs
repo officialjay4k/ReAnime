@@ -69,6 +69,7 @@ for (const slug of slugs) {
 						for (const r of c.replies ?? []) all.push(r);
 					}
 					if (!body.has_more || !list.length) break;
+await new Promise((r) => setTimeout(r, 250));
 				}
 				return all;
 			},

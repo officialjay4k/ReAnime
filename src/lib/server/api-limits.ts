@@ -14,8 +14,13 @@
  */
 import { createHash } from 'node:crypto';
 
-/** A page never holds more than this, whatever the caller asks for. */
-export const MAX_PAGE = 20;
+/**
+ * A page never holds more than this, whatever the caller asks for. The search
+ * grid asks for 36, so the ceiling sits above that: capping it lower made the
+ * grid render 20 rows while the next page's offset advanced by 36, which
+ * silently dropped 16 titles at every boundary.
+ */
+export const MAX_PAGE = 100;
 
 export function pageLimit(raw: string | null | undefined, fallback = 12, max = MAX_PAGE): number {
 	const value = Number(raw ?? fallback);
