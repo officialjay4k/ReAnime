@@ -10,13 +10,13 @@
 	let {
 		targetType,
 		targetId,
-			episode = 1,
+		episode = 1,
 		title = 'Comments',
 		embedded = false
 	}: {
 		targetType: 'anime' | 'episode' | 'news' | 'post';
 		targetId: string;
-			episode?: number | string;
+		episode?: number | string;
 		title?: string;
 		embedded?: boolean;
 	} = $props();
@@ -51,7 +51,9 @@
 	] as const;
 	let sort = $state<'best' | 'new' | 'old'>('new');
 	let liked = $state<string[]>([]);
+	let disliked = $state<string[]>([]);
 	let editingId = $state<string | null>(null);
+	let openMenu = $state<string | null>(null);
 	let editBody = $state('');
 
 	function startEdit(comment: any) {
@@ -150,7 +152,6 @@
 		return { destroy: () => io.disconnect() };
 	}
 
-
 	async function send() {
 		if (!session.user) {
 			toasts.push('Sign in', 'Sign in to join the conversation.', 'error');
@@ -176,18 +177,27 @@
 		}
 	}
 
-	async function like(id: string) {
-		const on = !liked.includes(id);
-		liked = on ? [...liked, id] : liked.filter((x) => x !== id);
+	async function vote(id: string, want: 'like' | 'dislike') {
+		const current = liked.includes(id) ? 'like' : disliked.includes(id) ? 'dislike' : 'none';
+		const next = current === want ? 'none' : want;
+		const before = { liked: [...liked], disliked: [...disliked] };
+		liked = next === 'like' ? [...liked, id] : liked.filter((x) => x !== id);
+		disliked = next === 'dislike' ? [...disliked, id] : disliked.filter((x) => x !== id);
 		try {
-			const res = await post<{ likes: number; user_like: boolean }>('/api/v1/anime/comment/like', {
-				id,
-				like: on
-			});
+			const res = await post<{
+				likes: number;
+				dislikes: number;
+				user_like: boolean;
+				isUnliked: boolean;
+			}>('/api/v1/anime/comment/like', { id, likeState: next });
 			liked = res.user_like ? [...new Set([...liked, id])] : liked.filter((x) => x !== id);
-			items = items.map((c) => (c.id === id ? { ...c, likes: res.likes } : c));
+			disliked = res.isUnliked ? [...new Set([...disliked, id])] : disliked.filter((x) => x !== id);
+			items = items.map((c) =>
+				c.id === id ? { ...c, likes: res.likes, dislikes: res.dislikes } : c
+			);
 		} catch {
-			liked = on ? liked.filter((x) => x !== id) : [...liked, id];
+			liked = before.liked;
+			disliked = before.disliked;
 			toasts.push('Comment', 'Could not save that vote.', 'error');
 		}
 	}
@@ -391,7 +401,7 @@
 													: 'text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200'}"
 												aria-label="Like"
 												aria-pressed={liked.includes(comment.id)}
-												onclick={() => like(comment.id)}
+												onclick={() => vote(comment.id, 'like')}
 											>
 												<svg
 													viewBox="0 0 24 24"
@@ -407,11 +417,16 @@
 											</button>
 											{#if comment.likes}<span class="text-xs text-zinc-500">{comment.likes}</span
 												>{/if}
+											{#if comment.dislikes}<span class="text-xs text-zinc-500"
+													>{comment.dislikes}</span
+												>{/if}
 										</div>
 										<div class="group flex items-center gap-1 @md:gap-2">
 											<button
 												class="rounded-full p-1.5 text-zinc-400 transition duration-300 hover:bg-zinc-800 hover:text-zinc-200"
 												aria-label="Dislike"
+												aria-pressed={disliked.includes(comment.id)}
+												onclick={() => vote(comment.id, 'dislike')}
 											>
 												<svg
 													viewBox="0 0 24 24"
@@ -435,13 +450,15 @@
 										<div class="custom-dropdown-container relative ml-auto">
 											<button
 												class="group/more flex items-center text-zinc-400 transition-colors hover:text-zinc-200"
+												aria-expanded={openMenu === comment.id}
+												onclick={() => (openMenu = openMenu === comment.id ? null : comment.id)}
 											>
 												<span
 													class="text-xs font-medium tracking-widest group-hover/more:text-zinc-200"
 													>••• More</span
 												>
 											</button>
-											{#if session.user && session.user.id === comment.author_id}
+											{#if openMenu === comment.id && session.user && session.user.id === comment.author_id}
 												<div class="mt-1 flex gap-2 text-[11px]">
 													<button
 														class="text-zinc-400 hover:text-white"

@@ -12,9 +12,13 @@ class Session {
 	ready = $state(false);
 
 	hydrate(user: any) {
-		if (user && !this.user) {
-			this.user = user;
+		// A guest is a known state too: without this the client asked
+		// `GET /api/v1/user` on every signed-out page and collected a 401.
+		if (!this.ready) {
+			this.user = user ?? null;
 			this.ready = true;
+		} else if (user && !this.user) {
+			this.user = user;
 		}
 	}
 

@@ -16,9 +16,9 @@
  *   through the signed relay in `/api/v1/stream/*`, which decodes both.
  */
 
-import { getEdgeCache } from './edge-cache';
+import { getEdgeCache } from '$lib/server/edge-cache';
 import { Buffer } from 'node:buffer';
-import { b64, signQuery } from './stream-token';
+import { b64, signQuery } from '$lib/server/stream-token';
 
 const DEFAULT_BASE = 'https://cloudhubv2-anivexa.itzjay4kyt.workers.dev';
 
@@ -123,14 +123,17 @@ const base = (): string =>
 
 const BUDGET_MS = Number(process.env.STREAM_RESOLVE_BUDGET_MS ?? 25_000);
 const PROVIDER_TIMEOUT_MS = Number(process.env.STREAM_PROVIDER_TIMEOUT_MS ?? 6_000);
-const CACHE_TTL = 10 * 60_000;
+// Provider links are signed and stop resolving within minutes, so a long cache is
+// a cache of 404s. The client re-resolves when playback dies; this keeps the
+// window small enough that it rarely has to.
+const CACHE_TTL = Number(process.env.STREAM_CACHE_TTL_MS ?? 3 * 60_000);
 // Probing a CDN from the Worker's egress is a bonus, never a gate: a slow probe
 // must not delay a source the resolver already returned.
 const PROBE_BUDGET_MS = Number(process.env.STREAM_PROBE_BUDGET_MS ?? 2_500);
 // Enough distinct providers to fill the menu is the goal now: the reference
 // player offers one button per provider, not one CDN twice.
 const COLLECT_MS = Number(process.env.STREAM_COLLECT_MS ?? 9_000);
-const TARGET_PROVIDERS = Number(process.env.STREAM_TARGET_PROVIDERS ?? 4);
+const TARGET_PROVIDERS = Number(process.env.STREAM_TARGET_PROVIDERS ?? 3);
 const FAIL_TTL = 5_000;
 
 export const MEDIA_HEADERS = {
@@ -150,45 +153,6 @@ const mediaHeaders = (referer?: string): Record<string, string> => {
 	}
 	return headers;
 };
-
-/**
- * Fetch a media URL through the Worker with header fallbacks.
- *
- * Everything the browser plays is relayed through this deployment, so a viewer's
- * own network — a VPN included — never talks to a provider CDN. That moves the
- * reachability question to the Worker's egress, and CDNs differ in what they
- * accept there: some want the provider's referer, some refuse a referer outright,
- * some want an Origin matching their own host. The profiles are tried in turn on
- * the statuses that mean "not for you" rather than "not found".
- */
-const MEDIA_FALLBACK_STATUS = new Set([401, 403, 404, 451]);
-
-async function fetchMedia(
-	url: string,
-	referer: string | undefined,
-	timeout: number
-): Promise<Response> {
-	const profiles: Record<string, string>[] = [mediaHeaders(referer)];
-	profiles.push({ 'user-agent': MEDIA_HEADERS['user-agent'] });
-	try {
-		const origin = new URL(url).origin;
-		profiles.push({
-			'user-agent': MEDIA_HEADERS['user-agent'],
-			referer: `${origin}/`,
-			origin
-		});
-	} catch {
-		/* an unparsable URL is the caller's problem */
-	}
-	let last: Response | null = null;
-	for (const headers of profiles) {
-		const res = await fetch(url, { headers, signal: AbortSignal.timeout(timeout) });
-		if (res.ok) return res;
-		last = res;
-		if (!MEDIA_FALLBACK_STATUS.has(res.status)) return res;
-	}
-	return last as Response;
-}
 
 async function getJson(url: string, timeout = 25_000): Promise<any> {
 	const res = await call(url, {
@@ -222,12 +186,15 @@ export const resolverBase = base;
 /* --------------------------------------------------------------- resolve -- */
 
 const cache = new Map<string, { at: number; value: ResolveResult }>();
+// Which cache entry handed out a given upstream URL, so a 404 on that URL can drop
+// the entry still telling everyone else to use it.
+const owners = new Map<string, string>();
 
 // Providers that have answered with streams before go first; the rest are
 // only swept when the productive ones come back empty.
 const productive = new Set<string>();
-const MAX_SWEEP = Number(process.env.STREAM_MAX_SWEEP ?? 12);
-const BONUS_WAVE_MS = Number(process.env.STREAM_BONUS_WAVE_MS ?? 3_500);
+const MAX_SWEEP = Number(process.env.STREAM_MAX_SWEEP ?? 6);
+const BONUS_WAVE_MS = Number(process.env.STREAM_BONUS_WAVE_MS ?? 1_500);
 
 /** Provider that last worked for a title: the next episode starts there. */
 const preferred = new Map<string, string>();
@@ -383,9 +350,22 @@ async function measure(source: StreamSource): Promise<Measurement> {
 				continue;
 			}
 			const seconds = playlistDuration(manifest);
-			// A parsed media playlist already proves the source; fetching a segment
-			// costs more time than the extra confidence is worth.
-			if (seconds > 0) return { ok: true, seconds };
+			// A parsed playlist is not proof: providers hand out playlists whose every
+			// segment answers 404, and a source like that strands the player on an
+			// error card. One ranged read of the first segment settles it.
+			if (seconds > 0) {
+				try {
+					const res = await fetch(url, {
+						headers: { ...mediaHeaders(source.referer), range: 'bytes=0-1' },
+						signal: AbortSignal.timeout(3_000)
+					});
+					if (res.status === 403 || res.status === 404 || res.status === 410)
+						return { ok: false, seconds: 0 };
+					return { ok: true, seconds };
+				} catch {
+					return { ok: true, seconds };
+				}
+			}
 			// A manifest that parsed is already a playable source. The byte probe is a
 			// confidence boost, not a gate: several CDNs refuse a range request from
 			// an edge while serving the browser happily.
@@ -597,19 +577,17 @@ export async function resolveStreams(
 		const seen = new Set<string>();
 		const perProvider = new Map<string, number>();
 		const push = (source: StreamSource) => {
-			// One button per provider: a second CDN of the same source plays the same
-			// episode from the same place, and this menu is a provider list. The URL
-			// check keeps the same stream from appearing twice.
+			// Deduplicate on the stream URL itself: two CDNs of one provider are two
+			// genuine sources, the same URL twice is a button that changes nothing.
 			if (merged.length >= 4 || seen.has(source.origin)) return;
-			if ((perProvider.get(source.provider) ?? 0) >= 1) return;
-			perProvider.set(source.provider, 1);
+			const used = perProvider.get(source.provider) ?? 0;
+			if (used >= 2) return;
+			perProvider.set(source.provider, used + 1);
 			seen.add(source.origin);
 			merged.push(source);
 		};
-		// A provider that answered is a button even when our probe could not reach
-		// its CDN: the probe runs from the Worker, the viewer does not.
 		const others = [...pool]
-			.filter((c) => c.provider !== best.provider && c.sources.length)
+			.filter((c) => c.provider !== best.provider && c.verified && c.sources.length)
 			.sort((a, b) => b.score - a.score);
 		const firsts = [
 			best.sources[0],
@@ -620,6 +598,10 @@ export async function resolveStreams(
 			}))
 		].filter(Boolean) as StreamSource[];
 		firsts.forEach(push);
+		const seconds = [best.sources[1], ...others.map((c) => c.sources[1])].filter(
+			Boolean
+		) as StreamSource[];
+		seconds.forEach(push);
 	}
 
 	const providerNotes: ProviderNote[] = [...pool]
@@ -632,6 +614,7 @@ export async function resolveStreams(
 				reason: `No provider had episode ${ep} (tried ${tried.join(', ')}).${diagnostics()}`
 			};
 	cache.set(cacheKey, { at: Date.now(), value });
+	if (value.ok) for (const source of value.sources) owners.set(source.url, cacheKey);
 	if (edge && value.ok) {
 		try {
 			await edge.put(
@@ -645,6 +628,18 @@ export async function resolveStreams(
 		}
 	}
 	return value;
+}
+
+/**
+ * Forget the resolution that handed out `url`. Called when the CDN answers 403/404
+ * for it: the link is dead, so keeping it cached only spreads the failure.
+ */
+export function evictStreams(url: string): boolean {
+	const key = owners.get(url);
+	if (!key) return false;
+	owners.delete(url);
+	cache.delete(key);
+	return true;
 }
 
 /* ---------------------------------------------------------------- proxying -- */
@@ -667,24 +662,25 @@ export function decodeManifest(body: Buffer, playlistKey?: string): string {
 	return decoded;
 }
 
+/** Strip the image wrapper and un-XOR a segment when the provider wraps them. */
 const RIFF_WEBP = (payload: Buffer): Buffer => {
-	const head = Buffer.alloc(12);
-	head.write('RIFF', 0, 'latin1');
-	head.writeUInt32LE(4 + payload.length, 4);
-	head.write('WEBP', 8, 'latin1');
-	return Buffer.concat([head, payload]);
+        const head = Buffer.alloc(12);
+        head.write('RIFF', 0, 'latin1');
+        head.writeUInt32LE(4 + payload.length, 4);
+        head.write('WEBP', 8, 'latin1');
+        return Buffer.concat([head, payload]);
 };
 
 const looksLikeMedia = (buf: Buffer): boolean =>
-	buf.length >= 4 &&
-	(buf[0] === 0x47 ||
-		['VP8 ', 'VP8L', 'VP8X'].includes(buf.subarray(0, 4).toString('latin1')) ||
-		(buf.length >= 8 && buf.subarray(4, 8).toString('latin1') === 'ftyp'));
+        buf.length >= 4 &&
+        (buf[0] === 0x47 ||
+                ['VP8 ', 'VP8L', 'VP8X'].includes(buf.subarray(0, 4).toString('latin1')) ||
+                (buf.length >= 8 && buf.subarray(4, 8).toString('latin1') === 'ftyp'));
 
 const unxor = (buf: Buffer): Buffer => {
-	const out = Buffer.from(buf);
-	for (let i = 0; i < out.length; i++) out[i] ^= FLIX_XOR[i % FLIX_XOR.length];
-	return out;
+        const out = Buffer.from(buf);
+        for (let i = 0; i < out.length; i++) out[i] ^= FLIX_XOR[i % FLIX_XOR.length];
+        return out;
 };
 
 /**
@@ -693,17 +689,17 @@ const unxor = (buf: Buffer): Buffer => {
  * rebuilt; anything already playable is passed through untouched.
  */
 export function unwrapSegment(body: Buffer): Buffer {
-	const isWebp =
-		body.length > 12 &&
-		body.subarray(0, 4).toString('latin1') === 'RIFF' &&
-		body.subarray(8, 12).toString('latin1') === 'WEBP';
-	const isPng =
-		body.length > 8 &&
-		body.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
-	const payload = isWebp ? body.subarray(12) : isPng ? body.subarray(8) : null;
-	const candidates = payload ? [payload, unxor(payload)] : [body, unxor(body)];
-	const decoded = candidates.find(looksLikeMedia) ?? body;
-	return decoded.subarray(0, 4).toString('latin1').startsWith('VP8') ? RIFF_WEBP(decoded) : decoded;
+        const isWebp =
+                body.length > 12 &&
+                body.subarray(0, 4).toString('latin1') === 'RIFF' &&
+                body.subarray(8, 12).toString('latin1') === 'WEBP';
+        const isPng =
+                body.length > 8 &&
+                body.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
+        const payload = isWebp ? body.subarray(12) : isPng ? body.subarray(8) : null;
+        const candidates = payload ? [payload, unxor(payload)] : [body, unxor(body)];
+        const decoded = candidates.find(looksLikeMedia) ?? body;
+        return decoded.subarray(0, 4).toString('latin1').startsWith('VP8') ? RIFF_WEBP(decoded) : decoded;
 }
 
 const rewrite = (
@@ -760,7 +756,10 @@ export async function fetchManifest(
 	playlistKey?: string,
 	referer?: string
 ): Promise<string> {
-	const res = await fetchMedia(url, referer, 20_000);
+	const res = await fetch(url, {
+		headers: mediaHeaders(referer),
+		signal: AbortSignal.timeout(20_000)
+	});
 	if (!res.ok) throw new Error(`manifest ${res.status}`);
 	const body = Buffer.from(await res.arrayBuffer());
 	return rewrite(decodeManifest(body, playlistKey), url, playlistKey, referer);
@@ -780,7 +779,10 @@ export async function fetchSegment(
 	url: string,
 	referer?: string
 ): Promise<{ body: Buffer; type: string }> {
-	const res = await fetchMedia(url, referer, 20_000);
+	const res = await fetch(url, {
+		headers: mediaHeaders(referer),
+		signal: AbortSignal.timeout(20_000)
+	});
 	if (!res.ok) throw new Error(`segment ${res.status}`);
 	const raw = Buffer.from(await res.arrayBuffer());
 	const body = unwrapSegment(raw);
@@ -788,7 +790,10 @@ export async function fetchSegment(
 }
 
 export async function fetchKey(url: string, referer?: string): Promise<Buffer> {
-	const res = await fetchMedia(url, referer, 15_000);
+	const res = await fetch(url, {
+		headers: mediaHeaders(referer),
+		signal: AbortSignal.timeout(15_000)
+	});
 	if (!res.ok) throw new Error(`key ${res.status}`);
 	return Buffer.from(await res.arrayBuffer());
 }

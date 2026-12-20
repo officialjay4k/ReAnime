@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { get, post } from '$lib/api';
 	import { toasts } from '$lib/stores/app.svelte';
+	import { session } from '$lib/stores/session.svelte';
 
 	let {
 		animeId,
@@ -31,6 +32,8 @@
 				if (live) rating = { average: res.average, total: res.total };
 			})
 			.catch(() => null);
+		// The average is public; my own score is not.
+		if (!session.user) return;
 		get<{ watchlist: { anime_id: string; score: number }[] }>('/api/v1/watchlist')
 			.then((res) => {
 				if (!live) return;
@@ -89,10 +92,20 @@
 			{/if}
 		</span>
 	</div>
-	<div class="ar-stars" role="group" aria-label="Rate this anime from 1 to 10 (half a star = 1 point)">
+	<div
+		class="ar-stars"
+		role="group"
+		aria-label="Rate this anime from 1 to 10 (half a star = 1 point)"
+	>
 		{#each [1, 2, 3, 4, 5] as star (star)}
 			<span class="ar-star">
-				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="size-5 text-zinc-600">
+				<svg
+					viewBox="0 0 24 24"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="1.5"
+					class="size-5 text-zinc-600"
+				>
 					<path
 						d="M11.48 3.5a.56.56 0 0 1 1.04 0l2.13 5.11 5.52.44a.56.56 0 0 1 .32.99l-4.2 3.6 1.28 5.39a.56.56 0 0 1-.84.61L12 16.5l-4.73 2.89a.56.56 0 0 1-.84-.6l1.28-5.4-4.2-3.6a.56.56 0 0 1 .32-.99l5.52-.44Z"
 					/>
@@ -131,7 +144,8 @@
 					onmouseleave={() => (hover = 0)}
 					onfocus={() => (hover = star * 2 - 1)}
 					onblur={() => (hover = 0)}
-					onclick={() => rate(star * 2 - 1)}></button>
+					onclick={() => rate(star * 2 - 1)}
+				></button>
 				<button
 					class="ar-zone ar-zone-r"
 					type="button"
@@ -141,7 +155,8 @@
 					onmouseleave={() => (hover = 0)}
 					onfocus={() => (hover = star * 2)}
 					onblur={() => (hover = 0)}
-					onclick={() => rate(star * 2)}></button>
+					onclick={() => rate(star * 2)}
+				></button>
 			</span>
 		{/each}
 	</div>
@@ -149,7 +164,9 @@
 		<span class="text-amber-400">★</span>
 		<span class="ar-preview">{caption}</span>
 		{#if rating.total > 0}
-			<span class="ar-votes">{rating.total.toLocaleString()} {rating.total === 1 ? 'vote' : 'votes'}</span>
+			<span class="ar-votes"
+				>{rating.total.toLocaleString()} {rating.total === 1 ? 'vote' : 'votes'}</span
+			>
 		{:else}
 			<span>AniList score</span>
 		{/if}
@@ -272,6 +289,18 @@
 	}
 	.ar-star:hover {
 		transform: translateY(-1px) scale(1.12);
+	}
+	/* A half-star is the smallest hit zone on the page: 10x20 at the desktop
+	   size, which is a miss waiting to happen on a phone. Grow the star on touch
+	   pointers and give both zones the full row height. */
+	@media (pointer: coarse) {
+		.ar-star :global(svg) {
+			width: 1.85rem;
+			height: 1.85rem;
+		}
+		.ar-zone {
+			min-height: 44px;
+		}
 	}
 	.ar-fill {
 		position: absolute;

@@ -1,11 +1,11 @@
 <script lang="ts">
-	import { etLongDate } from '$lib/format/time';
 	import { FRAME_ART } from '$lib/cosmetics';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import { session } from '$lib/stores/session.svelte';
 	import { toasts, ui } from '$lib/stores/app.svelte';
 	import { wireSettings, loadSyncState, requestVerification } from '$lib/settings-wiring';
+	import { etDate } from '$lib/time';
 
 	let { initial = 'account' }: { initial?: 'account' | 'preferences' | 'sync' | 'security' } =
 		$props();
@@ -17,6 +17,12 @@
 
 	const sections = ['account', 'preferences', 'sync', 'security'] as const;
 	type Section = (typeof sections)[number];
+	const titles: Record<Section, string> = {
+		account: 'Account',
+		preferences: 'Preferences',
+		sync: 'Sync',
+		security: 'Security'
+	};
 
 	/** Device preferences are written to localStorage and the ui store; the rest
 	 *  go to the account so they follow the user between devices. */
@@ -24,7 +30,8 @@
 		'Dim watched episodes': 'dimWatched',
 		'Global chat': 'globalChat',
 		Sidebar: 'sidebar',
-		'Anime titles': 'romaji'
+		'Anime titles': 'romaji',
+		'Disable Ads': 'disableAds'
 	};
 	// Playback preferences belong to the account so they follow the user between
 	// devices; they are mirrored into the player's localStorage fast path.
@@ -36,7 +43,8 @@
 		'Default to Dubbed': 'defaultLang',
 		'Show comments': 'showComments',
 		'Friend activity': 'friendActivity',
-		News: 'notifNews'
+		News: 'notifNews',
+		'Friend requests': 'notifFriends'
 	};
 	const playbackKeys = new Set(['autoPlay', 'autoNext', 'skipIntro', 'skipOutro', 'preferDub']);
 
@@ -49,12 +57,14 @@
 		dimWatched: ui.dimWatched,
 		globalChat: ui.chatVisible,
 		sidebar: !ui.sidebarHidden,
-		romaji: ui.romajiTitles
+		romaji: ui.romajiTitles,
+		disableAds: ui.disableAds
 	});
 	const accountState = $state<Record<string, any>>({
 		showComments: false,
 		friendActivity: false,
 		notifNews: true,
+		notifFriends: true,
 		notifFolders: ['WATCHING', 'REWATCHING', 'PLANNING', 'PAUSED'],
 		watchlistVisibility: 'public',
 		watchingVisibility: 'public',
@@ -69,9 +79,7 @@
 
 	let root: HTMLElement | undefined;
 	const joinedDate = $derived(
-		(user?.joinDate ?? user?.created_at)
-			? etLongDate(user?.joinDate ?? user?.created_at)
-			: 'Recently'
+		(user?.joinDate ?? user?.created_at) ? etDate(user?.joinDate ?? user?.created_at) : 'Recently'
 	);
 	const joinedAgo = $derived.by(() => {
 		if (!(user?.joinDate ?? user?.created_at)) return '';
@@ -132,6 +140,7 @@
 		ui.romajiTitles = deviceState.romaji;
 		ui.chatVisible = deviceState.globalChat;
 		ui.dimWatched = deviceState.dimWatched;
+		ui.disableAds = deviceState.disableAds;
 		ui.persist();
 		try {
 			localStorage.setItem('project_r_settings', JSON.stringify(deviceState));
@@ -157,17 +166,35 @@
 			toasts.push('Settings', 'Sign in to keep this preference on your account.', 'error');
 			return false;
 		}
-		const res = await fetch('/api/v1/user/settings', {
-			method: 'PATCH',
-			headers: { 'content-type': 'application/json' },
-			body: JSON.stringify({ [key]: accountState[key] })
-		}).catch(() => null);
-		if (!res?.ok) {
+		const body = { [key]: accountState[key] };
+		const saved = (await postSetting(body)) || (await postSetting(body));
+		if (!saved) {
 			toasts.push('Settings', 'Could not save that preference.', 'error');
 			return false;
 		}
 		if (playbackKeys.has(key)) saveDevice();
 		return true;
+	}
+
+	/** One PATCH with a hard deadline. A stalled instance used to hold the reply for
+	 *  ten seconds before the toggle gave up; eight seconds plus one retry is more
+	 *  patience than a preference is worth. */
+	async function postSetting(body: unknown): Promise<boolean> {
+		const controller = new AbortController();
+		const timer = setTimeout(() => controller.abort(), 8_000);
+		try {
+			const res = await fetch('/api/v1/user/settings', {
+				method: 'PATCH',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify(body),
+				signal: controller.signal
+			});
+			return res.ok;
+		} catch {
+			return false;
+		} finally {
+			clearTimeout(timer);
+		}
 	}
 
 	/** The markup is the original's, so the controls are found by their copy and
@@ -261,12 +288,79 @@
 					setPush(false);
 					return;
 				}
+				let granted = false;
 				try {
-					setPush((await Notification.requestPermission()) === 'granted');
+					granted = (await Notification.requestPermission()) === 'granted';
 				} catch {
-					setPush(false);
+					granted = false;
 				}
+				setPush(granted);
 			});
+		}
+
+		// The threshold only means something once a tracker is linked, which is why
+		// the markup ships it disabled; enable it and persist on change.
+		const slider = shell.querySelector<HTMLInputElement>('.sync-slider');
+		if (slider && !slider.dataset.wired) {
+			slider.dataset.wired = '1';
+			const linked = Boolean(sync.anilist || sync.mal);
+			slider.disabled = !linked;
+			const value = Number(accountState.syncPercentage ?? 80);
+			slider.value = String(value);
+			const paintSlider = (n: number) => {
+				const pct = ((n - 50) / 50) * 100;
+				slider.style.background = `linear-gradient(to right, var(--primary) ${pct}%, rgba(255,255,255,0.1) ${pct}%)`;
+				const label = slider.parentElement?.querySelector('.sync-value');
+				if (label) label.textContent = `${n}%`;
+			};
+			paintSlider(value);
+			slider.addEventListener('input', () => paintSlider(Number(slider.value)));
+			slider.addEventListener('change', () => {
+				const previous = Number(accountState.syncPercentage ?? 80);
+				accountState.syncPercentage = Number(slider.value);
+				void saveAccount('syncPercentage').then((saved) => {
+					if (saved) return;
+					accountState.syncPercentage = previous;
+					slider.value = String(previous);
+					paintSlider(previous);
+				});
+			});
+		}
+
+		// Privacy is a segmented control of role=radio buttons, so the visibility
+		// keys are wired here rather than through the radio-input loop below.
+		const tierGroups: Record<string, string> = {
+			'Who can see your watchlist': 'watchlistVisibility',
+			"Who can see what you're watching": 'watchingVisibility'
+		};
+		const tierValue = (label: string) =>
+			label === 'Friends' ? 'friends' : label === 'Nobody' ? 'private' : 'public';
+		for (const group of shell.querySelectorAll<HTMLElement>('.tier-control')) {
+			const key = tierGroups[group.getAttribute('aria-label') ?? ''];
+			if (!key || group.dataset.wired) continue;
+			group.dataset.wired = '1';
+			const buttons = Array.from(group.querySelectorAll<HTMLButtonElement>('button[role="radio"]'));
+			const paint = () => {
+				const current = String(accountState[key] ?? 'public');
+				for (const button of buttons) {
+					const on = tierValue(button.textContent?.trim() ?? '') === current;
+					button.classList.toggle('active', on);
+					button.setAttribute('aria-checked', String(on));
+				}
+			};
+			paint();
+			for (const button of buttons) {
+				button.addEventListener('click', () => {
+					const previous = String(accountState[key] ?? 'public');
+					accountState[key] = tierValue(button.textContent?.trim() ?? '');
+					paint();
+					void saveAccount(key).then((saved) => {
+						if (saved) return;
+						accountState[key] = previous;
+						paint();
+					});
+				});
+			}
 		}
 
 		for (const input of shell.querySelectorAll<HTMLInputElement>(
@@ -541,6 +635,14 @@
 	});
 </script>
 
+<svelte:head>
+	<title>{titles[initial]} · Re:ANIME</title>
+	<meta
+		name="description"
+		content="Manage your Re:ANIME account, preferences, sync and security."
+	/>
+</svelte:head>
+
 <div class="flex-1 c-vqvdfg">
 	<div
 		class="settings-shell rail-nav is-ready drts c-vqvdfg"
@@ -757,7 +859,7 @@
 									Joined {joinedDate} <span class="join-ago c-vqvdfg">· {joinedAgo}</span>
 								</div>
 								<div
-									class="mt-1.5 flex items-center gap-1.5 text-[11px] font-medium text-white/30 c-vqvdfg"
+									class="mt-1.5 flex items-center gap-1.5 text-[11px] font-medium text-white/60 c-vqvdfg"
 								>
 									<svg
 										xmlns="http://www.w3.org/2000/svg"
@@ -1042,6 +1144,17 @@
 								> <span class="pref-label c-vqvdfg">Romaji titles</span>
 							</div>
 						</div>
+						<div class="pref-item pref-guest c-vqvdfg">
+							<div class="pref-desc c-vqvdfg">
+								<h3>Disable Ads</h3>
+								<p>We only show ads to keep the site running.</p>
+							</div>
+							<div class="pref-control c-vqvdfg">
+								<button type="button" aria-label="Toggle Disable Ads" class="toggle-switch c-vqvdfg"
+									><span class="toggle-thumb c-vqvdfg"></span></button
+								> <span class="pref-label c-vqvdfg">Disable Ads</span>
+							</div>
+						</div>
 						<h3 class="pref-group-title c-vqvdfg">Notifications</h3>
 						<div class="pref-item c-vqvdfg">
 							<div class="pref-desc c-vqvdfg">
@@ -1068,6 +1181,19 @@
 									class="toggle-switch active c-vqvdfg"
 									><span class="toggle-thumb active c-vqvdfg"></span></button
 								> <span class="pref-label c-vqvdfg">Friend activity</span>
+							</div>
+						</div>
+						<div class="pref-item c-vqvdfg">
+							<div class="pref-desc c-vqvdfg">
+								<h3>Friend requests</h3>
+								<p>Alerts when someone asks to add you.</p>
+							</div>
+							<div class="pref-control c-vqvdfg">
+								<button
+									type="button"
+									aria-label="Toggle Friend requests"
+									class="toggle-switch c-vqvdfg"><span class="toggle-thumb c-vqvdfg"></span></button
+								> <span class="pref-label c-vqvdfg">Friend requests</span>
 							</div>
 						</div>
 						<div class="pref-item c-vqvdfg">
@@ -1384,6 +1510,7 @@
 									step="5"
 									disabled
 									class="sync-slider c-vqvdfg"
+									aria-label="Sync percentage"
 									style="background: linear-gradient(to right, var(--primary) 60%, rgba(255,255,255,0.1) 60%);"
 								/> <span class="sync-value c-vqvdfg">80%</span>
 							</div>

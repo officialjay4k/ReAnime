@@ -4,12 +4,23 @@
 	import AnimeCard from '$lib/components/AnimeCard.svelte';
 	import ScheduleWidget from '$lib/components/ScheduleWidget.svelte';
 	import NoticeBanner from '$lib/components/NoticeBanner.svelte';
-	import ContinueWatchingV1 from '$lib/components/ContinueWatchingV1.svelte';
 	import TopTrending from '$lib/components/TopTrending.svelte';
 	import { titleOf } from '$lib/api';
+	import { tmdb } from '$lib/img';
 	import { ui } from '$lib/stores/app.svelte';
 
 	const data = $derived(page.data as any);
+
+	// The hero paints its banner as a CSS background, so the browser only finds it
+	// after the stylesheet and markup are parsed. Preloading the first slide's art
+	// is the difference between a 2 s and a 20 s LCP on a throttled phone.
+	const heroArt = $derived.by(() => {
+		const slide = (page.data as any).homeData?.trending?.[0];
+		if (!slide) return { mobile: '', desktop: '' };
+		const cover = slide.cover_image?.extra_large ?? '';
+		const banner = slide.banner_image ? tmdb(slide.banner_image, 'w1280') : cover;
+		return { mobile: cover || banner, desktop: banner };
+	});
 
 	type Row = { data: any[]; next_cursor: string | null; has_more: boolean };
 
@@ -63,17 +74,24 @@
 		apply([...pages, page], index + 1);
 	};
 
-	const latestNext = () => step(latestPages, latestIndex, '/api/v1/home/latest-aired?limit=12&lang=' + lang, (pages, at) => {
-		latestPages = pages;
-		latestIndex = at;
-	});
+	const latestNext = () =>
+		step(
+			latestPages,
+			latestIndex,
+			'/api/v1/home/latest-aired?limit=12&lang=' + lang,
+			(pages, at) => {
+				latestPages = pages;
+				latestIndex = at;
+			}
+		);
 	const latestPrev = () => {
 		latestIndex = Math.max(0, latestIndex - 1);
 	};
-	const freshNext = () => step(freshPages, freshIndex, '/api/v1/home/new-on-site?limit=12', (pages, at) => {
-		freshPages = pages;
-		freshIndex = at;
-	});
+	const freshNext = () =>
+		step(freshPages, freshIndex, '/api/v1/home/new-on-site?limit=12', (pages, at) => {
+			freshPages = pages;
+			freshIndex = at;
+		});
 	const freshPrev = () => {
 		freshIndex = Math.max(0, freshIndex - 1);
 	};
@@ -107,6 +125,24 @@
 
 <svelte:head>
 	<title>Watch Latest Anime Episodes Free in HD | Re:ANIME</title>
+	{#if heroArt.mobile}
+		<link
+			rel="preload"
+			as="image"
+			href={heroArt.mobile}
+			media="(max-width: 639px)"
+			fetchpriority="high"
+		/>
+	{/if}
+	{#if heroArt.desktop}
+		<link
+			rel="preload"
+			as="image"
+			href={heroArt.desktop}
+			media="(min-width: 640px)"
+			fetchpriority="high"
+		/>
+	{/if}
 	<meta
 		name="description"
 		content="Watch free anime online in HD. Stream the latest seasonal hits, classic series, and everything in between — with no ads, no clutter, just anime."
@@ -116,152 +152,242 @@
 <div class="-mt-16 pb-8 text-white">
 	<h1 class="sr-only">Watch the latest anime episodes free on ReAnime</h1>
 
-	<Hero slides={data.hero ?? []} />
+	<Hero slides={data.homeData?.trending ?? []} />
 
 	<div class="grid grid-cols-1 gap-6 px-4 sm:px-6 lg:grid-cols-12">
 		<div class="space-y-8 lg:col-span-8 xl:col-span-9">
 			<NoticeBanner notice={data.notice} />
 
-			{#if data.features?.playerV1}
-			<ContinueWatchingV1 rows={data.watching ?? []} />
-			{:else if data.watching && data.watching.length}
-			<section>
-				<div class="mb-5 flex items-center justify-between">
-					<div class="flex items-center gap-3">
-						<div class="h-6 w-1 rounded-full bg-primary"></div>
-						<h2 class="relative inline-flex items-center text-xl font-bold text-white sm:text-2xl">Continue Watching</h2>
+			{#if data.watching && data.watching.length}
+				<section>
+					<div class="mb-5 flex items-center justify-between">
+						<div class="flex items-center gap-3">
+							<div class="h-6 w-1 rounded-full bg-primary"></div>
+							<h2
+								class="relative inline-flex items-center text-xl font-bold text-white sm:text-2xl"
+							>
+								Continue Watching
+							</h2>
+						</div>
+						<a
+							href="/continue-watching"
+							class="text-sm font-medium text-gray-400 transition-colors hover:text-white"
+							>View all →</a
+						>
 					</div>
-					<a href="/continue-watching" class="text-sm font-medium text-gray-400 transition-colors hover:text-white">View all →</a>
-				</div>
 
-				{#if watching.length}
-					<div class="-mx-4 flex gap-4 overflow-x-auto px-4 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-						{#each watching as row (row.continueId)}
-							<div class="w-[48%] shrink-0 sm:w-[48%] md:w-1/3 lg:w-1/4">
-								<a
-									href="/watch/{row.animeId}?ep={row.episodeId}&lang={row.language}&server={row.server}"
-									class="group/cw relative block select-none"
-								>
-									<div class="relative cursor-pointer">
-										<div class="relative aspect-video overflow-hidden rounded-md">
-											<img
-												loading="lazy"
-												decoding="async"
-												src={row.anime?.cover_image?.large || row.anime?.banner_image || ''}
-												class="h-full w-full transform object-cover transition-transform duration-300 group-hover/cw:scale-105"
-												alt={row.anime ? titleOf(row.anime, ui.romajiTitles) : ''}
-											/>
-											<div class="absolute inset-0 flex items-center justify-center bg-black/50 opacity-0 transition-opacity duration-300 group-hover/cw:opacity-100">
-												<span class="rounded-full bg-white p-2 shadow-md" aria-hidden="true">
-													<svg class="h-6 w-6 text-gray-800" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"></path></svg>
-												</span>
+					{#if watching.length}
+						<div
+							class="-mx-4 flex gap-4 overflow-x-auto px-4 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+						>
+							{#each watching as row (row.continueId)}
+								<div class="w-[48%] shrink-0 sm:w-[48%] md:w-1/3 lg:w-1/4">
+									<a
+										href="/watch/{row.animeId}?ep={row.episodeId}&lang={row.language}&server={row.server}"
+										class="group/cw relative block select-none"
+									>
+										<div class="relative cursor-pointer">
+											<div class="relative aspect-video overflow-hidden rounded-md">
+												<img
+													loading="lazy"
+													decoding="async"
+													src={row.anime?.cover_image?.large || row.anime?.banner_image || ''}
+													class="h-full w-full transform object-cover transition-transform duration-300 group-hover/cw:scale-105"
+													alt={row.anime ? titleOf(row.anime, ui.romajiTitles) : ''}
+												/>
+												<div
+													class="absolute inset-0 flex items-center justify-center bg-black/50 opacity-0 transition-opacity duration-300 group-hover/cw:opacity-100"
+												>
+													<span class="rounded-full bg-white p-2 shadow-md" aria-hidden="true">
+														<svg
+															class="h-6 w-6 text-gray-800"
+															fill="currentColor"
+															viewBox="0 0 24 24"><path d="M8 5v14l11-7z"></path></svg
+														>
+													</span>
+												</div>
+												<div
+													class="absolute top-2 left-2 rounded bg-black/70 px-2 py-1 text-sm text-white"
+												>
+													EP {row.episodeId}
+												</div>
+												<button
+													type="button"
+													class="absolute top-2 right-2 rounded-md bg-black/70 p-1.5 text-white transition-[background-color,color,opacity] duration-300 hover:bg-white hover:text-black md:opacity-0 md:group-hover/cw:opacity-100"
+													aria-label="Remove from continue watching"
+													onclick={(e) => {
+														e.preventDefault();
+														e.stopPropagation();
+														removeContinue(row.continueId);
+													}}
+												>
+													<svg
+														viewBox="0 0 24 24"
+														fill="none"
+														stroke="currentColor"
+														stroke-width="2"
+														class="size-3.5"
+														aria-hidden="true"><use href="#pr-icon-x"></use></svg
+													>
+												</button>
+												<div class="absolute right-0 bottom-0 left-0 h-1 bg-gray-600">
+													<div
+														class="h-full bg-red-600"
+														style="width:{Math.min(100, row.progress ?? 0)}%"
+													></div>
+												</div>
+												<div
+													class="absolute right-2 bottom-2 rounded bg-black/70 px-2 py-1 text-sm text-white"
+												>
+													{clock(row.currentTime)}/{clock(row.duration)}
+												</div>
 											</div>
-											<div class="absolute top-2 left-2 rounded bg-black/70 px-2 py-1 text-sm text-white">EP {row.episodeId}</div>
-											<button
-												type="button"
-												class="absolute top-2 right-2 rounded-md bg-black/70 p-1.5 text-white transition-[background-color,color,opacity] duration-300 hover:bg-white hover:text-black md:opacity-0 md:group-hover/cw:opacity-100"
-												aria-label="Remove from continue watching"
-												onclick={(e) => {
-													e.preventDefault();
-													e.stopPropagation();
-													removeContinue(row.continueId);
-												}}
-											>
-												<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="size-3.5" aria-hidden="true"><use href="#pr-icon-x"></use></svg>
-											</button>
-											<div class="absolute right-0 bottom-0 left-0 h-1 bg-gray-600">
-												<div class="h-full bg-red-600" style="width:{Math.min(100, row.progress ?? 0)}%"></div>
-											</div>
-											<div class="absolute right-2 bottom-2 rounded bg-black/70 px-2 py-1 text-sm text-white">
-												{clock(row.currentTime)}/{clock(row.duration)}
-											</div>
-										</div>
-										<h3 class="mt-2 truncate text-sm font-medium text-white" data-anime-title="">
-											{row.anime ? titleOf(row.anime, ui.romajiTitles) : row.animeId}
-										</h3>
-								</a>
-							</div>
-						{/each}
-					</div>
-				{:else}
-					<p class="rounded-lg border border-dashed border-white/10 px-4 py-8 text-center text-sm text-zinc-500">
-						Nothing in progress. Pick something from <a class="text-primary hover:underline" href="/search">search</a> and it shows up here.
-					</p>
-				{/if}
-			</section>
+											<h3 class="mt-2 truncate text-sm font-medium text-white" data-anime-title="">
+												{row.anime ? titleOf(row.anime, ui.romajiTitles) : row.animeId}
+											</h3>
+										</div></a
+									>
+								</div>
+							{/each}
+						</div>
+					{:else}
+						<p
+							class="rounded-lg border border-dashed border-white/10 px-4 py-8 text-center text-sm text-zinc-500"
+						>
+							Nothing in progress. Pick something from <a
+								class="text-primary hover:underline"
+								href="/search">search</a
+							> and it shows up here.
+						</p>
+					{/if}
+				</section>
 			{/if}
 
 			<section>
-                                <div class="mb-5 flex items-center justify-between">
-                                        <div class="flex items-center gap-3">
-                                                <div class="h-6 w-1 rounded-full bg-primary"></div>
-                                                <h2 class="relative inline-flex items-center text-xl font-bold text-white sm:text-2xl">Latest Episodes</h2>
-                                        </div>
-                                        <div class="flex items-center gap-0 sm:gap-4">
-                                                <div class="flex items-center gap-1 text-sm font-medium">
-                                                        {#each ['all', 'sub', 'dub'] as name}
-                                                                <button
-                                                                        class="rounded px-1 py-0.5 capitalize transition-colors sm:px-2 {lang === name ? 'text-primary' : 'text-gray-400 hover:text-white'}"
-                                                                        onclick={() => setLang(name as 'all' | 'sub' | 'dub')}>{name}</button
-                                                                >
-                                                        {/each}
-                                                </div>
-                                                <div class="flex items-center gap-1">
-                                                        <button
-                                                                class="flex size-7 items-center justify-center rounded-full border border-white/20 text-white transition-colors hover:border-white/40 disabled:pointer-events-none disabled:opacity-30"
-                                                                aria-label="Previous latest episodes"
-                                                                disabled={latestIndex === 0}
-                                                                onclick={latestPrev}
-                                                        >
-                                                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="size-4"><path d="m15 18-6-6 6-6"></path></svg>
-                                                        </button>
-                                                        <button
-                                                                class="flex size-7 items-center justify-center rounded-full border border-white/20 text-white transition-colors hover:border-white/40 disabled:pointer-events-none disabled:opacity-30"
-                                                                aria-label="Next latest episodes"
-                                                                disabled={!latestPages[latestIndex]?.has_more}
-                                                                onclick={latestNext}
-                                                        >
-                                                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="size-4"><path d="m9 18 6-6-6-6"></path></svg>
-                                                        </button>
-                                                </div>
-                                        </div>
-                                </div>
+				<div class="mb-5 flex items-center justify-between">
+					<div class="flex items-center gap-3">
+						<div class="h-6 w-1 rounded-full bg-primary"></div>
+						<h2 class="relative inline-flex items-center text-xl font-bold text-white sm:text-2xl">
+							Latest Episodes
+						</h2>
+					</div>
+					<div class="flex items-center gap-0 sm:gap-4">
+						<div class="flex items-center gap-1 text-sm font-medium">
+							{#each ['all', 'sub', 'dub'] as name}
+								<button
+									class="rounded px-1 py-0.5 capitalize transition-colors sm:px-2 {lang === name
+										? 'text-primary'
+										: 'text-gray-400 hover:text-white'}"
+									onclick={() => setLang(name as 'all' | 'sub' | 'dub')}>{name}</button
+								>
+							{/each}
+						</div>
+						<div class="flex items-center gap-1">
+							<button
+								class="flex size-7 items-center justify-center rounded-full border border-white/20 text-white transition-colors hover:border-white/40 disabled:pointer-events-none disabled:opacity-30"
+								aria-label="Previous latest episodes"
+								disabled={latestIndex === 0}
+								onclick={latestPrev}
+							>
+								<svg
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="2"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+									aria-hidden="true"
+									class="size-4"><path d="m15 18-6-6 6-6"></path></svg
+								>
+							</button>
+							<button
+								class="flex size-7 items-center justify-center rounded-full border border-white/20 text-white transition-colors hover:border-white/40 disabled:pointer-events-none disabled:opacity-30"
+								aria-label="Next latest episodes"
+								disabled={!latestPages[latestIndex]?.has_more}
+								onclick={latestNext}
+							>
+								<svg
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="2"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+									aria-hidden="true"
+									class="size-4"><path d="m9 18 6-6-6-6"></path></svg
+								>
+							</button>
+						</div>
+					</div>
+				</div>
 
-                                <div class="relative">
-                                        <div class="select-none grid grid-cols-2 gap-4 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-6 transition-opacity duration-500 opacity-100 c-1744olk">
-                                                {#each latestRows as anime (anime.anime_id)}
-										<AnimeCard {anime} episode="latest" />
-								{/each}
-                                        </div>
-                                </div>
-                        </section>
+				<div class="relative">
+					<div
+						class="select-none grid grid-cols-2 gap-4 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-6 transition-opacity duration-500 opacity-100 c-1744olk"
+					>
+						{#each latestRows as anime (anime.anime_id)}
+							<AnimeCard {anime} episode="latest" />
+						{/each}
+					</div>
+				</div>
+			</section>
 
 			<section>
 				<div class="mb-5 flex items-center justify-between">
 					<div class="flex items-center gap-3">
 						<div class="h-6 w-1 rounded-full bg-primary"></div>
-						<h2 class="relative inline-flex items-center text-xl font-bold text-white sm:text-2xl">New on Site</h2>
+						<h2 class="relative inline-flex items-center text-xl font-bold text-white sm:text-2xl">
+							New on Site
+						</h2>
 					</div>
 					<div class="flex items-center gap-1">
-	<button
-		class="flex size-7 items-center justify-center rounded-full border border-white/20 text-white transition-colors hover:border-white/40 disabled:pointer-events-none disabled:opacity-30"
-		aria-label="Previous new on site"
-		disabled={freshIndex === 0}
-		onclick={freshPrev}
-	>
-		<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide-icon lucide lucide-chevron-left size-4"><path d="m15 18-6-6 6-6"></path></svg>
-	</button>
-	<button
-		class="flex size-7 items-center justify-center rounded-full border border-white/20 text-white transition-colors hover:border-white/40 disabled:pointer-events-none disabled:opacity-30"
-		aria-label="Next new on site"
-		disabled={!freshPages[freshIndex]?.has_more}
-		onclick={freshNext}
-	>
-		<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide-icon lucide lucide-chevron-right size-4"><path d="m9 18 6-6-6-6"></path></svg>
-	</button>
-</div>
+						<button
+							class="flex size-7 items-center justify-center rounded-full border border-white/20 text-white transition-colors hover:border-white/40 disabled:pointer-events-none disabled:opacity-30"
+							aria-label="Previous new on site"
+							disabled={freshIndex === 0}
+							onclick={freshPrev}
+						>
+							<svg
+								xmlns="http://www.w3.org/2000/svg"
+								width="24"
+								height="24"
+								viewBox="0 0 24 24"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="2"
+								stroke-linecap="round"
+								stroke-linejoin="round"
+								aria-hidden="true"
+								class="lucide-icon lucide lucide-chevron-left size-4"
+								><path d="m15 18-6-6 6-6"></path></svg
+							>
+						</button>
+						<button
+							class="flex size-7 items-center justify-center rounded-full border border-white/20 text-white transition-colors hover:border-white/40 disabled:pointer-events-none disabled:opacity-30"
+							aria-label="Next new on site"
+							disabled={!freshPages[freshIndex]?.has_more}
+							onclick={freshNext}
+						>
+							<svg
+								xmlns="http://www.w3.org/2000/svg"
+								width="24"
+								height="24"
+								viewBox="0 0 24 24"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="2"
+								stroke-linecap="round"
+								stroke-linejoin="round"
+								aria-hidden="true"
+								class="lucide-icon lucide lucide-chevron-right size-4"
+								><path d="m9 18 6-6-6-6"></path></svg
+							>
+						</button>
+					</div>
 				</div>
-				<div class="select-none grid grid-cols-2 gap-4 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-6 transition-opacity duration-500 opacity-100 c-1744olk">
+				<div
+					class="select-none grid grid-cols-2 gap-4 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-6 transition-opacity duration-500 opacity-100 c-1744olk"
+				>
 					{#each freshRows as anime (anime.anime_id)}
 						<AnimeCard {anime} />
 					{/each}
@@ -272,28 +398,58 @@
 				<div class="mb-5 flex items-center justify-between">
 					<div class="flex items-center gap-3">
 						<div class="h-6 w-1 rounded-full bg-primary"></div>
-						<h2 class="relative inline-flex items-center text-xl font-bold text-white sm:text-2xl">Upcoming</h2>
+						<h2 class="relative inline-flex items-center text-xl font-bold text-white sm:text-2xl">
+							Upcoming
+						</h2>
 					</div>
 					<div class="flex items-center gap-1">
-	<button
-		class="flex size-7 items-center justify-center rounded-full border border-white/20 text-white transition-colors hover:border-white/40 disabled:pointer-events-none disabled:opacity-30"
-		aria-label="Previous upcoming"
-		disabled={upcomingIndex === 0}
-		onclick={upcomingPrev}
-	>
-		<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide-icon lucide lucide-chevron-left size-4"><path d="m15 18-6-6 6-6"></path></svg>
-	</button>
-	<button
-		class="flex size-7 items-center justify-center rounded-full border border-white/20 text-white transition-colors hover:border-white/40 disabled:pointer-events-none disabled:opacity-30"
-		aria-label="Next upcoming"
-		disabled={!upcomingPages[upcomingIndex]?.has_more}
-		onclick={upcomingNext}
-	>
-		<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide-icon lucide lucide-chevron-right size-4"><path d="m9 18 6-6-6-6"></path></svg>
-	</button>
-</div>
+						<button
+							class="flex size-7 items-center justify-center rounded-full border border-white/20 text-white transition-colors hover:border-white/40 disabled:pointer-events-none disabled:opacity-30"
+							aria-label="Previous upcoming"
+							disabled={upcomingIndex === 0}
+							onclick={upcomingPrev}
+						>
+							<svg
+								xmlns="http://www.w3.org/2000/svg"
+								width="24"
+								height="24"
+								viewBox="0 0 24 24"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="2"
+								stroke-linecap="round"
+								stroke-linejoin="round"
+								aria-hidden="true"
+								class="lucide-icon lucide lucide-chevron-left size-4"
+								><path d="m15 18-6-6 6-6"></path></svg
+							>
+						</button>
+						<button
+							class="flex size-7 items-center justify-center rounded-full border border-white/20 text-white transition-colors hover:border-white/40 disabled:pointer-events-none disabled:opacity-30"
+							aria-label="Next upcoming"
+							disabled={!upcomingPages[upcomingIndex]?.has_more}
+							onclick={upcomingNext}
+						>
+							<svg
+								xmlns="http://www.w3.org/2000/svg"
+								width="24"
+								height="24"
+								viewBox="0 0 24 24"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="2"
+								stroke-linecap="round"
+								stroke-linejoin="round"
+								aria-hidden="true"
+								class="lucide-icon lucide lucide-chevron-right size-4"
+								><path d="m9 18 6-6-6-6"></path></svg
+							>
+						</button>
+					</div>
 				</div>
-				<div class="select-none grid grid-cols-2 gap-4 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-6 transition-opacity duration-500 opacity-100 c-1744olk">
+				<div
+					class="select-none grid grid-cols-2 gap-4 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-6 transition-opacity duration-500 opacity-100 c-1744olk"
+				>
 					{#each upcomingRows as anime (anime.anime_id)}
 						<AnimeCard {anime} />
 					{/each}
@@ -307,52 +463,120 @@
 			<ScheduleWidget days={data.schedule ?? []} />
 
 			{#if (data.posts ?? []).length}
-                        <section class="hud-panel c-1asbupe">
-						<span class="hud-corner hud-corner-tl c-1asbupe" aria-hidden="true"></span>
-						<span class="hud-corner hud-corner-br c-1asbupe" aria-hidden="true"></span>
-						<span class="hud-vents c-1asbupe" aria-hidden="true"></span>
-						<div class="relative z-[1]">
-							<div class="w-full text-white">
-								<div class="posts-head flex items-end justify-between c-g475fm">
-									<h2 class="pb-3 text-xl font-bold tracking-tight text-white/90">Top Posts</h2>
-									<a href="/community" class="view-more pb-3 c-g475fm" aria-label="View more posts">View more <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide-icon lucide lucide-chevron-right size-3.5 shrink-0"><path d="m9 18 6-6-6-6"></path></svg></a>
-								</div>
-								<div class="flex flex-col gap-3">
-									{#each (data.posts ?? []).slice(0, 6) as item, i (item.id)}
-										<article class="post-item c-g475fm">
-											<a class="post-enter block c-g475fm" href="/community/{item.slug}" style="animation-delay: {i * 45}ms">
-												<div class="post-top c-g475fm">
-													<div class="post-head c-g475fm">
-														<span class="flex min-w-0 items-center gap-1.5"><span class="post-tag c-g475fm">{item.category}</span></span>
-														<span class="post-stats c-g475fm">
-															<span class="post-stat c-g475fm"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide-icon lucide lucide-arrow-big-up size-3.5"><path d="M9 19a1 1 0 0 0 1 1h4a1 1 0 0 0 1-1v-6a1 1 0 0 1 1-1h3.293a.707.707 0 0 0 .5-1.207l-7.086-7.086a1 1 0 0 0-1.414 0l-7.086 7.086a.707.707 0 0 0 .5 1.207H8a1 1 0 0 1 1 1z"></path></svg> {item.votes}</span>
-															<span class="post-stat c-g475fm"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide-icon lucide lucide-message-square size-3"><path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"></path></svg> {item.comments}</span>
-														</span>
-													</div>
-													<h3 class="post-title c-g475fm">{item.title}</h3>
-													<p class="post-excerpt c-g475fm">{item.content}</p>
+				<section class="hud-panel c-1asbupe">
+					<span class="hud-corner hud-corner-tl c-1asbupe" aria-hidden="true"></span>
+					<span class="hud-corner hud-corner-br c-1asbupe" aria-hidden="true"></span>
+					<span class="hud-vents c-1asbupe" aria-hidden="true"></span>
+					<div class="relative z-[1]">
+						<div class="w-full text-white">
+							<div class="posts-head flex items-end justify-between c-g475fm">
+								<h2 class="pb-3 text-xl font-bold tracking-tight text-white/90">Top Posts</h2>
+								<a href="/community" class="view-more pb-3 c-g475fm" aria-label="View more posts"
+									>View more <svg
+										xmlns="http://www.w3.org/2000/svg"
+										width="24"
+										height="24"
+										viewBox="0 0 24 24"
+										fill="none"
+										stroke="currentColor"
+										stroke-width="2"
+										stroke-linecap="round"
+										stroke-linejoin="round"
+										aria-hidden="true"
+										class="lucide-icon lucide lucide-chevron-right size-3.5 shrink-0"
+										><path d="m9 18 6-6-6-6"></path></svg
+									></a
+								>
+							</div>
+							<div class="flex flex-col gap-3">
+								{#each (data.posts ?? []).slice(0, 6) as item, i (item.id)}
+									<article class="post-item c-g475fm">
+										<a
+											class="post-enter block c-g475fm"
+											href="/community/{item.slug}"
+											style="animation-delay: {i * 45}ms"
+										>
+											<div class="post-top c-g475fm">
+												<div class="post-head c-g475fm">
+													<span class="flex min-w-0 items-center gap-1.5"
+														><span class="post-tag c-g475fm">{item.category}</span></span
+													>
+													<span class="post-stats c-g475fm">
+														<span class="post-stat c-g475fm"
+															><svg
+																xmlns="http://www.w3.org/2000/svg"
+																width="24"
+																height="24"
+																viewBox="0 0 24 24"
+																fill="none"
+																stroke="currentColor"
+																stroke-width="2"
+																stroke-linecap="round"
+																stroke-linejoin="round"
+																aria-hidden="true"
+																class="lucide-icon lucide lucide-arrow-big-up size-3.5"
+																><path
+																	d="M9 19a1 1 0 0 0 1 1h4a1 1 0 0 0 1-1v-6a1 1 0 0 1 1-1h3.293a.707.707 0 0 0 .5-1.207l-7.086-7.086a1 1 0 0 0-1.414 0l-7.086 7.086a.707.707 0 0 0 .5 1.207H8a1 1 0 0 1 1 1z"
+																></path></svg
+															>
+															{item.votes}</span
+														>
+														<span class="post-stat c-g475fm"
+															><svg
+																xmlns="http://www.w3.org/2000/svg"
+																width="24"
+																height="24"
+																viewBox="0 0 24 24"
+																fill="none"
+																stroke="currentColor"
+																stroke-width="2"
+																stroke-linecap="round"
+																stroke-linejoin="round"
+																aria-hidden="true"
+																class="lucide-icon lucide lucide-message-square size-3"
+																><path
+																	d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"
+																></path></svg
+															>
+															{item.comments}</span
+														>
+													</span>
 												</div>
-												<div class="post-host c-g475fm">
-													<div class="relative size-6 shrink-0">
-														{#if item.author_avatar}
-															<img class="size-full rounded-full border border-white/10 bg-zinc-800 object-cover" loading="lazy" decoding="async" src={item.author_avatar || '/rover.jpg'} alt={item.author} />
-														{:else}
-															<span class="flex size-full items-center justify-center rounded-full border border-white/10 bg-zinc-800 text-[10px] font-bold text-gray-400">{item.author.slice(0, 2).toUpperCase()}</span>
-														{/if}
-													</div>
-													<div class="post-host-txt c-g475fm">
-														<span class="post-host-name c-g475fm"><span class="min-w-0 truncate">{item.author}</span></span>
-														<span class="post-host-sub c-g475fm">u/{item.author} · {item.time}</span>
-													</div>
+												<h3 class="post-title c-g475fm">{item.title}</h3>
+												<p class="post-excerpt c-g475fm">{item.content}</p>
+											</div>
+											<div class="post-host c-g475fm">
+												<div class="relative size-6 shrink-0">
+													{#if item.author_avatar}
+														<img
+															class="size-full rounded-full border border-white/10 bg-zinc-800 object-cover"
+															loading="lazy"
+															decoding="async"
+															src={item.author_avatar || '/rover.jpg'}
+															alt={item.author}
+														/>
+													{:else}
+														<span
+															class="flex size-full items-center justify-center rounded-full border border-white/10 bg-zinc-800 text-[10px] font-bold text-gray-400"
+															>{item.author.slice(0, 2).toUpperCase()}</span
+														>
+													{/if}
 												</div>
-											</a>
-										</article>
-									{/each}
-								</div>
+												<div class="post-host-txt c-g475fm">
+													<span class="post-host-name c-g475fm"
+														><span class="min-w-0 truncate">{item.author}</span></span
+													>
+													<span class="post-host-sub c-g475fm">u/{item.author} · {item.time}</span>
+												</div>
+											</div>
+										</a>
+									</article>
+								{/each}
 							</div>
 						</div>
-					</section>
-                        {/if}
+					</div>
+				</section>
+			{/if}
 		</div>
 	</div>
 </div>

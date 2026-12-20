@@ -1,9 +1,9 @@
 <script lang="ts">
-	import { etDayLabel, etTime } from '$lib/format/time';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { session } from '$lib/stores/session.svelte';
 	import '$lib/vendor/XpPage.css';
+	import { etDay, etWeekday } from '$lib/time';
 
 	const data = $derived(page.data as any);
 	const xp = $derived<any>(data?.xp ?? null);
@@ -87,7 +87,7 @@
 	const labelFor = (row: any, index: number) => {
 		if (index === days.length - 1) return 'Today';
 		if (index === days.length - 2) return 'Yesterday';
-		return etDayLabel(row.day);
+		return etWeekday(`${row.day}T12:00:00Z`);
 	};
 
 	let hover = $state<number | null>(null);
@@ -96,7 +96,7 @@
 		if (!days.length) return ['', '', 'Today'];
 		const first = days[0].day;
 		const mid = days[Math.floor(days.length / 2)].day;
-		const fmt = (d: string) => etDayLabel(d);
+		const fmt = (d: string) => etDay(`${d}T12:00:00Z`);
 		return [fmt(first), fmt(mid), 'Today'];
 	});
 
@@ -171,14 +171,14 @@
 									.toISOString()
 									.slice(0, 10)
 							? 'Yesterday'
-							: etDayLabel(day),
+							: etWeekday(`${day}T12:00:00Z`),
 				xp: rows.reduce((sum, r) => sum + r.xp, 0),
 				sel: rows.reduce((sum, r) => sum + r.sel, 0),
 				rows
 			}));
 	});
 
-	const timeOf = (iso: string) => etTime(iso);
+	const timeOf = (iso: string) => String(iso).slice(11, 16);
 </script>
 
 <div class="relative sb-bleed-bg -mt-16 min-h-screen bg-[#06070a] pt-16 text-gray-100">
@@ -286,7 +286,7 @@
 							class="h-3.5 w-3.5"
 							><circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 2"></path></svg
 						>
-						<span>Limits reset in <b>{resetIn}</b> (12:00 AM ET)</span>
+						<span>Limits reset in <b>{resetIn}</b> (midnight ET)</span>
 					</div>
 				</div>
 				<div class="xp-meters">
@@ -435,18 +435,16 @@
 						<div class="xp-gridline" style="bottom: 0%"><span>0</span></div>
 					</div>
 					<div class="xp-bars">
-						{#each days as row, index (row.day)}
+						{#each days as row, index (`${row.day}-${index}`)}
 							{@const total = dayTotal(row)}
 							{@const segs = segments(row)}
-							<button
-								type="button"
+							<div
 								class="xp-col"
 								class:is-dim={hover !== null && hover !== index}
+								role="img"
 								aria-label="{labelFor(row, index)}: {n(total)} XP"
 								onmouseenter={() => (hover = index)}
 								onmouseleave={() => (hover = null)}
-								onfocus={() => (hover = index)}
-								onblur={() => (hover = null)}
 							>
 								{#if total > 0}
 									<span class="xp-stack" style="height: {heightOf(total)}%">
@@ -486,7 +484,7 @@
 										{/if}
 									</span>
 								{/if}
-							</button>
+							</div>
 						{/each}
 					</div>
 				</div>
@@ -498,7 +496,7 @@
 			<section class="xp-card mt-4">
 				<div class="xp-card-head">
 					<h2>History</h2>
-					<p>Every award and every miss, newest first. Times are Eastern (ET).</p>
+					<p>Every award and every miss, newest first. Times are Eastern.</p>
 				</div>
 				{#if groups.length}
 					<div class="xp-days">
@@ -513,7 +511,7 @@
 									>
 								</div>
 								<ul class="xp-lines">
-									{#each group.rows as line (line.time + line.reason + line.title)}
+									{#each group.rows as line, lineIndex (line.time + line.reason + line.title + lineIndex)}
 										<li class="xp-line" class:is-skip={line.xp === 0 && line.sel === 0}>
 											<span class="xp-line-time">{timeOf(line.time)}</span>
 											<i
@@ -668,3 +666,7 @@
 		</div>
 	{/if}
 </div>
+
+<svelte:head>
+	<title>XP &amp; Level - Re:ANIME</title>
+</svelte:head>

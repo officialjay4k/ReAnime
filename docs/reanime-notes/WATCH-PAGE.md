@@ -86,3 +86,26 @@ While a track is still resolving the row shows a muted “Resolving…” pill s
 - Failure: “Playback failed”, the resolver's reason, and a Retry button.
 - No servers: “No streaming servers available”.
 - Unknown id: “Unknown Title” shell, empty card, no requests.
+
+## Source health (2026-12-16)
+
+Provider playlists are not proof that a source plays. One sweep handed out a
+master playlist whose 234 segments all answered `404 {"error":"Item not found"}`
+from the CDN, and the player sat on an error card even though the resolver had
+"verified" the source.
+
+Three changes close that gap:
+
+1. **Probe one segment.** `measure()` used to stop at "the playlist parsed". It
+   now reads one byte of the first segment; `403/404/410` marks the source dead
+   so the resolver moves on to the next provider.
+2. **Short cache, eviction on death.** Resolve results live three minutes
+   (`STREAM_CACHE_TTL_MS`) instead of ten, and a `403/404/410` from the CDN in
+   `/api/v1/stream/segment` or `/manifest` calls `evictStreams(url)`, which drops
+   the cached resolution that handed the dead link out.
+3. **One retry in the player.** After the configured-edge fallback, a fatal HLS
+   error calls the page's `refreshStream()`, which re-resolves with `fresh=1`
+   and swaps in the new URL for the same server.
+
+Verified on `/watch/naruto-bjfend`: `readyState 4`, duration `23:20`, 376 s
+buffered, zero console errors (`docs/parity/watch-playing-1280.png`).

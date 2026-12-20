@@ -5,7 +5,7 @@
  * instances: SSE where the runtime allows it, polling otherwise.
  */
 import { avatarOf } from '$lib/avatar';
-import { db, save } from './db';
+import { db, save } from '$lib/server/db';
 
 export interface ChatMessage {
 	id: string;

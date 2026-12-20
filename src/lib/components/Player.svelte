@@ -8,6 +8,7 @@
 	let {
 		src,
 		fallback = '',
+		resolveFresh,
 		poster = '',
 		title = '',
 		kind = 'hls',
@@ -30,6 +31,7 @@
 	}: {
 		src: string;
 		fallback?: string;
+		resolveFresh?: () => Promise<string | null>;
 		poster?: string;
 		title?: string;
 		/** 'mp4' plays natively; 'hls' goes through hls.js. */
@@ -58,16 +60,6 @@
 		chapters?: { start: number; end: number; title: string }[];
 	} = $props();
 
-	type SpriteCue = {
-		start: number;
-		end: number;
-		url: string;
-		x: number;
-		y: number;
-		w: number;
-		h: number;
-	};
-
 	// Upstream hands playback to a third-party iframe; the clone runs its own
 	// player, themed with the site's accent so the chrome reads as one piece.
 	function mountChromeSkin() {
@@ -94,8 +86,6 @@
 			'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor"><path d="M300-560h140v240H300V-560ZM340-460h60v-60h-60v60ZM340-360h60v-60h-60v60ZM480-560h140v40h-100v80h100v120H480v-40h100v-40H480v-160ZM339.5-108.5q-65.5-28.5-114-77t-77-114Q120-365 120-440t28.5-140.5q28.5-65.5 77-114t114-77Q405-800 480-800h6l-62-62 56-58 160 160-160 160-56-58 62-62h-6q-117 0-198.5 81.5T200-440q0 117 81.5 198.5T480-160q117 0 198.5-81.5T760-440h80q0 75-28.5 140.5t-77 114q-48.5 48.5-114 77T480-80q-75 0-140.5-28.5Z"></path></svg>',
 		screenshot:
 			'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor"><path d="M480-260q75 0 127.5-52.5T660-440q0-75-52.5-127.5T480-620q-75 0-127.5 52.5T300-440q0 75 52.5 127.5T480-260Zm0-80q-42 0-71-29t-29-71q0-42 29-71t71-29q42 0 71 29t29 71q0 42-29 71t-71 29ZM160-120q-33 0-56.5-23.5T80-200v-480q0-33 23.5-56.5T160-760h126l74-80h240l74 80h126q33 0 56.5 23.5T880-680v480q0 33-23.5 56.5T800-120H160Zm0-80h640v-480H638l-73-80H395l-73 80H160v480Zm320-240Z"></path></svg>',
-		download:
-			'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor"><path d="M480-320 280-520l56-58 104 104v-326h80v326l104-104 56 58-200 200ZM240-160q-33 0-56.5-23.5T160-240v-120h80v120h480v-120h80v120q0 33-23.5 56.5T720-160H240Z"></path></svg>',
 		setting:
 			'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor"><path d="m370-80-16-128q-13-5-24.5-12T307-235l-119 50L78-375l103-78q-1-7-1-13.5v-27q0-6.5 1-13.5L78-585l110-190 119 50q11-8 23-15t24-12l16-128h220l16 128q13 5 24.5 12t22.5 15l119-50 110 190-103 78q1 7 1 13.5v27q0 6.5-2 13.5l103 78-110 190-118-50q-11 8-23 15t-24 12L590-80H370Zm70-80h79l14-106q31-8 57.5-23.5T639-327l99 41 39-68-86-65q5-14 7-29.5t2-31.5q0-16-2-31.5t-7-29.5l86-65-39-68-99 42q-22-23-48.5-38.5T533-694l-13-106h-79l-14 106q-31 8-57.5 23.5T321-633l-99-41-39 68 86 64q-5 15-7 30t-2 32q0 16 2 31t7 30l-86 65 39 68 99-42q22 23 48.5 38.5T427-266l13 106Zm42-180q58 0 99-41t41-99q0-58-41-99t-99-41q-59 0-99.5 41T342-480q0 58 40.5 99t99.5 41Zm-2-140Z"></path></svg>',
 		pip: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor"><path d="M160-160q-33 0-56.5-23.5T80-240v-480q0-33 23.5-56.5T160-800h640q33 0 56.5 23.5T880-720v480q0 33-23.5 56.5T800-160H160Zm0-80h640v-480H160v480Zm0 0v-480 480Zm280-40h320v-240H440v240Zm80-80v-80h160v80H520Z"></path></svg>',
@@ -111,6 +101,7 @@
 	let art: Artplayer | null = null;
 	let hls: Hls | null = null;
 	let usedFallback = false;
+	let usedRefresh = false;
 	let playerGeneration = 0;
 	let boost: { ctx: AudioContext; gain: GainNode } | null = null;
 
@@ -118,43 +109,6 @@
 	const loadHls = () => (hlsModule ??= import('hls.js').then((m) => m.default));
 
 	const fmt = (n: number) => (Number.isFinite(n) ? n : 0);
-
-	const clock = (seconds: number): string => {
-		const total = Math.max(0, Math.floor(seconds));
-		return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
-	};
-
-	const stampSeconds = (value: string): number => {
-		const parts = value.split(':').map((part) => Number(part.replace(',', '.')));
-		return parts.reduce((total, part) => total * 60 + (Number.isFinite(part) ? part : 0), 0);
-	};
-
-	/** Provider preview sheets are WebVTT cues whose payload is a sprite URL plus `#xywh`. */
-	const parseSprite = (text: string): SpriteCue[] => {
-		const cues: SpriteCue[] = [];
-		let pending: { start: number; end: number } | null = null;
-		for (const raw of text.split(/\r?\n/)) {
-			const line = raw.trim();
-			if (line.includes('-->')) {
-				const [from, to] = line.split('-->').map((part) => part.trim().split(/\s+/)[0]);
-				pending = { start: stampSeconds(from), end: stampSeconds(to) };
-				continue;
-			}
-			if (!pending || !/^(https?:)?\//.test(line)) continue;
-			const [url, hash = ''] = line.split('#');
-			const box = /xywh=(\d+),(\d+),(\d+),(\d+)/.exec(hash);
-			cues.push({
-				...pending,
-				url,
-				x: Number(box?.[1] ?? 0),
-				y: Number(box?.[2] ?? 0),
-				w: Number(box?.[3] ?? 160),
-				h: Number(box?.[4] ?? 90)
-			});
-			pending = null;
-		}
-		return cues;
-	};
 
 	// Menu order follows the reference player: quality first, then subtitle controls,
 	// then audio tracks, then speed.
@@ -371,349 +325,36 @@
 	// The reference player trims its bar to transport controls on phones, so the
 	// extra menus are dropped there too. Inline priority is needed: the skin's own
 	// control rules outrank a stylesheet-level display declaration.
-	// The resolver answers a moment behind the shell, so the sprite sheet it carries
-	// is parsed once it arrives instead of at build time.
-	let spriteCues: SpriteCue[] | null = null;
-	const spriteSize = { w: 0, h: 0 };
-	const loadSprite = async (url: string): Promise<void> => {
-		if (!url) {
-			spriteCues = null;
-			return;
-		}
-		try {
-			const res = await fetch(url);
-			if (!res.ok) throw new Error(String(res.status));
-			spriteCues = parseSprite(await res.text());
-			const sheet = spriteCues[0]?.url;
-			if (sheet) {
-				const image = new Image();
-				image.onload = () => {
-					spriteSize.w = image.naturalWidth;
-					spriteSize.h = image.naturalHeight;
-				};
-				image.src = sheet;
-			}
-		} catch {
-			spriteCues = null;
-		}
-	};
-	// The reference saves the source the player is already streaming.
-	const downloadSource = async (): Promise<void> => {
-		try {
-			const res = await fetch(src);
-			if (!res.ok) throw new Error(String(res.status));
-			const blob = await res.blob();
-			const name = `${(title || 'episode').replace(/[^\w]+/g, '-').toLowerCase()}.${kind === 'mp4' ? 'mp4' : 'm3u8'}`;
-			const href = URL.createObjectURL(blob);
-			const anchor = document.createElement('a');
-			anchor.href = href;
-			anchor.download = name;
-			anchor.click();
-			setTimeout(() => URL.revokeObjectURL(href), 10_000);
-			if (art) art.notice.show = 'Download started';
-		} catch {
-			if (art) art.notice.show = 'Download failed';
-		}
-	};
-	const refreshChapters = (): void => {
-		const plugin = (
-			art?.plugins as unknown as Record<string, { update?: (i: unknown) => void }> | null
-		)?.artplayerPluginChapter;
-		if (!art || !art.duration || !plugin?.update) return;
-		plugin.update({ chapters: chapterMarks() });
-	};
-	$effect(() => {
-		void loadSprite(thumbnails);
-	});
-	$effect(() => {
-		void intro;
-		void outro;
-		void chapters;
-		refreshChapters();
-	});
+	const MOBILE_HIDDEN = ['quality', 'subtitle', 'screenshot', 'setting', 'pip', 'fullscreen'];
+	// The skin labels its controls with aria-label on plain divs, which ARIA
+	// forbids; the controls do act as buttons, so say so and let the keyboard
+	// reach them. The selector lists scroll, so they need a tab stop too.
+	const controlWatch: { observer: MutationObserver | null } = { observer: null };
 
-	// The bar lays the volume panel out horizontally, so Artplayer's own vertical
-	// drag math cannot reach the right value; drive it from clientX instead.
-	let volumeBound = false;
-	const paintVolume = (): void => {
-		const control = shell?.querySelector<HTMLElement>('.art-control-volume');
-		if (!control || !art) return;
-		const pct = Math.round((art.muted ? 0 : art.volume) * 100);
-		const loaded = control.querySelector<HTMLElement>('.art-volume-loaded');
-		const indicator = control.querySelector<HTMLElement>('.art-volume-indicator');
-		if (loaded) {
-			loaded.style.width = `${pct}%`;
-			loaded.style.top = '0';
-			loaded.style.height = '100%';
+	const makeControlsReachable = (): void => {
+		if (!shell) return;
+		for (const node of shell.querySelectorAll<HTMLElement>('.art-control[aria-label]')) {
+			if (node.dataset.roleFixed) continue;
+			node.dataset.roleFixed = '1';
+			node.setAttribute('role', 'button');
+			if (!node.hasAttribute('tabindex')) node.setAttribute('tabindex', '0');
+			node.addEventListener('keydown', (event) => {
+				if (event.key !== 'Enter' && event.key !== ' ') return;
+				event.preventDefault();
+				node.click();
+			});
 		}
-		if (indicator) {
-			indicator.style.left = `${pct}%`;
-			indicator.style.top = '50%';
-			indicator.style.marginTop = '-7px';
-			indicator.style.marginLeft = '-7px';
+		// The icon inside a control repeats the control's label, so drop it there.
+		for (const icon of shell.querySelectorAll<HTMLElement>('.art-icon[aria-label]')) {
+			icon.removeAttribute('aria-label');
 		}
-	};
-	const bindVolume = (): void => {
-		if (volumeBound || !shell) return;
-		const root = shell;
-		volumeBound = true;
-		const sliderOf = () => root.querySelector<HTMLElement>('.art-volume-slider');
-		const controlOf = () => root.querySelector<HTMLElement>('.art-control-volume');
-		const apply = (value: number): void => {
-			if (!art) return;
-			const next = Math.min(1, Math.max(0, Number(value.toFixed(2))));
-			art.volume = next;
-			if (next > 0 && art.muted) art.muted = false;
-			paintVolume();
-		};
-		const ratioAt = (clientX: number): number | null => {
-			const box = sliderOf()?.getBoundingClientRect();
-			if (!box || box.width < 4) return null;
-			return (clientX - box.left) / box.width;
-		};
-		const inside = (box: DOMRect | undefined, clientX: number, clientY: number, pad: number) =>
-			Boolean(
-				box &&
-				clientX >= box.left - pad &&
-				clientX <= box.right + pad &&
-				clientY >= box.top - pad &&
-				clientY <= box.bottom + pad
-			);
-		let dragging = false;
-		const move = (event: PointerEvent): void => {
-			if (!dragging) return;
-			const ratio = ratioAt(event.clientX);
-			if (ratio === null) return;
-			event.preventDefault();
-			apply(ratio);
-		};
-		const release = (): void => {
-			dragging = false;
-			window.removeEventListener('pointermove', move, true);
-			window.removeEventListener('pointerup', release, true);
-		};
-		// The bar lays the panel out horizontally, so Artplayer's vertical drag math
-		// cannot reach the right value. This capture-phase handler owns the slider and
-		// keeps working while the panel is still collapsed, when the slider is clipped.
-		const press = (event: PointerEvent): void => {
-			if (event.button !== 0) return;
-			const slider = sliderOf()?.getBoundingClientRect();
-			const control = controlOf()?.getBoundingClientRect();
-			const onSlider = inside(slider, event.clientX, event.clientY, 14);
-			const onIcon = Boolean(control && event.clientX <= control.left + control.width * 0.45);
-			if (!onSlider && !(inside(control, event.clientX, event.clientY, 0) && !onIcon)) return;
-			if (onIcon && !onSlider) return;
-			event.preventDefault();
-			event.stopPropagation();
-			dragging = true;
-			const ratio = ratioAt(event.clientX);
-			if (ratio !== null) apply(ratio);
-			window.addEventListener('pointermove', move, true);
-			window.addEventListener('pointerup', release, true);
-		};
-		window.addEventListener('pointerdown', press, true);
-		root.addEventListener('keydown', (event: KeyboardEvent) => {
-			if (!art) return;
-			if (event.key === 'ArrowRight' || event.key === 'ArrowUp') apply(art.volume + 0.05);
-			else if (event.key === 'ArrowLeft' || event.key === 'ArrowDown') apply(art.volume - 0.05);
-			else return;
-			event.preventDefault();
-		});
-		paintVolume();
-	};
-
-	// Provider sprite sheets are not available for every episode, so a frame of
-	// the hovered timestamp is also sampled off the video element as it plays.
-	const frameCache = new Map<number, string>();
-	const FRAME_STEP = 10;
-	// The provider sheet is a network fetch and can fail on its own; a frame off the
-	// playing video is always local, so it backs every preview path.
-	const snapshotFrame = (): string | undefined => {
-		const video = art?.video;
-		if (!video || !video.videoWidth) return undefined;
-		const canvas = document.createElement('canvas');
-		canvas.width = 160;
-		canvas.height = 90;
-		const context = canvas.getContext('2d');
-		if (!context) return undefined;
-		try {
-			context.drawImage(video, 0, 0, canvas.width, canvas.height);
-			return canvas.toDataURL('image/webp', 0.6);
-		} catch {
-			return undefined;
+		for (const list of document.querySelectorAll<HTMLElement>('.art-selector-list')) {
+			if (list.dataset.roleFixed) continue;
+			list.dataset.roleFixed = '1';
+			list.setAttribute('tabindex', '0');
 		}
 	};
 
-	const captureFrame = (): void => {
-		const player = art;
-		const video = player?.video;
-		if (!player || !video || !video.videoWidth || !Number.isFinite(player.currentTime)) return;
-		const bucket = Math.floor(player.currentTime / FRAME_STEP) * FRAME_STEP;
-		if (frameCache.has(bucket)) return;
-		const canvas = document.createElement('canvas');
-		canvas.width = 160;
-		canvas.height = 90;
-		const context = canvas.getContext('2d');
-		if (!context) return;
-		try {
-			context.drawImage(video, 0, 0, canvas.width, canvas.height);
-			frameCache.set(bucket, canvas.toDataURL('image/webp', 0.6));
-			if (frameCache.size > 240) frameCache.delete(frameCache.keys().next().value as number);
-		} catch {
-			/* a protected stream taints the canvas */
-		}
-	};
-	const nearestFrame = (time: number): string | undefined => {
-		let best: string | undefined;
-		let distance = Infinity;
-		for (const [bucket, url] of frameCache) {
-			const gap = Math.abs(bucket - time);
-			if (gap < distance) {
-				distance = gap;
-				best = url;
-			}
-		}
-		return best;
-	};
-	const bindPreview = (): void => {
-		const root = shell;
-		if (!root || !art) return;
-		// Artplayer reserves .art-control-thumbnails for its sprite preview but leaves it
-		// collapsed unless option.thumbnails is set. The core rebuilds that node on bar
-		// updates, so it is resolved and repaired on every hover instead of cached.
-		const tileFor = (): HTMLElement => {
-			const stale = [...root.querySelectorAll<HTMLElement>('.art-control-thumbnails')];
-			const owned = stale.find((node) => node.dataset.preview === 'ours');
-			for (const node of stale) if (node !== owned) node.remove();
-			const tile = owned ?? document.createElement('div');
-			if (!owned) {
-				tile.className = 'art-control-thumbnails';
-				tile.dataset.preview = 'ours';
-				tile.setAttribute('aria-hidden', 'true');
-			}
-			if (tile.parentElement !== root) root.append(tile);
-			tile.classList.add('preview-tile');
-			if (!tile.querySelector('img.preview-shot-img')) {
-				const shot = document.createElement('img');
-				shot.className = 'preview-shot-img';
-				shot.alt = '';
-				shot.decoding = 'async';
-				tile.prepend(shot);
-			}
-			if (!tile.querySelector('.preview-stamp')) {
-				const stamp = document.createElement('span');
-				stamp.className = 'preview-stamp';
-				tile.append(stamp);
-			}
-			return tile;
-		};
-		const open = (tile: HTMLElement): void => {
-			tile.style.setProperty('display', 'block', 'important');
-			tile.style.setProperty('width', '160px', 'important');
-			tile.style.setProperty('height', '90px', 'important');
-			tile.style.setProperty('opacity', '1', 'important');
-			tile.style.setProperty('visibility', 'visible', 'important');
-			tile.style.setProperty('pointer-events', 'none', 'important');
-			tile.classList.add('is-open');
-		};
-		const close = (): void => {
-			for (const node of root.querySelectorAll<HTMLElement>(
-				'.art-control-thumbnails[data-preview="ours"]'
-			)) {
-				node.classList.remove('is-open');
-				node.style.setProperty('display', 'none', 'important');
-			}
-		};
-		const show = (rail: HTMLElement, clientX: number): void => {
-			if (!art || !Number.isFinite(art.duration) || art.duration <= 0) return;
-			const railBox = rail.getBoundingClientRect();
-			const shellBox = root.getBoundingClientRect();
-			if (!railBox.width) return;
-			const tile = tileFor();
-			const shot = tile.querySelector<HTMLImageElement>('img.preview-shot-img');
-			const stamp = tile.querySelector<HTMLElement>('.preview-stamp');
-			if (!shot || !stamp) return;
-			const ratio = Math.min(1, Math.max(0, (clientX - railBox.left) / railBox.width));
-			const time = ratio * art.duration;
-			const cue = spriteCues?.find((entry) => time >= entry.start && time < entry.end);
-			if (cue) {
-				tile.style.setProperty('background-image', `url("${cue.url}")`, 'important');
-				tile.style.setProperty('background-repeat', 'no-repeat', 'important');
-				tile.style.setProperty('background-position', `-${cue.x}px -${cue.y}px`, 'important');
-				tile.style.setProperty('background-size', 'auto', 'important');
-				shot.src = cue.url;
-				const width = spriteSize.w ? `${spriteSize.w}px` : 'auto';
-				const height = spriteSize.h ? `${spriteSize.h}px` : 'auto';
-				shot.style.cssText =
-					`position:absolute;left:${-cue.x}px;top:${-cue.y}px;max-width:none;max-height:none;` +
-					`width:${width};height:${height};`;
-			} else {
-				captureFrame();
-				const frame = nearestFrame(time) || poster || snapshotFrame();
-				if (!frame) return;
-				tile.style.setProperty('background-image', `url("${frame}")`, 'important');
-				tile.style.setProperty('background-position', 'center', 'important');
-				tile.style.setProperty('background-size', 'cover', 'important');
-				shot.src = frame;
-				shot.style.cssText =
-					'position:absolute;inset:0;left:0;top:0;width:100%;height:100%;object-fit:cover;max-width:none;';
-			}
-			stamp.textContent = clock(time);
-			const left = Math.min(
-				Math.max(8, clientX - shellBox.left - 80),
-				Math.max(8, shellBox.width - 168)
-			);
-			tile.style.setProperty('left', `${left}px`, 'important');
-			tile.style.setProperty('bottom', `${shellBox.bottom - railBox.top + 10}px`, 'important');
-			tile.style.setProperty('top', 'auto', 'important');
-			tile.style.setProperty('right', 'auto', 'important');
-			open(tile);
-		};
-		const railOf = (event: Event): HTMLElement | null => {
-			const target = event.target as HTMLElement | null;
-			return target?.closest<HTMLElement>('.art-progress') ?? null;
-		};
-		// A press on the rail hands the pointer to the bar, so later moves report the
-		// video as their target; the rail from the press is what the preview follows.
-		let dragRail: HTMLElement | null = null;
-		root.addEventListener(
-			'pointermove',
-			(event: PointerEvent) => {
-				const rail = railOf(event) ?? dragRail;
-				if (rail) show(rail, event.clientX);
-			},
-			true
-		);
-		// pointerleave does not bubble but still reaches a capture listener on an
-		// ancestor, so moving between the rail's own children would close the tile
-		// mid-drag; only a leave that exits the shell counts.
-		root.addEventListener(
-			'pointerleave',
-			(event: PointerEvent) => {
-				const next = event.relatedTarget as Node | null;
-				if (!next || !root.contains(next)) close();
-			},
-			true
-		);
-		root.addEventListener(
-			'pointerdown',
-			(event: PointerEvent) => {
-				const rail = railOf(event);
-				if (!rail) return;
-				dragRail = rail;
-				show(rail, event.clientX);
-			},
-			true
-		);
-		const endDrag = (): void => {
-			dragRail = null;
-		};
-		window.addEventListener('pointerup', endDrag, true);
-		window.addEventListener('pointercancel', endDrag, true);
-		close();
-	};
-
-	const MOBILE_HIDDEN = ['quality', 'subtitle', 'screenshot', 'pip'];
 	const syncControlVisibility = (): void => {
 		if (!shell) return;
 		const hide = window.innerWidth <= 768;
@@ -770,6 +411,15 @@
 					if (fallback && !usedFallback) {
 						usedFallback = true;
 						player.switchUrl(fallback);
+						return;
+					}
+					// Last resort: the provider link may simply have aged out.
+					if (resolveFresh && !usedRefresh) {
+						usedRefresh = true;
+						void resolveFresh().then((url) => {
+							if (url) player.switchUrl(url);
+							else player.notice.show = 'This stream could not be loaded.';
+						});
 						return;
 					}
 					player.notice.show = 'This stream could not be loaded.';
@@ -932,18 +582,20 @@
 	$effect(() => {
 		const source = src;
 		const generation = ++playerGeneration;
-		volumeBound = false;
-		frameCache.clear();
-		shell?.querySelector('.preview-tile')?.remove();
 		let disposed = false;
 		// Auto-skip fires once per load, so scrubbing back into the intro does
 		// not pull the viewer forward again.
 		let skippedIntro = false;
 		let skippedOutro = false;
 		void (async () => {
-			const [{ default: ArtplayerCtor }, { default: chapterPlugin }] = await Promise.all([
+			const [
+				{ default: ArtplayerCtor },
+				{ default: chapterPlugin },
+				{ default: vttThumbnailPlugin }
+			] = await Promise.all([
 				import('artplayer'),
-				import('artplayer-plugin-chapter')
+				import('artplayer-plugin-chapter'),
+				import('artplayer-plugin-vtt-thumbnail')
 			]);
 			if (disposed || !shell || generation !== playerGeneration) return;
 
@@ -1014,8 +666,24 @@
 					}
 				],
 				customType: { m3u8: playM3u8 },
-				plugins: [chapterPlugin({ chapters: chapterMarks() })],
+				plugins: [
+					chapterPlugin({ chapters: chapterMarks() }),
+					...(thumbnails ? [vttThumbnailPlugin({ vtt: thumbnails })] : [])
+				],
 				controls: [
+					{
+						name: 'quality',
+						position: 'right',
+						index: 10,
+						html: 'Auto',
+						style: { marginRight: '10px' },
+						selector: [{ html: 'Auto', value: -1, default: true }],
+						onSelect(item: unknown) {
+							const choice = item as SettingOption;
+							if (hls) hls.currentLevel = Number(choice.value);
+							return choice.html;
+						}
+					},
 					{
 						name: 'backward',
 						position: 'right',
@@ -1037,26 +705,6 @@
 						}
 					},
 					{
-						name: 'forward85',
-						position: 'right',
-						index: 7,
-						html: ICON.forward85,
-						tooltip: 'Skip 85s',
-						click: () => {
-							if (art) art.currentTime = Math.min(art.duration, art.currentTime + 85);
-						}
-					},
-					{
-						name: 'download',
-						position: 'right',
-						index: 11,
-						html: ICON.download,
-						tooltip: 'Download',
-						click: () => {
-							void downloadSource();
-						}
-					},
-					{
 						name: 'playAndPauseCenter',
 						position: 'left',
 						index: 1,
@@ -1067,7 +715,7 @@
 					{
 						name: 'subtitle',
 						position: 'right',
-						index: 8,
+						index: 7,
 						html: ICON.subtitle,
 						tooltip: 'Subtitles',
 						click: () => openSubtitleMenu()
@@ -1076,19 +724,16 @@
 			});
 
 			mountChromeSkin();
-			bindVolume();
 
 			syncControlVisibility();
+			makeControlsReachable();
+			// Menus build their option lists when they open, so keep watching.
+			controlWatch.observer = new MutationObserver(() => makeControlsReachable());
+			controlWatch.observer.observe(document.body, { childList: true, subtree: true });
 
 			applySettings(art, [], []);
 			art.on('ready', () => {
 				if (!art) return;
-				// The sheet may already be known when the shell mounts, in which case the
-				// reactive attach ran before there was a player to attach to.
-				void loadSprite(thumbnails);
-				bindPreview();
-				bindVolume();
-				paintVolume();
 				// Seek once the duration is known; a swapped source has no metadata at
 				// ready, and seeking then is clamped back to zero.
 				const resume = carryTime > 0 ? carryTime : startAt;
@@ -1132,12 +777,9 @@
 					}
 				};
 				art.on('video:timeupdate', paintSkipProgress);
-				art.on('video:timeupdate', captureFrame);
-				art.on('video:seeked', captureFrame);
 				paintSkipProgress();
 				art.on('video:volumechange', () => {
 					if (!art) return;
-					paintVolume();
 					try {
 						localStorage.setItem(VOLUME_KEY, String(art.volume));
 						localStorage.setItem(MUTED_KEY, art.muted ? '1' : '0');
@@ -1152,15 +794,6 @@
 				const time = fmt(art.currentTime);
 				const total = fmt(art.duration);
 				onprogress?.(time, total, total ? (time / total) * 100 : 0);
-				// The reference paints the chapter under the playhead, so the marker for
-				// the segment being watched lights up instead of the whole rail.
-				const now = art.currentTime;
-				for (const block of shell?.querySelectorAll<HTMLElement>('.art-chapters .art-chapter') ??
-					[]) {
-					const start = Number(block.dataset.start ?? 0);
-					const end = Number(block.dataset.end ?? 0);
-					block.dataset.highlight = String(now >= start && now < end);
-				}
 
 				const introSpan = introRange();
 				const outroSpan = outroRange();
@@ -1186,8 +819,6 @@
 			art.on('video:play', syncCenterIcon);
 			art.on('video:pause', syncCenterIcon);
 			art.on('video:ended', () => onended?.());
-			// Chapters need a duration, which lands after the resolver's spans do.
-			art.on('video:loadedmetadata', refreshChapters);
 
 			art.hotkey.add('n', () => onnext?.());
 			art.hotkey.add('p', () => onprev?.());
@@ -1217,6 +848,7 @@
 	});
 
 	onDestroy(() => {
+		controlWatch.observer?.disconnect();
 		hls?.destroy();
 		art?.destroy(false);
 	});

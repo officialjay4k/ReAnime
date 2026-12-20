@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { etClock, etDayIndex, etDayOfMonth, etStamp } from '$lib/format/time';
 	import { ui } from '$lib/stores/app.svelte';
+	import { etDayKey, etHour } from '$lib/time';
 
 	let { days = [] }: { days: any[] } = $props();
 
@@ -14,7 +14,7 @@
 	};
 
 	const now = new Date();
-	const todayIndex = etDayIndex(now);
+	const todayIndex = (new Date(`${etDayKey(now)}T12:00:00Z`).getUTCDay() + 6) % 7;
 	let selected = $state(todayIndex);
 	let expanded = $state(false);
 
@@ -47,7 +47,11 @@
 	const labels = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
 	const day = $derived(days[selected]);
 
-	const at = (offset: number) => etDayOfMonth(now, offset);
+	const at = (offset: number) => {
+		const d = new Date(now);
+		d.setUTCDate(d.getUTCDate() + offset);
+		return d.getUTCDate();
+	};
 
 	const tileDate = (i: number) => at(i - todayIndex);
 	const dayWindow = $derived(
@@ -102,13 +106,15 @@
 		});
 	});
 
-	const clock = (iso: string) => (iso ? etClock(iso) : etClock(new Date()));
+	const clock = (iso: string) => (iso ? etHour(iso) : '1:01 PM');
 
 	// Upstream renders the first nine releases with the usual 8px rhythm and appends
 	// the rest in a `space-y-0` block, so the expanded list is denser.
 	const visibleRows = $derived(allRows.slice(0, 9));
 	const extraRows = $derived(expanded ? allRows.slice(9) : []);
-	const stamp = $derived(etStamp(now));
+	const stamp = $derived(
+		`${now.toISOString().slice(0, 10).replace(/-/g, '/')} ${now.toTimeString().slice(0, 8)}`
+	);
 </script>
 
 {#snippet rowLink(row: Row)}

@@ -1,134 +1,211 @@
 /**
- * Durable backing for the JSON store.
+ * Postgres backing for the JSON store.
  *
- * The whole document lives in one `jsonb` row, which keeps the existing
- * `db()` / `save()` API synchronous: `save()` schedules a write and `flush()`
- * (called from `hooks.server.ts`) awaits it before the response is sent.
+ * The whole document lives in one `jsonb` row (`cloudhub.state`), which keeps
+ * the existing `db()` / `save()` API synchronous: `save()` schedules a write
+ * and `flush()` (called from `hooks.server.ts`) awaits it before the response
+ * is sent, so a request never returns before its data is durable.
  *
- * The transport is PostgREST over HTTPS rather than a TCP connection. A Worker
- * socket belongs to the request that opened it, and the pooler closed long-lived
- * ones mid-statement ("Connection terminated unexpectedly"), so writes were lost
- * while reads looked healthy. HTTPS has neither problem and answers in tens of
- * milliseconds.
+ * Chat is capped at 30 messages, so the document stays small (~100 KB).
  */
+import { Pool } from 'pg';
 
-interface Config {
-	url: string;
-	key: string;
-	table: string;
-}
-
-let config: Config | null = null;
-
-const fromEnv = (): Config | null => {
-	const url = process.env.SUPABASE_URL;
-	const key = process.env.SUPABASE_SERVICE_KEY;
-	if (!url || !key) return null;
-	return { url: url.replace(/\/+$/, ''), key, table: process.env.SUPABASE_TABLE ?? 'state' };
-};
-
-/** The request hook hands the binding over per request; the module keeps a copy. */
-export const setDatabaseUrl = (next: string | null): void => {
-	if (next) process.env.SUPABASE_URL = next;
-};
-
+// The live deployment keeps its document in the `cloudhub` schema. Workers hand
+// bindings to the request, not to the module, so the name arrives per request.
+let SCHEMA = process.env.PG_SCHEMA ?? 'reanime';
 export const setSchema = (name?: string): void => {
-	if (name) process.env.SUPABASE_TABLE = name;
+	if (name) SCHEMA = name;
 };
 
-export const setSupabase = (url?: string, key?: string): void => {
-	if (url) process.env.SUPABASE_URL = url;
-	if (key) process.env.SUPABASE_SERVICE_KEY = key;
-	config = fromEnv();
+// On Workers the origin comes from the Hyperdrive binding, which the request
+// hook hands over; everywhere else it is plain DATABASE_URL.
+let boundUrl: string | null = null;
+let pool: Pool | null = null;
+
+export const setDatabaseUrl = (next: string | null): void => {
+	if (!next || next === boundUrl) return;
+	boundUrl = next;
+	void pool?.end().catch(() => {});
+	pool = null;
 };
 
-const cfg = (): Config | null => (config ??= fromEnv());
+const url = (): string => boundUrl ?? process.env.DATABASE_URL ?? '';
 
-export const pgEnabled = (): boolean => Boolean(cfg());
+export const pgEnabled = (): boolean => Boolean(url());
 
-export const closePool = async (): Promise<void> => {};
+/**
+ * Workers scope sockets to the request that opened them, so a pooled connection
+ * cannot be handed to the next one. Close it once the response is written.
+ */
+export const closePool = async (): Promise<void> => {
+	const open = pool;
+	pool = null;
+	if (open) await open.end().catch(() => {});
+};
 
-const headers = (c: Config, extra: Record<string, string> = {}): Record<string, string> => ({
-	apikey: c.key,
-	authorization: `Bearer ${c.key}`,
-	'content-type': 'application/json',
-	...extra
-});
-
-const rest = (c: Config, path: string): string => `${c.url}/rest/v1/${c.table}${path}`;
-
-async function request<T>(c: Config, path: string, init: RequestInit = {}): Promise<T[]> {
-	const res = await fetch(rest(c, path), {
-		...init,
-		headers: headers(c, (init.headers as Record<string, string>) ?? {})
-	});
-	if (!res.ok)
-		throw new Error(`[store] ${init.method ?? 'GET'} ${path} -> ${res.status} ${await res.text()}`);
-	const text = await res.text();
-	return (text ? JSON.parse(text) : []) as T[];
+// pg-connection-string reads sslmode=require as verify-full, which rejects the
+// pooler's chain; drop it and set ssl explicitly below.
+function connectionString(): string {
+	const raw = url();
+	if (!raw) return '';
+	const parsed = new URL(raw);
+	parsed.searchParams.delete('sslmode');
+	return parsed.toString();
 }
 
-export async function ensureSchema(): Promise<void> {}
+function getPool(): Pool {
+	if (!pool) {
+		// Hyperdrive already terminates TLS for the origin; a local or plain socket
+		// connection must not ask for it.
+		const host = new URL(connectionString()).hostname;
+		const local = host === 'localhost' || host === '127.0.0.1' || host === '::1';
+		const connectStarted = Date.now();
+		pool = new Pool({
+			connectionString: connectionString(),
+			max: Number(process.env.PG_POOL_MAX ?? 1),
+			idleTimeoutMillis: 10_000,
+			// Workers cancel a request that never answers, so a stalled socket has to fail
+			// on its own timer instead of holding the page open.
+			connectionTimeoutMillis: Number(process.env.PG_CONNECT_TIMEOUT ?? 1_500),
+			keepAlive: true,
+			statement_timeout: Number(process.env.PG_QUERY_TIMEOUT ?? 8_000),
+			// Client-side guard as well: a pooler that stops answering must not leave the
+			// awaiting request (and every request behind it) pending.
+			query_timeout: Number(process.env.PG_QUERY_TIMEOUT ?? 8_000),
+			ssl: local || url().includes('sslmode=disable') ? false : { rejectUnauthorized: false }
+		});
+		// Sent on the connection itself: the pooler may drop a startup parameter, and a
+		// query that outlives the request holds a pooled connection the next one needs.
+		// No query on a freshly connected client: the pool hands that same client to the
+		// request that triggered the connect, so a SET submitted here queues ahead of the
+		// request's own statement on one connection and, when the pooler stalls, leaves both
+		// waiting. statement_timeout travels as a startup parameter instead.
+		pool.on('connect', () => {
+			console.log('[pg] connected in', Date.now() - connectStarted, 'ms');
+		});
+		pool.on('error', (err) => console.error('[pg] idle client error', err.message));
+	}
+	return pool;
+}
+
+// A pooler that is briefly out of slots answers with a connect timeout rather than a
+// closed socket, and the next attempt lands on a fresh connection either way.
+// A pooler can accept the socket and then never finish the startup handshake, which
+// leaves the single pooled client pending forever and every later request queued behind
+// it. Each statement therefore carries a hard deadline; a deadline counts as a lost
+// connection, so the pool is dropped and the retry lands on a fresh socket.
+const QUERY_DEADLINE = Number(process.env.PG_QUERY_DEADLINE ?? 4_000);
+
+function withDeadline<T>(work: Promise<T>, ms = QUERY_DEADLINE): Promise<T> {
+	return new Promise<T>((resolve, reject) => {
+		const timer = setTimeout(() => reject(new Error('pg deadline exceeded')), ms);
+		work.then(
+			(value) => {
+				clearTimeout(timer);
+				resolve(value);
+			},
+			(err) => {
+				clearTimeout(timer);
+				reject(err);
+			}
+		);
+	});
+}
+
+const CONNECTION_LOST =
+	/socket has been closed|Connection terminated|ECONNRESET|EPIPE|not queryable|timeout exceeded|ECONNREFUSED|ETIMEDOUT|getaddrinfo|Connection refused|deadline exceeded/i;
+
+export async function query<T = unknown>(sql: string, params: unknown[] = []): Promise<T[]> {
+	try {
+		const started = Date.now();
+		const res = await withDeadline(getPool().query(sql, params));
+		const spent = Date.now() - started;
+		if (spent > 500)
+			console.log('[pg] slow query', spent, 'ms', sql.slice(0, 60).replace(/\s+/g, ' '));
+		return res.rows as T[];
+	} catch (err) {
+		// Hyperdrive recycles idle sockets under us; a pooled client that was closed
+		// mid-flight fails once and the retry lands on a fresh connection.
+		if (!CONNECTION_LOST.test(err instanceof Error ? err.message : String(err))) throw err;
+		// The pooler refuses or stalls a connect now and then; a fresh connection a moment
+		// later usually lands, so try a few times before failing the request.
+		let lastError: unknown = err;
+		for (let attempt = 0; attempt < 3; attempt++) {
+			try {
+				await dropPool();
+				const res = await withDeadline(getPool().query(sql, params));
+				return res.rows as T[];
+			} catch (retryError) {
+				lastError = retryError;
+				if (
+					!CONNECTION_LOST.test(
+						retryError instanceof Error ? retryError.message : String(retryError)
+					)
+				)
+					throw retryError;
+			}
+		}
+		throw lastError;
+	}
+}
+
+async function dropPool(): Promise<void> {
+	const dead = pool;
+	pool = null;
+	try {
+		await dead?.end();
+	} catch {
+		/* the socket is already gone */
+	}
+}
+
+export async function ensureSchema(): Promise<void> {
+	// One round trip: a cold isolate pays the TLS and pooler handshake once, not four times.
+	await query(`
+create schema if not exists ${SCHEMA};
+create table if not exists ${SCHEMA}.state (
+id text primary key,
+doc jsonb not null,
+version bigint not null default 1,
+updated_at timestamptz not null default now()
+);
+revoke all on schema ${SCHEMA} from public;
+`);
+}
 
 export async function loadDoc<T>(): Promise<{ doc: T; version: number } | null> {
-	const c = cfg();
-	if (!c) return null;
-	const rows = await request<{ doc: T; version: string }>(c, '?id=eq.main&select=doc,version');
+	const rows = await query<{ doc: T; version: string }>(
+		`select doc, version from ${SCHEMA}.state where id = 'main'`
+	);
 	if (!rows.length) return null;
 	return { doc: rows[0].doc, version: Number(rows[0].version) };
 }
 
 /** Returns the new version, or null when another writer got there first. */
 export async function writeDoc(doc: unknown, expectedVersion: number): Promise<number | null> {
-	const c = cfg();
-	if (!c) return null;
-	const rows = await request<{ version: string }>(c, `?id=eq.main&version=eq.${Number(expectedVersion)}`, {
-		method: 'PATCH',
-		headers: { prefer: 'return=representation' },
-		body: JSON.stringify({
-			doc,
-			version: Number(expectedVersion) + 1,
-			updated_at: new Date().toISOString()
-		})
-	});
+	const rows = await query<{ version: string }>(
+		`update ${SCHEMA}.state
+    set doc = $1::jsonb, version = version + 1, updated_at = now()
+  where id = 'main' and version = $2
+  returning version`,
+		[JSON.stringify(doc), expectedVersion]
+	);
 	return rows.length ? Number(rows[0].version) : null;
 }
 
 export async function insertDoc(doc: unknown): Promise<number> {
-	const c = cfg();
-	if (!c) return 1;
-	const rows = await request<{ version: string }>(c, '', {
-		method: 'POST',
-		headers: { prefer: 'return=representation,resolution=ignore-duplicates' },
-		body: JSON.stringify({ id: 'main', doc, version: 1 })
-	});
+	const rows = await query<{ version: string }>(
+		`insert into ${SCHEMA}.state (id, doc) values ('main', $1::jsonb)
+ on conflict (id) do nothing
+ returning version`,
+		[JSON.stringify(doc)]
+	);
 	return rows.length ? Number(rows[0].version) : 1;
 }
 
 export async function currentVersion(): Promise<number> {
-	const c = cfg();
-	if (!c) return 0;
-	const rows = await request<{ version: string }>(c, '?id=eq.main&select=version');
-	return rows.length ? Number(rows[0].version) : 0;
-}
-
-/**
- * One account, read straight out of the committed document.
- *
- * The in-memory copy can predate a signup by a few seconds, and a stale copy
- * rejects a password that was just set, so sign-in falls back to this.
- */
-export async function findUser(identifier: string): Promise<Record<string, any> | null> {
-	const c = cfg();
-	if (!c) return null;
-	const needle = identifier.toLowerCase();
-	const rows = await request<{ doc: { users?: Record<string, any>[] } }>(c, '?id=eq.main&select=doc');
-	const users = rows.length ? (rows[0].doc?.users ?? []) : [];
-	return (
-		users.find(
-			(u) =>
-				String(u.email ?? '').toLowerCase() === needle ||
-				String(u.username ?? '').toLowerCase() === needle
-		) ?? null
+	const rows = await query<{ version: string }>(
+		`select version from ${SCHEMA}.state where id = 'main'`
 	);
+	return rows.length ? Number(rows[0].version) : 0;
 }

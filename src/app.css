@@ -11,75 +11,77 @@
 /* The upstream sidebar filters rely on the Tailwind forms plugin, which resets
    native radios/checkboxes. Without it the browser default renders a grey disc. */
 input.custom-radio {
-appearance: none;
--webkit-appearance: none;
-border: 1px solid #3f3f46;
-background-color: #27272a;
-display: inline-block;
-flex-shrink: 0;
-border-radius: 3px;
-transition: background-color 120ms ease, border-color 120ms ease;
+	appearance: none;
+	-webkit-appearance: none;
+	border: 1px solid #3f3f46;
+	background-color: #27272a;
+	display: inline-block;
+	flex-shrink: 0;
+	border-radius: 3px;
+	transition:
+		background-color 120ms ease,
+		border-color 120ms ease;
 }
 input.custom-radio[type='radio'] {
-border-radius: 9999px;
+	border-radius: 9999px;
 }
 input.custom-radio:hover {
-border-color: #52525b;
+	border-color: #52525b;
 }
 input.custom-radio:checked {
-background-color: var(--primary);
-border-color: var(--primary);
+	background-color: var(--primary);
+	border-color: var(--primary);
 }
 input.custom-radio[type='checkbox']:checked {
-background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%23000'%3E%3Cpath d='M6.4 11.2 3.2 8l1.1-1.1 2.1 2.1 5.2-5.2L12.7 5z'/%3E%3C/svg%3E");
-background-size: 100% 100%;
+	background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%23000'%3E%3Cpath d='M6.4 11.2 3.2 8l1.1-1.1 2.1 2.1 5.2-5.2L12.7 5z'/%3E%3C/svg%3E");
+	background-size: 100% 100%;
 }
 input.custom-radio[type='radio']:checked {
-box-shadow: inset 0 0 0 3px #0a0a0a;
+	box-shadow: inset 0 0 0 3px #0a0a0a;
 }
 
 /* Upstream defines these on :root; keep an unlayered copy so the layout maths
    (min-h-[calc(100dvh_/_var(--vz))]) can never resolve to an invalid length. */
 :root {
---vz: 1;
+	--vz: 1;
 }
 
 /* Card flip and the long-title marquee. Values come from the site's own
    AnimeCard stylesheet: a 4s ease-in-out pass across --overflow, and a 500ms
    rotateY flip on a 1000px perspective. */
 @keyframes card-marquee {
-0%,
-10% {
-transform: translate(0);
-}
-45%,
-55% {
-transform: translate(var(--overflow));
-}
-90%,
-to {
-transform: translate(0);
-}
+	0%,
+	10% {
+		transform: translate(0);
+	}
+	45%,
+	55% {
+		transform: translate(var(--overflow));
+	}
+	90%,
+	to {
+		transform: translate(0);
+	}
 }
 .marquee {
-animation: card-marquee 4s ease-in-out infinite;
+	animation: card-marquee 4s ease-in-out infinite;
 }
 .preserve-3d {
-transform-style: preserve-3d;
+	transform-style: preserve-3d;
 }
 .backface-hidden {
-backface-visibility: hidden;
+	backface-visibility: hidden;
 }
 .rotate-y-180 {
-transform: rotateY(180deg);
+	transform: rotateY(180deg);
 }
 @media (prefers-reduced-motion: reduce) {
-.marquee {
-animation: none;
-}
-.preserve-3d {
-transition: none !important;
-}
+	.marquee {
+		animation: none;
+	}
+	.preserve-3d {
+		transition: none !important;
+	}
 }
 /* Same scrollbar chrome as the original: a 10px rail with a translucent thumb. */
 ::-webkit-scrollbar {
@@ -107,9 +109,49 @@ column-gap: 1rem;
 
 /* Upstream draws its own chevron on filter selects; the native one is hidden. */
 select.dropdown-button {
-background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23a1a1aa' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-background-repeat: no-repeat;
-background-position: right 0.75rem center;
-background-size: 15px;
-padding-right: 2.25rem;
+	background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23a1a1aa' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+	background-repeat: no-repeat;
+	background-position: right 0.75rem center;
+	background-size: 15px;
+	padding-right: 2.25rem;
+}
+
+/* Icon controls in the bar are 36px boxes and the carousel arrows 28px, which is
+   upstream's sizing. An inset pseudo-element grows the hit area to 44px without
+   moving a pixel of the layout, so touch stays comfortable and the visuals stay
+   theirs. */
+header :is(a, button)[aria-label] {
+	position: relative;
+}
+
+header :is(a, button)[aria-label]::after {
+	content: '';
+	position: absolute;
+	inset: -4px;
+}
+
+.carousel-arrow::after {
+	content: '';
+	position: absolute;
+	inset: -8px;
+}
+
+.carousel-arrow {
+	position: relative;
+}
+
+/* Tailwind's preflight leaves `:focus` with a transparent outline and a ring
+   variable nothing sets, so nothing in the bar, the cards or the forms shows
+   where focus is. Draw one, in the accent colour, for keyboard focus only. */
+:root :is(a, button, [role='button'], input, select, textarea, summary, [tabindex]):focus-visible {
+	outline: 2px solid #ef4444 !important;
+	outline-offset: 2px !important;
+}
+
+/* Field-level rules in the vendor sheet force `outline: none !important` on the
+   inputs themselves at a specificity a plain override cannot beat, so the ring
+   is drawn on the field's own box instead. */
+:root :has(> input:focus-visible, > select:focus-visible, > textarea:focus-visible) {
+	outline: 2px solid #ef4444 !important;
+	outline-offset: 2px !important;
 }

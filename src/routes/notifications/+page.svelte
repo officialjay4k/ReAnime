@@ -27,10 +27,16 @@
 		folder;
 		shown = PAGE;
 	});
-	const inFolder = $derived(items.filter((n) => n.folder === folder));
+	/** Friend activity is its own folder in the payload, but the tab set is the
+	 *  three the design has, so those rows land in System rather than nowhere. */
+	const inFolder = $derived(
+		items.filter((n) => (n.folder === 'friends' ? folder === 'system' : n.folder === folder))
+	);
 	const visible = $derived(inFolder.slice(0, shown));
 	const hasMore = $derived(inFolder.length > shown);
 	const unread = $derived(visible.filter((n) => !n.read).length);
+	/** The button clears every folder, so it stays live while any row is unread. */
+	const anyUnread = $derived(items.some((n) => !n.read));
 	const heroImage = $derived(
 		visible.find((n) => n.cover_image)?.cover_image ??
 			items.find((n) => n.cover_image)?.cover_image ??
@@ -198,7 +204,7 @@
 						<button
 							aria-label="Mark all read"
 							class="flex cursor-pointer items-center gap-1.5 rounded-lg border border-transparent px-2.5 py-2 text-[10px] font-bold tracking-wider whitespace-nowrap text-gray-400 uppercase transition hover:border-white/5 hover:bg-white/5 hover:text-primary disabled:cursor-not-allowed disabled:opacity-40 sm:text-xs"
-							disabled={!unread}
+							disabled={!anyUnread}
 							onclick={markAll}
 						>
 							<svg
@@ -277,7 +283,9 @@
 							</span>
 						{/if}
 						<div class="notif-media" class:is-person={n.is_person}>
-							{#if n.cover_image}
+							{#if n.is_person && n.avatar}
+								<img src={n.avatar} alt="" loading="lazy" />
+							{:else if n.cover_image}
 								<img src={n.cover_image} alt="" loading="lazy" />
 							{:else}
 								<svg

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { cleanText } from '$lib/utils/text';
-	import { etDate, etDateTime } from '$lib/format/time';
+	import { etDateTime } from '$lib/format/time';
 	import AnimeCard from '$lib/components/AnimeCard.svelte';
 	import AnimeRating from '$lib/components/AnimeRating.svelte';
 	import CommentsSection from '$lib/components/CommentsSection.svelte';
@@ -11,6 +11,8 @@ import { createProgressSaver, readLocalProgress, writeLocalProgress } from '$lib
 import { toV1Subtitles, isMp4Source } from '$lib/player-v1/adapt';
 	import { titleOf, post, get, del } from '$lib/api';
 	import { ui, toasts } from '$lib/stores/app.svelte';
+	import { etDateShort } from '$lib/time';
+	import { session } from '$lib/stores/session.svelte';
 
 	const data = $derived(page.data as any);
 	const anime = $derived(data.anime);
@@ -227,6 +229,31 @@ import { toV1Subtitles, isMp4Source } from '$lib/player-v1/adapt';
 	});
 	const STREAM = $derived(selectedServer?.hls ?? data.hls ?? data.hlsFallback ?? '');
 	const STREAM_FALLBACK = $derived(data.hlsFallback ?? '');
+
+	// Provider links carry a signature with a short life. When the player dies on a
+	// segment the cache is holding a link that has aged out, so ask once more with
+	// the cache bypassed and hand back the fresh link for the same server.
+	async function refreshStream(): Promise<string | null> {
+		const id = anime?.anime_id;
+		if (!id) return null;
+		const key = `${id}:${epNumber}:${lang}`;
+		try {
+			const res = await get<any>(
+				`/api/v1/stream/resolve?anime=${encodeURIComponent(id)}&ep=${epNumber}&lang=${lang}&fresh=1`
+			);
+			const rows = (res?.servers ?? []) as any[];
+			if (!rows.length) return null;
+			resolvedByKey = [
+				...resolvedByKey.filter((entry) => entry.key !== key),
+				{ key, servers: rows }
+			];
+			const same = rows.find((row) => row.id === selectedServer?.id) ?? rows[0];
+			const url = same?.hls ?? null;
+			return url && url !== STREAM ? url : null;
+		} catch {
+			return null;
+		}
+	}
 	const embed = data.embed ?? null;
 	const onEmbed = $derived(Boolean(embed) && server === embed.label);
 
@@ -308,7 +335,7 @@ import { toV1Subtitles, isMp4Source } from '$lib/player-v1/adapt';
 		if (!iso) return '';
 		const d = new Date(iso);
 		if (Number.isNaN(d.getTime())) return '';
-		return etDate(d).toUpperCase();
+		return etDateShort(d).toUpperCase();
 	};
 
 	const studios = $derived<any[]>(data.studios ?? anime?.studios ?? []);
@@ -548,6 +575,8 @@ import { toV1Subtitles, isMp4Source } from '$lib/player-v1/adapt';
 			return;
 		}
 		let live = true;
+		// Account state: signed out this is a guaranteed 401.
+		if (!session.user) return;
 		get<{ watchlist: { anime_id: string; status: string }[] }>('/api/v1/watchlist')
 			.then((res) => {
 				if (!live) return;
@@ -1190,6 +1219,7 @@ import { toV1Subtitles, isMp4Source } from '$lib/player-v1/adapt';
 								kind={selectedServer?.kind ?? 'hls'}
 								tracks={selectedServer?.subtitles ?? []}
 								fallback={STREAM_FALLBACK !== STREAM ? STREAM_FALLBACK : ''}
+								resolveFresh={refreshStream}
 								poster={episode?.thumbnail || anime.banner_image || anime.cover_image?.large}
 								title="{title} episode {epNumber}"
 								onprogress={save}

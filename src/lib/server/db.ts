@@ -9,10 +9,9 @@ import {
 	loadDoc,
 	writeDoc,
 	insertDoc,
-	currentVersion,
-	closePool
-} from './pg';
-import { getEdgeCache } from './edge-cache';
+	currentVersion
+} from '$lib/server/pg';
+import { getEdgeCache } from '$lib/server/edge-cache';
 
 const STORE_CACHE_KEY = 'https://ch.4kun.top/__store-cache/doc';
 const STORE_LAST_KEY = 'https://ch.4kun.top/__store-cache/doc/last';
@@ -134,6 +133,7 @@ export interface Comment {
 	body: string;
 	parent_id: string | null;
 	likes: number;
+	dislikes?: number;
 	created_at: string;
 	pinned: boolean;
 	hidden: boolean;
@@ -192,7 +192,7 @@ export interface Notification {
 	created_at: string;
 	read: boolean;
 	image?: string | null;
-	/** Who caused it, so the face stays current when they change picture. */
+	/** Who caused the notification, when a person did (friend requests, replies). */
 	actor_id?: string | null;
 }
 
@@ -200,7 +200,7 @@ export interface Friendship {
 	id: string;
 	from_id: string;
 	to_id: string;
-	status: 'pending' | 'accepted';
+	status: 'pending' | 'accepted' | 'blocked';
 	created_at: string;
 }
 
@@ -604,6 +604,15 @@ let cacheStamp = 0;
 let pgVersion = 0;
 let pending: Promise<void> | null = null;
 let dirty = false;
+let retryDelay = 0;
+let urgentWrite = false;
+let lastInlineWrite = 0;
+const INLINE_WRITE_INTERVAL = 1000;
+
+/** Set per request: a person's own action must be durable before its response. */
+export const setUrgentWrite = (on: boolean): void => {
+	urgentWrite = on;
+};
 
 // Workers cancel a request's I/O once it has answered, so a write that is still
 // in flight there never settles. Each request persists its own snapshot inline
@@ -698,7 +707,49 @@ export function db(): DB {
  */
 export const storeReady = (): boolean => Boolean(cache);
 
+/**
+ * Serves the colo copy of the last document that loaded, for a cold isolate that
+ * cannot reach Postgres. Without it the request waits out the platform budget and
+ * paints an empty page; the copy is minutes old at worst.
+ */
+export async function recoverFromEdge(): Promise<boolean> {
+	const edge = getEdgeCache();
+	if (!edge) return false;
+	try {
+		const last = await edge.match(STORE_LAST_KEY);
+		if (!last) return false;
+		const stored = (await last.json()) as { doc: DB; version: number };
+		cache = stored.doc;
+		pgVersion = stored.version;
+		console.warn('[db] serving the cached document after a failed load');
+		return true;
+	} catch {
+		return false;
+	}
+}
+
+let initPromise: Promise<void> | null = null;
+
+/**
+ * Single-flight wrapper: requests that arrive during a cold start share one load
+ * instead of each racing a null store, and a failed load falls back to the colo
+ * copy rather than leaving the isolate empty.
+ */
 export async function initStore(): Promise<void> {
+	if (initPromise) return initPromise;
+	initPromise = initStoreOnce().catch(async (err) => {
+		console.error('[db] init failed:', (err as Error).message);
+		const recovered = await recoverFromEdge();
+		if (!recovered) {
+			// Nothing cached: allow a later request to try the database again.
+			initialised = false;
+			initPromise = null;
+		}
+	});
+	return initPromise;
+}
+
+async function initStoreOnce(): Promise<void> {
 	if (initialised) return;
 	initialised = true;
 	if (!pgEnabled()) return;
@@ -716,7 +767,6 @@ export async function initStore(): Promise<void> {
 				const stored = (await hit.json()) as { doc: DB; version: number };
 				cache = stored.doc;
 				pgVersion = stored.version;
-				cacheFromEdge = true;
 				return;
 			}
 		} catch {
@@ -731,7 +781,6 @@ export async function initStore(): Promise<void> {
 	if (row) {
 		cache = row.doc;
 		pgVersion = row.version;
-		cacheFromEdge = false;
 		if (edge) {
 			try {
 				const body = JSON.stringify({ doc: cache, version: pgVersion });
@@ -773,27 +822,22 @@ export async function initStore(): Promise<void> {
  * comments) are never dropped by a lost update.
  */
 let lastInit = 0;
-/** The copy in memory came from the colo cache, so it may predate the last write. */
-let cacheFromEdge = false;
 
 export async function refreshStore(): Promise<void> {
-	// A copy read from Postgres is current, so a second read in the same breath only
-	// adds a round trip to the first paint. A copy from the colo cache is up to five
-	// minutes old and must be checked before the request that found it is answered.
-	if (!cacheFromEdge && Date.now() - lastInit < 1000) return;
+	// A fresh isolate just read the document; a second read in the same breath only
+	// adds a round trip to the first paint.
+	if (Date.now() - lastInit < 1000) return;
 	if (!pgEnabled() || !cache) return;
 	// Inline mode has no background write to protect, and skipping the check while
 	// dirty left an isolate serving its own stale copy forever.
 	if (!inlineWrites && (dirty || pending)) return;
 	const now = Date.now();
-	if (now - lastRefresh < (cacheFromEdge ? 0 : 200)) return;
+	if (now - lastRefresh < 200) return;
 	lastRefresh = now;
 	try {
-		const version = await currentVersion();
-		if (version <= pgVersion) {
-			cacheFromEdge = false;
-			return;
-		}
+		// A version probe is one small row; the document is 12 kB. Most requests
+		// find the version unchanged and stop here.
+		if ((await currentVersion()) <= pgVersion) return;
 		const row = await loadDoc<DB>();
 		// The awaits above are real interleaving points: a handler in this isolate
 		// may have started mutating while the read was in flight.
@@ -805,7 +849,6 @@ export async function refreshStore(): Promise<void> {
 			base = cloneDoc(row.doc);
 			pgVersion = row.version;
 		}
-		cacheFromEdge = false;
 	} catch (err) {
 		console.error('[db] refresh failed:', (err as Error).message);
 	}
@@ -1033,8 +1076,14 @@ export function prune(doc: DB): void {
 	if (Array.isArray(doc.chat) && doc.chat.length > 30) doc.chat = doc.chat.slice(-30);
 }
 
+let writeEpoch = 0;
+
+/** Counts `save()` calls, so a caller can tell whether its own request wrote. */
+export const writeMark = (): number => writeEpoch;
+
 export function save(): void {
 	if (!cache) return;
+	writeEpoch++;
 	prune(cache);
 	if (pgEnabled() && Buffer.byteLength(JSON.stringify(cache)) > DOC_WARN_BYTES) {
 		console.warn(
@@ -1063,10 +1112,7 @@ export function save(): void {
  * what makes a retry safe: another instance's unrelated rows stay, ours land,
  * and an update to a row both of us touched resolves to the newest writer.
  */
-// One row holds the whole document, so a busy page (progress, presence, chat) makes
-// conflicts routine. A dropped delta is an account or a vote that never existed, so the
-// retry budget has to outlast a burst rather than a single race.
-const MAX_WRITE_ATTEMPTS = 24;
+const MAX_WRITE_ATTEMPTS = 6;
 
 async function commit(delta: Delta, origin: DB): Promise<boolean> {
 	if (delta.empty) return true;
@@ -1085,7 +1131,7 @@ async function commit(delta: Delta, origin: DB): Promise<boolean> {
 			return true;
 		}
 		// Someone committed first: reload and replay onto their document.
-		await new Promise((r) => setTimeout(r, 5 + Math.random() * 15 * Math.min(attempt + 1, 6)));
+		await new Promise((r) => setTimeout(r, 15 * (attempt + 1)));
 	}
 	return false;
 }
@@ -1108,66 +1154,88 @@ function adopt(next: DB): void {
 function schedule(): void {
 	if (pending) return;
 	pending = (async () => {
-		let failed = false;
-		try {
-			while (dirty) {
-				dirty = false;
-				const origin = cloneDoc(cache!);
-				const delta = diffDoc(base, origin);
-				if (delta.empty) continue;
-				const committed = await commit(delta, origin);
-				if (!committed) {
-					console.warn('[db] write conflict: another writer is active');
-					dirty = true;
-					break;
-				}
+		while (dirty) {
+			dirty = false;
+			const origin = cloneDoc(cache!);
+			const delta = diffDoc(base, origin);
+			if (delta.empty) continue;
+			const committed = await commit(delta, origin);
+			if (!committed) {
+				console.warn('[db] write conflict: another writer is active');
+				dirty = true;
+				retryDelay = 250;
+				break;
 			}
-		} catch (err) {
-			failed = true;
+			retryDelay = 0;
+		}
+	})()
+		.catch((err) => {
 			dirty = true;
+			retryDelay = 250;
 			console.error('[db] persist failed:', (err as Error).message);
-		} finally {
+		})
+		.finally(() => {
 			pending = null;
-		}
-		if (dirty) {
-			if (failed) await new Promise((r) => setTimeout(r, 250));
-			schedule();
-		}
-	})();
+			// Re-queue from the finally, never from the body: assigning `pending` after the
+			// body has already scheduled again overwrote the live promise with the finished
+			// one, so `pending` stayed truthy forever and every flush waited out its deadline.
+			if (dirty) setTimeout(schedule, retryDelay);
+		});
 }
 
 /** Await any scheduled write. Called before a response leaves the server. */
 export async function flush(): Promise<void> {
-	if (pending) await pending;
-	if (!dirty || !cache) return;
-	if (!inlineWrites) return;
-	dirty = false;
-	const origin = cloneDoc(cache);
-	// A whole-document write loses a race against the chat traffic this store sees:
-	// the retry then merged by row `id`, and sessions, votes and watchlist entries
-	// have none, so they were the rows that vanished. Commit the delta instead —
-	// it replays onto whatever is committed and keeps rows this isolate did not touch.
-	const delta = diffDoc(base, origin);
-	// A stalled handshake can eat the whole budget, and a session that never landed
-	// is a 401 on the next request, so one failure is retried on a fresh socket.
-	const land = async (): Promise<boolean> => {
-		try {
-			return await commit(delta, origin);
-		} catch (err) {
-			console.error('[db] commit failed:', (err as Error)?.message ?? err);
-			return false;
+	if (!inlineWrites) {
+		// Wait for the write this request caused, not just the one already in flight:
+		// reading `pending` once let a response leave before its own change committed.
+		if (dirty && !pending) schedule();
+		// Bounded: a database that stopped answering must not hold the response open.
+		const until = Date.now() + 2_500;
+		while (pending && Date.now() < until) {
+			await Promise.race([pending, new Promise((r) => setTimeout(r, 250))]);
 		}
-	};
-	for (let round = 0; round < 5; round++) {
-		if (delta.empty) break;
-		if (await land()) break;
-		await closePool();
-		if (round === 4) {
-			console.error('[db] write did not land after', round + 1, 'rounds');
-			dirty = true;
-			return;
+		// The scheduler can still hold this request's change (it was mid-commit when the
+		// wait expired). One direct attempt before the response beats answering 200 for a
+		// write that only lands later.
+		if (dirty && !pending) {
+			dirty = false;
+			try {
+				const origin = cloneDoc(cache!);
+				const delta = diffDoc(base, origin);
+				if (!delta.empty) await commit(delta, origin);
+			} catch (err) {
+				dirty = true;
+				console.error('[db] flush failed:', (err as Error).message);
+			}
+		}
+		return;
+	}
+	if (!dirty || !cache) return;
+	// A page view touches counters (views, presence, streaks), and writing the whole
+	// document for each one queued every reader behind the previous update. Reads
+	// batch to one write a second; anything that is not a GET writes immediately.
+	if (!urgentWrite && Date.now() - lastInlineWrite < INLINE_WRITE_INTERVAL) return;
+	if (base && diffDoc(base, cache).empty) {
+		dirty = false;
+		return;
+	}
+	dirty = false;
+	lastInlineWrite = Date.now();
+	let next = await writeDoc(cache, pgVersion);
+	if (next === null) {
+		// Another instance committed first: merge their rows in and retry once.
+		const remote = await loadDoc<DB>();
+		if (remote) {
+			cache = mergeDocs(remote.doc, cache);
+			pgVersion = remote.version;
+			next = await writeDoc(cache, pgVersion);
 		}
 	}
+	if (next === null) {
+		dirty = true;
+		return;
+	}
+	pgVersion = next;
 	const edge = getEdgeCache();
 	if (edge) {
 		await edge.delete(STORE_CACHE_KEY).catch(() => {});

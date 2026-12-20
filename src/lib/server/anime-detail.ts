@@ -1,8 +1,8 @@
-import { loadSnapshot } from './data-blobs';
+import { loadSnapshot } from '$lib/server/data-blobs';
 import slugAliases from '../../../data/slug-aliases.json';
 
-import { searchCatalog } from './search-catalog';
-import { availability } from './availability';
+import { searchCatalog } from '$lib/server/search-catalog';
+import { availability } from '$lib/server/availability';
 
 /**
  * Per-title detail rows: the AniList/TMDB metadata for each catalogue entry,

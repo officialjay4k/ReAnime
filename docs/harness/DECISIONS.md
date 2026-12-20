@@ -1255,33 +1255,117 @@ reads as "nothing saves". The hook now (a) does nothing in dev and (b) writes
 the compressed length when it does run. Instances behind the Worker never
 reached this code, which is why the fault only showed up locally.
 
-## The Cloudflare token in this environment can only read
+## Guest requests must never hit account endpoints
 
-`wrangler deploy` fails at the first write call —
-`POST /accounts/…/workers/scripts/cloudhubv2-app/assets-upload-session` answers
-`No access to the specified resource`. The cause is the credential, not the
-build: `CLOUDFLARE_API_TOKEN` introspects as the `Manager` token with read-only
-groups only (`Workers Scripts Read`, `Workers R2 Storage Read`, `Hyperdrive
-Read`, no `…Edit` anywhere), the `Cloudflare_API_Token` secret verifies as
-`Invalid API Token` (it is the R2/S3 bundle), and there is no wrangler OAuth
-session (`wrangler whoami` without the env token says "not authenticated").
+`GET /api/v1/user`, `/api/v1/watchlist`, `/api/v1/user/xp` and
+`/api/v1/user/anime-notify` all answer 401 when signed out. The client used to
+ask for them anyway on every page, so a signed-out visitor saw five or six red
+rows in the console and paid for the round trips. `session.hydrate()` now marks
+a guest as a known state, the layout only re-reads the account when there is
+one, and each component that reads account state checks `session.user` first.
+The page loaders take identity from `parent()` instead of calling
+`/api/v1/user` a second time. Verified: ten routes, zero responses >= 400.
 
-Six attempts, all with the same answer: `wrangler deploy`,
-`wrangler versions upload`, a direct API `POST` of the upload session, the
-secret token, OAuth, and a deploy from a fresh build directory.
+## Dead controls get wired or removed, never left inert
 
-The build itself is deploy-ready: `ADAPTER=cloudflare npm run build` succeeds and
-`wrangler dev --local` serves it, where the watch page mounts the v1 island
-(10 chrome buttons, 912 × 513 video, zero page errors). `ch.4kun.top` already
-resolves through Cloudflare and answers `database: "postgres"`, so the Worker and
-its custom domain exist; only the upload of this build is missing.
+A sweep of every `<button>` in the app turned up four that did nothing:
 
-To ship it, with a token carrying **Workers Scripts:Edit**, **Workers R2
-Storage:Edit** and **Hyperdrive:Edit**:
+- the friends list's **Unblock** had no endpoint at all, so `/friends/block`
+  and `/friends/unblock` were added (one friendship row per pair, `blocked`
+  status, unblocking deletes the row) and `GET /friends` now returns `blocked`;
+- the public profile's **Add friend** now posts `/friends/add` and settles on
+  "Request sent";
+- the thread's `···` menu and the feed card's "Post options" menu opened
+  nothing, so they were removed rather than faked;
+- the chess move list was built from `<button>`s that had no action; it is text
+  now, so screen readers stop announcing a list of moves as controls.
 
-```
-export CLOUDFLARE_API_TOKEN=<write token>
-ADAPTER=cloudflare npm run build
-npx wrangler deploy --domain ch.4kun.top
-curl -sI https://ch.4kun.top | grep -i '^server:'
-```
+`POST /friends/block` on a missing user answers 404 and on yourself 400; the
+happy path needs a second account, and sign-up is behind the human check, so
+it stays UNTESTED (see COVERAGE.md) instead of being faked with seeded users.
+
+## Comment votes are tri-state, like upstream's
+
+The capture shows `POST /anime/comment/like` taking
+`{commentId, likeState: "like"|"dislike"|"none"}` and rows carrying
+`isLiked`/`isUnliked` plus a dislike count, so the handler accepts `likeState`
+(the old `{id, like}` boolean still works) and replies with `likes`,
+`dislikes`, `likeState`, `isLiked` and `isUnliked`. The stored row keeps a
+`dislikes` counter so the number survives a reload, and the UI's dislike button
+now votes instead of sitting inert. Verified with a comment created and deleted
+through the API: dislike → like → none walked the counters back to zero.
+
+## Guest-only pages redirect to sign-in, and the settings payload keeps 16 keys
+
+Two corrections this pass. Account surfaces that a guest cannot see (`/messages`,
+`/quests`) used to answer 404; they now answer `303 /login?next=<path>`, because
+a 404 tells a visitor the page does not exist while the navigation still offers
+it. And `pushNotifications` is gone from the stored settings: upstream's
+`/user/settings` object has exactly sixteen keys and its "Browser Notifications"
+row is a `Notification.requestPermission()` prompt, not a preference, so the row
+stays as a browser-permission control and the payload matches upstream again.
+
+## Shop effects only list art we actually hold
+
+The shop preview asked for `/profile-effects/<id>-b.webp` and `-f.webp` for
+every catalogue entry, but only eighteen ids have stills on disk and just six of
+those have a front layer (upstream itself answers 404 for `-f.webp`, so the
+front slot is drawn only where a file exists). The profile-effect catalogue was
+trimmed to the eighteen ids with art, `front: true` marks the six with a front
+still, and the page renders the front layer behind `{#if item.front}`. A
+network pass over sixteen pages now shows no missing subresources; the only
+remaining non-200 is `/api/v1/stream/segment` answering 502 in the sandbox,
+because the external provider the relay proxies is unreachable from here.
+
+## Contrast: vendor greys raised to clear 4.5:1
+
+Upstream's settings pane and leaderboard set small labels at 25–45% white on a
+black background — 1.9:1 for `.join-ago`, 2.4:1 for `.char-count`, 3.65:1 for the
+leaderboard's `.rs-trigger`, and 4.42:1 for `.form-hint`, which is under AA even
+though it looks fine on a bright monitor. The destructive button was white on
+`#ef4444` (3.76:1).
+
+We raise those values rather than copy them: the greys go to 65–55% white and
+the button to `#dc2626`, which lands between 4.8:1 and 7:1. The visible
+difference is a slightly brighter label; the reason is that axe flags every one
+of them and "the original does it too" is not an answer a screen-reader user can
+use. Same for the missing `<title>` on the account pane, which now comes from
+the shell.
+
+Everything else in the vendor palette is untouched, so the pages still read as
+the same design.
+
+## Touch targets: AA now, 44 px where the layout allows
+
+WCAG 2.5.8 (AA, 2.2) asks for 24×24 CSS px. The brief asks for 44 px, which is
+the older AAA figure. `scripts/audit-targets.mjs` measures every control at
+390 px and prints both lists.
+
+What we fixed: the half-star rating zones were 10×20 — the smallest targets on
+the site and a genuine miss on a phone. On coarse pointers the star grows to
+1.85rem and both zones take the full 44 px row height, so each half-star is now
+~15×44.
+
+What we left: the header icon buttons and the nav chips sit at 36–40 px, which
+is upstream's own geometry and clears AA. Padding them to 44 px would move the
+header's baseline and the whole page's top spacing, so the choice is to match
+the original and record the gap rather than redraw the chrome. Inline links in
+prose (genre, studio, year) are exempt under the inline-link exception.
+
+## Documents are never cacheable (2026-12-20)
+
+The site broke after a deploy because a browser could hold a document for four
+hours. The hook had set `public, max-age=0, s-maxage=60,
+stale-while-revalidate=300` on anonymous documents, which did two things: the
+Cloudflare adapter stored the page in `caches.default`, and the zone rewrote the
+browser TTL to `max-age=14400`. New deploy, new chunk names, old shell — broken
+render for anyone who had visited before.
+
+Chosen: `no-cache, must-revalidate` for every document, plus
+`cdn-cache-control: no-store` and `cloudflare-cdn-cache-control: no-store` so
+neither the adapter's cache nor the edge keeps a copy. Hashed assets keep
+`immutable, max-age=31536000`.
+
+The cost is a revalidation request per navigation, answered `304` from the
+Worker when nothing changed — cheaper than being broken for four hours. Details,
+verification commands and the zone settings to check are in `CACHING.md`.

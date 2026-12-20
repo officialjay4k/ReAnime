@@ -1,15 +1,15 @@
 <script lang="ts">
-	import { etLongDate } from '$lib/format/time';
 	import { FRAME_ART } from '$lib/cosmetics';
 	import { page } from '$app/state';
 	import AnimeCard from '$lib/components/AnimeCard.svelte';
 	import { toasts } from '$lib/stores/app.svelte';
+	import { etDate } from '$lib/time';
 
 	const data = $derived(page.data as any);
 	const user = $derived(data.user);
 	const xp = $derived(data.xpPublic ?? { level: 1, xpIntoLevel: 0, xpLevelCost: 22 });
 	const counts = $derived(data.counts ?? { completed: 0, watching: 0, planning: 0 });
-	const joined = $derived(user?.joinDate ? etLongDate(user.joinDate) : '');
+	const joined = $derived(user?.joinDate ? etDate(user.joinDate) : '');
 	const into = $derived(Math.max(0, xp.xpIntoLevel ?? 0));
 	const need = $derived(Math.max(1, xp.xpLevelCost ?? 1));
 	const intoLabel = $derived((into * 100).toLocaleString('en-US'));

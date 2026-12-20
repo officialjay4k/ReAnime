@@ -5,7 +5,9 @@
 </script>
 
 <svelte:head>
-	<title>{data.slug.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())} - Re:ANIME Guides</title>
+	<title
+		>{data.slug.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())} - Re:ANIME Guides</title
+	>
 </svelte:head>
 
 {@html data.html}

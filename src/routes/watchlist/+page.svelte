@@ -42,7 +42,9 @@
 	const sorted = $derived(
 		[...filtered].sort((a, b) => {
 			if (sort === 'title')
-				return titleOf(a.anime ?? {}, ui.romajiTitles).localeCompare(titleOf(b.anime ?? {}, ui.romajiTitles));
+				return titleOf(a.anime ?? {}, ui.romajiTitles).localeCompare(
+					titleOf(b.anime ?? {}, ui.romajiTitles)
+				);
 			if (sort === 'score') return (b.score ?? 0) - (a.score ?? 0);
 			if (sort === 'added') return String(b.added_at).localeCompare(String(a.added_at));
 			return String(b.updated_at).localeCompare(String(a.updated_at));
@@ -50,7 +52,8 @@
 	);
 	const counts = $derived<Record<string, number>>(data.folderCounts ?? { All: 0 });
 
-	const folderHref = (folder: string) => (folder === 'All' ? '/watchlist' : `/watchlist?folder=${folder}`);
+	const folderHref = (folder: string) =>
+		folder === 'All' ? '/watchlist' : `/watchlist?folder=${folder}`;
 
 	async function save(row: any, body: Record<string, unknown>) {
 		const previous = { ...row };
@@ -133,7 +136,10 @@
 		</div>
 	</div>
 
-	<nav class="mt-5 flex flex-wrap gap-1 border-b border-white/10 pb-px" aria-label="Watchlist folders">
+	<nav
+		class="mt-5 flex flex-wrap gap-1 border-b border-white/10 pb-px"
+		aria-label="Watchlist folders"
+	>
 		<a
 			href={folderHref('All')}
 			class="rounded-t-md px-3 py-2 text-sm font-semibold transition {activeFolder === 'All'
@@ -165,9 +171,13 @@
 	{:else if !sorted.length}
 		<div class="mt-10 rounded-xl border border-dashed border-white/10 py-16 text-center">
 			<p class="text-sm text-zinc-400">
-				{query ? 'No titles match that filter.' : 'Nothing here yet. Hover a card and pick a status.'}
+				{query
+					? 'No titles match that filter.'
+					: 'Nothing here yet. Hover a card and pick a status.'}
 			</p>
-			<a href="/search" class="mt-4 inline-flex h-9 items-center rounded-md bg-primary px-4 text-sm font-semibold text-black"
+			<a
+				href="/search"
+				class="mt-4 inline-flex h-9 items-center rounded-md bg-primary px-4 text-sm font-semibold text-black"
 				>Browse anime</a
 			>
 		</div>
@@ -186,7 +196,11 @@
 		<ul class="mt-4 divide-y divide-white/[0.06]">
 			{#each sorted as row (row.anime_id)}
 				<li class="flex gap-3 py-3">
-					<a href="/anime/{row.anime_id}" class="relative block w-[52px] shrink-0 overflow-hidden rounded-md bg-zinc-900" style="aspect-ratio:2/3">
+					<a
+						href="/anime/{row.anime_id}"
+						class="relative block w-[52px] shrink-0 overflow-hidden rounded-md bg-zinc-900"
+						style="aspect-ratio:2/3"
+					>
 						<img
 							src={row.anime?.cover_image?.medium ?? row.anime?.cover_image?.large ?? ''}
 							alt=""
@@ -204,15 +218,17 @@
 									>{row.anime ? titleOf(row.anime, ui.romajiTitles) : row.anime_id}</a
 								>
 								<p class="mt-0.5 text-[11px] text-zinc-500">
-									{row.anime?.format ?? ''}{row.anime?.season_year ? ` · ${row.anime.season_year}` : ''}{row.anime
-										?.episodes
-										? ` · ${row.anime.episodes} episodes`
-										: ''}
+									{row.anime?.format ?? ''}{row.anime?.season_year
+										? ` · ${row.anime.season_year}`
+										: ''}{row.anime?.episodes ? ` · ${row.anime.episodes} episodes` : ''}
 								</p>
 							</div>
 							<div class="flex items-center gap-1.5">
 								<a
-									href="/watch/{row.anime_id}?ep={Math.min(row.progress + 1 || 1, row.episodes || 9999)}"
+									href="/watch/{row.anime_id}?ep={Math.min(
+										row.progress + 1 || 1,
+										row.episodes || 9999
+									)}"
 									class="inline-flex h-7 items-center rounded bg-primary px-2 text-[11px] font-bold text-black"
 								>
 									{row.progress > 0 ? `Resume ep ${row.progress}` : 'Start'}
@@ -222,8 +238,13 @@
 									aria-label="Remove from watchlist"
 									onclick={() => remove(row)}
 								>
-									<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="size-4" aria-hidden="true"
-										><use href="#pr-icon-x"></use></svg
+									<svg
+										viewBox="0 0 24 24"
+										fill="none"
+										stroke="currentColor"
+										stroke-width="2"
+										class="size-4"
+										aria-hidden="true"><use href="#pr-icon-x"></use></svg
 									>
 								</button>
 							</div>
@@ -242,7 +263,9 @@
 								{/each}
 							</select>
 
-							<div class="inline-flex h-7 items-center overflow-hidden rounded border border-white/10">
+							<div
+								class="inline-flex h-7 items-center overflow-hidden rounded border border-white/10"
+							>
 								<button
 									class="h-full px-1.5 text-zinc-400 hover:text-white disabled:opacity-30"
 									disabled={row.progress <= 0}

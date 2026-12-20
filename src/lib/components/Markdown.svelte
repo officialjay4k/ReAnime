@@ -1,100 +1,101 @@
 <script lang="ts">
-let { text = '', class: klass = '' }: { text?: string; class?: string } = $props();
+	let { text = '', class: klass = '' }: { text?: string; class?: string } = $props();
 
-type Block =
-| { kind: 'img'; src: string }
-| { kind: 'html'; html: string };
+	type Block = { kind: 'img'; src: string } | { kind: 'html'; html: string };
 
-const escape = (s: string) =>
-s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+	const escape = (s: string) =>
+		s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-const inline = (raw: string) =>
-escape(raw)
-.replace(/!\[[^\]]*\]\((https?:\/\/[^\s)]+)\)/g, '')
-.replace(/\|\|(.+?)\|\|/g, '<button type="button" class="spoiler" data-spoiler>$1</button>')
-.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
-.replace(/(^|\s)_([^_]+)_(?=\s|$)/g, '$1<em>$2</em>')
-.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
-.replace(/`([^`]+)`/g, '<code>$1</code>');
+	const inline = (raw: string) =>
+		escape(raw)
+			.replace(/!\[[^\]]*\]\((https?:\/\/[^\s)]+)\)/g, '')
+			.replace(/\|\|(.+?)\|\|/g, '<button type="button" class="spoiler" data-spoiler>$1</button>')
+			.replace(
+				/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,
+				'<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>'
+			)
+			.replace(/(^|\s)_([^_]+)_(?=\s|$)/g, '$1<em>$2</em>')
+			.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+			.replace(/`([^`]+)`/g, '<code>$1</code>');
 
-const blocks = $derived.by<Block[]>(() => {
-const out: Block[] = [];
-let buffer: string[] = [];
-const flush = () => {
-if (buffer.length) out.push({ kind: 'html', html: inline(buffer.join('\n')) });
-buffer = [];
-};
-for (const line of String(text ?? '').split('\n')) {
-const img = line.match(/^\s*!\[[^\]]*\]\((https?:\/\/[^\s)]+)\)\s*$/);
-if (img) {
-flush();
-out.push({ kind: 'img', src: img[1] });
-} else {
-buffer.push(line);
-}
-}
-flush();
-return out;
-});
+	const blocks = $derived.by<Block[]>(() => {
+		const out: Block[] = [];
+		let buffer: string[] = [];
+		const flush = () => {
+			if (buffer.length) out.push({ kind: 'html', html: inline(buffer.join('\n')) });
+			buffer = [];
+		};
+		for (const line of String(text ?? '').split('\n')) {
+			const img = line.match(/^\s*!\[[^\]]*\]\((https?:\/\/[^\s)]+)\)\s*$/);
+			if (img) {
+				flush();
+				out.push({ kind: 'img', src: img[1] });
+			} else {
+				buffer.push(line);
+			}
+		}
+		flush();
+		return out;
+	});
 
-const reveal = (event: MouseEvent) => {
-const el = event.target as HTMLElement;
-if (el?.dataset?.spoiler !== undefined) el.classList.add('is-open');
-};
+	const reveal = (event: MouseEvent) => {
+		const el = event.target as HTMLElement;
+		if (el?.dataset?.spoiler !== undefined) el.classList.add('is-open');
+	};
 </script>
 
 <div class="md-body {klass}" onclick={reveal} role="presentation">
-{#each blocks as block}
-{#if block.kind === 'img'}
-<img class="md-img" src={block.src} alt="" loading="lazy" />
-{:else}
-{@html block.html}
-{/if}
-{/each}
+	{#each blocks as block}
+		{#if block.kind === 'img'}
+			<img class="md-img" src={block.src} alt="" loading="lazy" />
+		{:else}
+			{@html block.html}
+		{/if}
+	{/each}
 </div>
 
 <style>
-.md-body {
-display: flex;
-flex-direction: column;
-gap: 0.75rem;
-white-space: pre-wrap;
-overflow-wrap: anywhere;
-}
-.md-body :global(em) {
-color: #d4d4d8;
-}
-.md-body :global(strong) {
-color: #fff;
-font-weight: 700;
-}
-.md-body :global(a) {
-color: var(--primary);
-text-decoration: underline;
-text-underline-offset: 2px;
-}
-.md-body :global(code) {
-border-radius: 4px;
-background: rgb(255 255 255 / 0.06);
-padding: 0.1rem 0.3rem;
-font-size: 0.85em;
-}
-.md-body :global(.spoiler) {
-border-radius: 4px;
-background: #27272a;
-color: transparent;
-cursor: pointer;
-padding: 0 0.15rem;
-transition: color 0.15s ease;
-}
-.md-body :global(.spoiler:hover),
-.md-body :global(.spoiler.is-open) {
-background: rgb(255 255 255 / 0.08);
-color: #fafafa;
-}
-.md-img {
-max-width: 100%;
-border-radius: 0.75rem;
-border: 1px solid rgb(255 255 255 / 0.08);
-}
+	.md-body {
+		display: flex;
+		flex-direction: column;
+		gap: 0.75rem;
+		white-space: pre-wrap;
+		overflow-wrap: anywhere;
+	}
+	.md-body :global(em) {
+		color: #d4d4d8;
+	}
+	.md-body :global(strong) {
+		color: #fff;
+		font-weight: 700;
+	}
+	.md-body :global(a) {
+		color: var(--primary);
+		text-decoration: underline;
+		text-underline-offset: 2px;
+	}
+	.md-body :global(code) {
+		border-radius: 4px;
+		background: rgb(255 255 255 / 0.06);
+		padding: 0.1rem 0.3rem;
+		font-size: 0.85em;
+	}
+	.md-body :global(.spoiler) {
+		border-radius: 4px;
+		background: #27272a;
+		color: transparent;
+		cursor: pointer;
+		padding: 0 0.15rem;
+		transition: color 0.15s ease;
+	}
+	.md-body :global(.spoiler:hover),
+	.md-body :global(.spoiler.is-open) {
+		background: rgb(255 255 255 / 0.08);
+		color: #fafafa;
+	}
+	.md-img {
+		max-width: 100%;
+		border-radius: 0.75rem;
+		border: 1px solid rgb(255 255 255 / 0.08);
+	}
 </style>

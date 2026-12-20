@@ -1,8 +1,8 @@
 <script lang="ts">
-	import { etTime } from '$lib/format/time';
 	import { ui } from '$lib/stores/app.svelte';
 	import { post } from '$lib/api';
 	import { toasts } from '$lib/stores/app.svelte';
+	import { etHour } from '$lib/time';
 
 	let { user }: { user: any } = $props();
 
@@ -91,7 +91,7 @@
 	}
 
 	function timeOf(at: number) {
-		return etTime(at);
+		return etHour(at);
 	}
 
 	interface Track {

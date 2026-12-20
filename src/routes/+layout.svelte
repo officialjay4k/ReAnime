@@ -72,17 +72,19 @@
 	// re-read, and the dialog that signs them in calls refresh() itself.
 	session.hydrate(data.user);
 	$effect(() => {
+		// Signed out, `refresh()` can only ever return 401; the loader already said
+		// so. Signed in, it keeps XP and level counters current.
 		if (data.user) void session.refresh();
 	});
 	const user = $derived(session.ready ? session.user : data.user);
-		let unread = $state(0);
+	let unread = $state(0);
 
 	$effect(() => {
 		if (!user) return;
 		get<{ total: number }>('/api/v1/notifications/count')
 			.then((r) => (unread = r.total))
 			.catch(() => {});
-			void inbox.load();
+		void inbox.load();
 	});
 
 	$effect(() => {
@@ -104,13 +106,18 @@
 
 	$effect(() => {
 		const zoom = Number(ui.zoom ?? 1);
-			document.documentElement.style.setProperty('--vz', String(Number.isFinite(zoom) && zoom > 0 ? zoom : 1));
+		document.documentElement.style.setProperty(
+			'--vz',
+			String(Number.isFinite(zoom) && zoom > 0 ? zoom : 1)
+		);
 	});
 
 	const landing = $derived(page.url.pathname === '/');
 	const errorView = $derived(page.status >= 400);
-// Settings owns the whole viewport: it ships its own sidebar and the global rail is hidden.
-const settingsView = $derived(page.url.pathname === '/profile' || page.url.pathname.startsWith('/profile/'));
+	// Settings owns the whole viewport: it ships its own sidebar and the global rail is hidden.
+	const settingsView = $derived(
+		page.url.pathname === '/profile' || page.url.pathname.startsWith('/profile/')
+	);
 </script>
 
 <svelte:head>
@@ -129,34 +136,36 @@ const settingsView = $derived(page.url.pathname === '/profile' || page.url.pathn
 	</main>
 {:else}
 	<div
-                class="flex min-h-[calc(100dvh_/_var(--vz))] flex-col c-1fpe2v8 {ui.sidebarHidden && !shifting ? '' : 'has-sb'} {ui.sidebarHidden
-                        ? ''
-                        : settingsView
-                                ? 'sb-open lg:pl-60'
-                                : 'sb-open lg:pl-16'} sb-shift"
-        >
+		class="flex min-h-[calc(100dvh_/_var(--vz))] flex-col c-1fpe2v8 {ui.sidebarHidden && !shifting
+			? ''
+			: 'has-sb'} {ui.sidebarHidden
+			? ''
+			: settingsView
+				? 'sb-open lg:pl-60'
+				: 'sb-open lg:pl-16'} sb-shift"
+	>
 		<Header {user} {unread} onsearch={() => (paletteOpen = true)} />
 		{#if !errorView}<Sidebar />{/if}
 		<main id="main" class="flex-1 pt-16 pb-20 lg:pb-0 c-1fpe2v8">
 			{@render children()}
 		</main>
-                {#if !errorView && overlays}
-                        {#await import('$lib/components/ChatDock.svelte') then Chat}
-                                <Chat.default user={data.user} />
-                        {/await}
-		{#if !settingsView}<Footer />{/if}{/if}
-                {#if !errorView}<BottomNav />{/if}
+		{#if !errorView && overlays}
+			{#await import('$lib/components/ChatDock.svelte') then Chat}
+				<Chat.default user={data.user} />
+			{/await}
+			{#if !settingsView}<Footer />{/if}{/if}
+		{#if !errorView}<BottomNav />{/if}
 	</div>
 {/if}
 
 <XmasSnow />
 <XmasArrival />
 {#if overlays}
-        {#await import('$lib/components/SearchPalette.svelte') then Palette}
-                <Palette.default bind:open={paletteOpen} />
-        {/await}
-        {#await import('$lib/components/AuthDialog.svelte') then Auth}
-                <Auth.default bind:open={ui.authOpen} signedIn={Boolean(user)} tabRequest={authTab} />
-        {/await}
+	{#await import('$lib/components/SearchPalette.svelte') then Palette}
+		<Palette.default bind:open={paletteOpen} />
+	{/await}
+	{#await import('$lib/components/AuthDialog.svelte') then Auth}
+		<Auth.default bind:open={ui.authOpen} signedIn={Boolean(user)} tabRequest={authTab} />
+	{/await}
 {/if}
 <ToastHost />

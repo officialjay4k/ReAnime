@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { etMonthYear } from '$lib/format/time';
 	import { untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { get, titleOf } from '$lib/api';
@@ -121,7 +120,10 @@
 	}
 
 	const metaOf = (a: AnimeHit) => [a.format, a.status, a.season_year].filter(Boolean).join(' · ');
-	const joined = (ts: number) => (ts ? `Joined ${etMonthYear(new Date(ts * 1000))}` : '');
+	const joined = (ts: number) =>
+		ts
+			? `Joined ${new Date(ts * 1000).toLocaleString('en-US', { month: 'short', year: 'numeric' })}`
+			: '';
 </script>
 
 {#if open}
@@ -231,7 +233,6 @@
 										tabindex="0"
 										class="search-row flex cursor-pointer items-center space-x-4 px-4 py-2.5 c-pxvrwf"
 										class:is-active={active === i}
-										aria-label={titleOf(anime as any)}
 										aria-selected={active === i}
 										onclick={() => go(anime)}
 										onkeydown={(e) => e.key === 'Enter' && go(anime)}
@@ -275,7 +276,6 @@
 										tabindex="0"
 										class="search-row flex cursor-pointer items-center space-x-4 border-b border-white/[0.05] px-4 py-3 last:border-b-0 c-pxvrwf"
 										class:is-active={active === i}
-										aria-label={titleOf(anime as any)}
 										aria-selected={active === i}
 										onclick={() => go(anime)}
 										onkeydown={(e) => e.key === 'Enter' && go(anime)}

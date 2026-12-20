@@ -3,9 +3,9 @@
  * returns, in its own popularity order. Loaded from disk at runtime because the
  * snapshot is far too large to inline into the server bundle.
  */
-import { readSearchCatalog } from './data-blobs';
-import { availability } from './availability';
-import type { Anime } from './store';
+import { readSearchCatalog } from '$lib/server/data-blobs';
+import { availability } from '$lib/server/availability';
+import type { Anime } from '$lib/server/store';
 
 interface RawRow {
 	anime_id: string;

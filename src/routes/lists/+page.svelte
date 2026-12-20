@@ -26,7 +26,11 @@
 			await invalidateAll();
 			await goto(`/lists?folder=${res.listId}`);
 		} catch (err) {
-			toasts.push('Could not create list', err instanceof Error ? err.message : 'Try again', 'error');
+			toasts.push(
+				'Could not create list',
+				err instanceof Error ? err.message : 'Try again',
+				'error'
+			);
 		} finally {
 			busy = false;
 		}
@@ -59,8 +63,9 @@
 	{#if !data.signedIn}
 		<div class="rounded-xl border border-dashed border-white/10 py-16 text-center">
 			<p class="text-sm text-zinc-400">Sign in to build custom lists.</p>
-			<button class="mt-4 h-9 rounded-md bg-primary px-4 text-sm font-semibold text-black" onclick={() => (ui.authOpen = true)}
-				>Sign In</button
+			<button
+				class="mt-4 h-9 rounded-md bg-primary px-4 text-sm font-semibold text-black"
+				onclick={() => (ui.authOpen = true)}>Sign In</button
 			>
 		</div>
 	{:else if detail}
@@ -100,8 +105,14 @@
 			</div>
 		{:else}
 			<div class="mt-8 rounded-xl border border-dashed border-white/10 py-16 text-center">
-				<p class="text-sm text-zinc-400">This list is empty. Use “Add to list” on any anime page.</p>
-				<a href="/search" class="mt-4 inline-flex h-9 items-center rounded-md bg-primary px-4 text-sm font-semibold text-black">Browse anime</a>
+				<p class="text-sm text-zinc-400">
+					This list is empty. Use “Add to list” on any anime page.
+				</p>
+				<a
+					href="/search"
+					class="mt-4 inline-flex h-9 items-center rounded-md bg-primary px-4 text-sm font-semibold text-black"
+					>Browse anime</a
+				>
 			</div>
 		{/if}
 	{:else}
@@ -110,13 +121,19 @@
 				<h1 class="text-2xl font-black text-white">My Lists</h1>
 				<p class="mt-1 text-sm text-zinc-500">Curated folders that sit alongside your watchlist.</p>
 			</div>
-			<button class="h-9 rounded-md bg-primary px-4 text-sm font-semibold text-black" onclick={() => (creating = !creating)}>
+			<button
+				class="h-9 rounded-md bg-primary px-4 text-sm font-semibold text-black"
+				onclick={() => (creating = !creating)}
+			>
 				{creating ? 'Cancel' : 'New list'}
 			</button>
 		</div>
 
 		{#if creating}
-			<form class="mt-4 flex flex-wrap items-center gap-2 rounded-lg border border-white/10 p-3" onsubmit={create}>
+			<form
+				class="mt-4 flex flex-wrap items-center gap-2 rounded-lg border border-white/10 p-3"
+				onsubmit={create}
+			>
 				<label class="sr-only" for="list-name">List name</label>
 				<input
 					id="list-name"
@@ -128,8 +145,9 @@
 				<label class="flex items-center gap-2 text-xs text-zinc-400">
 					<input type="checkbox" bind:checked={isPublic} class="accent-primary" /> Public
 				</label>
-				<button class="h-9 rounded-md bg-primary px-4 text-sm font-semibold text-black disabled:opacity-50" disabled={busy || !name.trim()}
-					>Create</button
+				<button
+					class="h-9 rounded-md bg-primary px-4 text-sm font-semibold text-black disabled:opacity-50"
+					disabled={busy || !name.trim()}>Create</button
 				>
 			</form>
 		{/if}
@@ -144,10 +162,17 @@
 						>
 							<span>
 								<span class="block text-sm font-semibold text-zinc-100">{list.name}</span>
-								<span class="text-[11px] text-zinc-500">{list.itemCount} titles · {list.isPublic ? 'Public' : 'Private'}</span>
+								<span class="text-[11px] text-zinc-500"
+									>{list.itemCount} titles · {list.isPublic ? 'Public' : 'Private'}</span
+								>
 							</span>
-							<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="size-4 text-zinc-600" aria-hidden="true"
-								><use href="#pr-icon-chevron-right"></use></svg
+							<svg
+								viewBox="0 0 24 24"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="2"
+								class="size-4 text-zinc-600"
+								aria-hidden="true"><use href="#pr-icon-chevron-right"></use></svg
 							>
 						</a>
 					</li>
@@ -155,7 +180,9 @@
 			</ul>
 		{:else}
 			<div class="mt-8 rounded-xl border border-dashed border-white/10 py-16 text-center">
-				<p class="text-sm text-zinc-400">No lists yet. Create one to group titles by mood, season or studio.</p>
+				<p class="text-sm text-zinc-400">
+					No lists yet. Create one to group titles by mood, season or studio.
+				</p>
 			</div>
 		{/if}
 	{/if}

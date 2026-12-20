@@ -19,6 +19,26 @@ const read = <T>(key: string, fallback: T): T => {
 	}
 };
 
+/** `disable_ads` is the one device preference the site stores without the
+ *  `project_r_` prefix; the value is the string "true"/"false". */
+const readAds = (): boolean => {
+	if (!browser) return false;
+	try {
+		return localStorage.getItem('disable_ads') === 'true';
+	} catch {
+		return false;
+	}
+};
+
+const writeAds = (value: boolean) => {
+	if (!browser) return;
+	try {
+		localStorage.setItem('disable_ads', String(value));
+	} catch {
+		/* storage blocked: the choice just will not persist */
+	}
+};
+
 const write = (key: string, value: unknown) => {
 	if (!browser) return;
 	try {
@@ -59,7 +79,10 @@ class UiState {
 	zoom = $state(read('zoom', 1));
 	xmasTheme = $state(read('xmas_theme', false));
 	dimWatched = $state(read('dim_watched', true));
-	epLangFilter = $state(read<{ sub: boolean; dub: boolean }>('ep_lang_filter', { sub: true, dub: true }));
+	disableAds = $state(readAds());
+	epLangFilter = $state(
+		read<{ sub: boolean; dub: boolean }>('ep_lang_filter', { sub: true, dub: true })
+	);
 	authOpen = $state(false);
 	authTab = $state<'login' | 'register' | 'forgot'>('login');
 
@@ -73,6 +96,7 @@ class UiState {
 		write('zoom', this.zoom);
 		write('xmas_theme', this.xmasTheme);
 		write('dim_watched', this.dimWatched);
+		writeAds(this.disableAds);
 		write('ep_lang_filter', this.epLangFilter);
 	}
 }
@@ -129,22 +153,22 @@ class WatchedCache {
 export const watched = new WatchedCache();
 
 class InboxState {
-unread = $state(0);
-bell = $state(0);
+	unread = $state(0);
+	bell = $state(0);
 
-async load() {
-if (!browser) return;
-try {
-const [community, notifications] = await Promise.all([
-fetch('/api/v1/community/unread-count').then((r) => (r.ok ? r.json() : null)),
-fetch('/api/v1/notifications/count').then((r) => (r.ok ? r.json() : null))
-]);
-this.unread = Number(community?.count ?? community?.data?.count ?? 0) || 0;
-this.bell = Number(notifications?.count ?? notifications?.data?.count ?? 0) || 0;
-} catch {
-/* offline: keep the last known counts */
-}
-}
+	async load() {
+		if (!browser) return;
+		try {
+			const [community, notifications] = await Promise.all([
+				fetch('/api/v1/community/unread-count').then((r) => (r.ok ? r.json() : null)),
+				fetch('/api/v1/notifications/count').then((r) => (r.ok ? r.json() : null))
+			]);
+			this.unread = Number(community?.count ?? community?.data?.count ?? 0) || 0;
+			this.bell = Number(notifications?.count ?? notifications?.data?.count ?? 0) || 0;
+		} catch {
+			/* offline: keep the last known counts */
+		}
+	}
 }
 
 export const inbox = new InboxState();

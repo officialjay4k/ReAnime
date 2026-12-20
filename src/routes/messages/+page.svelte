@@ -54,7 +54,7 @@
 						/>
 						<div class="min-w-0 flex-1">
 							<p class="truncate text-xs font-semibold text-zinc-200">{conv.username}</p>
-							<p class="truncate text-[11px] text-zinc-500">{conv.last ?? ''}</p>
+							<p class="truncate text-[11px] text-zinc-400">{conv.last ?? ''}</p>
 						</div>
 						{#if conv.unread}<span
 								class="rounded-full bg-primary px-1.5 text-[10px] font-bold text-black"

@@ -1,8 +1,17 @@
 import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
 import type { Handle, HandleServerError } from '@sveltejs/kit';
+import { applyDocumentCacheHeaders, isDocument } from '$lib/server/cache-headers';
 import { redirect } from '@sveltejs/kit';
-import { initStore, refreshStore, flush, setInlineWrites, storeReady } from '$lib/server/db';
-import { setSupabase, setSchema, closePool } from '$lib/server/pg';
+import {
+	initStore,
+	recoverFromEdge,
+	refreshStore,
+	flush,
+	setInlineWrites,
+	setUrgentWrite,
+	storeReady
+} from '$lib/server/db';
+import { setDatabaseUrl, setSchema } from '$lib/server/pg';
 import { setAnivexaBase, setAnivexaFetch } from '$lib/server/anivexa';
 import { setEdgeCache } from '$lib/server/edge-cache';
 import { setStreamSecret } from '$lib/server/stream-token';
@@ -84,16 +93,8 @@ export const handle: Handle = async ({ event, resolve }) => {
 	const binding = (
 		event.platform?.env as { HYPERDRIVE?: { connectionString?: string } } | undefined
 	)?.HYPERDRIVE;
-	// Hyperdrive hangs for minutes opening its origin connection to the pooler, while a
-	// direct connection answers in milliseconds, so an explicit URL wins when present.
-	const direct = (event.platform?.env as { DATABASE_URL?: string } | undefined)?.DATABASE_URL;
-	// The store talks to PostgREST over HTTPS: a Worker TCP socket dies with the
-	// request that opened it, and the pooler closed long-lived ones mid-write.
-	const store = event.platform?.env as
-		| { SUPABASE_URL?: string; SUPABASE_SERVICE_KEY?: string; SUPABASE_TABLE?: string }
-		| undefined;
-	setSupabase(store?.SUPABASE_URL, store?.SUPABASE_SERVICE_KEY);
-	setSchema(store?.SUPABASE_TABLE);
+	if (binding?.connectionString) setDatabaseUrl(binding.connectionString);
+	setSchema((event.platform?.env as { PG_SCHEMA?: string } | undefined)?.PG_SCHEMA);
 	const env = event.platform?.env as
 		| { ANIVEXA_API_URL?: string; ANIVEXA?: { fetch: typeof fetch }; STREAM_TOKEN_SECRET?: string }
 		| undefined;
@@ -114,35 +115,21 @@ export const handle: Handle = async ({ event, resolve }) => {
 	if (event.url.pathname !== '/api/v1/health') {
 		// A stale read is invisible; a request blocked behind a stalled Postgres is not.
 		// The document loads once per isolate, and the version poll runs in the background.
-		if (!storeReady()) await deadline(initStore(), 'initStore', 20_000);
-		// A signed-in visitor is about to read rows they just wrote, and the colo copy
-		// can be minutes old, so its version is checked before the handler runs. The
-		// origin pooler queues a connection under load, so this budget has to survive a
-		// slow handshake; the check itself is one cheap version query.
-		const writes = event.request.method !== 'GET' && event.request.method !== 'HEAD';
-		const auth = event.url.pathname.startsWith('/api/v1/auth/');
-		// A sign-in or write reads rows another isolate committed moments ago; the
-		// colo copy it started from can be minutes old and rejects a fresh password.
-		if (writes || auth || (event.request.headers.get('cookie') ?? '').includes('project_r_token=')) {
-			await deadline(refreshStore(), 'refresh', 15_000);
-		} else {
-			void refreshStore().catch(() => {});
+		if (!storeReady()) {
+			// A cold isolate pays the connection cost. Three seconds is the most a
+			// person will wait for a first byte; past that the colo copy is better.
+			await deadline(initStore(), 'initStore', 3_000);
+			if (!storeReady()) await deadline(recoverFromEdge(), 'recover', 800);
 		}
+		void refreshStore().catch(() => {});
 	}
 	// Settings is open to guests: playback and display options are per device, and
 	// SettingsShell hides the account, notification, privacy, sync and security panes.
 	// The interface-locale cookie is written from `app.html` instead of from here:
 	// a `set-cookie` on every document stops every edge cache from storing the page,
 	// and the document is the only thing that carries the marker.
-	const isDocument =
-		event.request.method === 'GET' &&
-		(event.request.headers.get('accept') ?? '').includes('text/html');
 	const response = await resolve(event);
-	await deadline(flush(), 'flush', 25_000);
-	// A Worker socket belongs to the request that opened it, so a pooled client that
-	// outlives its request is a dead socket for the next one — the write that used it
-	// died as 'Connection terminated unexpectedly'. Close before answering.
-	if (event.platform) await closePool().catch(() => {});
+	await deadline(flush(), 'flush', 8_000);
 	// Workers drop a `content-encoding` a Worker sets while keeping the compressed
 	// body, and both edges compress on the way out, so only a bare origin compresses.
 	const sent =
@@ -152,16 +139,11 @@ export const handle: Handle = async ({ event, resolve }) => {
 	// end sockets that concurrent requests were still awaiting — which surfaced as
 	// 500s on /rating, /comments and /watchlist for any page that fans out. Idle
 	// clients time out on their own and Hyperdrive pools the server side.
-	// A visitor with no cookies gets the same document as the next one, so let the
-	// CDN hold it briefly. Anything personal already carries a session cookie.
-	if (
-		isDocument &&
-		sent.status === 200 &&
-		!event.request.headers.get('cookie') &&
-		!sent.headers.has('cache-control')
-	) {
-		sent.headers.set('cache-control', 'no-cache, must-revalidate');
-	}
+	// Documents must never be stored: a cached shell outlives the build that made
+	// it and asks for chunks the next deploy removed. `s-maxage` here was the bug
+	// — the edge held the page and Cloudflare's Browser Cache TTL rewrote it to
+	// `max-age=14400` on the way out.
+	if (isDocument(event.request, sent)) applyDocumentCacheHeaders(sent);
 	return sent;
 };
 

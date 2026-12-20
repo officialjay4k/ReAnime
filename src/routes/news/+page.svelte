@@ -1,8 +1,8 @@
 <script lang="ts">
-	import { etDate } from '$lib/format/time';
 	import { page } from '$app/state';
 	import { replaceState } from '$app/navigation';
 	import '$lib/vendor/news.css';
+	import { etDateShort } from '$lib/time';
 
 	const data = $derived(page.data as any);
 	const articles = $derived<any[]>(data.data ?? []);
@@ -41,7 +41,7 @@
 	const heroOf = (a: any) => a?.hero ?? articles[0]?.hero ?? '';
 
 	function shortDate(iso: string) {
-		return etDate(iso);
+		return etDateShort(iso);
 	}
 </script>
 

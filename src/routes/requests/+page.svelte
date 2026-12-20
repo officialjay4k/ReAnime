@@ -290,7 +290,9 @@
 		</div>
 		{#if hasMore}
 			<div class="mt-8 flex justify-center">
-				<button class="req-more c-91qbdj" onclick={loadMore} disabled={loadingMore}>Load more</button>
+				<button class="req-more c-91qbdj" onclick={loadMore} disabled={loadingMore}
+					>Load more</button
+				>
 			</div>
 		{/if}
 	</div>

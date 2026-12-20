@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { post } from '$lib/api';
 	import { session } from '$lib/stores/session.svelte';
@@ -18,6 +19,21 @@
 			: n >= 1000
 				? `${(n / 1000).toFixed(1)}k`
 				: String(n);
+
+	const mine = $derived(
+		Boolean(session.user && thread?.author_id && session.user.id === thread.author_id)
+	);
+
+	async function removeThread() {
+		const res = await fetch(`/api/v1/community/posts/${thread?.id ?? page.params.slug}`, {
+			method: 'DELETE'
+		}).catch(() => null);
+		if (!res?.ok) {
+			toasts.push('Thread', 'Could not delete that thread.', 'error');
+			return;
+		}
+		goto('/community');
+	}
 
 	const body = $derived(renderMarkdown(thread?.content ?? ''));
 	const avatar = $derived(thread?.author_avatar || thread?.authorPfp || '/rover.jpg');
@@ -84,8 +100,13 @@
 				aria-label="Back to community"
 				class="mb-4 inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/10 text-zinc-400 transition hover:border-white/25 hover:text-white"
 			>
-				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-4 w-4" aria-hidden="true"
-					><path d="m12 19-7-7 7-7" /><path d="M19 12H5" /></svg
+				<svg
+					viewBox="0 0 24 24"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="2"
+					class="h-4 w-4"
+					aria-hidden="true"><path d="m12 19-7-7 7-7" /><path d="M19 12H5" /></svg
 				>
 			</a>
 
@@ -115,14 +136,11 @@
 						</div>
 						<p class="mt-0.5 text-[11px] text-zinc-500">{thread?.time ?? ''}</p>
 					</div>
-					<button
-						type="button"
-						aria-label="More actions"
-						class="ml-auto rounded-md px-2 py-1 text-zinc-500 transition hover:text-white">···</button
-					>
 				</header>
 
-				<h1 class="mt-4 text-xl leading-tight font-black text-white sm:text-2xl">{thread?.title}</h1>
+				<h1 class="mt-4 text-xl leading-tight font-black text-white sm:text-2xl">
+					{thread?.title}
+				</h1>
 				{#if thread?.flair}
 					<span
 						class="mt-3 inline-flex rounded-md bg-primary/15 px-2 py-1 text-[11px] font-bold text-primary"
@@ -142,8 +160,13 @@
 							? 'text-primary'
 							: 'text-zinc-300'}"
 					>
-						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-3.5 w-3.5" aria-hidden="true"
-							><path d="m5 12 7-7 7 7" /><path d="M12 19V5" /></svg
+						<svg
+							viewBox="0 0 24 24"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="2"
+							class="h-3.5 w-3.5"
+							aria-hidden="true"><path d="m5 12 7-7 7 7" /><path d="M12 19V5" /></svg
 						>
 						{votes || 0}
 					</button>
@@ -151,20 +174,41 @@
 						href="#comments"
 						class="flex items-center gap-1.5 rounded-full border border-white/10 px-3 py-1.5 text-xs font-semibold text-zinc-300 transition hover:border-white/25"
 					>
-						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-3.5 w-3.5" aria-hidden="true"
+						<svg
+							viewBox="0 0 24 24"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="2"
+							class="h-3.5 w-3.5"
+							aria-hidden="true"
 							><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /></svg
 						>
 						{thread?.comments ?? 0}
 					</a>
+					{#if mine}
+						<button
+							type="button"
+							onclick={removeThread}
+							class="flex items-center gap-1.5 rounded-full border border-red-500/30 px-3 py-1.5 text-xs font-semibold text-red-400 transition hover:border-red-400/60 hover:text-red-300"
+						>
+							Delete
+						</button>
+					{/if}
 					<button
 						type="button"
 						onclick={share}
 						class="flex items-center gap-1.5 rounded-full border border-white/10 px-3 py-1.5 text-xs font-semibold text-zinc-300 transition hover:border-white/25"
 					>
-						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-3.5 w-3.5" aria-hidden="true"
-							><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7" /><path d="M16 6l-4-4-4 4" /><path
-								d="M12 2v13"
-							/></svg
+						<svg
+							viewBox="0 0 24 24"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="2"
+							class="h-3.5 w-3.5"
+							aria-hidden="true"
+							><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7" /><path
+								d="M16 6l-4-4-4 4"
+							/><path d="M12 2v13" /></svg
 						>
 						Share
 					</button>
@@ -203,14 +247,17 @@
 						<span class="block text-2xl font-black text-foreground"
 							>{formatCount(Number(data.stats?.members ?? 0))}</span
 						>
-						<span class="text-[10px] font-bold tracking-widest text-muted-foreground uppercase">Members</span>
+						<span class="text-[10px] font-bold tracking-widest text-muted-foreground uppercase"
+							>Members</span
+						>
 					</div>
 				</div>
 			</div>
 
 			<div class="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
 				<div class="border-b border-border/40 bg-muted/20 p-5">
-					<span class="flex items-center gap-2 text-xs font-black tracking-widest text-muted-foreground uppercase"
+					<span
+						class="flex items-center gap-2 text-xs font-black tracking-widest text-muted-foreground uppercase"
 						><span class="text-primary">#</span> Topics</span
 					>
 				</div>
@@ -228,11 +275,13 @@
 						>
 							<span class="flex items-center gap-3 text-sm font-bold">
 								<span
-									class="flex h-8 w-8 items-center justify-center rounded-lg bg-muted text-xs font-bold">#</span
+									class="flex h-8 w-8 items-center justify-center rounded-lg bg-muted text-xs font-bold"
+									>#</span
 								>
 								{topic.name}
 							</span>
-							{#if topic.count}<span class="text-[10px] font-bold opacity-70">{topic.count}</span>{/if}
+							{#if topic.count}<span class="text-[10px] font-bold opacity-70">{topic.count}</span
+								>{/if}
 						</a>
 					{/each}
 				</div>
@@ -246,7 +295,9 @@
 						<span class="flex items-center gap-2 text-xs font-black tracking-widest uppercase">
 							<span class="text-amber-400">👑</span> Top This Week
 						</span>
-						<a href="/leaderboard" class="text-[10px] font-bold text-muted-foreground uppercase hover:text-white"
+						<a
+							href="/leaderboard"
+							class="text-[10px] font-bold text-muted-foreground uppercase hover:text-white"
 							>Hall of Fame</a
 						>
 					</div>
@@ -261,7 +312,9 @@
 								/>
 								<a href={`/@${person.username}`} class="min-w-0 flex-1">
 									<span class="block truncate text-sm font-bold text-white">{person.display}</span>
-									<span class="block text-[10px] text-muted-foreground uppercase">{person.username}</span>
+									<span class="block text-[10px] text-muted-foreground uppercase"
+										>{person.username}</span
+									>
 								</a>
 								<span class="text-xs font-bold text-primary">{person.xp}</span>
 							</li>

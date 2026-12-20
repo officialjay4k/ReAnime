@@ -10,37 +10,37 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const roots = [
-() => join(process.cwd(), 'data'),
-() => join(process.cwd(), '..', 'data'),
-() => join(process.cwd(), '..', '..', 'data'),
-() => fileURLToPath(new URL('../../../data', import.meta.url)),
-() => '/var/task/data'
+	() => join(process.cwd(), 'data'),
+	() => join(process.cwd(), '..', 'data'),
+	() => join(process.cwd(), '..', '..', 'data'),
+	() => fileURLToPath(new URL('../../../data', import.meta.url)),
+	() => '/var/task/data'
 ];
 
 const resolved = new Map<string, string>();
 
 export function dataPath(name: string): string {
-const cached = resolved.get(name);
-if (cached) return cached;
+	const cached = resolved.get(name);
+	if (cached) return cached;
 
-for (const root of roots) {
-let candidate: string;
-try {
-candidate = join(root(), name);
-} catch {
-continue;
-}
-try {
-if (existsSync(candidate)) {
-resolved.set(name, candidate);
-return candidate;
-}
-} catch {
-// No filesystem (Workers): the caller falls back to its bundled copy.
-break;
-}
-}
+	for (const root of roots) {
+		let candidate: string;
+		try {
+			candidate = join(root(), name);
+		} catch {
+			continue;
+		}
+		try {
+			if (existsSync(candidate)) {
+				resolved.set(name, candidate);
+				return candidate;
+			}
+		} catch {
+			// No filesystem (Workers): the caller falls back to its bundled copy.
+			break;
+		}
+	}
 
-// Nothing on disk: return the canonical path so the caller's error names it.
-return join(process.cwd(), 'data', name);
+	// Nothing on disk: return the canonical path so the caller's error names it.
+	return join(process.cwd(), 'data', name);
 }

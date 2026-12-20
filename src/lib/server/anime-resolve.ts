@@ -5,9 +5,9 @@
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { dataDir } from './db';
-import { availability } from './availability';
-import { byId } from './store';
+import { dataDir } from '$lib/server/db';
+import { availability } from '$lib/server/availability';
+import { byId } from '$lib/server/store';
 
 const ENDPOINT = 'https://graphql.anilist.co';
 

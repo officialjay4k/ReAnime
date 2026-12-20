@@ -11,7 +11,14 @@
 		interactive?: boolean;
 		onmove?: (move: Move) => void;
 	};
-	let { fen, orientation = 'white', legal = [], last = null, interactive = false, onmove }: Props = $props();
+	let {
+		fen,
+		orientation = 'white',
+		legal = [],
+		last = null,
+		interactive = false,
+		onmove
+	}: Props = $props();
 
 	const files = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
 	const ranks = [8, 7, 6, 5, 4, 3, 2, 1];
@@ -36,10 +43,11 @@
 		const rs = orientation === 'white' ? ranks : [...ranks].reverse();
 		const fs = orientation === 'white' ? files : [...files].reverse();
 		const cells: { sq: string; dark: boolean }[] = [];
-		for (const rank of rs) for (const file of fs) {
-			const dark = (files.indexOf(file) + rank) % 2 === 0;
-			cells.push({ sq: `${file}${rank}`, dark });
-		}
+		for (const rank of rs)
+			for (const file of fs) {
+				const dark = (files.indexOf(file) + rank) % 2 === 0;
+				cells.push({ sq: `${file}${rank}`, dark });
+			}
 		return cells;
 	});
 
@@ -54,7 +62,11 @@
 	function pick(sq: string) {
 		if (!interactive) return;
 		const piece = board.get(sq);
-		const mine = piece ? (orientation === 'white' ? piece === piece.toUpperCase() : piece === piece.toLowerCase()) : false;
+		const mine = piece
+			? orientation === 'white'
+				? piece === piece.toUpperCase()
+				: piece === piece.toLowerCase()
+			: false;
 		if (selected && targets.includes(sq)) {
 			const move = legal.find((m) => m.startsWith(selected!) && m.slice(2, 4) === sq);
 			const promotion = move && move.length > 4 ? move.slice(4) : undefined;
@@ -109,7 +121,12 @@
 				<span class="cb-dot c-1nb7x4r" class:is-capture={!!piece}></span>
 			{/if}
 			{#if piece}
-				<svg viewBox="0 0 100 100" aria-hidden="true" class="cp c-1pwg6bh" class:is-white={piece === piece.toUpperCase()}>
+				<svg
+					viewBox="0 0 100 100"
+					aria-hidden="true"
+					class="cp c-1pwg6bh"
+					class:is-white={piece === piece.toUpperCase()}
+				>
 					{@html PIECES[(piece === piece.toUpperCase() ? 'w' : 'b') + piece.toLowerCase()] ?? ''}
 				</svg>
 			{/if}

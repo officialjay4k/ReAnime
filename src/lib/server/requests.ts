@@ -4,11 +4,11 @@
  * A title leaves the pool by itself once it becomes watchable, which is what
  * turns its requests to SOLVED and notifies everyone who asked for it.
  */
-import { db, save, uid, type RequestRow } from './db';
-import type { Anime } from './store';
-import { availability } from './availability';
-import { notify } from './notify';
-import { searchCatalog } from './search-catalog';
+import { db, save, uid, type RequestRow } from '$lib/server/db';
+import type { Anime } from '$lib/server/store';
+import { availability } from '$lib/server/availability';
+import { notify } from '$lib/server/notify';
+import { searchCatalog } from '$lib/server/search-catalog';
 
 export type RequestSort = 'most' | 'recent' | 'waiting' | 'az';
 

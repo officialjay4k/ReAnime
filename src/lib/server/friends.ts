@@ -1,4 +1,4 @@
-import type { Friendship } from './db';
+import type { Friendship } from '$lib/server/db';
 
 /** The single row that links two members, whichever way it was first written. */
 export const pairOf = (rows: Friendship[], a: string, b: string): Friendship | undefined =>

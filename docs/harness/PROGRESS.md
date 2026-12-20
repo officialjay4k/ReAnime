@@ -2,50 +2,45 @@
 
 Living log. Read this first if the session restarts.
 
-## 2026-12-20 — faces that never reached the screen
+## 2026-12-19 — the store scheduler was holding every request for 2.5 s
 
-The avatar work stopped at the payload. Three surfaces still showed initials or
-nothing at all.
+Writes kept "not landing" in the audit while the document version advanced, and
+pages took 5–30 s on a warm server. Both were one bug.
 
-- **Chat.** `GET /chat/messages` resolved each face on read, but `ChatDock`
-  drew the first letter and never looked at `avatar`. Bubbles and the composer
-  now draw the picture over the initial, which stays as the failure state.
-- **Friend requests never rendered.** `+page.ts` read `requests` from the
-  payload while `GET /friends/requests` answers `incoming`/`outgoing`; the tab
-  was always empty, so no request row (and no requester face) could appear.
-  The loader now maps `incoming` and keeps `outgoing` as `sent`.
-- **Accepting was broken.** The Accept button replayed `POST /friends/add`,
-  which only pushed another pending row and toasted a success that never
-  happened. Added `POST /friends/accept { id | username }`: only the member who
-  was asked may accept, and only while the row is pending. `/friends/add` is
-  now one row per pair — a mutual ask is a yes, a second press is a no-op.
-  The page reloads through `invalidateAll()` so the new friend (with its face)
-  appears immediately.
-- **Messages.** `GET /messages/thread` now returns the peer object; the header
-  uses its `pfp` before falling back to the conversation list and the mascot.
-- **Notifications** answer `is_person` (any folder but `anime`); the media
-  slot turns circular for people and keeps the 2:3 poster shape for episodes.
-- **Admin** member rows show the face next to the name (mascot fallback).
-- **Logic is testable.** `src/lib/server/friends.ts` holds `pairOf`, `askKind`
-  and `canAccept` as a type guard; both handlers use them, and
-  `tests/friends.test.ts` (11 checks) pins the self-ask refusal, the mutual-ask
-  acceptance, the duplicate-ask no-op and the "only the asked member may
-  accept" rule.
-- **Proof.** Throwaway pair on the audit schema, driven through the browser:
-  the ask lands as `pending`, the target's tab reads `Requests (1)`, the row
-  shows the asker's face, Accept answers *is now your friend* and a reload
-  lists the friend with a face. `GET /notifications` carries
-  `avatar` + `is_person: true`; `GET /chat/messages` and `/admin/users` carry
-  faces. Headless run at 1440 counts 4 data-URI faces on `/friends`, 3 on
-  `/messages`, 3 on `/notifications`, 4 on `/leaderboard` and 2 in the dock.
-- **Store hygiene.** The dev runtime store still held accounts created by
-  earlier smoke scripts (`smoke-white`, `smoke-black`, `p7643`, `pfpnone…`,
-  `pfpuser…`). They are not people, so they and their rows were deleted from
-  `data/runtime/db.json`; the site now starts with no members and the first
-  registrant becomes Admin, which is the honest state of a fresh install.
-- Checks: 167 unit tests pass, `svelte-check` 0 errors, adapter build green.
+- **Root cause.** `schedule()` in `src/lib/server/db.ts` assigned `pending`
+  *after* the async body had already re-queued a follow-up run. The outer
+  assignment then overwrote the live promise with the finished one, so
+  `pending` stayed truthy forever. `schedule()` returned early on every later
+  call (`if (pending) return`), no new write was ever queued, and `flush()`
+  waited out its full 2.5 s deadline on every single request. Measured: sign-in
+  5.6 s, settings PATCH 8.4 s, document version frozen at 169 across three runs.
+- **Fix.** `pending` is cleared and the follow-up is queued from `.finally()`,
+  never from the body. Retry delay moved to `retryDelay` so a conflict re-queues
+  250 ms later without touching `pending`.
+- **Writes that were simply missing.** `postProgress`, `createPost`,
+  `postComment` and `voteComment` mutated the document and never called
+  `save()`. They do now, and `flush()` also commits once directly if the
+  scheduler still holds the change when its wait expires.
+- **Cold isolate.** `initStore()` is single-flight again, and
+  `recoverFromEdge()` serves the colo copy of the last document when Postgres
+  cannot be reached. `hooks.server.ts` bounds the cold start at 3 s and then
+  falls back, instead of waiting out a 10 s deadline and painting an empty page.
+- **Postgres.** Every statement carries a hard 4 s deadline (`withDeadline`)
+  that drops the pool and retries on a fresh socket; `query_timeout` is set on
+  the pool; the `SET statement_timeout` fired from `pool.on('connect')` is gone
+  (it queued ahead of the request's own statement on the single pooled client).
+- **Module identity.** Every `./x` import inside `src/lib/server` is now
+  `$lib/server/x`, so a process holds one copy of the store rather than one per
+  resolved specifier.
+- **Verified.** `audit-persistence.mjs` 9/9 five runs in a row (was 3/8–5/8),
+  `/home` 23 ms median, ten parallel 164 ms max, watch page 2–11 ms, 173 unit
+  tests pass, `svelte-check` 0 errors, node and Cloudflare builds succeed.
+- **Deploy blocked.** The Cloudflare API token in this environment is rejected
+  (`Invalid access token`, code 9109 / 1000). `ADAPTER=cloudflare npx vite build`
+  succeeds, so the cutover is one `wrangler deploy` away once a valid token is
+  present. See DEPLOYMENT_STATUS.md.
 
-## 2026-12-19 — writes that vanished were never framed
+D## 2026-12-19 — writes that vanished were never framed
 
 The report was "settings toggles revert, votes revert, watchlist status
 reverts". The store was fine. The **transport** was not.
@@ -2580,88 +2575,121 @@ Verified: `Cyberpunk: Edgerunners 2`, `The Apothecary Diaries Season 3`,
   nothing to fix.
 - Separate, still open: `scripts/qa-ui.mjs` cannot pass the register step
   (submit stays disabled) — the QA UI run is parked.
-## Player parity pass (this session)
+## 2026-12-16 — cold-start and read-path work
 
-- Audio rows: SUB and DUB now render unconditionally; unresolved rows say
-  `Resolving…`, empty ones `No source`.
-- Previews: sprite VTT from the provider is attached after the resolver answers
-  (`attachPreviews`), and reset per source swap. Hover paints a 160×90 frame.
-- Chapters: spans refresh on `video:loadedmetadata` and after each resolve, and
-  the active block is highlighted like the reference.
-- Bar: quality moved into the gear; added skip-85 and download controls; both
-  clusters are single pills on desktop; mobile keeps gear + fullscreen.
-- Volume slider verified by pointer drag (0.27 at 75 %), PiP verified, shortcuts
-  verified, download verified (`*.m3u8`), screenshot verified (`*.png`).
-- Report: `docs/parity/PLAYER-PARITY.md`. Deployed as worker version
-  `94936f8f` (then re-deployed after the final screenshot refresh).
+- `dispatch()` only awaits `flush()` when the request actually called `save()`;
+  before, every read queued behind whatever write was in flight.
+- `refreshStore()` probes `select version` (one small row) and only reads the
+  12 kB document when the version moved.
+- Removed the guest 401 fan-out described in DECISIONS.md.
+- Measured on the local node build: /home 31 ms median, /search 32 ms,
+  /community 5 ms, /shop 4 ms, /schedule 10 ms. Persistence audit 9/9 twice.
 
-**Next**
-- Fatal-error card with retry (CSS exists, DOM does not).
-- Camera/download icon order in the right pill.
+- Notification rows now show the actor's picture when the payload says the row
+  is about a person, before falling back to the title cover.
+- Every user-facing surface that names a member shows a picture: comments,
+  community cards and threads, news comments, chat dock, friends, messages,
+  chess, leaderboard, profile, search palette, shop preview.
 
-## 2026-12-18 (evening) — volume drag + seek preview fixed on live
+## Pass: comment votes, guest guards, lint gate
 
-Both player features failed in a real-browser Playwright run on `ch.4kun.top`
-even though they passed earlier probes. Root causes and fixes:
+- Comment votes are tri-state (`likeState: like|dislike|none`) with `dislikes`,
+  `isLiked` and `isUnliked` on every row; the dislike button votes and shows a
+  counter, and the More button opens the author's edit/delete row.
+- Account-only pages (`/messages`, `/quests`) redirect guests to
+  `/login?next=…` instead of answering 404.
+- `pushNotifications` left the settings payload, restoring upstream's sixteen
+  keys; the "Browser Notifications" row is a permission prompt only.
+- The XP chart columns are `role="img"` marks, not buttons that do nothing; the
+  party send button is explicitly a submit button.
+- Lint now ignores `.tmp-intel/` (captured upstream bundles are evidence, not
+  our source): `eslint` reports 0 errors, 49 warnings. `vitest` 173/173 pass,
+  `svelte-check` 0 errors, `vite build` exit 0, and a route sweep of all 41
+  pages answers 200 for every real route (placeholders with fake ids 404).
 
-- **Volume.** Artplayer's own drag math maps `clientY` onto the *vertical*
-  panel height, but the skin lays the panel out horizontally, so a horizontal
-  drag produced no change. The panel was also collapsed to `width: 0` until
-  hover, which clipped the slider out of hit testing for a drag that starts
-  without hovering first.
-  - `bindVolume` now owns the gesture: a capture-phase `pointerdown` on
-    `window` maps `clientX` over `.art-volume-slider` (falling back to the
-    control rect while collapsed), calls `preventDefault`/`stopPropagation` so
-    the core's vertical handler never fights it, and tracks
-    `pointermove`/`pointerup` on `window`. Arrow keys adjust by 0.05.
-  - CSS: the panel is always laid out at `92px` with
-    `visibility/opacity/pointer-events: visible|1|auto !important`, the
-    control is `width: auto`, and both collapse back to the icon-only control
-    under `768px`.
-- **Seek preview.** Artplayer only populates `.art-control-thumbnails` when
-  `option.thumbnails` is set, and it rebuilds that node on bar updates, so a
-  cached reference went stale and the element stayed `display:none`, `0x0`,
-  with no `<img>`.
-  - `bindPreview` is now delegated: a capture `pointermove` on the shell finds
-    `.art-progress` via `closest()`, then `tileFor()` re-resolves the
-    thumbnails node each hover (removing stale duplicates, re-creating the
-    `img.preview-shot-img` and `.preview-stamp` children) before painting the
-    sprite crop. Styles are written with `setProperty(..., 'important')` so the
-    core cannot collapse it. Sprite natural size is captured on load so the
-    crop image is positioned at full sheet size behind the 160×90 window.
+## Pass: axe sweep and the accessibility fixes it earned
 
-Verified on the live site (Chrome, 1440×900, episode 2):
+Eleven pages audited with axe (WCAG 2.0/2.1 A+AA) through `scripts/axe-audit.mjs`:
+`/`, `/home`, `/search`, `/anime/:id`, `/community`, `/shop`,
+`/profile/preferences`, `/schedule`, `/news`, `/xp`, `/watch/:id`. All criticals
+and serious findings are fixed except the `/schedule` fade sample, which is
+documented in `docs/parity/ACCESSIBILITY.md` with the reduced-motion proof.
+Also this pass: a subresource pass over sixteen pages shows no missing assets
+(the shop was asking for effect stills that do not exist, including front
+layers upstream answers 404 for), and parity screenshots at 390/768/1440 live in
+`docs/parity/2026-12-16/`.
 
-| check | result |
-| --- | --- |
-| naive drag on `.art-volume-slider`, no hover first | `video.volume` 1 → 0.35 |
-| hover `.art-control-volume`, then drag | → 0.75 |
-| reload | volume stays 0.75 |
-| hover 25 % / 50 % / 75 % of `.art-control-progress` | tile `display:block`, `160×90`, `<img>` loaded, `background-position` −1120/−540, −480/−360, −1600/−90 |
-| pixels with `video` hidden | 22.5 kB of tile content, `z-index 70` over `.art-bottom` 60 |
+### Settings, one control at a time
+Every preference on `/profile/preferences` is now driven by
+`scripts/audit-settings.mjs` (20 checks) against the real shell: each server key
+is flipped, re-read from `GET /api/v1/user/settings`, and restored; each device
+key is checked in `localStorage` and again after a reload. The pass found and
+fixed four inert controls (privacy tiers, Disable Ads, sync threshold,
+notifFriends) and removed a dead duplicate settings component. Matrix updated in
+`docs/harness/SETTINGS_MATRIX.md`.
 
-Worker versions: `afd1183b` (volume), `af578941` (mobile collapse),
-`5f1031a3` (delegated preview). Screenshots:
-`docs/parity/watch-preview-overlay-1440.png`,
-`docs/parity/watch-controls-verified-1440.png`,
-`docs/parity/watch-controls-390.png`.
+### Page sweep
+`scripts/audit-pages.mjs` (18 checks) loads every route signed in and asserts a
+200, its own heading, no placeholder copy, a populated title page, a watch page
+with a mounted player, and a real search empty state. The sweep caught two of
+its own false negatives (the Watch2Gether heading, the account pane title) and
+one real thing: the watch page's player mounts asynchronously, so the check now
+waits for `video`/`.player-shell` instead of a fixed delay.
 
-## 2026-12-18 — player checklist batch (player-v1-port)
+### Performance notes
+The home payload is 477 KB of HTML: 122 KB of it is the devalue SSR payload and
+86 KB is 312 inline SVG icons from the vendor markup. The icon set is the one
+obvious win left (an SVG sprite would cut most of it) and it is a visual-risk
+refactor, so it is logged rather than done. `hls.js` (588 KB) is behind a
+dynamic import and never appears in a home page's script list; the rails and the
+hero now share one trending list instead of two serialised copies.
 
-Done: episode badge shapes (4px text-only pill, 34x19 vs v1 35x19), one
-provider per source button (Vidstream-2/HD-2/VidStreaming, verified switch),
-6 ms seek preview from our own relay sprite plus instant canvas fallback,
-persisted+instant volume/mute/rate/subtitle prefs, keyboard pass
-(arrows/m/f/c/i/,/./0-9/Home/End), provider fallback on playback error.
-Commit `b5de0e3`, Worker version `10d88e31`, live on ch.4kun.top.
-Next: home/landing grid parity (6-col v1 grid vs our carousels).
+### Accessibility sweep, all routes
+`scripts/axe-audit.mjs` now covers 21 routes (it had 11) and both it and
+`axe-detail.mjs` take `AUDIT_BASE`. The wider sweep found three real defects the
+narrow one never looked at: 13 contrast failures on the account pane, the
+leaderboard and the message preview, and a missing `<title>` on the account
+pane. All fixed at the source in `bundle.css`/`app-extras.css` and the two
+templates; the sweep is 0 critical / 0 serious across all 21 routes.
 
-## 2026-12-20 — chrome correction (P0)
+### Motion, stability, targets, dead controls
+Four more gates, all green or documented:
+- `scripts/cross-browser.mjs` loads seven routes in Chromium, Firefox and WebKit;
+  every one is a 200 with content in all three engines.
+- `scripts/axe-reduced.mjs` with `prefers-reduced-motion: reduce` — no violations.
+- `scripts/audit-cls.mjs` (new) reads Cumulative Layout Shift from the page at
+  390 px: worst route 0.018, all six inside the 0.1 budget, LCP 144–660 ms.
+- `scripts/audit-buttons.mjs` clicked every control on ten routes (~350 buttons)
+  and reported no dead ones.
+- `scripts/audit-targets.mjs` (new) found the 10×20 half-star zones; they are now
+  ~15×44 on touch. Header chrome stays at 36–40 px to match upstream (see
+  DECISIONS).
 
-Reverted 7d5b988 and the sidebar-rail half of b9ec839: those copied CloudHub
-v1's chrome (224px labelled rail, Friends/Messages/Shop/Notifications) onto a
-site whose chrome must match reanime.cz. Re-measured reanime.cz directly:
-landing has no header and no sidebar (one hero search field), app pages have a
-64px icon rail with Home/Search/Random/Schedule/Community/News/More, and the
-watch page runs 96px -> 912px player -> 16px gap -> 374px episode list.
-Player island and the cache fix are untouched. Worker `35432b34`.
+### Cache poisoning fix (urgent)
+Documents were edge- and browser-cacheable: `s-maxage=60` put every anonymous
+page into the adapter's `caches.default` and the zone's Browser Cache TTL turned
+that into `max-age=14400`, so browsers kept a shell across a deploy and the page
+rendered half-broken. Now every document leaves with `no-cache, must-revalidate`
+plus `no-store` CDN hints, hashed assets stay immutable.
+
+- `src/lib/server/cache-headers.ts` + `tests/cache-headers.test.ts` (8 tests)
+- `scripts/audit-cache.mjs` fails if a document is storable or an asset is not
+  immutable; 9 routes + 1 asset pass locally
+- `docs/harness/CACHING.md` covers the four cache layers and the zone settings
+  to check if production still returns `cf-cache-status: HIT`
+- 182 unit tests pass; node and Cloudflare builds both exit 0
+
+### Cache fix: deploy status
+`main` is fast-forwarded to the fix (`01bfdc6`) so the canonical pipeline can
+ship it. Deploying from here is still blocked: `CLOUDFLARE_API_TOKEN` is absent
+and the `Cloudflare_API_Token` secret fails `/user/tokens/verify` (code 1000),
+so `wrangler deploy` cannot authenticate. Someone with a valid token must run
+`npx wrangler deploy`, then purge the zone cache once.
+
+Production today: documents come back with **no** `cache-control` at all (the
+deployed build predates this change), assets correctly show
+`cf-cache-status: HIT` with `public, immutable, max-age=31536000`. After the
+deploy, `curl -sI https://ch.4kun.top/home` must show
+`cache-control: no-cache, must-revalidate` and `cf-cache-status: DYNAMIC` or
+`BYPASS`; `AUDIT_BASE=https://ch.4kun.top node scripts/audit-cache.mjs` must
+pass all nine routes.
