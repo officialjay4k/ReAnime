@@ -2945,3 +2945,12 @@ before, 230 after), mobile 390 and desktop 1440 with no horizontal overflow.
 
 Three scripts default to port 12003 and ignore `AUDIT_BASE`; they take the base
 as a positional argument instead, which is how they were run here.
+
+### Generated utilities: a parser bug that hid five real utilities
+
+`scripts/build-gap-css.mjs` silently dropped every opacity-modifier utility, so
+list separators (`divide-white/[0.06]`) and two tints had no rule at all. The
+parser is now PostCSS; `src/lib/vendor/gap.css` went 36 KB → 41 KB with 16 rules
+regained and 5 stale ones dropped. Verified by computed style in Chromium, then
+`npm test` 336/336, `svelte-check` 0 errors, `audit-console` clean, `audit-pages`
+18/18, `audit-targets` 0 controls under 44 px.

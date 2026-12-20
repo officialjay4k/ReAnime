@@ -1621,3 +1621,39 @@ cannot resolve packages either, as the package lists are unreachable). The
 browsers themselves are downloaded; only the host libraries are missing. A
 `cross-browser` job in `.github/workflows/visual.yml` runs all three engines on
 `ubuntu-latest` with `--with-deps`, which is where WebKit is covered.
+
+## Every opacity-modifier utility was missing from the stylesheet
+
+`audit-classes` reported 251 classes with no rule. Most were noise, but five were
+real and visible: `divide-white/[0.05]`, `divide-white/[0.06]`, `divide-border/30`,
+`bg-amber-500/[0.06]` and `border-white/[0.09]`. The first two draw the separators
+between list rows on `/watchlist`, `/admin` and `/friends`, so those lists had no
+separators at all.
+
+`scripts/build-gap-css.mjs` compiles the utilities our markup needs and keeps only
+the rules the vendored sheet lacks. It dropped these for two reasons, both in its
+own hand-written CSS parser:
+
+- it counted braces with `indexOf('{')`, so a selector ending in an escape
+  (`.divide-white\/5`) desynchronised it and the rules after it looked nested;
+- it then skipped any rule whose body contained a brace, which is every opacity
+  modifier, because Tailwind pairs the flat colour with a nested `@supports`
+  `color-mix` upgrade.
+
+The parser is now PostCSS, which already ships as a Tailwind dependency. Rules
+whose selector the vendored sheet does not define are kept whole, nested
+`@supports` and all; the `theme` and `base` layers are skipped outright, since
+re-emitting them is how a generated file starts overriding upstream values.
+
+Verified in the browser, not just in the file: `divide-white/[0.06]` now computes
+to `oklab(… / 0.06)` on the row it applies to, and `bg-amber-500/[0.06]` to
+`oklab(0.769 0.064 0.177 / 0.06)`.
+
+Two notes for the next run. `npm run build` builds for Cloudflare by default, so a
+node build for staging needs `ADAPTER=node npm run build`; without it the server
+serves whatever `build/` held before, which is how a rebuilt stylesheet appeared
+unchanged. And the class audit now reads component `<style>` blocks and ignores
+template-expression fragments, so scoped classes like `ar-zone` are no longer
+reported as undefined: 251 → 178, of which 145 are hooks (`lucide-*`, `group/*`,
+`cb*`, `ep-*`) that upstream's own sheet does not define either — leaving them
+unstyled is the faithful choice.
