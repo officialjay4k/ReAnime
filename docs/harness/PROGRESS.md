@@ -2764,3 +2764,29 @@ Two bugs came out of writing it:
   test suite locked itself out. Only failed guesses count now, and a correct
   password clears the window (`countHits` / `recordHit` / `forgive`).
   `tests/ratelimit.test.ts` covers the three helpers.
+
+### Signed-in flows, second group: profile, friends, rooms, posts
+
+Four more real-browser flows now run against a signed-in member, and the work
+turned up three genuine defects:
+
+- **Display names never rendered.** `publicUser()` hard-coded `name` and
+  `displayName` to `username`, so a saved display name was dropped from every
+  payload that carried a user. It now prefers `display_name` and falls back to
+  the username. `tests/public-user.test.ts` pins both directions.
+- **Saving the account form wiped the bio.** The textarea rendered empty, so
+  the PATCH sent `bio: ""` over whatever was stored. It now starts from
+  `user.bio`.
+- **A published post did not appear until reload.** `invalidateAll()` re-ran the
+  load, but the list still came from the page data. Publishing now pulls a fresh
+  first page (`cache: 'no-store'`) into a local `fresh` list that the feed
+  renders ahead of the page data, with the existing id filter preventing
+  doubles.
+
+Test-side lessons worth keeping: a forced click at un-scrolled coordinates lands
+on nothing (the room button sits below the lobby), a toast needs polling rather
+than a one-shot locator check, and a poll that calls `page.evaluate` while a
+navigation starts must treat the destroyed context as success.
+
+Status: `@flows` 11/11 passing twice in a row, 292 unit tests, svelte-check 0
+errors.

@@ -919,6 +919,7 @@
 								rows="3"
 								maxlength="500"
 								placeholder="Write something about yourself..."
+								value={user.bio ?? ''}
 							></textarea> <span class="char-count c-vqvdfg">0/500</span>
 						</div>
 						<div class="form-field c-vqvdfg">

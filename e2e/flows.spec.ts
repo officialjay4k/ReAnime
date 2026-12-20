@@ -134,3 +134,114 @@ test.describe('@flows signed-in surfaces', () => {
 		}
 	});
 });
+
+test.describe('@flows profile, friends, rooms and posts', () => {
+	test.beforeEach(async ({ page }) => {
+		await signIn(page);
+	});
+
+	test('a display name saved in settings survives a reload', async ({ page }) => {
+		await page.goto(`${BASE}/profile/preferences`);
+		const name = page.locator('input[placeholder="Display Name"]:visible').first();
+		await expect(name).toBeVisible();
+		const before = await name.inputValue();
+		const next = `probe ${Date.now().toString().slice(-6)}`;
+		await name.fill(next, { force: true });
+		await page
+			.locator('button:visible', { hasText: /Save Changes/ })
+			.first()
+			.click({ force: true });
+		await page.waitForTimeout(1200);
+		await page.reload();
+		await expect(page.locator('input[placeholder="Display Name"]:visible').first()).toHaveValue(
+			next,
+			{
+				timeout: 8000
+			}
+		);
+		// Leave the account as it was found.
+		await page
+			.locator('input[placeholder="Display Name"]:visible')
+			.first()
+			.fill(before, { force: true });
+		await page
+			.locator('button:visible', { hasText: /Save Changes/ })
+			.first()
+			.click({ force: true });
+	});
+
+	test('adding a stranger by username explains that nobody is there', async ({ page }) => {
+		await page.goto(`${BASE}/friends`);
+		const input = page.locator('input[placeholder="Add by username"]:visible').first();
+		await expect(input).toBeVisible();
+		await input.fill(`nobody_${Date.now()}`, { force: true });
+		await page.locator('button:visible', { hasText: /^Add$/ }).first().click({ force: true });
+		// A toast lives for a few seconds, so poll the page text instead of racing it.
+		await expect
+			.poll(
+				async () =>
+					(await page.evaluate(() => document.body.innerText)).includes('No user with that name'),
+				{
+					timeout: 6000
+				}
+			)
+			.toBe(true);
+	});
+
+	test('hosting a room lands you in it', async ({ page }) => {
+		// The host button is wired during hydration; clicking before that does nothing.
+		await visit(page, '/watch2gether');
+		const room = `probe room ${Date.now().toString().slice(-5)}`;
+		await page
+			.locator('input[placeholder="Room name"]:visible')
+			.first()
+			.fill(room, { force: true });
+		// No force here: the button sits below the lobby, and a forced click at
+		// un-scrolled coordinates lands on nothing.
+		await page
+			.locator('button:visible', { hasText: /Host a room/ })
+			.first()
+			.click();
+		// Hosting is capped at six rooms per ten minutes, and a suite run can spend that
+		// budget. Either outcome is correct behaviour; silence is the bug.
+		await expect
+			.poll(
+				async () => {
+					const url = page.url();
+					if (/\/watch2gether\/[^/]+$/.test(url)) return 'room';
+					const text = await page
+						.evaluate(() => document.body.innerText)
+						// The room page can start loading mid-poll; that is the success case.
+						.catch(() => 'room');
+					return text === 'room' || text.includes('Could not create that room') ? text : '';
+				},
+				{ timeout: 10000 }
+			)
+			.not.toBe('');
+		if (/\/watch2gether\/[^/]+$/.test(page.url())) {
+			await expect(page.getByText(room).first()).toBeVisible({ timeout: 8000 });
+		}
+	});
+
+	test('a community post appears in the feed', async ({ page }) => {
+		await page.goto(`${BASE}/community`);
+		await page
+			.locator('button:visible', { hasText: /Create a post/ })
+			.first()
+			.click({ force: true });
+		const stamp = Date.now();
+		const title = `Probe thread ${stamp}`;
+		await page
+			.locator('input[placeholder="Give your post a title..."]')
+			.fill(title, { force: true });
+		const box = page.locator(
+			'textarea[placeholder="Share your thoughts, theories, or questions..."]'
+		);
+		await expect(box).toBeVisible({ timeout: 8000 });
+		await box.fill(`probe body ${stamp}`, { force: true });
+		const submit = page.locator('button:visible', { hasText: /^Post$/ }).first();
+		await expect(submit).toBeEnabled({ timeout: 5000 });
+		await submit.click({ force: true });
+		await expect(page.getByText(title).first()).toBeVisible({ timeout: 10000 });
+	});
+});

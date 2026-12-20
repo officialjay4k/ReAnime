@@ -1523,8 +1523,10 @@ export const selfUser = (u: User) => ({
 export const publicUser = (u: User) => ({
 	id: u.id,
 	username: u.username,
-	name: u.username,
-	displayName: u.username,
+	// A member who set a display name expects to see it wherever their name
+	// appears; the username is the fallback, not the other way round.
+	name: u.display_name || u.username,
+	displayName: u.display_name || u.username,
 	bio: u.bio,
 	pfp: u.pfp,
 	avatar: avatarOf(u),

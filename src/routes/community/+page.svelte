@@ -21,8 +21,12 @@
 	let exhausted = $state(false);
 
 	// Pagination can hand back a post the first page already showed; the feed keys on id.
+	// A published post has to show up without a reload: the page data keeps its
+	// own copy, so a fresh first page sits in front of it and the id filter keeps
+	// the two from doubling up.
+	let fresh = $state<any[]>([]);
 	const posts = $derived(
-		([...(data.posts ?? []), ...more] as any[]).filter(
+		([...fresh, ...(data.posts ?? []), ...more] as any[]).filter(
 			(p, i, all) => all.findIndex((other) => other.id === p.id) === i
 		)
 	);
@@ -172,6 +176,10 @@
 			wholeSpoiler = false;
 			previewMode = false;
 			composerOpen = false;
+			const listed = await fetch(`/api/v1/community/posts?sort=${sort}`, { cache: 'no-store' })
+				.then((r) => (r.ok ? r.json() : null))
+				.catch(() => null);
+			if (listed?.posts) fresh = listed.posts;
 			await invalidateAll();
 		} catch {
 			toasts.push('Post', 'Could not publish that post.', 'error');
