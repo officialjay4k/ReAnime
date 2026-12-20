@@ -36,10 +36,6 @@ STREAM_PROVIDER_TIMEOUT_MS = "20000"
 # first scrape for a cold title. The page shows its player skeleton meanwhile and
 # the answer is cached, so the wait is paid once per title, not per viewer.
 STREAM_RESOLVE_BUDGET_MS = "25000"
-# `reanime`'s embed host answers 404 to both paid engines, so it can never return a
-# stream and only spends a slot and a credit; the three slots go to providers that
-# answer. Override with STREAM_SHORTLIST.
-STREAM_SHORTLIST = "anihq,anikoto,mmani,animegg"
 # The v1 player port. "off" restores the previous player without a revert.
 PLAYER_V1 = "on"
 
