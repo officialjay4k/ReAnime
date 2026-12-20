@@ -418,16 +418,19 @@
 @media (width >= 64rem){.lg\:max-h-\[calc\(100vh-7rem\)\]{max-height: calc(100vh - 7rem);}
 .lg\:grid-cols-\[1fr_360px\]{grid-template-columns: 1fr 360px;}
 .lg\:grid-cols-\[1fr_440px\]{grid-template-columns: 1fr 440px;}
+.lg\:pl-56{padding-left: calc(var(--spacing) * 56);}
 @media (hover: hover){:is(:where(.group):hover .lg\:group-hover\:opacity-100){opacity: 100%;}}}
-@media (width >= 80rem){.xl\:grid-cols-\[1fr_440px\]{grid-template-columns: 1fr 440px;}
-.xl\:gap-0{gap: 0px;}}
+@media (width >= 80rem){.xl\:w-\[348px\]{width: 348px;}
+.xl\:grid-cols-\[1fr_440px\]{grid-template-columns: 1fr 440px;}
+.xl\:gap-0{gap: 0px;}
+.xl\:pr-16{padding-right: calc(var(--spacing) * 16);}
+.xl\:pl-12{padding-left: calc(var(--spacing) * 12);}}
 @media (width >= 96rem){.\32 xl\:flex{display: flex;}
 .\32 xl\:hidden{display: none;}
 .\32 xl\:w-16{width: calc(var(--spacing) * 16);}
 .\32 xl\:w-\[380px\]{width: 380px;}
 .\32 xl\:w-\[420px\]{width: 420px;}
 .\32 xl\:w-\[clamp\(220px\,calc\(20vw_\/_var\(--vz\)\)\,320px\)\]{width: clamp(220px, calc(20vw / var(--vz)), 320px);}
-.\32 xl\:w-\[clamp\(300px\,calc\(28vw_\/_var\(--vz\)\)\,420px\)\]{width: clamp(300px, calc(28vw / var(--vz)), 420px);}
 .\32 xl\:grid-cols-5{grid-template-columns: repeat(5, minmax(0, 1fr));}
 .\32 xl\:gap-4{gap: calc(var(--spacing) * 4);}
 .\32 xl\:self-stretch{align-self: stretch;}

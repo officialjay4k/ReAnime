@@ -1,0 +1,71 @@
+/* The vendored sheet derives every radius from one `--radius` (0.45rem), so each
+   step lands ~16% short of the value v1 actually renders (rounded-xl 10.08px vs
+   12px, 2xl 12.96px vs 16px). These are Tailwind's own steps, which is what v1's
+   compiled CSS contains; the side-specific utilities in gap.css read the
+   --radius-* variables, so those are restored as well. */
+:root {
+--radius: 0.5rem;
+--radius-xs: 0.125rem;
+--radius-sm: 0.125rem;
+--radius-md: 0.375rem;
+--radius-lg: 0.5rem;
+--radius-xl: 0.75rem;
+--radius-2xl: 1rem;
+--radius-3xl: 1.5rem;
+--radius-4xl: 2rem;
+}
+
+.rounded-xs {
+border-radius: var(--radius-xs);
+}
+.rounded-sm {
+border-radius: var(--radius-sm);
+}
+.rounded-md {
+border-radius: var(--radius-md);
+}
+.rounded-lg {
+border-radius: var(--radius-lg);
+}
+.rounded-xl {
+border-radius: var(--radius-xl);
+}
+.rounded-2xl {
+border-radius: var(--radius-2xl);
+}
+.rounded-3xl {
+border-radius: var(--radius-3xl);
+}
+.rounded-4xl {
+border-radius: var(--radius-4xl);
+}
+
+/* The vendored sheet also ships the breakpoint variants, and those still compute
+   from its own --radius. Re-declaring them here keeps md:rounded-2xl at 16px
+   instead of falling back to the plain rounded-xl that precedes it. */
+@media (min-width: 48rem) {
+.md\:rounded-xl {
+border-radius: var(--radius-xl);
+}
+.md\:rounded-2xl {
+border-radius: var(--radius-2xl);
+}
+}
+@media (min-width: 64rem) {
+.lg\:rounded-xl {
+border-radius: var(--radius-xl);
+}
+.lg\:rounded-2xl {
+border-radius: var(--radius-2xl);
+}
+}
+
+/* v1 declares the glass ceiling on :root and lets `applyGlass()` overwrite it
+   inline; the scoped player stylesheet reads the inherited values. */
+:root {
+--glass-blur: 24px;
+--glass-alpha: 0.06;
+--glass-solid-alpha: 0.85;
+--glass-border: 0.12;
+--glass-cap: 32px;
+}

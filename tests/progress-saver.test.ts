@@ -30,14 +30,14 @@ describe('createProgressSaver', () => {
 		vi.useRealTimers();
 	});
 
-	it('writes the first tick immediately and throttles the next 30 s', async () => {
+	it('writes the first tick immediately and throttles the rest', async () => {
 		const { instance, sent } = saver();
 		instance.save(12, 1440);
 		await vi.runAllTicks();
 		expect(sent).toHaveLength(1);
 		expect(sent[0]).toMatchObject({ currentTime: 12, duration: 1440, server: 'HD-2' });
 
-		vi.setSystemTime(Date.now() + 5_000);
+		vi.setSystemTime(Date.now() + 1_000);
 		instance.save(17, 1440);
 		expect(sent).toHaveLength(1);
 
@@ -47,12 +47,43 @@ describe('createProgressSaver', () => {
 		expect(sent[1].currentTime).toBe(42);
 	});
 
+	it('mirrors every tick to the device even when the write is throttled', () => {
+		const mirrored: number[] = [];
+		const instance = createProgressSaver({
+			target,
+			resumeAt: () => 0,
+			send: async () => undefined,
+			mirror: (row) => mirrored.push(row.currentTime)
+		});
+		instance.save(10, 1440);
+		instance.save(11, 1440);
+		instance.save(12, 1440);
+		expect(mirrored).toEqual([10, 11, 12]);
+	});
+
 	it('flushes an immediate save inside the throttle window', () => {
 		const { instance, sent } = saver();
 		instance.save(30, 1440);
 		vi.setSystemTime(Date.now() + 1_000);
 		instance.save(31, 1440, true);
 		expect(sent.map((r) => r.currentTime)).toEqual([30, 31]);
+	});
+
+	it('marks the unload flush as immediate so it can outlive the page', () => {
+		const sent: { time: number; immediate: boolean }[] = [];
+		const instance = createProgressSaver({
+			target,
+			resumeAt: () => 0,
+			send: async (row, immediate) => {
+				sent.push({ time: row.currentTime, immediate });
+			}
+		});
+		instance.save(20, 1440);
+		instance.save(21, 1440, true);
+		expect(sent).toEqual([
+			{ time: 20, immediate: false },
+			{ time: 21, immediate: true }
+		]);
 	});
 
 	it('never writes 0 over a resume point', () => {

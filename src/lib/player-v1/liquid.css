@@ -6,23 +6,19 @@
     color-scheme: dark;
     font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
     font-variant-numeric: tabular-nums;
-    --glass-blur: 24px;
-    --glass-alpha: 0.06;
-    --glass-solid-alpha: 0.85;
-    --glass-border: 0.12;
-    /* The user's glass level is the ceiling. A low-end device may only lower
-       blur below it (never raise it). `applyGlass()` sets --glass-blur; the
-       quality setting sets --glass-cap; the effective blur is the minimum. */
-    --glass-cap: 32px;
-    --glass-blur-eff: min(var(--glass-blur), var(--glass-cap));
+    /* The four base values live on :root, where v1 puts them, so the glass
+       level `applyGlass()` writes there reaches the player too. A declaration
+       here would shadow that inherited value on every .player-v1 element. */
+    --glass-blur-eff: min(var(--glass-blur, 24px), var(--glass-cap, 32px));
 }
 
+/* The radius is left to the utility class on each element: a radius here beats
+   Tailwind's `rounded-full` on specificity and squares off circular controls. */
 .player-v1 .glass {
     background: rgba(255, 255, 255, var(--glass-alpha));
     -webkit-backdrop-filter: blur(var(--glass-blur-eff)) saturate(160%);
             backdrop-filter: blur(var(--glass-blur-eff)) saturate(160%);
     border: 1px solid rgba(255, 255, 255, var(--glass-border));
-    border-radius: 12px;
     box-shadow:
       inset 0 1px 0 rgba(255, 255, 255, 0.08),
       0 8px 32px rgba(0, 0, 0, 0.3);
@@ -33,7 +29,6 @@
     -webkit-backdrop-filter: blur(var(--glass-blur-eff)) saturate(160%);
             backdrop-filter: blur(var(--glass-blur-eff)) saturate(160%);
     border: 1px solid rgba(255, 255, 255, var(--glass-border));
-    border-radius: 24px;
     box-shadow:
       inset 0 1px 0 rgba(255, 255, 255, 0.08),
       0 12px 48px rgba(0, 0, 0, 0.4);
@@ -44,7 +39,6 @@
     -webkit-backdrop-filter: blur(var(--glass-blur-eff)) saturate(160%);
             backdrop-filter: blur(var(--glass-blur-eff)) saturate(160%);
     border: 1px solid rgba(255, 255, 255, var(--glass-border));
-    border-radius: 12px;
     box-shadow:
       inset 0 1px 0 rgba(255, 255, 255, 0.08),
       0 8px 32px rgba(0, 0, 0, 0.3);
@@ -55,7 +49,6 @@
     -webkit-backdrop-filter: blur(var(--glass-blur-eff)) saturate(160%);
             backdrop-filter: blur(var(--glass-blur-eff)) saturate(160%);
     border: 1px solid rgba(255, 255, 255, var(--glass-border));
-    border-radius: 24px;
     box-shadow:
       inset 0 1px 0 rgba(255, 255, 255, 0.08),
       0 12px 48px rgba(0, 0, 0, 0.4);

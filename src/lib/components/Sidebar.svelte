@@ -59,7 +59,9 @@
 			'<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
 		lock: '<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
 		'chevron-down': '<path d="m6 9 6 6 6-6"/>',
-		'chevron-left': '<path d="m15 18-6-6 6-6"/>'
+		'chevron-left': '<path d="m15 18-6-6 6-6"/>',
+		'chevrons-left': '<path d="m11 17-5-5 5-5"/><path d="m18 17-5-5 5-5"/>',
+		'chevrons-right': '<path d="m6 17 5-5-5-5"/><path d="m13 17 5-5-5-5"/>'
 	};
 
 	const isActive = (href: string) =>
@@ -181,15 +183,16 @@
 </script>
 
 {#if sbVisible}
-	<aside
-		class="sb c-1ivvt36"
-		class:is-ready={mounted}
-		class:is-entering={sbEntering}
-		class:is-leaving={sbLeaving}
-		class:is-wide={onSettings}
-		aria-label="Main navigation"
-		style="--sb-top: {sbTop}px"
-		use:trackMarker={page.url.pathname}
+		<aside
+			class="sb c-1ivvt36"
+			class:is-ready={mounted}
+			class:is-entering={sbEntering}
+			class:is-leaving={sbLeaving}
+			class:is-wide={onSettings}
+			class:is-expanded={!onSettings && ui.sidebarExpanded}
+			aria-label="Main navigation"
+			style="--sb-top: {sbTop}px"
+			use:trackMarker={page.url.pathname}
 	>
 		<div class="sb-bg c-1ivvt36" style="opacity: {bgOpacity}"></div>
 		<span
@@ -331,6 +334,34 @@
 			</div>
 
 			<span class="sb-rule c-1ivvt36"></span>
+			<button
+				type="button"
+				class="sb-item c-1ivvt36"
+				aria-label={ui.sidebarExpanded ? 'Shrink the sidebar to symbols' : 'Expand the sidebar'}
+				data-tip={ui.sidebarExpanded ? 'Shrink' : 'Expand'}
+				onclick={() => {
+					ui.sidebarExpanded = !ui.sidebarExpanded;
+					ui.persist();
+				}}
+			>
+				<svg
+					xmlns="http://www.w3.org/2000/svg"
+					width="24"
+					height="24"
+					viewBox="0 0 24 24"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="2"
+					stroke-linecap="round"
+					stroke-linejoin="round"
+					aria-hidden="true"
+					class="lucide-icon lucide size-5"
+					>{@html icons[ui.sidebarExpanded ? 'chevrons-left' : 'chevrons-right']}</svg
+				>
+				<span class="sb-label c-1ivvt36"
+					>{ui.sidebarExpanded ? 'Shrink the sidebar to symbols' : 'Expand the sidebar'}</span
+				>
+			</button>
 			<button
 				type="button"
 				class="sb-item c-1ivvt36"

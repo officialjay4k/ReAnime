@@ -7,7 +7,7 @@
 	import CommentsSection from '$lib/components/CommentsSection.svelte';
 	import Player from '$lib/components/Player.svelte';
 import PlayerIsland from '$lib/player-v1/PlayerIsland.svelte';
-import { createProgressSaver } from '$lib/player-v1/progress';
+import { createProgressSaver, readLocalProgress, writeLocalProgress } from '$lib/player-v1/progress';
 import { toV1Subtitles, isMp4Source } from '$lib/player-v1/adapt';
 	import { titleOf, post, get, del } from '$lib/api';
 	import { ui, toasts } from '$lib/stores/app.svelte';
@@ -419,8 +419,20 @@ import { toV1Subtitles, isMp4Source } from '$lib/player-v1/adapt';
 						language: lang as 'sub' | 'dub'
 					}
 				: null,
-		resumeAt: () => data.resume?.currentTime ?? 0,
-		send: (row) => post('/api/v1/watch/progress', row)
+		resumeAt: () =>
+			data.resume?.currentTime ??
+			(anime ? (readLocalProgress(anime.anime_id, epNumber)?.t ?? 0) : 0),
+		// Every tick lands here, so a signed-out viewer still resumes where they
+		// stopped and a signed-in one keeps the position if the request fails.
+		mirror: (row) => writeLocalProgress(row.animeId, row.episodeId, row.currentTime, row.duration),
+		// A guest keeps their position on this device only; posting would bounce
+		// off the auth guard with a 401 on every tick.
+		// The unload flush races the navigation that triggered it, so it needs
+		// `keepalive` to survive the page it was sent from.
+		send: (row, immediate) =>
+			data.user
+				? post('/api/v1/watch/progress', row, immediate ? { keepalive: true } : {})
+				: Promise.resolve(null)
 	});
 	function saveFromPlayer(t: number, immediate?: boolean) {
 		progressSaver.save(t, playerDuration || 0, immediate);
@@ -519,6 +531,11 @@ import { toV1Subtitles, isMp4Source } from '$lib/player-v1/adapt';
 
 	$effect(() => {
 		if (!anime) return;
+		// Signed out, the list is always empty; asking only buys a 401 in the console.
+		if (!data.user) {
+			wlStatus = null;
+			return;
+		}
 		let live = true;
 		get<{ watchlist: { anime_id: string; status: string }[] }>('/api/v1/watchlist')
 			.then((res) => {
@@ -601,15 +618,33 @@ import { toV1Subtitles, isMp4Source } from '$lib/player-v1/adapt';
 		}
 	}
 
+	// The menu writes straight through to the device profile: the settings shell
+	// reads the same key on the next visit, so a toggle here survives a reload.
+	function persistPrefs(patch: Partial<typeof DEFAULT_PREFS>) {
+		try {
+			// Defaults first: the stored object only holds the keys already
+			// changed, so writing it alone would drop every untouched preference.
+			const merged = { ...DEFAULT_PREFS, ...storedPrefs(), ...patch };
+			localStorage.setItem('project_r_settings', JSON.stringify(merged));
+		} catch {
+			// Private mode still toggles for this session.
+		}
+	}
+
 	function toggle(id: string) {
 		if (id === 'theater') theatre = !theatre;
 		else if (id === 'w2g') void createParty();
-		else if (id === 'autoplay') autoplay = !autoplay;
-		else if (id === 'autonext') autonext = !autonext;
-		else if (id === 'autoskip') {
+		else if (id === 'autoplay') {
+			autoplay = !autoplay;
+			persistPrefs({ autoPlay: autoplay });
+		} else if (id === 'autonext') {
+			autonext = !autonext;
+			persistPrefs({ autoNext: autonext });
+		} else if (id === 'autoskip') {
 			autoskip = !autoskip;
 			skipIntroOn = autoskip;
 			skipOutroOn = autoskip;
+			persistPrefs({ skipIntro: autoskip, skipOutro: autoskip });
 		} else toasts.push('ReAnime', 'This control is not wired in the local build.', 'default');
 	}
 
@@ -714,22 +749,20 @@ import { toV1Subtitles, isMp4Source } from '$lib/player-v1/adapt';
 				{label}:
 			</span>
 			{#if pills}
-				<div
-					class="flex flex-1 flex-row items-center rounded-lg bg-black/40 p-1 ring-1 ring-white/5"
-				>
+				<div class="flex flex-1 flex-row flex-wrap items-center gap-2">
 					{#each options as option (option)}
 						<button
 							type="button"
 							onclick={() => pickSource(audio, option)}
-							class="server-btn-enhanced flex-1 cursor-pointer rounded-md py-1.5 text-center text-[11px] font-semibold tracking-wide transition duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary {lang ===
+							class="server-btn-enhanced cursor-pointer rounded-full border px-3 py-1 text-[10px] font-bold tracking-wide transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary {lang ===
 								audio && server === option
-								? 'bg-primary text-black shadow-md'
-								: 'bg-white/[0.06] text-zinc-400 hover:bg-white/10 hover:text-white'}"
+								? 'border-primary/40 bg-primary/15 text-primary'
+								: 'border-white/10 bg-white/5 text-white/45 hover:text-white'}"
 							aria-pressed={lang === audio && server === option}
 							aria-label="Switch to {option} server">{option}</button
 						>
 					{:else}
-						<span class="flex-1 py-1.5 text-center text-[11px] font-semibold text-zinc-500"
+						<span class="px-1 text-[11px] font-semibold text-zinc-500"
 							>{empty ? 'No source' : 'Resolving…'}</span
 						>
 					{/each}
@@ -740,10 +773,10 @@ import { toV1Subtitles, isMp4Source } from '$lib/player-v1/adapt';
 						<button
 							type="button"
 							onclick={() => pickSource(audio, option)}
-							class="server-btn-enhanced cursor-pointer rounded-md border px-5 py-1.5 text-xs font-semibold tracking-wide transition duration-200 focus-visible:border-primary/60 {lang ===
+							class="server-btn-enhanced cursor-pointer rounded-full border px-3 py-1 text-[10px] font-bold tracking-wide transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary {lang ===
 								audio && server === option
-								? 'border-primary/50 bg-primary text-black shadow-md'
-								: 'border-white/5 bg-white/[0.06] text-zinc-400 hover:bg-white/10 hover:text-white'}"
+								? 'border-primary/40 bg-primary/15 text-primary'
+								: 'border-white/10 bg-white/5 text-white/45 hover:text-white'}"
 							aria-pressed={lang === audio && server === option}
 							aria-label="Switch to {option} server">{option}</button
 						>
@@ -918,8 +951,8 @@ import { toV1Subtitles, isMp4Source } from '$lib/player-v1/adapt';
 	</div>
 {/snippet}
 
-<div class="watch-page-enter mt-4 px-2 lg:px-4 xl:px-8">
-	<div class="flex flex-col gap-4 lg:flex-row lg:items-stretch lg:justify-center">
+<div class="watch-page-enter mt-4 px-2 lg:px-4 xl:pr-16 xl:pl-12">
+	<div class="watch-row flex flex-col gap-4 lg:flex-row lg:items-stretch lg:justify-center">
 		{#if anime && !theatre}
 			<aside
 				class="watch-sidebar-enter relative hidden shrink-0 2xl:flex 2xl:w-[clamp(220px,calc(20vw_/_var(--vz)),320px)] 2xl:self-stretch"
@@ -1093,10 +1126,14 @@ import { toV1Subtitles, isMp4Source } from '$lib/player-v1/adapt';
 										subtitles={toV1Subtitles(selectedServer?.subtitles ?? [])}
 										intro={skipSpans.intro ?? selectedServer?.intro ?? null}
 										outro={skipSpans.outro ?? selectedServer?.outro ?? null}
+										thumbnails={selectedServer?.thumbnails ??
+											servers.find((s: any) => s.thumbnails)?.thumbnails ??
+											''}
 										autoPlay={autoplay}
 										autoSkip={autoskip}
 										autoNext={autonext}
-										initialTime={data.resume?.currentTime ?? 0}
+										initialTime={data.resume?.currentTime ??
+											(anime ? (readLocalProgress(anime.anime_id, epNumber)?.t ?? 0) : 0)}
 										userId={data.user?.id}
 										maxHeight={data.user ? undefined : 480}
 										onProgress={saveFromPlayer}
@@ -1498,7 +1535,7 @@ import { toV1Subtitles, isMp4Source } from '$lib/player-v1/adapt';
 
 		{#if !theatre}
 			<aside
-				class="watch-episodes-enter relative flex w-full shrink-0 flex-col gap-3 pr-2 lg:max-h-[calc(100vh-7rem)] lg:w-[clamp(300px,calc(26vw_/_var(--vz)),380px)] lg:self-stretch 2xl:w-[clamp(300px,calc(28vw_/_var(--vz)),420px)]"
+				class="watch-episodes-enter relative flex w-full shrink-0 flex-col gap-3 pr-2 lg:max-h-[calc(100vh-7rem)] lg:w-[clamp(300px,calc(26vw_/_var(--vz)),380px)] lg:self-stretch xl:w-[348px]"
 			>
 				<div class="flex flex-row flex-wrap items-center justify-between gap-2">
 					<div class="flex items-center gap-2">

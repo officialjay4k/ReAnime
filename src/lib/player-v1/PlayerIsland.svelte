@@ -9,6 +9,7 @@
 		subtitles = [],
 		intro = null,
 		outro = null,
+		thumbnails = '',
 		autoPlay = true,
 		autoSkip = false,
 		autoNext = false,
@@ -40,6 +41,7 @@ let root: ReactRoot | null = null;
 			subtitles,
 			intro: intro ?? undefined,
 			outro: outro ?? undefined,
+			thumbnails: thumbnails || undefined,
 			autoPlay,
 			autoSkip,
 			autoNext,
@@ -85,7 +87,7 @@ let root: ReactRoot | null = null;
 	// v1 keeps autoplay/auto-next/auto-skip in refs refreshed from props, so a
 	// toggle while the player is mounted only needs a re-render, not a remount.
 	$effect(() => {
-		void [streamUrl, isMp4, audio, subtitles, intro, outro, autoPlay, autoSkip, autoNext, maxHeight];
+		void [streamUrl, isMp4, audio, subtitles, intro, outro, thumbnails, autoPlay, autoSkip, autoNext, maxHeight];
 		if (root && libs) root.render(element());
 	});
 

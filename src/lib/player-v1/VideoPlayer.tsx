@@ -4,10 +4,11 @@ import {
   Play, Pause, Volume2, Volume1, VolumeX, Maximize, 
   Loader2, AlertCircle, RotateCcw, RotateCw, 
   Subtitles, SkipForward, Settings, ArrowLeft, RotateCcw as ResetIcon,
-  Monitor, Check, Gauge, PictureInPicture2, Cast
+  Monitor, Check, Gauge, PictureInPicture2, Cast, Camera
 } from 'lucide-react';
 import GlassSlider from './GlassSlider';
 import { loadPlayerLibs } from './playerLibs';
+import { cueAt, loadSpriteSheet, type SpriteCue } from './seekPreview';
 
 declare global {
   interface Window {
@@ -46,6 +47,8 @@ interface VideoPlayerProps {
   subtitles?: { url: string; label: string; lang: string }[];
   intro?: { start: number; end: number };
   outro?: { start: number; end: number };
+  /** WebVTT sprite sheet the provider publishes for the seek preview. */
+  thumbnails?: string;
   autoPlay?: boolean;
   autoSkip?: boolean;
   autoNext?: boolean;
@@ -246,7 +249,7 @@ function safeCss(value: unknown, property: string, fallback: string): string {
 
 export default function VideoPlayer({ 
   streamUrl, isMp4, isIframe, audio = 'sub', subtitles = [], intro, outro,
-  autoPlay, autoSkip, autoNext, pauseOnHidden, initialTime, userId, onProgress, onTimeUpdate, onEnded, onHeartbeat, onWatchMinute, episodeSwitcher, hideChrome = false, fullscreenTargetRef, maxHeight, onError, partySync, partySyncFloorMs = 0, onPlaybackStateChange, subtitleSync, onSubtitleChange, playbackLocked = false, playerRef
+  autoPlay, autoSkip, autoNext, pauseOnHidden, initialTime, userId, thumbnails, onProgress, onTimeUpdate, onEnded, onHeartbeat, onWatchMinute, episodeSwitcher, hideChrome = false, fullscreenTargetRef, maxHeight, onError, partySync, partySyncFloorMs = 0, onPlaybackStateChange, subtitleSync, onSubtitleChange, playbackLocked = false, playerRef
 }: VideoPlayerProps) {
   const artContainerRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -267,6 +270,10 @@ export default function VideoPlayer({
   const previewCanvasRef = useRef<HTMLCanvasElement>(null);
   const previewSeekTimerRef = useRef<number | null>(null);
   const previewPendingTimeRef = useRef<number | null>(null);
+  // Sprite cues for this source. Present for most providers, and when they are
+  // the preview paints from an <img> offset instead of a seeked frame.
+  const spriteCuesRef = useRef<SpriteCue[]>([]);
+  const [previewTile, setPreviewTile] = useState<SpriteCue | null>(null);
   const barRef = useRef<HTMLDivElement>(null);
   // The player's keyboard shortcuts read the live handlers through this ref, so
   // the single keydown listener never needs to be re-registered when a handler's
@@ -277,6 +284,12 @@ export default function VideoPlayer({
     toggleMute: () => void;
     toggleCaptions: () => void;
     toggleFullscreen: () => void;
+    setVolume: (value: number) => void;
+    getVolume: () => number;
+    seekTo: (fraction: number) => void;
+    setSpeed: (value: number) => void;
+    getSpeed: () => number;
+    togglePip: () => void;
   } | null>(null);
   const lastSavedTimeRef = useRef<number>(0);
   // The imperative handle is created once, when Artplayer starts, so it cannot
@@ -716,11 +729,10 @@ export default function VideoPlayer({
                   }
                 }
 
-                if (isMounted) {
-                  setQualityLevels(maxHeight
-                    ? uniqueLevels.filter((l) => l.height <= maxHeight)
-                    : uniqueLevels);
-                }
+                // The menu lists every rendition the stream offers. A guest cap only
+                // moves the starting level; filtering the list by it hid the button
+                // entirely on single-rendition streams.
+                if (isMounted) setQualityLevels(uniqueLevels);
               });
 
               myHls.on(window.Hls.Events.LEVEL_SWITCHED, () => {
@@ -864,9 +876,18 @@ export default function VideoPlayer({
           const video = art.video;
           if (video) onPlaybackStateChangeRef.current?.(video.currentTime, !video.paused);
         };
+        // Pausing or landing a seek is the moment a viewer leaves: write through
+        // instead of waiting for the next five-second tick.
+        const flushPosition = () => {
+          const video = art.video;
+          if (!video || resumePendingRef.current) return;
+          const position = video.currentTime;
+          if (position > 0) onProgressRef.current?.(position, true);
+        };
         art.on('video:play', () => { setIsPlaying(true); reportPlayback(); });
-        art.on('video:pause', () => { setIsPlaying(false); reportPlayback(); });
+        art.on('video:pause', () => { setIsPlaying(false); reportPlayback(); flushPosition(); });
         art.video?.addEventListener('seeked', reportPlayback);
+        art.video?.addEventListener('seeked', flushPosition);
         art.on('video:ended', () => {
           const video = art.video;
           // Report the final position and the runtime. Some providers report a
@@ -1046,6 +1067,24 @@ export default function VideoPlayer({
   // seeked to the hovered time and the decoded frame is drawn into the canvas
   // shown above the bar. Seeks are coalesced (one pending seek at a time) so
   // dragging the bar does not queue hundreds of seeks.
+  useEffect(() => {
+    spriteCuesRef.current = [];
+    setPreviewTile(null);
+    if (!thumbnails) return;
+    let alive = true;
+    void loadSpriteSheet(thumbnails).then((cues) => {
+      if (!alive) return;
+      spriteCuesRef.current = cues;
+      // The pointer may already be resting on the bar while the sheet loads.
+      if (cues.length && previewPendingTimeRef.current !== null) {
+        setPreviewTile(cueAt(cues, previewPendingTimeRef.current));
+      }
+    });
+    return () => {
+      alive = false;
+    };
+  }, [thumbnails, streamUrl]);
+
   const ensurePreviewVideo = () => {
     if (previewVideoRef.current) return previewVideoRef.current;
     const video = document.createElement('video');
@@ -1109,6 +1148,11 @@ export default function VideoPlayer({
 
   const seekPreview = (time: number) => {
     previewPendingTimeRef.current = time;
+    const cues = spriteCuesRef.current;
+    if (cues.length) {
+      setPreviewTile(cueAt(cues, time));
+      return;
+    }
     const video = ensurePreviewVideo();
     if (previewSeekTimerRef.current !== null) window.clearTimeout(previewSeekTimerRef.current);
     previewSeekTimerRef.current = window.setTimeout(() => {
@@ -1131,6 +1175,7 @@ export default function VideoPlayer({
 
   const handleBarLeave = () => {
     setHoverTime(null);
+    setPreviewTile(null);
     previewPendingTimeRef.current = null;
     if (previewSeekTimerRef.current !== null) {
       window.clearTimeout(previewSeekTimerRef.current);
@@ -1326,6 +1371,28 @@ export default function VideoPlayer({
     return () => document.removeEventListener('visibilitychange', pauseWhenHidden);
   }, [pauseOnHidden]);
 
+  /** Saves the frame under the cursor as a PNG, the way the capture button does upstream. */
+  const captureFrame = () => {
+    const video = artRef.current?.video as HTMLVideoElement | undefined;
+    if (!video || !video.videoWidth) return;
+    const canvas = document.createElement('canvas');
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.drawImage(video, 0, 0);
+    canvas.toBlob((blob) => {
+      if (!blob) return;
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      const stamp = new Date(video.currentTime * 1000).toISOString().slice(11, 19).replace(/:/g, '-');
+      link.href = url;
+      link.download = `frame-${stamp}.png`;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }, 'image/png');
+  };
+
   const toggleFullscreen = () => {
     const target = fullscreenTargetRef?.current ?? containerRef.current;
     if (!target) return;
@@ -1398,7 +1465,23 @@ export default function VideoPlayer({
   };
 
   // Keep the keyboard listener pointed at the newest handlers.
-  keyHandlersRef.current = { togglePlay, skip: skipTime, toggleMute, toggleCaptions, toggleFullscreen };
+  keyHandlersRef.current = {
+    togglePlay,
+    skip: skipTime,
+    toggleMute,
+    toggleCaptions,
+    toggleFullscreen,
+    setVolume: changeVolume,
+    getVolume: () => artRef.current?.video?.volume ?? volume,
+    seekTo: (fraction) => {
+      const video = artRef.current?.video;
+      if (!video || !Number.isFinite(video.duration)) return;
+      video.currentTime = Math.max(0, Math.min(video.duration, video.duration * fraction));
+    },
+    setSpeed: changeSpeed,
+    getSpeed: () => playbackSpeed,
+    togglePip: () => void togglePip()
+  };
 
   // Player keyboard shortcuts. Bound to the window so they work in fullscreen
   // too, but ignored while typing in a field or when a modifier is held.
@@ -1447,7 +1530,52 @@ export default function VideoPlayer({
           e.preventDefault();
           h.toggleFullscreen();
           break;
+        case 'j':
+        case 'J':
+          e.preventDefault();
+          h.skip(-10);
+          break;
+        case 'l':
+        case 'L':
+          e.preventDefault();
+          h.skip(10);
+          break;
+        case 'ArrowUp':
+          e.preventDefault();
+          h.setVolume(Math.min(1, Math.round((h.getVolume() + 0.1) * 100) / 100));
+          break;
+        case 'ArrowDown':
+          e.preventDefault();
+          h.setVolume(Math.max(0, Math.round((h.getVolume() - 0.1) * 100) / 100));
+          break;
+        case 'Home':
+          e.preventDefault();
+          h.seekTo(0);
+          break;
+        case 'End':
+          e.preventDefault();
+          h.seekTo(0.995);
+          break;
+        case 'i':
+        case 'I':
+          e.preventDefault();
+          h.togglePip();
+          break;
+        case '>':
+        case '.':
+          e.preventDefault();
+          h.setSpeed(Math.min(2, Math.round((h.getSpeed() + 0.25) * 100) / 100));
+          break;
+        case '<':
+        case ',':
+          e.preventDefault();
+          h.setSpeed(Math.max(0.25, Math.round((h.getSpeed() - 0.25) * 100) / 100));
+          break;
         default:
+          if (/^[0-9]$/.test(e.key)) {
+            e.preventDefault();
+            h.seekTo(Number(e.key) / 10);
+          }
           break;
       }
     };
@@ -1511,6 +1639,15 @@ export default function VideoPlayer({
         
         <div className="flex justify-between items-start p-3 md:p-6 bg-gradient-to-b from-black/60 to-transparent pointer-events-none">
           <div className="flex items-center gap-1 glass rounded-xl md:rounded-2xl p-1.5 md:p-2 border border-white/10 shadow-lg pointer-events-auto">
+            <button
+              onClick={captureFrame}
+              disabled={playbackLocked}
+              className={`${iconBtn} disabled:cursor-not-allowed disabled:opacity-35`}
+              title="Capture frame"
+              aria-label="Capture frame"
+            >
+              <Camera size={18} className="md:w-5 md:h-5" />
+            </button>
             <div className="relative" ref={speedMenuRef}>
               <button
                 onClick={() => { setShowSpeedMenu(!showSpeedMenu); setShowSubsMenu(false); setShowQualityMenu(false); setShowVolMenu(false); }}
@@ -1727,7 +1864,26 @@ export default function VideoPlayer({
                   style={{ left: `${Math.max(0, Math.min(100, (((isScrubbing ? scrubValue : hoverTime!) / safeDuration) * 100)))}%` }}
                 >
                   <div className="glass rounded-lg overflow-hidden border border-white/15 shadow-2xl">
-                    <canvas ref={previewCanvasRef} className="block w-[160px] h-auto bg-black/60" />
+                    {previewTile ? (
+                      <div
+                        className="block w-[160px] bg-black"
+                        style={{
+                          aspectRatio: `${previewTile.w} / ${previewTile.h}`,
+                          backgroundImage: `url("${previewTile.url}")`,
+                          // Tiles are cropped out of one sheet, so both the sheet and
+                          // the offset scale by the same factor.
+                          backgroundSize: previewTile.sheetWidth
+                            ? `${(previewTile.sheetWidth * 160) / previewTile.w}px auto`
+                            : 'auto',
+                          backgroundPosition: `-${(previewTile.x * 160) / previewTile.w}px -${(previewTile.y * 160) / previewTile.w}px`,
+                          backgroundRepeat: 'no-repeat'
+                        }}
+                        role="img"
+                        aria-label="Seek preview"
+                      />
+                    ) : (
+                      <canvas ref={previewCanvasRef} className="block w-[160px] h-auto bg-black/60" />
+                    )}
                     <div className="px-2 py-0.5 text-center text-[11px] font-bold text-white tabular-nums">
                       {formatTime(isScrubbing ? scrubValue : hoverTime!)}
                     </div>

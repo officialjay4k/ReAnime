@@ -1638,7 +1638,10 @@ function watchlistPayload(rows: WatchlistEntry[], url: URL) {
 }
 
 const watchlistList: Handler = (ctx) => {
-	const user = authed(ctx);
+	// A guest's list is simply empty; answering 401 made every card on every page
+	// log a failed request just to learn what the loader already knew.
+	const user = currentUser(ctx.cookies)?.user;
+	if (!user) return ok(watchlistPayload([], ctx.url));
 	return ok(
 		watchlistPayload(
 			db().watchlist.filter((w) => w.user_id === user.id),

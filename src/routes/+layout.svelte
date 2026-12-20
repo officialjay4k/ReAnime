@@ -23,6 +23,7 @@
 	import { ui, inbox } from '$lib/stores/app.svelte';
 	import { session } from '$lib/stores/session.svelte';
 	import { get } from '$lib/api';
+	import { initAppearance } from '$lib/appearance';
 	import type { Snippet } from 'svelte';
 	import { onMount } from 'svelte';
 
@@ -35,6 +36,7 @@
 	let overlays = $state(false);
 	onMount(() => {
 		overlays = true;
+		initAppearance();
 	});
 
 	$effect(() => {
@@ -65,10 +67,11 @@
 	});
 
 	// The loader paints the signed-in state; the client then re-reads it so a
-	// sign-in or sign-out in a dialog applies immediately.
+	// sign-in or sign-out in a dialog applies immediately. A guest has nothing to
+	// re-read, and the dialog that signs them in calls refresh() itself.
 	session.hydrate(data.user);
 	$effect(() => {
-		void session.refresh();
+		if (data.user) void session.refresh();
 	});
 	const user = $derived(session.ready ? session.user : data.user);
 		let unread = $state(0);
@@ -130,7 +133,9 @@ const settingsView = $derived(page.url.pathname === '/profile' || page.url.pathn
                         ? ''
                         : settingsView
                                 ? 'sb-open lg:pl-60'
-                                : 'sb-open lg:pl-16'} sb-shift"
+                                : ui.sidebarExpanded
+                                        ? 'sb-open lg:pl-56'
+                                        : 'sb-open lg:pl-16'} sb-shift"
         >
 		<Header {user} {unread} onsearch={() => (paletteOpen = true)} />
 		{#if !errorView}<Sidebar />{/if}

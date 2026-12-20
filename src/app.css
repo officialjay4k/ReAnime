@@ -6,6 +6,7 @@
 @import './lib/vendor/gap.css';
 @import './lib/styles/episodes.css';
 @import './lib/styles/guides.css';
+@import './lib/styles/radius.css';
 
 /* The upstream sidebar filters rely on the Tailwind forms plugin, which resets
    native radios/checkboxes. Without it the browser default renders a grey disc. */
@@ -80,6 +81,63 @@ animation: none;
 transition: none !important;
 }
 }
+/* Upstream opens with the labelled 14rem rail; the icon-only rail is what its
+   "Shrink the sidebar to symbols" button switches to. Same rules as the
+   settings-page rail, one rem narrower. */
+.sb.is-expanded {
+width: 14rem;
+grid-template-columns: minmax(0, 1fr);
+justify-items: stretch;
+padding-inline: 0.5rem;
+}
+.sb.is-expanded .sb-item {
+width: 100%;
+justify-content: flex-start;
+gap: 0.6875rem;
+padding-left: 0.75rem;
+}
+.sb.is-expanded .sb-rule {
+width: 100%;
+}
+.sb.is-expanded .sb-marker {
+width: calc(100% - 1rem);
+}
+/* The vendored sheet only un-hides labels under .is-wide; the expanded rail
+   needs the same treatment. */
+.sb.is-expanded .sb-label {
+display: block;
+overflow: hidden;
+font-size: 12.5px;
+font-weight: 600;
+white-space: nowrap;
+text-overflow: ellipsis;
+}
+
+/* Same scrollbar chrome as the original: a 10px rail with a translucent thumb. */
+::-webkit-scrollbar {
+width: 10px;
+height: 10px;
+}
+::-webkit-scrollbar-track {
+background: none;
+}
+::-webkit-scrollbar-thumb {
+background: padding-box content-box rgba(255, 255, 255, 0.12);
+border-radius: 10px;
+border: 2px solid transparent;
+}
+::-webkit-scrollbar-thumb:hover {
+background: padding-box content-box rgba(255, 255, 255, 0.2);
+}
+
+/* The watch page leaves a 42px gutter between the player and the episode list,
+   and the player column takes whatever is left. */
+@media (min-width: 64rem) {
+.watch-row {
+column-gap: 2.625rem;
+}
+}
+
 /* Upstream draws its own chevron on filter selects; the native one is hidden. */
 select.dropdown-button {
 background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23a1a1aa' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");

@@ -91,7 +91,6 @@ export type ResolveResult =
 // instead of relying on process.env being populated at module scope.
 let baseOverride: string | null = null;
 
-
 export const setAnivexaBase = (url?: string): void => {
 	baseOverride = url?.trim() || null;
 };
@@ -123,15 +122,15 @@ const base = (): string =>
 	(baseOverride || process.env.ANIVEXA_API_URL?.trim() || DEFAULT_BASE).replace(/\/+$/, '');
 
 const BUDGET_MS = Number(process.env.STREAM_RESOLVE_BUDGET_MS ?? 25_000);
-	const PROVIDER_TIMEOUT_MS = Number(process.env.STREAM_PROVIDER_TIMEOUT_MS ?? 6_000);
+const PROVIDER_TIMEOUT_MS = Number(process.env.STREAM_PROVIDER_TIMEOUT_MS ?? 6_000);
 const CACHE_TTL = 10 * 60_000;
 // Probing a CDN from the Worker's egress is a bonus, never a gate: a slow probe
 // must not delay a source the resolver already returned.
-	const PROBE_BUDGET_MS = Number(process.env.STREAM_PROBE_BUDGET_MS ?? 2_500);
-	// Enough distinct providers to fill the menu is the goal now: the reference
-	// player offers one button per provider, not one CDN twice.
-	const COLLECT_MS = Number(process.env.STREAM_COLLECT_MS ?? 9_000);
-	const TARGET_PROVIDERS = Number(process.env.STREAM_TARGET_PROVIDERS ?? 3);
+const PROBE_BUDGET_MS = Number(process.env.STREAM_PROBE_BUDGET_MS ?? 2_500);
+// Enough distinct providers to fill the menu is the goal now: the reference
+// player offers one button per provider, not one CDN twice.
+const COLLECT_MS = Number(process.env.STREAM_COLLECT_MS ?? 9_000);
+const TARGET_PROVIDERS = Number(process.env.STREAM_TARGET_PROVIDERS ?? 4);
 const FAIL_TTL = 5_000;
 
 export const MEDIA_HEADERS = {
@@ -151,6 +150,45 @@ const mediaHeaders = (referer?: string): Record<string, string> => {
 	}
 	return headers;
 };
+
+/**
+ * Fetch a media URL through the Worker with header fallbacks.
+ *
+ * Everything the browser plays is relayed through this deployment, so a viewer's
+ * own network — a VPN included — never talks to a provider CDN. That moves the
+ * reachability question to the Worker's egress, and CDNs differ in what they
+ * accept there: some want the provider's referer, some refuse a referer outright,
+ * some want an Origin matching their own host. The profiles are tried in turn on
+ * the statuses that mean "not for you" rather than "not found".
+ */
+const MEDIA_FALLBACK_STATUS = new Set([401, 403, 404, 451]);
+
+async function fetchMedia(
+	url: string,
+	referer: string | undefined,
+	timeout: number
+): Promise<Response> {
+	const profiles: Record<string, string>[] = [mediaHeaders(referer)];
+	profiles.push({ 'user-agent': MEDIA_HEADERS['user-agent'] });
+	try {
+		const origin = new URL(url).origin;
+		profiles.push({
+			'user-agent': MEDIA_HEADERS['user-agent'],
+			referer: `${origin}/`,
+			origin
+		});
+	} catch {
+		/* an unparsable URL is the caller's problem */
+	}
+	let last: Response | null = null;
+	for (const headers of profiles) {
+		const res = await fetch(url, { headers, signal: AbortSignal.timeout(timeout) });
+		if (res.ok) return res;
+		last = res;
+		if (!MEDIA_FALLBACK_STATUS.has(res.status)) return res;
+	}
+	return last as Response;
+}
 
 async function getJson(url: string, timeout = 25_000): Promise<any> {
 	const res = await call(url, {
@@ -185,11 +223,11 @@ export const resolverBase = base;
 
 const cache = new Map<string, { at: number; value: ResolveResult }>();
 
-	// Providers that have answered with streams before go first; the rest are
-	// only swept when the productive ones come back empty.
-	const productive = new Set<string>();
-	const MAX_SWEEP = Number(process.env.STREAM_MAX_SWEEP ?? 6);
-	const BONUS_WAVE_MS = Number(process.env.STREAM_BONUS_WAVE_MS ?? 1_500);
+// Providers that have answered with streams before go first; the rest are
+// only swept when the productive ones come back empty.
+const productive = new Set<string>();
+const MAX_SWEEP = Number(process.env.STREAM_MAX_SWEEP ?? 12);
+const BONUS_WAVE_MS = Number(process.env.STREAM_BONUS_WAVE_MS ?? 3_500);
 
 /** Provider that last worked for a title: the next episode starts there. */
 const preferred = new Map<string, string>();
@@ -210,9 +248,12 @@ export const subtitleFormat = (track: any): 'srt' | 'vtt' | 'ass' => {
 
 const span = (raw: any): { start: number; end: number; title?: string } | undefined =>
 	Number.isFinite(raw?.start) && Number.isFinite(raw?.end)
-		? { start: Number(raw.start), end: Number(raw.end), title: raw.title ? String(raw.title) : undefined }
+		? {
+				start: Number(raw.start),
+				end: Number(raw.end),
+				title: raw.title ? String(raw.title) : undefined
+			}
 		: undefined;
-
 
 const toSource = (stream: any, provider: string, language: 'sub' | 'dub'): StreamSource | null => {
 	const origin = String(stream?.url ?? '').trim();
@@ -268,7 +309,11 @@ const toSource = (stream: any, provider: string, language: 'sub' | 'dub'): Strea
 		chapters: Array.isArray(stream?.chapters)
 			? stream.chapters
 					.filter((c: any) => Number.isFinite(c?.start) && Number.isFinite(c?.end))
-					.map((c: any) => ({ start: Number(c.start), end: Number(c.end), title: String(c.title ?? '') }))
+					.map((c: any) => ({
+						start: Number(c.start),
+						end: Number(c.end),
+						title: String(c.title ?? '')
+					}))
 			: undefined
 	};
 };
@@ -421,8 +466,10 @@ export async function resolveStreams(
 	];
 	const tried: string[] = [];
 	const flaky: string[] = [];
-	const pool: { provider: string; sources: StreamSource[]; score: number; verified: boolean }[] = [];
-	let best: { provider: string; sources: StreamSource[]; score: number; verified: boolean } | null = null;
+	const pool: { provider: string; sources: StreamSource[]; score: number; verified: boolean }[] =
+		[];
+	let best: { provider: string; sources: StreamSource[]; score: number; verified: boolean } | null =
+		null;
 
 	/** Fetch and score one provider; null when it has nothing measurable. */
 	const notes = new Map<string, string>();
@@ -449,10 +496,7 @@ export async function resolveStreams(
 		const measured = await Promise.race([
 			Promise.all(probes.map(([, source]) => measure(source))),
 			new Promise<Measurement[]>((resolve) =>
-				setTimeout(
-					() => resolve(probes.map(() => ({ ok: false, seconds: 0 }))),
-					PROBE_BUDGET_MS
-				)
+				setTimeout(() => resolve(probes.map(() => ({ ok: false, seconds: 0 }))), PROBE_BUDGET_MS)
 			)
 		]);
 		const reachable = new Set(probes.filter((_, i) => measured[i].ok).map(([origin]) => origin));
@@ -464,7 +508,8 @@ export async function resolveStreams(
 		// real browser sails through. An unreachable probe lowers the rank; it never
 		// discards a source the resolver returned.
 		const verified = reachable.size > 0;
-		if (!verified) notes.set(provider, `probe unreachable (${probes.map(([o]) => new URL(o).host).join(', ')})`);
+		if (!verified)
+			notes.set(provider, `probe unreachable (${probes.map(([o]) => new URL(o).host).join(', ')})`);
 		const score =
 			(verified ? 0 : -400) +
 			(seconds >= FULL_EPISODE ? 1000 : 0) +
@@ -491,19 +536,21 @@ export async function resolveStreams(
 			new Promise<PromiseSettledResult<Awaited<ReturnType<typeof attempt>>>[]>((resolve) =>
 				setTimeout(
 					() =>
-					resolve(
-						batch.map(() => ({ status: 'rejected', reason: new Error('budget') }) as PromiseRejectedResult)
-					),
-				Math.max(
-					250,
-					Math.min(
-						collectDeadline - Date.now(),
-						// The first wave is what the player waits for; later waves only add
-						// buttons, so they get a short leash.
-						tried.length <= 3 ? PROVIDER_TIMEOUT_MS : BONUS_WAVE_MS
+						resolve(
+							batch.map(
+								() => ({ status: 'rejected', reason: new Error('budget') }) as PromiseRejectedResult
+							)
+						),
+					Math.max(
+						250,
+						Math.min(
+							collectDeadline - Date.now(),
+							// The first wave is what the player waits for; later waves only add
+							// buttons, so they get a short leash.
+							tried.length <= 3 ? PROVIDER_TIMEOUT_MS : BONUS_WAVE_MS
+						)
 					)
 				)
-			)
 			)
 		]);
 		for (const [i, result] of settled.entries()) {
@@ -550,17 +597,19 @@ export async function resolveStreams(
 		const seen = new Set<string>();
 		const perProvider = new Map<string, number>();
 		const push = (source: StreamSource) => {
-			// Deduplicate on the stream URL itself: two CDNs of one provider are two
-			// genuine sources, the same URL twice is a button that changes nothing.
+			// One button per provider: a second CDN of the same source plays the same
+			// episode from the same place, and this menu is a provider list. The URL
+			// check keeps the same stream from appearing twice.
 			if (merged.length >= 4 || seen.has(source.origin)) return;
-			const used = perProvider.get(source.provider) ?? 0;
-			if (used >= 2) return;
-			perProvider.set(source.provider, used + 1);
+			if ((perProvider.get(source.provider) ?? 0) >= 1) return;
+			perProvider.set(source.provider, 1);
 			seen.add(source.origin);
 			merged.push(source);
 		};
+		// A provider that answered is a button even when our probe could not reach
+		// its CDN: the probe runs from the Worker, the viewer does not.
 		const others = [...pool]
-			.filter((c) => c.provider !== best.provider && c.verified && c.sources.length)
+			.filter((c) => c.provider !== best.provider && c.sources.length)
 			.sort((a, b) => b.score - a.score);
 		const firsts = [
 			best.sources[0],
@@ -571,8 +620,6 @@ export async function resolveStreams(
 			}))
 		].filter(Boolean) as StreamSource[];
 		firsts.forEach(push);
-		const seconds = [best.sources[1], ...others.map((c) => c.sources[1])].filter(Boolean) as StreamSource[];
-		seconds.forEach(push);
 	}
 
 	const providerNotes: ProviderNote[] = [...pool]
@@ -713,10 +760,7 @@ export async function fetchManifest(
 	playlistKey?: string,
 	referer?: string
 ): Promise<string> {
-	const res = await fetch(url, {
-		headers: mediaHeaders(referer),
-		signal: AbortSignal.timeout(20_000)
-	});
+	const res = await fetchMedia(url, referer, 20_000);
 	if (!res.ok) throw new Error(`manifest ${res.status}`);
 	const body = Buffer.from(await res.arrayBuffer());
 	return rewrite(decodeManifest(body, playlistKey), url, playlistKey, referer);
@@ -736,10 +780,7 @@ export async function fetchSegment(
 	url: string,
 	referer?: string
 ): Promise<{ body: Buffer; type: string }> {
-	const res = await fetch(url, {
-		headers: mediaHeaders(referer),
-		signal: AbortSignal.timeout(20_000)
-	});
+	const res = await fetchMedia(url, referer, 20_000);
 	if (!res.ok) throw new Error(`segment ${res.status}`);
 	const raw = Buffer.from(await res.arrayBuffer());
 	const body = unwrapSegment(raw);
@@ -747,10 +788,7 @@ export async function fetchSegment(
 }
 
 export async function fetchKey(url: string, referer?: string): Promise<Buffer> {
-	const res = await fetch(url, {
-		headers: mediaHeaders(referer),
-		signal: AbortSignal.timeout(15_000)
-	});
+	const res = await fetchMedia(url, referer, 15_000);
 	if (!res.ok) throw new Error(`key ${res.status}`);
 	return Buffer.from(await res.arrayBuffer());
 }

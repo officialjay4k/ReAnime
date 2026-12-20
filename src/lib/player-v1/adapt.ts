@@ -18,6 +18,8 @@ export interface PlayerV1Props {
 	subtitles?: SubtitleTrack[];
 	intro?: SkipSpan | null;
 	outro?: SkipSpan | null;
+	/** Sprite VTT for the seek preview; the player paints tiles from it. */
+	thumbnails?: string;
 	autoPlay?: boolean;
 	autoSkip?: boolean;
 	autoNext?: boolean;
