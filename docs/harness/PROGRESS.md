@@ -2655,3 +2655,8 @@ persisted+instant volume/mute/rate/subtitle prefs, keyboard pass
 (arrows/m/f/c/i/,/./0-9/Home/End), provider fallback on playback error.
 Commit `b5de0e3`, Worker version `10d88e31`, live on ch.4kun.top.
 Next: home/landing grid parity (6-col v1 grid vs our carousels).
+Also in this batch: sidebar reordered to v1's sequence for the routes we serve
+(Home, Search, Schedule, Community, Watch2Gether, Leaderboard, Shop, Friends,
+Messages, Notifications, then More). v1's Discover/Browse/Manga/Races/Lab have
+no route here yet, so they are deliberately absent rather than 404 links.
+Worker version `624d9be5`.
