@@ -1483,7 +1483,7 @@
 						<h2 class="text-[10px] font-bold tracking-[0.22em] text-zinc-500 uppercase">
 							Watch more seasons of this anime
 						</h2>
-						<span class="text-[9px] font-semibold text-zinc-600">{relations.length} ENTRIES</span>
+						<span class="text-[9px] font-semibold text-zinc-400">{relations.length} ENTRIES</span>
 					</div>
 					<div class="flex flex-wrap gap-2.5">
 						{#each relations as rel (rel.anime_id)}

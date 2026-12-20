@@ -209,7 +209,7 @@
 			</form>
 		</div>
 		<div
-			class="animate-slide-up mb-8 max-w-lg text-center text-[13px] leading-relaxed text-zinc-500 c-w9o47p"
+			class="animate-slide-up mb-8 max-w-lg text-center text-[13px] leading-relaxed text-zinc-400 c-w9o47p"
 			style="animation-delay: 0.2s;"
 		>
 			Suggestion: <a

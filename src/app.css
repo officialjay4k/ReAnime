@@ -199,3 +199,27 @@ header :is(a, button)[aria-label]::after {
 .guide-html .mb-6.text-white\/30 {
 	color: rgb(255 255 255 / 0.62);
 }
+
+/* Upstream paints primary badges with a dark green label (#32500d on #77c600),
+   4.3:1 and worse when an inactive tab dims the whole button to 75% opacity.
+   Black clears 4.5:1 in both states and reads the same at 12px bold. */
+.bg-primary.text-primary-foreground {
+	color: #000;
+}
+
+/* The schedule's desktop episode label is #83838d on black: 4.47:1, a hair
+   under AA. A slightly lighter grey clears it without changing the look. */
+.schedule-page .time-episode {
+	color: #8b8b95;
+}
+
+/* The password reveal sits in a 16x16 icon box. Keep the icon and give the
+   button a 36px hit area so a thumb can find it (WCAG 2.2 target size). */
+button[aria-label='Show password'],
+button[aria-label='Hide password'] {
+	display: grid;
+	place-items: center;
+	min-width: 2.25rem;
+	min-height: 2.25rem;
+	right: 0.25rem;
+}

@@ -3104,3 +3104,34 @@ measuring a 404 that would happen anyway. The ban itself is real: an authed
 self-ban refusal, non-admin lockout, comment hide/unhide and request approval.
 Fixtures go through `save()`: `db()` reloads from the file once its mtime moves,
 so a push that never reached disk is dropped.
+
+### Accessibility sweep: 13 pages × 2 viewports
+
+`scripts/a11y-sweep.mjs` (`npm run a11y:sweep`) runs axe with the WCAG 2.0/2.1/2.2
+A+AA tags over `/`, `/schedule`, `/community`, `/guides`, `/guides/level-system`,
+`/login`, `/register`, an anime detail, a watch page, `/news`, `/requests`,
+`/leaderboard` and a search result, at 1440 and 390. First run found 11
+non-minor groups; the fixes:
+
+| Page | Finding | Fix |
+| --- | --- | --- |
+| `/community` | primary badge 4.3:1, worse at the inactive tab's 75% opacity | `.bg-primary.text-primary-foreground { color:#000 }` |
+| `/login`, `/register` | password reveal is a 16×16 target | 36px hit area, icon unchanged |
+| `/` (register panel) | suggestion copy 4.46:1 | `text-zinc-500` → `text-zinc-400` |
+| `/` (register panel) | "Cloudflare" label 4.05:1 at `opacity-60` | `opacity-80` |
+| `/watch` (390) | relations counter 2.25:1 | `text-zinc-600` → `text-zinc-400` |
+| `/schedule` (1440) | desktop episode label 4.47:1 | `.schedule-page .time-episode { color:#8b8b95 }` |
+
+The schedule pill axe flagged at 390 was measured mid entrance animation (its
+wrapper sits at `opacity:0` for the first second); the sweep now waits 1.8s so it
+judges the settled page. Second run: **0 violations** at both widths.
+
+`eslint.config.js` now ignores `playwright-report/`, `test-results/` and
+`src/lib/vendor/**` (upstream's minified bundles, copied verbatim): `eslint .`
+went from 228 errors on generated/vendor code to 0 errors, 59 warnings.
+
+Cross-engine smoke (`chromium`, `firefox`, `webkit` × 9 pages at 390): every page
+200, CLS 0 (watch page 0.0009), focus ring visible on the first interactive
+element, no console errors. Firefox logs three errors on `/news` that come from
+youtube.com's own embed rejecting its `__Secure-YEC` cookie — third-party, not
+ours.
