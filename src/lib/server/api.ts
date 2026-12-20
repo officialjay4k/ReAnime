@@ -3279,6 +3279,24 @@ const friendAdd: Handler = async (ctx) => {
 	return ok({ success: true, status: 'pending' });
 };
 
+/**
+ * `POST /friends/remove { username }` — either side may end a friendship, and a
+ * pending ask can be withdrawn the same way. Before this the row only ever
+ * changed status, so a friendship could not be ended at all.
+ */
+const friendRemove: Handler = async (ctx) => {
+	const user = authed(ctx);
+	const body = await ctx.request.json().catch(() => ({}));
+	const store = db();
+	const target = store.users.find((u) => u.username === String(body.username ?? '').trim());
+	if (!target) return json({ success: false, message: 'No such user' }, { status: 404 });
+	const row = pairOf(store.friendships, user.id, target.id);
+	if (!row) return json({ success: false, message: 'Not friends' }, { status: 404 });
+	store.friendships = store.friendships.filter((f) => f.id !== row.id);
+	save();
+	return ok({ success: true, removed: row.status });
+};
+
 /** `POST /friends/accept { id | username }` — only the person who was asked may say yes. */
 const friendAccept: Handler = async (ctx) => {
 	const user = authed(ctx);
@@ -4690,6 +4708,7 @@ const ROUTES: [RegExp, Record<string, Handler>][] = [
 	[/^\/friends\/block$/, { POST: friendBlock }],
 	[/^\/friends\/unblock$/, { POST: friendUnblock }],
 	[/^\/friends\/accept$/, { POST: friendAccept }],
+	[/^\/friends\/remove$/, { POST: friendRemove }],
 	[/^\/friends$/, { GET: friendList }],
 	[/^\/messages$/, { GET: conversations }],
 	[/^\/messages\/thread$/, { GET: thread }],

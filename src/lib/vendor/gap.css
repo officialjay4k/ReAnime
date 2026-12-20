@@ -270,6 +270,8 @@
 @media (hover: hover){.hover\:border-border:hover{border-color: var(--color-border);}
 .hover\:border-red-400\/60:hover{border-color: color-mix(in srgb, oklch(70.4% 0.191 22.216) 60%, transparent);}
 @supports (color: color-mix(in lab, red, red)){.hover\:border-red-400\/60:hover{border-color: color-mix(in oklab, var(--color-red-400) 60%, transparent);}}
+.hover\:border-red-500\/40:hover{border-color: color-mix(in srgb, oklch(63.7% 0.237 25.331) 40%, transparent);}
+@supports (color: color-mix(in lab, red, red)){.hover\:border-red-500\/40:hover{border-color: color-mix(in oklab, var(--color-red-500) 40%, transparent);}}
 .hover\:border-white\/35:hover{border-color: color-mix(in srgb, #fff 35%, transparent);}
 @supports (color: color-mix(in lab, red, red)){.hover\:border-white\/35:hover{border-color: color-mix(in oklab, var(--color-white) 35%, transparent);}}
 .hover\:bg-\[\#33500a\]:hover{background-color: #33500a;}

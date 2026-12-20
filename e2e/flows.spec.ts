@@ -18,6 +18,10 @@ const PASSWORD = process.env.FLOW_PASSWORD ?? 'probe-pass-1234';
 
 const ANIME = 'one-piece-xamk74';
 
+// Every flow drives the same member account, so two workers interleaving the
+// watchlist and comment state is a race, not coverage.
+test.describe.configure({ mode: 'serial' });
+
 /**
  * The watch page mounts its episode list and comments after the player reports
  * ready, so a flow that reads below the fold has to wait for the quiet network.
@@ -243,5 +247,101 @@ test.describe('@flows profile, friends, rooms and posts', () => {
 		await expect(submit).toBeEnabled({ timeout: 5000 });
 		await submit.click({ force: true });
 		await expect(page.getByText(title).first()).toBeVisible({ timeout: 10000 });
+	});
+});
+
+/**
+ * Two accounts, because a friend request and a message have a sender and a
+ * receiver and neither side alone proves the handshake landed. The peer account
+ * is a standing fixture (created once, not per run) so the store does not grow a
+ * new member on every pass.
+ */
+const PEER_EMAIL = process.env.FLOW_PEER_EMAIL ?? 'peer-probe@example.test';
+const PEER_USER = process.env.FLOW_PEER_USER ?? 'peerprobe';
+const PEER_PASSWORD = process.env.FLOW_PEER_PASSWORD ?? 'peer-pass-1234';
+const ME_USER = process.env.FLOW_USER ?? 'perfprobe';
+
+test.describe('@flows two accounts', () => {
+	test('a friend request is accepted and both sides see the friend', async ({ browser }) => {
+		const mine = await browser.newContext();
+		const theirs = await browser.newContext();
+		const me = await mine.newPage();
+		const peer = await theirs.newPage();
+		await me.request.post(BASE + '/api/v1/auth/login', {
+			data: { identifier: EMAIL, password: PASSWORD }
+		});
+		await peer.request.post(BASE + '/api/v1/auth/login', {
+			data: { identifier: PEER_EMAIL, password: PEER_PASSWORD }
+		});
+
+		// Repeatable: an earlier run may have left the two already friends, and a
+		// pending request is what this flow needs to exercise.
+		await me.request.post(BASE + '/api/v1/friends/remove', { data: { username: PEER_USER } });
+
+		await visit(me, '/friends');
+		await me.getByLabel('Add by username').fill(PEER_USER);
+		await me.locator('button:visible', { hasText: /^Add$/ }).first().click();
+		await expect(me.getByText(/request sent|sent a request|pending/i).first()).toBeVisible({
+			timeout: 10000
+		});
+
+		await visit(peer, '/friends');
+		// Incoming requests live behind the Requests tab; the tab carries the count.
+		await peer
+			.locator('nav[aria-label="Friend sections"] button', { hasText: /^Requests/ })
+			.click();
+		const accept = peer.locator('button:visible', { hasText: /^Accept$/ }).first();
+		await expect(accept).toBeVisible({ timeout: 10000 });
+		await accept.click();
+		// Accepting invalidates the load; the peer's Friends tab must show the new
+		// friend without a manual reload.
+		await peer.locator('nav[aria-label="Friend sections"] button', { hasText: /^Friends/ }).click();
+		await expect(peer.getByText(ME_USER).first()).toBeVisible({ timeout: 8000 });
+
+		await visit(me, '/friends');
+		await expect(me.getByText(PEER_USER).first()).toBeVisible({ timeout: 10000 });
+		await mine.close();
+		await theirs.close();
+	});
+
+	test('a message reaches the other account and a reply comes back', async ({ browser }) => {
+		const mine = await browser.newContext();
+		const theirs = await browser.newContext();
+		const me = await mine.newPage();
+		const peer = await theirs.newPage();
+		await me.request.post(BASE + '/api/v1/auth/login', {
+			data: { identifier: EMAIL, password: PASSWORD }
+		});
+		await peer.request.post(BASE + '/api/v1/auth/login', {
+			data: { identifier: PEER_EMAIL, password: PEER_PASSWORD }
+		});
+
+		const stamp = Date.now();
+		const hello = `flow hello ${stamp}`;
+		await visit(me, `/messages?to=${PEER_USER}`);
+		const composer = me.getByPlaceholder('Write a message…');
+		await expect(composer).toBeVisible({ timeout: 10000 });
+		await composer.fill(hello);
+		await me
+			.locator('button:visible', { hasText: /^Send$/ })
+			.first()
+			.click();
+		await expect(me.getByText(hello).first()).toBeVisible({ timeout: 10000 });
+
+		await visit(peer, `/messages?to=${ME_USER}`);
+		await expect(peer.getByText(hello).first()).toBeVisible({ timeout: 10000 });
+
+		const reply = `flow reply ${stamp}`;
+		await peer.getByPlaceholder('Write a message…').fill(reply);
+		await peer
+			.locator('button:visible', { hasText: /^Send$/ })
+			.first()
+			.click();
+		await expect(peer.getByText(reply).first()).toBeVisible({ timeout: 10000 });
+
+		await visit(me, `/messages?to=${PEER_USER}`);
+		await expect(me.getByText(reply).first()).toBeVisible({ timeout: 10000 });
+		await mine.close();
+		await theirs.close();
 	});
 });
