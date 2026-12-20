@@ -40,7 +40,6 @@ const hosts = [
 	['https://static.anicdn.cc', 'avatar-decorations']
 ];
 const exts = ['avif', 'webp', 'png'];
-const suffixes = ['', '-sm', '-b-sm', '-a-sm', '-lg', '-b', '-a'];
 const fileFor = (v, suffix, ext) => `${v}${suffix}.${ext}`;
 
 let fetched = 0;

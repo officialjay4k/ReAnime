@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { cleanText } from '$lib/utils/text';
-	import AnimeCard from '$lib/components/AnimeCard.svelte';
 	import AnimeRating from '$lib/components/AnimeRating.svelte';
 	import CommentsSection from '$lib/components/CommentsSection.svelte';
 	import Player from '$lib/components/Player.svelte';

@@ -1243,7 +1243,6 @@ const cloneDoc = (doc: DB): DB => JSON.parse(JSON.stringify(doc)) as DB;
  * row becomes awkward for the pooler.
  */
 const MAX_NOTIFICATIONS_PER_USER = 200;
-const MAX_LEVEL_EVENTS = 500;
 const DOC_WARN_BYTES = 1_000_000;
 
 /** Rows the pruning rules have dropped since this isolate started. */

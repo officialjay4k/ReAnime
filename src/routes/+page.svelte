@@ -1,11 +1,9 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
-	import { ui } from '$lib/stores/app.svelte';
 
 	// The landing page is the signed-out front door: static copy, copied as
 	// served, with a live typeahead that mirrors the search endpoint.
-	let q = $state('');
 
 	onMount(() => {
 		const input = document.getElementById('landing-search-input') as HTMLInputElement | null;

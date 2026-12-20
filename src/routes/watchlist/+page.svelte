@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { goto } from '$app/navigation';
 	import AnimeCard from '$lib/components/AnimeCard.svelte';
 	import { del, patch, titleOf } from '$lib/api';
 	import { ui, toasts } from '$lib/stores/app.svelte';

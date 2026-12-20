@@ -26,7 +26,6 @@ import { b64, signQuery, unb64, verifyQuery } from '$lib/server/stream-token';
 import { clearartFor } from '$lib/hero-art';
 import { isThrowawayEmail } from '$lib/server/email-guard';
 import { leave, touch, watchingEpisode, watchingTitle, isViewerId } from '$lib/server/presence';
-import logos from '../../../data/logos.json';
 import {
 	storeReady,
 	storeMetrics,
@@ -60,7 +59,7 @@ import {
 	type RoomChat
 } from '$lib/server/db';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
-import { DEFAULT_AVATAR, avatarOf } from '$lib/avatar';
+import { avatarOf } from '$lib/avatar';
 import { askKind, canAccept, pairOf } from '$lib/server/friends';
 import { nextLikeCount, resolveVote, type Vote } from '$lib/server/comment-votes';
 import { xpPage } from '$lib/server/xp';
@@ -157,8 +156,6 @@ import {
 	offerDraw,
 	myTable
 } from '$lib/server/chess';
-import { pgEnabled, currentVersion } from '$lib/server/pg';
-import { getEdgeCache, edgeMetrics } from '$lib/server/edge-cache';
 
 type Ctx = { cookies: Cookies; url: URL; request: Request; params: Record<string, string> };
 type Handler = (ctx: Ctx) => Response | Promise<Response>;

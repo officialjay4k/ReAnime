@@ -120,7 +120,6 @@
 	const clock = (seconds: number) =>
 		`${Math.floor((seconds ?? 0) / 60)}:${String(Math.floor((seconds ?? 0) % 60)).padStart(2, '0')}`;
 
-	const duration = (anime: any) => anime.duration || 24;
 </script>
 
 <svelte:head>

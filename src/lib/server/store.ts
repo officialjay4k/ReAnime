@@ -1,6 +1,4 @@
-import { readFileSync } from 'node:fs';
 import { loadSnapshot } from '$lib/server/data-blobs';
-import { join } from 'node:path';
 
 import type { Cookies } from '@sveltejs/kit';
 import catalogData from '../../../data/catalog.json';
