@@ -1574,3 +1574,50 @@ Two findings were the harness, not the site:
 
 Result: **0 controls under 44 px across 9 routes**, axe unchanged at 0 critical /
 0 serious, CLS unchanged at 0.000, mobile and desktop layout unchanged.
+
+## The persistence audit reads whatever store the server actually has
+
+`scripts/audit-persistence.mjs` proved each write by querying Postgres directly,
+which needs `DATABASE_URL`. Against the JSON-store server it therefore reported
+`4/13` while every write was in fact landing — the failures were the audit
+looking in the wrong place, and the only way to make it pass was to hand it a
+production credential it should never have.
+
+It now asks `/api/v1/health?fresh=1` which store is behind the port. Postgres is
+read from the `state` row as before; the JSON store is read from the file it
+flushes to (`REANIME_DATA_DIR/db.json`). Either way the proof is storage rather
+than the API's own echo, which is the property the check exists for.
+
+Two smaller corrections came out of the same run:
+
+- the JSON store keeps no row version, so `version >= version` passed trivially.
+  The durability check now compares a fingerprint of two reads 1.2 s apart, and
+  still requires the version not to go backwards where there is one;
+- a `429` is the rate limiter working (signup 5/h, daily claim 5/10 min). A
+  second run inside the window hit it and reported red. `check()` now labels a
+  429 as SKIP, and the summary counts skips separately, so a working limiter
+  cannot be mistaken for a broken write.
+
+The audit also removes the throwaway account it creates, through
+`POST /api/v1/test/account-delete` with that account's own session, and asserts
+the row is gone. Five accounts from earlier runs were swept by hand afterwards.
+
+Result: **19/19 checks pass** against the JSON store, 0 skipped, including
+"throwaway account removed".
+
+## `innerText` is not a cross-engine measure once `content-visibility` is in play
+
+The first three-engine smoke run showed `/anime/naruto-bjfend` painting 3142
+characters in Chromium and 2023 in Firefox. The page was fine: the season cards
+use `content-visibility: auto`, Firefox leaves skipped offscreen subtrees out of
+`innerText`, and Chromium includes them. Both engines had 364 nodes under `main`.
+
+`scripts/cross-browser.mjs` now counts DOM nodes and reports text length beside
+it, so the numbers agree across engines and a genuine difference stands out.
+
+WebKit cannot launch in this sandbox: it needs `libgtk-4`, `libgraphene` and
+`libicu76`, and there is no root or sudo to install them (`apt-get download`
+cannot resolve packages either, as the package lists are unreachable). The
+browsers themselves are downloaded; only the host libraries are missing. A
+`cross-browser` job in `.github/workflows/visual.yml` runs all three engines on
+`ubuntu-latest` with `--with-deps`, which is where WebKit is covered.

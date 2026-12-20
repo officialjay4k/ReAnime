@@ -2925,3 +2925,23 @@ dialog mid-scale.
 Verified after the change: axe 0 critical / 0 serious across the sweep, CLS 0.000
 on 6 routes, 336 unit tests, `npm run check` clean, no new lint findings (230
 before, 230 after), mobile 390 and desktop 1440 with no horizontal overflow.
+
+### Audit sweep against the local build (port 12011, JSON store)
+
+| script | result |
+|---|---|
+| `audit-pages` | 18/18 checks passed |
+| `audit-persistence` | 19/19 passed (after making it store-aware) |
+| `audit-settings` | 20/20 |
+| `audit-social` | 8/8 |
+| `audit-pfps` | 17/17 |
+| `audit-secrets` | pass: no credential in the client bundle (379 files) |
+| `audit-cache` | pass: documents revalidate, hashed assets immutable |
+| `audit-console` | pass: no console errors on the sweep |
+| `audit-targets` | 0 controls under 44 px |
+| `audit-buttons` | 15 routes, no dead button |
+| `audit-classes` | 2559 classes used, 251 with no rule (hooks and upstream names) |
+| `cross-browser` | Chromium and Firefox: 7 routes, identical DOM node counts; WebKit blocked locally, covered in CI |
+
+Three scripts default to port 12003 and ignore `AUDIT_BASE`; they take the base
+as a positional argument instead, which is how they were run here.
