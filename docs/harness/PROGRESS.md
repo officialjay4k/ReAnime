@@ -2655,3 +2655,13 @@ persisted+instant volume/mute/rate/subtitle prefs, keyboard pass
 (arrows/m/f/c/i/,/./0-9/Home/End), provider fallback on playback error.
 Commit `b5de0e3`, Worker version `10d88e31`, live on ch.4kun.top.
 Next: home/landing grid parity (6-col v1 grid vs our carousels).
+
+## 2026-12-20 — chrome correction (P0)
+
+Reverted 7d5b988 and the sidebar-rail half of b9ec839: those copied CloudHub
+v1's chrome (224px labelled rail, Friends/Messages/Shop/Notifications) onto a
+site whose chrome must match reanime.cz. Re-measured reanime.cz directly:
+landing has no header and no sidebar (one hero search field), app pages have a
+64px icon rail with Home/Search/Random/Schedule/Community/News/More, and the
+watch page runs 96px -> 912px player -> 16px gap -> 374px episode list.
+Player island and the cache fix are untouched. Worker `35432b34`.
