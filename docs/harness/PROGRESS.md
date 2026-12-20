@@ -2,6 +2,50 @@
 
 Living log. Read this first if the session restarts.
 
+## 2026-12-16i — queue re-check: page perf holds, one anti-cheat hole closed
+
+The queue's items were already marked done, so this pass re-measured them rather
+than trusting their write-ups. Both held; the anti-cheat item had one real hole
+that its own document did not mention.
+
+**#1 974dd9a2 page switches — holds.** Against a fresh `ADAPTER=node` build on
+the JSON store, signed in: `/home` 30 ms then 23 ms warm, `/leaderboard` 16 ms
+then 5 ms, `/settings` 2–4 ms, `/community` 5 ms, `/schedule` 11 ms; the
+client-side data payload for `/home` is 17 ms. The invariants are still in
+place: `refreshStore` is single-flight with a 2 s shared version answer (the
+older note said 5 s — the code has been 2 s), `/home`'s load makes one
+`/api/v1/home` call through in-process `dispatch` (no subrequest), and the rails
+that follow first paint fetch their own cursors.
+
+**#2 bf313a0e anti-cheat — one hole, now closed.** `tests/watch-guard.test.ts`
+16/16. Probes against a live local server with throwaway accounts:
+
+| Probe                                    | Answer                                                                        |
+| ---------------------------------------- | ----------------------------------------------------------------------------- |
+| lease without an account                 | 401                                                                           |
+| lease for `nope-nope` episode 999        | **was 200, now 404**                                                          |
+| account B posting with account A's lease | `verified false`, xp 0                                                        |
+| own lease, `currentTime: 999999`         | xp 0, `accounted_secs 0`                                                      |
+| second beat two seconds later            | credits nothing                                                               |
+| two episodes beating at once             | `concurrent: true`, xp 0, strike                                              |
+| three strikes                            | `frozen_until` written, reason "Two episodes playing at once", `paused: true` |
+| daily card claimed twice                 | "Already claimed today"                                                       |
+| quest claimed without finishing it       | "Quest not finished"                                                          |
+
+The hole: `POST /watch/lease` signed a lease for any `animeId` string. Payment
+still needed 240 s of wall clock, so the economy was not farmable faster than
+real watching, but an account could accrue watch history, episode counts and XP
+for titles that do not exist. It now answers 404 for a title the catalogue does
+not know, and progress posting for such a title still saves with
+`verified: false` so a stale client is not broken. `tests/watch-lease.test.ts`
+(5 cases) holds it; the refusal test fails when the guard is removed (proven by
+commenting it out and re-running). All 14 titles from one search page still
+lease 200, so no real content is refused.
+
+**Gates.** 435 tests across 60 files, svelte-check 0 errors, node build clean.
+Probe accounts purged; the local store is empty again (first signup becomes
+Admin, as designed).
+
 ## 2026-12-16h — economy and sharing: five fixes, each with a test that can fail
 
 The queue is now empty of work that is mine to do; what remains is streaming's
@@ -9,13 +53,13 @@ The queue is now empty of work that is mine to do; what remains is streaming's
 
 **Done this pass.**
 
-| Item | What was actually wrong | Proof |
-|---|---|---|
-| Hourly watch credits | Session ids derive from the episode, so alternating episodes reset every counter | `tests/watch-anomaly.test.ts` 6/6 |
-| Read-notification retention | Per-user cap kept an idle account's read rows forever | `tests/prune-doc.test.ts` 6/6 |
-| Link cards | Threads shared as bare URLs; first version used a `data:` image and left " ." | `tests/share.test.ts` 8/8 |
-| Equipping cosmetics | `PATCH /user` was unrouted (404) and unvalidated (wear anything free) | `tests/equip.test.ts` 5/5, red proven |
-| Shop double-charge | Already fixed earlier; guard re-verified | `tests/shop-purchase.test.ts` 4/4 |
+| Item                        | What was actually wrong                                                          | Proof                                 |
+| --------------------------- | -------------------------------------------------------------------------------- | ------------------------------------- |
+| Hourly watch credits        | Session ids derive from the episode, so alternating episodes reset every counter | `tests/watch-anomaly.test.ts` 6/6     |
+| Read-notification retention | Per-user cap kept an idle account's read rows forever                            | `tests/prune-doc.test.ts` 6/6         |
+| Link cards                  | Threads shared as bare URLs; first version used a `data:` image and left " ."    | `tests/share.test.ts` 8/8             |
+| Equipping cosmetics         | `PATCH /user` was unrouted (404) and unvalidated (wear anything free)            | `tests/equip.test.ts` 5/5, red proven |
+| Shop double-charge          | Already fixed earlier; guard re-verified                                         | `tests/shop-purchase.test.ts` 4/4     |
 
 **Gates.** 425 tests across 57 files, svelte-check 0 errors, node build clean.
 
@@ -26,6 +70,7 @@ so any change would be unverifiable. Recorded in `DECISIONS.md` and the queue.
 **Database indexes: N/A with evidence**, not deferred — see `DATABASE.md` (single
 `jsonb` row, sequential scan is the cheapest plan, 736 kB retained TOAST) and the
 2026-12-16 entry in `DECISIONS.md`.
+
 ## 2026-12-16g — wake-up check, the real deploy gap, and transport hardening
 
 Full check after a restart, then the queue re-verified against measurements
@@ -44,7 +89,7 @@ work was to prove the build is deployable: `wrangler deploy --dry-run` bundles
 `workers/entry.js` and resolves Hyperdrive, the service binding and assets, and
 `npm run deploy` is now one command. `docs/harness/DEPLOY.md`.
 
-**Security headers were absent on the origin *and* in production.** Every
+**Security headers were absent on the origin _and_ in production.** Every
 response now passes through `harden()`: nosniff, a referrer policy, SAMEORIGIN
 plus CSP `frame-ancestors`, a permissions policy, HSTS over TLS, and
 `base-uri`/`object-src`. `script-src` is deliberately not set — see
@@ -53,12 +98,12 @@ streams with the headers attached, so the re-wrap does not buffer.
 
 **Queue, re-measured.**
 
-| item | evidence this session |
-|---|---|
-| 974dd9a2 page switches | `/home` 23 ms, `/leaderboard` 6.7 ms, `/settings` 4 ms warm; comment POST 200 and visible in the list (the 401 is gone) |
-| 70da7fd8 egress | Hono is the edge app (`src/lib/server/edge/app.ts`, `/api/edge/health` 200), Postgres is Supabase through Hyperdrive, `audit-secrets` PASS across 391 client files |
-| bf313a0e anti-cheat | `tests/watch-guard.test.ts` 16/16 |
-| e41896b4 polish | axe 51/52 route×width, the one node measured and explained |
+| item                   | evidence this session                                                                                                                                              |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 974dd9a2 page switches | `/home` 23 ms, `/leaderboard` 6.7 ms, `/settings` 4 ms warm; comment POST 200 and visible in the list (the 401 is gone)                                            |
+| 70da7fd8 egress        | Hono is the edge app (`src/lib/server/edge/app.ts`, `/api/edge/health` 200), Postgres is Supabase through Hyperdrive, `audit-secrets` PASS across 391 client files |
+| bf313a0e anti-cheat    | `tests/watch-guard.test.ts` 16/16                                                                                                                                  |
+| e41896b4 polish        | axe 51/52 route×width, the one node measured and explained                                                                                                         |
 
 **Behaviour probes the suites do not cover.** Forgot-password answers the same
 generic message for an unknown address (no enumeration); a bad reset token is
@@ -68,7 +113,6 @@ clears it. `e2e/flows.spec.ts` 39/39 against the hardened build in 1.2 minutes.
 
 Probe accounts were purged afterwards; the local store is back to its two
 accounts.
-
 
 ## 2026-12-16e — dead code out, and the audit that was lying to itself
 
@@ -3017,20 +3061,20 @@ before, 230 after), mobile 390 and desktop 1440 with no horizontal overflow.
 
 ### Audit sweep against the local build (port 12011, JSON store)
 
-| script | result |
-|---|---|
-| `audit-pages` | 18/18 checks passed |
-| `audit-persistence` | 19/19 passed (after making it store-aware) |
-| `audit-settings` | 20/20 |
-| `audit-social` | 8/8 |
-| `audit-pfps` | 17/17 |
-| `audit-secrets` | pass: no credential in the client bundle (379 files) |
-| `audit-cache` | pass: documents revalidate, hashed assets immutable |
-| `audit-console` | pass: no console errors on the sweep |
-| `audit-targets` | 0 controls under 44 px |
-| `audit-buttons` | 15 routes, no dead button |
-| `audit-classes` | 2559 classes used, 251 with no rule (hooks and upstream names) |
-| `cross-browser` | Chromium and Firefox: 7 routes, identical DOM node counts; WebKit blocked locally, covered in CI |
+| script              | result                                                                                           |
+| ------------------- | ------------------------------------------------------------------------------------------------ |
+| `audit-pages`       | 18/18 checks passed                                                                              |
+| `audit-persistence` | 19/19 passed (after making it store-aware)                                                       |
+| `audit-settings`    | 20/20                                                                                            |
+| `audit-social`      | 8/8                                                                                              |
+| `audit-pfps`        | 17/17                                                                                            |
+| `audit-secrets`     | pass: no credential in the client bundle (379 files)                                             |
+| `audit-cache`       | pass: documents revalidate, hashed assets immutable                                              |
+| `audit-console`     | pass: no console errors on the sweep                                                             |
+| `audit-targets`     | 0 controls under 44 px                                                                           |
+| `audit-buttons`     | 15 routes, no dead button                                                                        |
+| `audit-classes`     | 2559 classes used, 251 with no rule (hooks and upstream names)                                   |
+| `cross-browser`     | Chromium and Firefox: 7 routes, identical DOM node counts; WebKit blocked locally, covered in CI |
 
 Three scripts default to port 12003 and ignore `AUDIT_BASE`; they take the base
 as a positional argument instead, which is how they were run here.
@@ -3048,15 +3092,15 @@ regained and 5 stale ones dropped. Verified by computed style in Chromium, then
 
 All harness scripts run against a fresh build:
 
-| Script | Result |
-|---|---|
-| `npm test` | 336/336 |
-| `svelte-check` | 0 errors, 97 warnings |
-| `audit-console` | clean across 13 routes |
-| `audit-pages` | 18/18 |
-| `audit-targets` | 0 controls under 44 px across 9 routes |
+| Script           | Result                                         |
+| ---------------- | ---------------------------------------------- |
+| `npm test`       | 336/336                                        |
+| `svelte-check`   | 0 errors, 97 warnings                          |
+| `audit-console`  | clean across 13 routes                         |
+| `audit-pages`    | 18/18                                          |
+| `audit-targets`  | 0 controls under 44 px across 9 routes         |
 | `capture-parity` | /home and watch page at 1440/768/390 refreshed |
-| `npm run build` | clean for node, Vercel and Cloudflare adapters |
+| `npm run build`  | clean for node, Vercel and Cloudflare adapters |
 
 The audit servers are throwaway: `PORT=12013 DATABASE_URL='' REANIME_DATA_DIR=.tmp/audit-store-json
 REANIME_TEST_STORE=1 ALLOW_TEST_EMAILS=1 node server.js`, signed up through the
@@ -3119,7 +3163,7 @@ would follow the host with nothing behind it. Upstream's room reads
 Built to that shape, polling rather than holding a socket:
 
 - **Presence.** `room_members` holds a row per member with the time it was last
-  seen. Reading the room or polling `/state` refreshes it, so the poll *is* the
+  seen. Reading the room or polling `/state` refreshes it, so the poll _is_ the
   heartbeat; a row older than 45 s stops counting. `participants` on the room is
   rewritten from the live count, so the lobby's viewer number stops lying.
 - **Playback.** `room_playback` holds `{position, playing, updated_at}`. The
@@ -3144,6 +3188,7 @@ the presence strip, the chat and zero axe violations, and no console errors.
 ## Admin moderation surfaces + guides/a11y sweep
 
 Done:
+
 - **Ban.** `users.banned` / `ban_reason` / `ban_until` on the user row,
   `POST|DELETE /api/v1/admin/users/:id/ban`. A ban drops every session the
   account holds and `currentUser` refuses it on the next request, so it lands
@@ -3202,14 +3247,14 @@ A+AA tags over `/`, `/schedule`, `/community`, `/guides`, `/guides/level-system`
 `/leaderboard` and a search result, at 1440 and 390. First run found 11
 non-minor groups; the fixes:
 
-| Page | Finding | Fix |
-| --- | --- | --- |
-| `/community` | primary badge 4.3:1, worse at the inactive tab's 75% opacity | `.bg-primary.text-primary-foreground { color:#000 }` |
-| `/login`, `/register` | password reveal is a 16×16 target | 36px hit area, icon unchanged |
-| `/` (register panel) | suggestion copy 4.46:1 | `text-zinc-500` → `text-zinc-400` |
-| `/` (register panel) | "Cloudflare" label 4.05:1 at `opacity-60` | `opacity-80` |
-| `/watch` (390) | relations counter 2.25:1 | `text-zinc-600` → `text-zinc-400` |
-| `/schedule` (1440) | desktop episode label 4.47:1 | `.schedule-page .time-episode { color:#8b8b95 }` |
+| Page                  | Finding                                                      | Fix                                                  |
+| --------------------- | ------------------------------------------------------------ | ---------------------------------------------------- |
+| `/community`          | primary badge 4.3:1, worse at the inactive tab's 75% opacity | `.bg-primary.text-primary-foreground { color:#000 }` |
+| `/login`, `/register` | password reveal is a 16×16 target                            | 36px hit area, icon unchanged                        |
+| `/` (register panel)  | suggestion copy 4.46:1                                       | `text-zinc-500` → `text-zinc-400`                    |
+| `/` (register panel)  | "Cloudflare" label 4.05:1 at `opacity-60`                    | `opacity-80`                                         |
+| `/watch` (390)        | relations counter 2.25:1                                     | `text-zinc-600` → `text-zinc-400`                    |
+| `/schedule` (1440)    | desktop episode label 4.47:1                                 | `.schedule-page .time-episode { color:#8b8b95 }`     |
 
 The schedule pill axe flagged at 390 was measured mid entrance animation (its
 wrapper sits at `opacity:0` for the first second); the sweep now waits 1.8s so it
@@ -3236,7 +3281,6 @@ ours.
 - [ ] next: nothing blocking; remaining 59 eslint warnings are unused vars in
       vendored-ish page components
 
-
 ## 2026-12-16j - touch layout bug, a11y criticals, visual-suite semantics
 
 - [x] found a real touch-device bug with the visual suite: the coarse-pointer
@@ -3258,11 +3302,10 @@ ours.
       diffs are catalog content (news 0.55, search 0.29) plus text
       anti-aliasing on empty-state pages (0.04-0.06), not layout.
 
-
 ## 2026-12-16k - CI gate on main, production latency, target-size root cause
 
 - [x] **CI install failure closed on the runner.** `fix(ci): align vitest with
-      the peer range wrangler requires` (7306ef8) is in `c2ef16e`, and the
+    the peer range wrangler requires` (7306ef8) is in `c2ef16e`, and the
       dispatched run at that commit (`50648824552`) finished **success**, so
       `npm ci` now resolves cleanly on the runner with npm 12 and npm 10.
 - [x] **main had no push CI at all.** The only workflow was `visual.yml`, and
@@ -3286,6 +3329,7 @@ ours.
       (cache the parsed feed, enrich images in the background, share the cache
       through the edge). Local measurement after the fix: `/news` 0.4-0.6 s,
       `/api/news` 2 ms.
+
 - [ ] **BLOCKED: the fix is not deployed.** `npx wrangler whoami` returns
       `Invalid access token [code: 9109]`, so there is no way to push to
       Cloudflare from this environment. Production still runs the old `/news`
@@ -3297,7 +3341,7 @@ ours.
       database the worker talks to through Hyperdrive. Direct validation needs
       that connection string, which is not in this environment.
 - [x] **WCAG 2.2 target-size, root-caused.** The blanket 2.5.8 rule in
-      `app.css` gave *every* button `min-width: 44px !important` under
+      `app.css` gave _every_ button `min-width: 44px !important` under
       `pointer: coarse`. Two half-star zones share one 48 px star, so each grew
       to 44 px, overlapped its sibling by 40 px, and axe reported the covered
       left zones on `/watch` at 390 (5 serious nodes). `.ar-star` now has an
@@ -3313,7 +3357,7 @@ ours.
       inactive day tabs at 4.48:1 (inherited `#737983` at `opacity:.85`). Both
       overridden in `app.css`, vendored sheets untouched.
 - [x] **a11y is now fully clean**: `AUDIT_BASE=http://127.0.0.1:12000 node
-      scripts/axe-audit.mjs` signed in reports `critical 0 serious 0 all 0` on
+    scripts/axe-audit.mjs` signed in reports `critical 0 serious 0 all 0` on
       all **52** route/viewport combinations. The previously documented
       exception on `/profile` is gone.
 - [x] CI green on the runner for `9394307`, `0337100` and `1547c9f` (install,
@@ -3356,7 +3400,9 @@ commit. The news latency improvement measured on 2026-12-20 was the edge cache
 warming, not the store fix in `a452588` — that fix is on main but is not what is
 serving ch.4kun.top. Second, the sessions in that store carry a 30-day TTL, so
 the expiring keys are the ones a restore must rebuild first.
+
 ## Supabase/Hono optimisation (2026-12-20, task 70da7fd8)
+
 Item 1, Hono edge API for stream/proxy: done. `/api/edge/playlist` rewrites every
 manifest URI (bare lines plus EXT-X-KEY and EXT-X-MAP attributes) through
 `/api/edge/stream`, which forwards Range and keeps the upstream 206; `/api/edge/img`
@@ -3411,7 +3457,9 @@ step, so deploying is a separate action. Because build:cf now runs the entry
 patch, any deploy path that goes through `npm run build:cf` gets the cron handler;
 a path that calls vite build and wrangler deploy directly would not, and that is
 the one assumption worth confirming with whoever owns the deploy.
+
 ## 2026-12-20 — queue items 1-3 re-verified, edge routes proved in workerd
+
 **974dd9a2 page switches, verified rather than assumed.** Live (ch.4kun.top) TTFB:
 `/` 0.74 s, `/home` 1.03 s, `/schedule` 0.18 s, `/news` 1.61 s, `/leaderboard`
 0.24 s, `/search` 0.58 s, `/shop` 0.22 s. No page is near the 54 s that started
@@ -3437,7 +3485,9 @@ header answers `206` with `Content-Range: bytes 0-1499/272412`; a private addres
 answers `{"message":"private address"}`; an off-list host answers `host not
 allowed: evil.example`; `/api/edge/search?limit=500` returns 20. Nothing in the
 new surface depends on a Node-only API under `nodejs_compat`.
+
 ## 2026-12-20 — the news feed no longer starts cold behind a visitor
+
 974dd9a2 fixed the page switches, but the slowest page left was `/news` on a cold
 process: three publishers, cold DNS and TLS, 3.1 s locally and 1.6 s live, because
 the first request that touched the feed was the one that paid for it. The feed
@@ -3450,7 +3500,9 @@ warm call and a real `/news` load share the module's single-flight promise, so a
 visitor who opens `/news` first gets the same single fetch as before; a visitor who
 opens `/home` first hands that fetch a head start. Measured after a restart:
 `/home` 262 ms, then `/news` 16 ms and 8 ms, against 3165 ms before. 402 tests.
+
 ## 2026-12-20 — a nesting bug in the stream proxy, found by a script meant for the deploy
+
 Live is not 404 on the edge surface: `node scripts/verify-edge.mjs
 https://ch.4kun.top` passes health, playlist, the master→variant→segment chain,
 both guards and the search cap. The deploy has landed since the 404 report.
@@ -3469,7 +3521,9 @@ rather than restate. `scripts/verify-edge.mjs` follows the chain a player follow
 instead of grepping for a string — the first version asserted that a master
 contains `/stream`, which is false for a correct implementation and made live look
 broken. 407 tests, 0 type errors, both builds clean.
+
 ## 2026-12-20 — reverted the stream/proxy routes: streaming's lane, not this repo's
+
 Owner instruction: extraction does not touch streaming, the player, the stream
 resolver or any `/proxy|/stream|/edge` route. `/api/edge/stream`,
 `/api/edge/playlist` and `/api/edge/img` are removed and `app.ts` is restored to

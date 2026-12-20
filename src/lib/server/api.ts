@@ -1699,11 +1699,13 @@ const continueWatching: Handler = (ctx) => {
 };
 
 /** The length the server knows for an episode, in seconds; null when unknown. */
+const knownAnime = (animeId: string) =>
+	resolveAnime(animeId) ??
+	searchCatalog().anime.find((entry) => entry.anime_id === animeId) ??
+	null;
+
 const episodeLength = (animeId: string, episodeId: string): number | null => {
-	const anime =
-		resolveAnime(animeId) ??
-		searchCatalog().anime.find((entry) => entry.anime_id === animeId) ??
-		null;
+	const anime = knownAnime(animeId);
 	if (!anime) return null;
 	const episode = episodesFor(anime).find(
 		(entry) => entry.episode_id === episodeId || String(entry.number) === episodeId
@@ -1903,6 +1905,11 @@ const watchLease: Handler = async (ctx) => {
 	const animeId = String(body.animeId ?? body.anime_id ?? '');
 	const episodeId = String(body.episodeId ?? body.episode_id ?? '1');
 	if (!animeId) return json({ success: false, message: 'animeId required' }, { status: 400 });
+	// A lease is the only thing that makes a heartbeat payable, so it is only minted
+	// for a title the catalogue knows. Without this an account could accrue watch
+	// history, episode counts and XP for shows that do not exist.
+	if (!knownAnime(animeId))
+		return json({ success: false, message: 'Unknown title' }, { status: 404 });
 	const { lease, claims } = issueLease(user.id, animeId, episodeId);
 	const store = db();
 	store.watch_sessions ??= [];
