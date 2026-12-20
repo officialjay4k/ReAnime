@@ -3376,3 +3376,13 @@ its only writes are a full-replacement flag PUT and a Turnstile check, and repla
 either is harmless, so a replay window would be ceremony.
 Final state: 52 test files, 402 tests, 0 type errors, node and cloudflare builds
 clean, main pushed and deploy-ready.
+CI verification on GitHub, not assumed: run 50665830810 for f3a28b3 (main HEAD)
+completed success — Lint, Typecheck, Test and Build all passed. The two red runs
+before it are explained: ea71b57 and d90f38d failed at the Typecheck step on the
+`connect({ tls })` overload error in store-backup.ts, which 870e34d fixed; every
+run since is green. Lint locally is 0 errors, 28 pre-existing warnings.
+Deploy: ci.yml runs test and build:cf on push to main but has no wrangler deploy
+step, so deploying is a separate action. Because build:cf now runs the entry
+patch, any deploy path that goes through `npm run build:cf` gets the cron handler;
+a path that calls vite build and wrangler deploy directly would not, and that is
+the one assumption worth confirming with whoever owns the deploy.
