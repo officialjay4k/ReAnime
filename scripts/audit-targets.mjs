@@ -20,8 +20,15 @@ const page = await ctx.newPage();
 let total = 0;
 
 for (const route of routes) {
-	await page.goto(BASE + route, { waitUntil: 'networkidle' }).catch(() => {});
-	await page.waitForTimeout(500);
+	// `networkidle` never settles on a page that polls chat, and a dialog that scales
+        // in at 0.93 measures 41 px while it is still moving. Wait for the document, then
+        // for the settled layout, and measure that.
+	await page.goto(BASE + route, { waitUntil: 'domcontentloaded', timeout: 30_000 }).catch(() => {});
+	await page.waitForTimeout(1200);
+	await page.addStyleTag({
+		content: '*, *::before, *::after { animation: none !important; transition: none !important; }'
+	});
+	await page.waitForTimeout(150);
 	const small = await page.evaluate(() => {
 		const out = [];
 		const selector = 'button, [role="button"], a[href], input:not([type="hidden"]), select, [role="tab"], [role="menuitem"]';

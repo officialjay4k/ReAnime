@@ -21,8 +21,12 @@
 	let exhausted = $state(false);
 
 	// Pagination can hand back a post the first page already showed; the feed keys on id.
+	// A published post has to show up without a reload: the page data keeps its
+	// own copy, so a fresh first page sits in front of it and the id filter keeps
+	// the two from doubling up.
+	let fresh = $state<any[]>([]);
 	const posts = $derived(
-		([...(data.posts ?? []), ...more] as any[]).filter(
+		([...fresh, ...(data.posts ?? []), ...more] as any[]).filter(
 			(p, i, all) => all.findIndex((other) => other.id === p.id) === i
 		)
 	);
@@ -172,6 +176,10 @@
 			wholeSpoiler = false;
 			previewMode = false;
 			composerOpen = false;
+			const listed = await fetch(`/api/v1/community/posts?sort=${sort}`, { cache: 'no-store' })
+				.then((r) => (r.ok ? r.json() : null))
+				.catch(() => null);
+			if (listed?.posts) fresh = listed.posts;
 			await invalidateAll();
 		} catch {
 			toasts.push('Post', 'Could not publish that post.', 'error');
@@ -897,6 +905,7 @@
 								<button
 									class="inline-flex h-9 items-center justify-center gap-1 rounded-full bg-primary px-4 text-[0.8rem] font-bold text-primary-foreground transition hover:bg-primary/80 disabled:pointer-events-none disabled:opacity-50 lg:px-5"
 									type="button"
+									aria-label="Publish post"
 									disabled={!title.trim() || !content.trim()}
 									onclick={submit}>Post</button
 								>
@@ -1623,6 +1632,7 @@
 <button
 	class="group fixed top-1/2 right-0 z-50 flex -translate-y-1/2 items-center gap-2 rounded-l-lg border border-r-0 border-border bg-card px-2 py-3 text-muted-foreground transition hover:text-foreground"
 	type="button"
+	hidden={composerOpen}
 	onclick={async () => {
 		await fetch('/api/v1/community/mark-all-read', { method: 'POST' }).catch(() => null);
 	}}

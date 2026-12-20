@@ -7,14 +7,27 @@ import {
 	pgEnabled,
 	ensureSchema,
 	loadDoc,
+	writeCollection,
 	writeDoc,
 	insertDoc,
-	currentVersion
+	currentVersion,
+	schemaName
 } from '$lib/server/pg';
-import { getEdgeCache } from '$lib/server/edge-cache';
+import { getEdgeCache, edgeGet, edgePut } from '$lib/server/edge-cache';
 
 const STORE_CACHE_KEY = 'https://ch.4kun.top/__store-cache/doc';
+const STORE_VERSION_KEY = 'https://ch.4kun.top/__store-cache/version';
 const STORE_LAST_KEY = 'https://ch.4kun.top/__store-cache/doc/last';
+
+/**
+ * One cache namespace per document.
+ *
+ * `cloudhub` and `reanime` both answer at `state/main`. A tool or a preview
+ * deployment pointed at the other schema would otherwise write its version under
+ * the live key, and the live isolates would compare against a number that belongs
+ * to a different document.
+ */
+const scopedKey = (key: string): string => `${key}/${encodeURIComponent(schemaName())}`;
 
 export type Role = 'User' | 'Mod' | 'Admin';
 
@@ -73,6 +86,14 @@ export interface User {
 	seleniteSpent?: number;
 	last_claim: string | null;
 	claimed_quests: string[];
+	/** Set when payouts are paused for review; never a ban, and it lapses on its own. */
+	trust?: {
+		frozen_at?: string;
+		frozen_until?: string;
+		reason?: string;
+		/** When each concurrent-session strike landed, newest last. Pruned to an hour. */
+		strikes?: number[];
+	};
 	email_verified?: boolean;
 	verify_token?: string | null;
 	verify_expires?: string | null;
@@ -336,6 +357,8 @@ export interface DB {
 	xp_awards?: import('./xp-award').AwardRow[];
 	/** Every Selenite payment, paid or refused. */
 	aura_awards?: import('./aura').AuraRow[];
+	/** Signed watch leases and the seconds accounted against them. */
+	watch_sessions?: import('./watch-guard').WatchSession[];
 }
 
 export interface NewsViewRow {
@@ -388,16 +411,22 @@ export interface InviteRow {
 	uses: { user_id: string; at: string }[];
 }
 
-const DATA_DIR =
+/**
+ * Read from the environment on every call rather than once at import: a runner
+ * that keeps this module alive across test files would otherwise pin the first
+ * file's directory, and two suites would end up writing one document.
+ */
+const resolveDataDir = (): string =>
 	process.env.REANIME_DATA_DIR ??
 	join(
 		process.env.VERCEL ? '/tmp' : process.cwd(),
 		process.env.VERCEL ? 'reanime' : 'data/runtime'
 	);
-const DB_FILE = join(DATA_DIR, 'db.json');
 
 /** Writable state directory, shared by every runtime cache we keep. */
-export const dataDir = (): string => DATA_DIR;
+export const dataDir = (): string => resolveDataDir();
+
+const dbFile = (): string => join(resolveDataDir(), 'db.json');
 
 export const hashPassword = (password: string): string => {
 	const salt = randomBytes(16).toString('hex');
@@ -668,7 +697,7 @@ function hydrate(doc: DB): DB {
 	if (!Array.isArray(doc.invites)) doc.invites = [];
 	if (!Array.isArray(doc.quests)) doc.quests = [];
 	if (!Array.isArray(doc.shop)) doc.shop = [];
-	return doc;
+	return pruneDoc(doc);
 }
 
 // Sync scripts rewrite the db file out of process; reload when the file is newer.
@@ -684,21 +713,36 @@ export function db(): DB {
 	}
 	// Workers have no filesystem; the document lives in Postgres there.
 	try {
-		mkdirSync(DATA_DIR, { recursive: true });
+		mkdirSync(resolveDataDir(), { recursive: true });
 	} catch {
 		cache ??= seed();
 		return cache;
 	}
-	const stamp = existsSync(DB_FILE) ? statSync(DB_FILE).mtimeMs : 0;
+	const file = dbFile();
+	const present = existsSync(file);
+	const stamp = present ? statSync(file).mtimeMs : 0;
 	if (cache && stamp <= cacheStamp) return cache;
-	if (existsSync(DB_FILE)) {
-		cache = hydrate(JSON.parse(readFileSync(DB_FILE, 'utf8')) as DB);
-	} else {
-		cache = seed();
-		writeFileSync(DB_FILE, JSON.stringify(cache, null, 1));
-	}
-	cacheStamp = existsSync(DB_FILE) ? statSync(DB_FILE).mtimeMs : Date.now();
+	const fresh = present ? hydrate(JSON.parse(readFileSync(file, 'utf8')) as DB) : seed();
+	if (!present) writeFileSync(file, JSON.stringify(fresh, null, 1));
+	if (cache) mergeInPlace(cache, fresh);
+	else cache = fresh;
+	cacheStamp = existsSync(file) ? statSync(file).mtimeMs : Date.now();
 	return cache;
+}
+
+/**
+ * Fold a freshly read document into the live one, in place.
+ *
+ * Handlers take `db()` and then `await` the request body, so a reference can be
+ * held across an await. Replacing the object on reload left those holders writing
+ * into an orphan that `save()` never serialised: a signup's session vanished on the
+ * next request and the page answered 401 while the cookie was still valid.
+ */
+function mergeInPlace(live: DB, fresh: DB): void {
+	const target = live as unknown as Record<string, unknown>;
+	for (const key of Object.keys(fresh) as (keyof DB)[]) {
+		target[key as string] = fresh[key];
+	}
 }
 
 /**
@@ -706,6 +750,16 @@ export function db(): DB {
  * db.json (or the built-in seed) the first time. No-op without DATABASE_URL.
  */
 export const storeReady = (): boolean => Boolean(cache);
+
+/**
+ * Which document this isolate is serving, and how big it is.
+ *
+ * A deploy once pointed production at the wrong schema and nothing in the health
+ * answer said so: the probe reported `UP`, and the member list it served was a
+ * copy frozen weeks earlier. These two numbers make that visible from outside.
+ */
+export const storeVersion = (): number => pgVersion;
+export const storeBytes = (): number => (cache ? JSON.stringify(cache).length : 0);
 
 /**
  * Serves the colo copy of the last document that loaded, for a cold isolate that
@@ -716,7 +770,7 @@ export async function recoverFromEdge(): Promise<boolean> {
 	const edge = getEdgeCache();
 	if (!edge) return false;
 	try {
-		const last = await edge.match(STORE_LAST_KEY);
+		const last = await edge.match(scopedKey(STORE_LAST_KEY));
 		if (!last) return false;
 		const stored = (await last.json()) as { doc: DB; version: number };
 		cache = stored.doc;
@@ -735,65 +789,25 @@ let initPromise: Promise<void> | null = null;
  * instead of each racing a null store, and a failed load falls back to the colo
  * copy rather than leaving the isolate empty.
  */
-/**
- * Reload the document from Postgres into this isolate.
- *
- * An isolate keeps the copy it loaded at start, so a session created by another
- * isolate stays invisible here until it is recycled. Anything that reads an
- * identity it just wrote asks for a refresh first.
- */
-export async function refreshFromDatabase(): Promise<boolean> {
-        if (!pgEnabled()) return false;
-        const row = await Promise.race([
-                loadDoc<DB>().catch(() => null),
-                new Promise<null>((resolve) => setTimeout(() => resolve(null), 8_000))
-        ]);
-        if (!row) return false;
-        cache = hydrate(row.doc);
-        pgVersion = row.version;
-        base = cloneDoc(row.doc);
-        return true;
-}
-
-/**
- * How long an isolate may answer from the copy it already holds.
- *
- * Writes are deltas replayed onto the committed document, so a stale base makes
- * a deletion look intentional: a row another isolate added since this copy was
- * loaded is absent here, and the next flush removes it. Re-reading inside this
- * window keeps that exposure to seconds instead of the isolate's lifetime.
- */
-const DOC_FRESH_MS = 5_000;
-let loadedAt = 0;
-
 export async function initStore(): Promise<void> {
-        if (initPromise) await initPromise;
-        if (initialised && Date.now() - loadedAt < DOC_FRESH_MS) return;
-        initPromise = initStoreOnce()
-                .catch(async (err) => {
-                        console.error('[db] init failed:', (err as Error).message);
-                        const recovered = await recoverFromEdge();
-                        if (!recovered) {
-                                // Nothing cached: allow a later request to try the database again.
-                                initialised = false;
-                                initPromise = null;
-                        }
-                })
-                .finally(() => {
-                        loadedAt = Date.now();
-                });
-        return initPromise;
+	if (initPromise) return initPromise;
+	initPromise = initStoreOnce().catch(async (err) => {
+		console.error('[db] init failed:', (err as Error).message);
+		const recovered = await recoverFromEdge();
+		if (!recovered) {
+			// Nothing cached: allow a later request to try the database again.
+			initialised = false;
+			initPromise = null;
+		}
+	});
+	return initPromise;
 }
 
 async function initStoreOnce(): Promise<void> {
-        const reloading = initialised;
-        initialised = true;
-        if (!pgEnabled()) return;
-        if (reloading) {
-                await refreshFromDatabase();
-                return;
-        }
-        lastInit = Date.now();
+	if (initialised) return;
+	initialised = true;
+	if (!pgEnabled()) return;
+	lastInit = Date.now();
 	// Schema DDL is only needed the first time the database is used; a cold isolate
 	// that finds the table already there spends its one round trip on the document.
 	// The document is large enough that a cold isolate waiting on Postgres shows up
@@ -802,7 +816,9 @@ async function initStoreOnce(): Promise<void> {
 	const edge = getEdgeCache();
 	if (edge) {
 		try {
-			const hit = (await edge.match(STORE_CACHE_KEY)) ?? (await edge.match(STORE_LAST_KEY));
+			const hit =
+				(await edge.match(scopedKey(STORE_CACHE_KEY))) ??
+				(await edge.match(scopedKey(STORE_LAST_KEY)));
 			if (hit) {
 				const stored = (await hit.json()) as { doc: DB; version: number };
 				cache = stored.doc;
@@ -825,7 +841,7 @@ async function initStoreOnce(): Promise<void> {
 			try {
 				const body = JSON.stringify({ doc: cache, version: pgVersion });
 				await edge.put(
-					STORE_CACHE_KEY,
+					scopedKey(STORE_CACHE_KEY),
 					new Response(body, {
 						headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=300' }
 					})
@@ -833,7 +849,7 @@ async function initStoreOnce(): Promise<void> {
 				// A copy that outlives the fresh window: when Postgres stalls, serving a
 				// ten-minute-old document beats a ten-second first paint.
 				await edge.put(
-					STORE_LAST_KEY,
+					scopedKey(STORE_LAST_KEY),
 					new Response(body, {
 						headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=600' }
 					})
@@ -863,35 +879,102 @@ async function initStoreOnce(): Promise<void> {
  */
 let lastInit = 0;
 
-export async function refreshStore(): Promise<void> {
+/**
+ * The version probe is one small row, but it is one round trip on every request
+ * that reaches this isolate. Most of them find the same number, so the answer is
+ * shared through the colo cache for a few seconds: a reader is at most that far
+ * behind, and a caller that needs certainty passes `force`.
+ */
+/**
+ * Counters for the read path. They are what "edge cache hit rate" means here:
+ * how often a request was answered from the local copy, from the shared version
+ * answer, or by reading the whole document. `/api/v1/health` reports them.
+ */
+export const storeMetrics = {
+	probes: 0,
+	probeHits: 0,
+	docReads: 0,
+	writes: 0,
+	/** Writes that sent one collection instead of the whole document. */
+	partialWrites: 0,
+	/** Bytes a full-document write would have sent for those. */
+	partialSavedBytes: 0,
+	reset() {
+		this.probes = 0;
+		this.probeHits = 0;
+		this.docReads = 0;
+		this.partialWrites = 0;
+		this.partialSavedBytes = 0;
+		this.writes = 0;
+	}
+};
+
+const VERSION_TTL = 5;
+let probing: Promise<void> | null = null;
+
+async function probeVersion(): Promise<number> {
+	const hit = await edgeGet(scopedKey(STORE_VERSION_KEY));
+	if (hit) {
+		const cached = (await hit.json().catch(() => null)) as { version?: number } | null;
+		if (typeof cached?.version === 'number') return cached.version;
+	}
+	const version = await currentVersion();
+	await edgePut(
+		scopedKey(STORE_VERSION_KEY),
+		new Response(JSON.stringify({ version }), {
+			headers: {
+				'content-type': 'application/json',
+				'cache-control': `public, max-age=${VERSION_TTL}`
+			}
+		})
+	);
+	return version;
+}
+
+/**
+ * Serverless instances each hold a copy of the document, so a request must not
+ * act on a stale one. Refreshing per request keeps reads current; the write path
+ * merges when another instance committed first, so appends (signups, chat,
+ * comments) are never dropped by a lost update.
+ *
+ * One probe runs at a time per isolate: a page that fans out eight calls used to
+ * queue eight identical version queries behind a pool of two connections.
+ */
+export async function refreshStore(options: { force?: boolean } = {}): Promise<void> {
 	// A fresh isolate just read the document; a second read in the same breath only
 	// adds a round trip to the first paint.
-	if (Date.now() - lastInit < 1000) return;
+	if (!options.force && Date.now() - lastInit < 1000) return;
 	if (!pgEnabled() || !cache) return;
 	// Inline mode has no background write to protect, and skipping the check while
 	// dirty left an isolate serving its own stale copy forever.
 	if (!inlineWrites && (dirty || pending)) return;
+	if (probing) return probing;
 	const now = Date.now();
-	if (now - lastRefresh < 200) return;
+	if (!options.force && now - lastRefresh < 2_000) return;
 	lastRefresh = now;
-	try {
-		// A version probe is one small row; the document is 12 kB. Most requests
-		// find the version unchanged and stop here.
-		if ((await currentVersion()) <= pgVersion) return;
-		const row = await loadDoc<DB>();
-		// The awaits above are real interleaving points: a handler in this isolate
-		// may have started mutating while the read was in flight.
-		if (!row) return;
-		if (!inlineWrites && (dirty || pending)) return;
-		if (row.version > pgVersion) {
-			adopt(dirty ? mergeDocs(row.doc, cache) : row.doc);
-			// What is committed is the remote copy, so our unsaved rows still diff out.
-			base = cloneDoc(row.doc);
-			pgVersion = row.version;
+	probing = (async () => {
+		try {
+			// A version probe is one small row; the document is 30 kB. Most requests
+			// find the version unchanged and stop here.
+			if (!options.force && (await probeVersion()) <= pgVersion) return;
+			const row = await loadDoc<DB>();
+			// The awaits above are real interleaving points: a handler in this isolate
+			// may have started mutating while the read was in flight.
+			if (!row) return;
+			if (!inlineWrites && (dirty || pending)) return;
+			if (row.version > pgVersion || options.force) {
+				adopt(dirty && !remoteWins(cache, row.doc) ? mergeDocs(row.doc, cache) : row.doc);
+				// What is committed is the remote copy, so our unsaved rows still diff out.
+				base = cloneDoc(row.doc);
+				pgVersion = row.version;
+			}
+		} catch (err) {
+			console.error('[db] refresh failed:', (err as Error).message);
+		} finally {
+			probing = null;
 		}
-	} catch (err) {
-		console.error('[db] refresh failed:', (err as Error).message);
-	}
+	})();
+	return probing;
 }
 
 export const COLLECTIONS = [
@@ -917,20 +1000,48 @@ export const COLLECTIONS = [
 	'media',
 	'news_views',
 	'chess_tables',
-	'chess_games'
+	'chess_games',
+	'watch_sessions'
 ] as const;
 
-/** Additive merge: remote wins for known ids, our new rows are appended. */
-function mergeDocs(remote: DB, local: DB): DB {
+/**
+ * Additive merge: the committed row wins for a known identity, our new rows are
+ * appended. Identity comes from `rowKey`, not from `id`: a session carries a
+ * token, a watchlist entry a user/anime pair, a vote a user/target triple. Matching
+ * on `id` dropped all three, so a sign-in made on one isolate vanished the moment
+ * another isolate committed — which is what made a comment POST answer 401 while
+ * the page still showed the user signed in.
+ */
+/**
+ * A purge is a deletion the additive merge cannot see: a row missing from the
+ * remote copy looks exactly like a row this isolate has not written yet, so
+ * `mergeDocs` puts it back and the next write commits it. `reset_token` marks the
+ * document generation instead — when the remote carries a different token the
+ * remote wins outright and unsaved local rows are dropped, which is what an admin
+ * purge means.
+ */
+const resetToken = (doc: DB | null): string =>
+	String((doc as unknown as Record<string, unknown> | null)?.reset_token ?? '');
+
+export const remoteWins = (local: DB | null, remote: DB): boolean =>
+	Boolean(local) && resetToken(local) !== resetToken(remote);
+
+export function mergeDocs(remote: DB, local: DB): DB {
 	const merged = { ...remote } as DB;
-	for (const key of COLLECTIONS) {
-		const localRows = (local as unknown as Record<string, { id?: string }[]>)[key];
+	for (const key of collectionNames(remote, local)) {
+		const localRows = (local as unknown as Record<string, Record<string, any>[]>)[key];
 		if (!Array.isArray(localRows)) continue;
 		const remoteRows = (
-			(remote as unknown as Record<string, { id?: string }[]>)[key] ?? []
+			(remote as unknown as Record<string, Record<string, any>[]>)[key] ?? []
 		).slice();
-		const seen = new Set(remoteRows.map((r) => r.id));
-		for (const row of localRows) if (row.id && !seen.has(row.id)) remoteRows.push(row);
+		const seen = new Set(remoteRows.map((row) => rowKey(key, row)));
+		for (const row of localRows) {
+			const id = rowKey(key, row);
+			if (!seen.has(id)) {
+				remoteRows.push(row);
+				seen.add(id);
+			}
+		}
 		(merged as unknown as Record<string, unknown>)[key] = remoteRows;
 	}
 	return merged;
@@ -956,7 +1067,12 @@ const ROW_KEY: Record<string, (row: Record<string, any>) => string> = {
 	progress: (r) => String(r.id ?? `${r.user_id}|${r.anime_id}|${r.episode_id}`),
 	news_views: (r) => String(r.id ?? r.slug ?? ''),
 	chess_games: (r) => String(r.id ?? r.table_id ?? ''),
-	chess_tables: (r) => String(r.id ?? r.code ?? '')
+	chess_tables: (r) => String(r.id ?? r.code ?? ''),
+	// One claim per user, item and day; the timestamp supplies the day.
+	shop_claims: (r) => `${r.user_id}|${r.item_id}|${String(r.at ?? '').slice(0, 10)}`,
+	level_events: (r) => `${r.user_id}|${r.level}`,
+	invites: (r) => String(r.code ?? r.id ?? ''),
+	watch_sessions: (r) => String(r.id ?? `${r.user_id}|${r.anime_id}|${r.episode_id}`)
 };
 
 const rowKey = (collection: string, row: Record<string, any>): string => {
@@ -1087,34 +1203,8 @@ const MAX_NOTIFICATIONS_PER_USER = 200;
 const MAX_LEVEL_EVENTS = 500;
 const DOC_WARN_BYTES = 1_000_000;
 
-export function prune(doc: DB): void {
-	const now = Date.now();
-	if (Array.isArray(doc.sessions)) {
-		// Sessions carry no expiry of their own; 30 days matches the cookie.
-		doc.sessions = doc.sessions.filter((s) => {
-			const at = Date.parse(s.created_at ?? '');
-			return Number.isNaN(at) || now - at < 30 * 86_400_000;
-		});
-	}
-	if (Array.isArray(doc.notifications)) {
-		const byUser = new Map<string, Notification[]>();
-		for (const n of doc.notifications) {
-			const list = byUser.get(n.user_id) ?? [];
-			list.push(n);
-			byUser.set(n.user_id, list);
-		}
-		const kept: Notification[] = [];
-		for (const list of byUser.values()) {
-			list.sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
-			kept.push(...list.slice(0, MAX_NOTIFICATIONS_PER_USER));
-		}
-		doc.notifications = kept;
-	}
-	if (Array.isArray(doc.level_events) && doc.level_events.length > MAX_LEVEL_EVENTS) {
-		doc.level_events = doc.level_events.slice(-MAX_LEVEL_EVENTS);
-	}
-	if (Array.isArray(doc.chat) && doc.chat.length > 30) doc.chat = doc.chat.slice(-30);
-}
+/** Rows the pruning rules have dropped since this isolate started. */
+export const pruneMetrics = { sessions: 0, watchSessions: 0 };
 
 let writeEpoch = 0;
 
@@ -1124,7 +1214,7 @@ export const writeMark = (): number => writeEpoch;
 export function save(): void {
 	if (!cache) return;
 	writeEpoch++;
-	prune(cache);
+	pruneDoc(cache);
 	if (pgEnabled() && Buffer.byteLength(JSON.stringify(cache)) > DOC_WARN_BYTES) {
 		console.warn(
 			`[db] document is ${(Buffer.byteLength(JSON.stringify(cache)) / 1024 / 1024).toFixed(2)} MB`
@@ -1132,9 +1222,10 @@ export function save(): void {
 	}
 	if (!pgEnabled()) {
 		try {
-			mkdirSync(dirname(DB_FILE), { recursive: true });
-			writeFileSync(DB_FILE, JSON.stringify(cache, null, 1));
-			cacheStamp = statSync(DB_FILE).mtimeMs;
+			const file = dbFile();
+			mkdirSync(dirname(file), { recursive: true });
+			writeFileSync(file, JSON.stringify(cache, null, 1));
+			cacheStamp = statSync(file).mtimeMs;
 		} catch {
 			// Read-only runtime: the in-memory copy serves this instance.
 		}
@@ -1152,14 +1243,177 @@ export function save(): void {
  * what makes a retry safe: another instance's unrelated rows stay, ours land,
  * and an update to a row both of us touched resolves to the newest writer.
  */
+/**
+ * Collections that only ever grow are trimmed here, not in the handlers: the
+ * document is read and written whole, so an audit log nobody prunes becomes the
+ * egress bill. User content (posts, comments, lists, messages) is never touched.
+ */
+const SESSION_KEEP = 8;
+const SESSION_MAX_AGE_DAYS = 30;
+const AWARD_KEEP = 200;
+const LEVEL_EVENT_KEEP = 40;
+
+export function pruneDoc(doc: DB): DB {
+	const now = Date.now();
+	// The cookie lives 30 days, so a row older than that can no longer authenticate
+	// anyone; keeping it only grows the document every write has to send.
+	const cutoff = now - SESSION_MAX_AGE_DAYS * 86_400_000;
+
+	const byUser = new Map<string, typeof doc.sessions>();
+	for (const session of doc.sessions ?? []) {
+		const at = Date.parse(session.created_at ?? '') || 0;
+		if (at && at < cutoff) {
+			pruneMetrics.sessions++;
+			continue;
+		}
+		const list = byUser.get(session.user_id) ?? [];
+		list.push(session);
+		byUser.set(session.user_id, list);
+	}
+	const beforeCap = [...byUser.values()].reduce((n, list) => n + list.length, 0);
+	doc.sessions = [...byUser.values()].flatMap((list) =>
+		list.length <= SESSION_KEEP
+			? list
+			: [...list]
+					.sort((a, b) => Date.parse(b.created_at ?? '') - Date.parse(a.created_at ?? ''))
+					.slice(0, SESSION_KEEP)
+	);
+	pruneMetrics.sessions += beforeCap - doc.sessions.length;
+
+	if (Array.isArray(doc.watch_sessions)) {
+		// A session with no heartbeat for two days can never pay out: the lease expired
+		// long ago, and a payout needs beats.
+		const beforeWatch = doc.watch_sessions.length;
+		doc.watch_sessions = doc.watch_sessions.filter((s) => {
+			const at = Date.parse(s.last_beat_at ?? s.started_at ?? '');
+			return Number.isNaN(at) || now - at < 2 * 86_400_000;
+		});
+		pruneMetrics.watchSessions += beforeWatch - doc.watch_sessions.length;
+	}
+
+	if (Array.isArray(doc.notifications)) {
+		const perUser = new Map<string, Notification[]>();
+		for (const n of doc.notifications) {
+			const list = perUser.get(n.user_id) ?? [];
+			list.push(n);
+			perUser.set(n.user_id, list);
+		}
+		const kept: Notification[] = [];
+		for (const list of perUser.values()) {
+			list.sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+			kept.push(...list.slice(0, MAX_NOTIFICATIONS_PER_USER));
+		}
+		doc.notifications = kept;
+	}
+
+	if (Array.isArray(doc.chat) && doc.chat.length > 30) doc.chat = doc.chat.slice(-30);
+
+	const trimAwards = <T extends { user_id: string }>(rows: T[] | undefined): T[] | undefined => {
+		if (!rows || rows.length <= AWARD_KEEP * 4) return rows;
+		const counts = new Map<string, number>();
+		const kept: T[] = [];
+		for (const row of rows) {
+			const seen = counts.get(row.user_id) ?? 0;
+			if (seen >= AWARD_KEEP) continue;
+			counts.set(row.user_id, seen + 1);
+			kept.push(row);
+		}
+		return kept;
+	};
+	doc.xp_awards = trimAwards(doc.xp_awards);
+	doc.aura_awards = trimAwards(doc.aura_awards);
+
+	if (Array.isArray(doc.level_events) && doc.level_events.length > LEVEL_EVENT_KEEP * 4) {
+		// Keep each account's newest level-ups, not its first ones: the profile shows
+		// recent history, so trimming from the front would hide what people came to see.
+		const counts = new Map<string, number>();
+		const kept: typeof doc.level_events = [];
+		for (let i = doc.level_events.length - 1; i >= 0; i--) {
+			const row = doc.level_events[i];
+			const seen = counts.get(row.user_id) ?? 0;
+			if (seen >= LEVEL_EVENT_KEEP) continue;
+			counts.set(row.user_id, seen + 1);
+			kept.push(row);
+		}
+		doc.level_events = kept.reverse();
+	}
+	return doc;
+}
+
 const MAX_WRITE_ATTEMPTS = 6;
+
+/**
+ * The document is the unit of storage, so a write has to send all of it. It does
+ * not have to *read* all of it first: the common case is that nothing else has
+ * committed since this isolate last looked, and the version in the `where`
+ * clause already proves that. Reading first cost 31 kB per like.
+ */
+/**
+ * Collections written often enough that sending the whole document for one row
+ * is waste. Everything else keeps the full-document path: it is simpler, and the
+ * saving only matters where the traffic is.
+ */
+export const PARTIAL_WRITE_KEYS = new Set([
+	'chat',
+	'messages',
+	'sessions',
+	'notifications',
+	'votes',
+	'progress',
+	'watch_sessions',
+	'xp_awards',
+	'aura_awards',
+	'news_views'
+]);
+
+/**
+ * True when the delta is one collection and no top-level value, and that
+ * collection is one the partial path covers.
+ */
+export function canWritePartial(delta: Delta): boolean {
+	const touched = Object.keys(delta.collections);
+	return (
+		touched.length === 1 &&
+		Object.keys(delta.top).length === 0 &&
+		PARTIAL_WRITE_KEYS.has(touched[0])
+	);
+}
 
 async function commit(delta: Delta, origin: DB): Promise<boolean> {
 	if (delta.empty) return true;
 	for (let attempt = 0; attempt < MAX_WRITE_ATTEMPTS; attempt++) {
+		if (attempt === 0 && cache && pgVersion > 0) {
+			const optimistic = pruneDoc(applyDelta(cache, delta));
+			// A single-collection delta rewrites one key, not the document.
+			const touched = Object.keys(delta.collections);
+			const narrow =
+				touched.length === 1 &&
+				Object.keys(delta.top).length === 0 &&
+				PARTIAL_WRITE_KEYS.has(touched[0]);
+			const written = narrow
+				? await writeCollection(touched[0], (optimistic as never)[touched[0]] ?? [], pgVersion)
+				: await writeDoc(optimistic, pgVersion);
+			storeMetrics.writes++;
+			if (written !== null && narrow) {
+				storeMetrics.partialWrites++;
+				storeMetrics.partialSavedBytes += Math.max(
+					0,
+					JSON.stringify(optimistic).length -
+						JSON.stringify((optimistic as never)[touched[0]] ?? []).length
+				);
+			}
+			if (written !== null) {
+				const leftover = diffDoc(origin, cache);
+				base = cloneDoc(optimistic);
+				adopt(applyDelta(optimistic, leftover));
+				pgVersion = written;
+				return true;
+			}
+			// Another instance committed in between: fall through to the read-and-replay.
+		}
 		const remote = await loadDoc<DB>();
 		const source = remote ? remote.doc : cache!;
-		const next = applyDelta(source, delta);
+		const next = pruneDoc(applyDelta(source, delta));
 		const version = remote ? await writeDoc(next, remote.version) : await insertDoc(next);
 		if (version !== null) {
 			// Anything a handler changed while this write was in flight
@@ -1259,22 +1513,29 @@ export async function flush(): Promise<void> {
 		dirty = false;
 		return;
 	}
-        dirty = false;
-        lastInlineWrite = Date.now();
-        // A whole-document write lost rows whenever another instance committed first:
-        // the fallback appended only rows carrying an `id`, so a session, a vote or a
-        // watchlist entry vanished on every conflict. Replaying the delta keeps them.
-        const origin = cloneDoc(cache);
-        const delta = diffDoc(base, origin);
-        if (delta.empty) return;
-        if (!(await commit(delta, origin))) {
-                dirty = true;
-                return;
-        }
+	dirty = false;
+	lastInlineWrite = Date.now();
+	let next = await writeDoc(cache, pgVersion);
+	if (next === null) {
+		// Another instance committed first: merge their rows in and retry once.
+		const remote = await loadDoc<DB>();
+		if (remote) {
+			// A generation change means rows were deleted remotely; merging our copy
+			// back would undo that deletion on the next write.
+			cache = remoteWins(cache, remote.doc) ? cloneDoc(remote.doc) : mergeDocs(remote.doc, cache);
+			pgVersion = remote.version;
+			next = await writeDoc(cache, pgVersion);
+		}
+	}
+	if (next === null) {
+		dirty = true;
+		return;
+	}
+	pgVersion = next;
 	const edge = getEdgeCache();
 	if (edge) {
-		await edge.delete(STORE_CACHE_KEY).catch(() => {});
-		await edge.delete(STORE_LAST_KEY).catch(() => {});
+		await edge.delete(scopedKey(STORE_CACHE_KEY)).catch(() => {});
+		await edge.delete(scopedKey(STORE_LAST_KEY)).catch(() => {});
 	}
 }
 
@@ -1325,8 +1586,10 @@ export const selfUser = (u: User) => ({
 export const publicUser = (u: User) => ({
 	id: u.id,
 	username: u.username,
-	name: u.username,
-	displayName: u.username,
+	// A member who set a display name expects to see it wherever their name
+	// appears; the username is the fallback, not the other way round.
+	name: u.display_name || u.username,
+	displayName: u.display_name || u.username,
 	bio: u.bio,
 	pfp: u.pfp,
 	avatar: avatarOf(u),
@@ -1340,7 +1603,10 @@ export const publicUser = (u: User) => ({
 	isPrivate: u.isPrivate,
 	showOnlineStatus: u.showOnlineStatus,
 	timezone: '',
-	website: '',
+	// Stored fields, not placeholders: the profile form writes the website and
+	// reads it back from this shape, so a hardcoded '' made the field look empty
+	// after every save.
+	website: u.website ?? '',
 	joinDate: u.created_at,
 	ago: timeAgoLong(u.created_at),
 	xp: u.xp,

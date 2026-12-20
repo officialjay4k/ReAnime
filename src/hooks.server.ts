@@ -2,6 +2,7 @@ import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
 import type { Handle, HandleServerError } from '@sveltejs/kit';
 import { applyDocumentCacheHeaders, isDocument } from '$lib/server/cache-headers';
 import { redirect } from '@sveltejs/kit';
+import { aliasTarget } from '$lib/server/aliases';
 import {
 	initStore,
 	recoverFromEdge,
@@ -11,7 +12,8 @@ import {
 	setUrgentWrite,
 	storeReady
 } from '$lib/server/db';
-import { beginRequest, setDatabaseUrl, setSchema } from '$lib/server/pg';
+import { currentUser, TOKEN_COOKIE } from '$lib/server/store';
+import { setDatabaseUrl, setSchema } from '$lib/server/pg';
 import { setAnivexaBase, setAnivexaFetch } from '$lib/server/anivexa';
 import { setEdgeCache } from '$lib/server/edge-cache';
 import { setStreamSecret } from '$lib/server/stream-token';
@@ -19,6 +21,7 @@ import { compressesUpstream } from '$lib/server/runtime';
 import { dev } from '$app/environment';
 import { initSentry, captureError } from '$lib/server/sentry';
 import { setInlineFeeds } from '$lib/server/news-feed';
+import { edge as edgeApi } from '$lib/server/edge/app';
 
 /** Resolve `work`, or give up after `ms` so a stalled dependency cannot hang the request. */
 async function deadline<T>(work: Promise<T>, label: string, ms: number): Promise<T | undefined> {
@@ -88,7 +91,25 @@ const compress = async (request: Request, response: Response): Promise<Response>
  * committed, and make sure our own writes are durable before the response
  * leaves, so a serverless instance can be recycled at any point.
  */
+/**
+ * `/api/edge/*` is answered by the Hono app before SvelteKit routing: these are
+ * binding-shaped answers (KV flags, R2 media, cached search) that should not pay
+ * for the page graph. Everything else falls through untouched.
+ */
+async function edgeRoute(event: Parameters<Handle>[0]['event']): Promise<Response | null> {
+	if (!event.url.pathname.startsWith('/api/edge/')) return null;
+	const env = (event.platform?.env ?? {}) as Record<string, unknown>;
+	return edgeApi.fetch(event.request, env as never, event.platform?.ctx as never);
+}
+
 export const handle: Handle = async ({ event, resolve }) => {
+	const handled = await edgeRoute(event);
+	if (handled) return handled;
+	// Old paths keep working; a redirect costs one round trip and no store access.
+	if (event.request.method === 'GET' || event.request.method === 'HEAD') {
+		const alias = aliasTarget(event.url.pathname, event.url.search);
+		if (alias) redirect(308, alias);
+	}
 	// Workers reach Postgres through Hyperdrive; the pool cannot read a binding.
 	const binding = (
 		event.platform?.env as { HYPERDRIVE?: { connectionString?: string } } | undefined
@@ -104,11 +125,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 		(event.platform as unknown as { caches?: { default?: Cache } } | undefined)?.caches?.default
 	);
 	setStreamSecret(env?.STREAM_TOKEN_SECRET);
-	beginRequest();
 	if (binding?.connectionString) setInlineWrites(true);
-	// A request that changes something must be on disk before it answers; reads
-	// may batch, and the debounce dropped a sign-in's own session row.
-	setUrgentWrite(event.request.method !== 'GET' && event.request.method !== 'HEAD');
 	if (binding?.connectionString)
 		setInlineFeeds(true, (work) => event.platform?.ctx?.waitUntil(work as Promise<void>));
 	initSentry();
@@ -120,10 +137,23 @@ export const handle: Handle = async ({ event, resolve }) => {
 		// A stale read is invisible; a request blocked behind a stalled Postgres is not.
 		// The document loads once per isolate, and the version poll runs in the background.
 		if (!storeReady()) {
-			// A cold isolate pays the connection cost. Three seconds is the most a
-			// person will wait for a first byte; past that the colo copy is better.
-			await deadline(initStore(), 'initStore', 3_000);
-			if (!storeReady()) await deadline(recoverFromEdge(), 'recover', 800);
+			// The colo copy first: a hit in this datacentre costs a millisecond, while
+			// Postgres costs a pooler handshake. A cold isolate that finds a copy paints
+			// at once and lets `initStore` finish behind the request.
+			await deadline(recoverFromEdge(), 'recover', 800);
+			if (!storeReady()) {
+				// Nothing cached: this request has to wait for the database. Three seconds
+				// is the most a person will wait for a first byte.
+				await deadline(initStore(), 'initStore', 3_000);
+				if (!storeReady()) await deadline(recoverFromEdge(), 'recover', 800);
+			}
+		}
+		void initStore().catch(() => {});
+		// A session this isolate has not seen yet is not a missing session: the sign-in
+		// may have been committed by another isolate a moment ago. One forced read per
+		// (isolate, session) pair, and only for a cookie the local copy does not know.
+		if (storeReady() && event.cookies.get(TOKEN_COOKIE) && !currentUser(event.cookies)) {
+			await deadline(refreshStore({ force: true }), 'auth-refresh', 1_500);
 		}
 		void refreshStore().catch(() => {});
 	}

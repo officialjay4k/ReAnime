@@ -110,7 +110,10 @@
 		}
 
 		// A settings page is a fresh page: open it at the top instead of
-		// inheriting whatever scroll position the browser restored.
+		// inheriting whatever scroll position the browser restored. The reset
+		// runs before the first frame only: a timer that fires later would move
+		// the pane out from under a pointer that is already on its way to a
+		// button.
 		const toTop = () => {
 			window.scrollTo(0, 0);
 			const main = document.querySelector<HTMLElement>('.settings-main');
@@ -118,7 +121,6 @@
 		};
 		toTop();
 		requestAnimationFrame(toTop);
-		setTimeout(toTop, 60);
 
 		if (initial !== 'account') {
 			const jump = () => {
@@ -129,8 +131,6 @@
 				setActiveNav(initial);
 			};
 			requestAnimationFrame(() => requestAnimationFrame(jump));
-			setTimeout(jump, 120);
-			setTimeout(jump, 500);
 		}
 		return () => document.body.classList.remove('has-settings-tabs');
 	});
@@ -890,11 +890,13 @@
 						<div class="form-row c-vqvdfg">
 							<div class="form-field c-vqvdfg">
 								<label for="edit-username">Username</label>
-								<p class="form-hint c-vqvdfg">3-10 characters, letters and numbers only.</p>
+								<p class="form-hint c-vqvdfg">
+									3-20 characters: letters, numbers, dots, dashes or underscores.
+								</p>
 								<input
 									id="edit-username"
 									type="text"
-									maxlength="10"
+									maxlength="20"
 									placeholder="username"
 									value={user.username}
 								/>
@@ -919,6 +921,7 @@
 								rows="3"
 								maxlength="500"
 								placeholder="Write something about yourself..."
+								value={user.bio ?? ''}
 							></textarea> <span class="char-count c-vqvdfg">0/500</span>
 						</div>
 						<div class="form-field c-vqvdfg">

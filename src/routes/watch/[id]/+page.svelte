@@ -498,6 +498,26 @@ import { toV1Subtitles, isMp4Source } from '$lib/player-v1/adapt';
 			.catch(() => {});
 	});
 
+        // Payouts are decided from this lease, not from the numbers posted below: the
+        // server counts the time the player has been open. A failed lease still saves
+        // progress, it just does not pay.
+        let lease = $state<string | null>(null);
+        let leaseFor = '';
+        async function ensureLease() {
+                if (!anime) return;
+                const key = `${anime.anime_id}:${epNumber}`;
+                if (lease && leaseFor === key) return;
+                try {
+                        const res = await post<{ lease?: string }>('/api/v1/watch/lease', {
+                                animeId: anime.anime_id,
+                                episodeId: epNumber
+                        });
+                        lease = res?.lease ?? null;
+                        leaseFor = key;
+                } catch {
+                        lease = null;
+                }
+        }
 	// The v1 player reports position only; duration arrives through onTimeUpdate.
 	const progressSaver = createProgressSaver({
 		target: () =>

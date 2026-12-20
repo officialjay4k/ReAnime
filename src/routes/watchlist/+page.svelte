@@ -200,6 +200,7 @@
 						href="/anime/{row.anime_id}"
 						class="relative block w-[52px] shrink-0 overflow-hidden rounded-md bg-zinc-900"
 						style="aspect-ratio:2/3"
+						aria-label={titleOf(row.anime ?? {}, ui.romajiTitles)}
 					>
 						<img
 							src={row.anime?.cover_image?.medium ?? row.anime?.cover_image?.large ?? ''}

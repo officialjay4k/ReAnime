@@ -1,5 +1,5 @@
 import type { LayoutServerLoad } from './$types';
-import { currentUserFresh, rankFor, titleFor } from '$lib/server/store';
+import { currentUser, rankFor, titleFor } from '$lib/server/store';
 import { selfUser, levelFromXp, projectSettings } from '$lib/server/db';
 
 /**
@@ -11,10 +11,9 @@ export const load: LayoutServerLoad = async ({ cookies, platform }) => {
 	const env = platform?.env as { PLAYER_V1?: string } | undefined;
 	// Default on: the flag exists to roll back, so a missing var keeps the port.
 	const features = { playerV1: (env?.PLAYER_V1 ?? 'on').toLowerCase() !== 'off' };
-	// The row, not the isolate's copy: a page served by an isolate that loaded its
-	// document before the sign-in would otherwise paint signed-out and the player
-	// would skip every progress write.
-	const session = await currentUserFresh(cookies);
+	// The hook refreshes the document when a cookie is unknown to this isolate, so
+	// the cached read is current by the time the shell renders.
+	const session = currentUser(cookies);
 	if (!session) {
 		return { user: null, settings: null, progress: null, rank: null, title: null, features };
 	}

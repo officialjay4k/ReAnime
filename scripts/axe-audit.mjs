@@ -37,14 +37,25 @@ for (const r of routes) {
   const crit = res.violations.filter((v) => v.impact === 'critical');
   const ser = res.violations.filter((v) => v.impact === 'serious');
   for (const v of res.violations) {
-    totals[v.id] = totals[v.id] || { impact: v.impact, nodes: 0, pages: new Set() };
+    totals[v.id] = totals[v.id] || { impact: v.impact, nodes: 0, pages: new Set(), samples: [] };
     totals[v.id].nodes += v.nodes.length;
     totals[v.id].pages.add(r);
+    // A rule name alone cannot be fixed; keep the first few selectors and snippets.
+    for (const node of v.nodes.slice(0, 3)) {
+      if (totals[v.id].samples.length < 6) {
+        totals[v.id].samples.push({ page: r, target: node.target.join(' '), html: (node.html || '').slice(0, 120), message: node.failureSummary?.split('\n')[0] ?? '' });
+      }
+    }
   }
   console.log(String(r).padEnd(28), 'critical', crit.length, 'serious', ser.length, 'all', res.violations.length);
 }
 console.log('--- rule totals');
 for (const [id, t] of Object.entries(totals).sort((a, b) => b[1].nodes - a[1].nodes).slice(0, 15)) {
   console.log(String(id).padEnd(34), t.impact, String(t.nodes).padStart(4), 'nodes on', t.pages.size, 'pages');
+  for (const sample of t.samples ?? []) {
+    console.log('   ', sample.page, '|', sample.target);
+    console.log('      ', sample.message);
+    console.log('      ', sample.html.replace(/\s+/g, ' '));
+  }
 }
 await browser.close();

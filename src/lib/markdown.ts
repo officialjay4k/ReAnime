@@ -1,17 +1,48 @@
 /**
  * Minimal Markdown for post bodies: the site renders headings, bold, italics,
  * inline code, links and inline images, and nothing else.
+ *
+ * The source is escaped before any markup is added, so a member cannot open a
+ * tag. What escaping does not stop is a scheme: `[x](javascript:alert(1))`
+ * survives escaping intact and becomes a live anchor. Every URL is therefore
+ * checked against an allowlist before it is written into `href` or `src`, and a
+ * refused URL keeps its text but loses the link.
  */
 const escapeHtml = (value: string) =>
 	value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
+/** Absolute http(s) or a single-slash path. Protocol-relative `//host` is not. */
+const SAFE_URL = /^(?:https?:\/\/[^\s]+|\/(?!\/)[^\s]*)$/i;
+
+const safeUrl = (raw: string): string | null => {
+	const url = raw.trim();
+	if (!url || !SAFE_URL.test(url)) return null;
+	// Entity-encoded quotes inside a value are inert, but a value that would
+	// decode into one is not worth the risk in an attribute we build by hand.
+	if (/&(?:#34|#39|quot|apos);/i.test(url)) return null;
+	return url;
+};
+
+const link = (label: string, href: string) => {
+	const url = safeUrl(href);
+	return url ? `<a href="${url}" rel="nofollow noopener">${label}</a>` : label;
+};
+
+const image = (alt: string, src: string) => {
+	const url = safeUrl(src);
+	return url ? `<img src="${url}" alt="${alt}" loading="lazy" />` : alt;
+};
+
 const inline = (text: string) =>
 	text
-		.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, '<img src="$2" alt="$1" loading="lazy" />')
-		.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, '<a href="$2" rel="nofollow noopener">$1</a>')
+		.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (_m, alt, src) => image(alt, src))
+		.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_m, label, href) => link(label, href))
 		.replace(/`([^`]+)`/g, '<code>$1</code>')
-		.replace(/\|\|([^|]+)\|\|/g, '<span class="cursor-pointer rounded bg-zinc-800 text-transparent transition-colors hover:text-zinc-300">$1</span>')
-.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+		.replace(
+			/\|\|([^|]+)\|\|/g,
+			'<span class="cursor-pointer rounded bg-zinc-800 text-transparent transition-colors hover:text-zinc-300">$1</span>'
+		)
+		.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
 		.replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<em>$2</em>');
 
 export function renderMarkdown(source: string): string {

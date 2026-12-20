@@ -11,6 +11,15 @@
 	let blocked = $state<any[]>(data.blocked ?? []);
 	let notifications = $state<any[]>(data.notifications ?? []);
 	let query = $state('');
+	// The lists start from the load and follow it afterwards: accepting a request
+	// calls invalidateAll(), and a $state() copy seeded once would keep showing the
+	// old rows after the fresh data arrived.
+	$effect(() => {
+		friends = data.friends ?? [];
+		requests = data.requests ?? [];
+		blocked = data.blocked ?? [];
+		notifications = data.notifications ?? [];
+	});
 	let tab = $state<'friends' | 'requests' | 'notifications' | 'blocked'>('friends');
 
 	const tabs = $derived([
@@ -43,6 +52,16 @@
 			await invalidateAll();
 		} catch {
 			toasts.push('Friends', 'Could not accept that request.', 'error');
+		}
+	}
+
+	async function remove(row: { username: string }) {
+		try {
+			await post('/api/v1/friends/remove', { username: row.username });
+			friends = friends.filter((f) => f.username !== row.username);
+			toasts.push('Removed', `${row.username} is no longer a friend.`, 'success');
+		} catch {
+			toasts.push('Could not remove', 'Try again in a moment.', 'error');
 		}
 	}
 
@@ -142,8 +161,13 @@
 								</div>
 								<a
 									href="/messages?to={friend.username}"
-									class="rounded border border-white/10 px-2 py-1 text-[11px] font-semibold text-zinc-400 hover:text-white"
+									class="row-action rounded border border-white/10 px-2 py-1 text-[11px] font-semibold text-zinc-400 hover:text-white"
 									>Message</a
+								>
+								<button
+									class="row-action rounded border border-white/10 px-2 py-1 text-[11px] font-semibold text-zinc-500 transition-colors hover:border-red-500/40 hover:text-red-300"
+									aria-label="Remove {friend.username} from friends"
+									onclick={() => remove(friend)}>Remove</button
 								>
 							</li>
 						{/each}
@@ -211,7 +235,7 @@
 								<p class="text-[11px] text-zinc-500">wants to be friends</p>
 							</div>
 							<button
-								class="rounded bg-primary px-3 py-1 text-xs font-bold text-black"
+								class="row-action rounded bg-primary px-3 py-1 text-xs font-bold text-black"
 								onclick={() => accept(r)}>Accept</button
 							>
 						</li>

@@ -250,7 +250,7 @@
 			<div class="lb-list flex flex-col gap-3" style={`row-gap: ${commentsGap}px`}>
 				{#if comments.length === 0}
 					<div
-						class="rounded-lg border border-dashed border-white/10 px-4 py-6 text-center text-[11px] text-white/40"
+						class="rounded-lg border border-dashed border-white/10 px-4 py-6 text-center text-[11px] text-white/60"
 					>
 						No comments this week yet.
 					</div>
@@ -482,7 +482,7 @@
 									class="bg-black/60 backdrop-blur-md rounded md:rounded-xl px-1.5 py-1 md:px-4 md:py-2 border border-white/10 flex flex-col items-center"
 								>
 									<span
-										class="text-[6px] md:text-[10px] font-black italic uppercase tracking-widest text-white/40 mb-0 md:mb-1"
+										class="text-[6px] md:text-[10px] font-black italic uppercase tracking-widest text-white/60 mb-0 md:mb-1"
 										>Total XP</span
 									>
 									<span

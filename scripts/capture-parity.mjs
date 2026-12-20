@@ -17,8 +17,10 @@ for (const route of routes) {
   const slug = route.replace(/[/?=&]+/g, '-').replace(/^-|-$/g, '') || 'home';
   for (const width of WIDTHS) {
     const page = await browser.newPage({ viewport: { width, height: 1100 } });
-    await page.goto(`${BASE}/${route}`, { waitUntil: 'networkidle' });
-    await page.waitForTimeout(900);
+    // `networkidle` never settles on pages that poll chat, so wait for the
+    // document and then a fixed settle.
+    await page.goto(`${BASE}/${route}`, { waitUntil: 'domcontentloaded' });
+    await page.waitForTimeout(1500);
     const file = `docs/parity/ours-${slug}-${width}.png`;
     await page.screenshot({ path: file });
     console.log(file);

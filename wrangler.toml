@@ -1,5 +1,5 @@
 name = "cloudhubv2-app"
-main = ".svelte-kit/cloudflare/_worker.js"
+main = "workers/entry.js"
 compatibility_date = "2025-09-01"
 compatibility_flags = ["nodejs_compat"]
 workers_dev = true
@@ -11,7 +11,15 @@ workers_dev = true
 # would only make every deploy on this branch fail.
 
 [vars]
-SUPABASE_TABLE = "state"
+# The live document. `cloudhub` is a stale copy of the same table: reading it
+# instead would serve a member list from before the split and quietly drop
+# everything written since. `tests/schema-config.test.ts` fails on a drift.
+PG_SCHEMA = "reanime"
+# Supabase's session pooler counts every connection an isolate opens; a big pool
+# per isolate multiplied by many isolates exhausted it and every query stalled.
+PG_POOL_MAX = "2"
+PG_CONNECT_TIMEOUT = "1500"
+PG_QUERY_TIMEOUT = "15000"
 ANIVEXA_API_URL = "https://cloudhubv2-anivexa.itzjay4kyt.workers.dev"
 # The v1 player port. "off" restores the previous player without a revert.
 PLAYER_V1 = "on"
@@ -30,3 +38,27 @@ id = "d77e57fa71bf493f97f09a63190cf40f"
 [[services]]
 binding = "ANIVEXA"
 service = "cloudhubv2-anivexa"
+
+# Cron: the maintenance endpoint (expired sessions, abandoned watch sessions).
+# `workers/entry.js` is the wrapper that gives the scheduled event somewhere to
+# land; it delegates fetch to the adapter's generated worker.
+[triggers]
+crons = ["17 */6 * * *"]
+
+# Bindings the edge app (`/api/edge/*`) uses when they exist. Create them first,
+# then paste the ids, otherwise `wrangler deploy` refuses an unknown binding:
+#   npx wrangler kv namespace create FLAGS
+#   npx wrangler kv namespace create CACHE
+#   npx wrangler r2 bucket create reanime-media
+#
+# [[kv_namespaces]]
+# binding = "FLAGS"
+# id = "<from wrangler kv namespace create FLAGS>"
+#
+# [[kv_namespaces]]
+# binding = "CACHE"
+# id = "<from wrangler kv namespace create CACHE>"
+#
+# [[r2_buckets]]
+# binding = "MEDIA"
+# bucket_name = "reanime-media"

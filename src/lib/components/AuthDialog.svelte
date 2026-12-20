@@ -24,6 +24,12 @@
 	let human = $state<{ challenge: string; token: string } | null>(null);
 	let showRegPassword = $state(false);
 	let inviteCode = $state('');
+	// Turnstile is the second lock and only exists when the deployment configures it;
+	// /api/edge/flags answers with the site key and clears the flag when it cannot.
+	let turnstileSiteKey = $state('');
+	let turnstileToken = $state('');
+	let turnstileError = $state(false);
+	let turnstileEl = $state<HTMLElement | null>(null);
 	let needsInvite = $state(false);
 	let showRegConfirm = $state(false);
 
@@ -33,6 +39,56 @@
 			.map((b) => b.toString(16).padStart(2, '0'))
 			.join('');
 	};
+
+	async function checkTurnstile() {
+		try {
+			const res = await fetch('/api/edge/flags');
+			const data = await res.json();
+			turnstileSiteKey = data?.flags?.['signup.turnstile']
+				? String(data?.turnstileSiteKey ?? '')
+				: '';
+		} catch {
+			turnstileSiteKey = '';
+		}
+	}
+
+	/**
+	 * Turnstile exposes an explicit render mode: load the script once, then hand it the
+	 * slot. The token is short lived, so it is cleared whenever the dialog closes.
+	 */
+	async function renderTurnstile() {
+		if (!turnstileSiteKey || !turnstileEl) return;
+		type TurnstileApi = {
+			render(el: HTMLElement, opts: Record<string, unknown>): void;
+		};
+		const w = window as unknown as { turnstile?: TurnstileApi };
+		if (!w.turnstile) {
+			await new Promise<void>((resolve, reject) => {
+				const script = document.createElement('script');
+				script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+				script.async = true;
+				script.onload = () => resolve();
+				script.onerror = () => reject(new Error('turnstile script failed'));
+				document.head.appendChild(script);
+			});
+		}
+		try {
+			w.turnstile?.render(turnstileEl, {
+				sitekey: turnstileSiteKey,
+				theme: 'dark',
+				callback: (token: string) => {
+					turnstileToken = token;
+					turnstileError = false;
+				},
+				'error-callback': () => {
+					turnstileError = true;
+					turnstileToken = '';
+				}
+			});
+		} catch {
+			turnstileError = true;
+		}
+	}
 
 	async function checkRegistration() {
 		try {
@@ -45,7 +101,14 @@
 	}
 
 	$effect(() => {
-		if (open && tab === 'register') void checkRegistration();
+		if (open && tab === 'register') {
+			void checkRegistration();
+			void checkTurnstile();
+		}
+	});
+
+	$effect(() => {
+		if (open && tab === 'register' && turnstileSiteKey && turnstileEl) void renderTurnstile();
 	});
 
 	async function solveHuman() {
@@ -79,6 +142,10 @@
 		if (!open && verify !== 'idle') {
 			verify = 'idle';
 			human = null;
+		}
+		if (!open) {
+			turnstileToken = '';
+			turnstileError = false;
 		}
 	});
 
@@ -115,6 +182,7 @@
 		e.preventDefault();
 		message = '';
 		if (password !== confirm) return fail('Passwords do not match');
+		if (turnstileSiteKey && !turnstileToken) return fail('Finish the bot check and try again');
 		busy = true;
 		try {
 			await post('/api/v1/auth/signup', {
@@ -347,7 +415,7 @@
 								autocapitalize="none"
 								autocorrect="off"
 								spellcheck="false"
-								maxlength="10"
+								maxlength="20"
 								required
 								bind:value={username}
 							/>
@@ -456,6 +524,14 @@
 								/>
 								<p class="form-hint c-vqvdfg">This site is invite-only right now.</p>
 							</div>
+						{/if}
+
+						{#if turnstileSiteKey}
+							<!-- Second lock: rendered only when the deployment has both keys. -->
+							<div class="turnstile-slot" bind:this={turnstileEl}></div>
+							{#if turnstileError}
+								<p class="form-hint c-vqvdfg">Bot check failed — reload the dialog to try again.</p>
+							{/if}
 						{/if}
 
 						<div

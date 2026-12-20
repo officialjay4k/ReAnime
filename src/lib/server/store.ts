@@ -5,10 +5,7 @@ import { join } from 'node:path';
 import type { Cookies } from '@sveltejs/kit';
 import catalogData from '../../../data/catalog.json';
 import slugAliases from '../../../data/slug-aliases.json';
-import { db, save, uid, levelFromXp, refreshFromDatabase, flush, type User } from '$lib/server/db';
-import { createHmac, timingSafeEqual } from 'node:crypto';
-import { secretKey } from '$lib/server/stream-token';
-import { appendRow, pgEnabled, query, replaceRow, stateTable } from '$lib/server/pg';
+import { db, save, uid, levelFromXp, type User } from '$lib/server/db';
 import { countersFor, searchCatalog } from '$lib/server/search-catalog';
 import { animeHas, hasTags } from '$lib/server/filters';
 
@@ -538,39 +535,6 @@ export function nextAiring(animeId: string) {
 
 export const TOKEN_COOKIE = 'project_r_token';
 
-/**
- * A second cookie that names the account without asking the database. A Worker
- * may hand a request to an isolate that never saw the sign-in, and a pooler that
- * stalls for a moment must not turn a signed-in page into a 401; the signature
- * makes the cookie as trustworthy as the session row it stands in for.
- */
-export const IDENT_COOKIE = 'project_r_ident';
-
-const IDENT_TTL_MS = 400 * 24 * 60 * 60 * 1000;
-
-function identKey(): string {
-	return `ident:${secretKey()}`;
-}
-
-export function identFor(userId: string): string {
-        const exp = Date.now() + IDENT_TTL_MS;
-        const payload = `${userId}.${exp}`;
-        const mac = createHmac('sha256', identKey()).update(payload).digest('base64url');
-        return `${payload}.${mac}`;
-}
-
-export function identUserId(value: string | undefined): string | null {
-        if (!value) return null;
-        const [userId, expRaw, mac] = value.split('.');
-        const exp = Number(expRaw);
-        if (!userId || !mac || !Number.isFinite(exp) || Date.now() > exp) return null;
-        const want = createHmac('sha256', identKey()).update(`${userId}.${expRaw}`).digest('base64url');
-        const given = Buffer.from(mac);
-        const expected = Buffer.from(want);
-        if (given.length !== expected.length) return null;
-        return timingSafeEqual(given, expected) ? userId : null;
-}
-
 export interface SessionUser {
 	user: User;
 	token: string;
@@ -586,145 +550,11 @@ export function currentUser(cookies: Cookies): SessionUser | null {
 	return user ? { user, token } : null;
 }
 
-/**
- * A session written by one isolate is unknown to another until that isolate
- * reloads, so a miss falls back to one database read before answering.
- */
-export async function currentUserFresh(cookies: Cookies): Promise<SessionUser | null> {
-        const hit = currentUser(cookies);
-        if (hit) return hit;
-        const token = cookies.get(TOKEN_COOKIE);
-        const identId = identUserId(cookies.get(IDENT_COOKIE));
-        if (identId) {
-                const local = db().users.find((u) => u.id === identId);
-                if (local) {
-                        if (token) adoptSession(local, token);
-                        return { user: local, token: token ?? '' };
-                }
-                const row = await within(userRow(identId), 8_000);
-                if (row) {
-                        if (token) adoptSession(row, token);
-                        return { user: row, token: token ?? '' };
-                }
-        }
-        if (!token) return null;
-        // One row out of the document, for the request whose isolate loaded its copy
-        // before the sign-in. The whole document is 80 kB and can miss a deadline;
-        // this asks the database the single question the request is waiting on.
-        const direct = await within(sessionRow(token), 8_000);
-        if (direct) {
-                adoptSession(direct, token);
-                return { user: direct, token };
-        }
-        await refreshFromDatabase();
-        return currentUser(cookies);
-}
-
-/** A stalled pool must not hold the request open: past the budget the isolate
- *  answers with the document it already has. */
-function within<T>(work: Promise<T | null>, ms: number): Promise<T | null> {
-        return Promise.race([
-                work,
-                new Promise<null>((resolve) => setTimeout(() => resolve(null), ms))
-        ]);
-}
-
-async function userRow(userId: string): Promise<User | null> {
-        if (!pgEnabled()) return null;
-        try {
-                const rows = await query<{ user: User }>(
-                        `select u as user
-                           from ${stateTable()} s
-                           cross join lateral jsonb_array_elements(s.doc -> 'users') u
-                          where s.id = 'main' and u ->> 'id' = $1
-                          limit 1`,
-                        [userId]
-                );
-                return rows[0]?.user ?? null;
-        } catch (err) {
-                console.error('[store] user lookup failed:', (err as Error).message);
-                return null;
-        }
-}
-
-async function identifierRow(identifier: string): Promise<User | null> {
-        if (!pgEnabled()) return null;
-        try {
-                const rows = await query<{ user: User }>(
-                        `select u as user
-                           from ${stateTable()} s
-                           cross join lateral jsonb_array_elements(s.doc -> 'users') u
-                          where s.id = 'main'
-                            and (lower(u ->> 'email') = $1 or lower(u ->> 'username') = $1)
-                          limit 1`,
-                        [identifier]
-                );
-                return rows[0]?.user ?? null;
-        } catch (err) {
-                console.error('[store] identifier lookup failed:', (err as Error).message);
-                return null;
-        }
-}
-
-/**
- * Sign-in needs the account as it is now, not as this isolate last saw it. A
- * copy loaded before the signup has no row at all, and one loaded before the
- * confirmation link was clicked still reads unverified, so the database is
- * asked whenever the cached answer would refuse the login.
- */
-export async function userByIdentifier(identifier: string): Promise<User | null> {
-        const wanted = identifier.trim().toLowerCase();
-        const local = db().users.find(
-                (u) =>
-                        u.email.toLowerCase() === wanted || u.username.toLowerCase() === wanted
-        );
-        if (local && local.email_verified !== false) return local;
-        return (await within(identifierRow(wanted), 8_000)) ?? local ?? null;
-}
-
-async function sessionRow(token: string): Promise<User | null> {
-        if (!pgEnabled()) return null;
-        try {
-                const rows = await query<{ user: User }>(
-                        `select u as user
-                           from ${stateTable()} s
-                           cross join lateral jsonb_array_elements(s.doc -> 'users') u
-                          where s.id = 'main'
-                            and exists (
-                                  select 1 from jsonb_array_elements(s.doc -> 'sessions') x
-                                   where x ->> 'token' = $1 and x ->> 'user_id' = u ->> 'id')
-                          limit 1`,
-                        [token]
-                );
-                return rows[0]?.user ?? null;
-        } catch (err) {
-                console.error('[store] session lookup failed:', (err as Error).message);
-                return null;
-        }
-}
-
-/** Puts the rows read straight from Postgres into the live document, so the rest
- *  of the request resolves the same account through the ordinary path. */
-function adoptSession(user: User, token: string): void {
-        const store = db();
-        const at = store.users.findIndex((u) => u.id === user.id);
-        if (at === -1) store.users.push(user);
-        else store.users[at] = user;
-        if (!store.sessions.some((s) => s.token === token)) {
-                store.sessions.push({ token, user_id: user.id, created_at: new Date().toISOString() });
-        }
-}
-
-export async function createSession(userId: string): Promise<string> {
-        const token = `project_r_${uid(32)}`;
-        const row = { token, user_id: userId, created_at: new Date().toISOString() };
-        db().sessions.push(row);
-        save();
-        if (pgEnabled()) await appendRow('sessions', row, 'token', token);
-        // The cookie this returns is used on the very next request, which may be
-        // answered by an isolate that has not seen the row yet.
-        await flush();
-        return token;
+export function createSession(userId: string): string {
+	const token = `project_r_${uid(32)}`;
+	db().sessions.push({ token, user_id: userId, created_at: new Date().toISOString() });
+	save();
+	return token;
 }
 
 export function destroySession(token: string): void {
@@ -740,6 +570,26 @@ export function destroySession(token: string): void {
 export function applyAward(user: User, decision: import('./xp-award').Decision): void {
 	const store = db();
 	if (!store.xp_awards) store.xp_awards = [];
+	// The ledger check lives in xp-award, but two requests can both pass it before
+	// either writes: the second one would pay twice. The key is the identity of the
+	// payout, so it is enforced here, at the one place every payout goes through.
+	if (decision.amount > 0) {
+		const alreadyPaid = store.xp_awards.some(
+			(row) => row.user_id === user.id && row.key === decision.key && row.amount > 0
+		);
+		if (alreadyPaid) {
+			store.xp_awards.unshift({
+				user_id: user.id,
+				key: decision.key,
+				amount: 0,
+				reason: 'Already paid',
+				at: new Date().toISOString()
+			});
+			if (store.xp_awards.length > 5000) store.xp_awards.length = 5000;
+			save();
+			return;
+		}
+	}
 	store.xp_awards.unshift({
 		user_id: user.id,
 		key: decision.key,

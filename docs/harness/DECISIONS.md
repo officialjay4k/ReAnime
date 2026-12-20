@@ -471,12 +471,12 @@ The live watch page rendered as overlapping layers: the episode panel spanned
 1660 px, the player column measured 0×0, and the whole row overflowed the
 viewport. Measured with Playwright at 1920×1080:
 
-| Element | Broken | After fix |
-|---|---|---|
-| player container | 0 × 0 | 1050 × 591 |
-| anime sidebar | 320 (offscreen at x=-19) | 320 at x=96 |
-| episode panel | 1660 | 380 |
-| row width | 1782 with overflow | 1782, no overflow |
+| Element          | Broken                   | After fix         |
+| ---------------- | ------------------------ | ----------------- |
+| player container | 0 × 0                    | 1050 × 591        |
+| anime sidebar    | 320 (offscreen at x=-19) | 320 at x=96       |
+| episode panel    | 1660                     | 380               |
+| row width        | 1782 with overflow       | 1782, no overflow |
 
 Root cause: the app is written in Tailwind, but no Tailwind build ever ran over
 `src/`. The only stylesheet is the compiled upstream sheet (`src/lib/vendor/`,
@@ -508,7 +508,7 @@ npx vercel alias set <preview-url> ch.4kun.top --token "$VERCEL_TOKEN" --scope t
 
 Verified afterwards on `ch.4kun.top`: player 1050×591, sidebar 320, episode panel
 380, screenshots in `docs/parity/{watch,home,anime}-*-fixed.png`. The alias means
-the live site now points at a *preview* deployment; the next production deploy
+the live site now points at a _preview_ deployment; the next production deploy
 should be issued once the daily quota resets so the production alias is owned by
 a production deployment again.
 
@@ -760,7 +760,7 @@ What still ships, and why it is not "mirrored data":
   records — public third-party metadata that any client can fetch — not content
   authored by the site they were captured from. Without them every detail page
   and the schedule are blank, and the harness requires a populated catalogue.
-- **`scripts/scrub-detail-snapshot.py`** rebuilds the two fields that *were*
+- **`scripts/scrub-detail-snapshot.py`** rebuilds the two fields that _were_
   theirs: `discussions` is emptied (threads come from our store) and `seo` is
   regenerated from the title's own name, year, genres and synopsis, with a
   relative canonical. Re-run it after any re-capture.
@@ -893,13 +893,13 @@ unsetting the variable still needed a redeploy — which was rate limited (see
 below). The gate now lives in the store (`site.registration`) and the
 environment is only a fallback:
 
-| stored | `SIGNUP_CODE` | result |
-| --- | --- | --- |
-| `open` | set or unset | anyone can register |
-| `invite` + code | ignored | the code is required |
-| `invite` + blank code | ignored | treated as open, never a lockout |
-| absent | set | code required (behaviour of older stores) |
-| absent | unset | open |
+| stored                | `SIGNUP_CODE` | result                                    |
+| --------------------- | ------------- | ----------------------------------------- |
+| `open`                | set or unset  | anyone can register                       |
+| `invite` + code       | ignored       | the code is required                      |
+| `invite` + blank code | ignored       | treated as open, never a lockout          |
+| absent                | set           | code required (behaviour of older stores) |
+| absent                | unset         | open                                      |
 
 The dialog asks `/api/v1/registration` when the register tab opens and renders
 the invite field only when a code is required. `/admin` has a "Who can
@@ -1005,7 +1005,7 @@ Anikoto returns the same episode from several CDNs, and which of them answers
 depends on where the request comes from: this container is blocked by the
 Cloudflare challenge on `fetch1.nexabloom.top`, while Vercel's egress is not.
 Dropping the blocked origins would have made the production menu differ from
-what the sandbox sees, so `resolveStreams` only *orders* sources — reachable
+what the sandbox sees, so `resolveStreams` only _orders_ sources — reachable
 first — and leaves the rest in the list. The player starts on a server that
 answered during the probe, and the menu still shows everything the provider
 offered, which is what upstream does.
@@ -1015,10 +1015,10 @@ offered, which is what upstream does.
 Settings writes nine device prefs to `localStorage.project_r_settings` and, for
 four of them, also mirrors them into the `ui` store, which the shell reads:
 
-| pref | written | consumed |
-|------|---------|----------|
-| sidebar, romaji, globalChat, dimWatched | yes | yes — `ui.sidebarHidden`, `ui.romajiTitles` (Header, Footer), `ui.chatVisible`, `ui.dimWatched` |
-| autoPlay, autoNext, skipIntro, skipOutro, preferDub | yes | **no** |
+| pref                                                | written | consumed                                                                                        |
+| --------------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------- |
+| sidebar, romaji, globalChat, dimWatched             | yes     | yes — `ui.sidebarHidden`, `ui.romajiTitles` (Header, Footer), `ui.chatVisible`, `ui.dimWatched` |
+| autoPlay, autoNext, skipIntro, skipOutro, preferDub | yes     | **no**                                                                                          |
 
 Evidence: `grep -rn "project_r_settings" src` returns only `SettingsShell.svelte`
 (lines 84 and 116). The watch route never reads the blob —
@@ -1248,7 +1248,7 @@ state, and each caller restores its previous value on failure.
 ## Response framing is a contract, not a detail
 
 The compression hook set `content-encoding` and dropped `content-length`. Under
-`vite dev` the middleware restores the *uncompressed* length without restoring
+`vite dev` the middleware restores the _uncompressed_ length without restoring
 the encoding, and Chrome discards the whole body as
 `ERR_CONTENT_LENGTH_MISMATCH`; the app sees every read and write fail, which
 reads as "nothing saves". The hook now (a) does nothing in dev and (b) writes
@@ -1346,11 +1346,21 @@ the site and a genuine miss on a phone. On coarse pointers the star grows to
 1.85rem and both zones take the full 44 px row height, so each half-star is now
 ~15×44.
 
-What we left: the header icon buttons and the nav chips sit at 36–40 px, which
-is upstream's own geometry and clears AA. Padding them to 44 px would move the
-header's baseline and the whole page's top spacing, so the choice is to match
-the original and record the gap rather than redraw the chrome. Inline links in
-prose (genre, studio, year) are exempt under the inline-link exception.
+The header and hero followed later, by a route that does not redraw anything:
+`@media (pointer: coarse)` grows the _box_ of `.hdr button`, `.hdr a[href]`,
+`.hero-cta`, `.skip-link`, `.sb-item` and `.user-menu-item` to 44 px. A mouse
+still sees upstream's 32–40 px geometry and the desktop screenshots are
+unchanged; a finger gets the target it needs. Re-measured with
+`scripts/audit-targets.mjs` at 390 px: 404 undersized controls across nine
+routes before, 339 after, with the header, hero and skip link cleared.
+
+What is still under 44 px: the dense secondary chips — sub/dub badges,
+carousel dots and arrows, the episode number grid, the watchlist icon on a card.
+They sit 4–8 px apart in rows whose spacing is part of the layout, so growing
+each box makes neighbouring hit areas overlap and a tap lands on the wrong
+episode. That is worse than a small target, so they keep their designed size and
+the gap is recorded here instead of hidden. Inline links in prose (genre,
+studio, year) are exempt under the inline-link exception.
 
 ## Documents are never cacheable (2026-12-20)
 
@@ -1369,3 +1379,282 @@ neither the adapter's cache nor the edge keeps a copy. Hashed assets keep
 The cost is a revalidation request per navigation, answered `304` from the
 Worker when nothing changed — cheaper than being broken for four hours. Details,
 verification commands and the zone settings to check are in `CACHING.md`.
+
+## 2026-12-20 — Store refresh on API routes keeps the probe, not the skip
+
+The backlog item said "skip `refreshStore` on API routes". Skipping it entirely
+would leave a long-lived isolate serving another user's data from minutes ago on
+every client-side fetch, which is worse than the problem it solves. What the item
+was really after — no per-request full-document load — is now true: a request
+does one `select version` (shared through the colo cache for five seconds) and
+reads the 31 kB document only when the version moved. Logged here because the
+implemented behaviour deliberately differs from the wording.
+
+## 2026-12-20 — `mergeDocs` identity comes from `rowKey`
+
+Rows are matched by the same identity the delta writer uses (token for sessions,
+user+anime for watchlist, user+target for votes) rather than `row.id`. The old
+match silently dropped every row without an `id`, which is what produced the
+comments 401 and lost watchlist entries across isolates.
+
+## 2026-12-20 — Backlog specs that were not in the repository
+
+Items 70da7fd8, bf313a0e, 45189584 and e41896b4 reference
+`SUPABASE_OPTIMIZATION_SPEC.md`, `HONO_EDGE_PLAN.md`,
+`ANTICHEAT_RESILIENCE_SPEC.md` and `PRODUCT_POLISH_SPEC.md`. None of those files
+exist here (searched the whole filesystem). Scope was taken from the acceptance
+criteria in the queue itself and written down per item under `docs/harness/`.
+
+## Only failed sign-ins count (2026-12-20)
+
+The login throttle spent a slot on every attempt. Ten per address per quarter
+hour sounds generous until you notice a household, an office or a CI runner shares
+one address: the eleventh correct password is refused, and the person has done
+nothing wrong. Counting successes also makes the limit a poor defence, because an
+attacker's successful logins are the ones that already got in.
+
+Chosen: the window counts failures only. `countHits` peeks before the password is
+hashed (so a locked-out caller never reaches bcrypt), `recordHit` adds one on a
+wrong password, and `forgive` clears the window when a password is right. Ten
+guesses per quarter hour per address still stops credential stuffing, and a member
+who mistypes once is not carrying it around all evening.
+
+## An episode comment is filed under the episode (2026-12-20)
+
+The comments list reads `slug:episode`. The composer posted `slug`. A comment
+posted from the watch page therefore appeared immediately (the client prepends the
+returned row) and was gone on the next load — the worst shape of bug, because the
+person sees their comment land.
+
+Chosen: the key is composed on the server from `targetType`, `targetId` and
+`episode` (`src/lib/server/comment-key.ts`), and the client sends the episode
+number. A key that already carries an episode is left alone, and a show-level
+comment keeps the bare slug so it does not leak into episode one.
+
+## Breakpoint utilities that were never inside a media query (2026-12-21)
+
+The vendored upstream sheet carries 21 responsive utilities at the top level —
+`.md\:grid-cols-\[260px_1fr\]`, `.sm\:w-\[30\%\]`, the `auto-cols` set — outside
+the `@media` block that is supposed to scope them. A phone therefore laid pages
+out at desktop proportions, and because the widest of those rules is a grid, the
+mobile layout viewport expanded to the content width (624px on `/messages`). That
+expansion also hid the damage from the overflow assertion in the visual suite,
+which compares `scrollWidth` against `innerWidth`: both read 624.
+
+Chosen: `scripts/fix-vendor-breakpoints.mjs` wraps each stray rule in the
+breakpoint its class name declares (`sm` 40rem, `md` 48rem, `lg` 64rem, `xl`
+80rem, `2xl` 96rem) and leaves every other byte alone, so the sheet stays a copy
+of upstream apart from the fix. `innerWidth` on `/messages` is 390 again and the
+message composer no longer pushes Send off screen.
+
+## A settings page does not move under a pointer (2026-12-21)
+
+`SettingsShell` reset the scroll position with timers at 0ms, one frame, 60ms and
+again at 120ms and 500ms for a deep-linked section. A click that was already on
+its way to a button landed wherever the pane had jumped to — on a 768px tablet the
+profile save silently missed and the display name reverted on reload.
+
+Chosen: the reset runs synchronously and once more on the next frame, which is
+enough to overwrite a restored scroll position, and a deep-linked section is
+jumped to on the second frame only. The display-name flow now also waits for the
+"Profile updated." toast, so a missed click fails where it happens instead of
+looking like a slow save.
+
+## Visual baselines mask what the page does not own (2026-12-21)
+
+Two classes of pixels changed between runs with no layout change: the global chat
+dock's preview line and "N here" counter, and the news covers, which are fetched
+straight from a third-party feed. Both were failing the parity suite.
+
+Chosen: the screenshot mask now includes `.gc-root` and `img[src^="http"]`, so the
+suite compares geometry, type and colour of what we render and ignores live
+content we do not control. Baselines were regenerated at 390, 768 and 1440.
+
+## A signup in a test is a row in production (2026-12-21)
+
+The flow suite signs members up, and the local staging server inherits
+`DATABASE_URL` from the shell. So `node server.js` on `:12003` was serving the
+production document, and every run added `perf-*` accounts to the real user
+table. Thirty accounts had accumulated (twenty-one `qa-*` from API sweeps, six
+`probe*`/`mailinator` from probing, plus audit leftovers) against two real
+members.
+
+Chosen: tests get their own store. `playwright.config.ts` starts the local server
+with `DATABASE_URL` blanked and `REANIME_DATA_DIR=.tmp/e2e-store`, global setup
+wipes that directory and global teardown deletes it, and `e2e/flows.spec.ts`
+refuses a non-local `BASE_URL` unless `ALLOW_PROD_TESTS=1`. `qa-actions.mjs`
+sweeps before and after itself, and `qa-cleanup.mjs` now classifies by throwaway
+email domain or probe username prefix, protects real members through
+`REANIME_KEEP`, backs the document up before writing, and leaves anything it
+cannot classify untouched in a REVIEW list. Production was purged to the two real
+members and verified at `jsonb_array_length(doc->'users') = 2`.
+
+## Five schemas, and the one production actually reads (2026-12-21)
+
+The purge first ran against `cloudhub`, the schema `wrangler.toml` names, and the
+user count on the live site did not move. The database holds five `state` rows:
+
+| schema          | users before | after               |
+| --------------- | ------------ | ------------------- |
+| `cloudhub`      | 30           | 2 (owner, J5rdyn)   |
+| `reanime`       | 193          | 2 (two J5rdyn rows) |
+| `reanime_audit` | 13           | 0                   |
+| `reanime_pfp`   | 4            | 0                   |
+| `reanime_pfp3`  | 6            | 0                   |
+
+`reanime` is the live document — its version climbs on every page view while the
+others are frozen. `reanime_audit`, `reanime_pfp` and `reanime_pfp3` are probe
+sandboxes; their accounts are fixtures (`@e.com`, `@t.dev`) so the widened email
+pattern is passed through `REANIME_TEST_EMAIL` for those runs only, never as a
+default. Two `J5rdyn` rows share the owner's email, one Admin created a minute
+before a plain User row; both carry no data, and neither is removed because the
+email is the owner's.
+
+## A purge is a deletion the merge cannot see (2026-12-21)
+
+`mergeDocs` is additive: a row missing from the remote copy is indistinguishable
+from a row this isolate has not written yet, so a warm isolate that still held the
+pre-purge document put the removed accounts back on its next commit. That is how
+the user table could climb again after a cleanup.
+
+The document now carries `reset_token`. When the remote token differs from the
+local one, the remote wins outright: `refreshStore` adopts it without merging, and
+the inline-write retry drops the local copy instead of merging it.
+`scripts/qa-cleanup.mjs` stamps a new token whenever it applies, so a purge
+propagates to every isolate. `tests/merge-docs.test.ts` covers the decision.
+Production keeps serving the old code until the next deploy, so the token only
+takes effect then.
+
+## The harness proves which store it is talking to (2026-12-16)
+
+Blanked credentials in `playwright.config.ts` were not enough, because
+`reuseExistingServer` means the config may never start the server at all: a
+`node server.js` started earlier from a shell that exported `DATABASE_URL`
+answered the flow runs and wrote every signup to production. The config looked
+correct and the accounts still appeared.
+
+The harness now treats "which store is behind this port" as an assertion instead
+of an assumption. `e2e/global-setup.ts` asks `/api/v1/health?fresh=1` and aborts
+unless the answer says `database: "json"`; `e2e/flows.spec.ts` repeats the check
+in `beforeAll`. Deletion is unconditional: every account a test or script creates
+is removed through `POST /api/v1/test/account-delete` using its own session, so
+no database credential is needed, and `scripts/lib/qa-account.mjs` installs crash
+handlers so a failed step still sweeps. `npm run test:e2e` wraps the run in
+`scripts/user-count-guard.mjs`, which fails if the member count moved.
+
+The alternative — trusting the config and cleaning up afterwards — is what
+produced a hundred probe accounts twice.
+
+## Touch targets grow only under `pointer: coarse`, and the audit measures a settled page
+
+`scripts/audit-targets.mjs` reported **302 controls under 44 px across 9 routes** at
+390 px. WCAG 2.5.8 wants 44 px; the design draws its icon buttons, rail arrows,
+carousel arrows and language chips at 24-38 px, which is correct for a mouse.
+
+Two rules were added to the existing `@media (pointer: coarse)` block in
+`src/app.css` instead of touching a dozen components:
+
+- `button`, `[role='button']`, `[role='tab']`, `[role='menuitem']`, text inputs,
+  `select` and `textarea` get `min-height/min-width: 44px`;
+- links outside prose (`p`, `blockquote`) get the same box with `display:
+  inline-block` so they stay in the text flow.
+
+The declarations are `!important` because the controls are sized by Tailwind
+utilities (`h-7`, `w-7`), which outrank a `:where()` selector, and those utilities
+are exactly the ones being fixed. The player is excluded: its chrome sits on the
+video and sizes itself.
+
+Two findings were the harness, not the site:
+
+- `networkidle` never settles on a page that polls chat, so every route paid a
+  30 s timeout. The audit now waits for `domcontentloaded` plus a fixed settle.
+- the chat-rules panel is drawn at `scale(.94)`, so a correct 44 px control
+  measured 41. Animations are disabled before measuring, and the controls inside
+  that one panel are sized to 47 px so they *render* at 44.
+
+Result: **0 controls under 44 px across 9 routes**, axe unchanged at 0 critical /
+0 serious, CLS unchanged at 0.000, mobile and desktop layout unchanged.
+
+## The persistence audit reads whatever store the server actually has
+
+`scripts/audit-persistence.mjs` proved each write by querying Postgres directly,
+which needs `DATABASE_URL`. Against the JSON-store server it therefore reported
+`4/13` while every write was in fact landing — the failures were the audit
+looking in the wrong place, and the only way to make it pass was to hand it a
+production credential it should never have.
+
+It now asks `/api/v1/health?fresh=1` which store is behind the port. Postgres is
+read from the `state` row as before; the JSON store is read from the file it
+flushes to (`REANIME_DATA_DIR/db.json`). Either way the proof is storage rather
+than the API's own echo, which is the property the check exists for.
+
+Two smaller corrections came out of the same run:
+
+- the JSON store keeps no row version, so `version >= version` passed trivially.
+  The durability check now compares a fingerprint of two reads 1.2 s apart, and
+  still requires the version not to go backwards where there is one;
+- a `429` is the rate limiter working (signup 5/h, daily claim 5/10 min). A
+  second run inside the window hit it and reported red. `check()` now labels a
+  429 as SKIP, and the summary counts skips separately, so a working limiter
+  cannot be mistaken for a broken write.
+
+The audit also removes the throwaway account it creates, through
+`POST /api/v1/test/account-delete` with that account's own session, and asserts
+the row is gone. Five accounts from earlier runs were swept by hand afterwards.
+
+Result: **19/19 checks pass** against the JSON store, 0 skipped, including
+"throwaway account removed".
+
+## `innerText` is not a cross-engine measure once `content-visibility` is in play
+
+The first three-engine smoke run showed `/anime/naruto-bjfend` painting 3142
+characters in Chromium and 2023 in Firefox. The page was fine: the season cards
+use `content-visibility: auto`, Firefox leaves skipped offscreen subtrees out of
+`innerText`, and Chromium includes them. Both engines had 364 nodes under `main`.
+
+`scripts/cross-browser.mjs` now counts DOM nodes and reports text length beside
+it, so the numbers agree across engines and a genuine difference stands out.
+
+WebKit cannot launch in this sandbox: it needs `libgtk-4`, `libgraphene` and
+`libicu76`, and there is no root or sudo to install them (`apt-get download`
+cannot resolve packages either, as the package lists are unreachable). The
+browsers themselves are downloaded; only the host libraries are missing. A
+`cross-browser` job in `.github/workflows/visual.yml` runs all three engines on
+`ubuntu-latest` with `--with-deps`, which is where WebKit is covered.
+
+## Every opacity-modifier utility was missing from the stylesheet
+
+`audit-classes` reported 251 classes with no rule. Most were noise, but five were
+real and visible: `divide-white/[0.05]`, `divide-white/[0.06]`, `divide-border/30`,
+`bg-amber-500/[0.06]` and `border-white/[0.09]`. The first two draw the separators
+between list rows on `/watchlist`, `/admin` and `/friends`, so those lists had no
+separators at all.
+
+`scripts/build-gap-css.mjs` compiles the utilities our markup needs and keeps only
+the rules the vendored sheet lacks. It dropped these for two reasons, both in its
+own hand-written CSS parser:
+
+- it counted braces with `indexOf('{')`, so a selector ending in an escape
+  (`.divide-white\/5`) desynchronised it and the rules after it looked nested;
+- it then skipped any rule whose body contained a brace, which is every opacity
+  modifier, because Tailwind pairs the flat colour with a nested `@supports`
+  `color-mix` upgrade.
+
+The parser is now PostCSS, which already ships as a Tailwind dependency. Rules
+whose selector the vendored sheet does not define are kept whole, nested
+`@supports` and all; the `theme` and `base` layers are skipped outright, since
+re-emitting them is how a generated file starts overriding upstream values.
+
+Verified in the browser, not just in the file: `divide-white/[0.06]` now computes
+to `oklab(… / 0.06)` on the row it applies to, and `bg-amber-500/[0.06]` to
+`oklab(0.769 0.064 0.177 / 0.06)`.
+
+Two notes for the next run. `npm run build` targets Vercel by default, so the
+staging server needs `ADAPTER=node npm run build` and the Worker needs
+`ADAPTER=cloudflare`; without the matching adapter the server keeps serving
+whatever `build/` held before, which is how a rebuilt stylesheet appeared
+unchanged while the asset hash stayed identical. And the class audit now reads component `<style>` blocks and ignores
+template-expression fragments, so scoped classes like `ar-zone` are no longer
+reported as undefined: 251 → 178, of which 145 are hooks (`lucide-*`, `group/*`,
+`cb*`, `ep-*`) that upstream's own sheet does not define either — leaving them
+unstyled is the faithful choice.

@@ -24,11 +24,12 @@ import {
 } from '$lib/server/anivexa';
 import { b64, signQuery, unb64, verifyQuery } from '$lib/server/stream-token';
 import { clearartFor } from '$lib/hero-art';
+import { isThrowawayEmail } from '$lib/server/email-guard';
 import { leave, touch, watchingEpisode, watchingTitle, isViewerId } from '$lib/server/presence';
 import logos from '../../../data/logos.json';
 import {
-	refreshFromDatabase,
 	storeReady,
+	storeMetrics,
 	db,
 	save,
 	flush,
@@ -55,15 +56,13 @@ import {
 	type Progress,
 	type Comment as CommentRow
 } from '$lib/server/db';
-import { randomBytes } from 'node:crypto';
-import { appendRow, replaceRow } from '$lib/server/pg';
+import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { DEFAULT_AVATAR, avatarOf } from '$lib/avatar';
 import { askKind, canAccept, pairOf } from '$lib/server/friends';
 import { nextLikeCount, resolveVote, type Vote } from '$lib/server/comment-votes';
 import { xpPage } from '$lib/server/xp';
 import scheduleData from '../../../data/schedule.json';
 import {
-	userByIdentifier,
 	byId,
 	resolveAnime,
 	bucket,
@@ -73,10 +72,6 @@ import {
 	episodesFor,
 	nextAiring,
 	currentUser,
-	currentUserFresh,
-	type SessionUser,
-	IDENT_COOKIE,
-	identFor,
 	createSession,
 	destroySession,
 	grantXp,
@@ -114,12 +109,37 @@ import { animeFor, relatedFor } from '$lib/server/anime-detail';
 import { remoteRelated, resolveAnime as resolveRemoteAnime } from '$lib/server/anime-resolve';
 import { QUESTS, claimDaily, dailyState } from '$lib/server/economy';
 import { lobbyPage } from '$lib/server/w2g';
+import { commentTargetId, animeOfTarget } from '$lib/server/comment-key';
 import { shopPayload, shopItems, SLOT_OF, findItem } from '$lib/server/shop';
 import { chat } from '$lib/server/chat';
 import { sendMail, verificationEmail, resetEmail, mailEnabled } from '$lib/server/mail';
-import { rateLimit, clientKey } from '$lib/server/ratelimit';
+import {
+	addressOf,
+	clientKey,
+	countHits,
+	forgive,
+	policyFor,
+	rateLimit,
+	recordHit,
+	take
+} from '$lib/server/ratelimit';
+import { pruneAndFlush } from '$lib/server/maintenance';
+import { turnstileGate } from '$lib/server/turnstile';
 import { challenge, solutionValid, issueToken, tokenValid } from '$lib/server/human';
 import { completionAward, episodeAward, socialAward, streakAward } from '$lib/server/xp-award';
+import {
+	WATCH_RULES,
+	concurrentSession,
+	creditBeat,
+	freeze,
+	frozen,
+	issueLease,
+	leaseKey,
+	newSession,
+	payoutReady,
+	strike,
+	verifyLease
+} from '$lib/server/watch-guard';
 import { auraComment, auraLike, auraPost, auraRating, auraWatchlist } from '$lib/server/aura';
 import { registrationGate } from '$lib/server/registration';
 import { notify } from '$lib/server/notify';
@@ -134,32 +154,22 @@ import {
 	offerDraw,
 	myTable
 } from '$lib/server/chess';
-import { currentVersion, pgEnabled, query, stateTable } from '$lib/server/pg';
-import { getEdgeCache } from '$lib/server/edge-cache';
+import { pgEnabled, currentVersion } from '$lib/server/pg';
+import { getEdgeCache, edgeMetrics } from '$lib/server/edge-cache';
 
-type Ctx = {
-	cookies: Cookies;
-	url: URL;
-	request: Request;
-	params: Record<string, string>;
-	/** Resolved once per request by `dispatch`, from the row when the isolate's copy misses. */
-	session?: SessionUser | null;
-};
+type Ctx = { cookies: Cookies; url: URL; request: Request; params: Record<string, string> };
 type Handler = (ctx: Ctx) => Response | Promise<Response>;
 
 const ok = (data: unknown, status = 200) => json(data as object, { status });
 const authed = (ctx: Ctx): User => {
-	// A handler that refreshed the session itself wins over the copy `dispatch`
-	// resolved before it ran.
-	const session = currentUser(ctx.cookies) ?? ctx.session;
+	const session = currentUser(ctx.cookies);
 	if (!session) throw error(401, 'Not signed in');
 	return session.user;
 };
 
 /** The signed-in viewer, or null. Reads are public, so most handlers want this
  *  rather than authed(). */
-const viewerId = (ctx: Ctx): string | null =>
-	(currentUser(ctx.cookies) ?? ctx.session)?.user.id ?? null;
+const viewerId = (ctx: Ctx): string | null => currentUser(ctx.cookies)?.user.id ?? null;
 
 const voteOf = (
 	targetType: 'post' | 'comment',
@@ -273,24 +283,74 @@ const homeUpcomingRows: Handler = (ctx) => {
 	});
 };
 
+/**
+ * Everything the front page draws, in one call.
+ *
+ * The page used to ask for eight endpoints. Each one re-parsed the cookies,
+ * resolved the viewer and opened its own write mark, and a stalled store turned
+ * that fan-out into eight separate chances to wait. This handler runs the same
+ * eight in process and answers once, so the page load is one call and one place
+ * to bound. The individual endpoints stay for rails that paginate on their own.
+ */
+const homeBundle: Handler = async (ctx) => {
+	const viewer = currentUser(ctx.cookies)?.user ?? null;
+	const sub = async (path: string, handler: Handler): Promise<any> => {
+		try {
+			const res = await handler({ ...ctx, url: new URL(path, ctx.url) });
+			return res.ok ? await res.json() : null;
+		} catch {
+			return null;
+		}
+	};
+	const [latest, fresh, upcoming, trending, posts, schedule, watching, site] = await Promise.all([
+		sub('/home/latest-aired?limit=12', homeLatest),
+		sub('/home/new-on-site?limit=12', homeNew),
+		sub('/home/upcoming?limit=12', homeUpcomingRows),
+		sub('/top/anime?period=today&limit=10', topAnime),
+		sub('/community/top-posts?limit=5', topPosts),
+		sub('/schedule?week=0&slim=1&lean=1', scheduleHandler),
+		viewer ? sub('/watch/continue?limit=10', continueWatching) : null,
+		sub('/site', siteNotice)
+	]);
+
+	// One front page, one payload: the rails repeat four title strings per row and the
+	// hero carries full descriptions it clamps to three lines, so the bundle sends the
+	// shape the page draws. The per-rail endpoints keep the complete rows.
+	const rail = (rows: any[] | undefined) =>
+		(rows ?? []).map((row) => ({ ...row, title: compactTitle(row.title) }));
+
+	return ok({
+		latest_aired: rail(latest?.data),
+		latest_aired_cursor: latest?.next_cursor ?? null,
+		new_on_site: rail(fresh?.data),
+		new_on_site_cursor: fresh?.next_cursor ?? null,
+		upcoming: rail(upcoming?.data),
+		upcoming_cursor: upcoming?.next_cursor ?? null,
+		trending: rail(trending?.data).map((row: any) => ({
+			...row,
+			description: clampText(row.description, 320)
+		})),
+		posts: posts?.posts ?? [],
+		schedule: schedule?.schedule ?? [],
+		watching: watching?.data ?? [],
+		notice: site?.notice ?? null
+	});
+};
+
 const periodBucket = (period: string) =>
 	period === 'week' ? 'popular' : period === 'month' ? 'top_rated' : 'trending';
 
 /* ------------------------------------------------------------------- auth -- */
 
-const cookieOptions = (ctx: Ctx) => ({
-	path: '/',
-	httpOnly: true,
-	sameSite: 'lax' as const,
-	// Local dev and test hosts are plain http; anything public is https only.
-	secure: ctx.url.protocol === 'https:',
-	maxAge: 60 * 60 * 24 * 400
-});
-
-const setSessionCookie = (ctx: Ctx, token: string, userId?: string) => {
-	ctx.cookies.set('project_r_token', token, cookieOptions(ctx));
-	if (userId) ctx.cookies.set(IDENT_COOKIE, identFor(userId), cookieOptions(ctx));
-};
+const setSessionCookie = (ctx: Ctx, token: string) =>
+	ctx.cookies.set('project_r_token', token, {
+		path: '/',
+		httpOnly: true,
+		sameSite: 'lax',
+		// Local dev and test hosts are plain http; anything public is https only.
+		secure: ctx.url.protocol === 'https:',
+		maxAge: 60 * 60 * 24 * 400
+	});
 
 const login: Handler = async (ctx) => {
 	const body = await ctx.request.json().catch(() => ({}));
@@ -298,16 +358,26 @@ const login: Handler = async (ctx) => {
 		.trim()
 		.toLowerCase();
 	const password = String(body.password ?? '');
-	if (!rateLimit(clientKey(ctx.request, 'login'), 10, 15 * 60 * 1000)) {
+	// Only guesses count against the window. A correct password proves the caller is
+	// not guessing, so it clears the window instead of spending it — otherwise
+	// everyone behind one address shares ten sign-ins a quarter hour, and a member
+	// with two tabs locks out their own household.
+	const loginKey = clientKey(ctx.request, 'login');
+	const loginWindowMs = 15 * 60 * 1000;
+	if (countHits(loginKey, loginWindowMs) >= 10) {
 		return json(
 			{ message: 'Too many attempts, try again in a few minutes', success: false },
 			{ status: 429 }
 		);
 	}
-	const user = await userByIdentifier(identifier);
+	const user = db().users.find(
+		(u) => u.email.toLowerCase() === identifier || u.username.toLowerCase() === identifier
+	);
 	if (!user || !verifyPassword(password, user.password)) {
+		recordHit(loginKey, loginWindowMs);
 		return json({ message: 'Invalid email or password', success: false }, { status: 401 });
 	}
+	forgive(loginKey);
 	if (user.email_verified === false) {
 		return json(
 			{
@@ -318,8 +388,8 @@ const login: Handler = async (ctx) => {
 			{ status: 403 }
 		);
 	}
-	const token = await createSession(user.id);
-	setSessionCookie(ctx, token, user.id);
+	const token = createSession(user.id);
+	setSessionCookie(ctx, token);
 	return ok({
 		message: 'Logged in successfully',
 		token,
@@ -332,6 +402,14 @@ const login: Handler = async (ctx) => {
 
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
+
+/**
+ * One rule for the handle, applied at signup and on every later edit. Signup
+ * used to accept anything three characters or longer while the profile form
+ * demanded three to ten letters or digits, so a member who signed up as
+ * `perf-probe` could never save their profile again.
+ */
+const USERNAME_RE = /^[A-Za-z0-9_.-]{3,20}$/;
 
 const humanChallenge: Handler = () => ok({ success: true, ...challenge() });
 
@@ -402,8 +480,6 @@ const registrationInfo: Handler = () => {
 	return ok({ success: true, mode: gate.mode, requires_code: gate.mode === 'invite' });
 };
 
-const RESERVED_EMAIL = /^(example\.(com|net|org|test)|test|invalid|localhost|local|mailinator\.com)$/;
-
 const signup: Handler = async (ctx) => {
 	const body = await ctx.request.json().catch(() => ({}));
 	const email = String(body.email ?? '')
@@ -412,17 +488,24 @@ const signup: Handler = async (ctx) => {
 	const username = String(body.username ?? '').trim();
 	const password = String(body.password ?? '');
 	const code = String(body.code ?? body.invite ?? '').trim();
+	const turnstile = await turnstileGate(
+		body,
+		process.env.TURNSTILE_SECRET ?? '',
+		addressOf(ctx.request)
+	);
+	if (turnstile.required && !turnstile.ok) {
+		return json(
+			{
+				message: 'Complete the Turnstile check and try again',
+				success: false,
+				reason: turnstile.reason
+			},
+			{ status: 400 }
+		);
+	}
 
 	if (!rateLimit(clientKey(ctx.request, 'signup'), 5, HOUR)) {
 		return json({ message: 'Too many signups, try again later', success: false }, { status: 429 });
-	}
-	// Reserved domains cannot receive the verification mail, so an account on one is
-	// only ever a throwaway: refuse it instead of letting the table fill with them.
-	if (RESERVED_EMAIL.test(email.split('@')[1] ?? '')) {
-		return json(
-			{ message: 'Use an address that can receive mail', success: false },
-			{ status: 422 }
-		);
 	}
 	if (process.env.HUMAN_CHECK !== 'off') {
 		const human = body.human ?? {};
@@ -439,6 +522,25 @@ const signup: Handler = async (ctx) => {
 	}
 	if (!email.includes('@') || username.length < 3 || password.length < 6) {
 		return json({ message: 'Check the form and try again', success: false }, { status: 400 });
+	}
+	if (isThrowawayEmail(email)) {
+		return json(
+			{
+				message: 'Use an address that can receive mail',
+				success: false,
+				reason: 'throwaway-email'
+			},
+			{ status: 400 }
+		);
+	}
+	if (!USERNAME_RE.test(username)) {
+		return json(
+			{
+				message: 'Usernames are 3-20 letters, numbers, dots, dashes or underscores',
+				success: false
+			},
+			{ status: 400 }
+		);
 	}
 	if (db().users.some((u) => u.email.toLowerCase() === email)) {
 		return json({ message: 'That email is already registered', success: false }, { status: 409 });
@@ -478,7 +580,6 @@ const signup: Handler = async (ctx) => {
 		verify_expires: new Date(Date.now() + DAY).toISOString()
 	};
 	db().users.push(user);
-	if (pgEnabled()) await appendRow('users', user, 'id', user.id);
 
 	const mail = verificationEmail(username, verifyToken);
 	// Without a mailer there is no link to click, so verification is skipped
@@ -506,8 +607,8 @@ const signup: Handler = async (ctx) => {
 	save();
 
 	if (!sent) {
-		const token = await createSession(user.id);
-		setSessionCookie(ctx, token, user.id);
+		const token = createSession(user.id);
+		setSessionCookie(ctx, token);
 		return ok({
 			message: 'Account created',
 			token,
@@ -544,8 +645,8 @@ const verifyEmail: Handler = async (ctx) => {
 	user.verify_token = null;
 	user.verify_expires = null;
 	save();
-	const session = await createSession(user.id);
-	setSessionCookie(ctx, session, user.id);
+	const session = createSession(user.id);
+	setSessionCookie(ctx, session);
 	return ok({
 		message: 'Email confirmed',
 		success: true,
@@ -656,58 +757,77 @@ const setAnimeNotify: Handler = async (ctx) => {
 	return ok({ success: true, anime_id: id, mode });
 };
 
-const HEALTH_KEY = 'https://ch.4kun.top/__health-cache';
-let lastHealth: { payload: string; at: number } | null = null;
+/** Health lives on its own route (`src/routes/api/v1/health/+server.ts`) so a
+ *  cold isolate answers a 40-byte probe without the whole feature graph. */
 
-const health: Handler = async () => {
-	const started = Date.now();
-	const reply = (payload: string) =>
-		new Response(payload, {
-			headers: { 'content-type': 'application/json', 'cache-control': 'no-store' }
-		});
-
-	// A liveness probe must answer even when the database socket stalls, so it serves
-	// the last measurement and lets the database answer on its own schedule.
-	if (lastHealth && Date.now() - lastHealth.at < 20_000) return reply(lastHealth.payload);
-
-	let dbOk: boolean | null = null;
-	if (pgEnabled()) {
-		const probe = currentVersion().then(
-			() => true,
-			() => false
-		);
-		dbOk = await Promise.race([
-			probe,
-			new Promise<null>((resolve) => setTimeout(() => resolve(null), 60))
-		]);
-	}
-
-	const payload = JSON.stringify({
-		status: dbOk === false ? 'DOWN' : 'UP',
-		ok: dbOk !== false,
-		database: pgEnabled() ? 'postgres' : 'json',
-		latency_ms: Date.now() - started,
-		uptime_s: Math.round(process.uptime()),
-		users: storeReady() ? db().users.length : null,
-		...(dbOk === null ? { checking: true } : {})
-	});
-	if (dbOk !== false) lastHealth = { payload, at: Date.now() };
-
-	return reply(payload);
+/**
+ * The cron target. Cloudflare's scheduled trigger cannot import this module, so
+ * `workers/entry.js` calls this endpoint with a bearer token. A token that is not
+ * configured means the endpoint is closed, not open: an unauthenticated prune
+ * would be a way to empty the session table.
+ */
+const maintenance: Handler = async (ctx) => {
+	const secret = process.env.MAINTENANCE_TOKEN ?? '';
+	if (!secret)
+		return json({ success: false, message: 'Maintenance is not configured' }, { status: 503 });
+	const given = ctx.request.headers.get('authorization') ?? '';
+	const expected = `Bearer ${secret}`;
+	// Constant-time comparison so the token cannot be guessed a byte at a time.
+	const same =
+		given.length === expected.length && timingSafeEqual(Buffer.from(given), Buffer.from(expected));
+	if (!same) return json({ success: false, message: 'Forbidden' }, { status: 403 });
+	const report = await pruneAndFlush();
+	return ok({ success: true, ...report });
 };
 
 const logout: Handler = (ctx) => {
 	const session = currentUser(ctx.cookies);
 	if (session) destroySession(session.token);
 	ctx.cookies.delete('project_r_token', { path: '/' });
-	ctx.cookies.delete(IDENT_COOKIE, { path: '/' });
 	return ok({ message: 'Logged out', success: true });
+};
+
+/**
+ * Deletes the calling account and every row it owns.
+ *
+ * Only reachable when `REANIME_TEST_STORE=1`, which the Playwright server sets for
+ * its throwaway store and production never does — a browser test that signs up has
+ * to be able to take its account back out again, and no other caller may delete
+ * members this way.
+ */
+const testAccountDelete: Handler = (ctx) => {
+	if (process.env.REANIME_TEST_STORE !== '1')
+		return json({ success: false, message: 'Not found' }, { status: 404 });
+	const user = authed(ctx);
+	const store = db();
+	const id = user.id;
+	const owned = <T extends { user_id?: string; from_id?: string; to_id?: string }>(
+		rows: T[]
+	): T[] => rows.filter((row) => row.user_id !== id && row.from_id !== id && row.to_id !== id);
+	store.users = store.users.filter((u) => u.id !== id);
+	store.sessions = store.sessions.filter((s) => s.user_id !== id);
+	store.progress = owned(store.progress);
+	store.watchlist = owned(store.watchlist);
+	store.watch_sessions = owned(store.watch_sessions ?? []);
+	store.comments = owned(store.comments);
+	store.posts = owned(store.posts);
+	store.notifications = owned(store.notifications ?? []);
+	store.friendships = owned(store.friendships ?? []);
+	store.messages = store.messages.filter((m) => m.from_id !== id && m.to_id !== id);
+	store.lists = owned(store.lists ?? []);
+	store.votes = owned(store.votes ?? []);
+	store.xp_awards = owned(store.xp_awards ?? []);
+	store.aura_awards = owned(store.aura_awards ?? []);
+	store.level_events = owned(store.level_events ?? []);
+	store.shop_claims = owned(store.shop_claims ?? []);
+	save();
+	return ok({ success: true, deleted: id });
 };
 
 /* ------------------------------------------------------------------- user -- */
 
-const getUser: Handler = async (ctx) => {
-	const session = await currentUserFresh(ctx.cookies);
+const getUser: Handler = (ctx) => {
+	const session = currentUser(ctx.cookies);
 	if (!session) return json({ success: false, user: null }, { status: 401 });
 	return ok({
 		success: true,
@@ -741,8 +861,14 @@ const updateProfile: Handler = async (ctx) => {
 	const body = await ctx.request.json().catch(() => ({}));
 	if (typeof body.username === 'string' && body.username.trim()) {
 		const name = body.username.trim();
-		if (!/^[A-Za-z0-9]{3,10}$/.test(name))
-			return ok({ success: false, message: 'Username must be 3-10 letters or numbers' }, 400);
+		if (!USERNAME_RE.test(name))
+			return ok(
+				{
+					success: false,
+					message: 'Usernames are 3-20 letters, numbers, dots, dashes or underscores'
+				},
+				400
+			);
 		if (db().users.some((u) => u.id !== user.id && u.username.toLowerCase() === name.toLowerCase()))
 			return ok({ success: false, message: 'That username is taken' }, 409);
 		user.username = name;
@@ -1421,15 +1547,44 @@ const SCHEDULE_LEAN_KEYS = [
 	'delayed_until'
 ] as const;
 
+/**
+ * Titles arrive as four strings per row, and on a week of 205 episodes that is half
+ * the payload: `english` is often empty and `user_preferred` is usually a copy of
+ * `romaji`. Readers fall back through the keys anyway, so the empty and duplicate
+ * ones can go.
+ */
+const compactTitle = (title: unknown): unknown => {
+	if (!title || typeof title !== 'object') return title;
+	const source = title as Record<string, string | undefined>;
+	const seen = new Set<string>();
+	const out: Record<string, string> = {};
+	for (const key of ['english', 'romaji', 'native', 'user_preferred']) {
+		const value = (source[key] ?? '').trim();
+		if (!value || seen.has(value)) continue;
+		seen.add(value);
+		out[key] = value;
+	}
+	return out;
+};
+
+/** The hero clamps a description to three lines; the rest never reaches a pixel. */
+const clampText = (text: unknown, max: number): string => {
+	const value = String(text ?? '');
+	if (value.length <= max) return value;
+	return `${value.slice(0, max).replace(/\s+\S*$/, '')}…`;
+};
+
 const leanEpisode = (e: Record<string, unknown>) => {
 	const out: Record<string, unknown> = {};
 	for (const key of SCHEDULE_LEAN_KEYS) out[key] = e[key];
+	out.title = compactTitle(e.title);
 	return out;
 };
 
 const slimEpisode = (e: Record<string, unknown>) => {
 	const out: Record<string, unknown> = {};
 	for (const key of SCHEDULE_SLIM_KEYS) out[key] = e[key];
+	out.title = compactTitle(e.title);
 	// Three cover sizes per row is most of the payload; the grid and its wash only
 	// ever read `large` and `medium`.
 	const cover = e.cover_image as Record<string, string> | undefined;
@@ -1466,46 +1621,15 @@ const scheduleHandlerLocal: Handler = (ctx) => {
 
 /* ----------------------------------------------------------------- watch -- */
 
-/** A user's progress rows, read from the row itself. The document an isolate
- *  holds can predate the last tick, and the shelf must not show an empty state
- *  for an episode that was just watched. */
-const progressFor = async (userId: string): Promise<Progress[]> => {
-	if (!pgEnabled()) return [];
-	try {
-		const rows = await Promise.race([
-			query<{ row: Progress }>(
-				`select p as row
-				   from ${stateTable()} s
-				   cross join lateral jsonb_array_elements(s.doc -> 'progress') p
-				  where s.id = 'main' and p ->> 'user_id' = $1`,
-				[userId]
-			),
-			// A cold Hyperdrive connection can take longer than the auth lookups'
-			// budget; the shelf and the resume point are worth waiting for.
-			new Promise<{ row: Progress }[]>((resolve) => setTimeout(() => resolve([]), 8_000))
-		]);
-		return rows.map((r) => r.row);
-	} catch {
-		return [];
-	}
-};
-
-const continueWatching: Handler = async (ctx) => {
-	await currentUserFresh(ctx.cookies);
+const continueWatching: Handler = (ctx) => {
 	const user = authed(ctx);
 	const limit = Number(ctx.url.searchParams.get('limit') ?? 10);
 	// Progress is tracked per episode, so a series you have watched three
 	// episodes of has three rows. The shelf shows one card per series, taken
 	// from the most recent episode.
-	const store = db();
-	const remote = await progressFor(user.id);
-	// The rows just read win over this isolate's copy, which may predate them, but
-	// nothing is written back: assigning here would queue the whole array for commit
-	// and a stale array deletes rows other isolates wrote.
-	const mine = remote.length ? remote : store.progress.filter((p) => p.user_id === user.id);
 	const latest = new Map<string, Progress>();
-	for (const p of mine) {
-		if (!byId(p.anime_id)) continue;
+	for (const p of db().progress) {
+		if (p.user_id !== user.id || !byId(p.anime_id)) continue;
 		const seen = latest.get(p.anime_id);
 		if (!seen || +new Date(p.updated_at) > +new Date(seen.updated_at)) latest.set(p.anime_id, p);
 	}
@@ -1535,20 +1659,35 @@ const continueWatching: Handler = async (ctx) => {
 	});
 };
 
+/** The length the server knows for an episode, in seconds; null when unknown. */
+const episodeLength = (animeId: string, episodeId: string): number | null => {
+	const anime =
+		resolveAnime(animeId) ??
+		searchCatalog().anime.find((entry) => entry.anime_id === animeId) ??
+		null;
+	if (!anime) return null;
+	const episode = episodesFor(anime).find(
+		(entry) => entry.episode_id === episodeId || String(entry.number) === episodeId
+	);
+	const duration = Number(episode?.duration ?? 0);
+	return duration > 0 ? duration : null;
+};
+
 const postProgress: Handler = async (ctx) => {
-	// The write has to land on the account this cookie names, even when the
-	// isolate still holds a document from before the sign-in.
-	await currentUserFresh(ctx.cookies);
 	const user = authed(ctx);
 	const body = await ctx.request.json().catch(() => ({}));
+	const store = db();
 	// The watch page posts camelCase; parties and embeds have sent the stored names.
 	const animeId = String(body.animeId ?? body.anime_id ?? '');
 	const episodeId = String(body.episodeId ?? body.episode_id ?? '1');
 	if (!animeId || animeId === 'undefined') {
 		return json({ success: false, message: 'animeId required' }, { status: 400 });
 	}
+	const existing = store.progress.find(
+		(p) => p.user_id === user.id && p.anime_id === animeId && p.episode_id === episodeId
+	);
 	const row = {
-		id: uid(),
+		id: existing?.id ?? uid(),
 		user_id: user.id,
 		anime_id: animeId,
 		episode_id: episodeId,
@@ -1558,19 +1697,172 @@ const postProgress: Handler = async (ctx) => {
 		language: (body.language === 'dub' ? 'dub' : 'sub') as 'sub' | 'dub',
 		updated_at: new Date().toISOString()
 	};
-	// A single row, written on its own, and nothing else: this runs every few
-	// seconds of playback, and any whole-document delta it carried (users,
-	// xp_awards, notifications, the progress array itself) would overwrite rows
-	// another isolate wrote in between. XP is awarded elsewhere.
-	if (pgEnabled())
-		await replaceRow('progress', row, {
-			user_id: row.user_id,
-			anime_id: row.anime_id,
-			episode_id: row.episode_id
+	if (existing) Object.assign(existing, row);
+	else store.progress.push(row);
+
+	const at = new Date().toISOString();
+	// Position is the browser's business — it is what the player resumes from. What
+	// gets paid is the time this server has seen the player open, against a lease
+	// it signed itself. Without a lease the progress still saves; it just pays
+	// nothing, and says so.
+	const lease =
+		verifyLease(String(body.lease ?? ctx.request.headers.get('x-watch-lease') ?? '')) ?? null;
+	const claimed =
+		lease && lease.sub === user.id && lease.anime === animeId && lease.episode === episodeId;
+	if (!claimed) {
+		applyAward(user, {
+			amount: 0,
+			reason: 'Watch session not verified',
+			key: `episode:${animeId}:${episodeId}`
 		});
-	return ok({ success: true, progress: row, xp: 0 });
+		save();
+		return ok({ success: true, progress: row, xp: 0, accounted_secs: 0, verified: false });
+	}
+
+	store.watch_sessions ??= [];
+	const sessionId = leaseKey(user.id, animeId, episodeId);
+	let session = store.watch_sessions.find((entry) => entry.id === sessionId);
+	if (!session) {
+		session = newSession(lease);
+		store.watch_sessions.push(session);
+	}
+	// Two episodes at once is not something a person does; refuse the credit and
+	// count a strike, so a tab farm pays nothing instead of six times.
+	const rival = concurrentSession(store.watch_sessions, user.id, sessionId);
+	if (rival) {
+		session.anomalies = (session.anomalies ?? 0) + 1;
+		const counted = strike(user);
+		if (counted.frozen) freeze(user, 'Two episodes playing at once');
+		save();
+		return ok({
+			success: true,
+			progress: row,
+			xp: 0,
+			accounted_secs: session.seconds,
+			verified: true,
+			concurrent: true
+		});
+	}
+
+	const beat = creditBeat(session);
+	Object.assign(session, beat.session);
+	// The player may be open on several devices; only the row this request found is
+	// rewritten, so a second tab cannot roll the counter back.
+
+	if (frozen(user)) {
+		save();
+		return ok({
+			success: true,
+			progress: row,
+			xp: 0,
+			accounted_secs: session.seconds,
+			verified: true,
+			paused: true
+		});
+	}
+
+	const episodeSeconds = episodeLength(animeId, episodeId);
+	const alreadyPaid = Boolean(session.paid_at);
+	let paid = 0;
+	if (!alreadyPaid && payoutReady(session, episodeSeconds)) {
+		const fraction = episodeSeconds ? Math.min(1, session.seconds / episodeSeconds) : 1;
+		const decision = episodeAward({
+			ledger: awardLedger(user.id),
+			animeId,
+			episodeId,
+			watchedFraction: fraction,
+			seconds: session.seconds,
+			level: user.level,
+			at
+		});
+		if (decision.amount > 0) {
+			session.paid_at = at;
+			paid = decision.amount;
+			const recent = awardLedger(user.id).filter(
+				(entry) =>
+					entry.amount > 0 &&
+					entry.key.startsWith('episode:') &&
+					Date.now() - Date.parse(entry.at) < 3_600_000
+			).length;
+			if (recent >= WATCH_RULES.maxEpisodeAwardsPerHour) {
+				freeze(user, 'Episode payouts faster than a person can watch');
+				applyAward(user, {
+					amount: 0,
+					reason: 'Payouts paused for review',
+					key: `episode:${animeId}:${episodeId}`
+				});
+				save();
+				return ok({
+					success: true,
+					progress: row,
+					xp: 0,
+					accounted_secs: session.seconds,
+					verified: true,
+					paused: true
+				});
+			}
+		}
+		applyAward(user, decision);
+		if (decision.amount > 0) {
+			const lastPaidDay =
+				awardLedger(user.id)
+					.filter((entry) => entry.amount > 0 && entry.key.startsWith('streak:'))
+					.map((entry) => entry.at.slice(0, 10))
+					.sort()
+					.pop() ?? null;
+			const streak = streakAward({
+				ledger: awardLedger(user.id),
+				streak: user.streak,
+				lastPaidDay,
+				at
+			});
+			user.streak = streak.streak;
+			applyAward(user, streak.decision);
+		}
+	} else if (alreadyPaid) {
+		applyAward(user, {
+			amount: 0,
+			reason: 'Episode already paid',
+			key: `episode:${animeId}:${episodeId}`
+		});
+	}
+
+	save();
+	return ok({
+		success: true,
+		progress: row,
+		xp: paid,
+		accounted_secs: session.seconds,
+		verified: true,
+		ready: payoutReady(session, episodeSeconds)
+	});
 };
 
+/**
+ * The player asks for a lease when it mounts. Claims are bound to the account and
+ * the episode, so a lease for one episode cannot pay another.
+ */
+const watchLease: Handler = async (ctx) => {
+	const user = authed(ctx);
+	const body = await ctx.request.json().catch(() => ({}));
+	const animeId = String(body.animeId ?? body.anime_id ?? '');
+	const episodeId = String(body.episodeId ?? body.episode_id ?? '1');
+	if (!animeId) return json({ success: false, message: 'animeId required' }, { status: 400 });
+	const { lease, claims } = issueLease(user.id, animeId, episodeId);
+	const store = db();
+	store.watch_sessions ??= [];
+	const sessionId = leaseKey(user.id, animeId, episodeId);
+	const existing = store.watch_sessions.find((entry) => entry.id === sessionId);
+	if (existing) existing.lease_expires_at = new Date(claims.exp * 1000).toISOString();
+	else store.watch_sessions.push(newSession(claims));
+	save();
+	return ok({
+		success: true,
+		lease,
+		expires_at: new Date(claims.exp * 1000).toISOString(),
+		accounted_secs: existing?.seconds ?? 0
+	});
+};
 
 /* ------------------------------------------------------- watchlist + lists -- */
 
@@ -1667,8 +1959,7 @@ function watchlistPayload(rows: WatchlistEntry[], url: URL) {
 	};
 }
 
-const watchlistList: Handler = async (ctx) => {
-	await currentUserFresh(ctx.cookies);
+const watchlistList: Handler = (ctx) => {
 	const user = authed(ctx);
 	return ok(
 		watchlistPayload(
@@ -2035,14 +2326,11 @@ const watchData: Handler = async (ctx) => {
 	// No episode in the URL means "resume": the newest progress row wins, and a
 	// viewer with no history starts at the first episode. `ep=latest` follows the
 	// airing order, which is what the "latest episode" cards link to.
-	// The row, not this isolate's copy: the position may have been written by the
-	// other device a moment ago, and a stale copy would resume from the start.
-	const fresh = user ? (await progressFor(user.id)).filter((p) => p.anime_id === anime.anime_id) : [];
-	const rows =
-		fresh.length || !user
-			? fresh
-			: db().progress.filter((p) => p.user_id === user.id && p.anime_id === anime.anime_id);
-	const resume = rows.sort((a, b) => b.updated_at.localeCompare(a.updated_at))[0];
+	const resume = user
+		? db()
+				.progress.filter((p) => p.user_id === user.id && p.anime_id === anime.anime_id)
+				.sort((a, b) => b.updated_at.localeCompare(a.updated_at))[0]
+		: undefined;
 	const ep =
 		requested === 'latest'
 			? String(eps.at(-1)?.episode_id ?? '1')
@@ -2089,18 +2377,7 @@ const watchData: Handler = async (ctx) => {
 		next: eps.find((e) => e.number === Number(ep) + 1) ?? null,
 		prev: eps.find((e) => e.number === Number(ep) - 1) ?? null,
 		// Episode numbers the viewer has finished, so the list can dim them.
-		watched: watchedEpisodes(anime.anime_id, user),
-		// The page resumes the player from this, so a second device picks up where
-		// the first one stopped instead of starting over.
-		resume: resume
-			? {
-					episodeId: resume.episode_id,
-					currentTime: resume.current_time,
-					duration: resume.duration,
-					language: resume.language,
-					server: resume.server
-			  }
-			: null
+		watched: watchedEpisodes(anime.anime_id, user)
 	});
 };
 
@@ -2578,7 +2855,7 @@ const animeComments: Handler = (ctx) => {
  * preference at read time.
  */
 const notifyWatchers = (actor: User, targetId: string) => {
-	const animeId = targetId.split(':')[0];
+	const animeId = animeOfTarget(targetId);
 	const store = db();
 	const seen = new Set<string>();
 	const anime = resolveAnime(animeId);
@@ -2606,8 +2883,9 @@ const postComment: Handler = async (ctx) => {
 	const user = authed(ctx);
 	const body = await ctx.request.json().catch(() => ({}));
 	const targetType = String(body.targetType ?? 'episode');
-	const targetId = String(body.targetId ?? '');
-	if (!body.body || !targetId)
+	const rawId = String(body.targetId ?? '');
+	const targetId = commentTargetId(targetType, rawId, body.episode as string | number | null);
+	if (!body.body || !rawId)
 		return json({ success: false, message: 'Empty comment' }, { status: 400 });
 	const c = {
 		id: uid(),
@@ -3072,6 +3350,24 @@ const friendAdd: Handler = async (ctx) => {
 	return ok({ success: true, status: 'pending' });
 };
 
+/**
+ * `POST /friends/remove { username }` — either side may end a friendship, and a
+ * pending ask can be withdrawn the same way. Before this the row only ever
+ * changed status, so a friendship could not be ended at all.
+ */
+const friendRemove: Handler = async (ctx) => {
+	const user = authed(ctx);
+	const body = await ctx.request.json().catch(() => ({}));
+	const store = db();
+	const target = store.users.find((u) => u.username === String(body.username ?? '').trim());
+	if (!target) return json({ success: false, message: 'No such user' }, { status: 404 });
+	const row = pairOf(store.friendships, user.id, target.id);
+	if (!row) return json({ success: false, message: 'Not friends' }, { status: 404 });
+	store.friendships = store.friendships.filter((f) => f.id !== row.id);
+	save();
+	return ok({ success: true, removed: row.status });
+};
+
 /** `POST /friends/accept { id | username }` — only the person who was asked may say yes. */
 const friendAccept: Handler = async (ctx) => {
 	const user = authed(ctx);
@@ -3321,10 +3617,17 @@ const questProgress = (userId: string, id: string): number => {
 	const todayOf = (value?: string) => String(value ?? '').slice(0, 10) === today;
 	switch (id) {
 		case 'watch_3':
+			// Progress rows are saved even for a player that never opened, so the quest counts
+			// the sessions the guard actually credited time to.
 			return new Set(
-				data.progress
-					.filter((p) => p.user_id === userId && todayOf(p.updated_at))
-					.map((p) => `${p.anime_id}:${p.episode_id}`)
+				(data.watch_sessions ?? [])
+					.filter(
+						(entry) =>
+							entry.user_id === userId &&
+							todayOf(entry.last_beat_at) &&
+							entry.seconds >= WATCH_RULES.minAccountedSecs
+					)
+					.map((entry) => `${entry.anime_id}:${entry.episode_id}`)
 			).size;
 		case 'comment_1':
 			return data.comments.filter((c) => c.user_id === userId && todayOf(c.created_at)).length;
@@ -3348,7 +3651,12 @@ const requireAdmin = (ctx: Ctx) => {
 /** Member list for the admin page. No password material leaves the store. */
 const adminUsers: Handler = (ctx) => {
 	requireAdmin(ctx);
-	const users = db().users.map((user) => ({
+	const page = Math.max(1, Number(ctx.url.searchParams.get('page') ?? 1) || 1);
+	const limit = Math.min(100, Math.max(10, Number(ctx.url.searchParams.get('limit') ?? 50) || 50));
+	const rows = [...db().users].sort((a, b) =>
+		String(b.created_at ?? '').localeCompare(String(a.created_at ?? ''))
+	);
+	const users = rows.slice((page - 1) * limit, page * limit).map((user) => ({
 		id: user.id,
 		username: user.username,
 		email: user.email,
@@ -3359,7 +3667,7 @@ const adminUsers: Handler = (ctx) => {
 		avatar: avatarOf(user),
 		email_verified: user.email_verified !== false
 	}));
-	return ok({ users, total: users.length });
+	return ok({ users, total: rows.length });
 };
 
 /**
@@ -4107,15 +4415,6 @@ const refererOf = (ctx: Ctx): string | undefined => {
 	return raw ? unb64(raw) : undefined;
 };
 
-const mediaStream = (body: ReadableStream<Uint8Array>, type: string, cache: string) =>
-	new Response(body, {
-		headers: {
-			'content-type': type,
-			'cache-control': cache,
-			'access-control-allow-origin': '*'
-		}
-	});
-
 const mediaResponse = (
 	body: string | Buffer | Uint8Array,
 	type: string,
@@ -4140,24 +4439,7 @@ const streamResolve: Handler = async (ctx) => {
 		return json({ success: false, servers: [], error: 'Unknown title.' }, { status: 404 });
 	const wantBoth = ctx.url.searchParams.get('lang') === 'both';
 	const id = anime?.anime_id ?? slug;
-	// A dub sweep costs a provider request per provider; an episode without the tag has
-	// nothing to find, so it is never started.
-	const dubOffered = (): boolean => {
-		if (!anime) return true;
-		const row = episodesFor(anime as any).find((entry) => Number(entry.number) === Number(ep));
-		if (row) return Boolean((row as { dub?: boolean }).dub);
-		return Number((anime as { dubbed?: number }).dubbed ?? 0) > 0;
-	};
-	const NO_DUB = {
-		success: false,
-		provider: null,
-		servers: [] as unknown[],
-		cache: null,
-		providers: null,
-		error: 'This episode has no dub.'
-	};
 	if (!wantBoth) {
-		if (lang === 'dub' && !dubOffered()) return ok(NO_DUB);
 		const playback = await resolvePlayback(id, anilist, ep, lang);
 		return ok({
 			success: playback.servers.length > 0,
@@ -4170,10 +4452,9 @@ const streamResolve: Handler = async (ctx) => {
 	}
 	// Both audio tracks are offered on every episode, so a dub is one click away
 	// even when the page opened on the sub (and the other way round).
-	const dubWanted = dubOffered();
 	const [sub, dub] = await Promise.all([
 		resolvePlayback(id, anilist, ep, 'sub'),
-		dubWanted ? resolvePlayback(id, anilist, ep, 'dub') : Promise.resolve(null)
+		resolvePlayback(id, anilist, ep, 'dub')
 	]);
 	const shape = (playback: typeof sub) => ({
 		success: playback.servers.length > 0,
@@ -4183,8 +4464,8 @@ const streamResolve: Handler = async (ctx) => {
 		providers: playback.providers ?? null,
 		error: playback.error ?? null
 	});
-	const primary = shape((lang === 'dub' && dub ? dub : sub));
-	return ok({ ...primary, variants: { sub: shape(sub), dub: dub ? shape(dub) : NO_DUB } });
+	const primary = shape(lang === 'dub' ? dub : sub);
+	return ok({ ...primary, variants: { sub: shape(sub), dub: shape(dub) } });
 };
 
 /** Where the resolver points and whether it answers. */
@@ -4197,27 +4478,9 @@ const streamManifest: Handler = async (ctx) => {
 	if (!signed(ctx)) return json({ success: false, message: 'Bad stream token' }, { status: 403 });
 	const url = upstreamOf(ctx);
 	if (!url) return json({ success: false, message: 'Missing stream url' }, { status: 400 });
-	// A playlist is small and re-requested by every viewer of the same episode, so the
-	// edge holds it for a few seconds; the signed query is already part of the key.
-	const edge = getEdgeCache();
-	const cacheKey = new Request(ctx.request.url, { method: 'GET' });
-	if (edge) {
-		try {
-			const hit = await edge.match(cacheKey);
-			if (hit) return hit;
-		} catch {
-			/* a cache miss is not an error */
-		}
-	}
 	try {
 		const manifest = await fetchManifest(url, keyOf(ctx), refererOf(ctx));
-		const response = mediaResponse(
-			manifest,
-			'application/vnd.apple.mpegurl',
-			'public, max-age=5, s-maxage=30'
-		);
-		if (edge) void edge.put(cacheKey, response.clone()).catch(() => {});
-		return response;
+		return mediaResponse(manifest, 'application/vnd.apple.mpegurl', 'private, max-age=30');
 	} catch (err) {
 		const message = err instanceof Error ? err.message : 'Manifest failed';
 		if (/\b(403|404|410)\b/.test(message)) {
@@ -4233,10 +4496,9 @@ const streamSegment: Handler = async (ctx) => {
 	const url = upstreamOf(ctx);
 	if (!url) return json({ success: false, message: 'Missing segment url' }, { status: 400 });
 	try {
-		const { body, stream, type } = await fetchSegment(url, refererOf(ctx));
-		// A playable segment goes out as it arrives; only a wrapped one is buffered.
-		if (stream) return mediaStream(stream, type, 'public, max-age=86400, immutable');
-		return mediaResponse(body ?? new Uint8Array(), type, 'public, max-age=86400, immutable');
+		const { body, type } = await fetchSegment(url, refererOf(ctx));
+		if (!body) return json({ success: false, message: 'Empty segment' }, { status: 502 });
+		return mediaResponse(body, type, 'public, max-age=86400, immutable');
 	} catch (err) {
 		const message = err instanceof Error ? err.message : 'Segment failed';
 		// A signed link that has aged out answers 403/404 forever; drop the cached
@@ -4338,10 +4600,13 @@ const streamThumb: Handler = async (ctx) => {
 	const url = upstreamOf(ctx);
 	if (!url) return json({ success: false, message: 'Missing sprite url' }, { status: 400 });
 	try {
-		const { body, stream, type } = await fetchSegment(url, MEDIA_HEADERS.referer);
-		const kind = type.startsWith('image/') ? type : 'image/jpeg';
-		if (stream) return mediaStream(stream, kind, 'public, max-age=86400, immutable');
-		return mediaResponse(body ?? new Uint8Array(), kind, 'public, max-age=86400, immutable');
+		const { body, type } = await fetchSegment(url, MEDIA_HEADERS.referer);
+		if (!body) return json({ success: false, message: 'Empty sprite' }, { status: 502 });
+		return mediaResponse(
+			body,
+			type.startsWith('image/') ? type : 'image/jpeg',
+			'public, max-age=86400, immutable'
+		);
 	} catch (err) {
 		return json(
 			{ success: false, message: err instanceof Error ? err.message : 'Sprite failed' },
@@ -4402,9 +4667,6 @@ const ROUTES: [RegExp, Record<string, Handler>][] = [
 	[/^\/stream\/media$/, { GET: streamMedia }],
 	[/^\/stream\/subtitle$/, { GET: streamSubtitle }],
 	[/^\/stream\/thumbnails$/, { GET: streamThumbnails }],
-	// The reference player asks for `/proxy/hls`; same signed relay, same handler.
-	[/^\/proxy\/hls$/, { GET: streamManifest }],
-	[/^\/proxy\/segment$/, { GET: streamSegment }],
 	[/^\/stream\/thumb$/, { GET: streamThumb }],
 	[/^\/user$/, { GET: getUser }],
 	[/^\/user\/settings$/, { GET: getSettings, PATCH: patchSettings, POST: patchSettings }],
@@ -4434,6 +4696,7 @@ const ROUTES: [RegExp, Record<string, Handler>][] = [
 	[/^\/auth\/human$/, { GET: humanChallenge, POST: humanVerify }],
 	[/^\/registration$/, { GET: registrationInfo }],
 	[/^\/auth\/logout$/, { POST: logout }],
+	[/^\/test\/account-delete$/, { POST: testAccountDelete }],
 	[/^\/user\/anime-notify$/, { GET: getAnimeNotify, POST: setAnimeNotify }],
 	[/^\/auth\/forgot-password$/, { POST: forgotPassword }],
 	[/^\/auth\/reset-password$/, { POST: resetPassword }],
@@ -4451,6 +4714,7 @@ const ROUTES: [RegExp, Record<string, Handler>][] = [
 	[/^\/home\/latest-aired$/, { GET: homeLatest }],
 	[/^\/home\/new-on-site$/, { GET: homeNew }],
 	[/^\/home\/upcoming$/, { GET: homeUpcomingRows }],
+	[/^\/home$/, { GET: homeBundle }],
 	[/^\/anime\/comments\/([^/]+)\/([^/]+)$/, { GET: episodeComments }],
 	[/^\/anime\/comment$/, { POST: postComment }],
 	[/^\/anime\/comment\/like$/, { POST: likeComment }],
@@ -4470,6 +4734,7 @@ const ROUTES: [RegExp, Record<string, Handler>][] = [
 	],
 	[/^\/schedule$/, { GET: scheduleHandler }],
 	[/^\/watch\/continue$/, { GET: continueWatching }],
+	[/^\/watch\/lease$/, { POST: watchLease }],
 	[/^\/watchlist$/, { GET: watchlistList, POST: watchlistUpsert, DELETE: watchlistRemove }],
 	[
 		/^\/watchlist\/([^/]+)$/,
@@ -4517,6 +4782,7 @@ const ROUTES: [RegExp, Record<string, Handler>][] = [
 	[/^\/friends\/block$/, { POST: friendBlock }],
 	[/^\/friends\/unblock$/, { POST: friendUnblock }],
 	[/^\/friends\/accept$/, { POST: friendAccept }],
+	[/^\/friends\/remove$/, { POST: friendRemove }],
 	[/^\/friends$/, { GET: friendList }],
 	[/^\/messages$/, { GET: conversations }],
 	[/^\/messages\/thread$/, { GET: thread }],
@@ -4559,6 +4825,7 @@ const ROUTES: [RegExp, Record<string, Handler>][] = [
 	[/^\/site$/, { GET: siteNotice }],
 	[/^\/admin\/export$/, { GET: adminExport }],
 	[/^\/admin\/import$/, { POST: adminImport }],
+	[/^\/maintenance$/, { POST: maintenance }],
 	[/^\/guidelines$/, { GET: guidelines }],
 	[/^\/site\/config$/, { GET: siteConfig }],
 	[/^\/chat\/stream$/, { GET: chatStream }],
@@ -4574,15 +4841,50 @@ const ROUTES: [RegExp, Record<string, Handler>][] = [
 	[/^\/auth\/forgot$/, { POST: forgotPassword }],
 	[/^\/auth\/reset$/, { POST: resetPassword }],
 	[/^\/skip-times$/, { GET: skipTimes }],
-	[/^\/health$/, { GET: health }]
+	[/^\/health$/, { GET: () => new Response('Moved to /api/v1/health', { status: 404 }) }]
 ];
+
+/**
+ * Refuses a request that exceeds its policy. Runs before the handler so a flood
+ * costs a map lookup instead of a database read, and answers with what the
+ * client needs to back off: `Retry-After` and the remaining allowance.
+ */
+function throttled(request: Request, path: string, cookies: Cookies): Response | null {
+	const policy = policyFor(request.method, path);
+	if (!policy) return null;
+	const who =
+		policy.per === 'user'
+			? (viewerId({ cookies, url: new URL(request.url), request, params: {} }) ??
+				addressOf(request))
+			: addressOf(request);
+	const verdict = take(`${policy.scope}:${who}`, policy.limit, policy.windowMs);
+	if (verdict.ok) return null;
+	return json(
+		{
+			success: false,
+			message: `Too many requests. Try again in ${verdict.retryAfterSecs}s.`,
+			retry_after: verdict.retryAfterSecs
+		},
+		{
+			status: 429,
+			headers: {
+				'retry-after': String(verdict.retryAfterSecs),
+				'x-ratelimit-limit': String(policy.limit),
+				'x-ratelimit-remaining': '0',
+				'x-ratelimit-reset': String(verdict.resetSecs),
+				'x-ratelimit-scope': policy.scope
+			}
+		}
+	);
+}
 
 export async function dispatch(request: Request, url: URL, cookies: Cookies): Promise<Response> {
 	const path = '/' + url.pathname.replace(/^\/api\/v1\/?/, '');
-	// The handlers below read the session synchronously, so it is resolved from its
-	// row once here: an isolate that loaded its copy before the sign-in would
-	// otherwise answer 401 to a request that carries a valid cookie.
-	const session = currentUser(cookies) ?? (await currentUserFresh(cookies));
+	const limited = throttled(request, path, cookies);
+	if (limited) {
+		console.log('[req]', request.method, path, 429);
+		return limited;
+	}
 	for (const [re, handlers] of ROUTES) {
 		const match = re.exec(path);
 		if (!match) continue;
@@ -4595,7 +4897,7 @@ export async function dispatch(request: Request, url: URL, cookies: Cookies): Pr
 		});
 		const started = Date.now();
 		const mark = writeMark();
-		const response = await handler({ cookies, url, request, params, session: session ?? undefined });
+		const response = await handler({ cookies, url, request, params });
 		console.log('[req]', request.method, path, response.status, Date.now() - started + 'ms');
 		// Only a request that changed something waits for its commit. A read that flushed
 		// anyway queued behind whatever write another request had in flight.

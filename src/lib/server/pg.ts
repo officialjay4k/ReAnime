@@ -10,8 +10,11 @@
  */
 import { Pool } from 'pg';
 
-// The live deployment keeps its document in the `cloudhub` schema. Workers hand
-// bindings to the request, not to the module, so the name arrives per request.
+// The live deployment keeps its document in the `reanime` schema — `wrangler.toml`
+// names it, and `tests/schema-config.test.ts` fails if the two ever disagree. A
+// deploy that flipped the name would repoint production at a stale document.
+// Workers hand bindings to the request, not to the module, so the name arrives per
+// request.
 let SCHEMA = process.env.PG_SCHEMA ?? 'reanime';
 export const setSchema = (name?: string): void => {
 	if (name) SCHEMA = name;
@@ -29,7 +32,14 @@ export const setDatabaseUrl = (next: string | null): void => {
 	pool = null;
 };
 
-const url = (): string => boundUrl ?? process.env.DATABASE_URL ?? '';
+/**
+ * A unit test sets REANIME_TEST_STORE and must never reach a real database: the
+ * fixtures sign up accounts, and a store they can see is a store they pollute.
+ * The check sits here rather than only in the test setup so an import order that
+ * re-exports DATABASE_URL still cannot open a socket.
+ */
+const url = (): string =>
+	process.env.REANIME_TEST_STORE === '1' ? '' : (boundUrl ?? process.env.DATABASE_URL ?? '');
 
 export const pgEnabled = (): boolean => Boolean(url());
 
@@ -128,40 +138,48 @@ function withDeadline<T>(work: Promise<T>, ms = QUERY_DEADLINE): Promise<T> {
 	});
 }
 
-const CONNECTION_LOST =
-	/socket has been closed|Connection terminated|ECONNRESET|EPIPE|not queryable|timeout exceeded|ECONNREFUSED|ETIMEDOUT|getaddrinfo|Connection refused|deadline exceeded/i;
+/** A socket that died under us: worth one fresh connection. */
+const SOCKET_LOST =
+	/socket has been closed|Connection terminated|ECONNRESET|EPIPE|not queryable|ECONNREFUSED|ETIMEDOUT|getaddrinfo|Connection refused/i;
+
+/** A pooler that accepted the socket and then said nothing. */
+const STALLED = /timeout exceeded|deadline exceeded/i;
+
+/**
+ * Total time one `query()` may spend, retries included. Three blind retries of a
+ * four-second deadline is sixteen seconds for a single statement, and a page
+ * switch that fans out a handful of them used to take the better part of a
+ * minute. A caller now fails inside this budget and serves its fallback.
+ */
+const QUERY_BUDGET = Number(process.env.PG_QUERY_BUDGET ?? 6_000);
+/** PG_TRACE=1 prints every statement, for counting round trips per request. */
+const TRACE = process.env.PG_TRACE === '1';
 
 export async function query<T = unknown>(sql: string, params: unknown[] = []): Promise<T[]> {
-	try {
-		const started = Date.now();
-		const res = await withDeadline(getPool().query(sql, params));
-		const spent = Date.now() - started;
-		if (spent > 500)
-			console.log('[pg] slow query', spent, 'ms', sql.slice(0, 60).replace(/\s+/g, ' '));
-		return res.rows as T[];
-	} catch (err) {
-		// Hyperdrive recycles idle sockets under us; a pooled client that was closed
-		// mid-flight fails once and the retry lands on a fresh connection.
-		if (!CONNECTION_LOST.test(err instanceof Error ? err.message : String(err))) throw err;
-		// The pooler refuses or stalls a connect now and then; a fresh connection a moment
-		// later usually lands, so try a few times before failing the request.
-		let lastError: unknown = err;
-		for (let attempt = 0; attempt < 3; attempt++) {
-			try {
-				await dropPool();
-				const res = await withDeadline(getPool().query(sql, params));
-				return res.rows as T[];
-			} catch (retryError) {
-				lastError = retryError;
-				if (
-					!CONNECTION_LOST.test(
-						retryError instanceof Error ? retryError.message : String(retryError)
-					)
-				)
-					throw retryError;
+	const started = Date.now();
+	let attempt = 0;
+	for (;;) {
+		try {
+			const res = await withDeadline(getPool().query(sql, params));
+			if (TRACE) console.log('[pg]', sql.slice(0, 40).replace(/\s+/g, ' '));
+			const spent = Date.now() - started;
+			if (spent > 500)
+				console.log('[pg] slow query', spent, 'ms', sql.slice(0, 60).replace(/\s+/g, ' '));
+			return res.rows as T[];
+		} catch (err) {
+			const message = err instanceof Error ? err.message : String(err);
+			if (!SOCKET_LOST.test(message) && !STALLED.test(message)) throw err;
+			// Retrying a stall only multiplies the wait: the pooler is busy, not gone, and
+			// the next attempt queues behind the same backlog. Drop the pool so the
+			// following request gets a fresh socket, and answer now.
+			if (STALLED.test(message)) {
+				void dropPool();
+				throw err;
 			}
+			attempt++;
+			if (attempt > 2 || Date.now() - started > QUERY_BUDGET) throw err;
+			await dropPool();
 		}
-		throw lastError;
 	}
 }
 
@@ -263,6 +281,30 @@ export async function writeDoc(doc: unknown, expectedVersion: number): Promise<n
 	return rows.length ? Number(rows[0].version) : null;
 }
 
+/**
+ * Rewrites one collection instead of the whole document.
+ *
+ * The document is a single jsonb row, so a like used to send 20 kB to change one
+ * row inside `votes`. `jsonb_set` on the one key keeps the rest of the document
+ * where it is: the write is proportional to what changed. Only used when the
+ * delta touches exactly one collection and no top-level value, which is the
+ * shape of every chat, vote, progress and session write.
+ */
+export async function writeCollection(
+	collection: string,
+	rows: unknown[],
+	expectedVersion: number
+): Promise<number | null> {
+	const rowsResult = await query<{ version: string }>(
+		`update ${SCHEMA}.state
+    set doc = jsonb_set(doc, $1::text[], $2::jsonb, true), version = version + 1, updated_at = now()
+  where id = 'main' and version = $3
+  returning version`,
+		[`{${collection}}`, JSON.stringify(rows), expectedVersion]
+	);
+	return rowsResult.length ? Number(rowsResult[0].version) : null;
+}
+
 export async function insertDoc(doc: unknown): Promise<number> {
 	const rows = await query<{ version: string }>(
 		`insert into ${SCHEMA}.state (id, doc) values ('main', $1::jsonb)
@@ -272,6 +314,16 @@ export async function insertDoc(doc: unknown): Promise<number> {
 	);
 	return rows.length ? Number(rows[0].version) : 1;
 }
+
+/**
+ * The schema the document is read from, for cache keys and for the boot log.
+ *
+ * Two documents answer to the same version key if the name is left out, and a
+ * process pointed at the other one poisons the shared cache: the live isolate
+ * compares its own version against a number belonging to a different document and
+ * either refreshes on every request or never refreshes at all.
+ */
+export const schemaName = (): string => SCHEMA;
 
 export async function currentVersion(): Promise<number> {
 	const rows = await query<{ version: string }>(

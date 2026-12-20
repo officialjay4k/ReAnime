@@ -20,8 +20,25 @@ function walk(dir, out = []) {
   return out;
 }
 
+const files = walk('src');
+
+// A component's own <style> block defines its classes just as the global sheet
+// does, and Svelte only hashes the selector, not the name. Without this the
+// audit reports every scoped class (`ar-zone`, `auth-panel`) as undefined.
+for (const file of files) {
+  const src = fs.readFileSync(file, 'utf8');
+  for (const m of src.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)) css += m[1] + '\n';
+}
+
+// Tokens that came out of a template expression rather than a class list, and
+// Svelte's generated scope hashes, are not classes anyone can define.
+const isClass = (tok) =>
+  /^-?[a-zA-Z][a-zA-Z0-9_:/-]*(\[[^\]\s]*\])?$/.test(tok) &&
+  !/^c-[a-z0-9]{6,8}$/.test(tok) &&
+  !tok.includes('$');
+
 const used = new Map();
-for (const file of walk('src')) {
+for (const file of files) {
   const src = fs.readFileSync(file, 'utf8');
   const re = /class=(?:"([^"]*)"|\{`([^`]*)`\})/g;
   let m;
@@ -29,7 +46,7 @@ for (const file of walk('src')) {
     const text = m[1] ?? m[2] ?? '';
     if (text.includes('{')) continue;
     for (const tok of text.split(/\s+/)) {
-      if (!tok) continue;
+      if (!tok || !isClass(tok)) continue;
       used.set(tok, (used.get(tok) ?? new Set()).add(file));
     }
   }
