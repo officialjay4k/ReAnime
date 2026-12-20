@@ -2716,3 +2716,15 @@ from the criteria (see DECISIONS.md).
 3. **bf313a0e — watch reward anti-cheat.** NEXT.
 4. **45189584 — visual regression.** TODO.
 5. **e41896b4 — product polish.** TODO.
+
+## Overnight queue — session 3
+
+| Item | Status | Evidence |
+| --- | --- | --- |
+| 974dd9a2 page switches 54 s | done | earlier session; `PERF_INVESTIGATION.md` |
+| XP economy / award ledger audit | done | `WATCH_REWARDS.md`, `tests/watch-guard.test.ts` |
+| Visual regression gate | done | `VISUAL_REGRESSION.md`, 30 baselines, PR job |
+| Comment sanitization | done | `tests/markdown-xss.test.ts`, browser check |
+| Rate limiting / abuse | done | `ABUSE_LIMITS.md`, `tests/ratelimit.test.ts` |
+
+Still open: nothing from the queue is unstarted.

@@ -111,7 +111,7 @@ import { lobbyPage } from '$lib/server/w2g';
 import { shopPayload, shopItems, SLOT_OF, findItem } from '$lib/server/shop';
 import { chat } from '$lib/server/chat';
 import { sendMail, verificationEmail, resetEmail, mailEnabled } from '$lib/server/mail';
-import { rateLimit, clientKey } from '$lib/server/ratelimit';
+import { addressOf, clientKey, policyFor, rateLimit, take } from '$lib/server/ratelimit';
 import { challenge, solutionValid, issueToken, tokenValid } from '$lib/server/human';
 import { completionAward, episodeAward, socialAward, streakAward } from '$lib/server/xp-award';
 import {
@@ -4668,8 +4668,47 @@ const ROUTES: [RegExp, Record<string, Handler>][] = [
 	[/^\/health$/, { GET: health }]
 ];
 
+/**
+ * Refuses a request that exceeds its policy. Runs before the handler so a flood
+ * costs a map lookup instead of a database read, and answers with what the
+ * client needs to back off: `Retry-After` and the remaining allowance.
+ */
+function throttled(request: Request, path: string, cookies: Cookies): Response | null {
+	const policy = policyFor(request.method, path);
+	if (!policy) return null;
+	const who =
+		policy.per === 'user'
+			? (viewerId({ cookies, url: new URL(request.url), request, params: {} }) ??
+				addressOf(request))
+			: addressOf(request);
+	const verdict = take(`${policy.scope}:${who}`, policy.limit, policy.windowMs);
+	if (verdict.ok) return null;
+	return json(
+		{
+			success: false,
+			message: `Too many requests. Try again in ${verdict.retryAfterSecs}s.`,
+			retry_after: verdict.retryAfterSecs
+		},
+		{
+			status: 429,
+			headers: {
+				'retry-after': String(verdict.retryAfterSecs),
+				'x-ratelimit-limit': String(policy.limit),
+				'x-ratelimit-remaining': '0',
+				'x-ratelimit-reset': String(verdict.resetSecs),
+				'x-ratelimit-scope': policy.scope
+			}
+		}
+	);
+}
+
 export async function dispatch(request: Request, url: URL, cookies: Cookies): Promise<Response> {
 	const path = '/' + url.pathname.replace(/^\/api\/v1\/?/, '');
+	const limited = throttled(request, path, cookies);
+	if (limited) {
+		console.log('[req]', request.method, path, 429);
+		return limited;
+	}
 	for (const [re, handlers] of ROUTES) {
 		const match = re.exec(path);
 		if (!match) continue;
