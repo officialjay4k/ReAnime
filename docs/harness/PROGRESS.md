@@ -3444,3 +3444,18 @@ rather than restate. `scripts/verify-edge.mjs` follows the chain a player follow
 instead of grepping for a string — the first version asserted that a master
 contains `/stream`, which is false for a correct implementation and made live look
 broken. 407 tests, 0 type errors, both builds clean.
+## 2026-12-20 — reverted the stream/proxy routes: streaming's lane, not this repo's
+Owner instruction: extraction does not touch streaming, the player, the stream
+resolver or any `/proxy|/stream|/edge` route. `/api/edge/stream`,
+`/api/edge/playlist` and `/api/edge/img` are removed and `app.ts` is restored to
+its state before them, so the 404s are back and `/api/edge/health`, `/search`,
+`/flags`, `/turnstile` and the R2 media route are as they were. `stream.ts`, its
+19 tests and `verify-edge.mjs` are gone; the deploy checklist no longer names the
+script; DECISIONS.md records the rule.
+
+Kept, because none of it is streaming: the query and pagination caps, the cache
+and idempotency rules in `api.ts`, the feed's single-flight and boot warm-up, the
+scheduled store backup, the security headers. Verified after the revert: 388
+tests in 51 files, 0 type errors, both builds clean, `/api/edge/stream|playlist|img`
+answer 404, `/api/edge/health` 200, `/` 17 ms, `/home` 243 ms, `/news` 25 ms,
+`/schedule` 16 ms, `/watch2gether` 8 ms.

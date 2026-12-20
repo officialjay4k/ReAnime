@@ -30,13 +30,12 @@ reason `main` is not live: nothing in the build is blocked.
 ## After a deploy
 
 ```bash
-node scripts/verify-edge.mjs https://ch.4kun.top   # edge surface, walks the player's chain
 node scripts/verify-live.mjs https://ch.4kun.top   # hydration on the main routes
 AUDIT_BASE=https://ch.4kun.top node scripts/audit-cache.mjs
 ```
 
-`verify-edge` follows master → variant → segment and fails if a ranged segment
-does not answer 206, so it catches the nesting mistake a string check misses.
+The edge stream/proxy routes are not part of this repository's work; streaming
+owns them.
 
 ## What is verified without a token
 

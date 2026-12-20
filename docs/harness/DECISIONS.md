@@ -1734,23 +1734,22 @@ visibility window and an idempotency key; R2/KV/DO/search/cron where each fits.
 If the real spec surfaces later it may ask for more, but none of this conflicts
 with it: the edge routes are additive and the store code is unchanged.
 
-## Two stream proxies, and only one of them has a consumer
+## Streaming is not this repository's lane (2026-12-20, owner instruction)
 
-`/api/edge/playlist|stream` (this repo's edge app, `src/lib/server/edge/stream.ts`)
-and the player's own pipeline (`src/lib/server/anivexa.ts`) both wrap publisher
-URIs, and they do it differently: the edge app rewrites into
-`/api/edge/stream?u=<percent-encoded URL>`, the anivexa pipeline wraps into
-`?u=<base64url>`. Only the second is called by the player — `grep -rn
-"edge/playlist\|edge/stream" src/` outside `src/lib/server/edge` returns nothing.
+`/api/edge/stream`, `/api/edge/playlist` and `/api/edge/img` were added here and
+have been removed. They sat in streaming's lane — the player, the stream resolver
+and every `/proxy|/stream|/edge` route belong to streaming — and shipping them
+changed behaviour under the live player. `src/lib/server/edge/app.ts` is back to
+the version before those routes, `src/lib/server/edge/stream.ts`, its tests and
+`scripts/verify-edge.mjs` are gone, and the deploy checklist no longer names them.
 
-So the edge proxy is verified and deployed but currently unconsumed. That is
-recorded rather than fixed: switching the player onto it is a behaviour change to
-a working path, and the reason to prefer the edge version (Range passthrough,
-manifest recursion, an allow-list, a private-address refusal) is a reason to
-migrate deliberately, not to do it inside a perf pass.
+What stays is the work that was never streaming's: the query and pagination caps
+(`api-limits.ts`), the cache and idempotency rules in `api.ts`, the feed's
+single-flight and its boot-time warm-up, the scheduled store backup, and the
+security headers. `/api/edge/health`, `/search`, `/flags`, `/turnstile` and the R2
+media route are untouched: they predate this work.
 
-Playback is **UNTESTED from this sandbox**: `verify-playback.mjs` against
-`https://ch.4kun.top/watch/one-piece-xamk74` reports 0 segments and no duration
-because the provider hosts are not reachable from here (animenewsnetwork answered
-403 on a plain fetch), so the result says nothing about production. What it does
-confirm is that the deployed player issues no `/api/edge/*` requests.
+Playback itself is **UNTESTED from this sandbox** and will stay that way: the
+provider hosts are unreachable here (animenewsnetwork answers 403 on a plain
+fetch), so any result says nothing about production. The player is streaming's to
+verify.
