@@ -37,7 +37,14 @@
 	const all = $derived<Item[]>(categories.flatMap((c) => c.items));
 	const owned = $derived<string[]>(((payload.owned ?? []) as any[]).map((o) => o.id));
 	const wallet = $derived<any>(payload.wallet ?? null);
-	const equipped = $derived<Record<string, string>>(payload.equipped ?? {});
+	// Wearing something should feel instant. The server answer is the truth, but a
+	// click that waits for a round-trip before the pill flips reads as broken, so a
+	// local override sits on top and is rolled back if the write fails.
+	let optimisticEquip = $state<Record<string, string>>({});
+	const equipped = $derived<Record<string, string>>({
+		...(payload.equipped ?? {}),
+		...optimisticEquip
+	});
 
 	let filter = $state('all');
 	let query = $state('');
@@ -213,11 +220,22 @@
 					: item.type === 'profile_effect'
 						? 'profileEffect'
 						: 'avatarFrame';
-			await fetch('/api/v1/user', {
+			const slot = slotOf(item.type);
+			const previous = slot ? equipped[slot] : undefined;
+			if (slot) optimisticEquip[slot] = item.id;
+			const res = await fetch('/api/v1/user', {
 				method: 'PATCH',
 				headers: { 'Content-Type': 'application/json' },
 				body: JSON.stringify({ [field]: item.id })
 			}).catch(() => null);
+			if (res && !res.ok) {
+				if (slot) {
+					if (previous) optimisticEquip[slot] = previous;
+					else delete optimisticEquip[slot];
+				}
+				toasts.push('Could not equip that item', 'error');
+				return;
+			}
 			await invalidateAll();
 			toasts.push(`Now wearing ${item.name}`, 'success');
 			return;

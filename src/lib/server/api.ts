@@ -903,6 +903,15 @@ const updateProfile: Handler = async (ctx) => {
 	if (typeof body.display_name === 'string') user.display_name = body.display_name.slice(0, 32);
 	if (typeof body.bio === 'string') user.bio = body.bio.slice(0, 500);
 	if (typeof body.website === 'string') user.website = body.website;
+	// Cosmetics are worn by id, and only if the account owns them. Without the
+	// ownership check a crafted PATCH wears anything in the shop for free.
+	for (const field of ['avatarFrame', 'nameplate', 'profileEffect'] as const) {
+		const value = body[field];
+		if (typeof value !== 'string') continue;
+		if (value && !db().shop_claims.some((c) => c.user_id === user.id && c.item_id === value))
+			return ok({ success: false, message: 'You do not own that item' }, 403);
+		user[field] = value.slice(0, 64);
+	}
 	save();
 	return ok({ success: true, user: selfUser(user) });
 };
@@ -5108,7 +5117,7 @@ const ROUTES: [RegExp, Record<string, Handler>][] = [
 	[/^\/stream\/subtitle$/, { GET: streamSubtitle }],
 	[/^\/stream\/thumbnails$/, { GET: streamThumbnails }],
 	[/^\/stream\/thumb$/, { GET: streamThumb }],
-	[/^\/user$/, { GET: getUser }],
+	[/^\/user$/, { GET: getUser, PATCH: updateProfile, POST: updateProfile }],
 	[/^\/user\/settings$/, { GET: getSettings, PATCH: patchSettings, POST: patchSettings }],
 	[/^\/user\/profile$/, { PATCH: updateProfile, POST: updateProfile }],
 	[/^\/user\/password$/, { POST: updatePassword }],
@@ -5333,12 +5342,19 @@ function throttled(request: Request, path: string, cookies: Cookies): Response |
  * are ever given a public cache header, and only when the caller carries no
  * session, so a personalised answer can never be stored against the URL.
  */
-const PUBLIC_READS = [/^\/home(\/|$)/, /^\/news(\/|$)/, /^\/anime\/[^/]+$/, /^\/search$/, /^\/schedule(\/|$)/];
+const PUBLIC_READS = [
+	/^\/home(\/|$)/,
+	/^\/news(\/|$)/,
+	/^\/anime\/[^/]+$/,
+	/^\/search$/,
+	/^\/schedule(\/|$)/
+];
 
 const publicCacheFor = (path: string): string | null => {
 	if (!PUBLIC_READS.some((re) => re.test(path))) return null;
 	// Home changes as the catalogue moves; a minute of staleness is invisible.
-	if (path.startsWith('/home')) return 'public, max-age=30, s-maxage=60, stale-while-revalidate=300';
+	if (path.startsWith('/home'))
+		return 'public, max-age=30, s-maxage=60, stale-while-revalidate=300';
 	return 'public, max-age=30, s-maxage=120, stale-while-revalidate=300';
 };
 
@@ -5357,7 +5373,10 @@ export async function dispatch(request: Request, url: URL, cookies: Cookies): Pr
 	const idemKey = mutating ? request.headers.get('idempotency-key') : null;
 	let print = '';
 	if (idemKey) {
-		const raw = await request.clone().text().catch(() => '');
+		const raw = await request
+			.clone()
+			.text()
+			.catch(() => '');
 		print = fingerprint(request.method, path, raw);
 		const check = checkIdempotency(idemKey, print);
 		if (check.kind === 'replay') {
@@ -5391,7 +5410,11 @@ export async function dispatch(request: Request, url: URL, cookies: Cookies): Pr
 			// Only a request that changed something waits for its commit. A read that flushed
 			// anyway queued behind whatever write another request had in flight.
 			if (writeMark() !== mark) await flush();
-			if (idemKey && response.status < 500 && !response.headers.get('content-type')?.includes('event-stream')) {
+			if (
+				idemKey &&
+				response.status < 500 &&
+				!response.headers.get('content-type')?.includes('event-stream')
+			) {
 				const text = await response.clone().text();
 				rememberIdempotency(idemKey, print, {
 					status: response.status,
