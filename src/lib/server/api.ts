@@ -2310,6 +2310,35 @@ const getPost: Handler = (ctx) => {
 	return ok({ success: true, post: postShape(post, viewerId(ctx)) });
 };
 
+const deletePost: Handler = async (ctx) => {
+	const user = authed(ctx);
+	const store = db();
+	const post = store.posts.find((p) => p.id === ctx.params.slug || p.slug === ctx.params.slug);
+	if (!post) return json({ success: false, message: 'No such post' }, { status: 404 });
+	const moderator = user.role !== 'User';
+	if (post.user_id !== user.id && !moderator) {
+		return json({ success: false, message: 'Not your post' }, { status: 403 });
+	}
+	// The comments and votes belong to the post, so they leave with it; a row that
+	// outlives its thread would keep showing up in the profile and in search.
+	const commentIds = new Set(
+		store.comments
+			.filter(
+				(c) => c.target_type === 'post' && (c.target_id === post.id || c.target_id === post.slug)
+			)
+			.map((c) => c.id)
+	);
+	store.posts = store.posts.filter((p) => p.id !== post.id);
+	store.comments = store.comments.filter((c) => !commentIds.has(c.id));
+	store.votes = (store.votes ?? []).filter(
+		(v) =>
+			!(v.target_type === 'post' && v.target_id === post.id) &&
+			!(v.target_type === 'comment' && commentIds.has(v.target_id))
+	);
+	save();
+	return ok({ success: true, deleted: post.id });
+};
+
 const postComments: Handler = (ctx) => {
 	const local = db().comments.filter(
 		(c) =>
@@ -4364,7 +4393,7 @@ const ROUTES: [RegExp, Record<string, Handler>][] = [
 	[/^\/community\/unread-count$/, { GET: unreadCommunity }],
 	[/^\/community\/mark-all-read$/, { POST: markCommunityRead }],
 	[/^\/community\/posts$/, { GET: listPosts, POST: createPost }],
-	[/^\/community\/posts\/([^/]+)$/, { GET: getPost }],
+	[/^\/community\/posts\/([^/]+)$/, { GET: getPost, DELETE: deletePost }],
 	[/^\/community\/posts\/([^/]+)\/vote$/, { POST: votePost }],
 	[/^\/community\/comments\/([^/]+)\/vote$/, { POST: voteComment }],
 	[/^\/community\/posts\/([^/]+)\/comments$/, { GET: postComments }],

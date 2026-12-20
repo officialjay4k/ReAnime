@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { post } from '$lib/api';
 	import { session } from '$lib/stores/session.svelte';
@@ -18,6 +19,21 @@
 			: n >= 1000
 				? `${(n / 1000).toFixed(1)}k`
 				: String(n);
+
+	const mine = $derived(
+		Boolean(session.user && thread?.author_id && session.user.id === thread.author_id)
+	);
+
+	async function removeThread() {
+		const res = await fetch(`/api/v1/community/posts/${thread?.id ?? page.params.slug}`, {
+			method: 'DELETE'
+		}).catch(() => null);
+		if (!res?.ok) {
+			toasts.push('Thread', 'Could not delete that thread.', 'error');
+			return;
+		}
+		goto('/community');
+	}
 
 	const body = $derived(renderMarkdown(thread?.content ?? ''));
 	const avatar = $derived(thread?.author_avatar || thread?.authorPfp || '/rover.jpg');
@@ -169,6 +185,15 @@
 						>
 						{thread?.comments ?? 0}
 					</a>
+					{#if mine}
+						<button
+							type="button"
+							onclick={removeThread}
+							class="flex items-center gap-1.5 rounded-full border border-red-500/30 px-3 py-1.5 text-xs font-semibold text-red-400 transition hover:border-red-400/60 hover:text-red-300"
+						>
+							Delete
+						</button>
+					{/if}
 					<button
 						type="button"
 						onclick={share}

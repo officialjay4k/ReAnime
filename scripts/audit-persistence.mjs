@@ -106,15 +106,18 @@ const main = async () => {
 	}
 
 	// 1. Settings: flip a boolean, then read it back from the API and from Postgres.
+	//    The flip is what makes it a test: writing the value the row already held
+	//    would pass even if the endpoint dropped the body.
 	const before = await call('GET', '/api/v1/user/settings');
-	const target = !before.json?.skipIntro;
+	const wasSkipIntro = before.json?.skipIntro;
+	const target = !wasSkipIntro;
 	const patch = await call('PATCH', '/api/v1/user/settings', { skipIntro: target });
 	const after = await call('GET', '/api/v1/user/settings');
 	const persisted = (await doc()).doc.users.find((u) => u.id === id)?.settings?.skipIntro;
 	check(
 		'settings save + reload',
 		patch.status === 200 && after.json?.skipIntro === target && persisted === target,
-		`api=${after.json?.skipIntro} db=${persisted} ${patch.ms}ms`
+		`api=${after.json?.skipIntro} db=${persisted} was=${wasSkipIntro} ${patch.ms}ms`
 	);
 
 	// 2. Watchlist: add to planned, read the list, remove it, read again.
@@ -195,6 +198,136 @@ const main = async () => {
 			vote.status < 300 && stored?.direction === 1,
 			`direction=${stored?.direction}`
 		);
+	}
+
+	// 6. Friend request and accept need a second account. The audit makes one for
+	//    itself so it can prove both sides of the handshake reach the row.
+	const friendEmail = `audit-${Date.now().toString(36)}@example.test`;
+	const friendUser = `audit${Date.now().toString(36)}`;
+	const probeCookie = cookie;
+	cookie = '';
+	const friendSignup = await call('POST', '/api/v1/auth/signup', {
+		username: friendUser,
+		email: friendEmail,
+		password: 'audit-pass-1234',
+		human: await humanToken()
+	});
+	const friendLogin = await call('POST', '/api/v1/auth/login', {
+		identifier: friendEmail,
+		password: 'audit-pass-1234'
+	});
+	const friendCookie = cookie;
+	cookie = probeCookie;
+	const friendId = (await doc()).doc.users.find((u) => u.username === friendUser)?.id;
+	check(
+		'second account for social checks',
+		friendSignup.status < 300 && friendLogin.status === 200 && Boolean(friendId),
+		`signup=${friendSignup.status} id=${friendId ?? 'none'}`
+	);
+
+	if (friendId) {
+		const addFriend = await call('POST', '/api/v1/friends/add', { username: friendUser });
+		const pendingRow = (await doc()).doc.friendships?.find(
+			(f) => f.from_id === id && f.to_id === friendId
+		);
+		check(
+			'friend request persists',
+			addFriend.status < 300 && Boolean(pendingRow),
+			`row=${pendingRow?.status ?? 'none'}`
+		);
+
+		cookie = friendCookie;
+		const accept = await call('POST', '/api/v1/friends/accept', { username: user.username });
+		cookie = probeCookie;
+		const acceptedRows = ((await doc()).doc.friendships ?? []).filter(
+			(f) =>
+				(f.from_id === id && f.to_id === friendId) ||
+				(f.from_id === friendId && f.to_id === id)
+		);
+		const accepted = acceptedRows.length > 0 && acceptedRows.every((f) => f.status === 'accepted');
+		const friendList = await call('GET', '/api/v1/friends');
+		check(
+			'friend accept persists both ways',
+			accept.status < 300 && accepted && JSON.stringify(friendList.json ?? {}).includes(friendUser),
+			`rows=${acceptedRows.length} accepted=${accepted}`
+		);
+
+		cookie = friendCookie;
+		const sent = await call('POST', '/api/v1/messages/send', {
+			to: user.username,
+			body: `audit message ${stamp}`
+		});
+		cookie = probeCookie;
+		const thread = await call(
+			'GET',
+			`/api/v1/messages/thread?with=${encodeURIComponent(friendId)}`
+		);
+		const messageInDb = (await doc()).doc.messages?.some(
+			(m) => m.body === `audit message ${stamp}`
+		);
+		check(
+			'message send persists',
+			sent.status < 300 &&
+				Boolean(messageInDb) &&
+				JSON.stringify(thread.json ?? {}).includes('audit message'),
+			`db=${Boolean(messageInDb)}`
+		);
+	}
+
+	// 7. Notifications: the social traffic above should have produced rows, and
+	//    marking them read has to reach the document.
+	const notifs = await call('GET', '/api/v1/notifications');
+	const notifRows = notifs.json?.notifications ?? notifs.json?.data ?? [];
+	const markRead = await call('POST', '/api/v1/notifications/mark-all-read', {});
+	const unread = ((await doc()).doc.notifications ?? []).filter(
+		(n) => n.user_id === id && !n.read
+	).length;
+	check(
+		'notifications mark-all-read persists',
+		markRead.status < 300 && unread === 0,
+		`rows=${notifRows.length} unread=${unread}`
+	);
+
+	// 8. Lists: create, add a title, read it back.
+	const listName = `audit list ${stamp}`;
+	const listCreate = await call('POST', '/api/v1/lists', { name: listName, description: 'audit' });
+	const listRow = (await doc()).doc.lists?.find((l) => l.name === listName);
+	let listAdd = { status: 0 };
+	if (listRow)
+		listAdd = await call('POST', `/api/v1/lists/${listRow.id}/items`, { anime_id: animeId });
+	const listAfter = (await doc()).doc.lists?.find((l) => l.name === listName);
+	check(
+		'list create + item persists',
+		listCreate.status < 300 && Boolean(listRow) && (listAfter?.anime_ids?.length ?? 0) > 0,
+		`items=${listAfter?.anime_ids?.length ?? 0} add=${listAdd.status}`
+	);
+
+	// 9. Daily claim: the claim has to land on the account row.
+	const dailyClaim = await call('POST', '/api/v1/card/claim', {});
+	const claimRow = (await doc()).doc.users.find((u) => u.id === id)?.last_claim;
+	check(
+		'daily claim persists',
+		dailyClaim.status < 300 && Boolean(claimRow),
+		`row=${claimRow ?? 'none'} status=${dailyClaim.status}`
+	);
+
+	// 10. Community post, then delete it, so the audit leaves nothing behind.
+	const postTitle = `audit post ${stamp}`;
+	const postCreate = await call('POST', '/api/v1/community/posts', {
+		title: postTitle,
+		content: 'audit body',
+		category: 'general'
+	});
+	const postRow = (await doc()).doc.posts?.find((p) => p.title === postTitle);
+	check(
+		'community post persists',
+		postCreate.status < 300 && Boolean(postRow),
+		`id=${postRow?.id}`
+	);
+	if (postRow) {
+		const del = await call('DELETE', `/api/v1/community/posts/${postRow.id}`);
+		const stillThere = (await doc()).doc.posts?.some((p) => p.id === postRow.id);
+		check('community post delete persists', del.status < 300 && !stillThere, `gone=${!stillThere}`);
 	}
 
 	// 6. Durability across processes: the row version must have advanced, and a
