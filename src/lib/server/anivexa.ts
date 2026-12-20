@@ -139,10 +139,16 @@ const MENU_PROVIDER_LIMIT = Math.max(PROVIDER_LIMIT, Number(process.env.STREAM_M
 const MENU_PROVIDER_TIMEOUT_MS = Number(process.env.STREAM_MENU_PROVIDER_TIMEOUT_MS ?? 16_000);
 // Scrapes in flight at once for the menu. The host queues them, so a wider fan-out is slower.
 const MENU_CONCURRENCY = Math.max(1, Number(process.env.STREAM_MENU_CONCURRENCY ?? 4));
+// The menu stops as soon as it has this many providers: one per host is the whole point of the
+// round-robin ladder, so waiting for the rest buys nothing. The soft stop is the compromise for
+// a title only three hosts carry, and the hard budget is the ceiling for a title nobody has.
+const MENU_TARGET_PROVIDERS = Math.max(1, Number(process.env.STREAM_MENU_TARGET ?? 4));
+const MENU_SOFT_MIN = Math.max(1, Number(process.env.STREAM_MENU_SOFT_MIN ?? 3));
+const MENU_SOFT_BUDGET_MS = Number(process.env.STREAM_MENU_SOFT_BUDGET_MS ?? 12_000);
 // Providers that answer with streams but sit behind the shortlist in `PROVIDERS`. The menu
 // asks them before the ones that hang, because a slot spent on a provider that never answers
 // is a button the viewer does not get.
-const MENU_PREFERENCE = (process.env.STREAM_MENU_PREFERENCE ?? 'anipm,animeheaven,pahenime,animegg')
+const MENU_PREFERENCE = (process.env.STREAM_MENU_PREFERENCE ?? 'mmani,anikoto,animeheaven,anipm,anihq,pahenime,animegg')
         .split(',')
         .map((p) => p.trim())
         .filter(Boolean);
@@ -633,9 +639,15 @@ export async function resolveStreams(
 	// A one-source answer is not a menu: only `fast` may reuse it.
 	const enough = (value: ResolveResult): boolean =>
 		value.ok && (fast || value.sources.length >= MENU_ENOUGH);
+	// A cached one-source answer is not a menu, but it is a free button: the menu sweep keeps
+	// it and asks only the providers it does not already have, so the first viewer's second
+	// call does not repeat the scrape the first call just did.
+	let seed: ResolveResult | null = null;
 	const hit = cache.get(cacheKey);
-	if (hit && Date.now() - hit.at < (hit.value.ok ? CACHE_TTL : FAIL_TTL) && enough(hit.value))
-		return { ...hit.value, cache: 'memory' };
+	if (hit && Date.now() - hit.at < (hit.value.ok ? CACHE_TTL : FAIL_TTL)) {
+		if (enough(hit.value)) return { ...hit.value, cache: 'memory' };
+		if (hit.value.ok && hit.value.sources.length) seed = hit.value;
+	}
 	// The isolate map is per isolate; the edge cache is what makes a second resolve
 	// anywhere in the network instant instead of another nine-second sweep.
 	const edge = getEdgeCache();
@@ -649,6 +661,7 @@ export async function resolveStreams(
 					cache.set(cacheKey, { at: Date.now(), value });
 					return { ...value, cache: 'edge' };
 				}
+				if (value?.ok && value.sources?.length && !seed) seed = value;
 			}
 		} catch {
 			/* an edge miss is not an error */
@@ -685,19 +698,20 @@ export async function resolveStreams(
 	// The menu's own order: the shortlist first, then the providers known to answer with
 	// streams, then whatever is left in `PROVIDERS` order.
 	const preferredOrder = [
-		...SHORTLIST,
 		...MENU_PREFERENCE,
+		...SHORTLIST.filter((p) => !MENU_PREFERENCE.includes(p)),
 		...PROVIDERS.filter((p) => !SHORTLIST.includes(p) && !MENU_PREFERENCE.includes(p))
 	];
 	const menuOrder = (list: string[]) =>
 		[...list].sort((a, b) => preferredOrder.indexOf(a) - preferredOrder.indexOf(b));
+	const seeded = new Set((fast ? [] : seed?.sources ?? []).map((source) => source.provider));
 	const planned = fast
 		? [
 				...hits,
 				...queue.filter((provider) => !confirmed.has(provider) && SHORTLIST.includes(provider)),
 				...queue.filter((provider) => !confirmed.has(provider) && !SHORTLIST.includes(provider))
 			].slice(0, PROVIDER_LIMIT)
-		: menuOrder(queue).slice(0, MENU_PROVIDER_LIMIT);
+		: menuOrder(queue.filter((provider) => !seeded.has(provider))).slice(0, MENU_PROVIDER_LIMIT);
 	const tried: string[] = [];
 	const flaky: string[] = [];
 	// Providers that answered 'nothing' on the first ask: the sibling fills its own cache
@@ -835,18 +849,32 @@ export async function resolveStreams(
 		// The resolver host queues its own provider scrapes, so eight at once makes each of
 		// them slower than four at a time: the menu runs a small pool and lets the budget end
 		// it. Every planned provider still finishes, so the answer carries the whole menu.
+		// A seeded button counts towards the target: it is already in the answer.
+		const seededCount = seed?.sources?.length ? 1 : 0;
 		const pending = [...planned];
 		const worker = async () => {
 			for (let provider = pending.shift(); provider; provider = pending.shift()) {
 				tried.push(provider);
 				await runProvider(provider, MENU_PROVIDER_TIMEOUT_MS, controller.signal).catch(() => null);
+				if (pool.length + seededCount >= MENU_TARGET_PROVIDERS) return;
 			}
 		};
-		const pool = Array.from({ length: Math.min(MENU_CONCURRENCY, pending.length) }, worker);
-		await Promise.race([
-			Promise.all(pool),
-			new Promise<void>((resolve) => setTimeout(resolve, Math.max(0, deadline - Date.now())))
-		]);
+		const workers = Array.from({ length: Math.min(MENU_CONCURRENCY, pending.length) }, worker);
+		// Stop at the target, at the soft budget once three hosts have answered, or at the hard
+		// budget — whichever comes first. A title only three hosts carry is worth the soft wait;
+		// one nobody has still gets the whole budget before the empty answer goes out.
+		const soft = Date.now() + MENU_SOFT_BUDGET_MS;
+		const stop = new Promise<void>((resolve) => {
+			const tick = () => {
+				const now = Date.now();
+				if (pool.length + seededCount >= MENU_TARGET_PROVIDERS) return resolve();
+				if (now >= soft && pool.length + seededCount >= MENU_SOFT_MIN) return resolve();
+				if (now >= deadline) return resolve();
+				setTimeout(tick, 250);
+			};
+			tick();
+		});
+		await Promise.race([Promise.all(workers), stop]);
 	}
 	controller.abort();
 
@@ -872,6 +900,11 @@ export async function resolveStreams(
 		}
 	}
 
+	// The cached fast answer joins the pool as a candidate of its own, so a menu built only
+	// from it still has a winner.
+	if (!fast && seed?.sources?.length)
+		pool.push({ provider: seed.sources[0].provider, sources: seed.sources, score: 1, verified: true });
+	if (!best && pool.length) best = [...pool].sort((a, b) => b.score - a.score)[0];
 	// `best` is written from inside the provider tasks, so the compiler cannot narrow it
 	// and the winner is read through one alias instead.
 	const winner = best as Candidate | null;

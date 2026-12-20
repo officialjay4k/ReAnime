@@ -11,8 +11,8 @@ import { byId } from '$lib/server/store';
 
 const ENDPOINT = 'https://graphql.anilist.co';
 
-const QUERY = `query($id:Int,$search:String){
-  Media(id:$id, search:$search, type:ANIME){
+const QUERY = `query($id:Int,$search:String,$status:[MediaStatus]){
+  Media(id:$id, search:$search, type:ANIME, status_in:$status){
     id idMal title{romaji english native} description(asHtml:true)
     coverImage{extraLarge large medium color} bannerImage
     format status season seasonYear episodes duration genres averageScore popularity
@@ -88,16 +88,12 @@ export function idToLookup(id: string): { anilistId?: number; search?: string } 
 	return search ? { search } : {};
 }
 
-async function fetchMedia(id: string, knownId?: number): Promise<any | null> {
-	const lookup = idToLookup(id);
-	const anilistId = knownId ?? lookup.anilistId;
-	const search = knownId ? undefined : lookup.search;
-	if (!anilistId && !search) return null;
+async function askAniList(variables: Record<string, unknown>): Promise<any | null> {
 	try {
 		const res = await fetch(ENDPOINT, {
 			method: 'POST',
 			headers: { 'content-type': 'application/json', accept: 'application/json' },
-			body: JSON.stringify({ query: QUERY, variables: { id: anilistId, search } }),
+			body: JSON.stringify({ query: QUERY, variables }),
 			signal: AbortSignal.timeout(8000)
 		});
 		if (!res.ok) return null;
@@ -106,6 +102,22 @@ async function fetchMedia(id: string, knownId?: number): Promise<any | null> {
 	} catch {
 		return null;
 	}
+}
+
+async function fetchMedia(id: string, knownId?: number): Promise<any | null> {
+	const lookup = idToLookup(id);
+	const anilistId = knownId ?? lookup.anilistId;
+	const search = knownId ? undefined : lookup.search;
+	if (!anilistId && !search) return null;
+	const media = await askAniList({ id: anilistId, search });
+	// A slug that names a season nobody has aired yet resolves to that season, and a page with
+	// no episodes and no streams is a dead end: the same name with a status filter lands on the
+	// season that actually exists.
+	if (media?.status === 'NOT_YET_RELEASED' && search) {
+		const aired = await askAniList({ search, status: ['FINISHED', 'RELEASING'] });
+		if (aired) return aired;
+	}
+	return media;
 }
 
 const relationRow = (edge: any) => {
@@ -271,9 +283,15 @@ function toAnime(media: any, id: string): any {
 }
 
 /** Resolve a slug or AniList id the mirror never captured. */
+const SEASONAL = /(?:^|[-\s])(?:\d+(?:st|nd|rd|th)|season\s*\d+|final season)/i;
+
 export async function resolveAnime(id: string, knownId?: number): Promise<any | null> {
 	const store = loadCache();
-	if (store[id]) return store[id];
+	// A plain slug that once landed on a season nobody had aired yet is worth asking again:
+	// the search now falls back to the season that exists. A slug that names its season is
+	// taken at its word.
+	const seasonal = SEASONAL.test(idToLookup(id).search ?? '');
+	if (store[id] && !(store[id].status === 'Not yet aired' && !seasonal)) return store[id];
 	const media = await fetchMedia(id, knownId);
 	if (!media) return null;
 	const anime = toAnime(media, id);

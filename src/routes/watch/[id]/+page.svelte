@@ -305,9 +305,16 @@ import { mergeServers } from '$lib/server-menu';
 			);
 			const rows = (res?.servers ?? []) as any[];
 			if (!rows.length) return null;
+			// The fresh answer is authoritative for the servers it names, but a provider that
+			// answered a moment ago is still a button worth keeping: replacing the list with a
+			// shorter one would drop buttons the viewer just saw.
+			const before = resolvedByKey.find((entry) => entry.key === key)?.servers ?? [];
+			const kept = before.filter(
+				(row) => !rows.some((fresh: any) => fresh.label === row.label || fresh.provider === row.provider)
+			);
 			resolvedByKey = [
 				...resolvedByKey.filter((entry) => entry.key !== key),
-				{ key, servers: rows }
+				{ key, servers: [...rows, ...kept] }
 			];
 			const same = rows.find((row) => row.id === selectedServer?.id) ?? rows[0];
 			const url = same?.hls ?? null;

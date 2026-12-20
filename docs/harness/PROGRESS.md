@@ -3546,3 +3546,53 @@ Browser, One Piece ep 2 at 1440: fast call 1 server, fill 4 servers, five visibl
 (three sub, one dub) and all five clicked and playing. The fill only ran on the island player
 before this; the legacy player reported progress through `save()` and never asked for the
 menu, so the page kept its single button. Both paths fill now.
+
+### Dandadan had no servers because the slug landed on a season nobody had aired
+
+`/watch/dandadan-1z3k7q` never reached the resolver's provider list — it reached the *wrong
+anime*. `store.resolveAnime` strips the six-character suffix from a route slug and then takes
+the first catalogue id that starts with the stem. The catalogue holds `dan-da-dan-67mph9`
+(Dandadan, 171018) and `dandadan-3rd-season-ettr2q` (198966, not yet released); only the
+second one starts with `dandadan-`, so every provider was asked for an id with no episodes
+and all eight answered `resolver 500`. Three changes:
+
+- a stem now matches a **title** before it matches an id prefix, and when several ids share a
+  stem the **released** one wins — `dandadan-1z3k7q` lands on `dan-da-dan-67mph9`;
+- a slug that names a season AniList has not aired yet is re-searched with a status filter, so
+  a bare name falls back to the season that exists instead of a dead page;
+- a cached record that was resolved to an unreleased season under a bare slug is refetched
+  once, so the stale entry from before the fix repairs itself.
+
+```
+/watch/dandadan-1z3k7q  ->  dan-da-dan-67mph9  (171018, Finished, 12 episodes)
+  fast   4.0 s   1 server
+  menu   8.0 s   4 servers / 3 providers   MMani R-HD, AnimeHeaven, Animegg, AnimeHeaven 2
+  cache  0.16 s
+browser, ep 2, 1440: 5 pills / 4 providers (mmani, anipm, animeheaven, anihq), all play,
+and the pills survive a server switch instead of collapsing back to two.
+```
+
+### The cold sweep is 7–12 s now, not 20–25 s
+
+Four things, none of which touch the first frame:
+
+- **Early stop.** The ladder gives one button per host, so the sweep ends the moment four
+  providers have answered — waiting for the fifth buys nothing. A title only three hosts
+  carry stops at the 12 s soft budget; one nobody has still gets the full 24 s.
+- **Latency order for the menu.** `mmani, anikoto, animeheaven, anipm, anihq, pahenime,
+  animegg`, instead of the shortlist first and the productive hosts fourth.
+- **The fast answer seeds the menu.** The cached one-source answer joins the pool as a
+  candidate and its provider is not scraped twice, so the fill starts one button ahead.
+- **A switch keeps its buttons.** `refreshStream` used to replace the row with whatever the
+  fresh sweep returned; it now keeps providers the fresh answer did not name.
+
+Measured on `ch.4kun.top`, deploy `4e3139cb`, cold episodes:
+
+```
+naruto        ep6   menu  6.6 s   4 srv / 3 prov
+dandadan      ep3   menu  7.7 s   4 srv / 3 prov
+one-piece     ep9   menu 11.5 s   4 srv / 3 prov
+attack-on-titan ep6 menu 11.5 s   4 srv / 3 prov
+naruto        ep8   fast 3.3 s + menu 8.9 s (seeded)   4 srv / 3 prov
+cached re-hit           0.16 s
+```

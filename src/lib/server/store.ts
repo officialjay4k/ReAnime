@@ -120,12 +120,22 @@ export const resolveAnime = (slug: string): Anime | undefined => {
 	if (mapped) return byId(mapped);
 	const all = catalog().anime;
 	const needle = slug.toLowerCase();
-	const prefixed = all.find((a) => a.anime_id.toLowerCase().startsWith(needle + '-'));
+	// A stem can name several seasons, and the first one in catalogue order is as likely to be
+	// the one nobody has aired yet; a page with no episodes is worse than an older season.
+	const released = (list: Anime[]) =>
+		list.find((a) => a.status !== 'Not yet aired') ?? list[0];
+	const prefixed = released(all.filter((a) => a.anime_id.toLowerCase().startsWith(needle + '-')));
 	if (prefixed) return prefixed;
 	// Upstream ids carry a random base36 suffix (`one-piece-xamk74`); ours differ, so an
-	// id copied from the original site still resolves through its base slug.
+	// id copied from the original site still resolves through its base slug. The title is
+	// checked before the id prefix, because a stem like `dandadan` prefixes every later season.
 	const base = needle.replace(/-[a-z0-9]{6}$/i, '');
-	const byBase = all.find((a) => a.anime_id.toLowerCase().startsWith(base + '-'));
+	const titled =
+		all.find((a) => slugify(a.title.english ?? '') === base) ??
+		all.find((a) => slugify(a.title.romaji) === base) ??
+		all.find((a) => slugify(a.title.user_preferred) === base);
+	if (titled) return titled;
+	const byBase = released(all.filter((a) => a.anime_id.toLowerCase().startsWith(base + '-')));
 	if (byBase) return byBase;
 	const target = slugify(slug);
 	return (
