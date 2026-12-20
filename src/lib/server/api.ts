@@ -74,6 +74,7 @@ import {
 	nextAiring,
 	currentUser,
 	currentUserFresh,
+	type SessionUser,
 	IDENT_COOKIE,
 	identFor,
 	createSession,
@@ -136,19 +137,29 @@ import {
 import { currentVersion, pgEnabled, query, stateTable } from '$lib/server/pg';
 import { getEdgeCache } from '$lib/server/edge-cache';
 
-type Ctx = { cookies: Cookies; url: URL; request: Request; params: Record<string, string> };
+type Ctx = {
+	cookies: Cookies;
+	url: URL;
+	request: Request;
+	params: Record<string, string>;
+	/** Resolved once per request by `dispatch`, from the row when the isolate's copy misses. */
+	session?: SessionUser | null;
+};
 type Handler = (ctx: Ctx) => Response | Promise<Response>;
 
 const ok = (data: unknown, status = 200) => json(data as object, { status });
 const authed = (ctx: Ctx): User => {
-	const session = currentUser(ctx.cookies);
+	// A handler that refreshed the session itself wins over the copy `dispatch`
+	// resolved before it ran.
+	const session = currentUser(ctx.cookies) ?? ctx.session;
 	if (!session) throw error(401, 'Not signed in');
 	return session.user;
 };
 
 /** The signed-in viewer, or null. Reads are public, so most handlers want this
  *  rather than authed(). */
-const viewerId = (ctx: Ctx): string | null => currentUser(ctx.cookies)?.user.id ?? null;
+const viewerId = (ctx: Ctx): string | null =>
+	(currentUser(ctx.cookies) ?? ctx.session)?.user.id ?? null;
 
 const voteOf = (
 	targetType: 'post' | 'comment',
@@ -4568,6 +4579,10 @@ const ROUTES: [RegExp, Record<string, Handler>][] = [
 
 export async function dispatch(request: Request, url: URL, cookies: Cookies): Promise<Response> {
 	const path = '/' + url.pathname.replace(/^\/api\/v1\/?/, '');
+	// The handlers below read the session synchronously, so it is resolved from its
+	// row once here: an isolate that loaded its copy before the sign-in would
+	// otherwise answer 401 to a request that carries a valid cookie.
+	const session = currentUser(cookies) ?? (await currentUserFresh(cookies));
 	for (const [re, handlers] of ROUTES) {
 		const match = re.exec(path);
 		if (!match) continue;
@@ -4580,7 +4595,7 @@ export async function dispatch(request: Request, url: URL, cookies: Cookies): Pr
 		});
 		const started = Date.now();
 		const mark = writeMark();
-		const response = await handler({ cookies, url, request, params });
+		const response = await handler({ cookies, url, request, params, session: session ?? undefined });
 		console.log('[req]', request.method, path, response.status, Date.now() - started + 'ms');
 		// Only a request that changed something waits for its commit. A read that flushed
 		// anyway queued behind whatever write another request had in flight.
