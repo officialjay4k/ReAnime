@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { titleOf } from '$lib/api';
-	import { ui } from '$lib/stores/app.svelte';
+	import { post, titleOf } from '$lib/api';
+	import { session } from '$lib/stores/session.svelte';
+	import { toasts, ui } from '$lib/stores/app.svelte';
 
 	const data = $derived(page.data as any);
 	const user = $derived(data.user ?? data.profile);
@@ -13,6 +14,28 @@
 	const pct = $derived(
 		rank?.next ? Math.min(100, Math.round(((user?.xp ?? 0) / rank.next) * 100)) : 0
 	);
+	let sent = $state(false);
+	const friendState = $derived<'idle' | 'sent' | 'friend'>(
+		data.friendState === 'friend' || user?.isFriend
+			? 'friend'
+			: data.friendState === 'sent' || sent
+				? 'sent'
+				: 'idle'
+	);
+
+	async function addFriend() {
+		if (!session.user) {
+			toasts.push('Sign in', 'Sign in to add friends.', 'error');
+			return;
+		}
+		try {
+			await post('/api/v1/friends/add', { username: user?.username });
+			sent = true;
+			toasts.push('Request sent', `${user?.username} will see it in Requests.`, 'success');
+		} catch (err) {
+			toasts.push('Could not send', err instanceof Error ? err.message : 'Try again.', 'error');
+		}
+	}
 </script>
 
 <svelte:head>
@@ -49,8 +72,14 @@
 				<p class="text-sm text-zinc-400">{rank?.name ?? user.titleSeen} · joined {user.ago}</p>
 			</div>
 			<button
-				class="rounded-lg border border-white/15 px-3 py-1.5 text-xs font-semibold text-zinc-300 hover:border-white/30 hover:text-white"
-				>Add friend</button
+				class="rounded-lg border border-white/15 px-3 py-1.5 text-xs font-semibold text-zinc-300 hover:border-white/30 hover:text-white disabled:opacity-60"
+				disabled={friendState !== 'idle'}
+				onclick={addFriend}
+				>{friendState === 'sent'
+					? 'Request sent'
+					: friendState === 'friend'
+						? 'Friends'
+						: 'Add friend'}</button
 			>
 		</div>
 

@@ -1113,29 +1113,6 @@
 									</div>
 								</div>
 							</div>
-							<button
-								aria-expanded="false"
-								aria-haspopup="menu"
-								aria-label="Post options"
-								class="grid size-8 place-items-center rounded-md text-muted-foreground transition hover:bg-muted hover:text-foreground"
-								type="button"
-							>
-								<svg
-									aria-hidden="true"
-									class="lucide-icon lucide lucide-ellipsis h-4 w-4"
-									fill="none"
-									stroke="currentColor"
-									stroke-linecap="round"
-									stroke-linejoin="round"
-									stroke-width="2"
-									viewBox="0 0 24 24"
-									><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /><circle
-										cx="5"
-										cy="12"
-										r="1"
-									/></svg
-								>
-							</button>
 						</div>
 						<a
 							class="group/title w-full text-left focus:outline-none"

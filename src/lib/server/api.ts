@@ -2874,7 +2874,50 @@ const friendList: Handler = (ctx) => {
 			};
 		})
 		.filter(Boolean);
-	return ok({ success: true, friends, total: friends.length });
+	const blocked = store.friendships
+		.filter((f) => f.status === 'blocked' && f.from_id === user.id)
+		.map((f) => store.users.find((u) => u.id === f.to_id))
+		.filter(Boolean)
+		.map((other) => publicUser(other as any));
+	return ok({ success: true, friends, total: friends.length, blocked });
+};
+
+/** Blocking is one row per pair, same as a request; unblocking deletes it. */
+const friendBlock: Handler = async (ctx) => {
+	const user = authed(ctx);
+	const body = await ctx.request.json().catch(() => ({}));
+	const store = db();
+	const target = store.users.find((u) => u.username === body.username || u.id === body.user_id);
+	if (!target) return json({ success: false, message: 'No such user' }, { status: 404 });
+	if (target.id === user.id)
+		return json({ success: false, message: 'That is you' }, { status: 400 });
+	const existing = pairOf(store.friendships, user.id, target.id);
+	if (existing) existing.status = 'blocked';
+	else
+		store.friendships.push({
+			id: `fr-${Date.now().toString(36)}`,
+			from_id: user.id,
+			to_id: target.id,
+			status: 'blocked',
+			created_at: new Date().toISOString()
+		} as any);
+	save();
+	return ok({ success: true, blocked: true });
+};
+
+const friendUnblock: Handler = async (ctx) => {
+	const user = authed(ctx);
+	const body = await ctx.request.json().catch(() => ({}));
+	const store = db();
+	const target = store.users.find((u) => u.username === body.username || u.id === body.user_id);
+	if (!target) return json({ success: false, message: 'No such user' }, { status: 404 });
+	const idx = store.friendships.findIndex(
+		(f) => f.status === 'blocked' && f.from_id === user.id && f.to_id === target.id
+	);
+	if (idx === -1) return ok({ success: true, blocked: false });
+	store.friendships.splice(idx, 1);
+	save();
+	return ok({ success: true, blocked: false });
 };
 
 const friendAdd: Handler = async (ctx) => {
@@ -4311,6 +4354,8 @@ const ROUTES: [RegExp, Record<string, Handler>][] = [
 	[/^\/friends\/requests$/, { GET: friendRequests }],
 	[/^\/friends\/presence-grant$/, { GET: presenceGrant }],
 	[/^\/friends\/add$/, { POST: friendAdd }],
+	[/^\/friends\/block$/, { POST: friendBlock }],
+	[/^\/friends\/unblock$/, { POST: friendUnblock }],
 	[/^\/friends\/accept$/, { POST: friendAccept }],
 	[/^\/friends$/, { GET: friendList }],
 	[/^\/messages$/, { GET: conversations }],

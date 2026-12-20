@@ -120,12 +120,6 @@
 						</div>
 						<p class="mt-0.5 text-[11px] text-zinc-500">{thread?.time ?? ''}</p>
 					</div>
-					<button
-						type="button"
-						aria-label="More actions"
-						class="ml-auto rounded-md px-2 py-1 text-zinc-500 transition hover:text-white"
-						>···</button
-					>
 				</header>
 
 				<h1 class="mt-4 text-xl leading-tight font-black text-white sm:text-2xl">

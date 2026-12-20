@@ -199,7 +199,7 @@ export interface Friendship {
 	id: string;
 	from_id: string;
 	to_id: string;
-	status: 'pending' | 'accepted';
+	status: 'pending' | 'accepted' | 'blocked';
 	created_at: string;
 }
 

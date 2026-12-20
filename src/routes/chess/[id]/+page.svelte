@@ -483,10 +483,8 @@
 								{#each pairs as row (row.n)}
 									<li class="c-ynvv9a">
 										<span class="sheet-n chx-num c-ynvv9a">{row.n}</span>
-										<button type="button" class="sheet-m c-ynvv9a">{row.white}</button>
-										{#if row.black}<button type="button" class="sheet-m c-ynvv9a"
-												>{row.black}</button
-											>{/if}
+										<span class="sheet-m c-ynvv9a">{row.white}</span>
+										{#if row.black}<span class="sheet-m c-ynvv9a">{row.black}</span>{/if}
 									</li>
 								{/each}
 							</ol>

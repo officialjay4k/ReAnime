@@ -1265,3 +1265,21 @@ a guest as a known state, the layout only re-reads the account when there is
 one, and each component that reads account state checks `session.user` first.
 The page loaders take identity from `parent()` instead of calling
 `/api/v1/user` a second time. Verified: ten routes, zero responses >= 400.
+
+## Dead controls get wired or removed, never left inert
+
+A sweep of every `<button>` in the app turned up four that did nothing:
+
+- the friends list's **Unblock** had no endpoint at all, so `/friends/block`
+  and `/friends/unblock` were added (one friendship row per pair, `blocked`
+  status, unblocking deletes the row) and `GET /friends` now returns `blocked`;
+- the public profile's **Add friend** now posts `/friends/add` and settles on
+  "Request sent";
+- the thread's `···` menu and the feed card's "Post options" menu opened
+  nothing, so they were removed rather than faked;
+- the chess move list was built from `<button>`s that had no action; it is text
+  now, so screen readers stop announcing a list of moves as controls.
+
+`POST /friends/block` on a missing user answers 404 and on yourself 400; the
+happy path needs a second account, and sign-up is behind the human check, so
+it stays UNTESTED (see COVERAGE.md) instead of being faked with seeded users.

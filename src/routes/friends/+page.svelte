@@ -24,6 +24,16 @@
 		friends.filter((f) => f.username.toLowerCase().includes(query.trim().toLowerCase()))
 	);
 
+	async function unblock(row: any) {
+		try {
+			await post('/api/v1/friends/unblock', { username: row.username });
+			blocked = blocked.filter((b) => (b.id ?? b.username) !== (row.id ?? row.username));
+			toasts.push('Unblocked', `${row.username} can reach you again.`, 'success');
+		} catch {
+			toasts.push('Could not unblock', 'Try again in a moment.', 'error');
+		}
+	}
+
 	async function accept(row: { id?: string; from?: string; username?: string }) {
 		const username = row.from ?? row.username ?? '';
 		try {
@@ -236,7 +246,7 @@
 							<span class="flex-1 text-sm text-zinc-300">{b.username}</span>
 							<button
 								class="rounded border border-white/10 px-2 py-1 text-[11px] font-semibold text-zinc-400 hover:text-white"
-								>Unblock</button
+								onclick={() => unblock(b)}>Unblock</button
 							>
 						</li>
 					{:else}

@@ -277,7 +277,9 @@
 							</span>
 						{/if}
 						<div class="notif-media" class:is-person={n.is_person}>
-							{#if n.cover_image}
+							{#if n.is_person && n.avatar}
+								<img src={n.avatar} alt="" loading="lazy" />
+							{:else if n.cover_image}
 								<img src={n.cover_image} alt="" loading="lazy" />
 							{:else}
 								<svg

@@ -2584,3 +2584,9 @@ Verified: `Cyberpunk: Edgerunners 2`, `The Apothecary Diaries Season 3`,
 - Removed the guest 401 fan-out described in DECISIONS.md.
 - Measured on the local node build: /home 31 ms median, /search 32 ms,
   /community 5 ms, /shop 4 ms, /schedule 10 ms. Persistence audit 9/9 twice.
+
+- Notification rows now show the actor's picture when the payload says the row
+  is about a person, before falling back to the title cover.
+- Every user-facing surface that names a member shows a picture: comments,
+  community cards and threads, news comments, chat dock, friends, messages,
+  chess, leaderboard, profile, search palette, shop preview.
