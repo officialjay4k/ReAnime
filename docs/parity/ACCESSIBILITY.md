@@ -182,3 +182,35 @@ rebuilt clone should not compete with the site it studies in search results.
 `animation/transition: none; opacity: 1` before analysing, which is what a
 reader actually sees. With that correction the eleven audited routes report
 **zero** violations, critical or serious.
+
+## Sweep hygiene: what the harness itself was breaking
+
+Two failures during the 2026-12-16d sweep came from the audit, not the app, and
+both are now guarded:
+
+1. **A stale server served dead chunk hashes.** `pkill -f` matched the store
+   path in a pattern, but that path lives in the *environment*, not the command
+   line, so the old `node server.js` survived and kept answering with HTML from
+   the previous build. The browser then asked for `start.h2YoRtbF.js`, which no
+   longer existed, and the six-connection limit left every later navigation
+   waiting on sockets that never closed — `/home` timed out at 25 s. Kill by PID
+   from `/proc/<pid>/environ`, not by pattern, and restart both servers after
+   every build.
+2. **Aborting too much traffic distorted the page.** `**/api/v1/**stream**`
+   looked like "kill the chat SSE", but it also matched the watch page's media
+   and status streams; with those gone the rating widget rendered before its
+   layout settled and axe measured 24 px targets on stars that are 44×48 px
+   once the page is real. The abort is now `**/api/v1/chat/**` only.
+
+The script also caps each navigation at 25 s and prints `goto:` when it gives up,
+so one slow route can no longer consume a whole sweep.
+
+### Empty states are audited too
+
+The sweep now runs against a store with no rooms, no watchlist and no history,
+which exercises the copy that only appears when a list is empty. That is how
+`/watch2gether`'s "Rooms appear here as soon as somebody opens one." was caught
+at `text-zinc-600` (2.9:1) and lifted to `text-zinc-400`.
+
+Result: **51 of 52 route×width combinations clean**; the remaining one is the
+documented 28×28 watchlist corner button on a 60 px poster at 390.

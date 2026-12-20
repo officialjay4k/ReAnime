@@ -145,7 +145,7 @@
 		{#if rows.length === 0 && !working}
 			<div class="py-24 text-center">
 				<p class="text-sm text-zinc-500">No rooms in this view right now.</p>
-				<p class="mt-2 text-xs text-zinc-600">Rooms appear here as soon as somebody opens one.</p>
+				<p class="mt-2 text-xs text-zinc-400">Rooms appear here as soon as somebody opens one.</p>
 				<a
 					class="mt-6 inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition hover:brightness-110"
 					style="background:#a3e635;color:#0a0a0a"

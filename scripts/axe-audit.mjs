@@ -38,14 +38,18 @@ const ctx = await browser.newContext({
 // The chat stream never closes, and a browser only holds six connections per host:
 // after a few routes a navigation waits for a socket that will not free. Aborting it
 // changes nothing about the DOM these audits measure.
-await ctx.route('**/api/v1/chat/stream*', (route) => route.abort());
+await ctx.route('**/api/v1/chat/**', (route) => route.abort());
 if (cookie) await ctx.addCookies([{ name: cookie.name, value: cookie.value, domain: '127.0.0.1', path: '/' }]);
 const page = await ctx.newPage();
 console.log(`\n=== ${width}px`);
 
 const totals = {};
 for (const r of routes) {
-  await page.goto(B + r, { waitUntil: 'domcontentloaded' }).catch(() => {});
+  // A page that never settles must not stall the whole sweep: 25s, then audit
+  // whatever did render and say so.
+  await page
+    .goto(B + r, { waitUntil: 'domcontentloaded', timeout: 25000 })
+    .catch((e) => console.log(r, 'goto:', String(e.message).split('\n')[0].slice(0, 60)));
   await page.waitForTimeout(1500);
   // Entrance animations fade text in from `opacity: 0`, and axe samples whatever
   // opacity the element happens to have: a heading at 30% through its fade reads

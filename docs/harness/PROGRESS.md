@@ -2,6 +2,27 @@
 
 Living log. Read this first if the session restarts.
 
+## 2026-12-16e — dead code out, and the audit that was lying to itself
+
+- **59 lint warnings, all real.** 25 imports were redundant because the root
+  layout already reaches those components through `{#await import(...)}` (chat
+  dock, search palette, auth dialog); the rest were locals nothing reads. Now 27
+  warnings, 0 errors. Four of the "unused" Svelte locals are read from the
+  template — the svelte eslint plugin misses them and `svelte-check` catches
+  them, which is why both run in the gate.
+- **Two audit artefacts, both fixed in the harness.** A `pkill -f` pattern that
+  matched an environment variable left the pre-build server alive, so the
+  browser chased chunk hashes that no longer existed and `/home` hit the new
+  25 s navigation cap. And `**/api/v1/**stream**` aborted the watch page's own
+  streams, not just chat, which made the rating stars measure as 24 px targets
+  before layout settled. Details in `docs/parity/ACCESSIBILITY.md`.
+- **One genuine finding from the empty store.** `/watch2gether`'s empty-state
+  line sat at `text-zinc-600` (2.9:1) and is now `text-zinc-400`.
+- Sweep: 51/52 route×width combinations clean, the known `/search` @390 corner
+  button aside. Cross-browser smoke (Chromium, Firefox, WebKit, 7 routes each)
+  clean. Gates: 350 tests, svelte-check 0 errors, eslint 0 errors, node and
+  cloudflare builds 0.
+
 ## 2026-12-21 — the flow suite is green, and the phone layout it uncovered
 
 `e2e/flows.spec.ts` now passes 39/39 in 1.2 minutes against staging `:12003`, the
