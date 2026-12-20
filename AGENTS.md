@@ -200,3 +200,18 @@ Background: `docs/harness/CACHING.md`.
   every write.
 - `.tmp/purge.mjs` deletes anything whose username matches the test prefixes or whose
   email is a test domain, keeping `KEEP_EMAILS` (default the two real accounts).
+
+## Production hygiene (owner directive, launch blocker)
+
+- The live schema is `reanime`. It must only ever hold real accounts: `owner`
+  (owner@ch.4kun.top) and `J5rdyn` (itzjay4kyt@gmail.com).
+- Sign-up now refuses reserved domains (`example.*`, `mailinator.com`, `test.local`,
+  `.invalid`, `localhost`) with 422, so no API test can create a permanent account
+  on one. Harness accounts therefore use `@4kun.top` and are deleted by name.
+- `db/purge-test-users.sql` installs `public.reanime_purge_test_users()`; pg_cron runs
+  it every 10 minutes (`reanime-purge-test-users`). It deletes only provable
+  throwaways (reserved domain or a `probe|qa|e2e|smoke|...` prefix) and never the two
+  pinned real accounts, plus every row that references them.
+- Every e2e script deletes its account in teardown (`.tmp/lib/acct.mjs`), and a run
+  must leave the count unchanged. Verify with:
+  `select jsonb_array_length(doc->'users') from reanime.state where id='main';`

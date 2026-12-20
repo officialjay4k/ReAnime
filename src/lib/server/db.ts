@@ -742,16 +742,17 @@ let initPromise: Promise<void> | null = null;
  * isolate stays invisible here until it is recycled. Anything that reads an
  * identity it just wrote asks for a refresh first.
  */
-export async function refreshFromDatabase(): Promise<void> {
-        if (!pgEnabled()) return;
+export async function refreshFromDatabase(): Promise<boolean> {
+        if (!pgEnabled()) return false;
         const row = await Promise.race([
                 loadDoc<DB>().catch(() => null),
-                new Promise<null>((resolve) => setTimeout(() => resolve(null), 3_000))
+                new Promise<null>((resolve) => setTimeout(() => resolve(null), 8_000))
         ]);
-        if (!row) return;
+        if (!row) return false;
         cache = hydrate(row.doc);
         pgVersion = row.version;
         base = cloneDoc(row.doc);
+        return true;
 }
 
 /**

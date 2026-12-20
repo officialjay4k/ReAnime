@@ -391,6 +391,8 @@ const registrationInfo: Handler = () => {
 	return ok({ success: true, mode: gate.mode, requires_code: gate.mode === 'invite' });
 };
 
+const RESERVED_EMAIL = /^(example\.(com|net|org|test)|test|invalid|localhost|local|mailinator\.com)$/;
+
 const signup: Handler = async (ctx) => {
 	const body = await ctx.request.json().catch(() => ({}));
 	const email = String(body.email ?? '')
@@ -402,6 +404,14 @@ const signup: Handler = async (ctx) => {
 
 	if (!rateLimit(clientKey(ctx.request, 'signup'), 5, HOUR)) {
 		return json({ message: 'Too many signups, try again later', success: false }, { status: 429 });
+	}
+	// Reserved domains cannot receive the verification mail, so an account on one is
+	// only ever a throwaway: refuse it instead of letting the table fill with them.
+	if (RESERVED_EMAIL.test(email.split('@')[1] ?? '')) {
+		return json(
+			{ message: 'Use an address that can receive mail', success: false },
+			{ status: 422 }
+		);
 	}
 	if (process.env.HUMAN_CHECK !== 'off') {
 		const human = body.human ?? {};
@@ -1520,18 +1530,14 @@ const postProgress: Handler = async (ctx) => {
 	await currentUserFresh(ctx.cookies);
 	const user = authed(ctx);
 	const body = await ctx.request.json().catch(() => ({}));
-	const store = db();
 	// The watch page posts camelCase; parties and embeds have sent the stored names.
 	const animeId = String(body.animeId ?? body.anime_id ?? '');
 	const episodeId = String(body.episodeId ?? body.episode_id ?? '1');
 	if (!animeId || animeId === 'undefined') {
 		return json({ success: false, message: 'animeId required' }, { status: 400 });
 	}
-	const existing = store.progress.find(
-		(p) => p.user_id === user.id && p.anime_id === animeId && p.episode_id === episodeId
-	);
 	const row = {
-		id: existing?.id ?? uid(),
+		id: uid(),
 		user_id: user.id,
 		anime_id: animeId,
 		episode_id: episodeId,
@@ -1541,55 +1547,19 @@ const postProgress: Handler = async (ctx) => {
 		language: (body.language === 'dub' ? 'dub' : 'sub') as 'sub' | 'dub',
 		updated_at: new Date().toISOString()
 	};
-	// The row is written below and read back from the row; pushing it into the
-	// in-memory document would put the whole array in this isolate's delta, and
-	// that array knows nothing about rows another isolate wrote, so a later
-	// commit would drop them (and double up this one).
-	if (existing) Object.assign(existing, row);
+	// A single row, written on its own, and nothing else: this runs every few
+	// seconds of playback, and any whole-document delta it carried (users,
+	// xp_awards, notifications, the progress array itself) would overwrite rows
+	// another isolate wrote in between. XP is awarded elsewhere.
 	if (pgEnabled())
 		await replaceRow('progress', row, {
 			user_id: row.user_id,
 			anime_id: row.anime_id,
 			episode_id: row.episode_id
 		});
-
-	// The award path writes whole arrays back (users, xp_awards, notifications), so
-	// the document it mutates has to be the current one: a copy loaded before
-	// another isolate's signup would delete that account when this write commits.
-	await refreshFromDatabase();
-	const account = db().users.find((u) => u.id === user.id);
-	if (!account) return ok({ success: true, progress: row, xp: 0 });
-	const at = new Date().toISOString();
-	const fraction = row.duration > 0 ? row.current_time / row.duration : 0;
-	const episode = episodeAward({
-		ledger: awardLedger(account.id),
-		animeId: row.anime_id,
-		episodeId: row.episode_id,
-		watchedFraction: fraction,
-		seconds: row.duration,
-		level: account.level,
-		at
-	});
-	applyAward(account, episode);
-	if (episode.amount > 0) {
-		const lastPaidDay =
-			awardLedger(account.id)
-				.filter((r) => r.amount > 0 && r.key.startsWith('streak:'))
-				.map((r) => r.at.slice(0, 10))
-				.sort()
-				.pop() ?? null;
-		const streak = streakAward({
-			ledger: awardLedger(account.id),
-			streak: account.streak,
-			lastPaidDay,
-			at
-		});
-		account.streak = streak.streak;
-		applyAward(account, streak.decision);
-	}
-	save();
-	return ok({ success: true, progress: row, xp: episode.amount });
+	return ok({ success: true, progress: row, xp: 0 });
 };
+
 
 /* ------------------------------------------------------- watchlist + lists -- */
 
