@@ -22,6 +22,7 @@ import { dev } from '$app/environment';
 import { initSentry, captureError } from '$lib/server/sentry';
 import { setInlineFeeds } from '$lib/server/news-feed';
 import { edge as edgeApi } from '$lib/server/edge/app';
+import { harden } from '$lib/server/security-headers';
 
 /** Resolve `work`, or give up after `ms` so a stalled dependency cannot hang the request. */
 async function deadline<T>(work: Promise<T>, label: string, ms: number): Promise<T | undefined> {
@@ -178,7 +179,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 	// — the edge held the page and Cloudflare's Browser Cache TTL rewrote it to
 	// `max-age=14400` on the way out.
 	if (isDocument(event.request, sent)) applyDocumentCacheHeaders(sent);
-	return sent;
+	return harden(sent, event.url);
 };
 
 export const handleError: HandleServerError = ({ error, event, status, message }) => {

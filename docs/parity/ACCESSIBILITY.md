@@ -214,3 +214,31 @@ at `text-zinc-600` (2.9:1) and lifted to `text-zinc-400`.
 
 Result: **51 of 52 route×width combinations clean**; the remaining one is the
 documented 28×28 watchlist corner button on a 60 px poster at 390.
+
+## Transport hardening (2026-12-16f)
+
+Neither the origin nor production sent a single security header: no
+`x-content-type-options`, no referrer policy, no framing policy, no HSTS. Every
+response now passes through `harden()` in `src/lib/server/security-headers.ts`
+before it leaves `handle`:
+
+| header | value | why |
+|---|---|---|
+| `x-content-type-options` | `nosniff` | a JSON 404 must not be sniffed into HTML |
+| `referrer-policy` | `strict-origin-when-cross-origin` | tokens live in query strings on reset links |
+| `x-frame-options` + CSP `frame-ancestors` | `SAMEORIGIN` / `'self'` | clickjacking |
+| `permissions-policy` | geolocation, mic, camera, payment, usb all `()` | nothing on the site asks for them |
+| `strict-transport-security` | `max-age=31536000` over TLS only | a local `http://127.0.0.1` run must not pin the host |
+| CSP | `base-uri 'self'; object-src 'none'` | `<base>` injection and plugin content |
+
+`script-src` is deliberately absent. Svelte's bootstrap is inline and playback
+pulls media from provider hosts, so any script policy here would have to be
+loosened until it protected nothing. The narrow directives are the ones that
+cost nothing and close a real hole.
+
+Verified: a header a route already set wins (the rule is set-if-absent), status,
+status text and body survive the re-wrap, a 304 stays bodyless, and the chat
+`text/event-stream` still streams — `curl -N` receives `event: online` and the
+first `event: batch` with the headers attached, so the re-wrap did not buffer.
+`tests/security-headers.test.ts` covers the first four; `audit-console` is clean
+across 22 routes with the policy active.
