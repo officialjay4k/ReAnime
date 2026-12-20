@@ -1,5 +1,6 @@
 import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
 import type { Handle, HandleServerError } from '@sveltejs/kit';
+import { applyDocumentCacheHeaders, isDocument } from '$lib/server/cache-headers';
 import { redirect } from '@sveltejs/kit';
 import {
 	initStore,
@@ -127,9 +128,6 @@ export const handle: Handle = async ({ event, resolve }) => {
 	// The interface-locale cookie is written from `app.html` instead of from here:
 	// a `set-cookie` on every document stops every edge cache from storing the page,
 	// and the document is the only thing that carries the marker.
-	const isDocument =
-		event.request.method === 'GET' &&
-		(event.request.headers.get('accept') ?? '').includes('text/html');
 	const response = await resolve(event);
 	await deadline(flush(), 'flush', 8_000);
 	// Workers drop a `content-encoding` a Worker sets while keeping the compressed
@@ -141,16 +139,11 @@ export const handle: Handle = async ({ event, resolve }) => {
 	// end sockets that concurrent requests were still awaiting — which surfaced as
 	// 500s on /rating, /comments and /watchlist for any page that fans out. Idle
 	// clients time out on their own and Hyperdrive pools the server side.
-	// A visitor with no cookies gets the same document as the next one, so let the
-	// CDN hold it briefly. Anything personal already carries a session cookie.
-	if (
-		isDocument &&
-		sent.status === 200 &&
-		!event.request.headers.get('cookie') &&
-		!sent.headers.has('cache-control')
-	) {
-		sent.headers.set('cache-control', 'public, max-age=0, s-maxage=60, stale-while-revalidate=300');
-	}
+	// Documents must never be stored: a cached shell outlives the build that made
+	// it and asks for chunks the next deploy removed. `s-maxage` here was the bug
+	// — the edge held the page and Cloudflare's Browser Cache TTL rewrote it to
+	// `max-age=14400` on the way out.
+	if (isDocument(event.request, sent)) applyDocumentCacheHeaders(sent);
 	return sent;
 };
 

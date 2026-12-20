@@ -2664,3 +2664,17 @@ Four more gates, all green or documented:
 - `scripts/audit-targets.mjs` (new) found the 10×20 half-star zones; they are now
   ~15×44 on touch. Header chrome stays at 36–40 px to match upstream (see
   DECISIONS).
+
+### Cache poisoning fix (urgent)
+Documents were edge- and browser-cacheable: `s-maxage=60` put every anonymous
+page into the adapter's `caches.default` and the zone's Browser Cache TTL turned
+that into `max-age=14400`, so browsers kept a shell across a deploy and the page
+rendered half-broken. Now every document leaves with `no-cache, must-revalidate`
+plus `no-store` CDN hints, hashed assets stay immutable.
+
+- `src/lib/server/cache-headers.ts` + `tests/cache-headers.test.ts` (8 tests)
+- `scripts/audit-cache.mjs` fails if a document is storable or an asset is not
+  immutable; 9 routes + 1 asset pass locally
+- `docs/harness/CACHING.md` covers the four cache layers and the zone settings
+  to check if production still returns `cf-cache-status: HIT`
+- 182 unit tests pass; node and Cloudflare builds both exit 0

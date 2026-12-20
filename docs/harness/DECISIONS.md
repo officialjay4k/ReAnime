@@ -1351,3 +1351,21 @@ is upstream's own geometry and clears AA. Padding them to 44 px would move the
 header's baseline and the whole page's top spacing, so the choice is to match
 the original and record the gap rather than redraw the chrome. Inline links in
 prose (genre, studio, year) are exempt under the inline-link exception.
+
+## Documents are never cacheable (2026-12-20)
+
+The site broke after a deploy because a browser could hold a document for four
+hours. The hook had set `public, max-age=0, s-maxage=60,
+stale-while-revalidate=300` on anonymous documents, which did two things: the
+Cloudflare adapter stored the page in `caches.default`, and the zone rewrote the
+browser TTL to `max-age=14400`. New deploy, new chunk names, old shell — broken
+render for anyone who had visited before.
+
+Chosen: `no-cache, must-revalidate` for every document, plus
+`cdn-cache-control: no-store` and `cloudflare-cdn-cache-control: no-store` so
+neither the adapter's cache nor the edge keeps a copy. Hashed assets keep
+`immutable, max-age=31536000`.
+
+The cost is a revalidation request per navigation, answered `304` from the
+Worker when nothing changed — cheaper than being broken for four hours. Details,
+verification commands and the zone settings to check are in `CACHING.md`.
