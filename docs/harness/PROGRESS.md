@@ -1,6 +1,49 @@
 # Harness progress
 
 Living log. Read this first if the session restarts.
+## 2026-12-16g — wake-up check, the real deploy gap, and transport hardening
+
+Full check after a restart, then the queue re-verified against measurements
+rather than its own write-ups.
+
+**Runtime.** Both servers up, served chunk hash matched the build, 200 on every
+route. Gates: 355 tests, svelte-check 0 errors, eslint 0 errors, node and
+cloudflare builds clean.
+
+**The deploy gap is the only thing between `main` and production.** Live
+`ch.4kun.top` runs `start.BMCL9SCD.js` and still ships the pre-fix
+`text-zinc-600`; `scripts/deploy-status.mjs` reports the admin moderation API
+missing. The token in the environment is rejected by `/user/tokens/verify`, and
+the account has since answered `10502 Too many authentication failures`. So the
+work was to prove the build is deployable: `wrangler deploy --dry-run` bundles
+`workers/entry.js` and resolves Hyperdrive, the service binding and assets, and
+`npm run deploy` is now one command. `docs/harness/DEPLOY.md`.
+
+**Security headers were absent on the origin *and* in production.** Every
+response now passes through `harden()`: nosniff, a referrer policy, SAMEORIGIN
+plus CSP `frame-ancestors`, a permissions policy, HSTS over TLS, and
+`base-uri`/`object-src`. `script-src` is deliberately not set — see
+`docs/parity/ACCESSIBILITY.md` for why. Five unit tests; the chat SSE still
+streams with the headers attached, so the re-wrap does not buffer.
+
+**Queue, re-measured.**
+
+| item | evidence this session |
+|---|---|
+| 974dd9a2 page switches | `/home` 23 ms, `/leaderboard` 6.7 ms, `/settings` 4 ms warm; comment POST 200 and visible in the list (the 401 is gone) |
+| 70da7fd8 egress | Hono is the edge app (`src/lib/server/edge/app.ts`, `/api/edge/health` 200), Postgres is Supabase through Hyperdrive, `audit-secrets` PASS across 391 client files |
+| bf313a0e anti-cheat | `tests/watch-guard.test.ts` 16/16 |
+| e41896b4 polish | axe 51/52 route×width, the one node measured and explained |
+
+**Behaviour probes the suites do not cover.** Forgot-password answers the same
+generic message for an unknown address (no enumeration); a bad reset token is
+400; `/admin/*` is 401 for anonymous callers; the login limiter answers 429 on
+the eleventh failed guess in a fifteen-minute window and a correct password
+clears it. `e2e/flows.spec.ts` 39/39 against the hardened build in 1.2 minutes.
+
+Probe accounts were purged afterwards; the local store is back to its two
+accounts.
+
 
 ## 2026-12-16e — dead code out, and the audit that was lying to itself
 
