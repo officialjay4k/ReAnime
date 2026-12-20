@@ -18,7 +18,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import pg from 'pg';
 
 const apply = process.argv.includes('--apply');
-const schema = process.env.PG_SCHEMA ?? 'cloudhub';
+const schema = process.env.PG_SCHEMA ?? 'reanime';
 const url = process.env.DATABASE_URL;
 if (!url) {
 	console.error('DATABASE_URL is not set');

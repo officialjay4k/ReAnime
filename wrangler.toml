@@ -11,7 +11,10 @@ workers_dev = true
 # would only make every deploy on this branch fail.
 
 [vars]
-PG_SCHEMA = "cloudhub"
+# The live document. `cloudhub` is a stale copy of the same table: reading it
+# instead would serve a member list from before the split and quietly drop
+# everything written since. `tests/schema-config.test.ts` fails on a drift.
+PG_SCHEMA = "reanime"
 # Supabase's session pooler counts every connection an isolate opens; a big pool
 # per isolate multiplied by many isolates exhausted it and every query stalled.
 PG_POOL_MAX = "2"

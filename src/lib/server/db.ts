@@ -10,13 +10,24 @@ import {
 	writeCollection,
 	writeDoc,
 	insertDoc,
-	currentVersion
+	currentVersion,
+	schemaName
 } from '$lib/server/pg';
 import { getEdgeCache, edgeGet, edgePut } from '$lib/server/edge-cache';
 
 const STORE_CACHE_KEY = 'https://ch.4kun.top/__store-cache/doc';
 const STORE_VERSION_KEY = 'https://ch.4kun.top/__store-cache/version';
 const STORE_LAST_KEY = 'https://ch.4kun.top/__store-cache/doc/last';
+
+/**
+ * One cache namespace per document.
+ *
+ * `cloudhub` and `reanime` both answer at `state/main`. A tool or a preview
+ * deployment pointed at the other schema would otherwise write its version under
+ * the live key, and the live isolates would compare against a number that belongs
+ * to a different document.
+ */
+const scopedKey = (key: string): string => `${key}/${encodeURIComponent(schemaName())}`;
 
 export type Role = 'User' | 'Mod' | 'Admin';
 
@@ -726,7 +737,7 @@ export async function recoverFromEdge(): Promise<boolean> {
 	const edge = getEdgeCache();
 	if (!edge) return false;
 	try {
-		const last = await edge.match(STORE_LAST_KEY);
+		const last = await edge.match(scopedKey(STORE_LAST_KEY));
 		if (!last) return false;
 		const stored = (await last.json()) as { doc: DB; version: number };
 		cache = stored.doc;
@@ -772,7 +783,9 @@ async function initStoreOnce(): Promise<void> {
 	const edge = getEdgeCache();
 	if (edge) {
 		try {
-			const hit = (await edge.match(STORE_CACHE_KEY)) ?? (await edge.match(STORE_LAST_KEY));
+			const hit =
+				(await edge.match(scopedKey(STORE_CACHE_KEY))) ??
+				(await edge.match(scopedKey(STORE_LAST_KEY)));
 			if (hit) {
 				const stored = (await hit.json()) as { doc: DB; version: number };
 				cache = stored.doc;
@@ -795,7 +808,7 @@ async function initStoreOnce(): Promise<void> {
 			try {
 				const body = JSON.stringify({ doc: cache, version: pgVersion });
 				await edge.put(
-					STORE_CACHE_KEY,
+					scopedKey(STORE_CACHE_KEY),
 					new Response(body, {
 						headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=300' }
 					})
@@ -803,7 +816,7 @@ async function initStoreOnce(): Promise<void> {
 				// A copy that outlives the fresh window: when Postgres stalls, serving a
 				// ten-minute-old document beats a ten-second first paint.
 				await edge.put(
-					STORE_LAST_KEY,
+					scopedKey(STORE_LAST_KEY),
 					new Response(body, {
 						headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=600' }
 					})
@@ -867,14 +880,14 @@ const VERSION_TTL = 5;
 let probing: Promise<void> | null = null;
 
 async function probeVersion(): Promise<number> {
-	const hit = await edgeGet(STORE_VERSION_KEY);
+	const hit = await edgeGet(scopedKey(STORE_VERSION_KEY));
 	if (hit) {
 		const cached = (await hit.json().catch(() => null)) as { version?: number } | null;
 		if (typeof cached?.version === 'number') return cached.version;
 	}
 	const version = await currentVersion();
 	await edgePut(
-		STORE_VERSION_KEY,
+		scopedKey(STORE_VERSION_KEY),
 		new Response(JSON.stringify({ version }), {
 			headers: {
 				'content-type': 'application/json',
@@ -1487,8 +1500,8 @@ export async function flush(): Promise<void> {
 	pgVersion = next;
 	const edge = getEdgeCache();
 	if (edge) {
-		await edge.delete(STORE_CACHE_KEY).catch(() => {});
-		await edge.delete(STORE_LAST_KEY).catch(() => {});
+		await edge.delete(scopedKey(STORE_CACHE_KEY)).catch(() => {});
+		await edge.delete(scopedKey(STORE_LAST_KEY)).catch(() => {});
 	}
 }
 

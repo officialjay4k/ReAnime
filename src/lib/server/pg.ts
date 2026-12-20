@@ -10,8 +10,11 @@
  */
 import { Pool } from 'pg';
 
-// The live deployment keeps its document in the `cloudhub` schema. Workers hand
-// bindings to the request, not to the module, so the name arrives per request.
+// The live deployment keeps its document in the `reanime` schema — `wrangler.toml`
+// names it, and `tests/schema-config.test.ts` fails if the two ever disagree. A
+// deploy that flipped the name would repoint production at a stale document.
+// Workers hand bindings to the request, not to the module, so the name arrives per
+// request.
 let SCHEMA = process.env.PG_SCHEMA ?? 'reanime';
 export const setSchema = (name?: string): void => {
 	if (name) SCHEMA = name;
@@ -234,6 +237,16 @@ export async function insertDoc(doc: unknown): Promise<number> {
 	);
 	return rows.length ? Number(rows[0].version) : 1;
 }
+
+/**
+ * The schema the document is read from, for cache keys and for the boot log.
+ *
+ * Two documents answer to the same version key if the name is left out, and a
+ * process pointed at the other one poisons the shared cache: the live isolate
+ * compares its own version against a number belonging to a different document and
+ * either refreshes on every request or never refreshes at all.
+ */
+export const schemaName = (): string => SCHEMA;
 
 export async function currentVersion(): Promise<number> {
 	const rows = await query<{ version: string }>(
