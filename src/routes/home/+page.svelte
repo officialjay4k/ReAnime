@@ -15,7 +15,7 @@
 	// after the stylesheet and markup are parsed. Preloading the first slide's art
 	// is the difference between a 2 s and a 20 s LCP on a throttled phone.
 	const heroArt = $derived.by(() => {
-		const slide = (page.data as any).hero?.[0];
+		const slide = (page.data as any).homeData?.trending?.[0];
 		if (!slide) return { mobile: '', desktop: '' };
 		const cover = slide.cover_image?.extra_large ?? '';
 		const banner = slide.banner_image ? tmdb(slide.banner_image, 'w1280') : cover;
@@ -152,7 +152,7 @@
 <div class="-mt-16 pb-8 text-white">
 	<h1 class="sr-only">Watch the latest anime episodes free on ReAnime</h1>
 
-	<Hero slides={data.hero ?? []} />
+	<Hero slides={data.homeData?.trending ?? []} />
 
 	<div class="grid grid-cols-1 gap-6 px-4 sm:px-6 lg:grid-cols-12">
 		<div class="space-y-8 lg:col-span-8 xl:col-span-9">

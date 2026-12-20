@@ -2627,3 +2627,19 @@ key is checked in `localStorage` and again after a reload. The pass found and
 fixed four inert controls (privacy tiers, Disable Ads, sync threshold,
 notifFriends) and removed a dead duplicate settings component. Matrix updated in
 `docs/harness/SETTINGS_MATRIX.md`.
+
+### Page sweep
+`scripts/audit-pages.mjs` (18 checks) loads every route signed in and asserts a
+200, its own heading, no placeholder copy, a populated title page, a watch page
+with a mounted player, and a real search empty state. The sweep caught two of
+its own false negatives (the Watch2Gether heading, the account pane title) and
+one real thing: the watch page's player mounts asynchronously, so the check now
+waits for `video`/`.player-shell` instead of a fixed delay.
+
+### Performance notes
+The home payload is 477 KB of HTML: 122 KB of it is the devalue SSR payload and
+86 KB is 312 inline SVG icons from the vendor markup. The icon set is the one
+obvious win left (an SVG sprite would cut most of it) and it is a visual-risk
+refactor, so it is logged rather than done. `hls.js` (588 KB) is behind a
+dynamic import and never appears in a home page's script list; the rails and the
+hero now share one trending list instead of two serialised copies.
