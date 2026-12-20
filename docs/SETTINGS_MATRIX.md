@@ -32,7 +32,7 @@ visibility picker saves, upstream sets the matching boolean and posts both to a
 | `skipOutro` | playback | "Skip outro automatically" | toggle | same | matches |
 | `defaultLang` | playback | "Default to Dubbed" | toggle | same | matches |
 | `showComments` | display | "Show comments" | toggle | same | matches |
-| `pushNotifications` | notifications | "Browser Notifications" / "Enable Push Notifications" | toggle that asks the browser for permission | same | added this pass |
+| — (browser prompt) | notifications | "Browser Notifications" / "Enable Push Notifications" | toggle that calls `Notification.requestPermission()` | browser only | matches: the row is a permission prompt, not a stored preference |
 | `friendActivity` | notifications | "Friend activity" | toggle | same | matches |
 | `notifNews` | notifications | "News" | toggle | same | matches |
 | `notifFriends` | notifications | "Friend requests" | toggle | same | wired this pass |
@@ -54,8 +54,9 @@ written by the same toggle handler.
 
 ## Known differences
 
-- The push toggle persists a preference but there is no service worker push
-  subscription behind it, because our deployment has no push backend. The
+- The push toggle asks the browser for permission and mirrors
+  `Notification.permission`; nothing is stored server-side, because our
+  deployment has no push backend. The
   toggle is honest about this: it only reflects `Notification.permission`.
 - Cross-tab propagation uses `BroadcastChannel("project_r_settings")` for the
   visibility mirrors; the other device-local keys are read on load rather than

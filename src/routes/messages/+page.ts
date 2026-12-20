@@ -1,9 +1,9 @@
-import { error } from '@sveltejs/kit';
+import { redirect } from '@sveltejs/kit';
 import type { PageLoad } from './$types';
 
 export const load: PageLoad = async ({ fetch, parent, url }) => {
 	const { user } = await parent();
-	if (!user) throw error(404, 'Not found');
+	if (!user) redirect(303, `/login?next=${encodeURIComponent(url.pathname)}`);
 	const to = url.searchParams.get('to');
 	const convs = await fetch('/api/v1/messages').catch(() => null);
 	const list = convs && convs.ok ? ((await convs.json()).conversations ?? []) : [];

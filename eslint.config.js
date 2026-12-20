@@ -12,6 +12,7 @@ export default ts.config(
 			'node_modules/',
 			'data/',
 			'.intel/',
+			'.tmp-intel/',
 			'static/',
 			'workers/**/.wrangler/',
 			'coverage/',

@@ -1294,3 +1294,13 @@ The capture shows `POST /anime/comment/like` taking
 `dislikes` counter so the number survives a reload, and the UI's dislike button
 now votes instead of sitting inert. Verified with a comment created and deleted
 through the API: dislike → like → none walked the counters back to zero.
+
+## Guest-only pages redirect to sign-in, and the settings payload keeps 16 keys
+
+Two corrections this pass. Account surfaces that a guest cannot see (`/messages`,
+`/quests`) used to answer 404; they now answer `303 /login?next=<path>`, because
+a 404 tells a visitor the page does not exist while the navigation still offers
+it. And `pushNotifications` is gone from the stored settings: upstream's
+`/user/settings` object has exactly sixteen keys and its "Browser Notifications"
+row is a `Notification.requestPermission()` prompt, not a preference, so the row
+stays as a browser-permission control and the payload matches upstream again.

@@ -2590,3 +2590,19 @@ Verified: `Cyberpunk: Edgerunners 2`, `The Apothecary Diaries Season 3`,
 - Every user-facing surface that names a member shows a picture: comments,
   community cards and threads, news comments, chat dock, friends, messages,
   chess, leaderboard, profile, search palette, shop preview.
+
+## Pass: comment votes, guest guards, lint gate
+
+- Comment votes are tri-state (`likeState: like|dislike|none`) with `dislikes`,
+  `isLiked` and `isUnliked` on every row; the dislike button votes and shows a
+  counter, and the More button opens the author's edit/delete row.
+- Account-only pages (`/messages`, `/quests`) redirect guests to
+  `/login?next=…` instead of answering 404.
+- `pushNotifications` left the settings payload, restoring upstream's sixteen
+  keys; the "Browser Notifications" row is a permission prompt only.
+- The XP chart columns are `role="img"` marks, not buttons that do nothing; the
+  party send button is explicitly a submit button.
+- Lint now ignores `.tmp-intel/` (captured upstream bundles are evidence, not
+  our source): `eslint` reports 0 errors, 49 warnings. `vitest` 173/173 pass,
+  `svelte-check` 0 errors, `vite build` exit 0, and a route sweep of all 41
+  pages answers 200 for every real route (placeholders with fake ids 404).

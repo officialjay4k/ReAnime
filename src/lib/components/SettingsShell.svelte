@@ -38,7 +38,6 @@
 		'Show comments': 'showComments',
 		'Friend activity': 'friendActivity',
 		News: 'notifNews',
-		'Browser Notifications': 'pushNotifications',
 		'Friend requests': 'notifFriends'
 	};
 	const playbackKeys = new Set(['autoPlay', 'autoNext', 'skipIntro', 'skipOutro', 'preferDub']);
@@ -58,7 +57,6 @@
 		showComments: false,
 		friendActivity: false,
 		notifNews: true,
-		pushNotifications: false,
 		notifFriends: true,
 		notifFolders: ['WATCHING', 'REWATCHING', 'PLANNING', 'PAUSED'],
 		watchlistVisibility: 'public',
@@ -280,8 +278,6 @@
 				if (!supported) return;
 				if (Notification.permission === 'granted') {
 					setPush(false);
-					accountState.pushNotifications = false;
-					void saveAccount('pushNotifications');
 					return;
 				}
 				let granted = false;
@@ -291,10 +287,6 @@
 					granted = false;
 				}
 				setPush(granted);
-				// The browser owns the permission; the account only remembers whether the
-				// member wants these alerts at all.
-				accountState.pushNotifications = granted;
-				void saveAccount('pushNotifications');
 			});
 		}
 
