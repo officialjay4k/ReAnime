@@ -3651,3 +3651,8 @@ one-piece        ep11    4 srv / 3 prov  mmani, animeheaven, anikoto   + animegg
 dan-da-dan       ep10    4 srv / 3 prov  mmani, animeheaven, anikoto   + anihq (VOE) at 6 s
 naruto           ep9     4 srv / 3 prov  mmani, animeheaven, anikoto   (dub row resolves in parallel)
 ```
+
+The late pass is scheduled from the page rather than from `fillMenu`, because the row is
+often built by the player island: eighteen seconds after mount, if the row exists, the slow
+call goes out and whatever it finds is merged into it. Verified in a browser on a cold
+episode: `fast 6.5 s`, `menu 27.7 s (4 servers)`, `slow 63.7 s (1 server)`, first frame 7.9 s.

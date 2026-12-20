@@ -627,6 +627,17 @@ import { mergeServers } from '$lib/server-menu';
 			// A late button is a bonus, never a requirement.
 		}
 	}
+	// The menu can arrive from the island rather than from `fillMenu`, so the late pass is
+	// scheduled from the page: once the row is on screen, ask the hosts that take half a minute.
+	$effect(() => {
+		const id = anime?.anime_id;
+		const key = `${id}:${epNumber}:${lang}`;
+		if (!id) return;
+		const timer = setTimeout(() => {
+			if (resolvedByKey.some((entry) => entry.key === key)) void fillSlowMenu();
+		}, 18_000);
+		return () => clearTimeout(timer);
+	});
 	function saveFromPlayer(t: number, immediate?: boolean) {
 		progressSaver.save(t, playerDuration || 0, immediate);
 		prefetchNextEpisode(t);
