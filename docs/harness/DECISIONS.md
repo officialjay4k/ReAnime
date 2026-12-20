@@ -1544,3 +1544,33 @@ handlers so a failed step still sweeps. `npm run test:e2e` wraps the run in
 
 The alternative — trusting the config and cleaning up afterwards — is what
 produced a hundred probe accounts twice.
+
+## Touch targets grow only under `pointer: coarse`, and the audit measures a settled page
+
+`scripts/audit-targets.mjs` reported **302 controls under 44 px across 9 routes** at
+390 px. WCAG 2.5.8 wants 44 px; the design draws its icon buttons, rail arrows,
+carousel arrows and language chips at 24-38 px, which is correct for a mouse.
+
+Two rules were added to the existing `@media (pointer: coarse)` block in
+`src/app.css` instead of touching a dozen components:
+
+- `button`, `[role='button']`, `[role='tab']`, `[role='menuitem']`, text inputs,
+  `select` and `textarea` get `min-height/min-width: 44px`;
+- links outside prose (`p`, `blockquote`) get the same box with `display:
+  inline-block` so they stay in the text flow.
+
+The declarations are `!important` because the controls are sized by Tailwind
+utilities (`h-7`, `w-7`), which outrank a `:where()` selector, and those utilities
+are exactly the ones being fixed. The player is excluded: its chrome sits on the
+video and sizes itself.
+
+Two findings were the harness, not the site:
+
+- `networkidle` never settles on a page that polls chat, so every route paid a
+  30 s timeout. The audit now waits for `domcontentloaded` plus a fixed settle.
+- the chat-rules panel is drawn at `scale(.94)`, so a correct 44 px control
+  measured 41. Animations are disabled before measuring, and the controls inside
+  that one panel are sized to 47 px so they *render* at 44.
+
+Result: **0 controls under 44 px across 9 routes**, axe unchanged at 0 critical /
+0 serious, CLS unchanged at 0.000, mobile and desktop layout unchanged.

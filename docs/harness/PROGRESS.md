@@ -2912,3 +2912,16 @@ ways: the 13-flow run passes the assertion, and with one surviving account and a
 baseline of 0 the teardown fails with
 `the run changed the member table: 0 -> 1 (+1)`. `tests/e2e-count-invariant.test.ts`
 covers the comparison, `scripts/user-count-guard.mjs` remains the outer net.
+
+### #4 product polish — touch targets closed
+
+`scripts/audit-targets.mjs` went from **302 controls under 44 px across 9 routes**
+to **0**. The fix is one pair of rules in the `pointer: coarse` block of
+`src/app.css` (see `DECISIONS.md` for why they are `!important` and why the player
+is excluded), plus two harness corrections: the audit waited on `networkidle`,
+which never settles on a page that polls chat, and it measured the chat-rules
+dialog mid-scale.
+
+Verified after the change: axe 0 critical / 0 serious across the sweep, CLS 0.000
+on 6 routes, 336 unit tests, `npm run check` clean, no new lint findings (230
+before, 230 after), mobile 390 and desktop 1440 with no horizontal overflow.

@@ -156,4 +156,39 @@ header :is(a, button)[aria-label]::after {
 	.hdr button {
 		min-width: 44px;
 	}
+
+	/* 2.5.8 is about every control, not only the header: carousel arrows, rail
+	   arrows, card buttons and language chips are drawn at 24-38 px for a mouse.
+	   On a finger they get the 44 px box; `min-*` leaves anything already larger
+	   alone. Player chrome is excluded — those controls sit on the video and the
+	   player sizes them itself. */
+	:where(
+		button,
+		[role='button'],
+		[role='tab'],
+		[role='menuitem'],
+		input:not([type='hidden']),
+		select,
+		textarea
+	):not(.player-shell *) {
+		min-height: 44px !important;
+		min-width: 44px !important;
+	}
+
+	/* A title in a card list is a link, not prose, so it needs the target too.
+	   `inline-block` keeps it in the text flow while giving the box room to grow.
+	   Links inside a paragraph are exempt: they are read, not tapped. */
+	:where(a[href]):not(:where(p, blockquote) a):not(.player-shell *) {
+		display: inline-block;
+		min-height: 44px !important;
+		min-width: 44px !important;
+		align-content: center;
+	}
+
+	/* The chat-rules panel is drawn at `scale(.94)`, so a 44 px control inside it
+	   renders at 41. Size those controls for the scale they end up at. */
+	.gc-rules-panel :is(button, a[href]) {
+		min-height: 47px !important;
+		min-width: 47px !important;
+	}
 }
