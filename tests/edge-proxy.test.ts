@@ -202,3 +202,57 @@ describe('search limits and cache', () => {
 		expect(body.results.length).toBeLessThanOrEqual(20);
 	});
 });
+
+/**
+ * A master playlist lists other playlists. Relayed through the stream route they
+ * arrive verbatim, and their segment URIs are relative, so a player resolves them
+ * against our origin and 404s. They have to recurse through the playlist route.
+ */
+describe('nested manifests', () => {
+	const master = [
+		'#EXTM3U',
+		'#EXT-X-STREAM-INF:BANDWIDTH=1280000',
+		'720/index.m3u8',
+		'#EXT-X-STREAM-INF:BANDWIDTH=256000',
+		'240/index.m3u8',
+		''
+	].join('\n');
+
+	it('sends a variant playlist back through the playlist route', () => {
+		const out = rewritePlaylist(master, 'https://cdn.example/hls/master.m3u8');
+		expect(out.match(/\/api\/edge\/playlist\?u=/g)?.length).toBe(2);
+		expect(out).not.toContain('/api/edge/stream?u=');
+	});
+
+	it('sends segments to the stream route', () => {
+		const media = ['#EXTM3U', '#EXTINF:6.0,', 'seg-1.ts', '#EXTINF:6.0,', 'seg-2.ts', ''].join(
+			'\n'
+		);
+		const out = rewritePlaylist(media, 'https://cdn.example/hls/720/index.m3u8');
+		expect(out.match(/\/api\/edge\/stream\?u=/g)?.length).toBe(2);
+		expect(out).not.toContain('/api/edge/playlist?u=');
+	});
+
+	it('keeps keys and init maps on the stream route', () => {
+		const media = [
+			'#EXTM3U',
+			'#EXT-X-MAP:URI="init.mp4"',
+			'#EXT-X-KEY:METHOD=AES-128,URI="k.key"',
+			'#EXTINF:6.0,',
+			'seg.ts',
+			''
+		].join('\n');
+		const out = rewritePlaylist(media, 'https://cdn.example/hls/720/index.m3u8');
+		expect(out.match(/\/api\/edge\/stream\?u=/g)?.length).toBe(3);
+	});
+
+	it('resolves a variant against the master, not the origin', () => {
+		const out = rewritePlaylist(master, 'https://cdn.example/hls/master.m3u8');
+		expect(out).toContain(encodeURIComponent('https://cdn.example/hls/720/index.m3u8'));
+	});
+
+	it('leaves a query-bearing manifest on the playlist route', () => {
+		const out = rewritePlaylist('720/index.m3u8?token=abc', 'https://cdn.example/hls/master.m3u8');
+		expect(out).toContain('/api/edge/playlist?u=');
+	});
+});

@@ -3425,3 +3425,22 @@ warm call and a real `/news` load share the module's single-flight promise, so a
 visitor who opens `/news` first gets the same single fetch as before; a visitor who
 opens `/home` first hands that fetch a head start. Measured after a restart:
 `/home` 262 ms, then `/news` 16 ms and 8 ms, against 3165 ms before. 402 tests.
+## 2026-12-20 — a nesting bug in the stream proxy, found by a script meant for the deploy
+Live is not 404 on the edge surface: `node scripts/verify-edge.mjs
+https://ch.4kun.top` passes health, playlist, the master→variant→segment chain,
+both guards and the search cap. The deploy has landed since the 404 report.
+
+Writing that script turned up a real defect in `main`. `rewritePlaylist` sent every
+URI to `/api/edge/stream`, including variant manifests. A variant relayed through
+`/stream` arrives verbatim, and its segment URIs are relative, so a player resolves
+them against `ch.4kun.top/api/edge/...` and 404s one level below the master — the
+first level looks perfect, which is why the earlier live check passed. Live already
+recursed variants through `/playlist`; `main` did not. Nested manifests now route
+back through `/playlist` and only binary objects (segments, keys, init maps) go to
+`/stream`, so `main` matches what is deployed.
+
+Five tests pin it, and disabling the rule fails two of them, so they discriminate
+rather than restate. `scripts/verify-edge.mjs` follows the chain a player follows
+instead of grepping for a string — the first version asserted that a master
+contains `/stream`, which is false for a correct implementation and made live look
+broken. 407 tests, 0 type errors, both builds clean.

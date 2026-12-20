@@ -69,6 +69,9 @@ export function resolveTarget(raw: string | null, hosts = allowedHosts()): Targe
 const PLAYLIST = /\.m3u8($|\?)/i;
 const SEGMENT = /\.(ts|m4s|mp4|m4a|aac|vtt|webvtt|key)($|\?)/i;
 
+/** A URI whose path is a manifest, so it must be rewritten rather than relayed. */
+const NESTED_MANIFEST = /\.m3u8?$/i;
+
 /** A playlist is rewritten every few seconds; a segment never changes. */
 export function cachePolicy(path: string): string {
 	if (PLAYLIST.test(path)) return 'public, max-age=5, s-maxage=10';
@@ -83,16 +86,34 @@ export function cachePolicy(path: string): string {
  * media renditions) have to move, or playback fails the moment it needs an
  * encryption key or an fMP4 init.
  */
-export function rewritePlaylist(text: string, base: string, proxyPath = '/api/edge/stream'): string {
+/**
+ * Points every URI in a manifest back through this proxy.
+ *
+ * Both the bare URI lines and the `URI="…"` attributes (keys, init segments,
+ * media renditions) have to move, or playback fails the moment it needs an
+ * encryption key or an fMP4 init.
+ *
+ * A nested manifest goes back through the playlist route, not the stream route:
+ * proxied as a stream it arrives verbatim and its segment URIs are relative, so a
+ * player resolves them against this origin and 404s one level down. Only binary
+ * objects — segments, keys, init maps — go to the stream route.
+ */
+export function rewritePlaylist(
+	text: string,
+	base: string,
+	proxyPath = '/api/edge/stream',
+	playlistPath = '/api/edge/playlist'
+): string {
 	const toProxy = (raw: string) => {
 		if (!raw || raw.startsWith('data:') || raw.startsWith('#')) return raw;
-		let absolute: string;
+		let absolute: URL;
 		try {
-			absolute = new URL(raw, base).toString();
+			absolute = new URL(raw, base);
 		} catch {
 			return raw;
 		}
-		return `${proxyPath}?u=${encodeURIComponent(absolute)}`;
+		const path = NESTED_MANIFEST.test(absolute.pathname) ? playlistPath : proxyPath;
+		return `${path}?u=${encodeURIComponent(absolute.toString())}`;
 	};
 	return text
 		.split('\n')
