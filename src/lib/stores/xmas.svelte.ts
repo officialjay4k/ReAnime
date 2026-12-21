@@ -14,146 +14,138 @@ export const THAW = { swap: 520, end: 2180 } as const;
 const ARRIVE_MS = 5700;
 
 function readCookie(name: string): string | null {
-const m = document.cookie.match(new RegExp(`(?:^|;\\s*)${name}=([^;]*)`));
-return m ? m[1] : null;
+	const m = document.cookie.match(new RegExp(`(?:^|;\\s*)${name}=([^;]*)`));
+	return m ? m[1] : null;
 }
 
 function writeCookie(name: string, value: string) {
-document.cookie = `${name}=${value}; path=/; max-age=315360000; SameSite=Lax`;
+	document.cookie = `${name}=${value}; path=/; max-age=315360000; SameSite=Lax`;
 }
 
 class XmasState {
-enabled = $state(false);
-amount = $state(100);
-hintSeen = $state(false);
-style = $state('frost');
-phase = $state<'freeze' | 'thaw' | null>(null);
-origin = $state<{ x: number; y: number } | null>(null);
-arriving = $state(false);
-caps = $state(false);
-ready = $state(false);
+	enabled = $state(false);
+	amount = $state(100);
+	hintSeen = $state(false);
+	style = $state('frost');
+	phase = $state<'freeze' | 'thaw' | null>(null);
+	origin = $state<{ x: number; y: number } | null>(null);
+	arriving = $state(false);
+	ready = $state(false);
 
-private timers: ReturnType<typeof setTimeout>[] = [];
+	private timers: ReturnType<typeof setTimeout>[] = [];
 
-init() {
-if (this.ready || typeof document === 'undefined') return;
-this.ready = true;
-try {
-const cookie = readCookie(THEME_COOKIE);
-const stored = localStorage.getItem(THEME_KEY);
-const rawAmount = Number(localStorage.getItem(AMOUNT_KEY));
-this.hintSeen = localStorage.getItem(HINT_KEY) !== null;
-if (Number.isFinite(rawAmount)) this.amount = Math.min(100, Math.max(0, rawAmount));
-const storedStyle = localStorage.getItem(STYLE_KEY);
-if (storedStyle) this.style = storedStyle;
-const chosen = cookie !== null || stored !== null;
-// The original ships the Christmas look as an opt-in, so a fresh visitor in
-// December still gets the default green theme.
-this.enabled = chosen ? (cookie ?? stored) === '1' : false;
-} catch {
-this.enabled = false;
-}
-if (this.enabled && this.amount <= 0) this.amount = 100;
-this.apply();
-// A reload lands on the theme already on, with no swap to wait for: the caps
-// still arrive about a second later, exactly as they do after a toggle.
-if (this.enabled) this.later(() => {
-this.caps = true;
-this.apply();
-}, 1000);
-}
+	init() {
+		if (this.ready || typeof document === 'undefined') return;
+		this.ready = true;
+		try {
+			const cookie = readCookie(THEME_COOKIE);
+			const stored = localStorage.getItem(THEME_KEY);
+			const rawAmount = Number(localStorage.getItem(AMOUNT_KEY));
+			this.hintSeen = localStorage.getItem(HINT_KEY) !== null;
+			if (Number.isFinite(rawAmount)) this.amount = Math.min(100, Math.max(0, rawAmount));
+			const storedStyle = localStorage.getItem(STYLE_KEY);
+			if (storedStyle) this.style = storedStyle;
+			const chosen = cookie !== null || stored !== null;
+			// The original ships the Christmas look as an opt-in, so a fresh visitor in
+			// December still gets the default green theme.
+			this.enabled = chosen ? (cookie ?? stored) === '1' : false;
+		} catch {
+			this.enabled = false;
+		}
+		if (this.enabled && this.amount <= 0) this.amount = 100;
+		this.apply();
+	}
 
-private apply() {
-if (typeof document === 'undefined') return;
-const root = document.documentElement;
-root.classList.toggle('xmas', this.enabled);
-root.classList.toggle('xf-caps', this.enabled && this.caps);
-if (this.enabled) root.setAttribute('data-xmas-style', this.style);
-else root.removeAttribute('data-xmas-style');
-}
+	private apply() {
+		if (typeof document === 'undefined') return;
+		const root = document.documentElement;
+		root.classList.toggle('xmas', this.enabled);
+		if (this.enabled) root.setAttribute('data-xmas-style', this.style);
+		else root.removeAttribute('data-xmas-style');
+	}
 
-private persist() {
-try {
-writeCookie(THEME_COOKIE, this.enabled ? '1' : '0');
-localStorage.setItem(THEME_KEY, this.enabled ? '1' : '0');
-localStorage.setItem(STYLE_KEY, this.style);
-} catch {}
-}
+	private persist() {
+		try {
+			writeCookie(THEME_COOKIE, this.enabled ? '1' : '0');
+			localStorage.setItem(THEME_KEY, this.enabled ? '1' : '0');
+			localStorage.setItem(STYLE_KEY, this.style);
+		} catch {}
+	}
 
-private clearTimers() {
-this.timers.forEach(clearTimeout);
-this.timers = [];
-}
+	private clearTimers() {
+		this.timers.forEach(clearTimeout);
+		this.timers = [];
+	}
 
-private later(fn: () => void, ms: number) {
-this.timers.push(setTimeout(fn, ms));
-}
+	private later(fn: () => void, ms: number) {
+		this.timers.push(setTimeout(fn, ms));
+	}
 
-setEnabled(on: boolean, origin?: { x: number; y: number } | null, force = false) {
-if (typeof document === 'undefined') return;
-if (on === this.enabled && !force) return;
-const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-this.clearTimers();
-this.enabled = on;
-if (on && this.amount <= 0) this.amount = 100;
-const root = document.documentElement;
-if (reduce) {
-this.phase = null;
-this.apply();
-this.persist();
-if (on) this.triggerArrival();
-return;
-}
-this.origin = origin ?? { x: window.innerWidth / 2, y: window.innerHeight * 0.12 };
-this.phase = on ? 'freeze' : 'thaw';
-const swapAt = on ? FREEZE.swap : THAW.swap;
-const endAt = on ? FREEZE.end : THAW.end;
-this.later(() => {
-root.classList.add('xmas-swap');
-this.apply();
-this.persist();
-requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('xmas-swap')));
-}, swapAt);
-if (on) this.later(() => this.triggerArrival(), FREEZE.snow);
-this.later(() => {
-this.phase = null;
-this.origin = null;
-}, endAt);
-if (on) this.later(() => {
-this.caps = true;
-this.apply();
-}, swapAt + 1000);
-}
+	setEnabled(on: boolean, origin?: { x: number; y: number } | null, force = false) {
+		if (typeof document === 'undefined') return;
+		if (on === this.enabled && !force) return;
+		const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+		this.clearTimers();
+		this.enabled = on;
+		if (on && this.amount <= 0) this.amount = 100;
+		const root = document.documentElement;
+		if (reduce) {
+			this.phase = null;
+			this.apply();
+			this.persist();
+			if (on) this.triggerArrival();
+			return;
+		}
+		this.origin = origin ?? { x: window.innerWidth / 2, y: window.innerHeight * 0.12 };
+		this.phase = on ? 'freeze' : 'thaw';
+		const swapAt = on ? FREEZE.swap : THAW.swap;
+		const endAt = on ? FREEZE.end : THAW.end;
+		this.later(() => {
+			root.classList.add('xmas-swap');
+			this.apply();
+			this.persist();
+			requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('xmas-swap')));
+		}, swapAt);
+		if (on) this.later(() => this.triggerArrival(), FREEZE.snow);
+		this.later(() => {
+			this.phase = null;
+			this.origin = null;
+		}, endAt);
+		if (on)
+			this.later(() => {
+				this.apply();
+			}, swapAt + 1000);
+	}
 
-toggle(origin?: { x: number; y: number } | null) {
-this.setEnabled(!this.enabled, origin);
-}
+	toggle(origin?: { x: number; y: number } | null) {
+		this.setEnabled(!this.enabled, origin);
+	}
 
-setAmount(value: number) {
-this.amount = Math.min(100, Math.max(0, Math.round(value / 5) * 5));
-try {
-localStorage.setItem(AMOUNT_KEY, String(this.amount));
-} catch {}
-if (this.amount > 0 && !this.enabled) this.setEnabled(true);
-if (this.amount === 0 && this.enabled) this.setEnabled(false);
-}
+	setAmount(value: number) {
+		this.amount = Math.min(100, Math.max(0, Math.round(value / 5) * 5));
+		try {
+			localStorage.setItem(AMOUNT_KEY, String(this.amount));
+		} catch {}
+		if (this.amount > 0 && !this.enabled) this.setEnabled(true);
+		if (this.amount === 0 && this.enabled) this.setEnabled(false);
+	}
 
-markHintSeen() {
-this.hintSeen = true;
-try {
-localStorage.setItem(HINT_KEY, '1');
-} catch {}
-}
+	markHintSeen() {
+		this.hintSeen = true;
+		try {
+			localStorage.setItem(HINT_KEY, '1');
+		} catch {}
+	}
 
-private triggerArrival() {
-const root = document.documentElement;
-root.classList.add('xmas-arrive');
-this.arriving = true;
-this.later(() => {
-root.classList.remove('xmas-arrive');
-this.arriving = false;
-}, ARRIVE_MS);
-}
+	private triggerArrival() {
+		const root = document.documentElement;
+		root.classList.add('xmas-arrive');
+		this.arriving = true;
+		this.later(() => {
+			root.classList.remove('xmas-arrive');
+			this.arriving = false;
+		}, ARRIVE_MS);
+	}
 }
 
 export const xmas = new XmasState();

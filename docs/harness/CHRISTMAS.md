@@ -8,13 +8,13 @@ artwork anywhere.
 
 ## What turns it on
 
-| Thing | Where | Value |
-| --- | --- | --- |
-| `html.xmas` | root class | the theme layer, the palette swap and every snow rule hang off it |
-| `html.xmas-swap` | root class, ~1.6s during a toggle | kills every transition so the palette flips in one frame |
-| `html.xmas-arrive` | root class, ~5.7s | lets the flurry layer play once |
-| `html.xf-caps` | root class, ~1s after `xmas` | swaps the CSS-drawn snow caps for real `.xf-cap` elements |
-| `data-xmas-style` | root attribute | `frost`, the only style the reference ships |
+| Thing              | Where                             | Value                                                             |
+| ------------------ | --------------------------------- | ----------------------------------------------------------------- |
+| `html.xmas`        | root class                        | the theme layer, the palette swap and every snow rule hang off it |
+| `html.xmas-swap`   | root class, ~1.6s during a toggle | kills every transition so the palette flips in one frame          |
+| `html.xmas-arrive` | root class, ~5.7s                 | lets the flurry layer play once                                   |
+| `html.xf-caps`     | root class, ~1s after `xmas`      | swaps the CSS-drawn snow caps for real `.xf-cap` elements         |
+| `data-xmas-style`  | root attribute                    | `frost`, the only style the reference ships                       |
 
 Persisted the same way the reference does it: cookie `xmasTheme=1` (10 years,
 `path=/`, `SameSite=Lax`), `localStorage.project_r_xmas_theme`,
@@ -32,12 +32,12 @@ solid and the bottom third fades out.
 
 The amount slider maps to a peak opacity and to a set of thresholds:
 
-| Amount | Peak | Classes |
-| --- | --- | --- |
-| 100 | 1 | no `xs-showers`, so the sheets loop continuously |
-| 70–95 | 0.865–0.978 | `xs-deep` (adds the near sheet), `xs-showers` |
-| 25–65 | 0.663–0.843 | `xs-showers` |
-| ≤ 20 | 0.55–0.64 | `xs-thin` (drops the mid sheet), `xs-showers` |
+| Amount | Peak        | Classes                                          |
+| ------ | ----------- | ------------------------------------------------ |
+| 100    | 1           | no `xs-showers`, so the sheets loop continuously |
+| 70–95  | 0.865–0.978 | `xs-deep` (adds the near sheet), `xs-showers`    |
+| 25–65  | 0.663–0.843 | `xs-showers`                                     |
+| ≤ 20   | 0.55–0.64   | `xs-thin` (drops the mid sheet), `xs-showers`    |
 
 `--xs-peak` is `min(1, 0.55 + 0.0045 × amount)`. Below Full the layer is a
 shower, not a constant: `xs-on` is added for `--xs-len` (9s) and removed again,
@@ -75,10 +75,43 @@ texture at the right offset, a lit gradient and its own 3D throw.
 
 ## Verified in the browser (Playwright, 1440×900)
 
-* toggle from `/anime`: `html.dark.xmas.xf-caps`, `data-xmas-style=frost`,
+- toggle from `/anime`: `html.dark.xmas.xf-caps`, `data-xmas-style=frost`,
   cookie `xmasTheme=1`, `project_r_xmas_theme=1`, `project_r_xmas_style=frost`
-* `.xs` at amount 100: `z-index: 45`, `--xs-peak: 1.000`, `--xs-len: 9000ms`,
+- `.xs` at amount 100: `z-index: 45`, `--xs-peak: 1.000`, `--xs-len: 9000ms`,
   background resolving to `/xmas/snow-far.webp` (200)
-* two `.xf-cap` elements on the page, using `var(--xf-snow-sm)`
-* `/watch/1` after reload: `dark xmas xf-caps`, zero `.xs`, two caps
-* reduced motion: `.xs` computes `display: none`
+- two `.xf-cap` elements on the page, using `var(--xf-snow-sm)`
+- `/watch/1` after reload: `dark xmas xf-caps`, zero `.xs`, two caps
+- reduced motion: `.xs` computes `display: none`
+
+## Snow caps: the site's own CSS branch (2026-12-21)
+
+The caps used to be JS: `xmas-caps.ts` appended `.xf-cap` spans to an invented
+selector list (`a.bg-primary`, `button.group.relative`, ...) and the store set
+`html.xf-caps` a second after load. Two things went wrong. The selector list was
+not the site's, so caps landed on controls the original never caps and missed
+the ones it does; and the spans sit inside controls that are `overflow-hidden`
+with a `clip-path`, so they were cut away - "sometimes no snow at all".
+
+The original ships both mechanisms in its stylesheet and the CSS one is the
+default: `html.xmas[data-xmas-style=frost]:not(.xf-caps)` draws `:before` caps on
+exactly three selectors, each with a clip-path override so the cap escapes the
+button:
+
+| Selector                                      | Cap                                                             |
+| --------------------------------------------- | --------------------------------------------------------------- |
+| `.header-cta:before`                          | `top:-9px; right:-3px; left:7px; height:18px`, `var(--xf-snow)` |
+| `button.-skew-x-12.overflow-hidden:before`    | `top:-11px; right:0; left:0; height:20px`, `var(--xf-snow)`     |
+| `.absolute.top-20.right-4.z-40>button:before` | `top:-10px; height:19px`, `var(--xf-snow-sm)`                   |
+
+`src/lib/xmas-caps.ts` is deleted, the store no longer sets `xf-caps`, and the
+hero's two CTAs are `<button>`s like the original's (they were anchors, so the
+skew selector never matched them). Measured on a local build with `xmasTheme=1`:
+`html` = `dark xmas`, `data-xmas-style=frost`, `.header-cta::before` 18px at
+`-9px`, every `button.-skew-x-12` 20px at `-11px` with
+`clip-path: inset(-16px 0 0)`, the two carousel arrows 19px at `-10px` with
+`var(--xf-snow-sm)`.
+
+The hero also gained the carousel arrows it was missing (`absolute top-20
+right-4 z-40 flex gap-2`, `Previous slide` / `Next slide`, 5x5 chevrons in
+bordered `bg-black/60` squares); they move one slide and wrap, and the dot row
+lost the extra `z-30` the original does not have.

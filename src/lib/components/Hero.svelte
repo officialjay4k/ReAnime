@@ -3,6 +3,7 @@
 	import { tmdb } from '$lib/img';
 	import { titleOf, type AnimeCardData } from '$lib/api';
 	import { ui } from '$lib/stores/app.svelte';
+	import { goto } from '$app/navigation';
 
 	let { slides = [] }: { slides: AnimeCardData[] } = $props();
 
@@ -117,9 +118,10 @@
 						<div
 							class="mt-4 flex items-center justify-center gap-3 sm:justify-start sm:gap-4 lg:gap-6"
 						>
-							<a
-								href="/watch/{slide.anime_id}"
-								class="hero-cta group relative flex -skew-x-12 items-center justify-center overflow-hidden bg-primary px-5 py-2 transition duration-300 hover:scale-105 hover:bg-primary/90 hover:shadow-[0_0_30px_rgba(0,0,0,0.5)] hover:shadow-primary/50 sm:px-8 sm:py-3"
+							<button
+								type="button"
+								onclick={() => goto(`/watch/${slide.anime_id}`)}
+								class="group relative flex -skew-x-12 items-center justify-center overflow-hidden bg-primary px-5 py-2 transition duration-300 hover:scale-105 hover:bg-primary/90 hover:shadow-[0_0_30px_rgba(0,0,0,0.5)] hover:shadow-primary/50 sm:px-8 sm:py-3"
 							>
 								<div
 									class="absolute -top-1.5 -left-1.5 flex size-5 items-center justify-center bg-black/20"
@@ -153,10 +155,11 @@
 									>
 									<span>Watch Now</span>
 								</div>
-							</a>
-							<a
-								href="/anime/{slide.anime_id}"
-								class="hero-cta group relative flex -skew-x-12 items-center justify-center overflow-hidden border border-white/20 bg-black/60 px-5 py-2 transition duration-300 hover:scale-105 hover:border-primary/80 hover:bg-black/80 sm:px-8 sm:py-3"
+							</button>
+							<button
+								type="button"
+								onclick={() => goto(`/anime/${slide.anime_id}`)}
+								class="group relative flex -skew-x-12 items-center justify-center overflow-hidden border border-white/20 bg-black/60 px-5 py-2 transition duration-300 hover:scale-105 hover:border-primary/80 hover:bg-black/80 sm:px-8 sm:py-3"
 							>
 								<div
 									class="absolute top-0 right-0 h-full w-1 bg-white/10 transition-colors group-hover:bg-primary/50"
@@ -185,15 +188,53 @@
 									>
 									<span>Details</span>
 								</div>
-							</a>
+							</button>
 						</div>
 					</div>
 				{/each}
 			</div>
 
-			<div
-				class="absolute right-6 bottom-6 z-30 hidden items-center sm:right-10 sm:bottom-10 sm:flex"
-			>
+			<div class="absolute top-20 right-4 z-40 flex gap-2">
+				<button
+					aria-label="Previous slide"
+					class="rounded border border-white/10 bg-black/60 p-2 text-white backdrop-blur-sm transition-colors duration-200 hover:bg-black/80"
+					onclick={() => (index = (index - 1 + slides.length) % slides.length)}
+				>
+					<svg
+						xmlns="http://www.w3.org/2000/svg"
+						width="24"
+						height="24"
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						aria-hidden="true"
+						class="size-5"><path d="m15 18-6-6 6-6"></path></svg
+					>
+				</button>
+				<button
+					aria-label="Next slide"
+					class="rounded border border-white/10 bg-black/60 p-2 text-white backdrop-blur-sm transition-colors duration-200 hover:bg-black/80"
+					onclick={() => (index = (index + 1) % slides.length)}
+				>
+					<svg
+						xmlns="http://www.w3.org/2000/svg"
+						width="24"
+						height="24"
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						aria-hidden="true"
+						class="size-5"><path d="m9 18 6-6-6-6"></path></svg
+					>
+				</button>
+			</div>
+			<div class="absolute right-6 bottom-6 hidden items-center sm:right-10 sm:bottom-10 sm:flex">
 				{#each slides as slide, i}
 					<button
 						aria-label="Go to {titleOf(slide, ui.romajiTitles)}"

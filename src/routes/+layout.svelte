@@ -9,7 +9,6 @@
 	import XmasSnow from '$lib/components/XmasSnow.svelte';
 	import XmasArrival from '$lib/components/XmasArrival.svelte';
 	import { xmas } from '$lib/stores/xmas.svelte';
-	import { watchSnowCaps, removeSnowCaps } from '$lib/xmas-caps';
 	import ToastHost from '$lib/components/ToastHost.svelte';
 	import RouteProgress from '$lib/components/RouteProgress.svelte';
 	import BottomNav from '$lib/components/BottomNav.svelte';
@@ -51,14 +50,6 @@
 
 	$effect(() => {
 		xmas.init();
-	});
-
-	$effect(() => {
-		if (!xmas.enabled || !xmas.caps) {
-			removeSnowCaps();
-			return;
-		}
-		return watchSnowCaps();
 	});
 
 	// The loader paints the signed-in state; the client then re-reads it so a
