@@ -71,7 +71,8 @@ import {
 	type Comment as CommentRow,
 	type Room,
 	type RoomPlayback,
-	type RoomChat
+	type RoomChat,
+	initStore
 } from '$lib/server/db';
 import { radio } from '$lib/server/radio';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
@@ -2494,6 +2495,9 @@ const watchData: Handler = async (ctx) => {
 		return json({ error: 'could not extract anime ID from identifier' }, { status: 400 });
 	// Titles outside the 292-row snapshot are synthesised from the search catalogue,
 	// so the watch page has to read the same source the detail page does.
+	const t0 = Date.now();
+	await initStore();
+	const hydrate = Date.now() - t0;
 	const tCatalog = Date.now();
 	const anime = resolveAnime(ctx.params.slug) ?? animeFor(ctx.params.slug) ?? undefined;
 	if (!anime) return ok({ success: true, anime: null, episodes: [], servers: [], subtitles: [] });
@@ -2584,7 +2588,7 @@ const watchData: Handler = async (ctx) => {
 		watched: watchedEpisodes(anime.anime_id, user),
 		// Phase costs for a speed probe: the catalog lookup and the pin read are the
 		// only two pieces of work between the request and a playable answer.
-		timing: { catalog: tPin - tCatalog, pin: Date.now() - tPin }
+		timing: { hydrate, catalog: tPin - tCatalog, pin: Date.now() - tPin }
 	});
 };
 
