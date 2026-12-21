@@ -1,0 +1,57 @@
+[
+ {
+  "u": "/api/v1/friends/requests",
+  "s": 200,
+  "body": "{\"incoming\":[],\"outgoing\":[],\"success\":true}"
+ },
+ {
+  "u": "/api/v1/community/top-posts?limit=5",
+  "s": 200,
+  "body": "{\"posts\":[{\"id\":\"6b27f0c1dc499c7e8a2c\",\"title\":\"6,000  Selenites Giveaway Winners!! ✌️\",\"content\":\"Wsp gng, after grueling hours of hard work, keeping up with the messages and trying to answer everyone, I've finally found the winners of this crazy amount of S…\",\"author\":\"Itadorii\",\"author_display_name\":\"𝖸υʝꪱᜒ\",\"author_id\":\"6a530b474dbb0db42975\",\"author_avatar\":\"https://static.anicdn.cc/uploads/Itadorii.png?t=1796263624597\",\"author_plate\":\"snowfall\",\"author_aura\":23072,\"author_level\":52,\"author_role\":\"NEWS\",\"category\":\"General\",\"category_id\":1,\"flair\":\"Discussion\",\"votes\":51,\"user_vote\":0,\"comments\":310,\"views\":0,\"viewed\":false,\"time\":\"1d ago\",\"created_at\":\"2026-12-20T15:14:09Z\",\"pinned\":false,\"locked\":false,\"spoiler\":false,\"slug\":\"6000-selenites-giveaway-winners-93efae\"},{\"id\":\"6b28088ab78ebcb41681\",\"title\":\"1st week GIVEAWAY —  of 1000 selinete ‼️ (this will be a weekly series starting from today @havocc \\u0026 Me will be doing this each week)\",\"content\":\"So the challange is simple Guess my favourite number ( btw no one knows it on this site so don't worry about cheating) You can type only one number Hint - it's…\",\"author\":\"rukiya\",\"author_display_name\":\"🌊 SQÛÍD GÏRL 触\",\"author_id\":\"6afd34daffcc5b4933b5\",\"author_avatar\":\"https://static.anicdn.cc/uploads/rukiya.gif?t=1797573411934\",\"author_frame\":\"sandy_cheeks\",\"author_plate\":\"tidal\",\"author_aura\":8893,\"author_level\":69,\"author_role\":\"User\",\"category\":\"General\",\"category_id\":1,\"flair\":\"Discussion\",\"votes\":16,\"user_vote\":0,\"comments\":203,\"views\":0,\"viewed\":false,\"time\":\"1d ago\",\"created_at\":\"2026-12-20T16:55:38Z\",\"pinned\":false,\"locked\":false,\"spoiler\":false,\"slug\":\"1st-week-giveaway-of-1000-selinete-this-will-be-a-fa9fe7\"},{\"id\":\"6b294a1ec4785af81fe2\",\"title\":\"Giveaway Result!\",\"content\":\"As you all know i did a small giveaway of 100 selenites 3-4 days ago and the winner was gonna announce today at 1:30 PM UTC (13:30) but obviously i got distract…\",\"author\":\"BigE\",\"author_display_name\":\"Mommy Rangiku\",\"author_id\":"
+ },
+ {
+  "u": "/api/v1/notifications/count",
+  "s": 200,
+  "body": "{\"anime\":29,\"community\":0,\"friends\":0,\"success\":true,\"system\":0,\"total\":29}"
+ },
+ {
+  "u": "/api/v1/community/unread-count",
+  "s": 200,
+  "body": "{\"unread_count\":4307}"
+ },
+ {
+  "u": "/api/v1/top/anime?period=today&limit=10",
+  "s": 200,
+  "body": "{\"cached\":true,\"data\":[{\"anime_id\":\"black-clover-season-2-pj578y\",\"title\":{\"english\":\"Black Clover Season 2\",\"native\":\"ブラッククローバー 第2期\",\"romaji\":\"Black Clover 2nd Season\",\"user_preferred\":\"Black Clover 2nd Season\"},\"cover_image\":{\"color\":\"#f1a143\",\"extra_large\":\"https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx195604-tSZcfKbVqSEG.jpg\",\"large\":\"https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx195604-tSZcfKbVqSEG.jpg\",\"medium\":\"https://s4.anilist.co/file/anilistcdn/media/anime/cover/small/bx195604-tSZcfKbVqSEG.jpg\"},\"banner_image\":\"https://image.tmdb.org/t/p/original/qu9epTZh29fGUkY7ZYc9PVsv0Ig.jpg\",\"clearart\":\"https://image.tmdb.org/t/p/w500/kujoFVeajvCrhlpqhW48s9EYIgm.png\",\"format\":\"TV\",\"status\":\"Releasing\",\"genres\":[\"Action\",\"Fantasy\"],\"season\":\"FALL\",\"season_year\":2026,\"episodes\":13,\"duration\":\"24m\",\"subbed\":12,\"dubbed\":10,\"average_score\":88,\"mal_score\":0,\"popularity\":121598,\"rating\":\"PG-13 - Teens 13 or older\",\"can_watch\":true,\"can_request\":false,\"rank\":1},{\"anime_id\":\"one-piece-xamk74\",\"title\":{\"english\":\"ONE PIECE\",\"native\":\"ONE PIECE\",\"romaji\":\"ONE PIECE\",\"user_preferred\":\"ONE PIECE\"},\"cover_image\":{\"color\":\"#e49335\",\"extra_large\":\"https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx21-ELSYx3yMPcKM.jpg\",\"large\":\"https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx21-ELSYx3yMPcKM.jpg\",\"medium\":\"https://s4.anilist.co/file/anilistcdn/media/anime/cover/small/bx21-ELSYx3yMPcKM.jpg\"},\"banner_image\":\"https://image.tmdb.org/t/p/w1280/2rmK7mnchw9Xr3XdiTFSxTTLXqv.jpg\",\"clearart\":\"https://image.tmdb.org/t/p/w500/9F7daAmibx8ZHTE17CdM5FAwiHE.png\",\"format\":\"TV\",\"status\":\"Releasing\",\"genres\":[\"Action\",\"Adventure\",\"Comedy\",\"Drama\",\"Fantasy\"],\"season\":\"FALL\",\"season_year\":1999,\"episodes\":0,\"duration\":\"24m\",\"subbed\":1180,\"dubbed\":1164,\"average_score\":87,\"mal_score\":0,\"popularity\":776164,\"rating\":\"PG-13 - Teens 13 or older\",\"can_watch\":true,\"can_request\":false,\"rank\":2},{\"anime_id\":\"black-clover-a3mdqg\",\"title\":{\"english\":\"Bl"
+ },
+ {
+  "u": "/api/v1/watch/continue?limit=10",
+  "s": 200,
+  "body": "{\"data\":[{\"anime\":{\"anime_id\":\"black-clover-season-2-pj578y\",\"title\":{\"english\":\"Black Clover Season 2\",\"native\":\"ブラッククローバー 第2期\",\"romaji\":\"Black Clover 2nd Season\",\"user_preferred\":\"Black Clover 2nd Season\"},\"cover_image\":{\"color\":\"#f1a143\",\"extra_large\":\"https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx195604-tSZcfKbVqSEG.jpg\",\"large\":\"https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx195604-tSZcfKbVqSEG.jpg\",\"medium\":\"https://s4.anilist.co/file/anilistcdn/media/anime/cover/small/bx195604-tSZcfKbVqSEG.jpg\"},\"banner_image\":\"https://image.tmdb.org/t/p/original/qu9epTZh29fGUkY7ZYc9PVsv0Ig.jpg\",\"format\":\"TV\",\"status\":\"Releasing\",\"genres\":[\"Action\",\"Fantasy\"],\"season\":\"FALL\",\"season_year\":2026,\"episodes\":13,\"duration\":\"24m\",\"subbed\":12,\"dubbed\":10,\"average_score\":88,\"mal_score\":0,\"popularity\":121598,\"rating\":\"PG-13 - Teens 13 or older\",\"can_watch\":true,\"can_request\":false},\"animeId\":\"black-clover-season-2-pj578y\",\"continueId\":\"6b0b6183a4802a844941\",\"currentTime\":145.303027,\"duration\":1430.019000000002,\"episodeId\":\"1\",\"language\":\"dub\",\"lastUpdated\":\"2026-11-28T23:20:51.373Z\",\"progress\":10.160915833985406,\"server\":\"HD-2\"},{\"anime\":{\"anime_id\":\"overgeared-vc4j78\",\"title\":{\"english\":\"Overgeared\",\"native\":\"テムパル～アイテムの力～\",\"romaji\":\"Tempal: Item no Chikara\",\"user_preferred\":\"Tempal: Item no Chikara\"},\"cover_image\":{\"color\":\"#f19335\",\"extra_large\":\"https://image.tmdb.org/t/p/w780/94GLmulA9qVGsuo9kLpVKi01E2Z.jpg\",\"large\":\"https://image.tmdb.org/t/p/w780/94GLmulA9qVGsuo9kLpVKi01E2Z.jpg\",\"medium\":\"https://image.tmdb.org/t/p/w780/94GLmulA9qVGsuo9kLpVKi01E2Z.jpg\"},\"banner_image\":\"https://s4.anilist.co/file/anilistcdn/media/anime/banner/212888-ZsnNegBCKXQq.jpg\",\"format\":\"ONA\",\"status\":\"Finished\",\"genres\":[\"Action\",\"Adventure\",\"Comedy\",\"Fantasy\"],\"season\":\"FALL\",\"season_year\":2026,\"episodes\":12,\"duration\":\"24m\",\"subbed\":12,\"dubbed\":12,\"average_score\":79,\"mal_score\":0,\"popularity\":87381,\"rating\":\"\",\"can_watch\":true,\"can_request\":false},\"animeId\":\"overgeared"
+ },
+ {
+  "u": "/api/v1/schedule?tz=UTC&week=0",
+  "s": 200,
+  "body": "{\"schedule\":[{\"date\":\"2026-12-21\",\"day\":\"Monday\",\"episodes\":[{\"anime_id\":\"yuusanchi-from-yuuhachi-dg5p8n\",\"title\":{\"english\":\"\",\"native\":\"ゆうさんち！from 遊ハち\",\"romaji\":\"Yuusanchi! from Yuuhachi\",\"user_preferred\":\"Yuusanchi! from Yuuhachi\"},\"cover_image\":{\"color\":\"#f1ae50\",\"extra_large\":\"https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx214593-WZ0HaPSRae2E.png\",\"large\":\"https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx214593-WZ0HaPSRae2E.png\",\"medium\":\"https://s4.anilist.co/file/anilistcdn/media/anime/cover/small/bx214593-WZ0HaPSRae2E.png\"},\"description\":\"\",\"format\":\"TV_SHORT\",\"status\":\"Releasing\",\"genres\":[\"Comedy\",\"Slice of Life\"],\"season\":\"FALL\",\"season_year\":2026,\"duration\":\"1m\",\"subbed\":1,\"dubbed\":0,\"average_score\":0,\"popularity\":118,\"route\":\"yuusanchi-from-yuu-hachi\",\"mal_id\":64717,\"anilist_id\":214593,\"anidb_id\":0,\"kitsu_id\":\"yuusanchi-from-yuuhachi\",\"anime_planet_id\":\"\",\"image_route\":\"anime/jpg/default/yuusanchi-from-yuu-hachi-93b57fb6c8573555afc950d132cd9b19.jpg\",\"air_type\":\"raw\",\"episode_number\":23,\"episodes_total\":0,\"delayed_from\":\"0001-01-01T00:00:00Z\",\"delayed_until\":\"0001-01-01T00:00:00Z\",\"airing_status\":\"aired\",\"episode_date\":\"2026-12-21T02:00:00Z\"},{\"anime_id\":\"hello-i-am-a-witch-and-my-crush-wants-me-to-make-a-love-potion-45tppp\",\"title\":{\"english\":\"Hello, I am a Witch and my Crush Wants me to Make a Love Potion!\",\"native\":\"どうも、好きな人に惚れ薬を依頼された魔女です。\",\"romaji\":\"Doumo, Suki na Hito ni Horegusuri wo Irai Sareta Majo desu.\",\"user_preferred\":\"Doumo, Suki na Hito ni Horegusuri wo Irai Sareta Majo desu.\"},\"cover_image\":{\"color\":\"#aed6e4\",\"extra_large\":\"https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx207191-VgkIzfH92WoZ.jpg\",\"large\":\"https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx207191-VgkIzfH92WoZ.jpg\",\"medium\":\"https://s4.anilist.co/file/anilistcdn/media/anime/cover/small/bx207191-VgkIzfH92WoZ.jpg\"},\"description\":\"\\u003cb\\u003e“Make me a love potion.”\\u003c/b\\u003e\\n\\u003cbr\\u003e\\u003cbr\\u003e\\nAnd "
+ },
+ {
+  "u": "/api/v1/user/level-ups",
+  "s": 200,
+  "body": "{\"levels\":[]}"
+ },
+ {
+  "u": "/api/v1/friends/presence-grant",
+  "s": 200,
+  "body": "{\"expiresAt\":1797893675,\"grant\":\"SjVyZHlu|1797893675||ffa98406d702fac5c41b1c8f76132705a8835e9d779b3f178e773b271eadb94d\",\"success\":true,\"usernames\":[]}"
+ },
+ {
+  "u": "/api/v1/user/settings",
+  "s": 200,
+  "body": "{\"defaultLang\":true,\"skipIntro\":true,\"skipOutro\":true,\"autoNext\":true,\"autoPlay\":false,\"showComments\":false,\"publicWatchlist\":false,\"syncPercentage\":80,\"notifLang\":\"all\",\"notifFolders\":[\"COMPLETED\",\"DROPPED\",\"PAUSED\",\"PLANNING\",\"WATCHING\"],\"hideWatching\":false,\"watchingVisibility\":\"public\",\"watchlistVisibility\":\"private\",\"notifFriends\":true,\"notifNews\":true,\"friendActivity\":true}"
+ },
+ {
+  "u": "/api/v1/user/ws-ticket",
+  "s": 200,
+  "body": "{\"ticket\":\"SjVyZHlu|VXNlcg||1797893375|p|be222940f89782b4c6ad710c310320f9784efedb2cae1df23a5d4bfcc42fc1fb\"}"
+ }
+]

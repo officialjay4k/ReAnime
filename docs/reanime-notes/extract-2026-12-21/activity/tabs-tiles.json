@@ -1,0 +1,102 @@
+{
+ "tabs": [
+  {
+   "tag": "BUTTON",
+   "text": "30 days",
+   "href": null,
+   "cls": "ac-tab c-1jlwqbl is-active"
+  },
+  {
+   "tag": "BUTTON",
+   "text": "90 days",
+   "href": null,
+   "cls": "ac-tab c-1jlwqbl"
+  },
+  {
+   "tag": "BUTTON",
+   "text": "1 year",
+   "href": null,
+   "cls": "ac-tab c-1jlwqbl"
+  },
+  {
+   "tag": "BUTTON",
+   "text": "All time",
+   "href": null,
+   "cls": "ac-tab c-1jlwqbl"
+  }
+ ],
+ "tiles": [
+  {
+   "text": "Watch time 0m",
+   "html": "<li class=\"ac-tile c-1jlwqbl\"><span class=\"ac-tile-head c-1jlwqbl\"><span class=\"ac-tile-label c-1jlwqbl\">Watch time</span> <!--[-1--><!--]--></span> <!--[-1--><span class=\"ac-tile-value c-1jlwqbl\">0m<!--[-1--><!--]--></span> <!--[-1--><!--]--><!--]--></li>"
+  },
+  {
+   "text": "Episodes 0",
+   "html": "<li class=\"ac-tile c-1jlwqbl\"><span class=\"ac-tile-head c-1jlwqbl\"><span class=\"ac-tile-label c-1jlwqbl\">Episodes</span> <!--[-1--><!--]--></span> <!--[-1--><span class=\"ac-tile-value c-1jlwqbl\">0<!--[-1--><!--]--></span> <!--[-1--><!--]--><!--]--></li>"
+  },
+  {
+   "text": "Anime 0",
+   "html": "<li class=\"ac-tile c-1jlwqbl\"><span class=\"ac-tile-head c-1jlwqbl\"><span class=\"ac-tile-label c-1jlwqbl\">Anime</span> <!--[-1--><!--]--></span> <!--[-1--><span class=\"ac-tile-value c-1jlwqbl\">0<!--[-1--><!--]--></span> <!--[-1--><!--]--><!--]--></li>"
+  },
+  {
+   "text": "Completed 0",
+   "html": "<li class=\"ac-tile c-1jlwqbl\"><span class=\"ac-tile-head c-1jlwqbl\"><span class=\"ac-tile-label c-1jlwqbl\">Completed</span> <!--[-1--><!--]--></span> <!--[-1--><span class=\"ac-tile-value c-1jlwqbl\">0<!--[-1--><!--]--></span> <!--[-1--><!--]--><!--]--></li>"
+  },
+  {
+   "text": "Comments 0",
+   "html": "<li class=\"ac-tile c-1jlwqbl\"><span class=\"ac-tile-head c-1jlwqbl\"><span class=\"ac-tile-label c-1jlwqbl\">Comments</span> <!--[-1--><!--]--></span> <!--[-1--><span class=\"ac-tile-value c-1jlwqbl\">0<!--[-1--><!--]--></span> <!--[-1--><!--]--><!--]--></li>"
+  },
+  {
+   "text": "Active days +1 1/ 30",
+   "html": "<li class=\"ac-tile c-1jlwqbl\"><span class=\"ac-tile-head c-1jlwqbl\"><span class=\"ac-tile-label c-1jlwqbl\">Active days</span> <!--[0--><b class=\"ac-tile-delta c-1jlwqbl is-up\" title=\"Compared with the 30 days before\">+1</b><!--]--></span> <!--[-1--><span class=\"ac-tile-value c-1jlwqbl\">1<!--[0--><span class=\"ac-tile-unit c-1jlwqbl\">/ 30</span><!--]--></span> <!--[-1--><!--]--><!--]--></li>"
+  }
+ ],
+ "cards": [
+  {
+   "head": "Past year",
+   "h": 235
+  },
+  {
+   "head": "Library",
+   "h": 235
+  },
+  {
+   "head": "Watch time",
+   "h": 340
+  },
+  {
+   "head": "Top genres",
+   "h": 340
+  },
+  {
+   "head": "When they watch",
+   "h": 360
+  },
+  {
+   "head": "Most watched",
+   "h": 360
+  },
+  {
+   "head": "Recent activity",
+   "h": 505
+  },
+  {
+   "head": "Season report",
+   "h": 196
+  },
+  {
+   "head": "All time",
+   "h": 293
+  }
+ ],
+ "heatCount": 564,
+ "cellSample": [],
+ "heatCls": [
+  "ac-heat",
+  "heat",
+  "heat-months",
+  "heat-grid",
+  "heat-cell",
+  "ac-heat-legend"
+ ]
+}

@@ -1,0 +1,37 @@
+[
+ {
+  "u": "/api/v1/notifications/count",
+  "s": 200,
+  "body": "{\"anime\":29,\"community\":0,\"friends\":0,\"success\":true,\"system\":0,\"total\":29}"
+ },
+ {
+  "u": "/api/v1/friends/requests",
+  "s": 200,
+  "body": "{\"incoming\":[],\"outgoing\":[],\"success\":true}"
+ },
+ {
+  "u": "/api/v1/user/settings",
+  "s": 200,
+  "body": "{\"defaultLang\":true,\"skipIntro\":true,\"skipOutro\":true,\"autoNext\":true,\"autoPlay\":false,\"showComments\":false,\"publicWatchlist\":false,\"syncPercentage\":80,\"notifLang\":\"all\",\"notifFolders\":[\"COMPLETED\",\"DROPPED\",\"PAUSED\",\"PLANNING\",\"WATCHING\"],\"hideWatching\":false,\"watchingVisibility\":\"public\",\"watchlistVisibility\":\"private\",\"notifFriends\":true,\"notifNews\":true,\"friendActivity\":true}"
+ },
+ {
+  "u": "/api/v1/user/level-ups",
+  "s": 200,
+  "body": "{\"levels\":[]}"
+ },
+ {
+  "u": "/api/v1/user/ws-ticket",
+  "s": 200,
+  "body": "{\"ticket\":\"SjVyZHlu|VXNlcg||1797893370|p|93b72acd33ad2d59381949644ffb05a7d7248eab58a10116d79c5f34f686dec1\"}"
+ },
+ {
+  "u": "/api/v1/community/unread-count",
+  "s": 200,
+  "body": "{\"unread_count\":4307}"
+ },
+ {
+  "u": "/api/v1/friends/presence-grant",
+  "s": 200,
+  "body": "{\"expiresAt\":1797893670,\"grant\":\"SjVyZHlu|1797893670||245b05e4ef32b20f9aef266d4f30951072e10197180c0db5c5b891b243371cd2\",\"success\":true,\"usernames\":[]}"
+ }
+]

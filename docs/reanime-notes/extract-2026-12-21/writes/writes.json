@@ -1,0 +1,42 @@
+[
+ {
+  "method": "POST",
+  "url": "https://reanime.cz/cdn-cgi/rum?",
+  "body": "{\"startTime\":1797892782866,\"pageloadId\":\"a8a7d473-f3ff-4af7-8afe-3f2282e2d409\",\"eventType\":1,\"nt\":\"navigate\",\"location\":\"https://reanime.cz/@J5rdyn\",\"versions\":{\"fl\":\"2024.11.0\",\"js\":\"2026.10.1\",\"timings\":2},\"bi\":{\"be\":\"Blink\",\"bev\":\"131\",\"bv\":\"131\",\"ov\":\"10\"},\"memory\":{\"totalJSHeapSize\":11900000,\"usedJSHeapSize\":10000000,\"jsHeapSizeLimit\":3760000000},\"firstPaint\":680,\"firstContentfulPaint\":680,\"timingsV2\":{\"nextHopProtocol\":\"h2\",\"domainLookupStart\":2,\"domainLookupEnd\":82,\"connectStart\":82,\"connectEnd\":144,\"secureConnectionStart\":94,\"requestStart\":145,\"responseStart\":291,\"responseEnd\":445,\"domInteractive\":577,\"domComplete\":739,\"loadEventStart\":739,\"loadEventEnd\":739,\"finalResponseHeadersStart\":291,\"firstInterimResponseStart\":0,\"transferSize\":27214,\"decodedBodySize\":143128},\"siteToken\":\"afb"
+ },
+ {
+  "response": "https://reanime.cz/cdn-cgi/rum?",
+  "status": 204,
+  "body": ""
+ },
+ {
+  "method": "POST",
+  "url": "https://luugy.com/5/11123362/?oo=1&js_build=iclick-v1.2046.0&userId=0804135f700647afe635047d0a61aa44&fsa=3&dmn=llvpn.com&tt=2&ix=0&tspl=916&cslt=47",
+  "body": "{\"sync\":\"TBtSUh8cJhwUBWcfHEsSAwEFUA5MXwMBbAdPOzYuV04aDQxLEkhUEFBGBzJFTxEMTUpIRFcQSBlbA1dEWkdQQBQCFQMDGEtIWx8CPU8BJk4IHTEcG1wxGk9mRE8lDQE3AgRbNgpYCTUdAy1HGTJEWERpGRMmCx09XBkLG1taQFpeFhoeaF1WQh8HDQ0RPVUdCRtbWkJJGEcbDBUDAxpYCgk3BQYaU0kXV0ZMBQJaTFcHFRFeEwhbUkVMC0VbTAgOTFFCGEwDVkkRDEpIWw0DA1RLQwlNSAYIUA5eQRVdXhRAVFVKBxZMS0MJTUgNAy1bDAcVAwMYS0hbBgI9Tw1bA1FGTAQBVx4YFQMDGlgMEAwRB1ZLQwlNSA0DLVsMB2hQXVIfHFtSRUwKRVtOCAQxABdNHTJbXF1RDgxbUkVOGgoWVQ4YMQ8XRBoFFQMDGlgSHAYRDUpLQwlNSAkKH1EeDFNKEQxLSkBEVwxUNhdVEkhUW14WDQJbVkFpHQUUHQFAAllXC01IHg0eFlRdGxtQRRNGQ1hbUxRLGlUVSFRbXhYeAVZNVVkICSYMEBZdCg1WE0hUW1wMQk9ZXEAUQFFXWllATAYNWA1IVFlBGloQGxtBX1heWyk7JXQsWREmBQEMHlFCTWFMX10bCllZW1EWWVkRMh0HDQZnBgxTXEEWPgEPARYHGEEqTAMQCxkdHU5FB0EDBkpUOlgxJxFAVRkyHQcNBmcGDFNcQRYeFhAeEBARS1UbExxMUVBzAQJQVVYWMwoaRlVKfwYWXg0PR0leFhw"
+ },
+ {
+  "response": "https://luugy.com/5/11123362/?oo=1&js_build=iclick-v1.2046.0&userId=0804135f700647afe635047d0a61aa44&fsa=3&dmn=llvpn.com&tt=2&ix=0&tspl=916&cslt=47",
+  "status": 204,
+  "body": ""
+ },
+ {
+  "method": "POST",
+  "url": "https://reanime.cz/cdn-cgi/rum?",
+  "body": "{\"startTime\":1797892789314,\"pageloadId\":\"3cd53d3a-802b-474a-81e2-6b2d21808c8b\",\"eventType\":1,\"nt\":\"navigate\",\"location\":\"https://reanime.cz/@J5rdyn\",\"versions\":{\"fl\":\"2024.11.0\",\"js\":\"2026.10.1\",\"timings\":2},\"bi\":{\"be\":\"Blink\",\"bev\":\"131\",\"bv\":\"131\",\"ov\":\"10\"},\"memory\":{\"totalJSHeapSize\":11900000,\"usedJSHeapSize\":10000000,\"jsHeapSizeLimit\":3760000000},\"firstPaint\":0,\"firstContentfulPaint\":0,\"timingsV2\":{\"nextHopProtocol\":\"\",\"domainLookupStart\":2,\"domainLookupEnd\":2,\"connectStart\":2,\"connectEnd\":2,\"secureConnectionStart\":2,\"requestStart\":2,\"responseStart\":148,\"responseEnd\":151,\"domInteractive\":296,\"domComplete\":462,\"loadEventStart\":462,\"loadEventEnd\":469,\"finalResponseHeadersStart\":0,\"firstInterimResponseStart\":148,\"transferSize\":143428,\"decodedBodySize\":143128},\"siteToken\":\"afb27e2436f745c"
+ },
+ {
+  "response": "https://reanime.cz/cdn-cgi/rum?",
+  "status": 204,
+  "body": ""
+ },
+ {
+  "method": "POST",
+  "url": "https://luugy.com/5/11123362/?oo=1&js_build=iclick-v1.2046.0&userId=0804135f700647afe635047d0a61aa44&fsa=3&dmn=llvpn.com&tt=2&ix=0&tspl=544&cslt=0",
+  "body": "{\"sync\":\"TBtSUh8cJhwUBWcfHEsSAwEFUA5MXwMBbAdPOzYuV04aDQxLEkhUEFBGBzJFTxEMQkpIRFcQSBlbA1dEWkdQQBQCFQMDGlgTDjcCCmceEE4+HQcDLUMWMkBAbF8COw4OFj1LCBFmEgIxGAVrHQxAZlBBJQcRNxESSktDCU1IGhgtUAsZUlpHUx47FBwFQAJZVwhNSAQYB1VMVwcVEVgKOwkMV1gLR0gVQwQeBVAOXkEVUVpaWF5JRkROGhwQXUNQXkdQWg8dFQMDGlgBDwkZQAJZVRsJCUxRQhhMCVobCQZWRgscAUACWVUbAgIxBBBeTFcHFRFYDTsODFdYCEVbVhIJHh5QDl5BFVFaUh4BF0pPUhRLGlE+BQwBLV0ACVJBEQxKSktEVxVRByZSBBMdNB5RAApDUREMSkpIRFcBVwUWSz4OCxsGXExXBxURQB8KHQcHQAJZVRsGCwMOAlUKHhUDAxhNSFsGGT1WBQobW1pCSRFbAgJFZlRXFxENSk9SFlhVGxEMAklIBEJPVEpaFEBUVUoWDkxLQwlNSB4HE0AIAkVUbFIfEBwLAQ1KS0MJT15CSRxRHU8NCB0PVkYNBwEDVEtDC1BEXRZeFhwEFQMRdzQjNS1VSn8GFl4ND0JLJEECBlZXEwdUV1dYVUprHhBfFTkGChZRHE1zXEVfGQFZQCYXWhMcSw5DTkNCTF5dBwlwBj4hUEFZQmseEF8VOQYKFlEcTVNLWkAfFlBKWUBKH1sDQy0BBBVYC01+V1AYWkw+BxoFVAxQG01IHBsCFlR"
+ },
+ {
+  "response": "https://luugy.com/5/11123362/?oo=1&js_build=iclick-v1.2046.0&userId=0804135f700647afe635047d0a61aa44&fsa=3&dmn=llvpn.com&tt=2&ix=0&tspl=544&cslt=0",
+  "status": 204,
+  "body": ""
+ }
+]

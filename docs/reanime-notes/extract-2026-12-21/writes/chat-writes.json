@@ -1,0 +1,14 @@
+[
+ {
+  "dir": "req",
+  "m": "POST",
+  "u": "/api/v1/watchlist",
+  "body": "{\"animeId\":\"attack-on-titan-season-3-d5sm7p\",\"folder\":\"WATCHING\"}"
+ },
+ {
+  "dir": "res",
+  "u": "/api/v1/watchlist",
+  "status": 200,
+  "body": "{\"animeId\":\"d5sm7p\",\"completedAt\":null,\"createdAt\":\"2026-11-27T04:13:38.457Z\",\"folder\":\"WATCHING\",\"lastUpdated\":\"2026-12-21T16:41:11.601067765-06:00\",\"notes\":\"\",\"rewatchCount\":0,\"startedAt\":{\"year\":2026,\"month\":12,\"day\":21},\"userId\":\"6a691ea7b8c0161bead7\"}"
+ }
+]

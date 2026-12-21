@@ -1,0 +1,37 @@
+[
+ {
+  "u": "/api/v1/notifications/count",
+  "s": 200,
+  "body": "{\"anime\":29,\"community\":0,\"friends\":0,\"success\":true,\"system\":0,\"total\":29}"
+ },
+ {
+  "u": "/api/v1/community/unread-count",
+  "s": 200,
+  "body": "{\"unread_count\":4307}"
+ },
+ {
+  "u": "/api/v1/friends/requests",
+  "s": 200,
+  "body": "{\"incoming\":[],\"outgoing\":[],\"success\":true}"
+ },
+ {
+  "u": "/api/v1/user/level-ups",
+  "s": 200,
+  "body": "{\"levels\":[]}"
+ },
+ {
+  "u": "/api/v1/friends/presence-grant",
+  "s": 200,
+  "body": "{\"expiresAt\":1797893666,\"grant\":\"SjVyZHlu|1797893666||4af5c1feedbe64259095d6ba7f232d002bd44aa272d6e161684b9b2ca4fcd1e0\",\"success\":true,\"usernames\":[]}"
+ },
+ {
+  "u": "/api/v1/user/ws-ticket",
+  "s": 200,
+  "body": "{\"ticket\":\"SjVyZHlu|VXNlcg||1797893366|p|0ac10934844efb8352bdce3bb07bc051ce1d532df17caae5a6585e1aa1323c36\"}"
+ },
+ {
+  "u": "/api/v1/user/settings",
+  "s": 200,
+  "body": "{\"defaultLang\":true,\"skipIntro\":true,\"skipOutro\":true,\"autoNext\":true,\"autoPlay\":false,\"showComments\":false,\"publicWatchlist\":false,\"syncPercentage\":80,\"notifLang\":\"all\",\"notifFolders\":[\"COMPLETED\",\"DROPPED\",\"PAUSED\",\"PLANNING\",\"WATCHING\"],\"hideWatching\":false,\"watchingVisibility\":\"public\",\"watchlistVisibility\":\"private\",\"notifFriends\":true,\"notifNews\":true,\"friendActivity\":true}"
+ }
+]

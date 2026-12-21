@@ -1,0 +1,42 @@
+[
+ {
+  "u": "/api/v1/friends/requests",
+  "s": 200,
+  "body": "{\"incoming\":[],\"outgoing\":[],\"success\":true}"
+ },
+ {
+  "u": "/api/v1/community/unread-count",
+  "s": 200,
+  "body": "{\"unread_count\":4307}"
+ },
+ {
+  "u": "/api/v1/user",
+  "s": 200,
+  "body": "{\"session\":{\"sessionId\":\"6b29717ffca86d58a9cc\",\"userId\":\"6a691ea7b8c0161bead7\"},\"success\":true,\"user\":{\"ago\":\"4 months ago\",\"avatarFrame\":\"\",\"banner\":\"\",\"bio\":\"\",\"displayName\":\"J5rdyn\",\"email\":\"REDACTED_EMAIL\",\"emailVerified\":false,\"id\":\"6a691ea7b8c0161bead7\",\"isPrivate\":false,\"joinDate\":\"2026-07-28T21:27:03.71Z\",\"name\":\"J5rdyn\",\"nameplate\":\"\",\"pfp\":\"\",\"profileEffect\":\"\",\"profileEffectOptions\":null,\"role\":\"User\",\"showOnlineStatus\":false,\"timezone\":\"\",\"titleSeen\":\"\",\"username\":\"J5rdyn\",\"website\":\"\"}}"
+ },
+ {
+  "u": "/api/v1/user/level-ups",
+  "s": 200,
+  "body": "{\"levels\":[]}"
+ },
+ {
+  "u": "/api/v1/notifications/count",
+  "s": 200,
+  "body": "{\"anime\":29,\"community\":0,\"friends\":0,\"success\":true,\"system\":0,\"total\":29}"
+ },
+ {
+  "u": "/api/v1/user/ws-ticket",
+  "s": 200,
+  "body": "{\"ticket\":\"SjVyZHlu|VXNlcg||1797893384|p|62b44929adf6bb4d8b0ab5d16dedec3d0bc35a18131c909f756d4b9974320445\"}"
+ },
+ {
+  "u": "/api/v1/user/settings",
+  "s": 200,
+  "body": "{\"defaultLang\":true,\"skipIntro\":true,\"skipOutro\":true,\"autoNext\":true,\"autoPlay\":false,\"showComments\":false,\"publicWatchlist\":false,\"syncPercentage\":80,\"notifLang\":\"all\",\"notifFolders\":[\"COMPLETED\",\"DROPPED\",\"PAUSED\",\"PLANNING\",\"WATCHING\"],\"hideWatching\":false,\"watchingVisibility\":\"public\",\"watchlistVisibility\":\"private\",\"notifFriends\":true,\"notifNews\":true,\"friendActivity\":true}"
+ },
+ {
+  "u": "/api/v1/friends/presence-grant",
+  "s": 200,
+  "body": "{\"expiresAt\":1797893684,\"grant\":\"SjVyZHlu|1797893684||1a1527d40bbf14ba5d942adfb76220bea92c3c74f000509bae14c8758ef044ec\",\"success\":true,\"usernames\":[]}"
+ }
+]

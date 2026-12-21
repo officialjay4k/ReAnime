@@ -1,0 +1,258 @@
+              h1.truncate.text-2xl.font-extrabold :: J5rdyn
+              span.text-gray-500 :: · Activity
+              span.ac-level-num.c-1jlwqbl :: Level 23
+                span.text-gray-500 :: / 7,500 XP
+              span. :: No streak running
+              span.text-gray-500 :: · best 3
+              h2.c-1jlwqbl :: Past year
+              p.c-1jlwqbl :: 17 active days · 141 episodes · 0 comments & posts
+                span.c-6nw786 :: Dec
+                span.c-6nw786 :: Jan
+                span.c-6nw786 :: Feb
+                span.c-6nw786 :: Mar
+                span.c-6nw786 :: Apr
+                span.c-6nw786 :: May
+                span.c-6nw786 :: Jun
+                span.c-6nw786 :: Jul
+                span.c-6nw786 :: Aug
+                span.c-6nw786 :: Sep
+                span.c-6nw786 :: Oct
+                span.c-6nw786 :: Nov
+                span.c-6nw786 :: Dec
+              h2.c-1jlwqbl :: Past 6 months
+              p.c-1jlwqbl :: 17 active days · 141 episodes · 0 comments & posts
+                span.c-6nw786 :: Jul
+                span.c-6nw786 :: Aug
+                span.c-6nw786 :: Sep
+                span.c-6nw786 :: Oct
+                span.c-6nw786 :: Nov
+                span.c-6nw786 :: Dec
+            span.c-1jlwqbl :: Less
+            span.c-1jlwqbl :: More
+            h2.c-1jlwqbl :: Library
+            p.c-1jlwqbl :: Where their list stands today
+                  text.[object.SVGAnimatedString] :: 9
+                    span.sd-label.c-iq8osw :: Watching
+                    span.sd-pct.c-iq8osw :: 22%
+                    span.sd-label.c-iq8osw :: Completed
+                    span.sd-pct.c-iq8osw :: 11%
+                    span.sd-label.c-iq8osw :: Planning
+                    span.sd-pct.c-iq8osw :: 67%
+          button.ac-tab.c-1jlwqbl.is-active :: 30 days
+          button.ac-tab.c-1jlwqbl :: 90 days
+          button.ac-tab.c-1jlwqbl :: 1 year
+          button.ac-tab.c-1jlwqbl :: All time
+      p.ac-bar-note.c-1jlwqbl :: Compared with the 30 days before
+            span.ac-tile-label.c-1jlwqbl :: Watch time
+          span.ac-tile-value.c-1jlwqbl :: 0m
+            span.ac-tile-label.c-1jlwqbl :: Episodes
+          span.ac-tile-value.c-1jlwqbl :: 0
+            span.ac-tile-label.c-1jlwqbl :: Anime
+          span.ac-tile-value.c-1jlwqbl :: 0
+            span.ac-tile-label.c-1jlwqbl :: Completed
+          span.ac-tile-value.c-1jlwqbl :: 0
+            span.ac-tile-label.c-1jlwqbl :: Comments
+          span.ac-tile-value.c-1jlwqbl :: 0
+            span.ac-tile-label.c-1jlwqbl :: Active days
+            b.ac-tile-delta.c-1jlwqbl.is-up :: +1
+            span.ac-tile-unit.c-1jlwqbl :: / 30
+            h2.c-1jlwqbl :: Watch time
+            p.c-1jlwqbl :: Per day, active on 1 of 30 days
+                span.c-1qsj1k5 :: 0
+                span.c-1qsj1k5 :: 15m
+                p.wt-empty.c-1qsj1k5 :: No episodes watched in this range
+                span.c-1qsj1k5 :: Nov 26
+                span.c-1qsj1k5 :: Dec 1
+                span.c-1qsj1k5 :: Dec 6
+                span.c-1qsj1k5 :: Dec 11
+                span.c-1qsj1k5 :: Dec 16
+                span.c-1qsj1k5 :: Dec 21
+                  caption. :: Watch time
+                      th. :: Period
+                      th. :: Watch time
+                      th. :: Episodes
+                      th. :: Comments
+                      td. :: Sun, Nov 22
+                      td. :: 0m
+                      td. :: 0
+                      td. :: 0
+                      td. :: Mon, Nov 23
+                      td. :: 0m
+                      td. :: 0
+                      td. :: 0
+                      td. :: Tue, Nov 24
+                      td. :: 0m
+                      td. :: 0
+                      td. :: 0
+                      td. :: Wed, Nov 25
+                      td. :: 0m
+                      td. :: 0
+                      td. :: 0
+                      td. :: Thu, Nov 26
+                      td. :: 0m
+                      td. :: 0
+                      td. :: 0
+                      td. :: Fri, Nov 27
+                      td. :: 0m
+                      td. :: 0
+                      td. :: 0
+                      td. :: Sat, Nov 28
+                      td. :: 0m
+                      td. :: 0
+                      td. :: 0
+                      td. :: Sun, Nov 29
+                      td. :: 0m
+                      td. :: 0
+                      td. :: 0
+                      td. :: Mon, Nov 30
+                      td. :: 0m
+                      td. :: 0
+                      td. :: 0
+                      td. :: Tue, Dec 1
+                      td. :: 0m
+                      td. :: 0
+                      td. :: 0
+                      td. :: Wed, Dec 2
+                      td. :: 0m
+                      td. :: 0
+                      td. :: 0
+                      td. :: Thu, Dec 3
+                      td. :: 0m
+                      td. :: 0
+                      td. :: 0
+                      td. :: Fri, Dec 4
+                      td. :: 0m
+                      td. :: 0
+                      td. :: 0
+                      td. :: Sat, Dec 5
+                      td. :: 0m
+                      td. :: 0
+                      td. :: 0
+                      td. :: Sun, Dec 6
+                      td. :: 0m
+                      td. :: 0
+                      td. :: 0
+                      td. :: Mon, Dec 7
+                      td. :: 0m
+                      td. :: 0
+                      td. :: 0
+                      td. :: Tue, Dec 8
+                      td. :: 0m
+                      td. :: 0
+                      td. :: 0
+                      td. :: Wed, Dec 9
+                      td. :: 0m
+                      td. :: 0
+                      td. :: 0
+                      td. :: Thu, Dec 10
+                      td. :: 0m
+                      td. :: 0
+                      td. :: 0
+                      td. :: Fri, Dec 11
+                      td. :: 0m
+                      td. :: 0
+                      td. :: 0
+                      td. :: Sat, Dec 12
+                      td. :: 0m
+                      td. :: 0
+                      td. :: 0
+                      td. :: Sun, Dec 13
+                      td. :: 0m
+                      td. :: 0
+                      td. :: 0
+                      td. :: Mon, Dec 14
+                      td. :: 0m
+                      td. :: 0
+                      td. :: 0
+                      td. :: Tue, Dec 15
+                      td. :: 0m
+                      td. :: 0
+                      td. :: 0
+                      td. :: Wed, Dec 16
+                      td. :: 0m
+                      td. :: 0
+                      td. :: 0
+                      td. :: Thu, Dec 17
+                      td. :: 0m
+                      td. :: 0
+                      td. :: 0
+                      td. :: Fri, Dec 18
+                      td. :: 0m
+                      td. :: 0
+                      td. :: 0
+                      td. :: Sat, Dec 19
+                      td. :: 0m
+                      td. :: 0
+                      td. :: 0
+                      td. :: Sun, Dec 20
+                      td. :: 0m
+                      td. :: 0
+                      td. :: 0
+                      td. :: Mon, Dec 21
+                      td. :: 0m
+                      td. :: 0
+                      td. :: 0
+            h2.c-1jlwqbl :: Top genres
+            p.c-1jlwqbl :: By episodes watched
+          p.ac-empty.c-1jlwqbl :: Nothing watched in this range
+            h2.c-1jlwqbl :: When they watch
+            p.c-1jlwqbl :: Episodes by weekday and hour, in your local time
+              span.c-r5m8on :: 00:00
+              span.c-r5m8on :: 06:00
+              span.c-r5m8on :: 12:00
+              span.c-r5m8on :: 18:00
+                span.c-r5m8on :: Mon
+                span.c-r5m8on :: Tue
+                span.c-r5m8on :: Wed
+                span.c-r5m8on :: Thu
+                span.c-r5m8on :: Fri
+                span.c-r5m8on :: Sat
+                span.c-r5m8on :: Sun
+            p.pc-insight.c-r5m8on :: No episodes watched in this range.
+                caption. :: Episodes by weekday and hour, local time
+                    th. :: Monday
+                    td. :: none
+                    th. :: Tuesday
+                    td. :: none
+                    th. :: Wednesday
+                    td. :: none
+                    th. :: Thursday
+                    td. :: none
+                    th. :: Friday
+                    td. :: none
+                    th. :: Saturday
+                    td. :: none
+                    th. :: Sunday
+                    td. :: none
+            h2.c-1jlwqbl :: Most watched
+            p.c-1jlwqbl :: Last 30 days
+          p.ac-empty.c-1jlwqbl :: Nothing watched in this range
+            h2.c-1jlwqbl :: Recent activity
+            p.c-1jlwqbl :: Episodes, ratings, list changes, comments and posts
+              span.day-tag.c-judn8r :: Nov 27
+              time.ev-clock.c-judn8r :: 04:13
+                    span.ev-verb.c-judn8r :: Plans to watch
+                    span.ev-clock-inline.c-judn8r :: 04:13
+                  span.ev-title.c-judn8r :: Attack on Titan Season 3
+              time.ev-clock.c-judn8r :: 03:55
+                    span.ev-verb.c-judn8r :: Plans to watch
+                    span.ev-clock-inline.c-judn8r :: 03:55
+                  span.ev-title.c-judn8r :: The Iceblade Sorcerer Shall Rule the World II
+              h2.c-1jlwqbl :: Season report
+              p.c-1jlwqbl :: Last 90 days, scored against other active viewers
+            p.ac-empty.c-1jlwqbl :: No season scores yet
+              h2.c-1jlwqbl :: All time
+                dt.c-1jlwqbl :: Member since
+                dd.c-1jlwqbl :: July 2026
+                dt.c-1jlwqbl :: Watch time
+                dd.c-1jlwqbl :: 56h 18m
+                dt.c-1jlwqbl :: Episodes
+                dd.c-1jlwqbl :: 141
+                dt.c-1jlwqbl :: Anime
+                dd.c-1jlwqbl :: 22
+                dt.c-1jlwqbl :: Completed
+                dd.c-1jlwqbl :: 1
+                dt.c-1jlwqbl :: Best streak
+                dd.c-1jlwqbl :: 3 days
+                dt.c-1jlwqbl :: Total XP
+                dd.c-1jlwqbl :: 109,500

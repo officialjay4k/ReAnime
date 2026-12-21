@@ -1,0 +1,7 @@
+[
+ {
+  "url": "/api/v1/public/J5rdyn/activity?limit=5",
+  "status": 200,
+  "body": "{\"has_more\":false,\"items\":[{\"kind\":\"list\",\"time\":\"2026-11-27T04:13:38.463Z\",\"link\":\"/anime/attack-on-titan-season-3-d5sm7p\",\"folder\":\"PLANNING\",\"anime\":{\"id\":\"d5sm7p\",\"slug\":\"attack-on-titan-season-3-d5sm7p\",\"title\":\"Attack on Titan Season 3\",\"titleRomaji\":\"Shingeki no Kyojin Season 3\",\"cover\":\"https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx99147-AiPDD8cwlCfi.jpg\"}},{\"kind\":\"list\",\"time\":\"2026-11-27T03:55:03.705Z\",\"link\":\"/anime/the-iceblade-sorcerer-shall-rule-the-world-ii-zk4trr\",\"folder\":\"PLANNING\",\"anime\":{\"id\":\"zk4trr\",\"slug\":\"the-iceblade-sorcerer-shall-rule-the-world-ii-zk4trr\",\"title\":\"The Iceblade Sorcerer Shall Rule the World II\",\"titleRomaji\":\"Hyouken no Majutsushi ga Sekai wo Suberu II\",\"cover\":\"https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx212503-sXBpRZr96c4e.jpg\"}}],\"library\":true,\"next_before\":\"\",\"success\":true}"
+ }
+]

@@ -1,0 +1,21 @@
+[
+ {
+  "url": "wss://realtime.reanime.cz/ws?ticket=REDACTED",
+  "sent": [
+   "{\"event\":\"ping\"}",
+   "{\"event\":\"watch_user\",\"data\":{\"username\":\"j5rdyn\"}}",
+   "{\"event\":\"subscribe_chat\",\"data\":{\"since\":0}}",
+   "{\"event\":\"watch_friends\",\"data\":{\"grant\":\"SjVyZHlu|1797893411||22cd52875f553b9ec8cff710ab3d1fca3895902b7f13c74d4160d604410f88b7\"}}"
+  ],
+  "recv": [
+   "{\"event\":\"pong\"}",
+   "{\"event\":\"user_watching\",\"data\":{\"online\":true,\"rooms\":[],\"username\":\"j5rdyn\"}}",
+   "{\"event\":\"chat_batch\",\"data\":{\"epoch\":1790668861552576074,\"messages\":[{\"id\":\"0cf565d787a484cd\",\"seq\":1767984,\"name\":\"nomadCliff\",\"username\":\"nomadCliff\",\"color\":\"#ad63d8\",\"text\":\"Ywas that's the way\",\"at\":1797892044630,\"pfp\":\"https://static.reanime.to/uploads/nomadCliff.png?t=1796730522177\",\"frame\":\"sakura_pink\",\"level\":12,\"role\":\"USER\",\"replyTo\":{\"id\":\"916b9214e8aed4fc\",\"name\":\"LX_IX\",\"username\":\"x69x\",\"text\":\"[image]\"}},{\"id\":\"ee5cd8111f6f17f4\",\"seq\":1767985,\"name\":\"SpicyWhiteMustard\",\"username\":\"SWM\",\"color\":\"#63b5d8\",\"text\":\"parakeets are so cute, thank you\",\"at\":1797892049342,\"pfp\":\"https",
+   "{\"event\":\"chat_batch\",\"data\":{\"epoch\":1790668861552576074,\"messages\":[{\"id\":\"ee224c40ac968a93\",\"seq\":1768205,\"name\":\"Gabs\\u003c3\",\"username\":\"lmoqrtl\",\"color\":\"#9263d8\",\"text\":\"ikr?\",\"at\":1797892812435,\"pfp\":\"https://static.reanime.to/uploads/lmoqrtl.png?t=1792232839976\",\"frame\":\"sakura_ink\",\"plate\":\"sakura\",\"level\":31,\"role\":\"USER\",\"replyTo\":{\"id\":\"0eda0ca468e90d5f\",\"name\":\"mark♱\",\"username\":\"mr23a\",\"text\":\"oh wow\"}}],\"online\":147953,\"slow\":10}}",
+   "{\"event\":\"user_watching\",\"data\":{\"online\":true,\"rooms\":[],\"username\":\"J5rdyn\"}}",
+   "{\"event\":\"chat_batch\",\"data\":{\"epoch\":1790668861552576074,\"messages\":[{\"id\":\"69503153bdf70547\",\"seq\":1768206,\"name\":\"isabella 🍥\",\"username\":\"isensei\",\"color\":\"#63ced8\",\"text\":\"exactly\",\"at\":1797892813334,\"frame\":\"spooky_cat_ears\",\"level\":25,\"role\":\"USER\",\"replyTo\":{\"id\":\"95722c8820a574dd\",\"name\":\"𝐌𝐑 𝐀𝐋𝐈𝐄𝐍\",\"username\":\"MrAlien\",\"text\":\"thats called sublimation\"}}],\"online\":147942,\"slow\":10}}",
+   "{\"event\":\"chat_presence\",\"data\":{\"online\":147924}}",
+   "{\"event\":\"chat_batch\",\"data\":{\"epoch\":1790668861552576074,\"messages\":[{\"id\":\"d14f3b12ad11158d\",\"seq\":1768207,\"name\":\"silverwing\",\"username\":\"s1lverwing\",\"color\":\"#63d888\",\"text\":\"this song is so anime\",\"at\":1797892815230,\"pfp\":\"https://static.reanime.to/uploads/brrkae.gif?t=1794689587954\",\"frame\":\"toast\",\"plate\":\"bubblegum\",\"level\":18,\"role\":\"USER\"}],\"online\":147915,\"slow\":10}}"
+  ]
+ }
+]

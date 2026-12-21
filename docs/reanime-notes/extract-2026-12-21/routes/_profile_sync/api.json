@@ -1,0 +1,62 @@
+[
+ {
+  "u": "/api/v1/notifications/count",
+  "s": 200,
+  "body": "{\"anime\":29,\"community\":0,\"friends\":0,\"success\":true,\"system\":0,\"total\":29}"
+ },
+ {
+  "u": "/api/v1/friends/requests",
+  "s": 200,
+  "body": "{\"incoming\":[],\"outgoing\":[],\"success\":true}"
+ },
+ {
+  "u": "/api/v1/user/settings",
+  "s": 200,
+  "body": "{\"defaultLang\":true,\"skipIntro\":true,\"skipOutro\":true,\"autoNext\":true,\"autoPlay\":false,\"showComments\":false,\"publicWatchlist\":false,\"syncPercentage\":80,\"notifLang\":\"all\",\"notifFolders\":[\"COMPLETED\",\"DROPPED\",\"PAUSED\",\"PLANNING\",\"WATCHING\"],\"hideWatching\":false,\"watchingVisibility\":\"public\",\"watchlistVisibility\":\"private\",\"notifFriends\":true,\"notifNews\":true,\"friendActivity\":true}"
+ },
+ {
+  "u": "/api/v1/user/anilist/info",
+  "s": 404,
+  "body": "{\"error\":\"No AniList account linked\"}"
+ },
+ {
+  "u": "/api/v1/community/unread-count",
+  "s": 200,
+  "body": "{\"unread_count\":4307}"
+ },
+ {
+  "u": "/api/v1/site/config",
+  "s": 200,
+  "body": "{\"email_verification_enabled\":true,\"require_verified_email_chat\":false,\"require_verified_email_community\":false,\"require_verified_email_episode_comments\":false}"
+ },
+ {
+  "u": "/api/v1/user/notification-overrides?limit=1",
+  "s": 200,
+  "body": "{\"nextCursor\":\"6juk5m\",\"overrides\":[{\"animeId\":\"6juk5m\",\"slug\":\"the-world-s-finest-assassin-gets-reincarnated-in-another-world-as-an-aristocrat-6juk5m\",\"mode\":\"off\",\"updatedAt\":\"2026-08-20T21:51:21.066Z\",\"title\":{\"english\":\"The World's Finest Assassin Gets Reincarnated in Another World as an Aristocrat\",\"native\":\"世界最高の暗殺者、異世界貴族に転生する\",\"romaji\":\"Sekai Saikou no Ansatsusha, Isekai Kizoku ni Tensei suru\",\"user_preferred\":\"Sekai Saikou no Ansatsusha, Isekai Kizoku ni Tensei suru\"},\"coverImage\":{\"color\":\"#f1a15d\",\"extra_large\":\"https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx129898-FRUzDtPhRigt.jpg\",\"large\":\"https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx129898-FRUzDtPhRigt.jpg\",\"medium\":\"https://s4.anilist.co/file/anilistcdn/media/anime/cover/small/bx129898-FRUzDtPhRigt.jpg\"}}],\"total\":1}"
+ },
+ {
+  "u": "/api/v1/user/mal/info",
+  "s": 404,
+  "body": "{\"error\":\"No MyAnimeList account linked\"}"
+ },
+ {
+  "u": "/api/v1/friends/presence-grant",
+  "s": 200,
+  "body": "{\"expiresAt\":1797893644,\"grant\":\"SjVyZHlu|1797893644||8a5c816803dad23c30e8b2382b1ddaee085c329aacbf31a40b6032a8a04e08bf\",\"success\":true,\"usernames\":[]}"
+ },
+ {
+  "u": "/api/v1/user/level-ups",
+  "s": 200,
+  "body": "{\"levels\":[]}"
+ },
+ {
+  "u": "/api/v1/user/ws-ticket",
+  "s": 200,
+  "body": "{\"ticket\":\"SjVyZHlu|VXNlcg||1797893345|p|bb9299700a23c99ae2caca7784ad9d92dd1d803fcb1de6e0557510badd988180\"}"
+ },
+ {
+  "u": "/api/v1/user/settings",
+  "s": 200,
+  "body": "{\"defaultLang\":true,\"skipIntro\":true,\"skipOutro\":true,\"autoNext\":true,\"autoPlay\":false,\"showComments\":false,\"publicWatchlist\":false,\"syncPercentage\":80,\"notifLang\":\"all\",\"notifFolders\":[\"COMPLETED\",\"DROPPED\",\"PAUSED\",\"PLANNING\",\"WATCHING\"],\"hideWatching\":false,\"watchingVisibility\":\"public\",\"watchlistVisibility\":\"private\",\"notifFriends\":true,\"notifNews\":true,\"friendActivity\":true}"
+ }
+]

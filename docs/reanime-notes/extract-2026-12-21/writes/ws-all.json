@@ -1,0 +1,38 @@
+[
+ {
+  "sent": [
+   "{\"event\":\"ping\"}",
+   "{\"event\":\"watch_user\",\"data\":{\"username\":\"j5rdyn\"}}",
+   "{\"event\":\"subscribe_chat\",\"data\":{\"since\":0}}",
+   "{\"event\":\"watch_friends\",\"data\":{\"grant\":\"SjVyZHlu|1797893466||33ea66e69f87c618477f2987c611dbddb63a44c0d459538f7d53a91790e99006\"}}"
+  ],
+  "recv": [
+   "{\"event\":\"pong\"}",
+   "{\"event\":\"user_watching\",\"data\":{\"online\":true,\"rooms\":[],\"username\":\"j5rdyn\"}}",
+   "{\"event\":\"chat_batch\",\"data\":{\"epoch\":1790668861552576074,\"messages\":[{\"id\":\"8961afef19356d4d\",\"seq\":1767999,\"name\":\"isabella 🍥\",\"username\":\"isensei\",\"color\":\"#63ced8\",\"text\":\"cool user\",\"at\":1797892158144,\"frame\":\"spooky_cat_ears\",\"level\":25,\"role\":\"USER\",\"replyTo\":{\"id\":\"44e430ae87559f0c\",\"name\":\"SpicyWhiteMustard\",\"username\":\"SWM\",\"text\":\"[image]\"}},{\"id\":\"2b9874653b4981ae\",\"seq\":1768000,\"name",
+   "{\"event\":\"user_watching\",\"data\":{\"online\":true,\"rooms\":[],\"username\":\"J5rdyn\"}}",
+   "{\"event\":\"chat_batch\",\"data\":{\"epoch\":1790668861552576074,\"messages\":[{\"id\":\"37f696ec8a259211\",\"seq\":1768220,\"name\":\"ecxaz\",\"username\":\"fym4tanz\",\"color\":\"#63d867\",\"text\":\"fr\",\"at\":1797892867409,\"pfp\":\"https://static.reanime.to/uploads/fym4tanz.png?t=1795082342705\",\"frame\":\"malefic_crown\",\"level\":59,\"role\":\"USER\",\"replyTo\":{\"id\":\"d14f3b12ad11158d\",\"name\":\"silverwing\",\"username\":\"s1lverwing\",\"text\"",
+   "{\"event\":\"chat_presence\",\"data\":{\"present\":[\"fym4tanz\",\"lmoqrtl\",\"MrAlien\",\"s1lverwing\",\"mr23a\",\"isensei\",\"swordhand\",\"BritneyCD\",\"x69x\",\"CRusH59\",\"toastrd\",\"nyxxi\",\"SWM\",\"werdmuku1\"]}}",
+   "{\"event\":\"chat_presence\",\"data\":{\"online\":148018}}",
+   "{\"event\":\"chat_batch\",\"data\":{\"epoch\":1790668861552576074,\"messages\":[{\"id\":\"b1682ccf7d2615d4\",\"seq\":1768221,\"name\":\"𝐌𝐑 𝐀𝐋𝐈𝐄𝐍\",\"username\":\"MrAlien\",\"color\":\"#ab63d8\",\"text\":\"yeah thats what i though\",\"at\":1797892870633,\"pfp\":\"https://static.reanime.to/uploads/MIFTI.png?t=1792272699193\",\"frame\":\"balance\",\"plate\":\"crimson\",\"level\":80,\"role\":\"USER\",\"replyTo\":{\"id\":\"542cdff2b8c1e83e\",\"name\":\"𝐌"
+  ]
+ },
+ {
+  "sent": [
+   "{\"event\":\"ping\"}",
+   "{\"event\":\"watch_user\",\"data\":{\"username\":\"j5rdyn\"}}",
+   "{\"event\":\"subscribe_chat\",\"data\":{\"since\":0}}",
+   "{\"event\":\"watch_friends\",\"data\":{\"grant\":\"SjVyZHlu|1797893476||faa4a2849c443c5b381ae2b42df86684e3c6bfdfd09e4aa4671c6004ca071360\"}}"
+  ],
+  "recv": [
+   "{\"event\":\"pong\"}",
+   "{\"event\":\"user_watching\",\"data\":{\"online\":true,\"rooms\":[],\"username\":\"j5rdyn\"}}",
+   "{\"event\":\"chat_batch\",\"data\":{\"epoch\":1790668861552576074,\"messages\":[{\"id\":\"265a65c898bef185\",\"seq\":1768004,\"name\":\"swordhand\",\"username\":\"swordhand\",\"color\":\"#d863ab\",\"text\":\"I've seen so many memes with the Death Note OP that just hearing it makes me want to laugh. Nothing against the song though\",\"at\":1797892192333,\"level\":10,\"role\":\"USER\"},{\"id\":\"523bf5fb3771c7b2\",\"seq\":1768005,\"name\":\"Nene_B",
+   "{\"event\":\"user_watching\",\"data\":{\"online\":true,\"rooms\":[],\"username\":\"J5rdyn\"}}",
+   "{\"event\":\"chat_batch\",\"data\":{\"epoch\":1790668861552576074,\"messages\":[{\"id\":\"64e63da33df368ca\",\"seq\":1768224,\"name\":\"CRusH\",\"username\":\"CRusH59\",\"color\":\"#96d863\",\"text\":\"real (it wont let me tune in lol)\",\"at\":1797892877093,\"pfp\":\"https://static.reanime.to/uploads/CRusH59.png?t=1796311392273\",\"level\":23,\"role\":\"USER\",\"replyTo\":{\"id\":\"e9a0906cc2546f58\",\"name\":\"mark♱\",\"username\":\"mr23a\",\"text\":\"thi",
+   "{\"event\":\"chat_presence\",\"data\":{\"online\":147936}}",
+   "{\"event\":\"chat_presence\",\"data\":{\"present\":[\"CRusH59\",\"SWM\",\"MrAlien\",\"fym4tanz\",\"lmoqrtl\",\"s1lverwing\",\"mr23a\",\"isensei\",\"swordhand\",\"BritneyCD\",\"x69x\",\"toastrd\",\"werdmuku1\"]}}",
+   "{\"event\":\"chat_batch\",\"data\":{\"epoch\":1790668861552576074,\"messages\":[{\"id\":\"cba9efbb1c7e38b7\",\"seq\":1768225,\"name\":\"luciust0\",\"username\":\"luciust0\",\"color\":\"#d8637f\",\"text\":\"hi guys uh how was your days\",\"at\":1797892881031,\"pfp\":\"https://static.reanime.to/uploads/luciust0.png?t=1796797744168\",\"level\":20,\"role\":\"USER\"}],\"online\":147922,\"slow\":10}}"
+  ]
+ }
+]

@@ -1,0 +1,41 @@
+[
+ {
+  "url": "wss://realtime.reanime.cz/ws?ticket=REDACTED",
+  "sent": [
+   "{\"event\":\"ping\"}",
+   "{\"event\":\"watch_user\",\"data\":{\"username\":\"j5rdyn\"}}",
+   "{\"event\":\"subscribe_chat\",\"data\":{\"since\":0}}",
+   "{\"event\":\"watch_friends\",\"data\":{\"grant\":\"SjVyZHlu|1797893433||411739a236af9f4d6fa27751e94ebaa0695c8e9b3e2977058d7340f250374ec6\"}}"
+  ],
+  "recv": [
+   "{\"event\":\"pong\"}",
+   "{\"event\":\"user_watching\",\"data\":{\"online\":true,\"rooms\":[],\"username\":\"j5rdyn\"}}",
+   "{\"event\":\"chat_batch\",\"data\":{\"epoch\":1790668861552576074,\"messages\":[{\"id\":\"b3af52b3a10f4424\",\"seq\":1767990,\"name\":\"𝐌𝐑 𝐀𝐋𝐈𝐄𝐍\",\"username\":\"MrAlien\",\"color\":\"#ab63d8\",\"text\":\"thats so cute~ i wish i could be like you when i grow up~\",\"at\":1797892094843,\"pfp\":\"https://static.reanime.to/uploads/MIFTI.png?t=1792272699193\",\"frame\":\"balance\",\"plate\":\"crimson\",\"level\":80,\"role\":\"USER\",\"replyTo\":{\"id\":\"96e661f43f14ee4c\",\"name\":\"LX_IX\",\"username\":\"x69x\",\"text\":\"I got 2 songs in que too back to bac",
+   "{\"event\":\"chat_react\",\"data\":{\"id\":\"0d17421c3e2ecdb7\",\"reactions\":{\"❤️\":1}}}",
+   "{\"event\":\"user_watching\",\"data\":{\"online\":true,\"rooms\":[],\"username\":\"J5rdyn\"}}",
+   "{\"event\":\"chat_presence\",\"data\":{\"online\":148281}}",
+   "{\"event\":\"chat_batch\",\"data\":{\"epoch\":1790668861552576074,\"messages\":[{\"id\":\"a9c2576446eee309\",\"seq\":1768212,\"name\":\"Gabs\\u003c3\",\"username\":\"lmoqrtl\",\"color\":\"#9263d8\",\"text\":\"on?\",\"at\":1797892840170,\"pfp\":\"https://static.reanime.to/uploads/lmoqrtl.png?t=1792232839976\",\"frame\":\"sakura_ink\",\"plate\":\"sakura\",\"level\":31,\"role\":\"USER\",\"replyTo\":{\"id\":\"8d00beec44ffc9bb\",\"name\":\"mark♱\",\"username\":\"mr23a\",\"text\":\"depends\"}}],\"online\":148266,\"slow\":10}}",
+   "{\"event\":\"chat_presence\",\"data\":{\"online\":148265}}"
+  ]
+ },
+ {
+  "url": "wss://realtime.reanime.cz/ws?ticket=REDACTED",
+  "sent": [
+   "{\"event\":\"ping\"}",
+   "{\"event\":\"watch_user\",\"data\":{\"username\":\"j5rdyn\"}}",
+   "{\"event\":\"subscribe_chat\",\"data\":{\"since\":0}}",
+   "{\"event\":\"watch_friends\",\"data\":{\"grant\":\"SjVyZHlu|1797893443||13eeab257f5d5ae633fce2c95a5419beaf80cdb72699304796f37ed5c9812b36\"}}"
+  ],
+  "recv": [
+   "{\"event\":\"pong\"}",
+   "{\"event\":\"user_watching\",\"data\":{\"online\":true,\"rooms\":[],\"username\":\"j5rdyn\"}}",
+   "{\"event\":\"chat_batch\",\"data\":{\"epoch\":1790668861552576074,\"messages\":[{\"id\":\"38d6dbfbf98bc4d2\",\"seq\":1767991,\"name\":\"nomadCliff\",\"username\":\"nomadCliff\",\"color\":\"#ad63d8\",\"text\":\"I really laughed at this\",\"at\":1797892104274,\"pfp\":\"https://static.reanime.to/uploads/nomadCliff.png?t=1796730522177\",\"frame\":\"sakura_pink\",\"level\":12,\"role\":\"USER\",\"replyTo\":{\"id\":\"fec394c3481f047e\",\"name\":\"𝐌𝐑 𝐀𝐋𝐈𝐄𝐍\",\"username\":\"MrAlien\",\"text\":\"[[poll:1f6ca53162df]]\"}},{\"id\":\"c48b373eb6fd3e72\",\"seq\":1767992,\"na",
+   "{\"event\":\"chat_react\",\"data\":{\"id\":\"3d6c641009323113\",\"reactions\":{\"😂\":1,\"😩\":2}}}",
+   "{\"event\":\"chat_presence\",\"data\":{\"online\":148234}}",
+   "{\"event\":\"chat_batch\",\"data\":{\"epoch\":1790668861552576074,\"messages\":[{\"id\":\"7f8d58924eb11487\",\"seq\":1768213,\"name\":\"isabella 🍥\",\"username\":\"isensei\",\"color\":\"#63ced8\",\"text\":\"ou shi i didnt respond to de message\",\"at\":1797892848268,\"frame\":\"spooky_cat_ears\",\"level\":25,\"role\":\"USER\"}],\"online\":148222,\"slow\":10}}",
+   "{\"event\":\"chat_batch\",\"data\":{\"epoch\":1790668861552576074,\"messages\":[{\"id\":\"ea3af55518d693c5\",\"seq\":1768214,\"name\":\"Muffled_scream18\",\"username\":\"Bizkit2012\",\"color\":\"#d863c2\",\"text\":\"Wait shit oh no\",\"at\":1797892848512,\"pfp\":\"https://s4.anilist.co/file/anilistcdn/user/avatar/large/b7915936-LftVjF9SsarD.jpg\",\"level\":34,\"role\":\"USER\",\"replyTo\":{\"id\":\"492f53458b45fb35\",\"name\":\"swordhand\",\"username\":\"swordhand\",\"text\":\"\\\"Apart of\\\" his harem means you are not a part of it, no need to fear\"}}],\"onl",
+   "{\"event\":\"chat_batch\",\"data\":{\"epoch\":1790668861552576074,\"messages\":[{\"id\":\"3b06580974e2446a\",\"seq\":1768215,\"name\":\"𝐌𝐑 𝐀𝐋𝐈𝐄𝐍\",\"username\":\"MrAlien\",\"color\":\"#ab63d8\",\"text\":\"stop broo! thats not cool!\",\"at\":1797892849319,\"pfp\":\"https://static.reanime.to/uploads/MIFTI.png?t=1792272699193\",\"frame\":\"balance\",\"plate\":\"crimson\",\"level\":80,\"role\":\"USER\",\"replyTo\":{\"id\":\"9e2e2b7723f716ce\",\"name\":\"𝐌𝐑 𝐀𝐋𝐈𝐄𝐍\",\"username\":\"MrAlien\",\"text\":\"you are too\"}}],\"online\":148214,\"slow\":10}}",
+   "{\"event\":\"chat_batch\",\"data\":{\"epoch\":1790668861552576074,\"messages\":[{\"id\":\"e9a0906cc2546f58\",\"seq\":1768216,\"name\":\"mark♱\",\"username\":\"mr23a\",\"color\":\"#63c8d8\",\"text\":\"this song sounds like it could be a tokyo ghoul opening\",\"at\":1797892849539,\"pfp\":\"https://static.reanime.to/uploads/mr23a.png?t=1797788928928\",\"plate\":\"seraph\",\"level\":80,\"role\":\"USER\"}],\"online\":148212,\"slow\":10}}"
+  ]
+ }
+]

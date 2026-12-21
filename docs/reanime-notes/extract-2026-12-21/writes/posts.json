@@ -1,0 +1,7 @@
+[
+ {
+  "m": "POST",
+  "u": "/cdn-cgi/rum?",
+  "body": "{\"startTime\":1797892810810,\"pageloadId\":\"dea4a7de-359a-4dee-94de-a5f478e4fb50\",\"eventType\":1,\"nt\":\"navigate\",\"location\":\"https://reanime.cz/@J5rdyn\",\"versions\":{\"fl\":\"2024.11.0\",\"js\":\"2026.10.1\",\"timings\":2},\"bi\":{\"be\":\"Blink\",\"bev\":\"131\",\"bv\":\"131\",\"ov\":\"10\"},\"memory\":{\"totalJSHeapSize\":15200000,\"usedJSHeapSize\":10000000,\"jsHeapSizeLimit\":3760000000},\"firstPaint\":368,\"firstContentfulPaint\":600,\"timingsV2\":{\"nextHopProtocol\":\"h2\",\"domainLookupStart\":2,\"domainLookupEnd\":5,\"connectStart\":5,\"connectEnd\":68,\"secureConnectionStart\":17,\"requestStart\":68,\"responseStart\":207,\"responseEnd\":212,\"domInte"
+ }
+]

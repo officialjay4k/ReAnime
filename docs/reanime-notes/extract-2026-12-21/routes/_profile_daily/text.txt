@@ -1,0 +1,197 @@
+Account
+
+Synced To Cloud
+
+J5rdyn
+Joined July 28, 2026
+· 4 months ago
+Max upload size 1MB (JPEG, PNG, GIF, WEBP)
+Verify Email
+Sign Out
+Username
+
+3-10 characters, letters and numbers only.
+
+Display Name
+
+How others see your name. Up to 32 characters.
+
+Bio
+
+Tell others a bit about you.
+
+0/500
+Website
+Save Changes
+Preferences
+Playback
+Auto play
+
+Automatically start playing when you navigate to a watch page.
+
+Auto play
+Auto next episode
+
+Automatically play the next episode when the current one finishes.
+
+Auto next episode
+Skip intro automatically
+
+Automatically skip intro sequences when detected.
+
+Skip intro automatically
+Skip outro automatically
+
+Automatically skip outro/ending sequences when detected.
+
+Skip outro automatically
+Default to Dubbed
+
+When available, prefer dubbed audio over subbed.
+
+Prefer Dub
+Display
+Show comments
+
+Display the comments section on the watch page.
+
+Show comments
+Dim watched episodes
+
+Fade out episodes you've finished in the episode list. Applies to this device only.
+
+Dim watched episodes
+Global chat
+
+Show the chat bar at the bottom of every page, with the room and radio. Applies to this device only.
+
+Show global chat
+Sidebar
+
+Show the navigation sidebar on the left of the screen on desktop. Applies to this device only.
+
+Show sidebar
+Anime titles
+
+Show anime titles in Japanese (romaji) instead of English. Applies to this device only.
+
+Romaji titles
+Disable Ads
+
+We only show ads to keep the site running.
+
+Disable Ads
+Notifications
+Browser Notifications
+
+Receive alerts when new episodes air or any community activities happen.
+
+Enable Push Notifications
+Friend activity
+
+Friend requests, room invites and friend post alerts.
+
+Friend activity
+News
+
+Alerts when news is posted about an anime on your list.
+
+News
+Episode Notifications
+
+Choose which episode releases and watchlist statuses trigger notifications for you.
+
+Language Preference
+All (Sub & Dub)
+Subbed Only
+Dubbed Only
+Watchlist Folders
+Watching
+Rewatching
+Planning
+Paused
+Completed
+Dropped
+Per-Anime Overrides
+1 anime ignores the rules above with its own setting.
+Manage
+Privacy
+Who can see your watchlist
+
+Shown on your profile. Friends means people you have added.
+
+Everyone
+Friends
+Nobody
+Only you
+Who can see what you're watching
+
+Your live "now watching" line on your profile and on the Friends page.
+
+Everyone
+Friends
+Nobody
+Anyone can see it
+Tracking
+AniList or MyAnimeList connection required
+Sync threshold
+
+The watch percentage required to mark an episode as watched on AniList and MyAnimeList.
+
+80%
+Sync
+AniList
+AniList Sync
+
+Not Connected
+
+Connect
+About Sync
+
+Sync your watch progress with AniList or MyAnimeList to keep your lists up to date. When you finish watching an episode, it will automatically update on your linked services based on your sync threshold setting in Preferences.
+
+Automatic progress tracking
+Manual sync anytime
+Data Management
+
+Export your watchlist for backup or migrate your data by importing it into Re:ANIME.
+
+JSON (Re:ANIME)
+Native format with full profile data.
+Export
+Import
+Download
+XML (MyAnimeList)
+Standard schema for tracker compatibility.
+Export
+Import
+Download
+Plain Text
+Simple list format (legacy Re:ANIME).
+Export
+Import
+Download
+Security
+Current Password
+
+Enter your existing password to verify your identity.
+
+New Password
+
+Must be at least 8 characters long.
+
+Confirm New Password
+
+Re-enter your new password to confirm.
+
+Change Password
+Change Email Address
+
+Update the email address associated with your account. You will need to verify the new email address.
+
+New Email Address
+Verify Password
+
+Enter your current password to authorize this email change.
+
+Update Email

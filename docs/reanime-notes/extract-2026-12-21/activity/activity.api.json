@@ -1,0 +1,42 @@
+[
+ {
+  "url": "https://reanime.cz/api/v1/friends/requests",
+  "status": 200,
+  "body": "{\"incoming\":[],\"outgoing\":[],\"success\":true}"
+ },
+ {
+  "url": "https://reanime.cz/api/v1/notifications/count",
+  "status": 200,
+  "body": "{\"anime\":29,\"community\":0,\"friends\":0,\"success\":true,\"system\":0,\"total\":29}"
+ },
+ {
+  "url": "https://reanime.cz/api/v1/user/settings",
+  "status": 200,
+  "body": "{\"defaultLang\":true,\"skipIntro\":true,\"skipOutro\":true,\"autoNext\":true,\"autoPlay\":false,\"showComments\":false,\"publicWatchlist\":false,\"syncPercentage\":80,\"notifLang\":\"all\",\"notifFolders\":[\"COMPLETED\",\"DROPPED\",\"PAUSED\",\"PLANNING\",\"WATCHING\"],\"hideWatching\":false,\"watchingVisibility\":\"public\",\"watchlistVisibility\":\"private\",\"notifFriends\":true,\"notifNews\":true,\"friendActivity\":true}"
+ },
+ {
+  "url": "https://reanime.cz/api/v1/user/level-ups",
+  "status": 200,
+  "body": "{\"levels\":[]}"
+ },
+ {
+  "url": "https://reanime.cz/api/v1/public/J5rdyn/activity?limit=5",
+  "status": 200,
+  "body": "{\"has_more\":false,\"items\":[{\"kind\":\"list\",\"time\":\"2026-11-27T04:13:38.463Z\",\"link\":\"/anime/attack-on-titan-season-3-d5sm7p\",\"folder\":\"PLANNING\",\"anime\":{\"id\":\"d5sm7p\",\"slug\":\"attack-on-titan-season-3-d5sm7p\",\"title\":\"Attack on Titan Season 3\",\"titleRomaji\":\"Shingeki no Kyojin Season 3\",\"cover\":\"https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx99147-AiPDD8cwlCfi.jpg\"}},{\"kind\":\"list\",\"time\":\"2026-11-27T03:55:03.705Z\",\"link\":\"/anime/the-iceblade-sorcerer-shall-rule-the-world-ii-zk4trr\",\"folder\":\"PLANNING\",\"anime\":{\"id\":\"zk4trr\",\"slug\":\"the-iceblade-sorcerer-shall-rule-the-world-ii-zk4trr\",\"title\":\"The Iceblade Sorcerer Shall Rule the World II\",\"titleRomaji\":\"Hyouken no Majutsushi ga Sekai wo Suberu II\",\"cover\":\"https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx212503-sXBpRZr96c4e.jpg\"}}],\"library\":true,\"next_before\":\"\",\"success\":true}"
+ },
+ {
+  "url": "https://reanime.cz/api/v1/user/ws-ticket",
+  "status": 200,
+  "body": "{\"ticket\":\"SjVyZHlu|VXNlcg||1797892957|p|366220acc1716206280868bcc8728c1c54c7f07bc1de09302ff7093b5919ac02\"}"
+ },
+ {
+  "url": "https://reanime.cz/api/v1/friends/presence-grant",
+  "status": 200,
+  "body": "{\"expiresAt\":1797893257,\"grant\":\"SjVyZHlu|1797893257||5015957c4324cc7095647ee4522f078808168e2f4e6c0564f560861f1a9fed70\",\"success\":true,\"usernames\":[]}"
+ },
+ {
+  "url": "https://reanime.cz/api/v1/community/unread-count",
+  "status": 200,
+  "body": "{\"unread_count\":4307}"
+ }
+]

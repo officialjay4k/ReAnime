@@ -1,0 +1,43 @@
+{
+ "found": true,
+ "rect": {
+  "x": 139,
+  "y": 641,
+  "w": 189
+ },
+ "cls": "flex flex-1 flex-col gap-0.5 px-2 pb-3 c-yufc76",
+ "bg": "rgba(0, 0, 0, 0)",
+ "radius": "0px",
+ "buttons": [
+  {
+   "t": "Watching",
+   "cls": "relative flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left transition-colors\n\t\t\t\t\t\t\t\ttext-white/50 hover:bg-white/5 hover:text-white/80\n\t\t\t\t\t\t\t\t c-yufc76",
+   "pressed": null
+  },
+  {
+   "t": "Rewatching",
+   "cls": "relative flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left transition-colors\n\t\t\t\t\t\t\t\ttext-white/50 hover:bg-white/5 hover:text-white/80\n\t\t\t\t\t\t\t\t c-yufc76",
+   "pressed": null
+  },
+  {
+   "t": "Planning",
+   "cls": "relative flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left transition-colors\n\t\t\t\t\t\t\t\tbg-white/10 text-white\n\t\t\t\t\t\t\t\t c-yufc76",
+   "pressed": null
+  },
+  {
+   "t": "Completed",
+   "cls": "relative flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left transition-colors\n\t\t\t\t\t\t\t\ttext-white/50 hover:bg-white/5 hover:text-white/80\n\t\t\t\t\t\t\t\t c-yufc76",
+   "pressed": null
+  },
+  {
+   "t": "Paused",
+   "cls": "relative flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left transition-colors\n\t\t\t\t\t\t\t\ttext-white/50 hover:bg-white/5 hover:text-white/80\n\t\t\t\t\t\t\t\t c-yufc76",
+   "pressed": null
+  },
+  {
+   "t": "Dropped",
+   "cls": "relative flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left transition-colors\n\t\t\t\t\t\t\t\ttext-white/50 hover:bg-white/5 hover:text-white/80\n\t\t\t\t\t\t\t\t c-yufc76",
+   "pressed": null
+  }
+ ]
+}
