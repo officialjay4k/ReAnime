@@ -113,7 +113,9 @@
 			const minY = Math.min(...ys);
 			const maxX = Math.max(...xs);
 			const maxY = Math.max(...ys);
-			const local = cell.map((p) => `${(p.x - minX).toFixed(1)}px ${(p.y - minY).toFixed(1)}px`).join(', ');
+			const local = cell
+				.map((p) => `${(p.x - minX).toFixed(1)}px ${(p.y - minY).toFixed(1)}px`)
+				.join(', ');
 			const ang = Math.round(r() * 360);
 			list.push({
 				left: minX,
@@ -153,6 +155,13 @@
 		});
 	});
 
+	const ICE_FALLBACK =
+		'linear-gradient(135deg, #dcefff 0%, #a8d2f7 38%, #8ec2ee 62%, #cfe7ff 100%)';
+	const FROST_FALLBACK =
+		'radial-gradient(120% 90% at 50% 0%, #ffffffcc 0%, #dceeffaa 35%, #b7d9ff66 62%, transparent 82%)';
+	const iceCss = $derived(ice ? `url('${ice}')` : ICE_FALLBACK);
+	const frostCss = $derived(frost ? `url('${frost}')` : FROST_FALLBACK);
+
 	const letters = 'MERRY CHRISTMAS'.split('');
 	const cx = $derived(size.w / 2);
 	const cy = $derived(size.h / 2);
@@ -166,9 +175,9 @@
 		class="xo c-7l82dr xo-run"
 		class:xo-clip-near={xmas.phase === 'freeze'}
 		class:xo-clip-on={xmas.phase === 'freeze'}
-		style="--xo-hold: 550ms; --xo-late: 530ms; --xo-slow: 1500ms; --xo-w: {size.w}px; --xo-h: {size.h}px; --xo-cx: {cx}px; --xo-cy: {cy}px; --xo-ox: {ox}px; --xo-oy: {oy}px; --xo-ice: url('{ice}'); --xo-frost:
-url('{frost}');"
+		style="--xo-hold: 550ms; --xo-late: 530ms; --xo-slow: 1500ms; --xo-w: {size.w}px; --xo-h: {size.h}px; --xo-cx: {cx}px; --xo-cy: {cy}px; --xo-ox: {ox}px; --xo-oy: {oy}px; --xo-ice: {iceCss}; --xo-frost: {frostCss};"
 	>
+		<div class="xo-base c-7l82dr"></div>
 		<div class="xo-wash c-7l82dr"></div>
 		<i class="xo-ring c-7l82dr"></i>
 		<i class="xo-ring xo-ring-b c-7l82dr"></i>
@@ -294,3 +303,17 @@ url('{frost}');"
 		</div>
 	</aside>
 {/if}
+
+<style>
+	/* The reference fills its sheet with a runtime bitmap over a plain ice-blue
+	   base. The base is opaque and always on, so a slow bitmap or a dropped
+	   canvas can never leave the page showing through the shards. */
+	.xo-base {
+		inset: 0;
+		background-color: #4f96dc;
+		background-image: var(--xo-ice);
+		background-repeat: no-repeat;
+		background-size: var(--xo-w) var(--xo-h);
+		box-shadow: inset 0 0 240px 70px rgb(150 205 255 / 0.45);
+	}
+</style>
