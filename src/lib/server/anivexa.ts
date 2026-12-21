@@ -668,7 +668,7 @@ export async function resolveStreams(
 	anilistId: string | number,
 	ep: string | number,
 	language: 'sub' | 'dub' = 'sub',
-	options: { fast?: boolean; slow?: boolean; only?: string[] } = {}
+	options: { fast?: boolean; slow?: boolean; all?: boolean; only?: string[] } = {}
 ): Promise<ResolveResult> {
 	// The default answer is the whole menu: every provider that carries the episode is asked
 	// and all of them are returned, because the player needs a second and a third button when
@@ -676,6 +676,9 @@ export async function resolveStreams(
 	// enough to start the video; the rest arrive by the second, whole-menu call.
 	const fast = Boolean(options.fast);
 	const slow = Boolean(options.slow) && !fast;
+	// `all` asks for the whole ladder even when a cached answer already holds a usable menu:
+	// the page's background sweep wants every provider, not the first three that answered.
+	const all = Boolean(options.all) && !fast;
 	// `only` exists so a pre-warm sweep can name the hosts that answer us directly. A
 	// provider behind the paid proxy must never be fetched ahead of a viewer: that quota is
 	// for the viewer who actually asked for the episode, and one credit buys the URL a day.
@@ -705,7 +708,7 @@ export async function resolveStreams(
 	const cacheKey = `${id}:${ep}:${language}`;
 	// A one-source answer is not a menu: only `fast` may reuse it.
 	const enough = (value: ResolveResult): boolean =>
-		value.ok && (fast || value.sources.length >= MENU_ENOUGH);
+		value.ok && (fast || (!all && value.sources.length >= MENU_ENOUGH));
 	// A cached one-source answer is not a menu, but it is a free button: the menu sweep keeps
 	// it and asks only the providers it does not already have, so the first viewer's second
 	// call does not repeat the scrape the first call just did.

@@ -5240,6 +5240,7 @@ const streamResolve: Handler = async (ctx) => {
 					// third call the player makes once the menu is already on screen.
 					fast: wantFast,
 					slow: ctx.url.searchParams.get('slow') === '1',
+					all: ctx.url.searchParams.get('all') === '1',
 					// A pre-warm sweep names the direct hosts so it can never spend proxy credits; a
 					only: (ctx.url.searchParams.get('providers') ?? '')
 						.split(',')

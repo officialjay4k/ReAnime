@@ -88,10 +88,23 @@
 			null
 	);
 
-	// What is actually playing: the row the player picked, which is not always the id the
-	// URL named — a title whose named row is absent opens on its first playable source, so
-	// the highlight follows the picture rather than the URL.
-	const activeServerId = $derived<string>(selectedServer?.id ?? server);
+	// The row the URL (or a click) named is the one that must read as active, even while the
+	// resolver is still filling the others: `?server=HD-6` highlights HD-6 the moment that row
+	// exists. Only when the named id never appears does the highlight follow the picture, so a
+	// title missing its named row still marks what is playing.
+	const namedServerId = $derived<string>(pickedServer ?? data.server ?? '');
+	const activeServerId = $derived<string>(
+		(namedServerId &&
+			servers.some(
+				(s: any) =>
+					String(s.id) === namedServerId &&
+					((s.language ?? 'sub') === lang || /^h-?sub$/i.test(String(s.label ?? '').trim()))
+			)
+			? namedServerId
+			: '') ||
+			selectedServer?.id ||
+			server
+	);
 	// A dub the resolver could not fill must not strand the page, so a failed dub
 	// resolution falls back to the sub track.
 	// The catalogue's dub flags are stale (One Piece reports none while the resolver
@@ -212,9 +225,39 @@
 				failure = (err as { message?: string })?.message || 'The resolver did not answer.';
 		} finally {
 			// A failed resolve stays open so the next server pick asks again.
-			if (rows.length) done.add(key);
+			if (rows.length) {
+				done.add(key);
+				void sweepProviders(key, target);
+			}
 			inflight.delete(key);
 			pendingKeys = pendingKeys.filter((entry) => entry !== key);
+		}
+	}
+
+	// The fast sweep asks one provider so the picture starts at once. The rest of the ladder —
+	// every other provider, and every subtitle track they carry — arrives behind it and is
+	// merged in without touching the row that is already playing.
+	const swept = new Set<string>();
+	async function sweepProviders(key: string, target: string): Promise<void> {
+		const id = anime?.anime_id;
+		if (!id || swept.has(key)) return;
+		swept.add(key);
+		try {
+			const res = await get<any>(
+				`/api/v1/stream/resolve?anime=${encodeURIComponent(id)}&ep=${epNumber}&lang=${target}&all=1`,
+				{ signal: AbortSignal.timeout(12_000) }
+			);
+			const have = resolvedByKey.find((entry) => entry.key === key)?.servers ?? [];
+			const seen = new Set(have.map((row: any) => `${row.id}:${row.language ?? 'sub'}`));
+			const extra = ((res?.servers ?? []) as any[]).filter(
+				(row) => row?.hls && !seen.has(`${row.id}:${row.language ?? 'sub'}`)
+			);
+			if (!extra.length) return;
+			resolvedByKey = resolvedByKey.map((entry) =>
+				entry.key === key ? { ...entry, servers: [...entry.servers, ...extra] } : entry
+			);
+		} catch {
+			// The fast ladder is already playing; a slow provider is not an error.
 		}
 	}
 
@@ -1041,7 +1084,6 @@
 			if (!id || seen.has(id)) continue;
 			seen.add(id);
 			out.push({ id, label: String(entry.label ?? id), provider: String(entry.provider ?? '') });
-			if (out.length === 4) break;
 		}
 		return out;
 	};

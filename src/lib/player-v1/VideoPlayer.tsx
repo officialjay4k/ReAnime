@@ -988,6 +988,7 @@ export default function VideoPlayer({
           const position = video.currentTime;
           if (position > 0) onProgressRef.current?.(position, true);
         };
+        art.video?.addEventListener('loadstart', () => { stallSince = 0; silentSince = 0; triedOtherTrack = false; });
         art.on('video:play', () => { setIsPlaying(true); reportPlayback(); });
         art.on('video:pause', () => { setIsPlaying(false); reportPlayback(); flushPosition(); });
         art.video?.addEventListener('seeked', reportPlayback);
@@ -1027,6 +1028,10 @@ export default function VideoPlayer({
     let silencePoll: number | null = null;
     let silentSince = 0;
     let triedOtherTrack = false;
+    // A source whose host is dead never fires an error: the manifest request fails and the
+    // loader retries, leaving the element at readyState 0 with no metadata and no message.
+    // The same poll watches for that, because a black frame is not a diagnosis.
+    let stallSince = 0;
     const decodedAudio = (video: HTMLVideoElement | null | undefined): number | null => {
       if (!video) return null;
       const el = video as any;
@@ -1037,17 +1042,27 @@ export default function VideoPlayer({
     silencePoll = window.setInterval(() => {
       if (!isMounted) return;
       const video = artRef.current?.video;
+      if (!video) return;
       const bytes = decodedAudio(video);
-      if (bytes === null || !video) {
-        if (silencePoll !== null) window.clearInterval(silencePoll);
-        silencePoll = null;
+      // The poll outlives the source it was started for: a player that swaps its own URL keeps
+      // the same instance, and stopping the timer on the first healthy source is what left a
+      // dead one un-diagnosed for the rest of the session.
+      if (video.readyState === 0) {
+        if (!stallSince) stallSince = Date.now();
+        if (Date.now() - stallSince > 8000) {
+          stallSince = 0;
+          setAudioNotice('This server is not answering — switching to another');
+          void onError?.();
+        }
         return;
       }
+      stallSince = 0;
+      if (bytes === null) return;
       // Only "no sample at all" counts as broken: a healthy stream stops decoding
       // once the buffer ahead is full, and a plateau is not a fault.
       if (bytes > 0) {
-        if (silencePoll !== null) window.clearInterval(silencePoll);
-        silencePoll = null;
+        silentSince = 0;
+        triedOtherTrack = false;
         return;
       }
       if (video.paused || video.currentTime < 2 || video.muted || video.volume === 0) {
@@ -1067,8 +1082,7 @@ export default function VideoPlayer({
         return;
       }
       if (silentFor > 6500) {
-        if (silencePoll !== null) window.clearInterval(silencePoll);
-        silencePoll = null;
+        silentSince = 0;
         setAudioNotice('No sound on this server — switching to another');
         void onError?.();
       }
