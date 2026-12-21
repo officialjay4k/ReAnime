@@ -57,8 +57,7 @@
 	const account: Record<string, string> = {
 		'Show comments': 'showComments',
 		'Friend activity': 'friendActivity',
-		News: 'notifNews',
-		'Friend requests': 'notifFriends'
+		News: 'notifNews'
 	};
 	const playbackKeys = new Set(['autoPlay', 'autoNext', 'skipIntro', 'skipOutro', 'preferDub']);
 
@@ -420,6 +419,15 @@
 			group.dataset.wired = '1';
 			const buttons = Array.from(group.querySelectorAll<HTMLButtonElement>('button[role="radio"]'));
 			const paint = () => {
+				// A visitor has no answer to show: the reference leaves all three tiers
+				// unselected rather than guessing "Everyone".
+				if (!signedIn) {
+					buttons.forEach((button) => {
+						button.classList.remove('active');
+						button.setAttribute('aria-checked', 'false');
+					});
+					return;
+				}
 				const current = String(accountState[key] ?? 'public');
 				let index = 0;
 				buttons.forEach((button, i) => {
@@ -731,27 +739,6 @@
 		button.addEventListener('click', () => (ui.authOpen = true));
 	}
 
-	/** Guests keep playback and display options; the account, notification,
-	 *  privacy, sync and security groups are hidden outright. */
-	function hideMemberOnly() {
-		const shell = root ?? document.querySelector('.settings-shell');
-		if (!shell) return;
-		const hidden = ['Notifications', 'Privacy', 'Tracking'];
-		for (const title of shell.querySelectorAll<HTMLElement>('.pref-group-title')) {
-			if (!hidden.includes(title.textContent?.trim() ?? '')) continue;
-			title.style.display = 'none';
-			let el = title.nextElementSibling;
-			while (el && !el.classList.contains('pref-group-title')) {
-				(el as HTMLElement).style.display = 'none';
-				el = el.nextElementSibling;
-			}
-		}
-		for (const id of ['notifications', 'privacy', 'tracking']) {
-			const section = document.getElementById(`section-${id}`);
-			if (section) section.style.display = 'none';
-		}
-	}
-
 	// The reveal buttons are icon-only and ship without a handler; without one the
 	// field stays masked and the button reads as broken to a screen reader.
 	function togglePw(event: MouseEvent) {
@@ -769,6 +756,7 @@
 		wireNav();
 		wireScrollSpy();
 		wireToggles();
+			wireFolders();
 		if (signedIn) wireSettings({ state: accountState, save: saveAccount, sync });
 		if (!signedIn) wireGuest();
 	});
@@ -1323,19 +1311,6 @@
 									class="toggle-switch active c-vqvdfg"
 									><span class="toggle-thumb active c-vqvdfg"></span></button
 								> <span class="pref-label c-vqvdfg">Friend activity</span>
-							</div>
-						</div>
-						<div class="pref-item c-vqvdfg">
-							<div class="pref-desc c-vqvdfg">
-								<h3>Friend requests</h3>
-								<p>Alerts when someone asks to add you.</p>
-							</div>
-							<div class="pref-control c-vqvdfg">
-								<button
-									type="button"
-									aria-label="Toggle Friend requests"
-									class="toggle-switch c-vqvdfg"><span class="toggle-thumb c-vqvdfg"></span></button
-								> <span class="pref-label c-vqvdfg">Friend requests</span>
 							</div>
 						</div>
 						<div class="pref-item c-vqvdfg">

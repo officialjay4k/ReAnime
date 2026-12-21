@@ -193,6 +193,31 @@ wording and toast strings were rewritten to that model; a failed write reverts
 the control and says `Failed to update setting` (`Failed to update preference`
 for the notification rows).
 
+## The visitor's screen, measured (2026-12-16)
+
+A fresh browser with empty storage, both sites, same viewport. The reference
+does not hide the member groups behind the sign-in card — it renders all twenty
+rows and puts a small card at the top of the column — so ours does the same.
+
+| Reading | reanime.cz | this build |
+|---|---|---|
+| Rows rendered | 20 (14 switches, 1 radio row, 1 folder row, 2 tiers, 1 slider) | 20 |
+| Group titles | Playback, Display, Notifications, Episode Notifications, Privacy, Tracking, Sync, Security | identical |
+| Dim watched / Global chat / Sidebar | on, on, on | on, on, on |
+| News / Friend activity | on, off | on, off |
+| Every other switch | off | off |
+| Language radio | `all` | `all` |
+| Watchlist folders | Watching, Rewatching, Planning, Paused ticked | same four |
+| Privacy tiers | **no** tier marked | no tier marked |
+| Sync threshold | 80, disabled | 80, disabled |
+| `localStorage` after load | `project_r_guest`, `project_r_xmas_hint` | identical |
+| Sign-in card | small card at the top of the column | same |
+
+Two fixes came out of that pass: the folder boxes were painted by a wiring
+function nothing called (so a visitor saw six empty boxes and a member lost the
+saved set on every load), and the tier control painted "Everyone" for a visitor
+where the reference paints nothing.
+
 ## Where the client bundle settled open questions
 
 The `nodes_37` chunk on the live site holds the screen's own code, and reading it
