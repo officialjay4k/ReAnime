@@ -3,6 +3,7 @@ import slugAliases from '../../../data/slug-aliases.json';
 
 import { searchCatalog } from '$lib/server/search-catalog';
 import { availability } from '$lib/server/availability';
+import { tagsFor } from '$lib/server/tags';
 
 /**
  * Per-title detail rows: the AniList/TMDB metadata for each catalogue entry,
@@ -128,7 +129,7 @@ const synthesise = (id: string, row: any): Detail => {
 		last_episode: null,
 		last_episode_aired_at: null,
 		last_updated: null,
-		tags: [],
+		tags: tagsFor(row.anilist_id),
 		external_links: [],
 		rankings: [],
 		next_airing_episode: null,
@@ -217,9 +218,8 @@ export function relatedFor(id: string): { characters: any; recommendations: any 
  * captured, so it is the fallback rather than the source.
  */
 export function charactersFor(id: string): { characters: any[]; languages: string[] } | null {
-	cast ??= loadSnapshot<Record<string, { characters: any[]; languages: string[] }>>(
-		'characters.json.gz'
-	);
+	cast ??=
+		loadSnapshot<Record<string, { characters: any[]; languages: string[] }>>('characters.json.gz');
 	const key = aliasMap()[id] ?? id;
 	const own = cast[key] ?? cast[id];
 	if (own?.characters?.length) return own;

@@ -2,6 +2,7 @@ import { error, redirect } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
 import { detailFor, withSynopsis } from '$lib/server/anime-detail';
 import { resolveAnime } from '$lib/server/anime-resolve';
+import { tagsFor } from '$lib/server/tags';
 import { canonicalSlug } from '$lib/server/slugs';
 import { currentUser, episodesFor } from '$lib/server/store';
 import { db } from '$lib/server/db';
@@ -119,6 +120,10 @@ export const load: PageServerLoad = async ({ params, cookies, url }) => {
 	}
 
 	if (!detail) throw error(404, 'Anime not found');
+
+	// The reference's payload always carries AniList tags; rows described from the
+	// catalogue alone do not, so the Tags section is filled from the tag index.
+	if (!(detail.anime.tags ?? []).length) detail.anime.tags = tagsFor(detail.anime.anilist_id);
 
 	const session = currentUser(cookies);
 	const progress = session

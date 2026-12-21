@@ -124,6 +124,7 @@ import { availability } from '$lib/server/availability';
 import { searchCatalog } from '$lib/server/search-catalog';
 import { filterVocabulary, facetCounts, facetValues } from '$lib/server/filters';
 import { animeFor, charactersFor, relatedFor } from '$lib/server/anime-detail';
+import { tagsFor } from '$lib/server/tags';
 import { remoteRelated, resolveAnime as resolveRemoteAnime } from '$lib/server/anime-resolve';
 import { QUESTS, claimDaily, dailyState } from '$lib/server/economy';
 import { lobbyPage } from '$lib/server/w2g';
@@ -1324,6 +1325,7 @@ const animeDetail: Handler = async (ctx) => {
 		(await resolveRemoteAnime(ctx.params.slug)) ??
 		searchCatalog().anime.find((a) => a.anime_id === ctx.params.slug);
 	if (!anime) return json({ error: 'Anime not found' }, { status: 404 });
+	if (!(anime.tags ?? []).length) anime.tags = tagsFor(anime.anilist_id);
 	const store = db();
 	const detailEpisodes = episodesFor(anime);
 	// Count the dub from the rows the page will actually list, so the counter and the
@@ -3507,57 +3509,57 @@ const notificationsRead: Handler = (ctx) => {
  *  subscribed against. WebCrypto hands back the uncompressed point as `raw`,
  *  which is exactly what `applicationServerKey` wants once base64url'd. */
 async function ensurePushKeys() {
-        const store = db() as any;
-        if (store.push_keys?.publicKey) return store.push_keys;
-        const pair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, [
-                'sign',
-                'verify'
-        ]);
-        const raw = new Uint8Array(await crypto.subtle.exportKey('raw', pair.publicKey));
-        const jwk = await crypto.subtle.exportKey('jwk', pair.privateKey);
-        const publicKey = btoa(String.fromCharCode(...raw))
-                .replace(/\+/g, '-')
-                .replace(/\//g, '_')
-                .replace(/=+$/, '');
-        store.push_keys = { publicKey, privateKey: String(jwk.d ?? '') };
-        save();
-        return store.push_keys;
+	const store = db() as any;
+	if (store.push_keys?.publicKey) return store.push_keys;
+	const pair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, [
+		'sign',
+		'verify'
+	]);
+	const raw = new Uint8Array(await crypto.subtle.exportKey('raw', pair.publicKey));
+	const jwk = await crypto.subtle.exportKey('jwk', pair.privateKey);
+	const publicKey = btoa(String.fromCharCode(...raw))
+		.replace(/\+/g, '-')
+		.replace(/\//g, '_')
+		.replace(/=+$/, '');
+	store.push_keys = { publicKey, privateKey: String(jwk.d ?? '') };
+	save();
+	return store.push_keys;
 }
 
 const vapidPublicKey: Handler = async () => {
-        const keys = await ensurePushKeys();
-        return ok({ publicKey: keys.publicKey });
+	const keys = await ensurePushKeys();
+	return ok({ publicKey: keys.publicKey });
 };
 
 const pushSubscribe: Handler = async (ctx) => {
-        const user = authed(ctx);
-        const body = await ctx.request.json().catch(() => null);
-        if (!body?.endpoint) return ok({ success: false, error: 'Missing subscription' }, 400);
-        const store = db() as any;
-        store.push_subscriptions = (store.push_subscriptions ?? []).filter(
-                (row: any) => !(row.user_id === user.id && row.endpoint === body.endpoint)
-        );
-        store.push_subscriptions.push({
-                id: crypto.randomUUID(),
-                user_id: user.id,
-                endpoint: body.endpoint,
-                keys: body.keys ?? null,
-                created_at: new Date().toISOString()
-        });
-        save();
-        return ok({ success: true });
+	const user = authed(ctx);
+	const body = await ctx.request.json().catch(() => null);
+	if (!body?.endpoint) return ok({ success: false, error: 'Missing subscription' }, 400);
+	const store = db() as any;
+	store.push_subscriptions = (store.push_subscriptions ?? []).filter(
+		(row: any) => !(row.user_id === user.id && row.endpoint === body.endpoint)
+	);
+	store.push_subscriptions.push({
+		id: crypto.randomUUID(),
+		user_id: user.id,
+		endpoint: body.endpoint,
+		keys: body.keys ?? null,
+		created_at: new Date().toISOString()
+	});
+	save();
+	return ok({ success: true });
 };
 
 const pushUnsubscribe: Handler = (ctx) => {
-        const user = authed(ctx);
-        const endpoint = ctx.url.searchParams.get('endpoint') ?? '';
-        const store = db() as any;
-        const before = (store.push_subscriptions ?? []).length;
-        store.push_subscriptions = (store.push_subscriptions ?? []).filter(
-                (row: any) => !(row.user_id === user.id && row.endpoint === endpoint)
-        );
-        if (store.push_subscriptions.length !== before) save();
-        return ok({ success: true });
+	const user = authed(ctx);
+	const endpoint = ctx.url.searchParams.get('endpoint') ?? '';
+	const store = db() as any;
+	const before = (store.push_subscriptions ?? []).length;
+	store.push_subscriptions = (store.push_subscriptions ?? []).filter(
+		(row: any) => !(row.user_id === user.id && row.endpoint === endpoint)
+	);
+	if (store.push_subscriptions.length !== before) save();
+	return ok({ success: true });
 };
 
 const notificationDelete: Handler = async (ctx) => {

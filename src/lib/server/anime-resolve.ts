@@ -16,6 +16,7 @@ const QUERY = `query($id:Int,$search:String,$status:[MediaStatus]){
     id idMal title{romaji english native} description(asHtml:true)
     coverImage{extraLarge large medium color} bannerImage
     format status season seasonYear episodes duration genres averageScore popularity
+    tags{id name description category rank isGeneralSpoiler isMediaSpoiler isAdult}
     studios(isMain:true){nodes{name}}
     startDate{year month day} endDate{year month day}
     trailer{id site} isAdult synonyms
@@ -247,7 +248,16 @@ function toAnime(media: any, id: string): any {
 		last_episode: null,
 		last_episode_aired_at: null,
 		last_updated: null,
-		tags: [],
+		tags: (media.tags ?? []).map((tag: any) => ({
+			id: tag.id,
+			name: tag.name,
+			description: tag.description ?? '',
+			category: tag.category ?? '',
+			rank: tag.rank ?? 0,
+			is_general_spoiler: Boolean(tag.isGeneralSpoiler),
+			is_media_spoiler: Boolean(tag.isMediaSpoiler),
+			is_adult: Boolean(tag.isAdult)
+		})),
 		external_links: (media.externalLinks ?? []).map((link: any) => ({
 			id: link.id,
 			language: '',

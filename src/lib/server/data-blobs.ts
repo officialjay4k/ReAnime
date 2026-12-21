@@ -15,6 +15,7 @@ import episodesBlob from '../../../data/episodes-full.json.gz.b64?raw';
 import episodeMetaBlob from '../../../data/episodes-meta.json.gz.b64?raw';
 import airingBlob from '../../../data/airing.json.gz.b64?raw';
 import catalogBlob from '../../../data/search-catalog.json.gz.b64?raw';
+import tagsBlob from '../../../data/tags.json.gz.b64?raw';
 
 const BLOBS: Record<string, string> = {
 	'anime-detail.json.gz': detailBlob,
@@ -22,7 +23,8 @@ const BLOBS: Record<string, string> = {
 	'characters.json.gz': charactersBlob,
 	'episodes-full.json.gz': episodesBlob,
 	'episodes-meta.json.gz': episodeMetaBlob,
-	'airing.json.gz': airingBlob
+	'airing.json.gz': airingBlob,
+	'tags.json.gz': tagsBlob
 };
 
 /** Gunzipped snapshot text, from disk when present and from the bundle otherwise. */

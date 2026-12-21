@@ -26,3 +26,5 @@ test-results/
 blob-report/
 .tmp-intel/
 nohup.out
+# Plain tag index is 8 MB; the gz snapshot and its inlined base64 are what ship.
+data/tags.json
