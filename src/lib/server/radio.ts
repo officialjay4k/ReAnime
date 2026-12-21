@@ -88,6 +88,12 @@ function advance() {
 	}
 }
 
+/** Tests drive the relay boundary without touching the network. */
+export function __resetRelay() {
+	relay = null;
+	relayFetchedAt = 0;
+}
+
 export const radio = {
 	async state(): Promise<{
 		now: (Track & { elapsed: number; listeners: number }) | null;

@@ -1,6 +1,6 @@
 import './isolate-data-dir';
 import { describe, expect, it } from 'vitest';
-import { radio } from '$lib/server/radio';
+import { radio, __resetRelay } from '$lib/server/radio';
 import { call } from './helpers/api';
 
 /**
@@ -11,7 +11,19 @@ import { call } from './helpers/api';
  */
 describe('radio station', () => {
 	it('answers an empty station instead of 404', async () => {
-		const res = await call(null, '/radio');
+		// With no member requests and the relay unreachable the station is empty;
+		// that must still be a 200 with `now: null`, not a 404.
+		const realFetch = globalThis.fetch;
+		globalThis.fetch = (async () => new Response('{}', { status: 503 })) as typeof fetch;
+		__resetRelay();
+
+		let res;
+		try {
+			res = await call(null, '/radio');
+		} finally {
+			globalThis.fetch = realFetch;
+			__resetRelay();
+		}
 
 		expect(res.status).toBe(200);
 		expect(res.body.now).toBeNull();
