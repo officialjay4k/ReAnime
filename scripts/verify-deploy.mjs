@@ -121,9 +121,22 @@ for (const page of pages) {
 		const res = await getAsset(ref);
 		if (res.status !== 200) missing.push(`${res.status} ${ref}`);
 	}
-	if (missing.length) {
+	// A deploy swaps the asset set before every PoP has the new document, so a
+	// chunk can answer 404 for a few seconds. Ask again before calling it a failure.
+	let stillMissing = missing;
+	for (let attempt = 0; attempt < 3 && stillMissing.length; attempt++) {
+		await sleep(8000);
+		const again = [];
+		for (const entry of stillMissing) {
+			const ref = entry.slice(entry.indexOf(' ') + 1);
+			const res = await getAsset(ref);
+			if (res.status !== 200) again.push(`${res.status} ${ref}`);
+		}
+		stillMissing = again;
+	}
+	if (stillMissing.length) {
 		failures.push(
-			`${page} names ${missing.length} chunk(s) that do not load:\n    ${missing.slice(0, 8).join('\n    ')}`
+			`${page} names ${stillMissing.length} chunk(s) that do not load:\n    ${stillMissing.slice(0, 8).join('\n    ')}`
 		);
 	}
 }
