@@ -468,22 +468,25 @@ export function search(query: string, opts: SearchOpts = {}): Anime[] {
 		hits = opts.country.toUpperCase() === 'JP' ? hits : [];
 	}
 	switch (opts.sort) {
-		// The site sends `<field>_desc`; bare names stay for older links.
-		case 'score':
+		// Only `<field>_<dir>` is honoured, and only for score, popularity and year:
+		// measured on the reference, `sort=title`, `sort=az`, `sort=newest` and the bare
+		// `sort=score` all answer with the plain catalogue order.
 		case 'score_desc':
-			// "Score" ranks by the catalogue's composite score, which follows
-			// popularity — upstream returns the same order for both options.
 			return [...hits].sort(
-				(a, b) => b.popularity - a.popularity || b.average_score - a.average_score
+                                (a, b) => b.average_score - a.average_score || b.popularity - a.popularity
 			);
-		case 'newest':
+		case 'score_asc':
+			return [...hits].sort(
+                                (a, b) => a.average_score - b.average_score || a.popularity - b.popularity
+			);
 		case 'year_desc':
-			return [...hits].sort((a, b) => b.season_year - a.season_year);
-		case 'popularity':
+		        return [...hits].sort((a, b) => b.season_year - a.season_year);
+		case 'year_asc':
+		        return [...hits].sort((a, b) => a.season_year - b.season_year);
 		case 'popularity_desc':
-			return [...hits].sort((a, b) => b.popularity - a.popularity);
-		case 'title':
-			return [...hits].sort((a, b) => a.title.user_preferred.localeCompare(b.title.user_preferred));
+		        return [...hits].sort((a, b) => b.popularity - a.popularity);
+		case 'popularity_asc':
+		        return [...hits].sort((a, b) => a.popularity - b.popularity);
 		default:
 			// Browsing keeps the catalogue's own popularity order; a query is ranked
 			// by relevance, then by the tighter title (for "one", ONE PIECE outranks

@@ -2088,3 +2088,34 @@ form cannot be completed headlessly because of the human check, and the API
 answers 400 without it. The pass is recorded as UNTESTED rather than faked with
 a seeded account, and the unblock is a throwaway account the owner creates in
 that store or a second server pointed at a scratch data dir.
+
+## Sort is `<field>_<dir>`, and only for three fields
+
+Measured on the reference on 2026-12-21, `/api/v1/search?limit=8&sort=…` with no
+query:
+
+| `sort` | first rows (score / popularity / year) |
+|---|---|
+| `score_desc` | 100, 91, 91, 90, 90 — ordered by score, not popularity |
+| `score_asc` | 0, 0, 0, 0 — the unscored tail |
+| `popularity_desc` | 1018025, 962587, 893546 |
+| `popularity_asc` | the four lowest popularities |
+| `year_desc` | 2028, 2028, 2027 |
+| `year_asc` | the zero-year rows first |
+| `score`, `popularity`, `newest`, `title`, `az` | the plain catalogue order |
+
+So the handler honours `<field>_<dir>` for score, popularity and year and ignores
+everything else, including the bare field names. Our store used to send
+`score_desc` down the popularity branch and to alphabetise `title`, which made
+the page's Score option a lie; it now follows the table above, with popularity as
+the tiebreak inside equal scores. That tiebreak is a guess only for the no-query
+case — the reference's 90 group is `572254, 148559, 54356, 117042, 182745`,
+which is neither ascending nor descending popularity, and no other field
+explains it (equal `anilist_id` is not visible in the search rows). With a query
+the tiebreak is measured: `q=naruto&sort=score_desc` gives Shippuuden (82,
+590165) before ROAD OF NARUTO (82, 20186), i.e. popularity descending. Our
+answer for that request is now the same five rows in the same order.
+
+`newest` and `title` falling through to the default is also measured, but it is
+only reachable by hand-written URLs: the page's sort menu sends `popularity_desc`,
+`score_desc` or `year_desc`.

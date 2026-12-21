@@ -7,6 +7,42 @@ is gone. Next: the Sub/Dub filter buttons in the episode list header.
 
 # Harness progress
 
+## 2026-12-21d — the Score sort actually sorts by score
+
+**Search (49a05193).** The sort menu offers Popularity, Score and Year, and the
+Score option was doing nothing: `search()` in `src/lib/server/store.ts` sent
+`score_desc` down the popularity branch, with a comment claiming the reference
+returns the same order for both. It does not. Measured on the live API:
+
+* `sort=score_desc` → 100, 91, 91, 90, 90 (score order), while
+  `sort=popularity_desc` → 1018025, 962587, 893546 (popularity order);
+* `sort=score_asc` → the unscored tail; `year_asc` → the zero-year rows;
+* `sort=score`, `sort=popularity`, `sort=newest`, `sort=title`, `sort=az` → the
+  plain catalogue order, so only `<field>_<dir>` counts;
+* `q=naruto&sort=score_desc` → Shippuuden (82, 590165), ROAD OF NARUTO (82,
+  20186), NARUTO (80), THE LAST (76), ROAD TO NINJA (74), so equal scores fall
+  back to popularity descending.
+
+The switch now implements exactly that table. Our `/api/v1/search?q=naruto&
+sort=score_desc` answers with those same five rows in that same order, and the
+page's Score radio (`/search?sort=score_desc`) paints 10, 9.1, 9.1, 9, 9, 9 —
+strictly descending, where before it was 8.5, 8.3, 8.4, 8.4, 7.7, 8.9. The
+tiebreak for equal scores without a query is the one remaining guess; noted in
+`DECISIONS.md`.
+
+**Other user surfaces checked in the same pass, nothing to change.** Carousel:
+Next moves the hero from Black Clover S2 to ONE PIECE. Notifications: a fresh
+account shows `You are all caught up.` with MARK ALL READ disabled (correct, no
+unread), and `POST /api/v1/notifications/mark-all-read` answers `200
+{"success":true}` when called directly. Random: `/random` rolls, then lands on
+`/anime/<slug>` (Hunter x Hunter on the run recorded). Watch2Gether signed out
+is byte-identical to production, including the hidden Host-a-room control and
+the `Start a party from any anime page` hint. Leaderboard renders the podium,
+open slots 2 and 3, and `No comments this week yet.` with no horizontal overflow
+at 390 and 1440. Profile: `/@<user>` resolves for the throwaway account.
+Christmas snow: the `TRY IT` affordance and the snow layer are present on `/home`.
+
+
 ## 2026-12-21c — the shop stops asking for art that does not exist
 
 **Shop tile (found while diffing the worker against the node build).** Every tile
