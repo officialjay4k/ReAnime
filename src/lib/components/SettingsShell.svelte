@@ -31,8 +31,7 @@
 		'Dim watched episodes': 'dimWatched',
 		'Global chat': 'globalChat',
 		Sidebar: 'sidebar',
-		'Anime titles': 'romaji',
-		'Disable Ads': 'disableAds'
+		'Anime titles': 'romaji'
 	};
 	// Playback preferences belong to the account so they follow the user between
 	// devices; they are mirrored into the player's localStorage fast path.
@@ -150,7 +149,6 @@
 		ui.romajiTitles = deviceState.romaji;
 		ui.chatVisible = deviceState.globalChat;
 		ui.dimWatched = deviceState.dimWatched;
-		ui.disableAds = deviceState.disableAds;
 		ui.persist();
 	}
 
@@ -240,6 +238,8 @@
 		for (const item of shell.querySelectorAll<HTMLElement>('.pref-item')) {
 			const title = item.querySelector('.pref-desc h3')?.textContent?.trim() ?? '';
 			const key = device[title] ?? playback[title] ?? account[title];
+			// "Disable Ads" is inert on the reference: the switch does not move for a
+			// guest or a member, writes nothing and calls nothing.
 			if (!key) continue;
 			const isDevice = title in device;
 			const isPlayback = title in playback;

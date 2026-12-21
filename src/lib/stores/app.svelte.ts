@@ -19,23 +19,15 @@ const read = <T>(key: string, fallback: T): T => {
 	}
 };
 
-/** `disable_ads` is the one device preference the site stores without the
- *  `project_r_` prefix; the value is the string "true"/"false". */
+/** Older builds stored the ad answer under `disable_ads` without the prefix. The
+ *  reference writes no ads key at all — its switch is inert — so this only reads
+ *  a legacy value and never writes. */
 const readAds = (): boolean => {
 	if (!browser) return false;
 	try {
 		return localStorage.getItem('disable_ads') === 'true';
 	} catch {
 		return false;
-	}
-};
-
-const writeAds = (value: boolean) => {
-	if (!browser) return;
-	try {
-		localStorage.setItem('disable_ads', String(value));
-	} catch {
-		/* storage blocked: the choice just will not persist */
 	}
 };
 
@@ -127,7 +119,6 @@ class UiState {
 		keep('zoom', this.zoom);
 		keep('xmas_theme', this.xmasTheme);
 		keep('dim_watched', this.dimWatched);
-		writeAds(this.disableAds);
 		keep('ep_lang_filter', this.epLangFilter);
 	}
 }
