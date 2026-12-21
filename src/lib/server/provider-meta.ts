@@ -11,7 +11,7 @@ import { resolverBase } from './anivexa';
  */
 export type ProviderAvailability = { provider: string; sub: number; dub: number; ms: number };
 
-const DEADLINE_MS = Number(process.env.STREAM_AVAILABILITY_TIMEOUT_MS ?? 4_000);
+const DEADLINE_MS = Number(process.env.STREAM_AVAILABILITY_TIMEOUT_MS ?? 9_000);
 const TTL_MS = Number(process.env.STREAM_AVAILABILITY_TTL_MS ?? 30 * 60_000);
 // The hosts that answered the episode probe in under eight seconds. The others either
 // hang or carry nothing, and asking them would only lengthen the wait.

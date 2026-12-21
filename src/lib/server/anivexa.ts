@@ -750,7 +750,10 @@ export async function resolveStreams(
 			].slice(0, PROVIDER_LIMIT)
 		: slow
 				? SLOW_PLAN.filter((provider) => !breakerOpen(provider))
-				: menuOrder(queue.filter((provider) => !seeded.has(provider))).slice(0, MENU_PROVIDER_LIMIT);
+				// The menu answers "what can I watch this on", so it asks every provider rather than the
+				// ones the breaker happens to like today: a host that failed one title still carries this
+				// one, and dropping it silently is what left titles with a single button.
+				: menuOrder(PROVIDERS.filter((provider) => !seeded.has(provider))).slice(0, MENU_PROVIDER_LIMIT);
 	const tried: string[] = [];
 	const flaky: string[] = [];
 	// Providers that answered 'nothing' on the first ask: the sibling fills its own cache
