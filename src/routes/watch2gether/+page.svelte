@@ -14,6 +14,32 @@
 		friends: "Friends' Rooms",
 		mine: 'My Rooms'
 	};
+	const emptyCopy: Record<(typeof tabs)[number], { title: string; body: string }> = {
+		all: {
+			title: 'No parties right now',
+			body: 'Be the first — start a party from any anime page.'
+		},
+		live: {
+			title: 'No parties right now',
+			body: 'Be the first — start a party from any anime page.'
+		},
+		waiting: {
+			title: 'No parties right now',
+			body: 'Be the first — start a party from any anime page.'
+		},
+		ended: {
+			title: 'No parties right now',
+			body: 'Be the first — start a party from any anime page.'
+		},
+		friends: {
+			title: "Sign in to see your friends' rooms",
+			body: 'Rooms hosted by friends are listed here once you are signed in.'
+		},
+		mine: {
+			title: 'You have no rooms',
+			body: 'Start one from any anime page to host your own watch party.'
+		}
+	};
 
 	let feed = $state<any>(page.data.feed?.data ?? { rooms: [], total: 0, total_pages: 1 });
 	let tab = $state<(typeof tabs)[number]>('all');
@@ -143,14 +169,28 @@
 		<h2 class="sr-only">Open rooms</h2>
 
 		{#if rows.length === 0 && !working}
-			<div class="py-24 text-center">
-				<p class="text-sm text-zinc-500">No rooms in this view right now.</p>
-				<p class="mt-2 text-xs text-zinc-400">Rooms appear here as soon as somebody opens one.</p>
-				<a
-					class="mt-6 inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition hover:brightness-110"
-					style="background:#a3e635;color:#0a0a0a"
-					href="/search">Find something to watch</a
+			<div class="px-4 py-24 text-center">
+				<svg
+					viewBox="0 0 24 24"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="2"
+					stroke-linecap="round"
+					stroke-linejoin="round"
+					aria-hidden="true"
+					class="mx-auto h-10 w-10 text-zinc-600"
 				>
+					<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+					<circle cx="9" cy="7" r="4"></circle>
+					<path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+					<path d="M16 3.128a4 4 0 0 1 0 7.744"></path>
+				</svg>
+				<h3 class="mt-4 text-base font-semibold text-white">
+					{tab === 'friends' && session.user
+						? "Friends' rooms are on the way"
+						: emptyCopy[tab].title}
+				</h3>
+				<p class="mx-auto mt-2 max-w-md text-sm text-zinc-500">{emptyCopy[tab].body}</p>
 			</div>
 		{:else}
 			<div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">

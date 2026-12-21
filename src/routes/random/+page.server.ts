@@ -1,14 +1,13 @@
-import { redirect } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
 import { search } from '$lib/server/store';
 
 /**
- * "Random" sends the browser to a real detail page so the URL, the resume rail
- * and the share metadata all behave like any other anime visit.
+ * The reference answers /random with its own page and rolls a die in the client
+ * before navigating, so the URL keeps 200 and the shell paints immediately.
  */
 export const load: PageServerLoad = async () => {
-const pool = search('', { sort: 'popularity' });
-if (!pool.length) throw redirect(302, '/search');
-const pick = pool[Math.floor(Math.random() * Math.min(pool.length, 400))];
-throw redirect(302, `/anime/${pick.anime_id}`);
+	const pool = search('', { sort: 'popularity' });
+	if (!pool.length) return { slug: null as string | null };
+	const pick = pool[Math.floor(Math.random() * Math.min(pool.length, 400))];
+	return { slug: pick.anime_id as string };
 };
