@@ -497,3 +497,20 @@ A ban is checked twice on purpose: `currentUser` refuses a banned session on
 every request, and the login handler refuses to mint a new one, so a ban lands
 even for a client holding a valid cookie. A `ban_until` in the past clears the
 flag on the next read.
+
+## Endpoints we added, which upstream does not serve
+
+These are ours, not copied. They exist because a surface in our build needed a
+number that upstream never exposes. They are marked here so nobody later mistakes
+them for observed traffic.
+
+| Method | Path | Auth | Shape | Why |
+|---|---|---|---|---|
+| GET | `/api/v1/public/{username}/watchlist?limit=` | none | `watchlistPayload` (`entries`, `total`) or 403 | The profile page needs a paged list. Upstream renders the list inside its own `public/{username}` payload; we split it so the page can ask for it separately. Visibility follows `settings.watchlistVisibility` (`public`/`friends`/`private`, default `private`). |
+| GET | `/api/v1/public/{username}/stats` | none | `{episodesWatched, daysWatched, meanScore, titlesScored, inList:{watching,completed,planned,paused,dropped,total}}` or 403 | A profile can say how many titles are in each list but not how much watching that was. Every field is arithmetic over the account's own `progress` and `watchlist` rows; an account with no rows reports zeroes and `meanScore: null`, never a guess. |
+| GET | `/api/v1/health` | none | `{status, database, build, store, edge, …}` | Deploy verification: which commit is live, which backend answered, how big the document is. |
+
+The visibility rule for both public endpoints is one function (`canSee`): the owner
+always sees their own lists, `isPrivate` hides everything, and `friends` requires an
+accepted friendship. `stats` calls the same check as `watchlist`, so the two cannot
+disagree about who may look.
