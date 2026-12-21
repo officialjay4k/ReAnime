@@ -643,7 +643,7 @@
 				: null,
 		resumeAt: () =>
 			data.resume?.currentTime ??
-			(anime ? (readLocalProgress(anime.anime_id, epNumber)?.t ?? 0) : 0),
+			(anime ? (readLocalProgress(anime.anime_id, epNumber)?.currentTime ?? 0) : 0),
 		// Every tick lands here, so a signed-out viewer still resumes where they
 		// stopped and a signed-in one keeps the position if the request fails.
 		mirror: (row) => writeLocalProgress(row.animeId, row.episodeId, row.currentTime, row.duration),
@@ -1517,7 +1517,7 @@
 										autoSkip={autoskip}
 										autoNext={autonext}
 										initialTime={data.resume?.currentTime ??
-											(anime ? (readLocalProgress(anime.anime_id, epNumber)?.t ?? 0) : 0)}
+											(anime ? (readLocalProgress(anime.anime_id, epNumber)?.currentTime ?? 0) : 0)}
 										userId={data.user?.id}
 										maxHeight={data.user ? undefined : 480}
 										onProgress={saveFromPlayer}

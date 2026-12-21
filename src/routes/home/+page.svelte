@@ -66,6 +66,14 @@
 		return `/watch/${row.animeId}?${q.toString()}`;
 	};
 
+	/**
+	 * Signed-out viewers have no server row to read, so the rail is rebuilt from this
+	 * device: every `project_r_progress:` entry, newest first, one per anime.
+	 */
+	let guestWatching = $state<
+		{ continueId: string; animeId: string; episodeId: string; language?: string; server?: string; progress: number; anime: any }[]
+	>([]);
+
 	/** Signed in reads the server rows; signed out reads this device. */
 	const continueRows = $derived(watching.length ? watching : guestWatching);
 
@@ -124,14 +132,6 @@
 		latestPages = [(await res.json()) as Row];
 		latestIndex = 0;
 	};
-
-	/**
-	 * Signed-out viewers have no server row to read, so the rail is rebuilt from this
-	 * device: every `project_r_progress:` entry, newest first, one per anime.
-	 */
-	let guestWatching = $state<
-		{ continueId: string; animeId: string; episodeId: string; language?: string; server?: string; progress: number; anime: any }[]
-	>([]);
 
 	onMount(() => {
 		if (data.user) return;
