@@ -6,6 +6,7 @@
 	import { titleOf, post } from '$lib/api';
 	import { ui, toasts } from '$lib/stores/app.svelte';
 	import { session } from '$lib/stores/session.svelte';
+import { dragScroll } from '$lib/actions/drag-scroll';
 
 	const data = $derived(page.data as any);
 	const anime = $derived(data.anime);
@@ -717,6 +718,7 @@
 							role="region"
 							aria-label="Anime information"
 							class="flex touch-pan-y gap-x-6 overflow-x-auto pb-2 select-none md:pb-0"
+							use:dragScroll
 						>
 							{#each info as [label, value]}
 								<div class="flex flex-col gap-1">
@@ -1192,6 +1194,7 @@
 										<div
 											bind:this={segmentBar}
 											class="season-segments no-scrollbar relative mb-4 flex w-full touch-pan-y overflow-x-auto rounded-lg border border-zinc-800/80 bg-zinc-950/60 p-1 select-none sm:inline-flex sm:w-auto sm:max-w-full"
+											use:dragScroll
 											role="tablist"
 											aria-label="Filter related by type"
 										>

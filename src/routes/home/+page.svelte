@@ -6,10 +6,12 @@
 	import NoticeBanner from '$lib/components/NoticeBanner.svelte';
 	import TopTrending from '$lib/components/TopTrending.svelte';
 	import { titleOf } from '$lib/api';
+	import ConfirmDialog from '$lib/components/ConfirmDialog.svelte';
 	import { tmdb } from '$lib/img';
 	import { ui } from '$lib/stores/app.svelte';
 	import { onMount } from 'svelte';
 	import { allLocalProgress, clearLocalProgress } from '$lib/player-v1/progress';
+	import { dragScroll } from '$lib/actions/drag-scroll';
 
 	const data = $derived(page.data as any);
 
@@ -27,6 +29,7 @@
 	type Row = { data: any[]; next_cursor: string | null; has_more: boolean };
 
 	let removed = $state<string[]>([]);
+	let pendingRemove = $state<{ id: string; title: string } | null>(null);
 	let lang = $state<'all' | 'sub' | 'dub'>('all');
 
 	const firstRow = (items: any[] | undefined, cursor: string | null): Row => ({
@@ -71,7 +74,15 @@
 	 * device: every `project_r_progress:` entry, newest first, one per anime.
 	 */
 	let guestWatching = $state<
-		{ continueId: string; animeId: string; episodeId: string; language?: string; server?: string; progress: number; anime: any }[]
+		{
+			continueId: string;
+			animeId: string;
+			episodeId: string;
+			language?: string;
+			server?: string;
+			progress: number;
+			anime: any;
+		}[]
 	>([]);
 
 	/** Signed in reads the server rows; signed out reads this device. */
@@ -144,13 +155,14 @@
 		if (!rows.length) return;
 		void Promise.all(
 			rows.slice(0, 10).map(async (row) => {
-				const res = await fetch(`/api/v1/anime/${encodeURIComponent(row.animeId)}`).catch(() => null);
+				const res = await fetch(`/api/v1/anime/${encodeURIComponent(row.animeId)}`).catch(
+					() => null
+				);
 				if (!res?.ok) return null;
 				const payload = await res.json().catch(() => null);
 				const anime = payload?.anime ?? payload;
 				if (!anime?.title) return null;
-				const pct =
-					row.duration > 0 ? Math.min(100, (row.currentTime / row.duration) * 100) : 0;
+				const pct = row.duration > 0 ? Math.min(100, (row.currentTime / row.duration) * 100) : 0;
 				return {
 					continueId: `guest:${row.animeId}`,
 					animeId: row.animeId,
@@ -182,7 +194,6 @@
 
 	const clock = (seconds: number) =>
 		`${Math.floor((seconds ?? 0) / 60)}:${String(Math.floor((seconds ?? 0) % 60)).padStart(2, '0')}`;
-
 </script>
 
 <svelte:head>
@@ -241,13 +252,11 @@
 					{#if continueRows.length}
 						<div
 							class="-mx-4 flex gap-4 overflow-x-auto px-4 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+							use:dragScroll
 						>
 							{#each continueRows as row, __key (row.continueId + ':' + __key)}
 								<div class="w-[48%] shrink-0 sm:w-[48%] md:w-1/3 lg:w-1/4">
-									<a
-										href={continueHref(row)}
-										class="group/cw relative block select-none"
-									>
+									<a href={continueHref(row)} class="group/cw relative block select-none">
 										<div class="relative cursor-pointer">
 											<div class="relative aspect-video overflow-hidden rounded-md">
 												<img
@@ -280,7 +289,10 @@
 													onclick={(e) => {
 														e.preventDefault();
 														e.stopPropagation();
-														removeContinue(row.continueId);
+														pendingRemove = {
+															id: row.continueId,
+															title: row.anime ? titleOf(row.anime, ui.romajiTitles) : row.animeId
+														};
 													}}
 												>
 													<svg
@@ -642,3 +654,17 @@
 		</div>
 	</div>
 </div>
+
+<ConfirmDialog
+	open={Boolean(pendingRemove)}
+	title="Remove from Continue Watching?"
+	message={`Are you sure you want to remove ${pendingRemove?.title ?? 'this title'} from your continue watching list?`}
+	confirmLabel="Remove"
+	cancelLabel="Cancel"
+	oncancel={() => (pendingRemove = null)}
+	onconfirm={() => {
+		const target = pendingRemove;
+		pendingRemove = null;
+		if (target) void removeContinue(target.id);
+	}}
+/>

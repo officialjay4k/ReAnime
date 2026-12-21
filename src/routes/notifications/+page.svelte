@@ -2,6 +2,7 @@
 	import { page } from '$app/state';
 	import { toasts } from '$lib/stores/app.svelte';
 	import { session } from '$lib/stores/session.svelte';
+import { dragScroll } from '$lib/actions/drag-scroll';
 
 	const data = $derived(page.data as any);
 	let items = $state<any[]>([]);
@@ -108,6 +109,7 @@
 			<div class="animate-fade-in-up w-full" style="animation-delay: 150ms">
 				<div
 					class="no-scrollbar relative flex w-full items-center gap-1.5 overflow-x-auto rounded-xl border border-white/5 bg-[#0a0a0a] p-1.5"
+					use:dragScroll
 				>
 					<div
 						class="tab-rail pointer-events-none absolute inset-x-1.5 bottom-1.5 h-0.5"

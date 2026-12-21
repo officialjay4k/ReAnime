@@ -7,6 +7,7 @@
 	import { session } from '$lib/stores/session.svelte';
 	import { toasts } from '$lib/stores/app.svelte';
 	import { renderMarkdown } from '$lib/markdown';
+import { dragScroll } from '$lib/actions/drag-scroll';
 
 	const data = page.data as any;
 	const formatCount = (n: number) =>
@@ -695,6 +696,7 @@
 							class="flex items-center justify-between gap-2 border-t border-border/40 bg-muted/30 px-3 py-2"
 						>
 							<div class="no-scrollbar flex flex-1 items-center gap-1 overflow-x-auto">
+							use:dragScroll
 								<button
 									type="button"
 									class="rounded p-1.5 text-muted-foreground transition-colors hover:bg-background/80 hover:text-foreground"
@@ -972,6 +974,7 @@
 			<div class="flex flex-col gap-4">
 				<div
 					class="no-scrollbar flex cursor-grab items-center gap-2 overflow-x-auto pb-2 select-none active:cursor-grabbing lg:pb-0"
+					use:dragScroll
 				>
 					{#each categories as option}
 						<button
@@ -990,6 +993,7 @@
 
 				<div
 					class="no-scrollbar flex cursor-grab items-center gap-4 overflow-x-auto pb-2 select-none active:cursor-grabbing lg:pb-0"
+					use:dragScroll
 				>
 					<div
 						class="inline-flex h-8 w-fit items-center justify-center gap-2 rounded-lg bg-transparent p-[3px] text-muted-foreground"
