@@ -240,7 +240,7 @@ const loadFeeds = async (): Promise<FeedArticle[]> => {
  * the flush before the response makes it durable.
  */
 const STORE_ID = 'feed';
-const STORE_MAX = 40;
+const STORE_MAX = 28;
 
 /** Bodies are fetched per article and cached separately; carrying 60 of them here
  *  would put the feed in every document commit. */
