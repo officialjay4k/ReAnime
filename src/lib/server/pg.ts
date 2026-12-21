@@ -55,13 +55,28 @@ export const closePool = async (): Promise<void> => {
 
 // pg-connection-string reads sslmode=require as verify-full, which rejects the
 // pooler's chain; drop it and set ssl explicitly below.
+/** Supabase answers on two poolers: 5432 keeps one server connection per client
+ *  for the client's whole life, 6543 borrows a server connection per statement
+ *  and hands it straight back. Transaction mode keeps a small set of server
+ *  connections warm, so a request never waits for a fresh backend. */
+export const transactionPooler = (): boolean => process.env.PG_POOLER !== 'session';
+
 function connectionString(): string {
 	const raw = url();
 	if (!raw) return '';
 	const parsed = new URL(raw);
 	parsed.searchParams.delete('sslmode');
+	if (parsed.hostname.endsWith('.pooler.supabase.com') && parsed.port === '5432' && transactionPooler()) {
+		parsed.port = '6543';
+	}
 	return parsed.toString();
 }
+
+/** workerd gives a socket to the request that opened it, so a pool cannot be
+ *  shared there. Node keeps its sockets, and one shared pool is exactly what
+ *  stops every request from paying a cold connect. */
+const onWorkers = (): boolean =>
+	typeof navigator !== 'undefined' && /Cloudflare-Workers/i.test(navigator.userAgent ?? '');
 
 let requestSeq = 0;
 let poolSeq = -1;
@@ -86,30 +101,48 @@ function getPool(): Pool {
 		const host = new URL(connectionString()).hostname;
 		const local = host === 'localhost' || host === '127.0.0.1' || host === '::1';
 		const connectStarted = Date.now();
+		const workers = onWorkers();
 		pool = new Pool({
 			connectionString: connectionString(),
-			max: Number(process.env.PG_POOL_MAX ?? 1),
-			idleTimeoutMillis: 10_000,
+			// One client per request is a Worker's ceiling; a Node process can keep
+			// several, which is what a page fanning out over /watch needs.
+			max: Number(process.env.PG_POOL_MAX ?? (workers ? 1 : 4)),
+			// Keeping a client past the pooler's idle timeout is what makes the next
+			// request warm; ten seconds meant nearly every page view paid the handshake.
+			min: workers ? 0 : 1,
+			idleTimeoutMillis: Number(process.env.PG_IDLE_TIMEOUT ?? 60_000),
 			// Workers cancel a request that never answers, so a stalled socket has to fail
 			// on its own timer instead of holding the page open.
 			connectionTimeoutMillis: Number(process.env.PG_CONNECT_TIMEOUT ?? 3_000),
 			keepAlive: true,
-			statement_timeout: Number(process.env.PG_QUERY_TIMEOUT ?? 8_000),
-			// Client-side guard as well: a pooler that stops answering must not leave the
+			// Transaction mode refuses a startup parameter it does not know, and the
+			// statement deadline is enforced client-side anyway.
+			...(transactionPooler()
+				? {}
+				: { statement_timeout: Number(process.env.PG_QUERY_TIMEOUT ?? 8_000) }),
+			// Client-side guard: a pooler that stops answering must not leave the
 			// awaiting request (and every request behind it) pending.
 			query_timeout: Number(process.env.PG_QUERY_TIMEOUT ?? 8_000),
 			ssl: local || url().includes('sslmode=disable') ? false : { rejectUnauthorized: false }
 		});
-		// Sent on the connection itself: the pooler may drop a startup parameter, and a
-		// query that outlives the request holds a pooled connection the next one needs.
-		// No query on a freshly connected client: the pool hands that same client to the
-		// request that triggered the connect, so a SET submitted here queues ahead of the
-		// request's own statement on one connection and, when the pooler stalls, leaves both
-		// waiting. statement_timeout travels as a startup parameter instead.
+		// No SET here: the pool hands a freshly connected client straight to the request
+		// that triggered the connect, so a statement submitted on `connect` queues ahead of
+		// that request's own and, when the pooler stalls, leaves both waiting. Session-mode
+		// statement_timeout travels as a startup parameter instead, and the boot warm-up
+		// below runs outside any request.
 		pool.on('connect', () => {
-			console.log('[pg] connected in', Date.now() - connectStarted, 'ms');
+			console.log('[pg] client connected', Date.now() - connectStarted, 'ms after pool start');
 		});
 		pool.on('error', (err) => console.error('[pg] idle client error', err.message));
+			if (!workers) {
+				// Connect once at boot so the first visitor does not pay the handshake, then
+				// touch the pool every twenty seconds to keep the pooler's backend assigned.
+				void pool.query('select 1').catch(() => {});
+				const beat = setInterval(() => {
+					void pool?.query('select 1').catch(() => {});
+				}, 20_000);
+				beat.unref?.();
+			}
 	}
 	return pool;
 }
