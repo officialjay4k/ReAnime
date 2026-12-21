@@ -5,7 +5,7 @@ import catalogData from '../../../data/catalog.json';
 import slugAliases from '../../../data/slug-aliases.json';
 import { db, save, uid, levelFromXp, type User } from '$lib/server/db';
 import { countersFor, searchCatalog } from '$lib/server/search-catalog';
-import { animeHas, hasTags, knowsPeople } from '$lib/server/filters';
+import { animeHas } from '$lib/server/filters';
 
 export interface Anime {
 	anime_id: string;
@@ -381,12 +381,11 @@ export function search(query: string, opts: SearchOpts = {}): Anime[] {
 		// A name resolved upstream answers for the whole catalogue; one that did not
 		// falls back to the detail snapshot for that name alone.
 		const has = (a: Anime, value: string) => {
-			// The harvested index answers for the whole catalogue; the live upstream
-			// lookup only covers names it has never seen.
-			if (knowsPeople('staff', value)) return animeHas(a.anime_id, 'staff', [value]);
-			const ids = resolved?.get(value.toLowerCase());
-			if (ids) return ids.has(a.anime_id);
-			return animeHas(a.anime_id, 'staff', [value]);
+			// Both sources are real credits: the harvested index covers the whole
+			// catalogue, the live upstream list is complete for one person, so the
+			// answer is their union.
+			if (animeHas(a.anime_id, 'staff', [value])) return true;
+			return resolved?.get(value.toLowerCase())?.has(a.anime_id) ?? false;
 		};
 		hits = hits.filter(
 			(a) => staff.inc.every((value) => has(a, value)) && staff.exc.every((value) => !has(a, value))
