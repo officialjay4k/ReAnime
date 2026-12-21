@@ -54,7 +54,8 @@
 
 	// Chips pop in and out as filters come and go; readers who asked for less motion
 	// get the layout change without the movement.
-	const motion = typeof window !== 'undefined' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+	const motion =
+		typeof window !== 'undefined' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 	const chipMotion = motion ? { duration: 170, y: -6 } : { duration: 0, y: 0 };
 	let expanded = $state(false);
 
@@ -251,12 +252,13 @@
 			return;
 		}
 		const started = performance.now();
-		const duration = Math.min(900, 220 + Math.abs(target - from) * 1.2);
+		// Measured on the reference: 21,969 -> 5,773 took ~604 ms, stepping
+		// almost exactly in step with elapsed time.
+		const duration = 600;
 		let frame = 0;
 		const step = (now: number) => {
 			const progress = Math.min(1, (now - started) / duration);
-			const eased = 1 - Math.pow(1 - progress, 3);
-			shownTotal = Math.round(from + (target - from) * eased);
+			shownTotal = Math.round(from + (target - from) * progress);
 			if (progress < 1) frame = requestAnimationFrame(step);
 		};
 		frame = requestAnimationFrame(step);
@@ -812,36 +814,16 @@
 					<div class="c-1lw77zl flex h-full w-full flex-col">
 						<h2 class="c-1lw77zl sr-only">Results</h2>
 						{#if chips.length}
-							<div
-								class="c-1lw77zl mb-3 flex flex-wrap items-center gap-2"
-								aria-label="Active filters"
-							>
+							<div class="c-1lw77zl mb-3 flex flex-wrap gap-2" aria-label="Active filters">
 								{#each chips as chip (chip.key + ':' + (chip.excluded ? '!' : '') + chip.value)}
 									<button
 										type="button"
 										class="chip c-1lw77zl {chip.excluded ? 'chip-exclude' : ''}"
 										onclick={() => removeChip(chip.key, chip.value)}
-										aria-label="Remove filter {chip.text}"
-										title="Remove filter"
 										in:fly={chipMotion}
 										out:fly={{ duration: chipMotion.duration, y: -6 }}
+										>{chip.excluded ? '− ' : ''}{chip.text} ×</button
 									>
-										<span class="c-1lw77zl">{chip.text}</span>
-										<svg
-											xmlns="http://www.w3.org/2000/svg"
-											viewBox="0 0 24 24"
-											fill="none"
-											stroke="currentColor"
-											stroke-width="2.5"
-											stroke-linecap="round"
-											stroke-linejoin="round"
-											aria-hidden="true"
-											class="c-1lw77zl size-3"
-										>
-											<path d="M18 6 6 18" class="c-1lw77zl"></path>
-											<path d="m6 6 12 12" class="c-1lw77zl"></path>
-										</svg>
-									</button>
 								{/each}
 								<button
 									type="button"
@@ -904,7 +886,9 @@
 											</svg>
 										</div>
 									</div>
-									<h3 class="c-1lw77zl mb-2 text-xl font-semibold text-white/90">No matches</h3>
+									<h3 class="c-1lw77zl mb-2 text-xl font-semibold text-white/90">
+										No Results Found
+									</h3>
 									<p class="c-1lw77zl mb-6 max-w-[280px] text-sm text-gray-400">
 										We couldn't find any anime that matches your current filters.
 									</p>

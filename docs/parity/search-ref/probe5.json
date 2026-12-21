@@ -1,0 +1,189 @@
+{
+ "samples": [
+  [
+   5089,
+   "21,274"
+  ],
+  [
+   5139,
+   "21,274"
+  ],
+  [
+   5189,
+   "21,274"
+  ],
+  [
+   5239,
+   "21,274"
+  ],
+  [
+   5289,
+   "21,274"
+  ],
+  [
+   5339,
+   "21,274"
+  ],
+  [
+   5389,
+   "21,274"
+  ],
+  [
+   5441,
+   "21,274"
+  ],
+  [
+   5489,
+   "21,274"
+  ],
+  [
+   5539,
+   "21,274"
+  ],
+  [
+   5589,
+   "21,274"
+  ],
+  [
+   5639,
+   "21,274"
+  ],
+  [
+   5689,
+   "21,274"
+  ],
+  [
+   5739,
+   "21,274"
+  ],
+  [
+   5935,
+   "21,969"
+  ],
+  [
+   5958,
+   "21,106"
+  ],
+  [
+   6001,
+   "19,814"
+  ],
+  [
+   6048,
+   "18,525"
+  ],
+  [
+   6089,
+   "18,525"
+  ],
+  [
+   6139,
+   "15,939"
+  ],
+  [
+   6189,
+   "14,647"
+  ],
+  [
+   6242,
+   "12,927"
+  ],
+  [
+   6291,
+   "11,635"
+  ],
+  [
+   6345,
+   "10,343"
+  ],
+  [
+   6389,
+   "9,912"
+  ],
+  [
+   6439,
+   "8,191"
+  ],
+  [
+   6490,
+   "6,468"
+  ],
+  [
+   6539,
+   "5,773"
+  ],
+  [
+   6589,
+   "5,773"
+  ],
+  [
+   6639,
+   "5,773"
+  ],
+  [
+   6689,
+   "5,773"
+  ],
+  [
+   6739,
+   "5,773"
+  ],
+  [
+   6789,
+   "5,773"
+  ],
+  [
+   6839,
+   "5,773"
+  ],
+  [
+   6889,
+   "5,773"
+  ],
+  [
+   6939,
+   "5,773"
+  ],
+  [
+   6989,
+   "5,773"
+  ],
+  [
+   7039,
+   "5,773"
+  ],
+  [
+   7089,
+   "5,773"
+  ],
+  [
+   7139,
+   "5,773"
+  ]
+ ],
+ "chipArea": {
+  "chip": "none",
+  "root": "none"
+ },
+ "trash": "no trash button found",
+ "tri": [
+  {
+   "html": "<label class=\"group flex cursor-pointer items-center space-x-3 c-1lw77zl\"><input type=\"radio\" name=\"radio-format\" class=\"custom-radio h-4 w-4 cursor-pointer border-zinc-700 bg-zinc-800 text-primary c-1lw77zl\" style=\"\"> <span class=\"text-sm font-medium text-gray-300 transition-colors duration-150 group-hover:text-white c-1lw77zl\">TV</span></label>",
+   "inputClass": "custom-radio h-4 w-4 cursor-pointer border-zinc-700 bg-zinc-800 text-primary c-1lw77zl",
+   "checked": true,
+   "pane": "Action × TV × Results 1,954 results found 8.5 R-17+ 25 / 25 / 25 Attack on Titan TV· 24m 8.3 R-17+ 26 / 26 / 26 Demon Slayer: Kimetsu no Yaiba TV· 24m 8.4 R-17+"
+  },
+  {
+   "html": "<label class=\"group flex cursor-pointer items-center space-x-3 c-1lw77zl\"><input type=\"radio\" name=\"radio-format\" class=\"custom-radio h-4 w-4 cursor-pointer border-zinc-700 bg-zinc-800 text-primary c-1lw77zl\" style=\"\"> <span class=\"text-sm font-medium text-gray-300 transition-colors duration-150 group-hover:text-white c-1lw77zl\">TV</span></label>",
+   "inputClass": "custom-radio h-4 w-4 cursor-pointer border-zinc-700 bg-zinc-800 text-primary c-1lw77zl",
+   "checked": true,
+   "pane": "Action × TV × Results 1,954 results found 8.5 R-17+ 25 / 25 / 25 Attack on Titan TV· 24m 8.3 R-17+ 26 / 26 / 26 Demon Slayer: Kimetsu no Yaiba TV· 24m 8.4 R-17+"
+  },
+  {
+   "html": "<label class=\"group flex cursor-pointer items-center space-x-3 c-1lw77zl\"><input type=\"radio\" name=\"radio-format\" class=\"custom-radio h-4 w-4 cursor-pointer border-zinc-700 bg-zinc-800 text-primary c-1lw77zl\" style=\"\"> <span class=\"text-sm font-medium text-gray-300 transition-colors duration-150 group-hover:text-white c-1lw77zl\">TV</span></label>",
+   "inputClass": "custom-radio h-4 w-4 cursor-pointer border-zinc-700 bg-zinc-800 text-primary c-1lw77zl",
+   "checked": true,
+   "pane": "Action × TV × Results 1,954 results found 8.5 R-17+ 25 / 25 / 25 Attack on Titan TV· 24m 8.3 R-17+ 26 / 26 / 26 Demon Slayer: Kimetsu no Yaiba TV· 24m 8.4 R-17+"
+  }
+ ]
+}

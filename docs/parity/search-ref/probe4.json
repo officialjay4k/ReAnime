@@ -1,0 +1,18 @@
+{
+ "countEl": {
+  "text": "21,274",
+  "cls": "tabular-nums c-1lw77zl",
+  "parent": "<div class=\"mb-4 text-sm text-gray-400 c-1lw77zl\"><!--[-1--><span class=\"tabular-nums c-1lw77zl\">21,274</span> results found<!--]--></div>"
+ },
+ "noMatches": {
+  "text": "Results 0 results found No Results Found We couldn't find any anime that matches your current filters. Reset Filters",
+  "html": "<div class=\"flex h-full w-full flex-col c-1lw77zl\"><!--[-1--><!--]--> <h2 class=\"sr-only c-1lw77zl\">Results</h2> <div class=\"mb-4 text-sm text-gray-400 c-1lw77zl\"><!--[-1--><span class=\"tabular-nums c-1lw77zl\">0</span> results found<!--]--></div> <!--[1--><div class=\"flex flex-col items-center justify-center py-20 c-1lw77zl\"><div class=\"flex flex-col items-center text-center c-1lw77zl\"><div class=\"relative mb-8 h-20 w-20 c-1lw77zl\"><div class=\"absolute inset-0 rounded-xl bg-zinc-900 c-1lw77zl\"></div> <div class=\"absolute inset-0 flex items-center justify-center c-1lw77zl\"><svg class=\"h-8 w-8 text-primary c-1lw77zl\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"11\" cy=\"11\" r=\"8\" class=\"c-1lw77zl\"></circle><line x1=\"21\" y1=\"21\" x2=\"16.65\" y2=\"16.65\" class=\"c-1lw77zl\"></l"
+ },
+ "afterGenre": {
+  "counts": [],
+  "pane": "Action × Results 5,773 results found 8.5 R-17+ 25 / 25 / 25 Attack on Titan TV· 24m 8.3 R-17+ 26 / 26 / 26 Demon Slayer: Kimetsu no Yaiba TV· 24m 8.4 R-17+ 24 / 24 / 24 JUJUTSU KAISEN TV· 24m 7.7 PG-13 13 / 13 / 13 My Hero Academia TV· 24m 8.9 PG-13 148 / 148 / 148 Hunter x Hunter (2011) TV· 24m 8.7"
+ },
+ "chips": "<div class=\"mb-4 text-sm text-gray-400 c-1lw77zl\"><!--[-1--><span class=\"tabular-nums c-1lw77zl\">5,773</span> results found<!--]--></div>",
+ "impossible": "Results 0 results found No Results Found We couldn't find any anime that matches your current filters. Reset Filters",
+ "url": "https://reanime.cz/search"
+}

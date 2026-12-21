@@ -1,0 +1,18 @@
+{
+ "heading": "No Results Found",
+ "headingCls": "mb-2 text-xl font-semibold text-white/90 c-1lw77zl",
+ "button": {
+  "html": "<button class=\"flex items-center rounded-xl bg-zinc-900 px-4 py-2 text-sm text-gray-300 transition duration-200 hover:bg-zinc-800 hover:text-white c-1lw77zl\"><svg class=\"mr-2 h-4 w-4 c-1lw77zl\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M19 12H5\" class=\"c-1lw77zl\"></path><path d=\"M12 19l-7-7 7-7\" class=\"c-1lw77zl\"></path></svg> Reset Filters</button>",
+  "bg": "oklch(0.21 0.006 285.885)",
+  "color": "oklch(0.872 0.01 258.338)",
+  "radius": "10.08px",
+  "padding": "8px 16px",
+  "fs": "14px",
+  "fw": "400",
+  "h": 36
+ },
+ "para": [
+  "We couldn't find any anime that matches your current filters."
+ ],
+ "palette": "none"
+}

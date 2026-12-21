@@ -1,0 +1,20 @@
+{
+ "empty": {
+  "heading": "No Results Found",
+  "headingCls": "c-1lw77zl mb-2 text-xl font-semibold text-white/90",
+  "button": {
+   "h": 36,
+   "radius": "12px",
+   "pad": "8px 16px",
+   "bg": "oklch(0.21 0.006 285.885)",
+   "color": "oklch(0.872 0.01 258.338)"
+  },
+  "count": "0",
+  "svg": "<svg class=\"c-1lw77zl h-8 w-8 text-primary\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" a"
+ },
+ "chip": {
+  "text": "Action ×",
+  "cls": "chip c-1lw77zl ",
+  "html": "<button type=\"button\" class=\"chip c-1lw77zl \">Action ×</button>"
+ }
+}

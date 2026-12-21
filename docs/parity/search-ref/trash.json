@@ -1,0 +1,170 @@
+{
+ "w1440": {
+  "rowHtml": "<div class=\"mb-3 flex flex-wrap gap-2 c-1lw77zl\" style=\"\"><button class=\"chip c-1lw77zl\" type=\"button\">Action ×</button><!----> <!----> <!----> <!----> <!----> <!----> <!----> <!----> <!----> <!----> <!----> <!----> <!----> <!----> <!----> <!----> <!----></div>",
+  "btns": [
+   {
+    "text": "Action ×",
+    "cls": "chip c-1lw77zl",
+    "hasSvg": false
+   }
+  ],
+  "trash": [
+   {
+    "aria": "Switch the Christmas look on",
+    "title": "Christmas look: off",
+    "cls": "xt c-hqtvcl",
+    "parent": "xt-wrap c-hqtvcl tipping"
+   },
+   {
+    "aria": "Close",
+    "title": null,
+    "cls": "xt-tip-shut c-hqtvcl",
+    "parent": "xt-tip-sheet c-hqtvcl"
+   },
+   {
+    "aria": "Reset filters",
+    "title": null,
+    "cls": "flex cursor-pointer items-end text-primary transition-colors duration-",
+    "parent": "w-6 shrink-0 c-1lw77zl"
+   },
+   {
+    "aria": "Manage Watchlist",
+    "title": null,
+    "cls": "flex size-7 items-center justify-center rounded-full bg-black/70 text-",
+    "parent": "absolute top-1.5 right-1.5 z-30 opacity-100 transition-opaci"
+   },
+   {
+    "aria": "Manage Watchlist",
+    "title": null,
+    "cls": "flex size-7 items-center justify-center rounded-full bg-black/70 text-",
+    "parent": "absolute top-1.5 right-1.5 z-30 opacity-100 transition-opaci"
+   },
+   {
+    "aria": "Manage Watchlist",
+    "title": null,
+    "cls": "flex size-7 items-center justify-center rounded-full bg-black/70 text-",
+    "parent": "absolute top-1.5 right-1.5 z-30 opacity-100 transition-opaci"
+   },
+   {
+    "aria": "Manage Watchlist",
+    "title": null,
+    "cls": "flex size-7 items-center justify-center rounded-full bg-black/70 text-",
+    "parent": "absolute top-1.5 right-1.5 z-30 opacity-100 transition-opaci"
+   },
+   {
+    "aria": "Manage Watchlist",
+    "title": null,
+    "cls": "flex size-7 items-center justify-center rounded-full bg-black/70 text-",
+    "parent": "absolute top-1.5 right-1.5 z-30 opacity-100 transition-opaci"
+   },
+   {
+    "aria": "Manage Watchlist",
+    "title": null,
+    "cls": "flex size-7 items-center justify-center rounded-full bg-black/70 text-",
+    "parent": "absolute top-1.5 right-1.5 z-30 opacity-100 transition-opaci"
+   },
+   {
+    "aria": "Manage Watchlist",
+    "title": null,
+    "cls": "flex size-7 items-center justify-center rounded-full bg-black/70 text-",
+    "parent": "absolute top-1.5 right-1.5 z-30 opacity-100 transition-opaci"
+   },
+   {
+    "aria": "Manage Watchlist",
+    "title": null,
+    "cls": "flex size-7 items-center justify-center rounded-full bg-black/70 text-",
+    "parent": "absolute top-1.5 right-1.5 z-30 opacity-100 transition-opaci"
+   },
+   {
+    "aria": "Manage Watchlist",
+    "title": null,
+    "cls": "flex size-7 items-center justify-center rounded-full bg-black/70 text-",
+    "parent": "absolute top-1.5 right-1.5 z-30 opacity-100 transition-opaci"
+   }
+  ]
+ },
+ "w390": {
+  "rowHtml": "<div class=\"mb-3 flex flex-wrap gap-2 c-1lw77zl\" style=\"\"><button class=\"chip c-1lw77zl\" type=\"button\">Action ×</button><!----> <!----> <!----> <!----> <!----> <!----> <!----> <!----> <!----> <!----> <!----> <!----> <!----> <!----> <!----> <!----> <!----></div>",
+  "btns": [
+   {
+    "text": "Action ×",
+    "cls": "chip c-1lw77zl",
+    "hasSvg": false
+   }
+  ],
+  "trash": [
+   {
+    "aria": "Search",
+    "title": null,
+    "cls": "group p-2 text-gray-400 transition-colors duration-300 hover:text-prim",
+    "parent": "flex items-center gap-1 c-1xr3cp0"
+   },
+   {
+    "aria": "Switch the Christmas look on",
+    "title": "Christmas look: off",
+    "cls": "xt c-hqtvcl",
+    "parent": "xt-wrap c-hqtvcl tipping"
+   },
+   {
+    "aria": "Close",
+    "title": null,
+    "cls": "xt-tip-shut c-hqtvcl",
+    "parent": "xt-tip-sheet c-hqtvcl"
+   },
+   {
+    "aria": "Clear",
+    "title": null,
+    "cls": "p-0.5 transition-colors hover:text-white c-1lw77zl",
+    "parent": "flex items-center gap-1.5 text-white/50 c-1lw77zl"
+   },
+   {
+    "aria": "Apply",
+    "title": null,
+    "cls": "flex h-full flex-1 items-center justify-center text-white/70 transitio",
+    "parent": "flex h-[42px] w-full items-center divide-x divide-white/5 ov"
+   },
+   {
+    "aria": "Reset",
+    "title": null,
+    "cls": "flex h-full flex-1 items-center justify-center text-white/70 transitio",
+    "parent": "flex h-[42px] w-full items-center divide-x divide-white/5 ov"
+   },
+   {
+    "aria": "Expand",
+    "title": null,
+    "cls": "flex h-full flex-1 items-center justify-center text-white/70 transitio",
+    "parent": "flex h-[42px] w-full items-center divide-x divide-white/5 ov"
+   },
+   {
+    "aria": "Manage Watchlist",
+    "title": null,
+    "cls": "flex size-7 items-center justify-center rounded-full bg-black/70 text-",
+    "parent": "absolute top-1.5 right-1.5 z-30 opacity-100 transition-opaci"
+   },
+   {
+    "aria": "Manage Watchlist",
+    "title": null,
+    "cls": "flex size-7 items-center justify-center rounded-full bg-black/70 text-",
+    "parent": "absolute top-1.5 right-1.5 z-30 opacity-100 transition-opaci"
+   },
+   {
+    "aria": "Manage Watchlist",
+    "title": null,
+    "cls": "flex size-7 items-center justify-center rounded-full bg-black/70 text-",
+    "parent": "absolute top-1.5 right-1.5 z-30 opacity-100 transition-opaci"
+   },
+   {
+    "aria": "Manage Watchlist",
+    "title": null,
+    "cls": "flex size-7 items-center justify-center rounded-full bg-black/70 text-",
+    "parent": "absolute top-1.5 right-1.5 z-30 opacity-100 transition-opaci"
+   },
+   {
+    "aria": "Manage Watchlist",
+    "title": null,
+    "cls": "flex size-7 items-center justify-center rounded-full bg-black/70 text-",
+    "parent": "absolute top-1.5 right-1.5 z-30 opacity-100 transition-opaci"
+   }
+  ]
+ }
+}

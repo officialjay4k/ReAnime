@@ -10,6 +10,7 @@ const files = [
 	'episodes-full.json.gz',
 	'episodes-meta.json.gz',
 	'tag-membership.json.gz',
+	'people-membership.json.gz',
 	'tags.json.gz',
 	'airing.json.gz'
 ];

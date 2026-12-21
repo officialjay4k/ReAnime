@@ -2144,3 +2144,12 @@ At 390 the filter input, sort select and list/grid switch add up to 401 px in a
 358 px content box, so the page scrolled sideways by 27 px. The reference's
 watchlist at 390 measures 380 with no overflow. The toolbar wraps and the search
 field spans the row on phones; nothing else on the page changed.
+
+## 2026-12-21 — Search: clear-all trash chip kept although the reference has none
+
+Measured `reanime.cz/search` at 1440 and 390 with a filter applied: the chip row holds
+exactly one `button.chip` per active filter and nothing else — no trash, no "clear all"
+control anywhere in the results column. The task list asks for one ("active-filter chips
+with × + trashcan clear-all above results"), so it stays, last in the row, styled with
+the same `.chip` base and a red hover. Reference parity loses one control; the written
+request wins, and the deviation is recorded here and in `docs/parity/SEARCH.md`.

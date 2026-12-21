@@ -1,0 +1,31 @@
+{
+ "visibleCells": [
+  {
+   "label": "Genres",
+   "text": "Any"
+  },
+  {
+   "label": "Year",
+   "text": "Any"
+  },
+  {
+   "label": "Tags",
+   "text": "Any"
+  },
+  {
+   "label": "Character",
+   "text": "Any"
+  },
+  {
+   "label": "Staff",
+   "text": "Any"
+  },
+  {
+   "label": "Studio",
+   "text": "Any"
+  }
+ ],
+ "opened": true,
+ "menuText": "Genres Any Action Action & Adventure Adventure Animation Avant Garde Award Winning Boys Love Comedy Crime Drama Ecchi Erotica Family Fantasy Girls Love Gourmet Hentai Horror Kids Mahou Shoujo Mecha Music Mystery Psychological Romance Sci-Fi Sci-Fi & Fantasy Science Fiction Slice of Life Sports Supernatural Suspense Thriller",
+ "optionHtml": "<label class=\"group flex cursor-pointer items-center space-x-2 c-1lw77zl\"><input type=\"checkbox\" title=\"\" class=\"custom-checkbox  rounded border-gray-600 bg-gray-800 text-primary c-1lw77zl\" style=\"\"> <span class=\"text-sm text-gray-300 transition-colors duration-150 group-hover:text-white c-1lw77zl\">Action</span></label>"
+}

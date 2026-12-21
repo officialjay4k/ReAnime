@@ -5,7 +5,7 @@ import catalogData from '../../../data/catalog.json';
 import slugAliases from '../../../data/slug-aliases.json';
 import { db, save, uid, levelFromXp, type User } from '$lib/server/db';
 import { countersFor, searchCatalog } from '$lib/server/search-catalog';
-import { animeHas, hasTags } from '$lib/server/filters';
+import { animeHas, hasTags, knowsPeople } from '$lib/server/filters';
 
 export interface Anime {
 	anime_id: string;
@@ -122,8 +122,7 @@ export const resolveAnime = (slug: string): Anime | undefined => {
 	const needle = slug.toLowerCase();
 	// A stem can name several seasons, and the first one in catalogue order is as likely to be
 	// the one nobody has aired yet; a page with no episodes is worse than an older season.
-	const released = (list: Anime[]) =>
-		list.find((a) => a.status !== 'Not yet aired') ?? list[0];
+	const released = (list: Anime[]) => list.find((a) => a.status !== 'Not yet aired') ?? list[0];
 	const prefixed = released(all.filter((a) => a.anime_id.toLowerCase().startsWith(needle + '-')));
 	if (prefixed) return prefixed;
 	// Upstream ids carry a random base36 suffix (`one-piece-xamk74`); ours differ, so an
@@ -382,6 +381,9 @@ export function search(query: string, opts: SearchOpts = {}): Anime[] {
 		// A name resolved upstream answers for the whole catalogue; one that did not
 		// falls back to the detail snapshot for that name alone.
 		const has = (a: Anime, value: string) => {
+			// The harvested index answers for the whole catalogue; the live upstream
+			// lookup only covers names it has never seen.
+			if (knowsPeople('staff', value)) return animeHas(a.anime_id, 'staff', [value]);
 			const ids = resolved?.get(value.toLowerCase());
 			if (ids) return ids.has(a.anime_id);
 			return animeHas(a.anime_id, 'staff', [value]);
@@ -394,7 +396,9 @@ export function search(query: string, opts: SearchOpts = {}): Anime[] {
 	const year = splitNeg(opts.year);
 	if (year.inc.length || year.exc.length) {
 		hits = hits.filter(
-			(a) => (!year.inc.length || year.inc.includes(String(a.season_year))) && !year.exc.includes(String(a.season_year))
+			(a) =>
+				(!year.inc.length || year.inc.includes(String(a.season_year))) &&
+				!year.exc.includes(String(a.season_year))
 		);
 	}
 
@@ -436,7 +440,8 @@ export function search(query: string, opts: SearchOpts = {}): Anime[] {
 			animeHas(a.anime_id, 'studio', [value]) ||
 			(a.studios ?? []).some((x) => x.toLowerCase() === value.toLowerCase());
 		hits = hits.filter(
-			(a) => studio.inc.every((value) => has(a, value)) && studio.exc.every((value) => !has(a, value))
+			(a) =>
+				studio.inc.every((value) => has(a, value)) && studio.exc.every((value) => !has(a, value))
 		);
 	}
 
@@ -473,20 +478,20 @@ export function search(query: string, opts: SearchOpts = {}): Anime[] {
 		// `sort=score` all answer with the plain catalogue order.
 		case 'score_desc':
 			return [...hits].sort(
-                                (a, b) => b.average_score - a.average_score || b.popularity - a.popularity
+				(a, b) => b.average_score - a.average_score || b.popularity - a.popularity
 			);
 		case 'score_asc':
 			return [...hits].sort(
-                                (a, b) => a.average_score - b.average_score || a.popularity - b.popularity
+				(a, b) => a.average_score - b.average_score || a.popularity - b.popularity
 			);
 		case 'year_desc':
-		        return [...hits].sort((a, b) => b.season_year - a.season_year);
+			return [...hits].sort((a, b) => b.season_year - a.season_year);
 		case 'year_asc':
-		        return [...hits].sort((a, b) => a.season_year - b.season_year);
+			return [...hits].sort((a, b) => a.season_year - b.season_year);
 		case 'popularity_desc':
-		        return [...hits].sort((a, b) => b.popularity - a.popularity);
+			return [...hits].sort((a, b) => b.popularity - a.popularity);
 		case 'popularity_asc':
-		        return [...hits].sort((a, b) => a.popularity - b.popularity);
+			return [...hits].sort((a, b) => a.popularity - b.popularity);
 		default:
 			// Browsing keeps the catalogue's own popularity order; a query is ranked
 			// by relevance, then by the tighter title (for "one", ONE PIECE outranks

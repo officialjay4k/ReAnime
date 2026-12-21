@@ -89,3 +89,104 @@ formula, same card size and column step. Two open deltas:
   (upstream indexes AniList live, 21,261).
 - the results column is 12px shorter overall (2056 vs 2044) — cosmetic, in the
   pagination/footer strip of the results pane.
+
+## Captured 2026-12-21 (live reanime.cz, desktop 1440 + mobile 390)
+
+### Active-filter chips
+
+The results column opens with a chip row that only exists while a filter is on:
+
+```html
+<div class="mb-3 flex flex-wrap gap-2">
+  <button class="chip" type="button">Action ×</button>
+  <button class="chip" type="button">TV ×</button>
+  <!-- 15 <!----> slots follow: one per filter key, empty ones render nothing -->
+</div>
+```
+
+```css
+.chip { display:inline-flex; align-items:center; gap:5px; padding:4px 14px; border-radius:6px;
+        font-size:.75rem; font-weight:500; background:#000; border:1px solid rgba(255,255,255,.15);
+        color:var(--primary); transition:background .15s, border-color .15s; cursor:pointer }
+.chip:hover { background:rgba(255,255,255,.05); border-color:rgba(255,255,255,.3) }
+.chip-exclude { color:rgb(248,113,113); text-decoration:line-through rgba(248,113,113,.6) }
+.chip-sort { color:rgba(255,255,255,.6) }
+.chip-sort:hover { color:#fff }
+```
+
+Measured button: 28 px tall, 78 px wide for `Action ×`, 12 px/500 text, radius 6 px.
+The × is a text glyph, not an icon. There is **no trash/clear-all control** in the row:
+at 1440 and at 390 the row holds exactly one `button.chip` per active filter.
+
+The trigger that owns the filter takes an active look: `border-primary/50 bg-primary/5` on
+top of `rounded-[10px] border border-transparent bg-zinc-900 py-2.5 pr-3 pl-3 text-sm
+font-medium text-gray-300`.
+
+### Three-state option toggle (include → exclude → off)
+
+Dropdown checklists are `label` + `input[type=checkbox].custom-checkbox` + span. Clicking
+an option once includes it (`checked`), twice excludes it (`indeterminate`, class gains
+`is-excluded`), three times clears it. The chip mirrors the state:
+
+| clicks | chip | class | count (`Genres`) |
+|--------|------|-------|------------------|
+| 1 | `Action ×` | `chip` | 5,773 |
+| 2 | `− Action ×` | `chip chip-exclude` | 15,501 |
+| 3 | gone | — | 21,274 |
+
+Sidebar sections are single-select `input[type=radio] name="radio-format"` (etc.), not
+three-state, and add their own chip (`TV ×`).
+
+### Empty state
+
+Query `zzzqqxxnotarealshow` (and any impossible combo, e.g. that query + `Genres=Action`)
+renders, under `0 results found`:
+
+```html
+<div class="flex flex-col items-center justify-center py-20">
+  <div class="flex flex-col items-center text-center">
+    <div class="relative mb-8 h-20 w-20">
+      <div class="absolute inset-0 rounded-xl bg-zinc-900"></div>
+      <div class="absolute inset-0 flex items-center justify-center">
+        <svg class="h-8 w-8 text-primary" … stroke-width="1.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      </div>
+    </div>
+    <h3 class="mb-2 text-xl font-semibold text-white/90">No Results Found</h3>
+    <p class="mb-6 max-w-[280px] text-sm text-gray-400">We couldn't find any anime that matches your current filters.</p>
+    <button class="flex items-center rounded-xl bg-zinc-900 px-4 py-2 text-sm text-gray-300 transition duration-200 hover:bg-zinc-800 hover:text-white">
+      <svg class="mr-2 h-4 w-4" … stroke-width="2"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg> Reset Filters
+    </button>
+  </div>
+</div>
+```
+
+Button measured: 36 px tall, `oklch(0.21 0.006 285.885)` fill, 10 px radius, 8×16 padding.
+The heading is **"No Results Found"**; no surface of the reference says "No matches".
+
+### Result counter tween
+
+`<span class="tabular-nums">N</span> results found` inside
+`div.mb-4.text-sm.text-gray-400`. Sampling every 50 ms across a filter change
+(21,969 → 5,773) gives 14 distinct values over **≈604 ms**, stepping almost exactly in
+step with elapsed time (0.05 progress at 4 % of the duration, 0.45 at 42 %, 0.85 at 83 %),
+so the reference counts with a ~600 ms linear interpolation, not an ease-out.
+
+### Filter state model (`sessionStorage["appkit:snapshot"]`)
+
+```json
+{"v":1,"qs":"q=attack+on+titan&limit=36&offset=0",
+ "filters":{"searchTerm":"attack on titan",
+  "selectedGenres":[],"excludedGenres":[],"selectedTags":[],"excludedTags":[],
+  "selectedCharacters":[],"excludedCharacters":[],"selectedStaff":[],"excludedStaff":[],
+  "selectedStudios":[],"excludedStudios":[],"selectedSeasons":[],"selectedYears":[],
+  "selectedTypes":[],"selectedStatuses":[],"selectedSorts":[],"selectedOrigins":[],
+  "playableOnly":false,
+  "sidebarFilters":{"season":{"expanded":true,"selected":""},"format":{…},"status":{…},
+                    "origin":{…},"audio":{…},"rating":{…}},
+  "mobileFiltersExpanded":false},
+ "results":[…]}
+```
+
+Every facet carries an include list and an exclude list, so filters AND together and
+`x` and `!x` are both applied. Facet state is **not** mirrored into the URL on the
+reference (the address bar stays `/search`; only `q`, `limit`, `offset` appear in `qs`).

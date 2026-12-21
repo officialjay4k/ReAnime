@@ -1,0 +1,21 @@
+{
+ "searchEls": [
+  {
+   "tag": "INPUT",
+   "ph": "Search anime",
+   "aria": null,
+   "text": "",
+   "cls": "w-full border-none bg-transparent py-4 pr-28 pl-3 text-base text-white"
+  }
+ ],
+ "panel": "none",
+ "storageAfter": {
+  "syncDate": "1797852038863",
+  "project_r_xmas_hint": "1",
+  "syncId": "0804139f37454ae0f28720ed143dca7f",
+  "project_r_guest": "a1e779a0-1e8c-4262-882c-0363bb32b690",
+  "syncFsa": "0804139f37454ae0f28720ed143dca7f:1797852038863:3",
+  "syncOrigin": "gidrator"
+ },
+ "panelAfter": "none"
+}

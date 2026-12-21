@@ -4537,3 +4537,40 @@ cold TTFB 0.44 s and full load 1.19 s. `svelte-check` 0 errors, 540 tests pass.
 
 Next: the same measured pass over the watch page's comments block and the
 watchlist button states.
+
+## 2026-12-21g — search: chips, empty state, counter tween, people facets
+
+Reference pass on `reanime.cz/search` (Playwright, 1440 + 390) plus the app's own
+`sessionStorage["appkit:snapshot"]`, then the matching rebuild in `src/`.
+
+- Chip row: `div.mb-3.flex.flex-wrap.gap-2` of `button.chip` buttons, one per active
+  filter, label text `Action ×`. `.chip` is 28 px tall, `4px 14px`, radius 6 px, black
+  fill, `rgba(255,255,255,.15)` border, `--primary` text; `.chip-exclude` is
+  `rgb(248,113,113)` struck through. Ours rendered an inline × svg with a `title`
+  tooltip; it now prints the same text glyph the reference uses.
+- The reference has **no clear-all control** in that row at either width (measured: one
+  button per filter at 1440 and 390). Our trailing trash chip is kept because the task
+  asked for it, and is logged as a deliberate deviation in DECISIONS.
+- Empty state copy corrected to the reference's: heading **"No Results Found"**, body
+  "We couldn't find any anime that matches your current filters.", `Reset Filters`
+  with the left-arrow icon. Everything else in the block already matched.
+- Counter tween measured on the reference: 21,969 → 5,773 in ≈604 ms, stepping almost
+  linearly. Ours was `min(900, 220 + Δ·1.2)` with easeOutCubic; now 600 ms linear.
+- Filters AND across facets on the reference (`q=zzz…` alone and `q=zzz… + Action` both
+  give 0) and each facet carries include *and* exclude lists. Ours already did; the
+  captured state shape is now written down in `COMPONENT-search.md`.
+- Under-matching fixed at the data layer: staff/character/studio membership came only
+  from the 223-title detail snapshot. `scripts/harvest-people.mjs` pulls per-title
+  credits from AniList into `data/people-membership.json.gz`, `animeHas` consults it and
+  falls back to the snapshot per name, and the live upstream resolver now only runs for
+  names the harvest has never seen. `staff=John Ledford` went 11 → **149**
+  (reference 517; the harvest is still widening past the first 6,000 titles).
+  `studio=MAPPA` 13 → 14.
+- Verified locally: 21,266 results default (reference 21,274), `Action` 5,767 (5,773),
+  `Action + TV` 1,952 (1,954), `Action` excluded 15,499 (15,501). Residual gaps are
+  catalogue drift, not logic.
+
+`vitest` 543 passed, `svelte-check` 0 errors.
+
+Next: swap in the full-coverage membership harvest, then the remaining header-search
+recent-list checks.

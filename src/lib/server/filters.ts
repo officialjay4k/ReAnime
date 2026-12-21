@@ -225,15 +225,78 @@ export const GENRES = [
 	'Thriller'
 ];
 
+interface PeopleMembership {
+	staff?: Record<string, number[]>;
+	characters?: Record<string, number[]>;
+	studios?: Record<string, number[]>;
+}
+
+let peopleCache: {
+	staff: Map<string, Set<number>>;
+	character: Map<string, Set<number>>;
+	studio: Map<string, Set<number>>;
+	anilistBySlug: Map<string, number>;
+} | null = null;
+
+/**
+ * Who worked on what, harvested per title from AniList (`scripts/harvest-people.mjs`).
+ * The captured detail snapshot only covers a few hundred titles, so it made the
+ * Staff/Character/Studio filters match a fraction of the reference's counts.
+ */
+function peopleIndex() {
+	if (!peopleCache) {
+		const data = loadSnapshot<PeopleMembership>('people-membership.json.gz');
+		const toMap = (src?: Record<string, number[]>) => {
+			const out = new Map<string, Set<number>>();
+			for (const [name, ids] of Object.entries(src ?? {}))
+				out.set(name.toLowerCase(), new Set(ids));
+			return out;
+		};
+		const anilistBySlug = new Map<string, number>();
+		for (const anime of searchCatalog().anime)
+			if (anime.anilist_id) anilistBySlug.set(anime.anime_id, anime.anilist_id);
+		peopleCache = {
+			staff: toMap(data.staff),
+			character: toMap(data.characters),
+			studio: toMap(data.studios),
+			anilistBySlug
+		};
+	}
+	return peopleCache;
+}
+
+/** Whether the harvest knows this name at all, i.e. whether its answer is complete. */
+export function knowsPeople(kind: 'staff' | 'character' | 'studio', value: string): boolean {
+	return peopleIndex()[kind].has(value.trim().toLowerCase());
+}
+
+/** `null` when the name never appears in the harvest, so the caller can fall back. */
+function peopleMatch(
+	animeId: string,
+	kind: 'staff' | 'character' | 'studio',
+	value: string
+): boolean | null {
+	const index = peopleIndex();
+	const members = index[kind].get(value.trim().toLowerCase());
+	if (!members) return null;
+	const anilist = index.anilistBySlug.get(animeId);
+	return anilist ? members.has(anilist) : false;
+}
+
 export function animeHas(
 	animeId: string,
 	kind: 'tag' | 'character' | 'staff' | 'studio',
 	values: string[]
 ): boolean {
 	if (!values.length) return true;
-	const row = filterIndex().byAnime[animeId];
-	if (!row) return false;
-	const key = kind === 'tag' ? 't' : kind === 'character' ? 'c' : kind === 'staff' ? 's' : 'st';
-	const names = (row[key] ?? []).map((n) => n.toLowerCase());
-	return values.every((v) => names.includes(v.toLowerCase()));
+	return values.every((value) => {
+		if (kind !== 'tag') {
+			const known = peopleMatch(animeId, kind, value);
+			if (known !== null) return known;
+		}
+		const row = filterIndex().byAnime[animeId];
+		if (!row) return false;
+		const key = kind === 'tag' ? 't' : kind === 'character' ? 'c' : kind === 'staff' ? 's' : 'st';
+		return (row[key] ?? []).some((name) => name.toLowerCase() === value.toLowerCase());
+	});
 }

@@ -1,0 +1,169 @@
+[
+ {
+  "step": 0,
+  "clicked": "clicked",
+  "before": {
+   "labels": [
+    {
+     "cls": "group flex cursor-pointer items-center space-x-3 c-1lw77zl",
+     "inputCls": "custom-checkbox  size-4 rounded border-gray-600 bg-gray-800 text-primary c-1lw77zl",
+     "checked": false,
+     "indeterminate": false
+    },
+    {
+     "cls": "group flex cursor-pointer items-center space-x-2 c-1lw77zl",
+     "inputCls": "custom-checkbox  rounded border-gray-600 bg-gray-800 text-primary c-1lw77zl",
+     "checked": false,
+     "indeterminate": false
+    }
+   ],
+   "chips": [],
+   "count": "21,274",
+   "anyInput": [
+    "<input type=\"checkbox\" title=\"\" class=\"custom-checkbox  size-4 rounded border-gray-600 bg-gray-800 text-primary c-1lw77zl\">",
+    "<input type=\"checkbox\" title=\"\" class=\"custom-checkbox  size-4 rounded border-gray-600 bg-gray-800 text-primary c-1lw77zl\">",
+    "<input type=\"checkbox\" title=\"\" class=\"custom-checkbox  size-4 rounded border-gray-600 bg-gray-800 text-primary c-1lw77zl\">"
+   ]
+  },
+  "after": {
+   "labels": [
+    {
+     "cls": "group flex cursor-pointer items-center space-x-3 c-1lw77zl",
+     "inputCls": "custom-checkbox  size-4 rounded border-gray-600 bg-gray-800 text-primary c-1lw77zl",
+     "checked": true,
+     "indeterminate": false
+    },
+    {
+     "cls": "group flex cursor-pointer items-center space-x-2 c-1lw77zl",
+     "inputCls": "custom-checkbox  rounded border-gray-600 bg-gray-800 text-primary c-1lw77zl",
+     "checked": true,
+     "indeterminate": false
+    }
+   ],
+   "chips": [
+    {
+     "text": "Action ×",
+     "cls": "chip c-1lw77zl"
+    }
+   ],
+   "count": "5,773",
+   "anyInput": [
+    "<input type=\"checkbox\" title=\"Click again to exclude\" class=\"custom-checkbox  size-4 rounded border-gray-600 bg-gray-800 text-primary c-1lw77zl\">",
+    "<input type=\"checkbox\" title=\"\" class=\"custom-checkbox  size-4 rounded border-gray-600 bg-gray-800 text-primary c-1lw77zl\">",
+    "<input type=\"checkbox\" title=\"\" class=\"custom-checkbox  size-4 rounded border-gray-600 bg-gray-800 text-primary c-1lw77zl\">"
+   ]
+  }
+ },
+ {
+  "step": 1,
+  "clicked": "no label",
+  "before": {
+   "labels": [],
+   "chips": [
+    {
+     "text": "Action ×",
+     "cls": "chip c-1lw77zl"
+    }
+   ],
+   "count": "5,773",
+   "anyInput": []
+  },
+  "after": {
+   "labels": [],
+   "chips": [
+    {
+     "text": "Action ×",
+     "cls": "chip c-1lw77zl"
+    }
+   ],
+   "count": "5,773",
+   "anyInput": []
+  }
+ },
+ {
+  "step": 2,
+  "clicked": "clicked",
+  "before": {
+   "labels": [
+    {
+     "cls": "group flex cursor-pointer items-center space-x-3 c-1lw77zl",
+     "inputCls": "custom-checkbox  size-4 rounded border-gray-600 bg-gray-800 text-primary c-1lw77zl",
+     "checked": true,
+     "indeterminate": false
+    },
+    {
+     "cls": "group flex cursor-pointer items-center space-x-2 c-1lw77zl",
+     "inputCls": "custom-checkbox  rounded border-gray-600 bg-gray-800 text-primary c-1lw77zl",
+     "checked": true,
+     "indeterminate": false
+    }
+   ],
+   "chips": [
+    {
+     "text": "Action ×",
+     "cls": "chip c-1lw77zl"
+    }
+   ],
+   "count": "5,773",
+   "anyInput": [
+    "<input type=\"checkbox\" title=\"Click again to exclude\" class=\"custom-checkbox  size-4 rounded border-gray-600 bg-gray-800 text-primary c-1lw77zl\">",
+    "<input type=\"checkbox\" title=\"\" class=\"custom-checkbox  size-4 rounded border-gray-600 bg-gray-800 text-primary c-1lw77zl\">",
+    "<input type=\"checkbox\" title=\"\" class=\"custom-checkbox  size-4 rounded border-gray-600 bg-gray-800 text-primary c-1lw77zl\">"
+   ]
+  },
+  "after": {
+   "labels": [
+    {
+     "cls": "group flex cursor-pointer items-center space-x-3 c-1lw77zl",
+     "inputCls": "custom-checkbox is-excluded size-4 rounded border-gray-600 bg-gray-800 text-primary c-1lw77zl",
+     "checked": false,
+     "indeterminate": true
+    },
+    {
+     "cls": "group flex cursor-pointer items-center space-x-2 c-1lw77zl",
+     "inputCls": "custom-checkbox is-excluded rounded border-gray-600 bg-gray-800 text-primary c-1lw77zl",
+     "checked": true,
+     "indeterminate": true
+    }
+   ],
+   "chips": [
+    {
+     "text": "− Action ×",
+     "cls": "chip chip-exclude c-1lw77zl"
+    }
+   ],
+   "count": "15,501",
+   "anyInput": [
+    "<input type=\"checkbox\" title=\"Excluded\" class=\"custom-checkbox is-excluded size-4 rounded border-gray-600 bg-gray-800 text-primary c-1lw77zl\">",
+    "<input type=\"checkbox\" title=\"\" class=\"custom-checkbox  size-4 rounded border-gray-600 bg-gray-800 text-primary c-1lw77zl\">",
+    "<input type=\"checkbox\" title=\"\" class=\"custom-checkbox  size-4 rounded border-gray-600 bg-gray-800 text-primary c-1lw77zl\">"
+   ]
+  }
+ },
+ {
+  "step": 3,
+  "clicked": "no label",
+  "before": {
+   "labels": [],
+   "chips": [
+    {
+     "text": "− Action ×",
+     "cls": "chip chip-exclude c-1lw77zl"
+    }
+   ],
+   "count": "15,501",
+   "anyInput": []
+  },
+  "after": {
+   "labels": [],
+   "chips": [
+    {
+     "text": "− Action ×",
+     "cls": "chip chip-exclude c-1lw77zl"
+    }
+   ],
+   "count": "15,501",
+   "anyInput": []
+  }
+ }
+]

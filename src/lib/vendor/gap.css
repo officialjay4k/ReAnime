@@ -1085,6 +1085,9 @@
     .sm\:col-span-2 {
       grid-column: span 2 / span 2;
     }
+    .sm\:w-44 {
+      width: calc(var(--spacing) * 44);
+    }
     .sm\:grid-cols-\[1fr_4rem_4rem_6rem_2rem\] {
       grid-template-columns: 1fr 4rem 4rem 6rem 2rem;
     }
