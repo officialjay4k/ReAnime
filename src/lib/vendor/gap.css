@@ -1244,6 +1244,9 @@
     .lg\:grid-cols-\[1fr_440px\] {
       grid-template-columns: 1fr 440px;
     }
+    .lg\:pb-16 {
+      padding-bottom: calc(var(--spacing) * 16);
+    }
     @media (hover: hover) {
       :is(:where(.group):hover .lg\:group-hover\:opacity-100) {
         opacity: 100%;

@@ -65,19 +65,7 @@
 	const stats = $derived([
 		{ label: 'Completed', value: counts.completed ?? 0 },
 		{ label: 'Watching', value: counts.watching ?? 0 },
-		{ label: 'Planning', value: counts.planning ?? 0 },
-		// Only claimed when the account has actually watched something.
-		...(seen?.episodesWatched
-			? [
-					{
-						label: seen.episodesWatched === 1 ? 'Episode' : 'Episodes',
-						value: seen.episodesWatched
-					}
-				]
-			: []),
-		...(seen?.daysWatched
-			? [{ label: seen.daysWatched === 1 ? 'Day' : 'Days', value: seen.daysWatched }]
-			: [])
+		{ label: 'Planning', value: counts.planning ?? 0 }
 	]);
 
 	async function copyLink() {
@@ -117,8 +105,35 @@
 						aria-label="LV {xp.level}, view player stats"
 						title="Level {xp.level} ({tier.label}) — Click to view Stats Card"
 						onclick={() => (cardOpen = true)}
-						><span class="pf-lv-label">LV</span><span class="pf-lv-num">{xp.level}</span></button
 					>
+						<svg viewBox="0 0 36 42" class="pf-crest" aria-hidden="true">
+							<defs>
+								<linearGradient id="pf-crest-bg" x1="0%" y1="0%" x2="0%" y2="100%">
+									<stop offset="0%" stop-color="#1c1f2e" />
+									<stop offset="50%" stop-color="#0f111a" />
+									<stop offset="100%" stop-color="#07080d" />
+								</linearGradient>
+							</defs>
+							<polygon
+								points="18,1.5 34.5,11 34.5,31 18,40.5 1.5,31 1.5,11"
+								fill="url(#pf-crest-bg)"
+								stroke="#06b6d4"
+								stroke-width="1.5"
+								stroke-linejoin="round"
+							/>
+							<polygon
+								points="18,4 32,12 32,30 18,38 4,30 4,12"
+								fill="none"
+								stroke="rgba(255,255,255,0.18)"
+								stroke-width="0.75"
+								stroke-linejoin="round"
+							/>
+						</svg>
+						<span class="pf-lv-face" aria-hidden="true">
+							<span class="pf-lv-label">LV</span>
+							<span class="pf-lv-num">{xp.level}</span>
+						</span>
+					</button>
 				</div>
 
 				<div class="pf-meta">
@@ -220,7 +235,7 @@
 			<div class="flex flex-col gap-4 px-4 pt-6 sm:px-6 md:px-8">
 				<h2
 					id="watchlist-heading"
-					class="flex items-center gap-2 text-lg font-bold tracking-tight text-white"
+					class="flex w-full items-center justify-between gap-2 text-lg font-bold tracking-tight text-white"
 				>
 					<svg
 						xmlns="http://www.w3.org/2000/svg"
@@ -370,28 +385,65 @@
 		padding-bottom: 2.5rem;
 	}
 	.pf-banner {
-		height: 330px;
 		position: relative;
-		background: #070708;
+		height: 208px;
+		overflow: hidden;
+		background: #070707;
+		border-bottom: 1px solid rgb(255 255 255 / 0.05);
 	}
+	@media (min-width: 640px) {
+		.pf-banner {
+			height: 256px;
+		}
+	}
+	@media (min-width: 768px) {
+		.pf-banner {
+			height: 320px;
+		}
+	}
+	@media (min-width: 1024px) {
+		.pf-banner {
+			height: 384px;
+		}
+	}
+	/* Two soft light fields over a faint grid, the way the reference lights the
+	 * banner behind the avatar. */
 	.pf-banner::before {
 		content: '';
 		position: absolute;
-		inset: 0;
-		background-image:
-			radial-gradient(1.5px 1.5px at 18% 32%, rgb(255 255 255 / 0.3), transparent 100%),
-			radial-gradient(1px 1px at 63% 18%, rgb(255 255 255 / 0.22), transparent 100%),
-			radial-gradient(1.5px 1.5px at 42% 62%, rgb(255 255 255 / 0.16), transparent 100%),
-			radial-gradient(1px 1px at 82% 48%, rgb(255 255 255 / 0.24), transparent 100%),
-			radial-gradient(1px 1px at 9% 76%, rgb(255 255 255 / 0.18), transparent 100%),
-			radial-gradient(1px 1px at 74% 82%, rgb(255 255 255 / 0.14), transparent 100%);
-		background-repeat: no-repeat;
+		inset: -8rem -4rem auto;
+		height: 32rem;
+		background:
+			radial-gradient(
+				circle at 14% 22%,
+				color-mix(in oklab, var(--primary) 60%, transparent) 0%,
+				transparent 62%
+			),
+			radial-gradient(
+				circle at 86% 16%,
+				rgb(99 102 241 / 0.6) 0%,
+				rgb(139 92 246 / 0.2) 40%,
+				transparent 72%
+			);
+		filter: blur(70px);
+		opacity: 0.55;
+		pointer-events: none;
 	}
 	.pf-banner::after {
 		content: '';
 		position: absolute;
 		inset: 0;
-		background: linear-gradient(transparent 45%, #070708 100%);
+		background-image:
+			linear-gradient(to right, rgb(255 255 255 / 0.045) 1px, transparent 1px),
+			linear-gradient(to bottom, rgb(255 255 255 / 0.045) 1px, transparent 1px),
+			radial-gradient(ellipse 70% 60% at 50% 35%, transparent 25%, rgb(7 7 7 / 0.92) 100%),
+			linear-gradient(to bottom, transparent 40%, #070707 100%);
+		background-size:
+			48px 48px,
+			48px 48px,
+			100% 100%,
+			100% 100%;
+		pointer-events: none;
 	}
 	.pf-wrap {
 		position: relative;
@@ -413,8 +465,9 @@
 	.pf-avatar {
 		position: relative;
 		flex: none;
-		width: 112px;
-		height: 112px;
+		width: 96px;
+		height: 96px;
+		border: 4px solid #070707;
 		border-radius: 50%;
 		background: #18181b;
 		box-shadow:
@@ -444,6 +497,18 @@
 			animation: none;
 		}
 	}
+	@media (min-width: 640px) {
+		.pf-avatar {
+			width: 112px;
+			height: 112px;
+		}
+	}
+	@media (min-width: 1024px) {
+		.pf-avatar {
+			width: 144px;
+			height: 144px;
+		}
+	}
 	.pf-avatar img {
 		width: 100%;
 		height: 100%;
@@ -453,19 +518,40 @@
 	}
 	.pf-lv {
 		position: absolute;
-		bottom: -6px;
+		bottom: -8px;
 		left: 50%;
 		transform: translateX(-50%);
+		width: 30px;
+		height: auto;
+		padding: 0;
+		border: 0;
+		background: none;
+		cursor: pointer;
+		transition:
+			transform 0.3s ease,
+			filter 0.3s ease;
+	}
+	.pf-lv:hover {
+		transform: translateX(-50%) scale(1.03);
+		filter: brightness(1.15);
+	}
+	.pf-lv:active {
+		transform: translateX(-50%) scale(0.98);
+	}
+	.pf-crest {
+		display: block;
+		width: 30px;
+		height: 36px;
+		filter: drop-shadow(0 4px 12px rgb(0 0 0 / 0.9)) drop-shadow(0 0 6px rgb(6 182 212 / 0.4));
+	}
+	.pf-lv-face {
+		position: absolute;
+		inset: 0;
 		display: flex;
 		flex-direction: column;
 		align-items: center;
 		justify-content: center;
-		width: 28px;
-		height: 28px;
-		padding-top: 1px;
-		border-radius: 8px;
-		border: 1px solid color-mix(in oklab, var(--primary) 60%, transparent);
-		background: #000;
+		padding-top: 2px;
 		pointer-events: none;
 		user-select: none;
 	}
@@ -473,10 +559,10 @@
 		font-size: 7px;
 		font-weight: 900;
 		line-height: 1;
-		letter-spacing: 0.1em;
+		letter-spacing: 0.14em;
 		text-transform: uppercase;
-		color: #fbbf24;
-		filter: drop-shadow(0 0 10px #fbbf24);
+		color: #06b6d4;
+		filter: drop-shadow(0 0 6px #06b6d4);
 	}
 	.pf-lv-num {
 		font-size: 11px;

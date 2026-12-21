@@ -1,0 +1,1063 @@
+{
+  "capturedAt": "2026-12-21T18:35:53.061Z",
+  "profile": {
+    "mainText": "LV 23 itzjay4kTV @itzjay4kTV Joined July 28, 2026 0 friends Level 23 109,500 / 112,200 XP XP details and daily limits 1 Completed 2 Watching 6 Planning Watchlist 9 anime All (9) Watching (2) Rewatching (0) Planning (6) Completed (1) Paused (0) Dropped (0) 8.6 R-17+ 12 / 12 / 12 Attack on Titan Season 3 TV· 24m 6.5 11 / 9 / 12 The Iceblade Sorcerer Shall Rule the World II TV· 24m 7.2 12 / 12 / 12 The World's Finest Assassin Gets Reincarnated in Another World as an Aristocrat TV· 24m 6.6 PG-13 12 / 0 / 12 The Frontier Lord Begins with Zero Subjects ONA· 25m 7.2 PG-13 13 / 13 / 13 HELL MODE: The Hardcore Gamer Dominates in Another World with Garbage Balancing Season 2 TV· 25m 6.2 PG-13 12 / 0 / 12 From Overshadowed to Overpowered: Second Reincarnation of a Talentless Sage ONA· 24m 7.4 Rx 2 / 2 / 2 Ane wa Yanmama Junyuu-chuu OVA· 17m 5.7 R+ 12 / 0 / 12 Redo of Healer TV· 24m 8.2 11 / 11 / 11 Mushoku Tensei: Jobless Reincarnation TV· 24m",
+    "bodyBg": "rgb(0, 0, 0)",
+    "samples": [
+      {
+        "sel": "[class*=banner]",
+        "box": [
+          0,
+          0,
+          1430,
+          128
+        ],
+        "style": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "bgImage": "linear-gradient(rgba(0, 0, 0, 0.75) 0%, rgba(0, 0, 0, 0.45) 40%, rgba(0, 0, 0, 0.15) 75%, rgba(0, 0, 0, 0) 100%)",
+          "color": "rgb(255, 255, 255)",
+          "fontSize": "16px",
+          "fontWeight": "400",
+          "radius": "0px",
+          "padding": "0px",
+          "margin": "0px",
+          "display": "block",
+          "gap": "normal"
+        },
+        "text": ""
+      },
+      {
+        "sel": "[class*=tab]",
+        "box": [
+          203,
+          434,
+          16,
+          15
+        ],
+        "style": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "bgImage": "none",
+          "color": "rgb(255, 255, 255)",
+          "fontSize": "12px",
+          "fontWeight": "900",
+          "radius": "0px",
+          "padding": "0px",
+          "margin": "0px",
+          "display": "block",
+          "gap": "normal"
+        },
+        "text": "23"
+      },
+      {
+        "sel": "h1",
+        "box": [
+          307,
+          300,
+          155,
+          36
+        ],
+        "style": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "bgImage": "linear-gradient(90deg, rgb(51, 65, 85), rgb(203, 213, 225), rgb(255, 255, 255), rgb(203, 213, 225), rgb(71, 85, 105), rg",
+          "color": "rgba(0, 0, 0, 0)",
+          "fontSize": "30px",
+          "fontWeight": "800",
+          "radius": "0px",
+          "padding": "0px",
+          "margin": "0px",
+          "display": "block",
+          "gap": "normal"
+        },
+        "text": "itzjay4kTV"
+      }
+    ]
+  },
+  "interactive": [
+    {
+      "tag": "BUTTON",
+      "cls": "hud-menu-btn c-1xr3cp0",
+      "text": "",
+      "href": "",
+      "box": [
+        18,
+        28,
+        24,
+        24
+      ]
+    },
+    {
+      "tag": "A",
+      "cls": "group -mr-2 flex shrink-0 items-center lg:-ml-3 c-1xr3cp0",
+      "text": "",
+      "href": "/home",
+      "box": [
+        24,
+        12,
+        154,
+        56
+      ]
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "hidden min-w-[260px] items-center gap-3 rounded-xl border border-white",
+      "text": "Search anime... ⌘ S",
+      "href": "",
+      "box": [
+        182,
+        16,
+        320,
+        48
+      ]
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "title-lang mr-1 c-1xr3cp0",
+      "text": "EN JP",
+      "href": "",
+      "box": [
+        1217,
+        28,
+        63,
+        24
+      ]
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "xt c-hqtvcl",
+      "text": "",
+      "href": "",
+      "box": [
+        1288,
+        22,
+        36,
+        36
+      ]
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "xt-tip-try c-hqtvcl",
+      "text": "Try it",
+      "href": "",
+      "box": [
+        1224,
+        77,
+        75,
+        26
+      ]
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "xt-tip-shut c-hqtvcl",
+      "text": "Close",
+      "href": "",
+      "box": [
+        1305,
+        78,
+        24,
+        24
+      ]
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "group relative p-2 text-gray-400 transition-colors duration-300 outlin",
+      "text": "29",
+      "href": "",
+      "box": [
+        1330,
+        22,
+        36,
+        36
+      ]
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "flex items-center gap-2 px-1 py-1 transition-opacity duration-200 hove",
+      "text": "",
+      "href": "",
+      "box": [
+        1378,
+        22,
+        36,
+        36
+      ]
+    },
+    {
+      "tag": "A",
+      "cls": "sb-item c-1ivvt36",
+      "text": "Home",
+      "href": "/home",
+      "box": [
+        12,
+        289,
+        40,
+        40
+      ]
+    },
+    {
+      "tag": "A",
+      "cls": "sb-item c-1ivvt36",
+      "text": "Search",
+      "href": "/search",
+      "box": [
+        12,
+        333,
+        40,
+        40
+      ]
+    },
+    {
+      "tag": "A",
+      "cls": "sb-item c-1ivvt36",
+      "text": "Random",
+      "href": "/random",
+      "box": [
+        12,
+        377,
+        40,
+        40
+      ]
+    },
+    {
+      "tag": "A",
+      "cls": "sb-item c-1ivvt36",
+      "text": "Schedule",
+      "href": "/schedule",
+      "box": [
+        12,
+        421,
+        40,
+        40
+      ]
+    },
+    {
+      "tag": "A",
+      "cls": "sb-item c-1ivvt36",
+      "text": "Community 99+",
+      "href": "/community",
+      "box": [
+        12,
+        465,
+        40,
+        40
+      ]
+    },
+    {
+      "tag": "A",
+      "cls": "sb-item c-1ivvt36",
+      "text": "News",
+      "href": "/news",
+      "box": [
+        12,
+        509,
+        40,
+        40
+      ]
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "sb-item sb-more-toggle c-1ivvt36",
+      "text": "More",
+      "href": "",
+      "box": [
+        12,
+        553,
+        40,
+        40
+      ]
+    },
+    {
+      "tag": "A",
+      "cls": "sb-item c-1ivvt36",
+      "text": "Watch2gether",
+      "href": "/watch2gether",
+      "box": [
+        18,
+        590,
+        28,
+        13
+      ]
+    },
+    {
+      "tag": "A",
+      "cls": "sb-item c-1ivvt36",
+      "text": "Leaderboard",
+      "href": "/leaderboard",
+      "box": [
+        18,
+        612,
+        28,
+        13
+      ]
+    },
+    {
+      "tag": "A",
+      "cls": "sb-item c-1ivvt36",
+      "text": "Requests",
+      "href": "/requests",
+      "box": [
+        18,
+        634,
+        28,
+        13
+      ]
+    },
+    {
+      "tag": "A",
+      "cls": "sb-item c-1ivvt36",
+      "text": "Guides",
+      "href": "/guides",
+      "box": [
+        18,
+        656,
+        28,
+        13
+      ]
+    },
+    {
+      "tag": "A",
+      "cls": "sb-item c-1ivvt36",
+      "text": "Support",
+      "href": "/support",
+      "box": [
+        18,
+        678,
+        28,
+        13
+      ]
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "sb-item c-1ivvt36",
+      "text": "Hide sidebar",
+      "href": "",
+      "box": [
+        12,
+        618,
+        40,
+        40
+      ]
+    },
+    {
+      "tag": "A",
+      "cls": "sb-item c-1ivvt36",
+      "text": "Settings",
+      "href": "/profile/preferences",
+      "box": [
+        12,
+        770,
+        40,
+        40
+      ]
+    },
+    {
+      "tag": "A",
+      "cls": "sb-item c-1ivvt36",
+      "text": "Status",
+      "href": "https://restatus.me/",
+      "box": [
+        12,
+        814,
+        40,
+        40
+      ]
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "group/crest absolute -bottom-2 lg:-bottom-2.5 left-1/2 z-30 flex -tran",
+      "text": "LV 23",
+      "href": "",
+      "box": [
+        192,
+        414,
+        38,
+        44
+      ]
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "flex h-7 w-7 items-center justify-center rounded-full bg-black/60 bord",
+      "text": "Profile options",
+      "href": "",
+      "box": [
+        474,
+        304,
+        28,
+        28
+      ]
+    },
+    {
+      "tag": "A",
+      "cls": "flex h-7 w-7 items-center justify-center rounded-full bg-black/60 bord",
+      "text": "View activity",
+      "href": "/@itzjay4kTV/activity",
+      "box": [
+        510,
+        304,
+        28,
+        28
+      ]
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "mt-1.5 cursor-pointer self-center px-0.5 text-[10px] font-semibold tex",
+      "text": "XP details and daily limits",
+      "href": "",
+      "box": [
+        405,
+        425,
+        133,
+        15
+      ]
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "flex shrink-0 items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font",
+      "text": "All (9)",
+      "href": "",
+      "box": [
+        139,
+        532,
+        61,
+        28
+      ]
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "flex shrink-0 items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font",
+      "text": "Watching (2)",
+      "href": "",
+      "box": [
+        208,
+        532,
+        116,
+        28
+      ]
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "flex shrink-0 items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font",
+      "text": "Rewatching (0)",
+      "href": "",
+      "box": [
+        332,
+        532,
+        131,
+        28
+      ]
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "flex shrink-0 items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font",
+      "text": "Planning (6)",
+      "href": "",
+      "box": [
+        471,
+        532,
+        113,
+        28
+      ]
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "flex shrink-0 items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font",
+      "text": "Completed (1)",
+      "href": "",
+      "box": [
+        592,
+        532,
+        123,
+        28
+      ]
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "flex shrink-0 items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font",
+      "text": "Paused (0)",
+      "href": "",
+      "box": [
+        723,
+        532,
+        106,
+        28
+      ]
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "flex shrink-0 items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font",
+      "text": "Dropped (0)",
+      "href": "",
+      "box": [
+        837,
+        532,
+        113,
+        28
+      ]
+    },
+    {
+      "tag": "A",
+      "cls": "group block hover:-translate-y-1 transition-transform duration-200 c-y",
+      "text": "8.6 R-17+ 12 / 12 / 12 Attack on Titan S",
+      "href": "/anime/attack-on-titan-season-3-d5sm7p",
+      "box": [
+        139,
+        601,
+        189,
+        312
+      ]
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "flex size-7 items-center justify-center rounded-full bg-black/70 text-",
+      "text": "Manage Watchlist",
+      "href": "",
+      "box": [
+        294,
+        607,
+        28,
+        28
+      ]
+    },
+    {
+      "tag": "A",
+      "cls": "group block hover:-translate-y-1 transition-transform duration-200 c-y",
+      "text": "6.5 11 / 9 / 12 The Iceblade Sorcerer Sh",
+      "href": "/anime/the-iceblade-sorcerer-shall-rule-the-world-ii-zk4trr",
+      "box": [
+        344,
+        601,
+        189,
+        312
+      ]
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "flex size-7 items-center justify-center rounded-full bg-black/70 text-",
+      "text": "Manage Watchlist",
+      "href": "",
+      "box": [
+        500,
+        607,
+        28,
+        28
+      ]
+    },
+    {
+      "tag": "A",
+      "cls": "group block hover:-translate-y-1 transition-transform duration-200 c-y",
+      "text": "7.2 12 / 12 / 12 The World's Finest Assa",
+      "href": "/anime/the-world-s-finest-assassin-gets-reincarnated-in-another-world-as-an-aristocrat-6juk5m",
+      "box": [
+        550,
+        601,
+        189,
+        312
+      ]
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "flex size-7 items-center justify-center rounded-full bg-black/70 text-",
+      "text": "Manage Watchlist",
+      "href": "",
+      "box": [
+        705,
+        607,
+        28,
+        28
+      ]
+    },
+    {
+      "tag": "A",
+      "cls": "group block hover:-translate-y-1 transition-transform duration-200 c-y",
+      "text": "6.6 PG-13 12 / 0 / 12 The Frontier Lord ",
+      "href": "/anime/the-frontier-lord-begins-with-zero-subjects-kh9x4r",
+      "box": [
+        755,
+        601,
+        189,
+        312
+      ]
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "flex size-7 items-center justify-center rounded-full bg-black/70 text-",
+      "text": "Manage Watchlist",
+      "href": "",
+      "box": [
+        910,
+        607,
+        28,
+        28
+      ]
+    },
+    {
+      "tag": "A",
+      "cls": "group block hover:-translate-y-1 transition-transform duration-200 c-y",
+      "text": "7.2 PG-13 13 / 13 / 13 HELL MODE: The Ha",
+      "href": "/anime/hell-mode-the-hardcore-gamer-dominates-in-another-world-with-garbage-balancing-season-2-f383t6",
+      "box": [
+        960,
+        601,
+        189,
+        312
+      ]
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "flex size-7 items-center justify-center rounded-full bg-black/70 text-",
+      "text": "Manage Watchlist",
+      "href": "",
+      "box": [
+        1116,
+        607,
+        28,
+        28
+      ]
+    },
+    {
+      "tag": "A",
+      "cls": "group block hover:-translate-y-1 transition-transform duration-200 c-y",
+      "text": "6.2 PG-13 12 / 0 / 12 From Overshadowed ",
+      "href": "/anime/from-overshadowed-to-overpowered-second-reincarnation-of-a-talentless-sage-eb2ewa",
+      "box": [
+        1166,
+        601,
+        189,
+        312
+      ]
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "flex size-7 items-center justify-center rounded-full bg-black/70 text-",
+      "text": "Manage Watchlist",
+      "href": "",
+      "box": [
+        1321,
+        607,
+        28,
+        28
+      ]
+    },
+    {
+      "tag": "A",
+      "cls": "group block hover:-translate-y-1 transition-transform duration-200 c-y",
+      "text": "7.4 Rx 2 / 2 / 2 Ane wa Yanmama Junyuu-c",
+      "href": "/anime/ane-wa-yanmama-junyuu-chuu-akyzxx",
+      "box": [
+        139,
+        953,
+        189,
+        312
+      ]
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "flex size-7 items-center justify-center rounded-full bg-black/70 text-",
+      "text": "Manage Watchlist",
+      "href": "",
+      "box": [
+        294,
+        959,
+        28,
+        28
+      ]
+    },
+    {
+      "tag": "A",
+      "cls": "group block hover:-translate-y-1 transition-transform duration-200 c-y",
+      "text": "5.7 R+ 12 / 0 / 12 Redo of Healer TV· 24",
+      "href": "/anime/redo-of-healer-xj6v63",
+      "box": [
+        344,
+        953,
+        189,
+        312
+      ]
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "flex size-7 items-center justify-center rounded-full bg-black/70 text-",
+      "text": "Manage Watchlist",
+      "href": "",
+      "box": [
+        500,
+        959,
+        28,
+        28
+      ]
+    },
+    {
+      "tag": "A",
+      "cls": "group block hover:-translate-y-1 transition-transform duration-200 c-y",
+      "text": "8.2 11 / 11 / 11 Mushoku Tensei: Jobless",
+      "href": "/anime/mushoku-tensei-jobless-reincarnation-wgsqpb",
+      "box": [
+        550,
+        953,
+        189,
+        312
+      ]
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "flex size-7 items-center justify-center rounded-full bg-black/70 text-",
+      "text": "Manage Watchlist",
+      "href": "",
+      "box": [
+        705,
+        959,
+        28,
+        28
+      ]
+    },
+    {
+      "tag": "A",
+      "cls": "group rounded-lg p-1.5 text-gray-400 transition duration-300 hover:bg-",
+      "text": "Twitter",
+      "href": "#",
+      "box": [
+        96,
+        1599,
+        36,
+        36
+      ]
+    },
+    {
+      "tag": "A",
+      "cls": "group rounded-lg p-1.5 text-gray-400 transition duration-300 hover:bg-",
+      "text": "Discord",
+      "href": "https://discord.com/invite/SMNYA4Q6vD",
+      "box": [
+        148,
+        1599,
+        36,
+        36
+      ]
+    },
+    {
+      "tag": "A",
+      "cls": "group rounded-lg p-1.5 text-gray-400 transition duration-300 hover:bg-",
+      "text": "Reddit",
+      "href": "https://www.reddit.com/r/reanime",
+      "box": [
+        200,
+        1599,
+        36,
+        36
+      ]
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "group flex items-center gap-1 rounded-lg p-1.5 text-[11px] leading-4 f",
+      "text": "EN / JP",
+      "href": "",
+      "box": [
+        269,
+        1599,
+        63,
+        36
+      ]
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "cursor-pointer border-0 bg-transparent p-0 text-xs text-gray-400 trans",
+      "text": "News",
+      "href": "",
+      "box": [
+        96,
+        1731,
+        37,
+        20
+      ]
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "cursor-pointer border-0 bg-transparent p-0 text-xs text-gray-400 trans",
+      "text": "Privacy",
+      "href": "",
+      "box": [
+        157,
+        1731,
+        49,
+        20
+      ]
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "cursor-pointer border-0 bg-transparent p-0 text-xs text-gray-400 trans",
+      "text": "Terms",
+      "href": "",
+      "box": [
+        230,
+        1731,
+        40,
+        20
+      ]
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "cursor-pointer border-0 bg-transparent p-0 text-xs text-gray-400 trans",
+      "text": "Contact",
+      "href": "",
+      "box": [
+        294,
+        1731,
+        52,
+        20
+      ]
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "cursor-pointer border-0 bg-transparent p-0 text-xs text-gray-400 trans",
+      "text": "Status",
+      "href": "",
+      "box": [
+        370,
+        1731,
+        42,
+        20
+      ]
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "ct-tool c-10xqlg9",
+      "text": "Emoji",
+      "href": "",
+      "box": [
+        1281,
+        837,
+        30,
+        30
+      ]
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "ct-tool c-10xqlg9",
+      "text": "Image link",
+      "href": "",
+      "box": [
+        1313,
+        837,
+        30,
+        30
+      ]
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "gc-send c-87anbi",
+      "text": "Send",
+      "href": "",
+      "box": [
+        1366,
+        830,
+        44,
+        44
+      ]
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "gc-btn c-87anbi",
+      "text": "Close rules",
+      "href": "",
+      "box": [
+        877,
+        948,
+        24,
+        24
+      ]
+    },
+    {
+      "tag": "A",
+      "cls": "gc-rules-more c-87anbi",
+      "text": "Full guidelines",
+      "href": "/guidelines",
+      "box": [
+        534,
+        1266,
+        75,
+        17
+      ]
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "gc-rules-ok c-87anbi",
+      "text": "I agree",
+      "href": "",
+      "box": [
+        823,
+        1259,
+        74,
+        31
+      ]
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "gc-btn c-87anbi",
+      "text": "Close",
+      "href": "",
+      "box": [
+        848,
+        1050,
+        24,
+        24
+      ]
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "gc-rx-slot c-87anbi is-pick",
+      "text": "👍",
+      "href": "",
+      "box": [
+        560,
+        1107,
+        49,
+        36
+      ]
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "gc-rx-slot c-87anbi",
+      "text": "❤️",
+      "href": "",
+      "box": [
+        612,
+        1107,
+        49,
+        36
+      ]
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "gc-rx-slot c-87anbi",
+      "text": "😂",
+      "href": "",
+      "box": [
+        665,
+        1107,
+        49,
+        36
+      ]
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "gc-rx-slot c-87anbi",
+      "text": "😮",
+      "href": "",
+      "box": [
+        717,
+        1107,
+        49,
+        36
+      ]
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "gc-rx-slot c-87anbi",
+      "text": "😭",
+      "href": "",
+      "box": [
+        769,
+        1107,
+        49,
+        36
+      ]
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "gc-rx-slot c-87anbi",
+      "text": "🔥",
+      "href": "",
+      "box": [
+        822,
+        1107,
+        49,
+        36
+      ]
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "gc-rx-reset c-87anbi",
+      "text": "Reset to defaults",
+      "href": "",
+      "box": [
+        562,
+        1164,
+        88,
+        17
+      ]
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "gc-rules-ok c-87anbi",
+      "text": "Done",
+      "href": "",
+      "box": [
+        806,
+        1157,
+        62,
+        31
+      ]
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "ost-trigger is-tap  c-1m3lq8v",
+      "text": "154,211 here",
+      "href": "",
+      "box": [
+        75,
+        914,
+        76,
+        16
+      ]
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "gc-btn c-87anbi",
+      "text": "Chat rules",
+      "href": "",
+      "box": [
+        1323,
+        909,
+        25,
+        25
+      ]
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "gc-btn c-87anbi",
+      "text": "Expand chat",
+      "href": "",
+      "box": [
+        1354,
+        909,
+        25,
+        25
+      ]
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "gc-btn c-87anbi",
+      "text": "Close chat",
+      "href": "",
+      "box": [
+        1385,
+        909,
+        25,
+        25
+      ]
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "gc-live c-87anbi",
+      "text": "Open global chat. ryu fushiguro money 15",
+      "href": "",
+      "box": [
+        13,
+        872,
+        1404,
+        23
+      ]
+    }
+  ],
+  "navigations": [],
+  "hovers": []
+}
