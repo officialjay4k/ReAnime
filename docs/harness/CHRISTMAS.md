@@ -115,3 +115,41 @@ The hero also gained the carousel arrows it was missing (`absolute top-20
 right-4 z-40 flex gap-2`, `Previous slide` / `Next slide`, 5x5 chevrons in
 bordered `bg-black/60` squares); they move one slide and wrap, and the dot row
 lost the extra `z-30` the original does not have.
+
+## Correction: the live site runs the JS cap branch, and the HD chips are capped (2026-12-21)
+
+The section above said the store no longer sets `xf-caps`. That is wrong for the
+live site. Loading `reanime.cz/watch/...` with `xmasTheme=1` gives
+`html` = `dark xmas xf-caps` and three `.xf-cap` elements, so the CSS branch is
+off and the caps come from elements the site's own JS appends.
+
+The one that matters for the player is the active server chip:
+
+```html
+<button class="server-btn-enhanced cursor-pointer rounded-md border px-5 py-1.5 text-xs
+               font-semibold tracking-wide transition duration-200
+               border-primary/50 bg-primary text-black shadow-md"
+        aria-label="Switch to HD-2 server"
+        style="clip-path: inset(-16px 0 0 round 0 0 5.76px 5.76px); overflow: visible;">
+  <i class="xf-cap" aria-hidden="true"
+     style="top:-8px;height:17px;left:0;right:0;background-image:url('data:image/svg+xml,...')"></i>
+  HD-2
+</button>
+```
+
+The cap SVG is 74x17, a white-to-`#b4d5f4` gradient over a `#08305f` shadow path,
+regenerated at the button's measured width. Idle chips get no cap.
+
+The whole row is the enhanced form, not the SSR one: the track is
+`flex flex-1 flex-wrap items-center gap-2`, the label is `w-[70px] flex-shrink-0`,
+and each chip is content-sized (`px-5 py-1.5 text-xs`, 74x30 for `HD-2`, 84x30 for
+`H-SUB`) rather than `flex-1`. That is why a long provider ladder never squashes
+the label: the chips wrap onto another line instead.
+
+`src/lib/xmas-snow-cap.ts` holds the artwork (`snowCap(width)`, quotes escaped so
+the URI survives a `url('...')`), and the watch page renders the `<i>` on the
+active chip when `xmas.enabled`, with the same inline `clip-path`/`overflow` so
+the cap is not clipped. Measured live on `ch.4kun.top` with `xmasTheme=1`:
+`dark xmas`, chip 74x30, cap `top:-8px;height:17px;width:72` at `-7px` above the
+chip, `background-image: url("data:image/svg+xml,...")`; without the cookie the
+same chip has no cap and no clip-path.

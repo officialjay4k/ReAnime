@@ -4067,3 +4067,29 @@ session (snow caps, the `scripts/deploy.mjs` token wrapper, hero pause handlers)
 Conflicts were in `activeServerId`, the chip classes, the subtitle attribute,
 `DECISIONS.md` and `package.json`; all resolved toward this round's behaviour plus
 the remote's deploy wrapper (`build:cf` keeps the gap step).
+
+## Player round 3 (2026-12-21)
+
+- Deployed `main` with both sessions' work: worker `cloudhubv2-app`
+  `modified_on` 2026-12-21T05:42:27Z (build `cd60822`), then `f44a040`,
+  `40dc75f`, `f4e43d8`; each verified with `health 200 database=postgres`,
+  `live build matches this checkout`, 48 immutable files across 4 pages.
+- Paused player: no longer a black rectangle. The stream opens on a black fade
+  and browsers decode no frame until playback starts, so the episode still is
+  painted over the video (`.player-v1-root img`, `z-[1]`, 912x513 at 1440) until
+  the first real `playing`; a muted first-frame prime stays as a fallback.
+  Verified: idle crop brightness 12.0 -> 64.6, still removed on play, paused
+  frame after playback 73.3 (real frame kept).
+- HD chip snow cap: the reference runs the JS cap branch (`dark xmas xf-caps`)
+  and caps the *active* `button.server-btn-enhanced` with an `<i class="xf-cap">`
+  (`top:-8px;height:17px`, 74x17 snow path, inline `clip-path: inset(-16px 0 0
+  round 0 0 5.76px 5.76px)`). Ours now does the same; verified live with the
+  cookie: cap `w 72`, `-7px` above a 74x30 chip, data-URI background.
+- Provider squish: the row is the reference's enhanced form - track
+  `flex flex-1 flex-wrap items-center gap-2`, label `w-[70px]` (the episode count
+  that overflowed it is gone), chips content-sized `px-5 py-1.5 text-xs`
+  (74x30 `HD-2`, 72x30 `HD-1`, 84x30 `H-SUB`). Verified at 1440 and 390: 9
+  chips, `flex-wrap: wrap`, label 70px unclipped, row `scrollWidth ==
+  clientWidth` (no overflow), server box `min-w-0` and the "You are Watching"
+  panel `shrink-0` so a long ladder wraps instead of squeezing the side text.
+- Tests: 75 files / 519 tests passing; svelte-check 0 errors.
