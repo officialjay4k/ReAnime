@@ -758,11 +758,10 @@ export default function VideoPlayer({
                 maxBufferLength: 30,
                 maxMaxBufferLength: 60,
                 maxBufferSize: 60 * 1000 * 1000,
-                // Open on the smallest rung and climb: the first frame is one small
-                // fragment away instead of a full 1080p one, and ABR upshifts within a
-                // couple of fragments once real throughput is measured.
+                // A source labelled HD should open at HD. ABR still downshifts when the
+                // measured throughput cannot hold it, but the first frame is not 480p.
                 startLevel: -1,
-                abrEwmaDefaultEstimate: 1_800_000,
+                abrEwmaDefaultEstimate: 8_000_000,
                 fragLoadingMaxRetry: 4,
                 manifestLoadingMaxRetry: 3,
                 levelLoadingMaxRetry: 4,
