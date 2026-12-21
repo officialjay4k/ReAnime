@@ -2148,7 +2148,7 @@ every episode through a service that is not running yet.
 ## Episode streaming is live (2026-12-19)
 
 The resolver now runs on Cloudflare Workers as `cloudhubv2-anivexa`
-(`https://cloudhubv2-anivexa.itzjay4kyt.workers.dev`), and the app's default
+(`https://cloudhubv2-anivexa.REDACTED_EMAIL.workers.dev`), and the app's default
 `ANIVEXA_API_URL` is that origin, so playback needs no configuration.
 
 - **AniList blocked the Worker**: `graphql.anilist.co` answers `403 You have

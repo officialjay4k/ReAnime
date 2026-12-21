@@ -1,0 +1,37 @@
+[
+ {
+  "name": "trophy-pan",
+  "target": "text-2xl font-extrabold tracking-tight drop-shadow-[0_2px_4px_rgba(0,0",
+  "dur": 12000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "trophy-pan",
+  "target": "absolute inset-0 rounded-sm bg-[linear-gradient(90deg,transparent,rgba",
+  "dur": 3000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-1mbtnmg-fadeIn",
+  "target": "animate-fade-in relative z-50 border-b border-white/5 bg-[#0a0a0a]/30 ",
+  "dur": 1000,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-1mbtnmg-fadeInUp",
+  "target": "group animate-fade-in-up relative mb-6 c-1mbtnmg",
+  "dur": 1000,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-87anbi-gc-swap",
+  "target": "gc-slot c-87anbi",
+  "dur": 170,
+  "easing": "linear",
+  "iter": 1
+ }
+]

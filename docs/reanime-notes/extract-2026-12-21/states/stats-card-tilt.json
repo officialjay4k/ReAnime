@@ -1,0 +1,17 @@
+[
+ {
+  "flip": "transform: rotateY(-7.2deg) rotateX(7.2deg);",
+  "wrap": null,
+  "perspective": "1100px"
+ },
+ {
+  "flip": "transform: rotateY(7.2deg) rotateX(5.4deg);",
+  "wrap": null,
+  "perspective": "1100px"
+ },
+ {
+  "flip": "transform: rotateY(0deg) rotateX(-7.2deg);",
+  "wrap": null,
+  "perspective": "1100px"
+ }
+]

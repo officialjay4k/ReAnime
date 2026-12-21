@@ -11,7 +11,7 @@ blocked on one credential.**
 | wrangler present | ✅ | `npx wrangler --version` → 4.176.0, `node_modules/.bin/wrangler` |
 | 1. Build (`ADAPTER=cloudflare`) | ✅ | `✔ done`; `.svelte-kit/cloudflare/_worker.js` written, 16 MB of assets; the fix is in the bundle — `dubTotal` and `subbed: eps.length` appear in `.svelte-kit/output/server/entries/endpoints/api/v1/_...path_/_server.ts.js`, `hasDub` ×4 in `chunks/store.js` |
 | 1. `wrangler deploy` | ❌ **blocked** | see errors below |
-| 2. Verify Worker preview | ⏳ not yet possible | current live preview still stale: `dubbed 0, subbed 0, flagged 0/1180` from `https://cloudhubv2-app.itzjay4kyt.workers.dev/api/v1/watch/one-piece-xamk74?ep=1` |
+| 2. Verify Worker preview | ⏳ not yet possible | current live preview still stale: `dubbed 0, subbed 0, flagged 0/1180` from `https://cloudhubv2-app.REDACTED_EMAIL.workers.dev/api/v1/watch/one-piece-xamk74?ep=1` |
 | 3. DNS move | ❌ blocked (same credential) | zone `4kun.top` not reachable: `GET /zones?name=4kun.top` → `9109 Invalid access token` |
 | 4. Verify host | ❌ unchanged | `curl -I https://ch.4kun.top` → `server: Vercel`, `x-vercel-id: cle1::iad1::…`, `x-vercel-cache: MISS`; `ch.4kun.top` resolves to `cname.vercel-dns.com` (`76.76.21.22`) |
 

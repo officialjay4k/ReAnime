@@ -104,7 +104,7 @@ signup/delete round trip (2 → 3 → 2 users).
 
 The first broken deploy answered `/vendor.css` with a year-long `immutable` cache
 header, so Cloudflare stored the gzip body under that exact URL. The origin now serves
-plain CSS, but `curl https://cloudhubv2-app.itzjay4kyt.workers.dev/vendor.css` still
+plain CSS, but `curl https://cloudhubv2-app.REDACTED_EMAIL.workers.dev/vendor.css` still
 returns `cf-cache-status: HIT`, `age: 1200+`, `1f8b` — the stored copy, not our code.
 There is no purge API for `*.workers.dev`, so the path is moved instead:
 `/assets/vendor.css` is a fresh URL, and the old path answers `301` to it for any

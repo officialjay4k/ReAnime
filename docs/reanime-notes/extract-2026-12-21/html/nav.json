@@ -1,0 +1,166 @@
+{
+ "links": [
+  {
+   "href": "/home",
+   "text": "",
+   "cls": "group -mr-2 flex shrink-0 items-center lg:-ml-3 c-1xr3cp0"
+  },
+  {
+   "href": "/home",
+   "text": "Home",
+   "cls": "sb-item c-1ivvt36"
+  },
+  {
+   "href": "/search",
+   "text": "Search",
+   "cls": "sb-item c-1ivvt36"
+  },
+  {
+   "href": "/random",
+   "text": "Random",
+   "cls": "sb-item c-1ivvt36"
+  },
+  {
+   "href": "/schedule",
+   "text": "Schedule",
+   "cls": "sb-item c-1ivvt36"
+  },
+  {
+   "href": "/community",
+   "text": "Community 99+",
+   "cls": "sb-item c-1ivvt36"
+  },
+  {
+   "href": "/news",
+   "text": "News",
+   "cls": "sb-item c-1ivvt36"
+  },
+  {
+   "href": "/watch2gether",
+   "text": "Watch2gether",
+   "cls": "sb-item c-1ivvt36"
+  },
+  {
+   "href": "/leaderboard",
+   "text": "Leaderboard",
+   "cls": "sb-item c-1ivvt36"
+  },
+  {
+   "href": "/requests",
+   "text": "Requests",
+   "cls": "sb-item c-1ivvt36"
+  },
+  {
+   "href": "/guides",
+   "text": "Guides",
+   "cls": "sb-item c-1ivvt36"
+  },
+  {
+   "href": "/support",
+   "text": "Support",
+   "cls": "sb-item c-1ivvt36"
+  },
+  {
+   "href": "/profile/preferences",
+   "text": "Settings",
+   "cls": "sb-item c-1ivvt36"
+  },
+  {
+   "href": "https://restatus.me/",
+   "text": "Status",
+   "cls": "sb-item c-1ivvt36"
+  },
+  {
+   "href": "/@J5rdyn/activity",
+   "text": "",
+   "cls": "flex h-7 w-7 items-center justify-center rounded-full bg-black/60 border border-"
+  },
+  {
+   "href": "/anime/attack-on-titan-season-3-d5sm7p",
+   "text": "8.6 R-17+ 12 / 12 / 12 Attack on Titan Season 3 TV· 24m",
+   "cls": "group block hover:-translate-y-1 transition-transform duration-200 c-yufc76"
+  },
+  {
+   "href": "/anime/the-iceblade-sorcerer-shall-rule-the-world-ii-zk4trr",
+   "text": "6.5 11 / 9 / 12 The Iceblade Sorcerer Shall Rule the World I",
+   "cls": "group block hover:-translate-y-1 transition-transform duration-200 c-yufc76"
+  },
+  {
+   "href": "/anime/the-world-s-finest-assassin-gets-reincarnated-in-another-world-as-an-aristocrat-6juk5m",
+   "text": "7.2 12 / 12 / 12 The World's Finest Assassin Gets Reincarnat",
+   "cls": "group block hover:-translate-y-1 transition-transform duration-200 c-yufc76"
+  },
+  {
+   "href": "/anime/the-frontier-lord-begins-with-zero-subjects-kh9x4r",
+   "text": "6.6 PG-13 12 / 0 / 12 The Frontier Lord Begins with Zero Sub",
+   "cls": "group block hover:-translate-y-1 transition-transform duration-200 c-yufc76"
+  },
+  {
+   "href": "/anime/hell-mode-the-hardcore-gamer-dominates-in-another-world-with-garbage-balancing-season-2-f383t6",
+   "text": "7.2 PG-13 13 / 13 / 13 HELL MODE: The Hardcore Gamer Dominat",
+   "cls": "group block hover:-translate-y-1 transition-transform duration-200 c-yufc76"
+  },
+  {
+   "href": "/anime/from-overshadowed-to-overpowered-second-reincarnation-of-a-talentless-sage-eb2ewa",
+   "text": "6.2 PG-13 12 / 0 / 12 From Overshadowed to Overpowered: Seco",
+   "cls": "group block hover:-translate-y-1 transition-transform duration-200 c-yufc76"
+  },
+  {
+   "href": "/anime/ane-wa-yanmama-junyuu-chuu-akyzxx",
+   "text": "7.4 Rx 2 / 2 / 2 Ane wa Yanmama Junyuu-chuu OVA· 17m",
+   "cls": "group block hover:-translate-y-1 transition-transform duration-200 c-yufc76"
+  },
+  {
+   "href": "/anime/redo-of-healer-xj6v63",
+   "text": "5.7 R+ 12 / 0 / 12 Redo of Healer TV· 24m",
+   "cls": "group block hover:-translate-y-1 transition-transform duration-200 c-yufc76"
+  },
+  {
+   "href": "/anime/mushoku-tensei-jobless-reincarnation-wgsqpb",
+   "text": "8.2 11 / 11 / 11 Mushoku Tensei: Jobless Reincarnation TV· 2",
+   "cls": "group block hover:-translate-y-1 transition-transform duration-200 c-yufc76"
+  },
+  {
+   "href": "#",
+   "text": "",
+   "cls": "group rounded-lg p-1.5 text-gray-400 transition duration-300 hover:bg-primary/10"
+  },
+  {
+   "href": "https://discord.com/invite/SMNYA4Q6vD",
+   "text": "",
+   "cls": "group rounded-lg p-1.5 text-gray-400 transition duration-300 hover:bg-primary/10"
+  },
+  {
+   "href": "https://www.reddit.com/r/reanime",
+   "text": "",
+   "cls": "group rounded-lg p-1.5 text-gray-400 transition duration-300 hover:bg-primary/10"
+  },
+  {
+   "href": "/guidelines",
+   "text": "Full guidelines",
+   "cls": "gc-rules-more c-87anbi"
+  },
+  {
+   "href": "/@j5rdyn",
+   "text": "en",
+   "cls": "c-1fpe2v8"
+  },
+  {
+   "href": "/it/@j5rdyn",
+   "text": "it",
+   "cls": "c-1fpe2v8"
+  },
+  {
+   "href": "/si/@j5rdyn",
+   "text": "si",
+   "cls": "c-1fpe2v8"
+  }
+ ],
+ "iframes": [],
+ "audio": [],
+ "scripts": [
+  "https://reanime.cz/pv.js",
+  "https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092",
+  "https://llvpn.com/tag.min.js"
+ ]
+}

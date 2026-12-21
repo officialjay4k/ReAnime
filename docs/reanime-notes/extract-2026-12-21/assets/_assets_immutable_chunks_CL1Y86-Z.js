@@ -1,0 +1,1 @@
+import{s as t,r as p}from"./xuh4WbRC.js";import{I as a}from"./BWcIf0bX.js";var c=new Set(["$$slots","$$events","$$legacy"]);function d(e,o){let r=p(o,c);const s=[["circle",{cx:"12",cy:"12",r:"10"}],["path",{d:"M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"}],["path",{d:"M2 12h20"}]];a(e,t({name:"globe"},()=>r,{get iconNode(){return s}}))}export{d as G};

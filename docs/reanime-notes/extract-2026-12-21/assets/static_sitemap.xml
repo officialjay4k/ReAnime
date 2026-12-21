@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+	<sitemap>
+		<loc>https://reanime.cz/sitemap-pages.xml</loc>
+	</sitemap>
+	<sitemap>
+		<loc>https://reanime.cz/sitemap-community-1.xml</loc>
+		<lastmod>2026-11-12</lastmod>
+	</sitemap>
+	<sitemap>
+		<loc>https://reanime.cz/sitemap-community-2.xml</loc>
+		<lastmod>2026-12-21</lastmod>
+	</sitemap>
+</sitemapindex>

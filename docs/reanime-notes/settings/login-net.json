@@ -7,6 +7,6 @@
  {
   "url": "/api/v1/user",
   "status": 200,
-  "body": "{\"session\":{\"sessionId\":\"6b288c0c10e59eef162b\",\"userId\":\"6a691ea7b8c0161bead7\"},\"success\":true,\"user\":{\"ago\":\"4 months ago\",\"avatarFrame\":\"\",\"banner\":\"\",\"bio\":\"\",\"displayName\":\"\",\"email\":\"itzjay4kyt@gmail.com\",\"emailVerified\":false,\"id\":\"6a691ea7b8c0161bead7\",\"isPrivate\":false,\"joinDate\":\"2026-07-28T21:27:03.71Z\",\"name\":\"itzjay4kTV\",\"nameplate\":\"\",\"pfp\":\"\",\"profileEffect\":\"\",\"profileEffectOptions\":null,\"role\":\"User\",\"showOnlineStatus\":false,\"timezone\":\"\",\"titleSeen\":\"\",\"username\":\"itzjay4kTV\",\"website\":\"\"}}"
+  "body": "{\"session\":{\"sessionId\":\"6b288c0c10e59eef162b\",\"userId\":\"6a691ea7b8c0161bead7\"},\"success\":true,\"user\":{\"ago\":\"4 months ago\",\"avatarFrame\":\"\",\"banner\":\"\",\"bio\":\"\",\"displayName\":\"\",\"email\":\"REDACTED_EMAIL\",\"emailVerified\":false,\"id\":\"6a691ea7b8c0161bead7\",\"isPrivate\":false,\"joinDate\":\"2026-07-28T21:27:03.71Z\",\"name\":\"itzjay4kTV\",\"nameplate\":\"\",\"pfp\":\"\",\"profileEffect\":\"\",\"profileEffectOptions\":null,\"role\":\"User\",\"showOnlineStatus\":false,\"timezone\":\"\",\"titleSeen\":\"\",\"username\":\"itzjay4kTV\",\"website\":\"\"}}"
  }
 ]

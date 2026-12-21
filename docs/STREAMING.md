@@ -148,7 +148,7 @@ provider episodes. Ours runs on Cloudflare Workers.
 
 | Piece | Where |
 | --- | --- |
-| Resolver | `https://cloudhubv2-anivexa.itzjay4kyt.workers.dev` (Worker `cloudhubv2-anivexa`) |
+| Resolver | `https://cloudhubv2-anivexa.REDACTED_EMAIL.workers.dev` (Worker `cloudhubv2-anivexa`) |
 | AniList | `https://ch.4kun.top/api/anilist/*`, a pass-through on this deployment |
 | Build | `node workers/resolver/prepare.mjs` then `scripts/deploy-resolver.sh` |
 
@@ -207,7 +207,7 @@ server resolved — it is not an open proxy. Forged or edited tokens get `403`.
 
 | Env | Default | Purpose |
 | --- | --- | --- |
-| `ANIVEXA_API_URL` | `https://cloudhubv2-anivexa.itzjay4kyt.workers.dev` | Where the resolver listens |
+| `ANIVEXA_API_URL` | `https://cloudhubv2-anivexa.REDACTED_EMAIL.workers.dev` | Where the resolver listens |
 | `STREAM_PROVIDERS` | all fourteen | Comma list, most reliable first |
 | `STREAM_RESOLVE_BUDGET_MS` | `25000` | Give up after this long |
 | `STREAM_PROVIDER_TIMEOUT_MS` | `12000` | Per provider request |

@@ -1,0 +1,16 @@
+{
+ "before": {
+  "bg": "rgba(0, 0, 0, 0)",
+  "color": "rgb(255, 255, 255)",
+  "transform": "none",
+  "transition": "0s ease",
+  "border": "rgb(255, 255, 255)"
+ },
+ "after": {
+  "bg": "rgba(0, 0, 0, 0)",
+  "color": "rgb(255, 255, 255)",
+  "transform": "none",
+  "transition": "0s ease",
+  "border": "rgb(255, 255, 255)"
+ }
+}

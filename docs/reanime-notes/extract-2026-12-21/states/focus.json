@@ -1,0 +1,7 @@
+{
+ "tag": "BUTTON",
+ "cls": "hidden min-w-[260px] items-center gap-3 rounded-xl border border-white/20 bg-black/40 px-4 py-2.5 text-left text-gray-300 backdrop-blur-sm transition-[border-color,background-color,color] duration-300 hover:border-white/40 hover:bg-black/60 hover:text-white sm:flex xl:min-w-[320px] c-1xr3cp0",
+ "outline": "3px none oklch(0.872 0.01 258.338)",
+ "boxShadow": "none",
+ "ring": ""
+}

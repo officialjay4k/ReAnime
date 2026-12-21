@@ -1,0 +1,109 @@
+{
+ "imgs": [
+  {
+   "src": "https://reanime.cz/logo-480.webp",
+   "srcset": "",
+   "alt": "Re:ANIME",
+   "w": 480,
+   "h": 174,
+   "cls": "h-10 w-auto transition-transform duration-300 group-hover:scale-102 sm:h-12 lg:h-14 c-1xr3cp0"
+  },
+  {
+   "src": "https://reanime.cz/rover.jpg",
+   "srcset": "",
+   "alt": "J5rdyn",
+   "w": 736,
+   "h": 736,
+   "cls": "size-7 rounded-full object-cover ring-1 ring-white/15 c-1xr3cp0"
+  },
+  {
+   "src": "https://reanime.cz/rover.jpg",
+   "srcset": "",
+   "alt": "J5rdyn",
+   "w": 736,
+   "h": 736,
+   "cls": "h-full w-full object-cover c-1mbtnmg"
+  },
+  {
+   "src": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx99147-AiPDD8cwlCfi.jpg",
+   "srcset": "",
+   "alt": "Attack on Titan Season 3",
+   "w": 230,
+   "h": 315,
+   "cls": "h-full w-full object-cover transition-opacity duration-300 opacity-100 c-yufc76"
+  },
+  {
+   "src": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx212503-sXBpRZr96c4e.jpg",
+   "srcset": "",
+   "alt": "The Iceblade Sorcerer Shall Rule the World II",
+   "w": 230,
+   "h": 322,
+   "cls": "h-full w-full object-cover transition-opacity duration-300 opacity-100 c-yufc76"
+  },
+  {
+   "src": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx129898-FRUzDtPhRigt.jpg",
+   "srcset": "",
+   "alt": "The World's Finest Assassin Gets Reincarnated in Another World as an Aristocrat",
+   "w": 230,
+   "h": 325,
+   "cls": "h-full w-full object-cover transition-opacity duration-300 opacity-100 c-yufc76"
+  },
+  {
+   "src": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx196218-UsdTTCrwpDIN.jpg",
+   "srcset": "",
+   "alt": "The Frontier Lord Begins with Zero Subjects",
+   "w": 230,
+   "h": 326,
+   "cls": "h-full w-full object-cover transition-opacity duration-300 opacity-100 c-yufc76"
+  },
+  {
+   "src": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx209983-sFOcKyqMufxb.jpg",
+   "srcset": "",
+   "alt": "HELL MODE: The Hardcore Gamer Dominates in Another World with Garbage Balancing Season 2",
+   "w": 230,
+   "h": 321,
+   "cls": "h-full w-full object-cover transition-opacity duration-300 opacity-100 c-yufc76"
+  },
+  {
+   "src": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx208044-Pm2UhvApQFUh.jpg",
+   "srcset": "",
+   "alt": "From Overshadowed to Overpowered: Second Reincarnation of a Talentless Sage",
+   "w": 230,
+   "h": 323,
+   "cls": "h-full w-full object-cover transition-opacity duration-300 opacity-100 c-yufc76"
+  },
+  {
+   "src": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx115138-oZHgSvWaOeSp.jpg",
+   "srcset": "",
+   "alt": "Ane wa Yanmama Junyuu-chuu",
+   "w": 230,
+   "h": 324,
+   "cls": "h-full w-full object-cover transition-opacity duration-300 opacity-100 c-yufc76"
+  },
+  {
+   "src": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx113425-tYGRUa5pgZje.jpg",
+   "srcset": "",
+   "alt": "Redo of Healer",
+   "w": 230,
+   "h": 325,
+   "cls": "h-full w-full object-cover transition-opacity duration-300 opacity-100 c-yufc76"
+  },
+  {
+   "src": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx108465-1ANspF1EWyFx.jpg",
+   "srcset": "",
+   "alt": "Mushoku Tensei: Jobless Reincarnation",
+   "w": 230,
+   "h": 324,
+   "cls": "h-full w-full object-cover transition-opacity duration-300 opacity-100 c-yufc76"
+  },
+  {
+   "src": "https://reanime.cz/logo-256.webp",
+   "srcset": "",
+   "alt": "Re:ANIME",
+   "w": 256,
+   "h": 93,
+   "cls": "mb-2 h-12 w-auto sm:h-16"
+  }
+ ],
+ "bgs": []
+}

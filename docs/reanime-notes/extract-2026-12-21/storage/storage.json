@@ -1,0 +1,27 @@
+{
+ "localStorage": {
+  "syncDate": "1797891075540",
+  "project_r_xmas_hint": "1",
+  "syncId": "080413b968154147f3584ad807ba5280",
+  "project_r_auth": "{\"token\":null,\"userId\":\"6a691ea7b8c0161bead7\",\"username\":\"J5rdyn\",\"pfp\":\"\",\"frame\":null,\"plate\":null,\"role\":\"User\",\"privateKey\":null}",
+  "syncFsa": "080413b968154147f3584ad807ba5280:1797891075540:3",
+  "syncOrigin": "gidrator"
+ },
+ "sessionStorage": {
+  "syncOrigin": "gidrator",
+  "syncId": "080413b968154147f3584ad807ba5280",
+  "syncFsa": "080413b968154147f3584ad807ba5280:1797891075540:3",
+  "syncDate": "1797891075540"
+ },
+ "indexedDB": [],
+ "caches": [
+  "project-r-immutable-v1",
+  "project-r-offline-v1"
+ ],
+ "sw": [
+  {
+   "scope": "https://reanime.cz/",
+   "active": "https://reanime.cz/sw.js"
+  }
+ ]
+}

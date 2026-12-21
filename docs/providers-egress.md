@@ -67,7 +67,7 @@ Configuration:
 | `PROXY_URL` | a plain SOCKS/HTTP proxy; covers AniList and every provider at once |
 
 Current Render settings: `SCRAPER_PROVIDER=relay`,
-`SCRAPER_BASE_URL=https://anivexa-relay.itzjay4kyt.workers.dev`.
+`SCRAPER_BASE_URL=https://anivexa-relay.REDACTED_EMAIL.workers.dev`.
 
 ## What is missing
 

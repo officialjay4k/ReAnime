@@ -18,9 +18,9 @@ x-vercel-id: cle1::iad1::mvvvm-...
 ```
 
 ```
-$ curl -sS https://cloudhubv2-app.itzjay4kyt.workers.dev/api/v1/stream/status
-{"success":true,"base":"https://cloudhubv2-anivexa.itzjay4kyt.workers.dev","up":true}
-$ curl -sS 'https://cloudhubv2-app.itzjay4kyt.workers.dev/api/v1/stream/resolve?anime=one-piece-xamk74&ep=1'
+$ curl -sS https://cloudhubv2-app.REDACTED_EMAIL.workers.dev/api/v1/stream/status
+{"success":true,"base":"https://cloudhubv2-anivexa.REDACTED_EMAIL.workers.dev","up":true}
+$ curl -sS 'https://cloudhubv2-app.REDACTED_EMAIL.workers.dev/api/v1/stream/resolve?anime=one-piece-xamk74&ep=1'
 success true, provider anikoto, 4 servers
 $ curl -sS '<first server hls url>'      # relayed through the Worker
 HTTP/2 200, content-type: application/vnd.apple.mpegurl, 1029 bytes of #EXTM3U

@@ -1,0 +1,1108 @@
+[
+ {
+  "name": "trophy-pan",
+  "target": "text-2xl font-extrabold tracking-tight drop-shadow-[0_2px_4px_rgba(0,0",
+  "dur": 12000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "trophy-pan",
+  "target": "absolute inset-0 rounded-sm bg-[linear-gradient(90deg,transparent,rgba",
+  "dur": 3000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-1mbtnmg-fadeIn",
+  "target": "animate-fade-in relative z-50 border-b border-white/5 bg-[#0a0a0a]/30 ",
+  "dur": 1000,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-1mbtnmg-fadeInUp",
+  "target": "animate-fade-in-up flex flex-col items-center text-center c-1mbtnmg",
+  "dur": 1000,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-87anbi-gc-ping",
+  "target": "gc-dot c-87anbi is-live",
+  "dur": 900,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-87anbi-gc-swap",
+  "target": "gc-slot c-87anbi",
+  "dur": 170,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-wash",
+  "target": "xo-wash c-7l82dr",
+  "dur": 1500,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-ring",
+  "target": "xo-ring c-7l82dr",
+  "dur": 1000,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-ring",
+  "target": "xo-ring xo-ring-b c-7l82dr",
+  "dur": 1150,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-out",
+  "target": "xo-creep c-7l82dr",
+  "dur": 240,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-band",
+  "target": "xo-band c-7l82dr",
+  "dur": 760,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-band",
+  "target": "xo-band c-7l82dr",
+  "dur": 760,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-band",
+  "target": "xo-band c-7l82dr",
+  "dur": 760,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-streak",
+  "target": "c-7l82dr",
+  "dur": 388,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-streak",
+  "target": "c-7l82dr",
+  "dur": 463,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-streak",
+  "target": "c-7l82dr",
+  "dur": 370,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-streak",
+  "target": "c-7l82dr",
+  "dur": 497,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-streak",
+  "target": "c-7l82dr",
+  "dur": 456,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-streak",
+  "target": "c-7l82dr",
+  "dur": 394,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-streak",
+  "target": "c-7l82dr",
+  "dur": 607,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-streak",
+  "target": "c-7l82dr",
+  "dur": 528,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-streak",
+  "target": "c-7l82dr",
+  "dur": 550,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-streak",
+  "target": "c-7l82dr",
+  "dur": 340,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-streak",
+  "target": "c-7l82dr",
+  "dur": 386,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-streak",
+  "target": "c-7l82dr",
+  "dur": 524,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-streak",
+  "target": "c-7l82dr",
+  "dur": 571,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-streak",
+  "target": "c-7l82dr",
+  "dur": 551,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-streak",
+  "target": "c-7l82dr",
+  "dur": 343,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-streak",
+  "target": "c-7l82dr",
+  "dur": 568,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-streak",
+  "target": "c-7l82dr",
+  "dur": 454,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-streak",
+  "target": "c-7l82dr",
+  "dur": 473,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-streak",
+  "target": "c-7l82dr",
+  "dur": 427,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-streak",
+  "target": "c-7l82dr",
+  "dur": 543,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-streak",
+  "target": "c-7l82dr",
+  "dur": 533,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-streak",
+  "target": "c-7l82dr",
+  "dur": 572,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-streak",
+  "target": "c-7l82dr",
+  "dur": 489,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-streak",
+  "target": "c-7l82dr",
+  "dur": 590,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-streak",
+  "target": "c-7l82dr",
+  "dur": 625,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-streak",
+  "target": "c-7l82dr",
+  "dur": 417,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-streak",
+  "target": "c-7l82dr",
+  "dur": 519,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-streak",
+  "target": "c-7l82dr",
+  "dur": 558,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-streak",
+  "target": "c-7l82dr",
+  "dur": 613,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-streak",
+  "target": "c-7l82dr",
+  "dur": 434,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-streak",
+  "target": "c-7l82dr",
+  "dur": 398,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-streak",
+  "target": "c-7l82dr",
+  "dur": 402,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-streak",
+  "target": "c-7l82dr",
+  "dur": 606,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-streak",
+  "target": "c-7l82dr",
+  "dur": 506,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-shake",
+  "target": "xo-shake c-7l82dr",
+  "dur": 520,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-in",
+  "target": "xo-sheet c-7l82dr",
+  "dur": 1,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-shard",
+  "target": "xo-shard c-7l82dr xo-under",
+  "dur": 910,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-shard",
+  "target": "xo-shard c-7l82dr xo-under",
+  "dur": 780,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-shard",
+  "target": "xo-shard c-7l82dr",
+  "dur": 993,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-shard",
+  "target": "xo-shard c-7l82dr xo-under",
+  "dur": 875,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-shard",
+  "target": "xo-shard c-7l82dr",
+  "dur": 867,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-shard",
+  "target": "xo-shard c-7l82dr xo-under",
+  "dur": 1040,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-shard",
+  "target": "xo-shard c-7l82dr",
+  "dur": 973,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-shard",
+  "target": "xo-shard c-7l82dr xo-under",
+  "dur": 1006,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-shard",
+  "target": "xo-shard c-7l82dr xo-under",
+  "dur": 823,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-shard",
+  "target": "xo-shard c-7l82dr",
+  "dur": 883,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-shard",
+  "target": "xo-shard c-7l82dr",
+  "dur": 1114,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-shard",
+  "target": "xo-shard c-7l82dr",
+  "dur": 1045,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-shard",
+  "target": "xo-shard c-7l82dr xo-under",
+  "dur": 950,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-shard",
+  "target": "xo-shard c-7l82dr xo-under",
+  "dur": 902,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-shard",
+  "target": "xo-shard c-7l82dr",
+  "dur": 992,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-shard",
+  "target": "xo-shard c-7l82dr xo-under",
+  "dur": 911,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-shard",
+  "target": "xo-shard c-7l82dr",
+  "dur": 976,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-shard",
+  "target": "xo-shard c-7l82dr xo-under",
+  "dur": 952,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-shard",
+  "target": "xo-shard c-7l82dr",
+  "dur": 1068,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-shard",
+  "target": "xo-shard c-7l82dr xo-under",
+  "dur": 1077,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-shard",
+  "target": "xo-shard c-7l82dr xo-under",
+  "dur": 1027,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-shard",
+  "target": "xo-shard c-7l82dr",
+  "dur": 838,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-shard",
+  "target": "xo-shard c-7l82dr",
+  "dur": 991,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-shard",
+  "target": "xo-shard c-7l82dr",
+  "dur": 1084,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-shard",
+  "target": "xo-shard c-7l82dr xo-under",
+  "dur": 1025,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-shard",
+  "target": "xo-shard c-7l82dr xo-under",
+  "dur": 1045,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-shard",
+  "target": "xo-shard c-7l82dr",
+  "dur": 978,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-shard",
+  "target": "xo-shard c-7l82dr xo-under",
+  "dur": 974,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-shard",
+  "target": "xo-shard c-7l82dr",
+  "dur": 1098,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-shard",
+  "target": "xo-shard c-7l82dr xo-under",
+  "dur": 1044,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-shard",
+  "target": "xo-shard c-7l82dr",
+  "dur": 1036,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-shard",
+  "target": "xo-shard c-7l82dr xo-under",
+  "dur": 841,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-shard",
+  "target": "xo-shard c-7l82dr xo-under",
+  "dur": 980,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-shard",
+  "target": "xo-shard c-7l82dr",
+  "dur": 1089,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-shard",
+  "target": "xo-shard c-7l82dr",
+  "dur": 1014,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-shard",
+  "target": "xo-shard c-7l82dr",
+  "dur": 781,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-shard",
+  "target": "xo-shard c-7l82dr",
+  "dur": 900,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-shard",
+  "target": "xo-shard c-7l82dr",
+  "dur": 937,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-shard",
+  "target": "xo-shard c-7l82dr",
+  "dur": 1006.9999999999999,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-shard",
+  "target": "xo-shard c-7l82dr",
+  "dur": 796,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-shard",
+  "target": "xo-shard c-7l82dr",
+  "dur": 1071,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-shard",
+  "target": "xo-shard c-7l82dr",
+  "dur": 843,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-shard",
+  "target": "xo-shard c-7l82dr",
+  "dur": 1024,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-shard",
+  "target": "xo-shard c-7l82dr",
+  "dur": 805,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-shard",
+  "target": "xo-shard c-7l82dr",
+  "dur": 1071,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-shard",
+  "target": "xo-shard c-7l82dr",
+  "dur": 1031,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-in",
+  "target": "xo-cover xo-ice c-7l82dr",
+  "dur": 380,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-out",
+  "target": "xo-cover xo-ice c-7l82dr",
+  "dur": 110,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-out",
+  "target": "xo-cracks c-7l82dr",
+  "dur": 160,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-crack",
+  "target": "xo-cracks-grow c-7l82dr",
+  "dur": 350,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-crystal-in",
+  "target": "[object SVGAnimatedString]",
+  "dur": 520,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-burst",
+  "target": "[object SVGAnimatedString]",
+  "dur": 300,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-letter",
+  "target": "c-7l82dr",
+  "dur": 320,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-burst",
+  "target": "c-7l82dr",
+  "dur": 260,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-letter",
+  "target": "c-7l82dr",
+  "dur": 320,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-burst",
+  "target": "c-7l82dr",
+  "dur": 260,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-letter",
+  "target": "c-7l82dr",
+  "dur": 320,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-burst",
+  "target": "c-7l82dr",
+  "dur": 260,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-letter",
+  "target": "c-7l82dr",
+  "dur": 320,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-burst",
+  "target": "c-7l82dr",
+  "dur": 260,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-letter",
+  "target": "c-7l82dr",
+  "dur": 320,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-burst",
+  "target": "c-7l82dr",
+  "dur": 260,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-letter",
+  "target": "c-7l82dr",
+  "dur": 320,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-burst",
+  "target": "c-7l82dr",
+  "dur": 260,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-letter",
+  "target": "c-7l82dr",
+  "dur": 320,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-burst",
+  "target": "c-7l82dr",
+  "dur": 260,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-letter",
+  "target": "c-7l82dr",
+  "dur": 320,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-burst",
+  "target": "c-7l82dr",
+  "dur": 260,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-letter",
+  "target": "c-7l82dr",
+  "dur": 320,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-burst",
+  "target": "c-7l82dr",
+  "dur": 260,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-letter",
+  "target": "c-7l82dr",
+  "dur": 320,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-burst",
+  "target": "c-7l82dr",
+  "dur": 260,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-letter",
+  "target": "c-7l82dr",
+  "dur": 320,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-burst",
+  "target": "c-7l82dr",
+  "dur": 260,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-letter",
+  "target": "c-7l82dr",
+  "dur": 320,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-burst",
+  "target": "c-7l82dr",
+  "dur": 260,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-letter",
+  "target": "c-7l82dr",
+  "dur": 320,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-burst",
+  "target": "c-7l82dr",
+  "dur": 260,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-letter",
+  "target": "c-7l82dr",
+  "dur": 320,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-burst",
+  "target": "c-7l82dr",
+  "dur": 260,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-letter",
+  "target": "c-7l82dr",
+  "dur": 320,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-burst",
+  "target": "c-7l82dr",
+  "dur": 260,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-flash",
+  "target": "xo-flash c-7l82dr",
+  "dur": 520,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-glint",
+  "target": "c-7l82dr xo-dot",
+  "dur": 941,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-glint",
+  "target": "c-7l82dr",
+  "dur": 721,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-glint",
+  "target": "c-7l82dr",
+  "dur": 682,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-glint",
+  "target": "c-7l82dr xo-dot",
+  "dur": 1026,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-glint",
+  "target": "c-7l82dr",
+  "dur": 1039,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-glint",
+  "target": "c-7l82dr",
+  "dur": 839,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-glint",
+  "target": "c-7l82dr xo-dot",
+  "dur": 642,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-glint",
+  "target": "c-7l82dr",
+  "dur": 1126,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-glint",
+  "target": "c-7l82dr",
+  "dur": 843,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-glint",
+  "target": "c-7l82dr xo-dot",
+  "dur": 932,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-glint",
+  "target": "c-7l82dr",
+  "dur": 798,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-glint",
+  "target": "c-7l82dr",
+  "dur": 1075,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-glint",
+  "target": "c-7l82dr xo-dot",
+  "dur": 831,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-glint",
+  "target": "c-7l82dr",
+  "dur": 982,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-glint",
+  "target": "c-7l82dr",
+  "dur": 964,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-glint",
+  "target": "c-7l82dr xo-dot",
+  "dur": 646,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-glint",
+  "target": "c-7l82dr",
+  "dur": 1140,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-glint",
+  "target": "c-7l82dr",
+  "dur": 620,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-glint",
+  "target": "c-7l82dr xo-dot",
+  "dur": 733,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-glint",
+  "target": "c-7l82dr",
+  "dur": 1060,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-glint",
+  "target": "c-7l82dr",
+  "dur": 701,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-glint",
+  "target": "c-7l82dr xo-dot",
+  "dur": 702,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-glint",
+  "target": "c-7l82dr",
+  "dur": 1138,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-glint",
+  "target": "c-7l82dr",
+  "dur": 972,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-glint",
+  "target": "c-7l82dr xo-dot",
+  "dur": 1012.9999999999999,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-7l82dr-xo-glint",
+  "target": "c-7l82dr",
+  "dur": 813,
+  "easing": "linear",
+  "iter": 1
+ }
+]

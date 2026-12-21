@@ -1,0 +1,898 @@
+[
+ {
+  "name": "trophy-pan",
+  "target": "text-2xl font-extrabold tracking-tight drop-shadow-[0_2px_4px_rgba(0,0",
+  "dur": 12000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "trophy-pan",
+  "target": "absolute inset-0 rounded-sm bg-[linear-gradient(90deg,transparent,rgba",
+  "dur": 3000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-1mbtnmg-fadeIn",
+  "target": "animate-fade-in relative z-50 border-b border-white/5 bg-[#0a0a0a]/30 ",
+  "dur": 1000,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-1mbtnmg-fadeInUp",
+  "target": "group animate-fade-in-up relative mb-6 c-1mbtnmg",
+  "dur": 1000,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-1mbtnmg-fadeInUp",
+  "target": "group animate-fade-in-up relative mb-6 c-1mbtnmg",
+  "dur": 1000,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-1mbtnmg-fadeInUp",
+  "target": "group animate-fade-in-up relative mb-6 c-1mbtnmg",
+  "dur": 1000,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-1mbtnmg-fadeInUp",
+  "target": "group animate-fade-in-up relative mb-6 c-1mbtnmg",
+  "dur": 1000,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-1mbtnmg-fadeInUp",
+  "target": "group animate-fade-in-up relative mb-6 c-1mbtnmg",
+  "dur": 1000,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-1mbtnmg-fadeInUp",
+  "target": "group animate-fade-in-up relative mb-6 c-1mbtnmg",
+  "dur": 1000,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-1mbtnmg-fadeInUp",
+  "target": "group animate-fade-in-up relative mb-6 c-1mbtnmg",
+  "dur": 1000,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-1mbtnmg-fadeInUp",
+  "target": "group animate-fade-in-up relative mb-6 c-1mbtnmg",
+  "dur": 1000,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-1mbtnmg-fadeInUp",
+  "target": "group animate-fade-in-up relative mb-6 c-1mbtnmg",
+  "dur": 1000,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-th rn-th-seraph c-xiyvjy",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-gold c-xiyvjy",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-th rn-th-crimson c-xiyvjy rn-molten",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-th rn-th-moonlit c-xiyvjy",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-th rn-th-crimson c-xiyvjy rn-molten",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-th rn-th-circuit c-xiyvjy",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-th rn-th-bubblegum c-xiyvjy",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-th rn-th-moonlit c-xiyvjy",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-th rn-th-seraph c-xiyvjy",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-th rn-th-crimson c-xiyvjy rn-molten",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-bronze c-xiyvjy",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-bronze c-xiyvjy",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-th rn-th-crimson c-xiyvjy rn-molten",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-th rn-th-circuit c-xiyvjy",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-th rn-th-seraph c-xiyvjy",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-th rn-th-moonlit c-xiyvjy",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-th rn-th-crimson c-xiyvjy rn-molten",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-th rn-th-seraph c-xiyvjy",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-th rn-th-sakura c-xiyvjy",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-th rn-th-crimson c-xiyvjy rn-molten",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-th rn-th-bubblegum c-xiyvjy",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-gold c-xiyvjy",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-th rn-th-sakura c-xiyvjy",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-th rn-th-seraph c-xiyvjy",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-th rn-th-crimson c-xiyvjy rn-molten",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-bronze c-xiyvjy",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-th rn-th-moonlit c-xiyvjy",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-th rn-th-seraph c-xiyvjy",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-th rn-th-circuit c-xiyvjy",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-th rn-th-bubblegum c-xiyvjy",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-th rn-th-sakura c-xiyvjy",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-th rn-th-seraph c-xiyvjy",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-th rn-th-sakura c-xiyvjy",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-th rn-th-moonlit c-xiyvjy",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-th rn-th-sakura c-xiyvjy",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-th rn-th-bubblegum c-xiyvjy",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-th rn-th-sakura c-xiyvjy",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-gold c-xiyvjy",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-th rn-th-seraph c-xiyvjy",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-platinum c-xiyvjy",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-th rn-th-crimson c-xiyvjy rn-molten",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-platinum c-xiyvjy",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-bronze c-xiyvjy",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-th rn-th-circuit c-xiyvjy",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-th rn-th-crimson c-xiyvjy rn-molten",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-th rn-th-sakura c-xiyvjy",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-th rn-th-moonlit c-xiyvjy",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-th rn-th-bubblegum c-xiyvjy",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-th rn-th-moonlit c-xiyvjy",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-gold c-xiyvjy",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-th rn-th-sakura c-xiyvjy",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-th rn-th-seraph c-xiyvjy",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-th rn-th-sakura c-xiyvjy",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-th rn-th-crimson c-xiyvjy rn-molten",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-th rn-th-seraph c-xiyvjy",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-bronze c-xiyvjy",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-th rn-th-crimson c-xiyvjy rn-molten",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-th rn-th-moonlit c-xiyvjy",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-th rn-th-crimson c-xiyvjy rn-molten",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-th rn-th-moonlit c-xiyvjy",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-th rn-th-bubblegum c-xiyvjy",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-th rn-th-bubblegum c-xiyvjy",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-th rn-th-sakura c-xiyvjy",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-th rn-th-crimson c-xiyvjy rn-molten",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-bronze c-xiyvjy",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-th rn-th-crimson c-xiyvjy rn-molten",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-th rn-th-seraph c-xiyvjy",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-th rn-th-moonlit c-xiyvjy",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-th rn-th-crimson c-xiyvjy rn-molten",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-th rn-th-seraph c-xiyvjy",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-gold c-xiyvjy",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-th rn-th-crimson c-xiyvjy rn-molten",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-bronze c-xiyvjy",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-th rn-th-sakura c-xiyvjy",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-th rn-th-sakura c-xiyvjy",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-th rn-th-crimson c-xiyvjy rn-molten",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-th rn-th-moonlit c-xiyvjy",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-th rn-th-bubblegum c-xiyvjy",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-th rn-th-moonlit c-xiyvjy",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-th rn-th-crimson c-xiyvjy rn-molten",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-th rn-th-sakura c-xiyvjy",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-th rn-th-moonlit c-xiyvjy",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-th rn-th-crimson c-xiyvjy rn-molten",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-th rn-th-sakura c-xiyvjy",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-bronze c-xiyvjy",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-th rn-th-crimson c-xiyvjy rn-molten",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-th rn-th-seraph c-xiyvjy rn-on",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-hover",
+  "target": "rn-bg c-xiyvjy",
+  "dur": 2000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-pass",
+  "target": "rn-w rn-w1 c-xiyvjy",
+  "dur": 10000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-pass-back",
+  "target": "rn-w rn-w1 c-xiyvjy",
+  "dur": 10000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-petal",
+  "target": "c-xiyvjy",
+  "dur": 6000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-petal-fade",
+  "target": "c-xiyvjy",
+  "dur": 6000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-petal",
+  "target": "c-xiyvjy",
+  "dur": 6000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-petal-fade",
+  "target": "c-xiyvjy",
+  "dur": 6000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-1htmi61-rt-orbit",
+  "target": "c-1htmi61",
+  "dur": 12000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-1htmi61-rt-behind",
+  "target": "c-1htmi61",
+  "dur": 12000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-1htmi61-rt-orbit",
+  "target": "c-1htmi61",
+  "dur": 12000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-1htmi61-rt-behind",
+  "target": "c-1htmi61",
+  "dur": 12000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-th rn-th-selenite c-xiyvjy rn-molten rn-on",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-pass",
+  "target": "rn-w rn-w1 c-xiyvjy",
+  "dur": 4000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-pass-back",
+  "target": "rn-w rn-w1 c-xiyvjy",
+  "dur": 4000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-pass",
+  "target": "rn-w rn-w2 c-xiyvjy",
+  "dur": 4000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-pass-back",
+  "target": "rn-w rn-w2 c-xiyvjy",
+  "dur": 4000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-twinkle",
+  "target": "c-xiyvjy",
+  "dur": 3000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-twinkle",
+  "target": "c-xiyvjy",
+  "dur": 3000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-twinkle",
+  "target": "c-xiyvjy",
+  "dur": 3000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-1htmi61-rt-turn",
+  "target": "[object SVGAnimatedString]",
+  "dur": 24000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-breathe",
+  "target": "rn rn-th rn-th-crimson c-xiyvjy rn-molten rn-on",
+  "dur": 11000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-pass",
+  "target": "rn-w rn-w1 c-xiyvjy",
+  "dur": 5000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-pass-back",
+  "target": "rn-w rn-w1 c-xiyvjy",
+  "dur": 5000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-pass",
+  "target": "rn-w rn-w2 c-xiyvjy",
+  "dur": 5000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-xiyvjy-rn-pass-back",
+  "target": "rn-w rn-w2 c-xiyvjy",
+  "dur": 5000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-1htmi61-rt-turn",
+  "target": "[object SVGAnimatedString]",
+  "dur": 24000,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-87anbi-rd-live",
+  "target": "c-87anbi",
+  "dur": 1600,
+  "easing": "linear",
+  "iter": null
+ },
+ {
+  "name": "c-87anbi-rd-in",
+  "target": "rd-track c-87anbi",
+  "dur": 420,
+  "easing": "linear",
+  "iter": 1
+ },
+ {
+  "name": "c-87anbi-rd-prog",
+  "target": "rd-prog-fill c-87anbi",
+  "dur": 3809027.007,
+  "easing": "linear",
+  "iter": 1
+ }
+]

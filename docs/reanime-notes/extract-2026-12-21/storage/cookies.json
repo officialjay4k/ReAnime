@@ -1,0 +1,32 @@
+[
+ {
+  "name": "project_r_token",
+  "value": "REDACTED_TOKEN",
+  "domain": ".reanime.cz",
+  "path": "/",
+  "expires": -1,
+  "httpOnly": true,
+  "secure": true,
+  "sameSite": "Lax"
+ },
+ {
+  "name": "APP_LOCALE",
+  "value": "en",
+  "domain": "reanime.cz",
+  "path": "/",
+  "expires": 1832451074.440216,
+  "httpOnly": false,
+  "secure": false,
+  "sameSite": "Lax"
+ },
+ {
+  "name": "ID",
+  "value": "080413b968154147f3584ad807ba5280",
+  "domain": "my.rtmark.net",
+  "path": "/",
+  "expires": 1829427075.539447,
+  "httpOnly": false,
+  "secure": true,
+  "sameSite": "None"
+ }
+]
