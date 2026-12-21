@@ -26,9 +26,11 @@
 	let host = $state<HTMLDivElement | null>(null);
 	let stage = $state<HTMLDivElement | null>(null);
 	type ReactRoot = { render: (node: unknown) => void; unmount: () => void };
-let root: ReactRoot | null = null;
-	let libs: { createElement: (type: unknown, props: Record<string, unknown>) => unknown; Player: unknown } | null =
-		null;
+	let root: ReactRoot | null = null;
+	let libs: {
+		createElement: (type: unknown, props: Record<string, unknown>) => unknown;
+		Player: unknown;
+	} | null = null;
 	// React refs the player writes into; plain objects satisfy the ref contract.
 	const playerRef: { current: unknown } = { current: null };
 	const fullscreenTargetRef: { current: unknown } = { current: null };
@@ -60,16 +62,21 @@ let root: ReactRoot | null = null;
 		});
 	}
 
+	// The island's libraries are three round trips in series after hydration. Starting them
+	// when the chunk is evaluated overlaps them with the rest of hydration, and the module
+	// loader hands the same modules back to `onMount` without a second fetch.
+	const playerLibs = Promise.all([
+		import('react'),
+		import('react-dom/client'),
+		import('./VideoPlayer')
+	]);
+	const stylesheets = Promise.all([import('./liquid.css'), import('./stream-glass.css')]);
+
 	onMount(() => {
 		let disposed = false;
 		void (async () => {
-			const [react, client, mod] = await Promise.all([
-				import('react'),
-				import('react-dom/client'),
-				import('./VideoPlayer')
-			]);
-			await import('./liquid.css');
-			await import('./stream-glass.css');
+			const [react, client, mod] = await playerLibs;
+			await stylesheets;
 			if (disposed || !host) return;
 			fullscreenTargetRef.current = stage;
 			libs = {
@@ -89,7 +96,20 @@ let root: ReactRoot | null = null;
 	// v1 keeps autoplay/auto-next/auto-skip in refs refreshed from props, so a
 	// toggle while the player is mounted only needs a re-render, not a remount.
 	$effect(() => {
-		void [streamUrl, isMp4, audio, subtitles, intro, outro, thumbnails, autoPlay, autoSkip, autoNext, maxHeight, poster];
+		void [
+			streamUrl,
+			isMp4,
+			audio,
+			subtitles,
+			intro,
+			outro,
+			thumbnails,
+			autoPlay,
+			autoSkip,
+			autoNext,
+			maxHeight,
+			poster
+		];
 		if (root && libs) root.render(element());
 	});
 
