@@ -12,7 +12,7 @@ import { pgEnabled, query, stateTable } from './pg';
  * cheap for us and pinning it would pin an expiring CDN token into the database.
  */
 const TABLE = stateTable().replace(/\.state$/, '.stream_pin');
-const TTL_MINUTES = 45;
+const TTL_MINUTES = 60;
 
 export interface PinnedResolve {
 	servers: unknown[];

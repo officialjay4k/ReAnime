@@ -13,7 +13,7 @@
  * It warms direct hosts only (WARM_PROVIDERS, default mmani,anikoto,reanime). Proxied hosts
  * are never pre-fetched: each proxy credit belongs to a real viewer's request.
  *
- *   node scripts/warm-streams.mjs [--langs sub,dub] [--eps 1] [--limit 600] [--concurrency 8]
+ *   node scripts/warm-streams.mjs [--langs sub,dub] [--eps 1] [--limit 800] [--concurrency 8]
  */
 const BASE = process.env.WARM_BASE || 'https://ch.4kun.top';
 const args = process.argv.slice(2);
@@ -24,7 +24,7 @@ const opt = (name, fallback) => {
 
 const langs = opt('langs', 'sub,dub').split(',');
 const eps = opt('eps', '1').split(',').map(Number);
-const limit = Number(opt('limit', '600'));
+const limit = Number(opt('limit', '800'));
 const concurrency = Number(opt('concurrency', '8'));
 
 const catalog = async () => {

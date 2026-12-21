@@ -29,4 +29,4 @@ jobs:
         env:
           WARM_BASE: https://ch.4kun.top
           WARM_PROVIDERS: mmani,anikoto,reanime
-        run: node scripts/warm-streams.mjs --limit 60 --concurrency 5 --langs sub,dub --eps 1
+        run: node scripts/warm-streams.mjs --limit 800 --concurrency 10 --langs sub,dub --eps 1
