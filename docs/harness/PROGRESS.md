@@ -7,6 +7,43 @@ is gone. Next: the Sub/Dub filter buttons in the episode list header.
 
 # Harness progress
 
+## 2026-12-21b — new user sees "today", not "1 day ago"
+
+**Settings / new-user (0ff02463, 4b9ac0ef).** The account pane wrote
+`Math.max(1, Math.round((now - joined) / day))`, so an account made minutes ago
+rounded down to zero and was then floored up to one day: the very first thing a
+new member read was `Joined December 21, 2026 · 1 day ago`. It is now
+`Math.floor` with the first day spelled out (`today`, then `yesterday`, then
+`N days ago`, then months). Verified on a throwaway account with its own store:
+the pane reads `Joined December 21, 2026 · today`.
+
+Also verified on that account, all against the scratch store so no real row is
+touched: the four settings routes each set their own document title while the
+panes stay one document (`Account`, `Preferences`, `Sync`, `Security`); six
+preference checkboxes render and a toggle survives a reload, so it is saved on
+the account rather than in the page; the account pane falls back to
+`/rover.jpg` for an avatar that was never uploaded; and a walk of eighteen
+signed-in routes found no `NaN`, `undefined`, `null` or `Infinity` in visible
+text.
+
+**Community compose (9448db2b).** Drove it end to end on the same account: the
+pane swaps in with `Give your post a title...` and `Share your thoughts,
+theories, or questions...`, the Post control is `aria-label="Publish post"` and
+stays `disabled` until both fields have text, publishing shows `Post created
+successfully!` and the new thread is at the top of the feed, and `DELETE
+/api/v1/community/posts/<id>` removes it again (200). Nothing needed changing.
+
+**Header (b2c5d94d).** `Ctrl/⌘+S`, as the field hint says, opens the palette,
+the search input takes focus (`document.activeElement` is the palette input),
+quick access and trending render against the live catalog, and typing `naruto`
+returns Naruto, Shippuden, the movies and more. `Ctrl+⌘+T` goes to
+notifications. Note for the next session: `Ctrl+K` does nothing here on
+purpose — the reference binds ⌘S, not ⌘K.
+
+Done with the first two FAST cards; next in this list is the CF-rendering card
+(5cb9e05b) and the egress card (70da7fd8), then the USER list.
+
+
 Living log. Read this first if the session restarts.
 
 ## 2026-12-21a — input highlight gone, dub chip back, deploy still blocked

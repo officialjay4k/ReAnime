@@ -105,12 +105,14 @@
 		(user?.joinDate ?? user?.created_at) ? etDate(user?.joinDate ?? user?.created_at) : 'Recently'
 	);
 	const joinedAgo = $derived.by(() => {
-		if (!(user?.joinDate ?? user?.created_at)) return '';
-		const days = Math.max(
-			1,
-			Math.round((Date.now() - new Date(user?.joinDate ?? user?.created_at).getTime()) / 86400000)
-		);
-		if (days < 31) return `${days} day${days === 1 ? '' : 's'} ago`;
+		const stamp = user?.joinDate ?? user?.created_at;
+		if (!stamp) return '';
+		// An account made this morning has not been around for a day, so the first
+		// day reads "today" rather than rounding up to "1 day ago".
+		const days = Math.floor((Date.now() - new Date(stamp).getTime()) / 86400000);
+		if (days < 1) return 'today';
+		if (days === 1) return 'yesterday';
+		if (days < 31) return `${days} days ago`;
 		const months = Math.round(days / 30);
 		return `${months} month${months === 1 ? '' : 's'} ago`;
 	});
