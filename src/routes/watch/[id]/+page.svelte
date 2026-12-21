@@ -362,6 +362,12 @@
 			: null
 	);
 	const STREAM = $derived(selectedServer?.hls ?? data.hls ?? data.hlsFallback ?? '');
+	// The playlist of the source that will play is known at render time, so the document
+	// names it: the fetch starts while the island is still loading instead of after it
+	// mounts, which is most of the gap between first paint and the first frame.
+	const manifestPreload = $derived(
+		!resolvePreload && STREAM.startsWith('/api/') ? STREAM : null
+	);
 	// A resolve answer that carried its playlist needs no fetch at all: the player gets a
 	// blob and asks for the first segment on the same tick it mounts. The object URL is
 	// revoked with the source it belongs to, so switching servers cannot leak it.
@@ -1056,6 +1062,8 @@
 	<title>Watch {title} Episode {epNumber} Online Free | ReAnime</title>
 	{#if resolvePreload}
 		<link rel="preload" as="fetch" crossorigin="anonymous" href={resolvePreload} />
+	{:else if manifestPreload}
+		<link rel="preload" as="fetch" href={manifestPreload} />
 	{/if}
 	<meta
 		name="description"

@@ -1924,3 +1924,19 @@ progress POST and the watch-room presence heartbeat are both skipped when there
 is no session, so a guest visit produces no mutating request at all — verified by
 recording every `POST`/`PUT`/`PATCH`/`DELETE` across home, anime, watch, search
 and schedule.
+## Watch document stays uncached (2026-12-21)
+
+The watch page costs ~0.8 s of server work per view (scrape + DB) and sends
+`cache-control: no-cache, must-revalidate`. Edge-caching the HTML would take the cold
+start under the 2 s target in one move, and it was rejected: the document embeds the
+viewer's own resume position, watch history and XP, so a shared cache entry would serve
+one account's progress to the next visitor. A cache keyed on "has a session cookie" is
+not expressible in Cloudflare's cache rules without a second origin URL, and the failure
+mode is leaking personal data — worse than a slow first paint.
+
+What was done instead: the playing source's playlist is named in the document
+(`<link rel="preload" as="fetch">`), so its fetch starts while the island is still
+loading rather than after it mounts. Measured readiness (`readyState >= 3`) on ep 604
+from a fresh browser context: 1.97 s, 2.93 s, 2.07 s; click → first frame 25–46 ms.
+The variance is the first fragment coming off the upstream CDN, not our worker: the
+manifest proxy answers in 49–60 ms and every `_app` chunk lands inside 110 ms.
