@@ -1488,6 +1488,20 @@ const typeaheadShape = (a: Anime) => ({
 	can_request: a.can_request
 });
 
+/**
+ * A facet that repeats a key (`?staff=A&staff=B`) must be read as a list: `get()`
+ * returns the first value alone, which turned "both people" into "the first
+ * person" and let impossible pairs answer with results.
+ */
+const multiParam = (url: URL, key: string): string | undefined => {
+	const values = url.searchParams
+		.getAll(key)
+		.flatMap((value) => value.split(','))
+		.map((value) => value.trim())
+		.filter(Boolean);
+	return values.length ? values.join(',') : undefined;
+};
+
 const searchHandler: Handler = async (ctx) => {
 	const started = Date.now();
 	const q = ctx.url.searchParams.get('q') ?? '';
@@ -1500,7 +1514,7 @@ const searchHandler: Handler = async (ctx) => {
 	const offset = explicit !== null ? Math.max(0, Number(explicit) || 0) : (page - 1) * limit;
 	// Staff lives on composer/ADR credits far beyond the mirrored detail snapshot, so a
 	// staff filter resolves the names upstream before the catalogue pass.
-	const staffRaw = ctx.url.searchParams.get('staff') ?? '';
+	const staffRaw = multiParam(ctx.url, 'staff') ?? '';
 	const staffCredits = staffRaw
 		? await resolveStaffCredits(
 				staffRaw
@@ -1510,20 +1524,20 @@ const searchHandler: Handler = async (ctx) => {
 			)
 		: undefined;
 	const results = search(q, {
-		genre: ctx.url.searchParams.get('genre') ?? undefined,
-		tag: ctx.url.searchParams.get('tag') ?? undefined,
-		character: ctx.url.searchParams.get('character') ?? undefined,
+		genre: multiParam(ctx.url, 'genre'),
+		tag: multiParam(ctx.url, 'tag'),
+		character: multiParam(ctx.url, 'character'),
 		staff: staffRaw || undefined,
 		staffCredits,
-		year: ctx.url.searchParams.get('year') ?? undefined,
-		format: ctx.url.searchParams.get('format') ?? undefined,
-		status: ctx.url.searchParams.get('status') ?? undefined,
-		season: ctx.url.searchParams.get('season') ?? undefined,
-		country: ctx.url.searchParams.get('country') ?? undefined,
-		audio: ctx.url.searchParams.get('audio') ?? undefined,
-		rating: ctx.url.searchParams.get('rating') ?? undefined,
-		studio: ctx.url.searchParams.get('studio') ?? undefined,
-		sort: ctx.url.searchParams.get('sort') ?? undefined
+		year: multiParam(ctx.url, 'year'),
+		format: multiParam(ctx.url, 'format'),
+		status: multiParam(ctx.url, 'status'),
+		season: multiParam(ctx.url, 'season'),
+		country: multiParam(ctx.url, 'country'),
+		audio: multiParam(ctx.url, 'audio'),
+		rating: multiParam(ctx.url, 'rating'),
+		studio: multiParam(ctx.url, 'studio'),
+		sort: multiParam(ctx.url, 'sort')
 	});
 	const payload: Record<string, unknown> = {
 		limit,
@@ -3948,22 +3962,22 @@ const createRoom: Handler = async (ctx) => {
 /** A viewer's "this episode is broken" note. Free text is capped at the field's
  *  own maxlength so a hand-rolled request cannot store an essay. */
 const createReport: Handler = async (ctx) => {
-        const body = await ctx.request.json().catch(() => ({}));
-        const store = db() as unknown as { watch_reports?: unknown[] };
-        if (!store.watch_reports) store.watch_reports = [];
-        const report = {
-                id: uid(),
-                anime_id: String(body.anime_id ?? ''),
-                episode: String(body.episode ?? ''),
-                server: String(body.server ?? ''),
-                reason: String(body.reason ?? '').slice(0, 60),
-                details: String(body.details ?? '').slice(0, 500),
-                meta: String(body.meta ?? '').slice(0, 160),
-                at: new Date().toISOString()
-        };
-        store.watch_reports.push(report);
-        save();
-        return ok({ success: true, id: report.id });
+	const body = await ctx.request.json().catch(() => ({}));
+	const store = db() as unknown as { watch_reports?: unknown[] };
+	if (!store.watch_reports) store.watch_reports = [];
+	const report = {
+		id: uid(),
+		anime_id: String(body.anime_id ?? ''),
+		episode: String(body.episode ?? ''),
+		server: String(body.server ?? ''),
+		reason: String(body.reason ?? '').slice(0, 60),
+		details: String(body.details ?? '').slice(0, 500),
+		meta: String(body.meta ?? '').slice(0, 160),
+		at: new Date().toISOString()
+	};
+	store.watch_reports.push(report);
+	save();
+	return ok({ success: true, id: report.id });
 };
 
 /* -------------------------------------------------------- watch parties -- */

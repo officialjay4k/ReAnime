@@ -2153,3 +2153,20 @@ control anywhere in the results column. The task list asks for one ("active-filt
 with × + trashcan clear-all above results"), so it stays, last in the row, styled with
 the same `.chip` base and a red hover. Reference parity loses one control; the written
 request wins, and the deviation is recorded here and in `docs/parity/SEARCH.md`.
+
+## 2026-12-21i — a facet that repeats its key is a list, and lists are ANDed
+
+The reference reads only the first `staff=`/`genre=` it finds (`?staff=A&staff=B` answers
+exactly like `?staff=A`: 355 for both, 5773 for `genre=Action&genre=Comedy`), and it
+ANDs comma-separated values (`staff=A,B` → 27, `genre=Action,Comedy` → 1552). Its own
+UI therefore ships comma lists and never repeats a key.
+
+Our handler used `searchParams.get`, so a repeated key collapsed to the first value:
+picking two staff names looked like an OR because only the first name survived, and
+"Justin Cook + Youta Tsuruoka" returned 25 titles instead of none. `multiParam()` now
+collects `getAll()` and comma pieces for every facet, so the phrase the user typed is
+what the filter answers: both names must be credited, and an impossible pair is 0.
+
+This is a deliberate, documented superset of the reference: the comma form behaves
+exactly as it does there, and the repeated form — which its UI never produces — now
+means "both" instead of "first". `tests/search-same-facet.test.ts` pins it.
