@@ -2170,3 +2170,14 @@ what the filter answers: both names must be credited, and an impossible pair is 
 This is a deliberate, documented superset of the reference: the comma form behaves
 exactly as it does there, and the repeated form — which its UI never produces — now
 means "both" instead of "first". `tests/search-same-facet.test.ts` pins it.
+
+## Signed-in captures go through the auth API, not the modal
+
+The reference's sign-in UI is a modal whose forms sit in `[inert]` containers until it
+opens, and every `/login`-style path 404s. Driving the modal in a headless browser is
+flaky, so captures authenticate with `POST /api/v1/auth/login` and then set the returned
+`project_r_token` cookie on the browser context. This reproduces exactly what a signed-in
+visitor receives, which is the thing being copied.
+
+Credentials stay in the environment of a single command. They are never written to a
+file, screenshot, HAR, note or commit, and the login request body is never persisted.

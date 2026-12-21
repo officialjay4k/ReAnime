@@ -237,21 +237,23 @@
 					id="watchlist-heading"
 					class="flex w-full items-center justify-between gap-2 text-lg font-bold tracking-tight text-white"
 				>
-					<svg
-						xmlns="http://www.w3.org/2000/svg"
-						width="24"
-						height="24"
-						viewBox="0 0 24 24"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="2"
-						stroke-linecap="round"
-						stroke-linejoin="round"
-						aria-hidden="true"
-						class="lucide-icon lucide lucide-bookmark h-5 w-5 text-primary"
-						><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" /></svg
-					>
-					Watchlist
+					<span class="flex items-center gap-2">
+						<svg
+							xmlns="http://www.w3.org/2000/svg"
+							width="24"
+							height="24"
+							viewBox="0 0 24 24"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="2"
+							stroke-linecap="round"
+							stroke-linejoin="round"
+							aria-hidden="true"
+							class="lucide-icon lucide lucide-bookmark h-5 w-5 text-primary"
+							><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" /></svg
+						>
+						Watchlist
+					</span>
 					<span class="text-sm text-gray-400"
 						><span class="font-bold text-white tabular-nums">{items.length}</span> anime</span
 					>
@@ -343,9 +345,13 @@
 					</div>
 				{:else if items.length}
 					{#if visible.length}
-						<div class="grid grid-cols-2 gap-4 sm:grid-cols-[repeat(auto-fill,minmax(130px,1fr))]">
+						<div
+							class="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6"
+						>
 							{#each visible as anime, __key (anime.anime_id + ':' + __key)}
-								<div class="group animate-fade-in-up relative mb-6">
+								<div
+									class="group relative mb-6 animate-fade-in-up transition-transform duration-200 hover:-translate-y-1"
+								>
 									<AnimeCard {anime} />
 								</div>
 							{/each}
@@ -848,8 +854,8 @@
 			gap: 2.5rem;
 		}
 		.pf-avatar {
-			width: 88px;
-			height: 88px;
+			width: 96px;
+			height: 96px;
 		}
 		.pf-meta {
 			padding-top: 1rem;

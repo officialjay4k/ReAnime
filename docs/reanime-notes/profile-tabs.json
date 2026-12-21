@@ -1,0 +1,134 @@
+{
+  "tabs": [
+    {
+      "text": "All (9)",
+      "cls": "flex shrink-0 items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium tr",
+      "box": [
+        16,
+        523,
+        61,
+        28
+      ],
+      "bg": "oklch(0.768 0.233 130.85)",
+      "color": "rgb(0, 0, 0)",
+      "radius": "5.76px",
+      "pad": "6px 12px",
+      "font": "12px/500",
+      "border": "0px solid rgb(0, 0, 0)",
+      "gap": "6px"
+    },
+    {
+      "text": "Watching (2)",
+      "cls": "flex shrink-0 items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium tr",
+      "box": [
+        85,
+        523,
+        116,
+        28
+      ],
+      "bg": "rgb(20, 20, 20)",
+      "color": "oklch(0.707 0.022 261.325)",
+      "radius": "5.76px",
+      "pad": "6px 12px",
+      "font": "12px/500",
+      "border": "0px solid oklch(0.707 0.022 261.325)",
+      "gap": "6px"
+    },
+    {
+      "text": "Rewatching (0)",
+      "cls": "flex shrink-0 items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium tr",
+      "box": [
+        209,
+        523,
+        131,
+        28
+      ],
+      "bg": "rgb(20, 20, 20)",
+      "color": "oklch(0.707 0.022 261.325)",
+      "radius": "5.76px",
+      "pad": "6px 12px",
+      "font": "12px/500",
+      "border": "0px solid oklch(0.707 0.022 261.325)",
+      "gap": "6px"
+    },
+    {
+      "text": "Planning (6)",
+      "cls": "flex shrink-0 items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium tr",
+      "box": [
+        348,
+        523,
+        113,
+        28
+      ],
+      "bg": "rgb(20, 20, 20)",
+      "color": "oklch(0.707 0.022 261.325)",
+      "radius": "5.76px",
+      "pad": "6px 12px",
+      "font": "12px/500",
+      "border": "0px solid oklch(0.707 0.022 261.325)",
+      "gap": "6px"
+    },
+    {
+      "text": "Completed (1)",
+      "cls": "flex shrink-0 items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium tr",
+      "box": [
+        469,
+        523,
+        123,
+        28
+      ],
+      "bg": "rgb(20, 20, 20)",
+      "color": "oklch(0.707 0.022 261.325)",
+      "radius": "5.76px",
+      "pad": "6px 12px",
+      "font": "12px/500",
+      "border": "0px solid oklch(0.707 0.022 261.325)",
+      "gap": "6px"
+    },
+    {
+      "text": "Paused (0)",
+      "cls": "flex shrink-0 items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium tr",
+      "box": [
+        600,
+        523,
+        106,
+        28
+      ],
+      "bg": "rgb(20, 20, 20)",
+      "color": "oklch(0.707 0.022 261.325)",
+      "radius": "5.76px",
+      "pad": "6px 12px",
+      "font": "12px/500",
+      "border": "0px solid oklch(0.707 0.022 261.325)",
+      "gap": "6px"
+    },
+    {
+      "text": "Dropped (0)",
+      "cls": "flex shrink-0 items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium tr",
+      "box": [
+        714,
+        523,
+        113,
+        28
+      ],
+      "bg": "rgb(20, 20, 20)",
+      "color": "oklch(0.707 0.022 261.325)",
+      "radius": "5.76px",
+      "pad": "6px 12px",
+      "font": "12px/500",
+      "border": "0px solid oklch(0.707 0.022 261.325)",
+      "gap": "6px"
+    }
+  ],
+  "card": {
+    "box": [
+      16,
+      592,
+      166,
+      281
+    ],
+    "radius": "0px",
+    "cls": "group block hover:-translate-y-1 transition-transform duration-200 c-yufc76"
+  },
+  "cardCount": 9
+}

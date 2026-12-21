@@ -514,3 +514,18 @@ The visibility rule for both public endpoints is one function (`canSee`): the ow
 always sees their own lists, `isPrivate` hides everything, and `friends` requires an
 accepted friendship. `stats` calls the same check as `watchlist`, so the two cannot
 disagree about who may look.
+
+## Auth (observed 2026-12-21)
+
+The header's `Sign In` control is a button, and the sign-in forms live in inert
+containers until a modal opens. The API is reachable directly, which is how the
+signed-in capture session was created.
+
+| Method | Path | Body | Response | Notes |
+|---|---|---|---|---|
+| POST | `/api/v1/auth/login` | `{identifier, password}` — `identifier` is the email or username | `{message, role, session_id, token, user_id}` plus `project_r_token` cookie (HttpOnly) | 400 `{"error":"Identifier and password are required"}` when either field is missing |
+| GET | `/login`, `/signin`, `/auth/login`, `/api/auth/login` | — | 404 HTML | these paths do not exist; the modal is the only UI entry |
+
+Evidence: `curl -X POST https://reanime.cz/api/v1/auth/login` with a wrong password
+returns 400 with that error string; with the throwaway account it returns 200 and the
+cookie. Request bodies were not persisted anywhere.
