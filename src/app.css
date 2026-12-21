@@ -46,6 +46,7 @@ input.custom-radio[type='radio']:checked {
 	--vz: 1;
 }
 
+
 /* Card flip and the long-title marquee. Values come from the site's own
    AnimeCard stylesheet: a 4s ease-in-out pass across --overflow, and a 500ms
    rotateY flip on a 1000px perspective. */

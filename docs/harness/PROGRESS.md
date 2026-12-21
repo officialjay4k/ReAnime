@@ -4574,3 +4574,15 @@ Reference pass on `reanime.cz/search` (Playwright, 1440 + 390) plus the app's ow
 
 Next: swap in the full-coverage membership harvest, then the remaining header-search
 recent-list checks.
+
+## 2026-12-21h — radius ladder from the live site
+
+`src/lib/styles/radius.css` held Tailwind's stock steps (12/16/24 px) with a comment
+claiming that was what v1 rendered. Reading `border-radius` off the live site today
+gives 7.2 / 10.08 / 12.96 / 15.84 px for `rounded-lg/xl/2xl/3xl`, i.e. one `--radius`
+of .45rem stepped x1, x1.4, x1.8, x2.2. The file now declares that ladder (and the
+`--radius-md` the vendor sheet already derived), `tests/radius-ladder.test.ts` pins it,
+and home/search screenshots at 1440 and 390 were re-taken to confirm nothing else moved.
+
+Deploy check: the push at 3f9fed7 built and deployed (worker 11.3 MB gz) and
+`verify-deploy` passed; production answers `staff=John Ledford` with 248.

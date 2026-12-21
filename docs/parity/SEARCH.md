@@ -17,3 +17,20 @@
 | `Action + TV` | 1,954 | 1,952 | catalogue drift |
 | `Action` excluded | 15,501 | 15,499 | catalogue drift |
 | `Staff=John Ledford` | 517 | 149 | harvest still widening |
+
+### Radius ladder — 2026-12-21
+
+Measured on `reanime.cz/` by reading `border-radius` off one element per class:
+
+| class | reference | ours before | ours now |
+|-------|-----------|-------------|----------|
+| `rounded` | 4 px | 4 px | 4 px |
+| `rounded-lg` | 7.2 px | 8 px | 7.2 px |
+| `rounded-xl` | 10.08 px | 12 px | 10.08 px |
+| `rounded-2xl` | 12.96 px | 16 px | 12.96 px |
+| `rounded-3xl` | 15.84 px | 24 px | 15.84 px |
+
+`--radius` is `.45rem` on the reference and the steps are x1, x1.4, x1.8, x2.2.
+`src/lib/styles/radius.css` had stock Tailwind steps, so every card, dropdown and
+button was rounder than the site; the file now carries the measured ladder and
+`tests/radius-ladder.test.ts` guards it.
