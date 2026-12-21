@@ -232,7 +232,7 @@
 		</div>
 
 		<section class="border-b border-white/5" aria-labelledby="watchlist-heading">
-			<div class="flex flex-col gap-4 px-4 pt-6 sm:px-6 md:px-8">
+			<div class="flex flex-col gap-4 pt-9">
 				<h2
 					id="watchlist-heading"
 					class="flex w-full items-center justify-between gap-2 text-lg font-bold tracking-tight text-white"
@@ -327,7 +327,7 @@
 				{/if}
 			</div>
 
-			<div class="px-4 pt-6 pb-8 sm:px-6 md:px-8">
+			<div class="pt-9 pb-8">
 				{#if data.watchlistPrivate}
 					<div class="pf-empty">
 						<div class="pf-empty-icon is-private">
@@ -453,9 +453,9 @@
 	}
 	.pf-wrap {
 		position: relative;
-		max-width: 1240px;
+		max-width: 1280px;
 		margin: -60px auto 0;
-		padding: 0 1.5rem;
+		padding: 0 1rem;
 	}
 	.pf-head {
 		display: flex;
@@ -830,7 +830,7 @@
 	@media (min-width: 640px) {
 		.pf-wrap {
 			margin-top: -64px;
-			padding: 0 2rem;
+			padding: 0 1.5rem;
 		}
 		.pf-grid {
 			grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -842,7 +842,7 @@
 	@media (min-width: 1024px) {
 		.pf-wrap {
 			margin-top: -78px;
-			padding: 0 1.5rem;
+			padding: 0 2rem;
 		}
 		.pf-grid {
 			grid-template-columns: repeat(6, minmax(0, 1fr));
