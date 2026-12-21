@@ -3958,3 +3958,11 @@ rows lost their invented `Sub`/`Dub`/`Filler` chips in favour of the reference's
 `title="Sub • Dub"` tooltip, and filler tiles are neutral again.
 
 Next: the red-outline P0 list, then Settings and notifications.
+
+## Accessibility sweep — contrast on Settings
+
+`scripts/axe-audit.mjs` over twenty-one routes found six serious nodes, all on
+`/profile` and `/profile/preferences`: the vendored tier radio's idle label
+(55% white, ~4.0:1 at 12px) and the sync-service name (30% white). Both lifted
+in the component's own style block to 72% and 78%; the audit is now clean on
+every route in the sweep, on both the dev server and the built worker.
