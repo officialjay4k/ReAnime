@@ -454,7 +454,7 @@
 	.pf-wrap {
 		position: relative;
 		max-width: 1240px;
-		margin: -250px auto 0;
+		margin: -48px auto 0;
 		padding: 0 1.5rem;
 	}
 	.pf-head {
@@ -825,6 +825,7 @@
 	}
 	@media (min-width: 640px) {
 		.pf-wrap {
+			margin-top: -56px;
 			padding: 0 2rem;
 		}
 		.pf-grid {
@@ -836,6 +837,7 @@
 	}
 	@media (min-width: 1024px) {
 		.pf-wrap {
+			margin-top: -96px;
 			padding: 0 1.5rem;
 		}
 		.pf-grid {

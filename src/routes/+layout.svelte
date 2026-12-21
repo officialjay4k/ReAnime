@@ -131,7 +131,7 @@
 	>
 		<Header {user} {unread} onsearch={() => (paletteOpen = true)} />
 		{#if !errorView}<Sidebar />{/if}
-		<main id="main" class="flex-1 pt-16 pb-20 lg:pb-16 c-1fpe2v8">
+		<main id="main" class="flex-1 pt-16 pb-28 lg:pb-16 c-1fpe2v8">
 			{@render children()}
 		</main>
 		{#if !errorView && overlays}
