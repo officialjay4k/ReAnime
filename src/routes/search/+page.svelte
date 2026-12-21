@@ -829,6 +829,7 @@
 									type="button"
 									in:fly={chipMotion}
 									class="chip c-1lw77zl hover:border-red-500/60 hover:text-red-400"
+									style="min-width:42px;height:36px;justify-content:center"
 									onclick={resetAll}
 									aria-label="Clear all filters"
 									title="Clear all filters"
@@ -886,9 +887,7 @@
 											</svg>
 										</div>
 									</div>
-									<h3 class="c-1lw77zl mb-2 text-xl font-semibold text-white/90">
-										No Results Found
-									</h3>
+									<h3 class="c-1lw77zl mb-2 text-xl font-semibold text-white/90">No matches</h3>
 									<p class="c-1lw77zl mb-6 max-w-[280px] text-sm text-gray-400">
 										We couldn't find any anime that matches your current filters.
 									</p>
