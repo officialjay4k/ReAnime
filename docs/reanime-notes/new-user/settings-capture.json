@@ -1,0 +1,291 @@
+{
+ "out": {
+  "/profile": {
+   "title": "Settings · Re:ANIME",
+   "text": "Search anime...\n⌘\nS\nEN\nJP\nCHRISTMAS LOOK\nTRY IT\nFreeze the page and let it snow.\nSIGN IN\nSETTINGS\nAccount\nPreferences\nSync\nSecurity\nHome\nSearch\nRandom\nSchedule\nCommunity\nNews\nMore\nWatch2gether\nLeaderboard\nRequests\nGuides\nSupport\nHide sidebar\nACCOUNT INFO\nUser ID\n---\nEmail\nguest@reanime.local\nStatus\nUnverified\nSign in required\nPlease connect your account to edit your profile.\nSign In\nAccount\nLocal Profile\nGuest Profile\nJoined December 21, 2026\n· just now\nSign Out\nUsername\n3-10 characters, letters and numbers only.\nDisplay Name\nHow others see your name. Up to 32 characters.\nBio\nTell others a bit about you.\n0/500\nWebsite\nSave Changes\nPreferences\nPlayback\nAuto play\nAutomatically start playing when you navigate to a watch page.\nAuto play\nAuto next episode\nAutomatically play the next episode when the current one finishes.\nAuto next episode\nSkip intro automatically\nAutomatically skip intro sequences when detected.\nSkip intro automatically\nSkip outro automatically\nAutomatically skip outro/ending sequences when detected.\nSkip outro automatically\nDefault to Dubbed\nWhen available, prefer dubbed audio over subbed.\nPrefer Dub\nDisplay\nShow comments\nDisplay the comments section on the watch page.\nShow comments\nDim watched episodes\nFade out episodes you've finished in the episode list. Applies to this device only.\nDim watched episodes\nGlobal chat\nShow the chat bar at the bottom of every page, with the room and radio. Applies to this device only.\nShow global chat\nSidebar\nShow the navigation sidebar on the left of the screen on desktop. Applies to this device only.\nShow sidebar\nAnime titles\nShow anime titles in Japanese (romaji) instead of English. Applies to this device only.\nRomaji titles\nDisable Ads\nWe only show ads to keep the site running.\nDisable Ads\nNotifications\nBrowser Notifications\nReceive alerts when new episodes air or any community activities happen.\nEnable Push Notifications\nFriend activity\nFriend requests, room invites and friend post alerts.\nFriend activity\nNews\nAlerts when news is posted about an anime on your list.\nNews\nEpisode Notifications\nChoose which episode releases and watchlist statuses trigger notifications for you.\nSign in required\nLanguage Preference\nAll (Sub & Dub)\nSubbed Only\nDubbed Only\nWatchlist Folders\nWatching\nRewatching\nPlanning\nPaused\nCompleted\nDropped\nPer-Anime Overrides\nNo overrides yet — set one from any anime page with the bell button.\nPrivacy\nWho can see your watchlist\nShown on your profile. Friends means people you have added.\nEveryone\nFriends\nNobody\nWho can see what you're watching\nYour live \"now watching\" line on your profile and on the Friends page.\nEveryone\nFriends\nNobody\nTracking\nAniList or MyAnimeList connection required\nSync threshold\nThe watch percentage required to mark an episode as watched on AniList and MyAnimeList.\n80%\nSign in required\nPlease connect your account to manage sync settings.\nSign In\nSync\nAniList\nAniList Sync\nNot Connected\nConnect\nAbout Sync\nSync your watch progress with AniList or MyAnimeList to keep your lists up to date. When you finish watching an episode, it will automatically update on your linked services based on your sync threshold setting in Preferences.\nAutomatic progress tracking\nManual sync anytime\nData Management\nExport your watchlist for backup or migrate your data by importing it into Re:ANIME.\nJSON (Re:ANIME)\nNative format with full profile data.\nExport\nImport\nDownload\nXML (MyAnimeList)\nStandard schema for tracker compatibility.\nExport\nImport\nDownload\nPlain Text\nSimple list format (legacy Re:ANIME).\nExport\nImport\nDownload\nSign in required\nPlease connect your account to manage security.\nSign In\nSecurity\nCurrent Password\nEnter your existing password to verify your identity.\nNew Password\nMust be at least 8 characters long.\nConfirm New Password\nRe-enter your new password to confirm.\nChange Password\nChange Email Address\nUpdate the email address associated with your account. You will need to verify the new email address.\nNew Email Address\nVerify Password\nEnter your c",
+   "toggles": [
+    {
+     "label": "Watching",
+     "on": true,
+     "role": "checkbox"
+    },
+    {
+     "label": "Rewatching",
+     "on": true,
+     "role": "checkbox"
+    },
+    {
+     "label": "Planning",
+     "on": true,
+     "role": "checkbox"
+    },
+    {
+     "label": "Paused",
+     "on": true,
+     "role": "checkbox"
+    },
+    {
+     "label": "Completed",
+     "on": false,
+     "role": "checkbox"
+    },
+    {
+     "label": "Dropped",
+     "on": false,
+     "role": "checkbox"
+    }
+   ],
+   "inputs": [
+    "input:text:edit-username=",
+    "input:text:edit-displayname=",
+    "textarea:textarea:edit-bio=",
+    "input:url:edit-website=",
+    "input:radio:notifLang=all",
+    "input:radio:notifLang=sub",
+    "input:radio:notifLang=dub",
+    "input:checkbox:=on",
+    "input:checkbox:=on",
+    "input:checkbox:=on",
+    "input:checkbox:=on",
+    "input:checkbox:=on",
+    "input:checkbox:=on",
+    "input:range:=80",
+    "input:file:=",
+    "input:password:current-pw=***",
+    "input:password:new-pw=***",
+    "input:password:confirm-pw=***",
+    "input:email:change-email-new=",
+    "input:password:change-email-pw=***",
+    "textarea:textarea:Sign in to chat="
+   ],
+   "storage": {
+    "local": {
+     "project_r_guest": "eb75f41f-e3ff-4586-9689-cff758a2ff53",
+     "project_r_xmas_hint": "1"
+    },
+    "session": {}
+   }
+  },
+  "/profile/preferences": {
+   "title": "Settings · Re:ANIME",
+   "text": "Search anime...\n⌘\nS\nEN\nJP\nSIGN IN\nSETTINGS\nAccount\nPreferences\nSync\nSecurity\nHome\nSearch\nRandom\nSchedule\nCommunity\nNews\nMore\nWatch2gether\nLeaderboard\nRequests\nGuides\nSupport\nHide sidebar\nACCOUNT INFO\nUser ID\n---\nEmail\nguest@reanime.local\nStatus\nUnverified\nSign in required\nPlease connect your account to edit your profile.\nSign In\nAccount\nLocal Profile\nGuest Profile\nJoined December 21, 2026\n· just now\nSign Out\nUsername\n3-10 characters, letters and numbers only.\nDisplay Name\nHow others see your name. Up to 32 characters.\nBio\nTell others a bit about you.\n0/500\nWebsite\nSave Changes\nPreferences\nPlayback\nAuto play\nAutomatically start playing when you navigate to a watch page.\nAuto play\nAuto next episode\nAutomatically play the next episode when the current one finishes.\nAuto next episode\nSkip intro automatically\nAutomatically skip intro sequences when detected.\nSkip intro automatically\nSkip outro automatically\nAutomatically skip outro/ending sequences when detected.\nSkip outro automatically\nDefault to Dubbed\nWhen available, prefer dubbed audio over subbed.\nPrefer Dub\nDisplay\nShow comments\nDisplay the comments section on the watch page.\nShow comments\nDim watched episodes\nFade out episodes you've finished in the episode list. Applies to this device only.\nDim watched episodes\nGlobal chat\nShow the chat bar at the bottom of every page, with the room and radio. Applies to this device only.\nShow global chat\nSidebar\nShow the navigation sidebar on the left of the screen on desktop. Applies to this device only.\nShow sidebar\nAnime titles\nShow anime titles in Japanese (romaji) instead of English. Applies to this device only.\nRomaji titles\nDisable Ads\nWe only show ads to keep the site running.\nDisable Ads\nNotifications\nBrowser Notifications\nReceive alerts when new episodes air or any community activities happen.\nEnable Push Notifications\nFriend activity\nFriend requests, room invites and friend post alerts.\nFriend activity\nNews\nAlerts when news is posted about an anime on your list.\nNews\nEpisode Notifications\nChoose which episode releases and watchlist statuses trigger notifications for you.\nSign in required\nLanguage Preference\nAll (Sub & Dub)\nSubbed Only\nDubbed Only\nWatchlist Folders\nWatching\nRewatching\nPlanning\nPaused\nCompleted\nDropped\nPer-Anime Overrides\nNo overrides yet — set one from any anime page with the bell button.\nPrivacy\nWho can see your watchlist\nShown on your profile. Friends means people you have added.\nEveryone\nFriends\nNobody\nWho can see what you're watching\nYour live \"now watching\" line on your profile and on the Friends page.\nEveryone\nFriends\nNobody\nTracking\nAniList or MyAnimeList connection required\nSync threshold\nThe watch percentage required to mark an episode as watched on AniList and MyAnimeList.\n80%\nSign in required\nPlease connect your account to manage sync settings.\nSign In\nSync\nAniList\nAniList Sync\nNot Connected\nConnect\nAbout Sync\nSync your watch progress with AniList or MyAnimeList to keep your lists up to date. When you finish watching an episode, it will automatically update on your linked services based on your sync threshold setting in Preferences.\nAutomatic progress tracking\nManual sync anytime\nData Management\nExport your watchlist for backup or migrate your data by importing it into Re:ANIME.\nJSON (Re:ANIME)\nNative format with full profile data.\nExport\nImport\nDownload\nXML (MyAnimeList)\nStandard schema for tracker compatibility.\nExport\nImport\nDownload\nPlain Text\nSimple list format (legacy Re:ANIME).\nExport\nImport\nDownload\nSign in required\nPlease connect your account to manage security.\nSign In\nSecurity\nCurrent Password\nEnter your existing password to verify your identity.\nNew Password\nMust be at least 8 characters long.\nConfirm New Password\nRe-enter your new password to confirm.\nChange Password\nChange Email Address\nUpdate the email address associated with your account. You will need to verify the new email address.\nNew Email Address\nVerify Password\nEnter your current password to authorize this email change.\nUpdate ",
+   "toggles": [
+    {
+     "label": "Watching",
+     "on": true,
+     "role": "checkbox"
+    },
+    {
+     "label": "Rewatching",
+     "on": true,
+     "role": "checkbox"
+    },
+    {
+     "label": "Planning",
+     "on": true,
+     "role": "checkbox"
+    },
+    {
+     "label": "Paused",
+     "on": true,
+     "role": "checkbox"
+    },
+    {
+     "label": "Completed",
+     "on": false,
+     "role": "checkbox"
+    },
+    {
+     "label": "Dropped",
+     "on": false,
+     "role": "checkbox"
+    }
+   ],
+   "inputs": [
+    "input:text:edit-username=",
+    "input:text:edit-displayname=",
+    "textarea:textarea:edit-bio=",
+    "input:url:edit-website=",
+    "input:radio:notifLang=all",
+    "input:radio:notifLang=sub",
+    "input:radio:notifLang=dub",
+    "input:checkbox:=on",
+    "input:checkbox:=on",
+    "input:checkbox:=on",
+    "input:checkbox:=on",
+    "input:checkbox:=on",
+    "input:checkbox:=on",
+    "input:range:=80",
+    "input:file:=",
+    "input:password:current-pw=***",
+    "input:password:new-pw=***",
+    "input:password:confirm-pw=***",
+    "input:email:change-email-new=",
+    "input:password:change-email-pw=***",
+    "textarea:textarea:Sign in to chat="
+   ],
+   "storage": {
+    "local": {
+     "project_r_guest": "eb75f41f-e3ff-4586-9689-cff758a2ff53",
+     "project_r_xmas_hint": "1"
+    },
+    "session": {
+     "appkit:scroll": "{\"1797811470733\":{\"x\":0,\"y\":0}}",
+     "appkit:snapshot": "{}"
+    }
+   }
+  },
+  "/profile/sync": {
+   "title": "Settings · Re:ANIME",
+   "text": "Search anime...\n⌘\nS\nEN\nJP\nSIGN IN\nSETTINGS\nAccount\nPreferences\nSync\nSecurity\nHome\nSearch\nRandom\nSchedule\nCommunity\nNews\nMore\nWatch2gether\nLeaderboard\nRequests\nGuides\nSupport\nHide sidebar\nACCOUNT INFO\nUser ID\n---\nEmail\nguest@reanime.local\nStatus\nUnverified\nSign in required\nPlease connect your account to edit your profile.\nSign In\nAccount\nLocal Profile\nGuest Profile\nJoined December 21, 2026\n· just now\nSign Out\nUsername\n3-10 characters, letters and numbers only.\nDisplay Name\nHow others see your name. Up to 32 characters.\nBio\nTell others a bit about you.\n0/500\nWebsite\nSave Changes\nPreferences\nPlayback\nAuto play\nAutomatically start playing when you navigate to a watch page.\nAuto play\nAuto next episode\nAutomatically play the next episode when the current one finishes.\nAuto next episode\nSkip intro automatically\nAutomatically skip intro sequences when detected.\nSkip intro automatically\nSkip outro automatically\nAutomatically skip outro/ending sequences when detected.\nSkip outro automatically\nDefault to Dubbed\nWhen available, prefer dubbed audio over subbed.\nPrefer Dub\nDisplay\nShow comments\nDisplay the comments section on the watch page.\nShow comments\nDim watched episodes\nFade out episodes you've finished in the episode list. Applies to this device only.\nDim watched episodes\nGlobal chat\nShow the chat bar at the bottom of every page, with the room and radio. Applies to this device only.\nShow global chat\nSidebar\nShow the navigation sidebar on the left of the screen on desktop. Applies to this device only.\nShow sidebar\nAnime titles\nShow anime titles in Japanese (romaji) instead of English. Applies to this device only.\nRomaji titles\nDisable Ads\nWe only show ads to keep the site running.\nDisable Ads\nNotifications\nBrowser Notifications\nReceive alerts when new episodes air or any community activities happen.\nEnable Push Notifications\nFriend activity\nFriend requests, room invites and friend post alerts.\nFriend activity\nNews\nAlerts when news is posted about an anime on your list.\nNews\nEpisode Notifications\nChoose which episode releases and watchlist statuses trigger notifications for you.\nSign in required\nLanguage Preference\nAll (Sub & Dub)\nSubbed Only\nDubbed Only\nWatchlist Folders\nWatching\nRewatching\nPlanning\nPaused\nCompleted\nDropped\nPer-Anime Overrides\nNo overrides yet — set one from any anime page with the bell button.\nPrivacy\nWho can see your watchlist\nShown on your profile. Friends means people you have added.\nEveryone\nFriends\nNobody\nWho can see what you're watching\nYour live \"now watching\" line on your profile and on the Friends page.\nEveryone\nFriends\nNobody\nTracking\nAniList or MyAnimeList connection required\nSync threshold\nThe watch percentage required to mark an episode as watched on AniList and MyAnimeList.\n80%\nSign in required\nPlease connect your account to manage sync settings.\nSign In\nSync\nAniList\nAniList Sync\nNot Connected\nConnect\nAbout Sync\nSync your watch progress with AniList or MyAnimeList to keep your lists up to date. When you finish watching an episode, it will automatically update on your linked services based on your sync threshold setting in Preferences.\nAutomatic progress tracking\nManual sync anytime\nData Management\nExport your watchlist for backup or migrate your data by importing it into Re:ANIME.\nJSON (Re:ANIME)\nNative format with full profile data.\nExport\nImport\nDownload\nXML (MyAnimeList)\nStandard schema for tracker compatibility.\nExport\nImport\nDownload\nPlain Text\nSimple list format (legacy Re:ANIME).\nExport\nImport\nDownload\nSign in required\nPlease connect your account to manage security.\nSign In\nSecurity\nCurrent Password\nEnter your existing password to verify your identity.\nNew Password\nMust be at least 8 characters long.\nConfirm New Password\nRe-enter your new password to confirm.\nChange Password\nChange Email Address\nUpdate the email address associated with your account. You will need to verify the new email address.\nNew Email Address\nVerify Password\nEnter your current password to authorize this email change.\nUpdate ",
+   "toggles": [
+    {
+     "label": "Watching",
+     "on": true,
+     "role": "checkbox"
+    },
+    {
+     "label": "Rewatching",
+     "on": true,
+     "role": "checkbox"
+    },
+    {
+     "label": "Planning",
+     "on": true,
+     "role": "checkbox"
+    },
+    {
+     "label": "Paused",
+     "on": true,
+     "role": "checkbox"
+    },
+    {
+     "label": "Completed",
+     "on": false,
+     "role": "checkbox"
+    },
+    {
+     "label": "Dropped",
+     "on": false,
+     "role": "checkbox"
+    }
+   ],
+   "inputs": [
+    "input:text:edit-username=",
+    "input:text:edit-displayname=",
+    "textarea:textarea:edit-bio=",
+    "input:url:edit-website=",
+    "input:radio:notifLang=all",
+    "input:radio:notifLang=sub",
+    "input:radio:notifLang=dub",
+    "input:checkbox:=on",
+    "input:checkbox:=on",
+    "input:checkbox:=on",
+    "input:checkbox:=on",
+    "input:checkbox:=on",
+    "input:checkbox:=on",
+    "input:range:=80",
+    "input:file:=",
+    "input:password:current-pw=***",
+    "input:password:new-pw=***",
+    "input:password:confirm-pw=***",
+    "input:email:change-email-new=",
+    "input:password:change-email-pw=***",
+    "textarea:textarea:Sign in to chat="
+   ],
+   "storage": {
+    "local": {
+     "project_r_guest": "eb75f41f-e3ff-4586-9689-cff758a2ff53",
+     "project_r_xmas_hint": "1"
+    },
+    "session": {
+     "appkit:scroll": "{\"1797811470733\":{\"x\":0,\"y\":0},\"1797811473914\":{\"x\":0,\"y\":0}}",
+     "appkit:snapshot": "{}"
+    }
+   }
+  },
+  "/profile/security": {
+   "title": "Settings · Re:ANIME",
+   "text": "Search anime...\n⌘\nS\nEN\nJP\nSIGN IN\nSETTINGS\nAccount\nPreferences\nSync\nSecurity\nHome\nSearch\nRandom\nSchedule\nCommunity\nNews\nMore\nWatch2gether\nLeaderboard\nRequests\nGuides\nSupport\nHide sidebar\nACCOUNT INFO\nUser ID\n---\nEmail\nguest@reanime.local\nStatus\nUnverified\nSign in required\nPlease connect your account to edit your profile.\nSign In\nAccount\nLocal Profile\nGuest Profile\nJoined December 21, 2026\n· just now\nSign Out\nUsername\n3-10 characters, letters and numbers only.\nDisplay Name\nHow others see your name. Up to 32 characters.\nBio\nTell others a bit about you.\n0/500\nWebsite\nSave Changes\nPreferences\nPlayback\nAuto play\nAutomatically start playing when you navigate to a watch page.\nAuto play\nAuto next episode\nAutomatically play the next episode when the current one finishes.\nAuto next episode\nSkip intro automatically\nAutomatically skip intro sequences when detected.\nSkip intro automatically\nSkip outro automatically\nAutomatically skip outro/ending sequences when detected.\nSkip outro automatically\nDefault to Dubbed\nWhen available, prefer dubbed audio over subbed.\nPrefer Dub\nDisplay\nShow comments\nDisplay the comments section on the watch page.\nShow comments\nDim watched episodes\nFade out episodes you've finished in the episode list. Applies to this device only.\nDim watched episodes\nGlobal chat\nShow the chat bar at the bottom of every page, with the room and radio. Applies to this device only.\nShow global chat\nSidebar\nShow the navigation sidebar on the left of the screen on desktop. Applies to this device only.\nShow sidebar\nAnime titles\nShow anime titles in Japanese (romaji) instead of English. Applies to this device only.\nRomaji titles\nDisable Ads\nWe only show ads to keep the site running.\nDisable Ads\nNotifications\nBrowser Notifications\nReceive alerts when new episodes air or any community activities happen.\nEnable Push Notifications\nFriend activity\nFriend requests, room invites and friend post alerts.\nFriend activity\nNews\nAlerts when news is posted about an anime on your list.\nNews\nEpisode Notifications\nChoose which episode releases and watchlist statuses trigger notifications for you.\nSign in required\nLanguage Preference\nAll (Sub & Dub)\nSubbed Only\nDubbed Only\nWatchlist Folders\nWatching\nRewatching\nPlanning\nPaused\nCompleted\nDropped\nPer-Anime Overrides\nNo overrides yet — set one from any anime page with the bell button.\nPrivacy\nWho can see your watchlist\nShown on your profile. Friends means people you have added.\nEveryone\nFriends\nNobody\nWho can see what you're watching\nYour live \"now watching\" line on your profile and on the Friends page.\nEveryone\nFriends\nNobody\nTracking\nAniList or MyAnimeList connection required\nSync threshold\nThe watch percentage required to mark an episode as watched on AniList and MyAnimeList.\n80%\nSign in required\nPlease connect your account to manage sync settings.\nSign In\nSync\nAniList\nAniList Sync\nNot Connected\nConnect\nAbout Sync\nSync your watch progress with AniList or MyAnimeList to keep your lists up to date. When you finish watching an episode, it will automatically update on your linked services based on your sync threshold setting in Preferences.\nAutomatic progress tracking\nManual sync anytime\nData Management\nExport your watchlist for backup or migrate your data by importing it into Re:ANIME.\nJSON (Re:ANIME)\nNative format with full profile data.\nExport\nImport\nDownload\nXML (MyAnimeList)\nStandard schema for tracker compatibility.\nExport\nImport\nDownload\nPlain Text\nSimple list format (legacy Re:ANIME).\nExport\nImport\nDownload\nSign in required\nPlease connect your account to manage security.\nSign In\nSecurity\nCurrent Password\nEnter your existing password to verify your identity.\nNew Password\nMust be at least 8 characters long.\nConfirm New Password\nRe-enter your new password to confirm.\nChange Password\nChange Email Address\nUpdate the email address associated with your account. You will need to verify the new email address.\nNew Email Address\nVerify Password\nEnter your current password to authorize this email change.\nUpdate ",
+   "toggles": [
+    {
+     "label": "Watching",
+     "on": true,
+     "role": "checkbox"
+    },
+    {
+     "label": "Rewatching",
+     "on": true,
+     "role": "checkbox"
+    },
+    {
+     "label": "Planning",
+     "on": true,
+     "role": "checkbox"
+    },
+    {
+     "label": "Paused",
+     "on": true,
+     "role": "checkbox"
+    },
+    {
+     "label": "Completed",
+     "on": false,
+     "role": "checkbox"
+    },
+    {
+     "label": "Dropped",
+     "on": false,
+     "role": "checkbox"
+    }
+   ],
+   "inputs": [
+    "input:text:edit-username=",
+    "input:text:edit-displayname=",
+    "textarea:textarea:edit-bio=",
+    "input:url:edit-website=",
+    "input:radio:notifLang=all",
+    "input:radio:notifLang=sub",
+    "input:radio:notifLang=dub",
+    "input:checkbox:=on",
+    "input:checkbox:=on",
+    "input:checkbox:=on",
+    "input:checkbox:=on",
+    "input:checkbox:=on",
+    "input:checkbox:=on",
+    "input:range:=80",
+    "input:file:=",
+    "input:password:current-pw=***",
+    "input:password:new-pw=***",
+    "input:password:confirm-pw=***",
+    "input:email:change-email-new=",
+    "input:password:change-email-pw=***",
+    "textarea:textarea:Sign in to chat="
+   ],
+   "storage": {
+    "local": {
+     "project_r_guest": "eb75f41f-e3ff-4586-9689-cff758a2ff53",
+     "project_r_xmas_hint": "1"
+    },
+    "session": {
+     "appkit:scroll": "{\"1797811470733\":{\"x\":0,\"y\":0},\"1797811473914\":{\"x\":0,\"y\":0},\"1797811476963\":{\"x\":0,\"y\":0}}",
+     "appkit:snapshot": "{}"
+    }
+   }
+  }
+ },
+ "cookies": [
+  {
+   "name": "APP_LOCALE",
+   "value": "en",
+   "httpOnly": false,
+   "secure": false,
+   "sameSite": "Lax",
+   "expires": 1832371483.19257
+  }
+ ],
+ "calls": [
+  "GET /api/v1/community/unread-count -> 200",
+  "GET /api/v1/site/config -> 200"
+ ]
+}
