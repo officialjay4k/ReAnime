@@ -41,10 +41,10 @@
 	// session, which is why a guest can still set them.
 	const playback: Record<string, string> = {
 		'Auto play': 'autoPlay',
-		'Auto next episode': 'autoNext'
+		'Auto next episode': 'autoNext',
+		'Skip intro automatically': 'skipIntro'
 	};
 	const account: Record<string, string> = {
-		'Skip intro automatically': 'skipIntro',
 		'Skip outro automatically': 'skipOutro',
 		'Default to Dubbed': 'defaultLang',
 		'Show comments': 'showComments',
@@ -60,7 +60,7 @@
 	const deviceState = $state<Record<string, boolean>>({
 		autoPlay: hasPlaybackAnswer ? storedPlayback.autoPlay : Boolean(serverSettings.autoPlay),
 		autoNext: hasPlaybackAnswer ? storedPlayback.autoNext : Boolean(serverSettings.autoNext),
-		skipIntro: Boolean(serverSettings.skipIntro),
+		skipIntro: hasPlaybackAnswer ? storedPlayback.skipIntro : Boolean(serverSettings.skipIntro),
 		skipOutro: Boolean(serverSettings.skipOutro),
 		preferDub: Boolean(serverSettings.defaultLang),
 		dimWatched: ui.dimWatched,
