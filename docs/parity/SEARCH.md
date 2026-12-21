@@ -34,3 +34,13 @@ Measured on `reanime.cz/` by reading `border-radius` off one element per class:
 `src/lib/styles/radius.css` had stock Tailwind steps, so every card, dropdown and
 button was rounder than the site; the file now carries the measured ladder and
 `tests/radius-ladder.test.ts` guards it.
+
+### Mobile (390, touch) — 2026-12-21
+
+The filter strip above the results carries `Select Genres`, `Select Tags`,
+`Any year`, `Any Status`, `Any Format` and the `Apply / Reset / Expand` row, as the
+reference does. With `Genres=Action` selected there, the chip row is the same
+`div.mb-3.flex.flex-wrap.gap-2` with one `button.chip` reading `Action ×` at x=16,
+78 px wide, and the counter still reads 5,767. The chip is 44 px tall under
+`(pointer: coarse)` because of the touch-target rule in `app.css`; the reference
+draws 28 px there too.
