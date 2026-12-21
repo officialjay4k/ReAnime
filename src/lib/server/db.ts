@@ -878,7 +878,16 @@ async function purgeOnce(): Promise<void> {
 	if (purged || !cache) return;
 	purged = true;
 	try {
+		const before = pgVersion;
 		pgVersion = await purgeUnattributedComments(cache, pgVersion);
+		if (pgVersion !== before) {
+			// Colo copies still hold the rows that were just dropped.
+			const edge = getEdgeCache();
+			if (edge) {
+				await edge.delete(scopedKey(STORE_CACHE_KEY)).catch(() => {});
+				await edge.delete(scopedKey(STORE_LAST_KEY)).catch(() => {});
+			}
+		}
 	} catch (err) {
 		console.error('[db] purge failed:', (err as Error).message);
 	}
