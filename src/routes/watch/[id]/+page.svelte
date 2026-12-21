@@ -1600,6 +1600,7 @@
 											(anime ? (readLocalProgress(anime.anime_id, epNumber)?.currentTime ?? 0) : 0)}
 										userId={data.user?.id}
 										maxHeight={data.user ? undefined : 480}
+										poster={episode?.thumbnail || anime?.banner_image || anime?.cover_image?.large || ''}
 										onProgress={saveFromPlayer}
 										onTimeUpdate={(t: number, d: number) => (playerDuration = d)}
 										onEnded={() => {
