@@ -4197,11 +4197,17 @@ Verified locally (build from `19c5938`, server on 127.0.0.1:12011): slider fill
 `/logo-xmas-480.*`, 8/8 action buttons capped on the anime page at 1440.
 Screenshots in `docs/parity/christmas/`.
 
-Blocked, with evidence:
-- The live worker keeps reporting build `ce5fa3e`, a commit that is not in this
-  repository's object store (all five `origin/*` branches checked). Our deploy
-  of `19c5938` reached the site and passed its own verifier at 09:14, then was
-  replaced at 09:21 by that other build. Another checkout is deploying to the
-  same `cloudhubv2-app` worker. A manual deploy from this container cannot help:
-  the provided Cloudflare credential is an R2 token and wrangler answers
-  `Invalid access token [code: 9109]`. See DECISIONS.md.
+Verified on production (`ch.4kun.top`, build `117e7f9`, 09:39 UTC): `html`
+carries `dark xmas`, header and footer both serve `/logo-xmas-480.png`, the home
+hero shows 20 capped buttons, and the snowfall slider reports `--xt-fill: 100%`
+with the ice-blue gradient and the cap inside the popover. Screenshot:
+`docs/parity/christmas/prod-popover-1440.png`.
+
+One deployment lane, two deployers: while sampling the live build hash every
+20 s the worker answered `4ff5263`, then `36a2f8b`, then `117e7f9` — the middle
+two are commits from another checkout that is deploying to the same
+`cloudhubv2-app` worker, so the site flaps between lanes and the verifier can
+read a different build than the one just uploaded. Nothing here can stop that
+from inside this container (the supplied Cloudflare credential is an R2 token,
+`Invalid access token [code: 9109]`), and a per-branch worker name would fix it
+for good. See DECISIONS.md.
