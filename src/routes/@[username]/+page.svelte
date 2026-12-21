@@ -138,7 +138,7 @@
 
 				<div class="pf-meta">
 					<div class="pf-name-row">
-						<h1 class="pf-name">{user?.displayName || user?.username}</h1>
+						<h1 class="pf-name {tier.nameTrophyClass}">{user?.displayName || user?.username}</h1>
 						<div class="pf-icons">
 							<div class="pf-options">
 								<button
@@ -392,6 +392,7 @@
 	}
 	.pf-banner {
 		position: relative;
+		margin-top: -4rem;
 		height: 208px;
 		overflow: hidden;
 		background: #070707;
@@ -431,8 +432,8 @@
 				rgb(139 92 246 / 0.2) 40%,
 				transparent 72%
 			);
-		filter: blur(70px);
-		opacity: 0.55;
+		filter: blur(90px);
+		opacity: 0.3;
 		pointer-events: none;
 	}
 	.pf-banner::after {
@@ -440,21 +441,20 @@
 		position: absolute;
 		inset: 0;
 		background-image:
-			linear-gradient(to right, rgb(255 255 255 / 0.045) 1px, transparent 1px),
-			linear-gradient(to bottom, rgb(255 255 255 / 0.045) 1px, transparent 1px),
+			radial-gradient(rgb(255 255 255 / 0.12) 1px, transparent 1px),
 			radial-gradient(ellipse 70% 60% at 50% 35%, transparent 25%, rgb(7 7 7 / 0.92) 100%),
 			linear-gradient(to bottom, transparent 40%, #070707 100%);
 		background-size:
-			48px 48px,
-			48px 48px,
+			20px 20px,
 			100% 100%,
 			100% 100%;
+		opacity: 0.4;
 		pointer-events: none;
 	}
 	.pf-wrap {
 		position: relative;
 		max-width: 1240px;
-		margin: -48px auto 0;
+		margin: -60px auto 0;
 		padding: 0 1.5rem;
 	}
 	.pf-head {
@@ -527,7 +527,7 @@
 		bottom: -8px;
 		left: 50%;
 		transform: translateX(-50%);
-		width: 30px;
+		width: 38px;
 		height: auto;
 		padding: 0;
 		border: 0;
@@ -546,8 +546,8 @@
 	}
 	.pf-crest {
 		display: block;
-		width: 30px;
-		height: 36px;
+		width: 38px;
+		height: 44px;
 		filter: drop-shadow(0 4px 12px rgb(0 0 0 / 0.9)) drop-shadow(0 0 6px rgb(6 182 212 / 0.4));
 	}
 	.pf-lv-face {
@@ -580,7 +580,7 @@
 	}
 	.pf-meta {
 		min-width: 0;
-		padding-top: 2.25rem;
+		padding-top: 0;
 	}
 	.pf-name-row {
 		display: flex;
@@ -592,6 +592,8 @@
 		font-size: 30px;
 		line-height: 1.15;
 		font-weight: 800;
+		letter-spacing: -0.025em;
+		filter: drop-shadow(0 2px 4px rgb(0 0 0 / 0.9));
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
@@ -623,8 +625,9 @@
 	}
 	.pf-handle {
 		margin: 2px 0 0;
-		font-size: 13px;
-		color: #a1a1aa;
+		font-size: 14px;
+		font-weight: 600;
+		color: #e4e4e7;
 	}
 	.pf-facts {
 		display: flex;
@@ -724,9 +727,10 @@
 	.pf-stats {
 		display: flex;
 		flex: none;
+		align-self: flex-end;
 		gap: 4rem;
 		margin: 0;
-		padding-top: 3.5rem;
+		padding-top: 0;
 	}
 	.pf-stats div {
 		min-width: 76px;
@@ -825,7 +829,7 @@
 	}
 	@media (min-width: 640px) {
 		.pf-wrap {
-			margin-top: -56px;
+			margin-top: -64px;
 			padding: 0 2rem;
 		}
 		.pf-grid {
@@ -837,7 +841,7 @@
 	}
 	@media (min-width: 1024px) {
 		.pf-wrap {
-			margin-top: -96px;
+			margin-top: -78px;
 			padding: 0 1.5rem;
 		}
 		.pf-grid {
