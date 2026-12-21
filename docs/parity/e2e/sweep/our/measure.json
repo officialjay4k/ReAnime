@@ -5,16 +5,16 @@
   "after": "docs/parity/e2e/sweep/our/00-baseline-after.png",
   "measure": {
    "stars": [
-    "24x48@706",
-    "24x48@730",
-    "24x48@759",
-    "24x48@783",
-    "24x48@813",
-    "24x48@837",
-    "24x48@867",
-    "24x48@891",
-    "24x48@920",
-    "24x48@944"
+    "12x24@764",
+    "12x24@776",
+    "12x24@795",
+    "12x24@807",
+    "12x24@825",
+    "12x24@837",
+    "12x24@855",
+    "12x24@867",
+    "12x24@886",
+    "12x24@898"
    ],
    "toolbar": [
     "1 watching",
@@ -22,8 +22,8 @@
     "Theater",
     "Keys Keyboard ",
     "W2G Create Wat",
-    "Auto Play Enab",
-    "Auto Next Enab",
+    "Auto Play Disa",
+    "Auto Next Disa",
     "Auto Skip Enab",
     "Add to List",
     "Report"
@@ -53,12 +53,7 @@
     "w": 64,
     "h": 919
    },
-   "player": {
-    "x": 96,
-    "y": 107,
-    "w": 1302,
-    "h": 800
-   },
+   "player": null,
    "label": "Theater Mode"
   }
  },
@@ -136,7 +131,7 @@
   "measure": {
    "label": "Auto Play",
    "color": {
-    "color": "oklch(0.768 0.233 130.85)"
+    "color": "oklch(0.871 0.006 286.286)"
    }
   }
  },
@@ -146,7 +141,7 @@
   "after": "docs/parity/e2e/sweep/our/09-autonext-toggle-after.png",
   "measure": {
    "color": {
-    "color": "oklch(0.768 0.233 130.85)"
+    "color": "oklch(0.871 0.006 286.286)"
    }
   }
  },
@@ -232,28 +227,28 @@
   "after": "docs/parity/e2e/sweep/our/17-rating-hover-after.png",
   "measure": {
    "row": {
-    "x": 864,
-    "y": 473,
-    "w": 27,
-    "h": 54
+    "x": 855,
+    "y": 488,
+    "w": 12,
+    "h": 24
    },
    "rowBox": {
-    "x": 706,
-    "y": 476,
-    "w": 24,
-    "h": 48
+    "x": 764,
+    "y": 488,
+    "w": 12,
+    "h": 24
    },
    "stars": [
-    "24x48",
-    "24x48",
-    "24x48",
-    "24x48",
-    "24x48",
-    "24x48",
-    "27x54",
-    "27x54",
-    "24x48",
-    "24x48"
+    "12x24",
+    "12x24",
+    "12x24",
+    "12x24",
+    "12x24",
+    "12x24",
+    "12x24",
+    "12x24",
+    "12x24",
+    "12x24"
    ]
   }
  },
@@ -402,7 +397,7 @@
     "x": 164,
     "y": 647,
     "w": 754,
-    "h": 64
+    "h": 100
    },
    "like": null,
    "heading": "Comments"

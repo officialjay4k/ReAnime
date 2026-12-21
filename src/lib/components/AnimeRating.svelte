@@ -56,16 +56,16 @@
 		mine = score;
 		if (!session.user) {
 			if (typeof localStorage !== 'undefined') localStorage.setItem(guestKey, String(score));
-			toasts.push('Rating', `Rated ${score}/10`, 'success');
+			toasts.push(`Rated ${score}/10`, undefined, 'success');
 			return;
 		}
 		busy = true;
 		try {
 			await post('/api/v1/watchlist', { anime_id: animeId, score });
-			toasts.push('Rating', `Rated ${score}/10`, 'success');
+			toasts.push(`Rated ${score}/10`, undefined, 'success');
 		} catch {
 			mine = previous;
-			toasts.push('Rating', 'Could not save that rating.', 'error');
+			toasts.push('Could not save that rating.', undefined, 'error');
 		} finally {
 			busy = false;
 		}

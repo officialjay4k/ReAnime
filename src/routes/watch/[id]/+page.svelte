@@ -1833,8 +1833,7 @@
 											tool.id
 										)
 											? 'text-primary'
-											: 'text-zinc-300'}"
-										title={tool.aria ?? tool.label}
+											: 'text-zinc-300 hover:text-white'}"
 										aria-label={tool.aria ?? tool.label}
 										aria-pressed={active(tool.id)}
 										onclick={() => toggle(tool.id)}
@@ -1901,7 +1900,7 @@
 									type="button"
 									class="tb-btn bg-card-background flex items-center justify-center gap-1 rounded-md px-2 py-1 transition-colors hover:bg-card-background/80 sm:px-2.5 {wlStatus
 										? 'text-primary'
-										: 'text-zinc-300'}"
+										: 'text-zinc-300 hover:text-white'}"
 									title="Add to Watchlist"
 									aria-label="Add to Watchlist"
 									aria-expanded={wlOpen}
