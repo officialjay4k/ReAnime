@@ -16,6 +16,11 @@ export interface PlaybackPrefs {
         defaultLang: 'english' | 'japanese';
         /** The sync threshold is a device answer too: the site keeps it in the blob. */
         syncPercentage: number;
+        /** The row a viewer last played, per audio: a server id is only valid inside
+         *  the row it was picked in, so `HD-6` from H-SUB must not be replayed on SUB. */
+        servers?: Record<string, string>;
+        /** The track picked inside the H-SUB row. */
+        audioTrack?: string;
 }
 
 export const PLAYBACK_DEFAULTS: PlaybackPrefs = {
@@ -90,7 +95,8 @@ export function writePlaybackPref<K extends keyof PlaybackPrefs>(key: K, value: 
         const next = { ...answered(), [key]: value };
         writeJson(PREFS_KEY, next);
         const named: keyof PlaybackPrefs = key;
-        if (named === 'syncPercentage') return next;
+        // Only the switches and the audio answer have a home in the old blob.
+        if (named === 'syncPercentage' || named === 'servers' || named === 'audioTrack') return next;
         const legacy = readJson<LegacyBlob>(LEGACY_KEY) ?? {};
         if (key === 'defaultLang') legacy.preferDub = value === 'english';
         else legacy[key as 'autoPlay' | 'autoNext' | 'skipIntro' | 'skipOutro'] = value as boolean;

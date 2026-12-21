@@ -70,6 +70,28 @@ describe('playback preferences', () => {
                 expect(JSON.parse(localStorage.getItem('project_r_settings')!)).toEqual({ autoPlay: true });
         });
 
+        it('keeps the picked audio and server for a signed-out visitor', () => {
+                writePlaybackPref('defaultLang', 'english');
+                writePlaybackPref('servers', { dub: 'HD-6' });
+                writePlaybackPref('audioTrack', 'dub');
+
+                const prefs = readPlaybackPrefs();
+                expect(prefs.defaultLang).toBe('english');
+                expect(prefs.servers).toEqual({ dub: 'HD-6' });
+                expect(prefs.audioTrack).toBe('dub');
+        });
+
+        it('merges a second row instead of replacing the map', () => {
+                writePlaybackPref('servers', { dub: 'HD-6' });
+                writePlaybackPref('servers', { ...readPlaybackPrefs().servers, sub: 'HD-4' });
+                expect(readPlaybackPrefs().servers).toEqual({ dub: 'HD-6', sub: 'HD-4' });
+        });
+
+        it('leaves the old blob alone for answers it never held', () => {
+                writePlaybackPref('servers', { sub: 'HD-6' });
+                expect(localStorage.getItem('project_r_settings')).toBeNull();
+        });
+
         it('survives a corrupt store instead of throwing', () => {
                 localStorage.setItem('project_r_prefs', '{not json');
                 expect(readPlaybackPrefs()).toEqual(PLAYBACK_DEFAULTS);

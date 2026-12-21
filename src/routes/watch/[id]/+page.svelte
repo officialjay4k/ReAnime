@@ -55,7 +55,11 @@
 	// The server rows swap the source in place, so the pick outranks the URL.
 	let pickedLang = $state<string | null>(null);
 	let pickedServer = $state<string | null>(null);
-	const server = $derived<string>(pickedServer ?? data.server ?? 'HD-2');
+	const server = $derived.by<string>(() =>
+		pickedServer ??
+		(data.serverExplicit ? data.server : (storedPlayback.servers?.[lang] ?? data.server)) ??
+		'HD-2'
+	);
 
 	// The manifest comes from the server: an operator-configured edge (the Cloudflare
 	// worker in workers/stream/) with the in-repo ladder as the fallback.
@@ -286,6 +290,18 @@
 		if (nextLang === lang && nextServer === activeServerId) return;
 		pickedLang = nextLang;
 		pickedServer = nextServer;
+		// Signed out, the browser is the profile: the audio and the server stick to it
+		// so a fresh link (no ?lang/?server) reopens the way this viewer left it.
+		try {
+			writePlaybackPref('defaultLang', nextLang === 'dub' ? 'english' : 'japanese');
+			writePlaybackPref('servers', {
+				...(readPlaybackPrefs().servers ?? {}),
+				[nextLang]: nextServer
+			});
+			if (track) writePlaybackPref('audioTrack', track);
+		} catch {
+			// Private mode still plays; it just forgets on reload.
+		}
 		void resolveLang(nextLang);
 		const url = link(epNumber, { lang: nextLang, server: nextServer });
 		if (typeof history !== 'undefined') history.replaceState(history.state, '', url);
