@@ -286,15 +286,7 @@
 					</div>
 				{/if}
 
-				{#if status}
-					<span
-						class="absolute top-2 left-2 flex h-auto items-center gap-0.5 rounded border border-white/10 bg-black/80 px-1.5 py-0.5 text-[10px] font-bold tracking-wide uppercase {TEXT_COLOR[
-							status
-						] ?? 'text-white'}"
-					>
-						{STATUSES.find(([key]) => key === status)?.[1] ?? status}
-					</span>
-				{:else if rated || cert}
+				{#if rated || cert}
 					<span
 						data-slot="badge"
 						class="rounded-4xl border py-0.5 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&>svg]:size-3! focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive group/badge w-fit shrink-0 justify-center overflow-hidden whitespace-nowrap transition-colors focus-visible:ring-[3px] [&>svg]:pointer-events-none [a]:hover:bg-primary/80 absolute top-2 left-2 flex h-5 items-center gap-1.5 border-white/10 bg-black/80 px-1.5 text-[10px] font-medium text-white"
@@ -320,16 +312,7 @@
 					</span>
 				{/if}
 
-				{#if genres}
-					<div class="absolute bottom-1.5 left-1.5 flex flex-wrap gap-1">
-						{#each (anime.genres ?? []).slice(0, 2) as genre}
-							<span
-								class="rounded border border-white/15 bg-black/85 px-1.5 py-0.5 text-[9px] font-bold tracking-wide text-white uppercase"
-								>{genre}</span
-							>
-						{/each}
-					</div>
-				{:else}
+				{#if subEps || dubEps || totalEps}
 					<div class="absolute bottom-1.5 left-1.5 flex transition-[bottom]">
 						<span
 							data-slot="badge"
@@ -383,6 +366,15 @@
 								<span class="translate-y-[1px] leading-none tabular-nums">{totalEps || '?'}</span>
 							</div>
 						</span>
+					</div>
+				{:else if genres}
+					<div class="absolute bottom-1.5 left-1.5 flex flex-wrap gap-1">
+						{#each (anime.genres ?? []).slice(0, 2) as genre}
+							<span
+								class="rounded border border-white/15 bg-black/85 px-1.5 py-0.5 text-[9px] font-bold tracking-wide text-white uppercase"
+								>{genre}</span
+							>
+						{/each}
 					</div>
 				{/if}
 
