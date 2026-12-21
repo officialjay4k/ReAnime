@@ -2043,3 +2043,15 @@ its own colour. CSS copied verbatim: `.ep-tag` is a 0.16rem x 0.42rem chip with
 the browser: cards 01-04 read `ep-tag sub`, card 05 reads `ep-tag dub`, and the
 computed chip is `rgb(63, 63, 70)` / `8.96px` / `polygon(4px 0px, …)`, matching
 the reference.
+
+## H-SUB is not offered until a hardsub source exists
+
+The reference's audio menu lists SUB, DUB and H-SUB as three tracks. This build has
+`sub` and `dub` flags per episode and nothing else: there is no hardsub stream and no
+flag that says one exists. Showing an H-SUB row would offer a track that cannot be
+played, which is the same invented data the comment purge removed. The menu is built
+from what the episode actually carries, so H-SUB appears by itself the day a source
+flags it; until then the row is absent on purpose.
+
+Aired also stays a single year: the watch payload carries `season_year` but not the
+run dates, and the year is what the reference prints when it has no run dates either.

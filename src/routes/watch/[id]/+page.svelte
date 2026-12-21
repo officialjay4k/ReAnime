@@ -491,6 +491,7 @@
 	let skipOutroOn = $state(prefs.skipOutro);
 	let autoskip = $state(prefs.skipIntro || prefs.skipOutro);
 	let audioFilter = $state<'all' | 'sub' | 'dub'>('all');
+	let rangeOpen = $state(false);
 	let recommendations = $state<any[]>([]);
 	// Upstream lists five recs and expands the rest behind a toggle.
 	let recExpanded = $state(false);
@@ -499,6 +500,16 @@
 
 	const RANGE = 100;
 	let rangeIndex = $state<number | null>(null);
+	$effect(() => {
+		if (!rangeOpen) return;
+		const close = () => (rangeOpen = false);
+		const id = setTimeout(() => document.addEventListener('click', close), 0);
+		return () => {
+			clearTimeout(id);
+			document.removeEventListener('click', close);
+		};
+	});
+
 	const ranges = $derived.by(() => {
 		const out: { label: string; from: number; to: number }[] = [];
 		for (let from = 1; from <= episodes.length; from += RANGE) {
@@ -1247,15 +1258,15 @@
 				{/if}
 				{label}:
 			</span>
-		<div class="flex flex-1 flex-wrap items-center gap-2">
-			{#each options as option (option.lang + option.id)}
-				{@render serverChip(option, audio)}
-			{:else}
-				<span class="px-1 py-1.5 text-xs font-semibold text-zinc-500"
-					>{empty ? 'No source' : 'Resolving…'}</span
-				>
-			{/each}
-		</div>
+			<div class="flex flex-1 flex-wrap items-center gap-2">
+				{#each options as option (option.lang + option.id)}
+					{@render serverChip(option, audio)}
+				{:else}
+					<span class="px-1 py-1.5 text-xs font-semibold text-zinc-500"
+						>{empty ? 'No source' : 'Resolving…'}</span
+					>
+				{/each}
+			</div>
 		</div>
 	{/each}
 {/snippet}
@@ -1605,7 +1616,10 @@
 											(anime ? (readLocalProgress(anime.anime_id, epNumber)?.currentTime ?? 0) : 0)}
 										userId={data.user?.id}
 										maxHeight={data.user ? undefined : 480}
-										poster={episode?.thumbnail || anime?.banner_image || anime?.cover_image?.large || ''}
+										poster={episode?.thumbnail ||
+											anime?.banner_image ||
+											anime?.cover_image?.large ||
+											''}
 										onProgress={saveFromPlayer}
 										onTimeUpdate={(t: number, d: number) => {
 											playerDuration = d;
@@ -2024,27 +2038,53 @@
 							>{episodes.length}</span
 						>
 						{#if ranges.length > 1}
-							<label class="relative inline-flex items-center">
-								<span class="sr-only">Episode range</span>
-								<select
-									class="cursor-pointer appearance-none rounded-md border border-white/[0.07] bg-white/[0.05] py-0.5 pr-5 pl-2 text-xs font-semibold text-white/70 transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-									value={activeRange}
-									onchange={(event) => (rangeIndex = Number(event.currentTarget.value))}
+							<div class="relative">
+								<button
+									type="button"
+									class="inline-flex cursor-pointer items-center gap-1 rounded-md border border-white/[0.07] bg-white/[0.05] py-0.5 pr-1.5 pl-2 text-xs font-semibold text-white/70 transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+									aria-haspopup="listbox"
+									aria-expanded={rangeOpen}
+									aria-label="Episode range"
+									onclick={() => (rangeOpen = !rangeOpen)}
 								>
-									{#each ranges as range, index (range.label)}
-										<option value={index}>{range.label}</option>
-									{/each}
-								</select>
-								<svg
-									viewBox="0 0 24 24"
-									fill="none"
-									stroke="currentColor"
-									stroke-width="2"
-									aria-hidden="true"
-									class="pointer-events-none absolute top-1/2 right-1.5 h-3 w-3 -translate-y-1/2"
-									><path d="m6 9 6 6 6-6" /></svg
-								>
-							</label>
+									{ranges[activeRange]?.label}
+									<svg
+										viewBox="0 0 24 24"
+										fill="none"
+										stroke="currentColor"
+										stroke-width="2"
+										aria-hidden="true"
+										class="h-3 w-3 transition-transform duration-200 {rangeOpen
+											? 'rotate-180'
+											: ''}"><path d="m6 9 6 6 6-6" /></svg
+									>
+								</button>
+								{#if rangeOpen}
+									<div
+										class="absolute left-0 z-30 mt-1 max-h-60 w-24 overflow-y-auto rounded-md border border-white/10 bg-[#111] py-1 shadow-xl shadow-black/60"
+										role="listbox"
+										aria-label="Episode range"
+									>
+										{#each ranges as range, index (range.label)}
+											<button
+												type="button"
+												role="option"
+												aria-selected={index === activeRange}
+												class="block w-full px-3 py-1.5 text-left text-xs font-semibold transition-colors {index ===
+												activeRange
+													? 'bg-primary/20 text-primary'
+													: 'text-white/70 hover:bg-white/5 hover:text-white'}"
+												onclick={() => {
+													rangeIndex = index;
+													rangeOpen = false;
+												}}
+											>
+												{range.label}
+											</button>
+										{/each}
+									</div>
+								{/if}
+							</div>
 						{/if}
 					</div>
 					<div class="ml-auto flex flex-row items-center justify-center gap-2">
