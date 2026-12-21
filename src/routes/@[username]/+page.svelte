@@ -345,155 +345,157 @@
 		</div>
 	</div>
 
-	<section class="border-b border-white/5" aria-labelledby="watchlist-heading">
-		<div class="flex flex-col gap-4 pt-9">
-			<h2
-				id="watchlist-heading"
-				class="flex w-full items-center justify-between gap-2 text-lg font-bold tracking-tight text-white"
-			>
-				<span class="flex items-center gap-2">
-					<svg
-						xmlns="http://www.w3.org/2000/svg"
-						width="24"
-						height="24"
-						viewBox="0 0 24 24"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="2"
-						stroke-linecap="round"
-						stroke-linejoin="round"
-						aria-hidden="true"
-						class="lucide-icon lucide lucide-bookmark h-5 w-5 text-primary"
-						><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" /></svg
-					>
-					Watchlist
-				</span>
-				<span class="text-sm text-gray-400"
-					><span class="font-bold text-white tabular-nums">{items.length}</span> anime</span
+	<div class="mx-auto min-h-screen max-w-7xl pb-12">
+		<section class="border-b border-white/5" aria-labelledby="watchlist-heading">
+			<div class="flex flex-col gap-4 px-4 py-4 sm:px-6 md:px-8">
+				<h2
+					id="watchlist-heading"
+					class="flex w-full items-center justify-between gap-2 text-lg font-bold tracking-tight text-white"
 				>
-			</h2>
-			{#if !data.watchlistPrivate}
-				<div class="folder-embla overflow-hidden">
-					<div class="flex gap-2">
-						{#each TABS as entry (entry.name)}
-							<button
-								type="button"
-								aria-pressed={tab === entry.name}
-								class="flex shrink-0 items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors {tab ===
-								entry.name
-									? 'bg-primary text-black'
-									: 'bg-[#141414] text-gray-400 hover:bg-[#1a1a1a] hover:text-white'}"
-								onclick={() => (tab = entry.name)}
-							>
-								{#if entry.icon}
-									<svg
-										xmlns="http://www.w3.org/2000/svg"
-										width="24"
-										height="24"
-										viewBox="0 0 24 24"
-										fill="none"
-										stroke="currentColor"
-										stroke-width="2"
-										stroke-linecap="round"
-										stroke-linejoin="round"
-										aria-hidden="true"
-										class="lucide-icon lucide lucide-{entry.icon} size-3 {tab === entry.name
-											? ''
-											: entry.name === 'Watching'
-												? 'text-primary'
-												: entry.name === 'Rewatching'
-													? 'text-sky-400'
-													: entry.name === 'Planning'
-														? 'text-amber-500'
-														: entry.name === 'Completed'
-															? 'text-green-500'
-															: entry.name === 'Paused'
-																? 'text-purple-500'
-																: 'text-red-500'}"
-									>
-										{#if entry.icon === 'play'}<path
-												d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"
-											/>{:else if entry.icon === 'repeat'}<path d="m17 2 4 4-4 4" /><path
-												d="M3 11v-1a4 4 0 0 1 4-4h14"
-											/><path d="m7 22-4-4 4-4" /><path
-												d="M21 13v1a4 4 0 0 1-4 4H3"
-											/>{:else if entry.icon === 'clock'}<circle cx="12" cy="12" r="10" /><path
-												d="M12 6v6l4 2"
-											/>{:else if entry.icon === 'check'}<path
-												d="M20 6 9 17l-5-5"
-											/>{:else if entry.icon === 'pause'}<rect
-												x="14"
-												y="4"
-												width="4"
-												height="16"
-												rx="1"
-											/><rect x="6" y="4" width="4" height="16" rx="1" />{:else}<path
-												d="M18 6 6 18"
-											/><path d="m6 6 12 12" />{/if}
-									</svg>
-								{/if}
-								<span>{entry.name}</span>
-								<span class="opacity-80">({tabCount(entry.name)})</span>
-							</button>
-						{/each}
-					</div>
-				</div>
-			{/if}
-		</div>
-
-		<div class="pt-9 pb-8">
-			{#if data.watchlistPrivate}
-				<div class="pf-empty">
-					<div class="pf-empty-icon is-private">
+					<span class="flex items-center gap-2">
 						<svg
+							xmlns="http://www.w3.org/2000/svg"
+							width="24"
+							height="24"
 							viewBox="0 0 24 24"
 							fill="none"
 							stroke="currentColor"
-							stroke-width="1.6"
+							stroke-width="2"
+							stroke-linecap="round"
+							stroke-linejoin="round"
 							aria-hidden="true"
-							><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z" /></svg
+							class="lucide-icon lucide lucide-bookmark h-5 w-5 text-primary"
+							><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" /></svg
 						>
-					</div>
-					<h3>Private Watchlist</h3>
-					<p>This user has set their watchlist to private.</p>
-				</div>
-			{:else if items.length}
-				{#if visible.length}
-					<div
-						class="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6"
+						Watchlist
+					</span>
+					<span class="text-sm text-gray-400"
+						><span class="font-bold text-white tabular-nums">{items.length}</span> anime</span
 					>
-						{#each visible as anime, __key (anime.anime_id + ':' + __key)}
-							<div
-								class="group relative mb-6 animate-fade-in-up transition-transform duration-200 hover:-translate-y-1"
-							>
-								<AnimeCard {anime} />
-							</div>
-						{/each}
-					</div>
-				{:else}
-					<div class="pf-empty">
-						<h3>No Anime Found</h3>
-						<p>Nothing in {tab}.</p>
+				</h2>
+				{#if !data.watchlistPrivate}
+					<div class="folder-embla overflow-hidden">
+						<div class="flex gap-2">
+							{#each TABS as entry (entry.name)}
+								<button
+									type="button"
+									aria-pressed={tab === entry.name}
+									class="flex shrink-0 items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors {tab ===
+									entry.name
+										? 'bg-primary text-black'
+										: 'bg-[#141414] text-gray-400 hover:bg-[#1a1a1a] hover:text-white'}"
+									onclick={() => (tab = entry.name)}
+								>
+									{#if entry.icon}
+										<svg
+											xmlns="http://www.w3.org/2000/svg"
+											width="24"
+											height="24"
+											viewBox="0 0 24 24"
+											fill="none"
+											stroke="currentColor"
+											stroke-width="2"
+											stroke-linecap="round"
+											stroke-linejoin="round"
+											aria-hidden="true"
+											class="lucide-icon lucide lucide-{entry.icon} size-3 {tab === entry.name
+												? ''
+												: entry.name === 'Watching'
+													? 'text-primary'
+													: entry.name === 'Rewatching'
+														? 'text-sky-400'
+														: entry.name === 'Planning'
+															? 'text-amber-500'
+															: entry.name === 'Completed'
+																? 'text-green-500'
+																: entry.name === 'Paused'
+																	? 'text-purple-500'
+																	: 'text-red-500'}"
+										>
+											{#if entry.icon === 'play'}<path
+													d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"
+												/>{:else if entry.icon === 'repeat'}<path d="m17 2 4 4-4 4" /><path
+													d="M3 11v-1a4 4 0 0 1 4-4h14"
+												/><path d="m7 22-4-4 4-4" /><path
+													d="M21 13v1a4 4 0 0 1-4 4H3"
+												/>{:else if entry.icon === 'clock'}<circle cx="12" cy="12" r="10" /><path
+													d="M12 6v6l4 2"
+												/>{:else if entry.icon === 'check'}<path
+													d="M20 6 9 17l-5-5"
+												/>{:else if entry.icon === 'pause'}<rect
+													x="14"
+													y="4"
+													width="4"
+													height="16"
+													rx="1"
+												/><rect x="6" y="4" width="4" height="16" rx="1" />{:else}<path
+													d="M18 6 6 18"
+												/><path d="m6 6 12 12" />{/if}
+										</svg>
+									{/if}
+									<span>{entry.name}</span>
+									<span class="opacity-80">({tabCount(entry.name)})</span>
+								</button>
+							{/each}
+						</div>
 					</div>
 				{/if}
-			{:else}
-				<div class="pf-empty">
-					<div class="pf-empty-icon">
-						<svg
-							viewBox="0 0 24 24"
-							fill="none"
-							stroke="currentColor"
-							stroke-width="1.6"
-							aria-hidden="true"
-							><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M8 9h8M8 13h5" /></svg
-						>
+			</div>
+
+			<div class="pt-9 pb-8">
+				{#if data.watchlistPrivate}
+					<div class="pf-empty">
+						<div class="pf-empty-icon is-private">
+							<svg
+								viewBox="0 0 24 24"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="1.6"
+								aria-hidden="true"
+								><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z" /></svg
+							>
+						</div>
+						<h3>Private Watchlist</h3>
+						<p>This user has set their watchlist to private.</p>
 					</div>
-					<h3>No Anime Found</h3>
-					<p>This user has not added anything to their watchlist.</p>
-				</div>
-			{/if}
-		</div>
-	</section>
+				{:else if items.length}
+					{#if visible.length}
+						<div
+							class="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6"
+						>
+							{#each visible as anime, __key (anime.anime_id + ':' + __key)}
+								<div
+									class="group relative mb-6 animate-fade-in-up transition-transform duration-200 hover:-translate-y-1"
+								>
+									<AnimeCard {anime} />
+								</div>
+							{/each}
+						</div>
+					{:else}
+						<div class="pf-empty">
+							<h3>No Anime Found</h3>
+							<p>Nothing in {tab}.</p>
+						</div>
+					{/if}
+				{:else}
+					<div class="pf-empty">
+						<div class="pf-empty-icon">
+							<svg
+								viewBox="0 0 24 24"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="1.6"
+								aria-hidden="true"
+								><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M8 9h8M8 13h5" /></svg
+							>
+						</div>
+						<h3>No Anime Found</h3>
+						<p>This user has not added anything to their watchlist.</p>
+					</div>
+				{/if}
+			</div>
+		</section>
+	</div>
 </div>
 
 <StatsCard bind:open={cardOpen} username={user?.username ?? ''} level={xp.level} {metrics} />

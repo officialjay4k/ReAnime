@@ -342,3 +342,12 @@ Rules that come out of this loop:
 - The player and streaming paths are out of scope; never wire them.
 - `npm run deploy` does not work here (both Cloudflare tokens are rejected).
   Pushing to `main` is the deploy path.
+
+
+## Noise control (mandatory)
+- NEVER run long CI polling loops (`for i in $(seq ...); do ... sleep 30; done`). Check CI once. If it is still running, continue other work and check later.
+- NEVER use multi-line `node -e` scripts. Write the script to `.tmp/<name>.mjs` and run it.
+- If a command fails twice, STOP retrying. Report the exact error and move on.
+- Keep output short: use `tail`, `grep`, and redirect long logs to `.tmp/`.
+- Remove failed or one-off temp scripts after use.
+- Do not leave background dev servers running.
