@@ -60,7 +60,10 @@ export interface AnimeCardData {
 export const titleOf = (anime: AnimeCardData, romaji = false): string =>
 	(romaji
 		? anime.title.romaji
-		: anime.title.english || anime.title.romaji || anime.title.native || anime.title.user_preferred) || 'Untitled';
+		: anime.title.english ||
+			anime.title.romaji ||
+			anime.title.native ||
+			anime.title.user_preferred) || 'Untitled';
 
 export const hrefFor = (anime: AnimeCardData) => `/anime/${anime.anime_id}`;
 export const watchHrefFor = (anime: AnimeCardData) => `/watch/${anime.anime_id}`;

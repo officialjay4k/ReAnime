@@ -5233,7 +5233,12 @@ const streamResolve: Handler = async (ctx) => {
 					// answers with the whole menu; `slow` asks the hosts that need half a minute, on a
 					// third call the player makes once the menu is already on screen.
 					fast: wantFast,
-					slow: ctx.url.searchParams.get('slow') === '1'
+					slow: ctx.url.searchParams.get('slow') === '1',
+					// A pre-warm sweep names the direct hosts so it can never spend proxy credits; a
+					only: (ctx.url.searchParams.get('providers') ?? '')
+						.split(',')
+						.map((p) => p.trim())
+						.filter(Boolean)
 				});
 		// A live answer is worth pinning so the next viewer skips the sweep entirely.
 		if (wantFast && !pinned && playback.servers.length)

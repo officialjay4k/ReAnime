@@ -10,6 +10,9 @@
  * The catalog is enumerated through search, one seed character at a time, because the
  * listing route answers from a fixed trending set and ignores paging.
  *
+ * It warms direct hosts only (WARM_PROVIDERS, default mmani,anikoto,reanime). Proxied hosts
+ * are never pre-fetched: each proxy credit belongs to a real viewer's request.
+ *
  *   node scripts/warm-streams.mjs [--langs sub,dub] [--eps 1] [--limit 600] [--concurrency 8]
  */
 const BASE = process.env.WARM_BASE || 'https://ch.4kun.top';
@@ -41,8 +44,15 @@ const catalog = async () => {
 	return [...ids].slice(0, limit);
 };
 
+// Direct hosts only. `animeheaven` and `anipm` reach us through a paid proxy, and that quota
+// belongs to the viewer who asks for an episode, not to a sweep that would spend it on titles
+// nobody may watch today. Anything outside this list is resolved on demand, once per URL per day.
+const DIRECT = (process.env.WARM_PROVIDERS || 'mmani,anikoto,reanime').split(',');
+
 const warm = async (slug, ep, lang) => {
-	const url = `${BASE}/api/v1/stream/resolve?anime=${encodeURIComponent(slug)}&ep=${ep}&lang=${lang}&fast=1`;
+	const url =
+		`${BASE}/api/v1/stream/resolve?anime=${encodeURIComponent(slug)}&ep=${ep}&lang=${lang}` +
+		`&fast=1&providers=${encodeURIComponent(DIRECT.join(','))}`;
 	const started = Date.now();
 	try {
 		const res = await fetch(url, { signal: AbortSignal.timeout(40000) });
@@ -56,7 +66,7 @@ const warm = async (slug, ep, lang) => {
 const slugs = await catalog();
 const jobs = [];
 for (const slug of slugs) for (const ep of eps) for (const lang of langs) jobs.push([slug, ep, lang]);
-console.log(`warming ${jobs.length} resolves across ${slugs.length} titles`);
+console.log(`warming ${jobs.length} resolves across ${slugs.length} titles via ${DIRECT.join(',')}`);
 
 let done = 0;
 let pinned = 0;

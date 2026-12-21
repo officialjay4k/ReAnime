@@ -309,11 +309,12 @@ export async function resolvePlayback(
 	anilistId: number | string | null | undefined,
 	episode: number | string,
 	lang: 'sub' | 'dub',
-	options: { fast?: boolean; slow?: boolean } = {}
+	options: { fast?: boolean; slow?: boolean; only?: string[] } = {}
 ): Promise<Playback> {
 	const storeStart = Date.now();
 	const owned = await serversFor(animeId, episode, lang);
-	if (owned.length) return { servers: owned, timing: { store: Date.now() - storeStart, resolve: 0 } };
+	if (owned.length)
+		return { servers: owned, timing: { store: Date.now() - storeStart, resolve: 0 } };
 
 	const { resolveStreams } = await import('./anivexa');
 	const id = String(anilistId ?? '').trim();
@@ -334,7 +335,8 @@ export async function resolvePlayback(
 	// replaced by the provider it came from.
 	const names = new Set<string>();
 	const uniqueLabel = (base: string, provider: string) => {
-		const pretty = provider === 'reanime' ? 'ReAnime' : provider.charAt(0).toUpperCase() + provider.slice(1);
+		const pretty =
+			provider === 'reanime' ? 'ReAnime' : provider.charAt(0).toUpperCase() + provider.slice(1);
 		const stem = !base || /^HD-\d+$/i.test(base) ? pretty : base;
 		let label = stem;
 		for (let n = 2; names.has(label); n++) label = `${stem} ${n}`;

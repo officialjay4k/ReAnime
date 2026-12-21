@@ -152,18 +152,26 @@
 		try {
 			// A provider can miss on the first sweep and land on a retry, so the player
 			// asks again instead of giving up on one empty answer.
-			for (let attempt = 0; attempt < 3 && !rows.length; attempt++) {
-				if (attempt) await new Promise((r) => setTimeout(r, 700));
-				const res = await get<any>(
-					`/api/v1/stream/resolve?anime=${encodeURIComponent(id)}&ep=${epNumber}&lang=${target}&fast=1`
-				);
-				rows = res?.servers ?? [];
-				reason = res?.error || '';
-				// The answer already carries the variant playlist, so the player starts on a
-				// blob instead of spending two more round trips on playlists before the first
-				// segment.
-				if (rows.length && typeof res?.manifest === 'string' && res.manifest)
-					rows[0] = { ...rows[0], manifest: res.manifest };
+			const url = `/api/v1/stream/resolve?anime=${encodeURIComponent(id)}&ep=${epNumber}&lang=${target}&fast=1`;
+			for (let attempt = 0; attempt < 5 && !rows.length; attempt++) {
+				if (attempt) await new Promise((r) => setTimeout(r, 400 + attempt * 500));
+				// A pin miss must never become a twelve-second wait. Each attempt is bounded, and
+				// an attempt that runs out leaves the menu on screen and asks again: a provider that
+				// was still scraping when the first attempt gave up is cached by the time the next
+				// one lands, so the source arrives without the player hanging.
+				try {
+					const res = await get<any>(url, { signal: AbortSignal.timeout(1900) });
+					rows = res?.servers ?? [];
+					reason = res?.error || '';
+					// The answer already carries the variant playlist, so the player starts on a
+					// blob instead of spending two more round trips on playlists before the first
+					// segment.
+					if (rows.length && typeof res?.manifest === 'string' && res.manifest)
+						rows[0] = { ...rows[0], manifest: res.manifest };
+				} catch (error) {
+					reason =
+						(error as { message?: string })?.message || 'The resolver did not answer in time.';
+				}
 			}
 			resolvedByKey = [
 				...resolvedByKey.filter((entry) => entry.key !== key),
@@ -2121,11 +2129,11 @@
 		<div class="my-5 border-t border-solid border-gray-300/10"></div>
 		<div class="mt-6 grid gap-6 lg:grid-cols-[1fr_360px] xl:grid-cols-[1fr_440px]">
 			<div class="min-w-0">
-						<CommentsSection
-						targetType="episode"
-						targetId={String(anime.anime_id)}
-						episode={epNumber}
-						title="Comments"
+				<CommentsSection
+					targetType="episode"
+					targetId={String(anime.anime_id)}
+					episode={epNumber}
+					title="Comments"
 				/>
 			</div>
 

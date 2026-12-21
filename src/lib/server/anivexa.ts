@@ -24,7 +24,7 @@ import { reanimeRows } from './reanime';
 const DEFAULT_BASE = 'https://anivexa-api-v8f4.onrender.com';
 
 /** Providers, most reliable first; `STREAM_PROVIDERS` overrides the list. */
-export const PROVIDERS: string[] = [
+export const PROVIDERS_ALL: string[] = [
 	...new Set(
 		process.env.STREAM_PROVIDERS?.split(',')
 			.map((p) => p.trim())
@@ -134,7 +134,10 @@ const PROVIDER_LIMIT = Math.max(1, Number(process.env.STREAM_PROVIDER_LIMIT ?? 3
 // The menu is a background call, so it may ask every provider the availability probe names
 // instead of the three the first frame can afford. Every one of them is a scrape, hence a
 // ceiling: the sweep that found the winner has already proved the resolver is up.
-const MENU_PROVIDER_LIMIT = Math.max(PROVIDER_LIMIT, Number(process.env.STREAM_MENU_PROVIDERS ?? 9));
+const MENU_PROVIDER_LIMIT = Math.max(
+	PROVIDER_LIMIT,
+	Number(process.env.STREAM_MENU_PROVIDERS ?? 9)
+);
 // Nothing waits on the menu, so a provider that needs nine seconds to scrape still earns a
 // button; the first frame is long gone by then.
 const MENU_PROVIDER_TIMEOUT_MS = Number(process.env.STREAM_MENU_PROVIDER_TIMEOUT_MS ?? 16_000);
@@ -155,9 +158,9 @@ const MENU_PREFERENCE = (
 	process.env.STREAM_MENU_PREFERENCE ??
 	'reanime,mmani,animeheaven,anizone,animenosub,anikoto,anihq,anipm,animegg,pahenime,kaa,animesalt,animedunya,animeonsen'
 )
-        .split(',')
-        .map((p) => p.trim())
-        .filter(Boolean);
+	.split(',')
+	.map((p) => p.trim())
+	.filter(Boolean);
 // Buttons in the menu. One per provider first, so this is really "how many hosts".
 const MENU_SOURCES = Math.max(4, Number(process.env.STREAM_MENU_SOURCES ?? 6));
 /**
@@ -166,12 +169,14 @@ const MENU_SOURCES = Math.max(4, Number(process.env.STREAM_MENU_SOURCES ?? 6));
  * answer ends the resolve, so the list is sorted by how fast a provider answers, not by how
  * complete its catalogue is. `STREAM_SHORTLIST` overrides the order.
  */
-const SHORTLIST = (() => {
+const SHORTLIST_ALL = (() => {
 	const raw = process.env.STREAM_SHORTLIST?.split(',')
 		.map((p) => p.trim())
 		.filter(Boolean);
 	return raw?.length ? raw : ['mmani', 'anihq', 'anikoto'];
 })();
+export const PROVIDERS = PROVIDERS_ALL;
+const SHORTLIST = SHORTLIST_ALL;
 /**
  * Asked only when every shortlist provider came back empty. animegg carries almost
  * everything, but a cold scrape of it measured 57 s, so it must never hold the first play.
@@ -259,8 +264,9 @@ const MENU_BUDGET_MS = Number(process.env.STREAM_MENU_BUDGET_MS ?? 24_000);
 // The hosts that take half a minute or never answer at all. They are not worth a slot in the
 // first sweep, but every provider is the goal, so a third pass asks them on their own after
 // the menu is already on screen.
-const SLOW_PLAN = (process.env.STREAM_SLOW_PROVIDERS ??
-		'animegg,anipm,anihq,pahenime,kaa,reanime,animenosub,anizone')
+const SLOW_PLAN = (
+	process.env.STREAM_SLOW_PROVIDERS ?? 'animegg,anipm,anihq,pahenime,kaa,reanime,animenosub,anizone'
+)
 	.split(',')
 	.map((p) => p.trim())
 	.filter(Boolean);
@@ -660,7 +666,7 @@ export async function resolveStreams(
 	anilistId: string | number,
 	ep: string | number,
 	language: 'sub' | 'dub' = 'sub',
-	options: { fast?: boolean; slow?: boolean } = {}
+	options: { fast?: boolean; slow?: boolean; only?: string[] } = {}
 ): Promise<ResolveResult> {
 	// The default answer is the whole menu: every provider that carries the episode is asked
 	// and all of them are returned, because the player needs a second and a third button when
@@ -668,6 +674,28 @@ export async function resolveStreams(
 	// enough to start the video; the rest arrive by the second, whole-menu call.
 	const fast = Boolean(options.fast);
 	const slow = Boolean(options.slow) && !fast;
+	// `only` exists so a pre-warm sweep can name the hosts that answer us directly. A
+	// provider behind the paid proxy must never be fetched ahead of a viewer: that quota is
+	// for the viewer who actually asked for the episode, and one credit buys the URL a day.
+	// A caller that names providers is a pre-warm, and a pre-warm must never reach a host
+	// we pay a proxy for: that quota exists for the viewer who asked for this episode. A
+	// named proxied host is dropped rather than honoured, so no script can spend it.
+	const proxied = new Set(
+		(process.env.STREAM_PROXIED ?? 'animeheaven,anipm')
+			.split(',')
+			.map((p) => p.trim())
+			.filter(Boolean)
+	);
+	const named = options.only?.filter((p) => !proxied.has(p));
+	if (options.only?.length && !named?.length)
+		return {
+			ok: false,
+			reason: 'Only proxied providers were named, and a pre-warm may not spend that quota.'
+		};
+	const allow = named?.length ? new Set(named) : null;
+	const PROVIDERS = allow ? PROVIDERS_ALL.filter((p) => allow.has(p)) : PROVIDERS_ALL;
+	const SHORTLIST = allow ? SHORTLIST_ALL.filter((p) => allow.has(p)) : SHORTLIST_ALL;
+	if (!PROVIDERS.length) return { ok: false, reason: 'No provider was allowed to answer.' };
 	const id = String(anilistId ?? '').trim();
 	if (!/^\d+$/.test(id))
 		return { ok: false, reason: 'This title has no AniList id to match providers against.' };
@@ -741,7 +769,7 @@ export async function resolveStreams(
 	];
 	const menuOrder = (list: string[]) =>
 		[...list].sort((a, b) => preferredOrder.indexOf(a) - preferredOrder.indexOf(b));
-	const seeded = new Set((fast ? [] : seed?.sources ?? []).map((source) => source.provider));
+	const seeded = new Set((fast ? [] : (seed?.sources ?? [])).map((source) => source.provider));
 	const planned = fast
 		? [
 				...hits,
@@ -749,11 +777,14 @@ export async function resolveStreams(
 				...queue.filter((provider) => !confirmed.has(provider) && !SHORTLIST.includes(provider))
 			].slice(0, PROVIDER_LIMIT)
 		: slow
-				? SLOW_PLAN.filter((provider) => !breakerOpen(provider))
-				// The menu answers "what can I watch this on", so it asks every provider rather than the
+			? SLOW_PLAN.filter((provider) => !breakerOpen(provider))
+			: // The menu answers "what can I watch this on", so it asks every provider rather than the
 				// ones the breaker happens to like today: a host that failed one title still carries this
 				// one, and dropping it silently is what left titles with a single button.
-				: menuOrder(PROVIDERS.filter((provider) => !seeded.has(provider))).slice(0, MENU_PROVIDER_LIMIT);
+				menuOrder(PROVIDERS.filter((provider) => !seeded.has(provider))).slice(
+					0,
+					MENU_PROVIDER_LIMIT
+				);
 	const tried: string[] = [];
 	const flaky: string[] = [];
 	// Providers that answered 'nothing' on the first ask: the sibling fills its own cache
@@ -831,7 +862,11 @@ export async function resolveStreams(
 	};
 
 	/** Apply one provider's answer as soon as it lands, so a slow sibling cannot hold it. */
-	const runProvider = async (provider: string, timeoutMs = PROVIDER_TIMEOUT_MS, signal?: AbortSignal) => {
+	const runProvider = async (
+		provider: string,
+		timeoutMs = PROVIDER_TIMEOUT_MS,
+		signal?: AbortSignal
+	) => {
 		const startedAt = Date.now();
 		try {
 			const candidate = await attempt(provider, timeoutMs, signal);
@@ -869,9 +904,7 @@ export async function resolveStreams(
 		// An empty answer rejects, so a provider that carries nothing cannot end the race.
 		const firstAnswer = Promise.any(
 			tasks.map((task) =>
-				task.then((candidate) =>
-					candidate ? candidate : Promise.reject(new Error('no streams'))
-				)
+				task.then((candidate) => (candidate ? candidate : Promise.reject(new Error('no streams'))))
 			)
 		).catch(() => null);
 		firstPlayable = await Promise.race([
@@ -966,7 +999,12 @@ export async function resolveStreams(
 	// The cached fast answer joins the pool as a candidate of its own, so a menu built only
 	// from it still has a winner.
 	if (!fast && seed?.sources?.length)
-		pool.push({ provider: seed.sources[0].provider, sources: seed.sources, score: 1, verified: true });
+		pool.push({
+			provider: seed.sources[0].provider,
+			sources: seed.sources,
+			score: 1,
+			verified: true
+		});
 	if (!best && pool.length) best = [...pool].sort((a, b) => b.score - a.score)[0];
 	// `best` is written from inside the provider tasks, so the compiler cannot narrow it
 	// and the winner is read through one alias instead.
@@ -1030,7 +1068,10 @@ export async function resolveStreams(
 					// A source that cannot open is not offered, and the reason is left in the
 					// provider note: "why is this host missing from the menu" is the question.
 					const why = result.value.status ? `http ${result.value.status}` : 'timeout';
-					notes.set(source.provider, `${notes.get(source.provider) ?? 'ok'} · ${source.label} ${why}`);
+					notes.set(
+						source.provider,
+						`${notes.get(source.provider) ?? 'ok'} · ${source.label} ${why}`
+					);
 					dead.add(source);
 				});
 				if (dead.size) merged = merged.filter((source) => !dead.has(source));
