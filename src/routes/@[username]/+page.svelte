@@ -83,7 +83,7 @@
 </svelte:head>
 
 <div class="pf">
-	<div class="pf-banner"></div>
+	<div class="pf-banner"><span class="pf-glow" aria-hidden="true"></span></div>
 
 	<div class="pf-wrap">
 		<div class="pf-head">
@@ -396,7 +396,6 @@
 		height: 208px;
 		overflow: hidden;
 		background: #070707;
-		border-bottom: 1px solid rgb(255 255 255 / 0.05);
 	}
 	@media (min-width: 640px) {
 		.pf-banner {
@@ -413,27 +412,40 @@
 			height: 384px;
 		}
 	}
-	/* Two soft light fields over a faint grid, the way the reference lights the
-	 * banner behind the avatar. */
+	/* Two discrete light fields, sized and placed as the reference has them: a primary
+	 * circle off the top-left corner and an indigo one off the top-right. */
 	.pf-banner::before {
 		content: '';
 		position: absolute;
-		inset: -8rem -4rem auto;
-		height: 32rem;
-		background:
-			radial-gradient(
-				circle at 14% 22%,
-				color-mix(in oklab, var(--primary) 60%, transparent) 0%,
-				transparent 62%
-			),
-			radial-gradient(
-				circle at 86% 16%,
-				rgb(99 102 241 / 0.6) 0%,
-				rgb(139 92 246 / 0.2) 40%,
-				transparent 72%
-			);
+		top: -6rem;
+		left: -4rem;
+		width: 32rem;
+		height: 28rem;
+		border-radius: 9999px;
+		background: radial-gradient(
+			circle,
+			color-mix(in oklab, var(--primary) 60%, transparent) 0%,
+			transparent 70%
+		);
 		filter: blur(90px);
 		opacity: 0.3;
+		pointer-events: none;
+	}
+	.pf-glow {
+		position: absolute;
+		top: -7rem;
+		right: 0;
+		width: 34rem;
+		height: 30rem;
+		border-radius: 9999px;
+		background: radial-gradient(
+			circle,
+			rgb(99 102 241 / 0.6) 0%,
+			rgb(139 92 246 / 0.2) 40%,
+			transparent 70%
+		);
+		filter: blur(100px);
+		opacity: 0.25;
 		pointer-events: none;
 	}
 	.pf-banner::after {
