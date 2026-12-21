@@ -4119,3 +4119,38 @@ the remote's deploy wrapper (`build:cf` keeps the gap step).
   `scrollWidth == clientWidth`.
 - Harness note: `.player-v1-root video` also matches the 1px scrub-preview video;
   measure the widest video (`.art-video`) or the readings are meaningless.
+
+## 2026-12-21 — the imported threads are gone, and the document got small
+
+Done:
+- Deleted `scripts/fetch-reference-comments.mjs` and `scripts/import-comments.ts`,
+  the pair that put 1,316 reference-site threads into the store with an inline
+  `author_snapshot` and no local account behind them.
+- Purge runs wherever the document lives: `initStore` drops every comment with no
+  `user_id` once per isolate and writes the cleaned collection back through the
+  normal version-checked path. The Postgres row was purged by hand as well
+  (722 kB → 36,375 B, version 9198 → 9199); that alone did not change the live site,
+  which is what proved the live document was being read and cached somewhere else.
+- One authorship rule in `src/lib/server/comment-visibility.ts`, used by both the
+  thread query and the purge, with five tests. The query previously accepted
+  snapshot-only rows, so it was the looser of the two deciders.
+- Doc reads are memoised for three seconds per isolate and dropped on any write.
+  A render used to ask the store several times; it now asks once.
+- The feed snapshot keeps 28 articles instead of 40, so the document no longer
+  carries 32 kB of news to render pages that do not show news.
+
+Verified live (build `c6ebf1d` unless noted): thread on One Piece ep 1 `total 0`,
+leaderboard `top_comments 0` parts, `/api/v1/health` reports `bytes 35659`
+(was ~739,700), `database postgres`, edge `hits 37 / misses 7`.
+
+Skipped, with reasons:
+- H-SUB in the audio toggle: no hardsub flag or stream exists in our data; a row
+  that cannot play is invented data (DECISIONS.md).
+- `/parties` answers 404 on purpose — upstream has no parties surface, and the
+  route file says so.
+- Christmas overlay: nothing in our own data or code says the reference draws one,
+  and a decorative snow layer would be a guess, not parity.
+
+Next: public-profile statistics block, leaderboard champion card borders, and a
+browser pass (Playwright browsers are still not installed in this container, so
+axe and keyboard runs are UNTESTED).
