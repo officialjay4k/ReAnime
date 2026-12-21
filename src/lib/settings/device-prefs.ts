@@ -14,6 +14,8 @@ export interface PlaybackPrefs {
         skipIntro: boolean;
         skipOutro: boolean;
         defaultLang: 'english' | 'japanese';
+        /** The sync threshold is a device answer too: the site keeps it in the blob. */
+        syncPercentage: number;
 }
 
 export const PLAYBACK_DEFAULTS: PlaybackPrefs = {
@@ -21,7 +23,8 @@ export const PLAYBACK_DEFAULTS: PlaybackPrefs = {
         autoNext: false,
         skipIntro: false,
         skipOutro: false,
-        defaultLang: 'japanese'
+        defaultLang: 'japanese',
+        syncPercentage: 80
 };
 
 const PREFS_KEY = 'project_r_prefs';
@@ -86,6 +89,8 @@ export function readPlaybackPrefs(): PlaybackPrefs {
 export function writePlaybackPref<K extends keyof PlaybackPrefs>(key: K, value: PlaybackPrefs[K]) {
         const next = { ...answered(), [key]: value };
         writeJson(PREFS_KEY, next);
+        const named: keyof PlaybackPrefs = key;
+        if (named === 'syncPercentage') return next;
         const legacy = readJson<LegacyBlob>(LEGACY_KEY) ?? {};
         if (key === 'defaultLang') legacy.preferDub = value === 'english';
         else legacy[key as 'autoPlay' | 'autoNext' | 'skipIntro' | 'skipOutro'] = value as boolean;

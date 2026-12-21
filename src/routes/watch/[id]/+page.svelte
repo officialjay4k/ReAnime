@@ -1412,12 +1412,10 @@
 										subtitles={toV1Subtitles(selectedServer?.subtitles ?? [])}
 										intro={selectedServer?.intro ??
 											markers?.intro ??
-											null ??
 											skipSpans.intro ??
 											null}
 										outro={selectedServer?.outro ??
 											markers?.outro ??
-											null ??
 											skipSpans.outro ??
 											null}
 										thumbnails={selectedServer?.thumbnails ??
@@ -1446,8 +1444,8 @@
 									autoPlay={autoplay}
 									skipIntro={autoskip && skipIntroOn}
 									skipOutro={autoskip && skipOutroOn}
-									intro={selectedServer?.intro ?? markers?.intro ?? null ?? skipSpans.intro ?? null}
-									outro={selectedServer?.outro ?? markers?.outro ?? null ?? skipSpans.outro ?? null}
+									intro={selectedServer?.intro ?? markers?.intro ?? skipSpans.intro ?? null}
+									outro={selectedServer?.outro ?? markers?.outro ?? skipSpans.outro ?? null}
 									chapters={selectedServer?.chapters ?? []}
 									thumbnails={selectedServer?.thumbnails ??
 										servers.find((s: any) => s.thumbnails)?.thumbnails ??

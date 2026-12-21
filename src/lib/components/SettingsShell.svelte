@@ -346,7 +346,7 @@
 			slider.dataset.wired = '1';
 			const linked = Boolean(sync.anilist || sync.mal);
 			slider.disabled = !linked;
-			const value = Number(accountState.syncPercentage ?? 80);
+			const value = hasPlaybackAnswer ? storedPlayback.syncPercentage : Number(accountState.syncPercentage ?? 80);
 			slider.value = String(value);
 			const paintSlider = (n: number) => {
 				const pct = ((n - 50) / 50) * 100;
@@ -359,6 +359,7 @@
 			slider.addEventListener('change', () => {
 				const previous = Number(accountState.syncPercentage ?? 80);
 				accountState.syncPercentage = Number(slider.value);
+				writePlaybackPref('syncPercentage', accountState.syncPercentage);
 				void saveAccount('syncPercentage').then((saved) => {
 					if (saved) return;
 					accountState.syncPercentage = previous;

@@ -60,7 +60,8 @@ describe('playback preferences', () => {
                         autoNext: false,
                         skipIntro: true,
                         skipOutro: false,
-                        defaultLang: 'english'
+                        defaultLang: 'english',
+                        syncPercentage: 80
                 });
         });
 
