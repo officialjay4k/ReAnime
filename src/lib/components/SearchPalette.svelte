@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { get, titleOf } from '$lib/api';
 	import { cachedGet } from '$lib/localcache';
@@ -60,7 +59,7 @@
 		if (q.length < 2) {
 			results = [];
 			users = [];
-			active = untrack(() => (rows.length ? 0 : -1));
+			active = -1;
 			return;
 		}
 		const kind = tab;
@@ -87,7 +86,7 @@
 					);
 					users = res.results ?? [];
 				}
-				active = rows.length ? 0 : -1;
+				active = (kind === 'anime' ? results : users).length ? 0 : -1;
 			} catch {
 				results = [];
 				users = [];
@@ -270,7 +269,7 @@
 									</li>
 								{/each}
 							{:else if tab === 'anime'}
-								{#each results as anime, i}
+								{#each query.trim().length >= 2 ? results : trending as anime, i}
 									<li
 										role="option"
 										tabindex="0"
