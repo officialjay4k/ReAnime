@@ -72,3 +72,45 @@ What still differs, and why:
   browser having the theme switched on for `ch.4kun.top`.
 - **Christmas tooltip** appears once per browser; the reference screenshot had it
   dismissed.
+
+## Re-measured 2026-12-21 (live capture, signed in)
+
+Captured with `scripts/ref-capture.mjs` into
+`docs/reanime-notes/extract-2026-12-21/profile/` (screenshots at 390/768/1440/1920,
+`boxes-<width>.json`, `page.html`, `css.json`). The extract from earlier the same
+day (`extract-2026-12-21/shots/profile-1440.png`) shows the same page.
+
+Geometry parity, reference vs ours at 1440:
+
+| element | reference | ours |
+| --- | --- | --- |
+| avatar | 144×144 at (139, 304) | same |
+| level crest | 38×44 at (192, 414) | same |
+| name | 30 px/800 at (307, 300) | same |
+| XP bar | 219×6 at (307, 413) | same |
+| folder pills | 28 px high at y=532, radius 5.76 | same |
+| card | 189×312, cover 189×252, radius 7.2 | same |
+| card title | 13 px/500 at (155, 865) | same |
+| header figures | 30 px/700, row 280 px wide at x=1076 | same |
+
+At 390: name 24 px at y=272, pills at y=523, cards 166×281 at (16, 592) — all
+matched.
+
+Behaviour differences found and closed:
+
+- pill counts and tab filtering (were always zero),
+- counts now server-side (`folderCounts`) and the label uses `total`,
+- header figures now the plain folder counts rather than the stats endpoint's
+  rewatching-folded numbers.
+
+Still open:
+
+- **Custom folders.** The reference payload carries `customFolders: []` and its
+  pills are a scrolling carousel (`folder-embla`) that would include them. We
+  show the seven built-in folders only and do not model user folders.
+- **Row field names.** The reference nests the show under `anime` and keeps
+  `folder` in upper case (`PLANNING`); our API keeps `status`/`folder` in title
+  case and adds `anime`. The page is agnostic, but a byte-level contract match is
+  not there.
+- **Card action icon.** Pencil when the viewer's list holds the title, plus when
+  it does not; the reference does the same, so this only differs when signed out.

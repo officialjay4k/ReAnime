@@ -81,7 +81,7 @@ describe('the activity page', () => {
                 const owner = member(username);
                 const now = new Date().toISOString();
                 const store = db();
-                type Session = (typeof store.watch_sessions)[number];
+                type Session = NonNullable<typeof store.watch_sessions>[number];
                 store.watch_sessions ??= [];
                 store.watch_sessions.push({
                         id: 'session-fixture',

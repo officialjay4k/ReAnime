@@ -2181,3 +2181,13 @@ visitor receives, which is the thing being copied.
 
 Credentials stay in the environment of a single command. They are never written to a
 file, screenshot, HAR, note or commit, and the login request body is never persisted.
+
+## Profile figures come from the list payload, not from the stats endpoint
+
+`/public/<name>/stats` answers a different question than the profile header asks:
+its `watching` figure folds rewatching in, and it derives counts from progress
+rows rather than from the list. The reference's payload ships `folderCounts`
+(`All` plus the six folders) and `total` alongside the page of rows, and its
+three header figures are exactly `Completed`, `Watching` and `Planning` from that
+object. We now do the same and ask for `limit=24` per page, so a profile with
+more titles than fit on one page still prints the right numbers.

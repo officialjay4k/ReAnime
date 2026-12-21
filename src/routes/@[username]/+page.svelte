@@ -11,7 +11,9 @@
 	const data = $derived(page.data as any);
 	const user = $derived(data.user);
 	const xp = $derived(data.xpPublic ?? { level: 1, xpIntoLevel: 0, xpLevelCost: 22 });
-	const counts = $derived(data.counts ?? { completed: 0, watching: 0, planning: 0 });
+	// Counts come from the server so the pills stay right when the list is
+	// paged; the rows on screen are only one window of it.
+	const folderCounts = $derived<Record<string, number>>(data.watchlist?.folderCounts ?? {});
 	const joined = $derived(user?.joinDate ? etDate(user.joinDate) : '');
 	const into = $derived(Math.max(0, xp.xpIntoLevel ?? 0));
 	const need = $derived(Math.max(1, xp.xpLevelCost ?? 1));
@@ -19,8 +21,12 @@
 	const intoLabel = $derived((into * 100).toLocaleString('en-US'));
 	const needLabel = $derived((need * 100).toLocaleString('en-US'));
 	const pct = $derived(Math.min(100, (into / need) * 100));
+	// The list's own status rides on the row, not on the anime it points at, so
+	// it is carried across: the pills count and filter by it.
 	const items = $derived<any[]>(
-		(data.watchlist?.data ?? []).map((row: any) => row.anime ?? row).filter(Boolean)
+	        (data.watchlist?.data ?? [])
+	                .filter((row: any) => row.anime ?? row)
+	                .map((row: any) => ({ ...(row.anime ?? row), watchStatus: row.status }))
 	);
 	const TABS = [
 		{ name: 'All', icon: '' },
@@ -51,22 +57,23 @@
 		}
 	}
 	const statusOf = (anime: any) =>
-		String(anime?.status ?? anime?.watch_status ?? '')
+		String(anime?.watchStatus ?? anime?.watch_status ?? '')
 			.trim()
 			.toLowerCase();
 	const tabCount = (name: TabName) =>
-		name === 'All'
+		folderCounts[name] ??
+		(name === 'All'
 			? items.length
-			: items.filter((anime) => statusOf(anime) === name.toLowerCase()).length;
+			: items.filter((anime) => statusOf(anime) === name.toLowerCase()).length);
 	const visible = $derived(
 		tab === 'All' ? items : items.filter((anime) => statusOf(anime) === tab.toLowerCase())
 	);
 
 	const seen = $derived(data.statsPublic ?? null);
 	const stats = $derived([
-		{ label: 'Completed', value: counts.completed ?? 0 },
-		{ label: 'Watching', value: counts.watching ?? 0 },
-		{ label: 'Planning', value: counts.planning ?? 0 }
+		{ label: 'Completed', value: folderCounts.Completed ?? 0 },
+		{ label: 'Watching', value: folderCounts.Watching ?? 0 },
+		{ label: 'Planning', value: folderCounts.Planning ?? 0 }
 	]);
 
 	async function copyLink() {
@@ -370,7 +377,7 @@
 						Watchlist
 					</span>
 					<span class="text-sm text-gray-400"
-						><span class="font-bold text-white tabular-nums">{items.length}</span> anime</span
+						><span class="font-bold text-white tabular-nums">{data.watchlist?.total ?? items.length}</span> anime</span
 					>
 				</h2>
 				{#if !data.watchlistPrivate}

@@ -4726,3 +4726,36 @@ player's chain starts during JavaScript download. Details in
 **Skipped.** The Notion page: the workspace has no ReAnime page (search for
 `ReAnime` and `anime` returns nothing) and the CloudHub tree is out of scope for
 this repo, so the findings live in `docs/WATCH_LATENCY.md`.
+
+## Profile main surface — re-measured against the live page
+
+**Done.** The reference profile was captured again at 390/768/1440/1920 with a
+signed-in session (`scripts/ref-capture.mjs`, new) and diffed box-by-box against
+our build. Header geometry is already identical: avatar 144 px at (139, 304),
+level crest 38×44 at (192, 414), name 30 px/800 at (307, 300), XP bar 219×6 at
+(307, 413), the three figures 30 px/700 in a 280 px row at x=1076, pills 28 px
+high at y=532, and the cards 189×312 on a 16 px gutter. Mobile matches too:
+name 24 px at y=272, pills at y=523, cards 166×281 at (16, 592).
+
+Three real defects were found and fixed:
+
+1. **Pill counts were all zero.** The page read a status off the anime record,
+   but the watchlist's status lives on the row, so every folder counted zero and
+   every tab was empty. The row status is now carried onto the item.
+2. **Counts are server-side now.** Upstream ships `folderCounts` and `total` with
+   the list and the page trusts them; ours re-counted the 24 rows it had, which
+   would undercount any list longer than a page. The pills and the
+   Completed/Watching/Planning figures read `folderCounts`, the "9 anime" label
+   reads `total`, and the request asks for `limit=24` like the reference.
+3. **The header figures were a different statistic.** They came from
+   `/public/<name>/stats`, whose `watching` folds rewatching in, so a nine-title
+   list printed 2/3/2 instead of the reference's plain folder counts.
+
+**Verified.** `tests/public-watchlist.test.ts` (4 cases) pins the contract the
+page depends on: row status present, `folderCounts` describing the whole list,
+`total` surviving a 24-row window, private rows hidden from other viewers, 403
+and 404. Gates: tsc clean, lint 0 errors, 84 files / 561 tests, build OK.
+
+**Next.** The watchlist payload carries `customFolders`, which we do not model —
+logged in `docs/parity/PROFILE.md`. Then the episode list's sub/dub filter, which
+is still the oldest open queue item.
