@@ -26,10 +26,9 @@ beforeEach(() => {
 });
 
 describe('playback preferences', () => {
-        it('starts auto play and auto next on, like a visitor who has never answered', () => {
+        it('starts every switch off, like a visitor who has never answered', () => {
                 expect(readPlaybackPrefs()).toEqual(PLAYBACK_DEFAULTS);
-                expect(readPlaybackPrefs().autoPlay).toBe(true);
-                expect(readPlaybackPrefs().autoNext).toBe(true);
+                expect(readPlaybackPrefs().autoPlay).toBe(false);
                 expect(readPlaybackPrefs().defaultLang).toBe('japanese');
         });
 
@@ -58,7 +57,7 @@ describe('playback preferences', () => {
                 );
                 expect(readPlaybackPrefs()).toEqual({
                         autoPlay: true,
-                        autoNext: true,
+                        autoNext: false,
                         skipIntro: true,
                         skipOutro: false,
                         defaultLang: 'english',

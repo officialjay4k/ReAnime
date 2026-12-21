@@ -24,9 +24,8 @@ export interface PlaybackPrefs {
 }
 
 export const PLAYBACK_DEFAULTS: PlaybackPrefs = {
-        // The reference ships auto play and auto next on for a fresh guest.
-        autoPlay: true,
-        autoNext: true,
+        autoPlay: false,
+        autoNext: false,
         skipIntro: false,
         skipOutro: false,
         defaultLang: 'japanese',
