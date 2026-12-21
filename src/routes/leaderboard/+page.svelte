@@ -220,8 +220,7 @@
 
 		<!-- Top comments -->
 		<div
-			class="w-full xl:flex flex-col xl:w-[350px] 2xl:w-[420px] shrink-0 lb-panel animate-in fade-in-0 duration-300 ease-out slide-in-from-right-6 {panel ===
-			0
+			class="w-full xl:flex flex-col xl:w-[350px] 2xl:w-[420px] shrink-0 lb-panel {panel === 0
 				? 'flex'
 				: 'hidden'}"
 		>
@@ -598,8 +597,7 @@
 		</div>
 		<!-- Top anime -->
 		<div
-			class="w-full xl:flex flex-col xl:w-[350px] 2xl:w-[420px] shrink-0 lb-panel animate-in fade-in-0 duration-300 ease-out slide-in-from-right-6 {panel ===
-			2
+			class="w-full xl:flex flex-col xl:w-[350px] 2xl:w-[420px] shrink-0 lb-panel {panel === 2
 				? 'flex'
 				: 'hidden'}"
 		>
