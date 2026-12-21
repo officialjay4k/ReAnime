@@ -194,13 +194,25 @@
 			</button>
 
 			{#if radio?.now}
-				<button class="gc-radio c-87anbi" title="Open the radio" onclick={() => toggle(true)}>
-					<span class="gc-radio-dot c-87anbi"></span>
-					<span class="gc-radio-label c-87anbi">ON AIR</span>
-					<span class="gc-radio-track c-87anbi">{radio.now.title}</span>
-					<span class="gc-radio-artist c-87anbi">{radio.now.artist}</span>
-					<span class="gc-radio-live c-87anbi">LIVE</span>
-				</button>
+				<div class="gc-radio c-87anbi">
+					{#if radio.now.art && radio.now.art.startsWith('http')}
+						<img class="gc-radio-art c-87anbi" src={radio.now.art} alt="" />
+					{/if}
+					<button
+						class="gc-radio-open c-87anbi"
+						title="Open the radio"
+						onclick={() => toggle(true)}
+					>
+						<span class="gc-radio-dot c-87anbi"></span>
+						<span class="gc-radio-label c-87anbi">ON AIR</span>
+						<span class="gc-radio-track c-87anbi">{radio.now.title}</span>
+						<span class="gc-radio-artist c-87anbi">{radio.now.artist}</span>
+						<span class="gc-radio-live c-87anbi">LIVE</span>
+					</button>
+					<button class="gc-radio-tune c-87anbi" onclick={toggleTune}
+						>{tuned ? 'Pause' : 'Tune in'}</button
+					>
+				</div>
 			{/if}
 		</div>
 
@@ -636,7 +648,7 @@
 		color: #e4e4e7;
 		font-size: 12px;
 	}
-	.gc-radio:hover {
+	.gc-radio-open:hover {
 		background: rgb(255 255 255 / 0.07);
 	}
 	.gc-radio-dot {
@@ -675,5 +687,34 @@
 		font-size: 8px;
 		font-weight: 700;
 		letter-spacing: 0.08em;
+	}
+
+	.gc-radio-art {
+		width: 26px;
+		height: 26px;
+		flex: none;
+		border-radius: 4px;
+		object-fit: cover;
+	}
+	.gc-radio-open {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		min-width: 0;
+		color: inherit;
+		font: inherit;
+	}
+	.gc-radio-tune {
+		flex: none;
+		padding: 3px 8px;
+		border-radius: 9999px;
+		background: rgb(239 68 68 / 0.16);
+		color: #fca5a5;
+		font-size: 10px;
+		font-weight: 700;
+	}
+	.gc-radio-tune:hover {
+		background: rgb(239 68 68 / 0.26);
+		color: #fff;
 	}
 </style>
