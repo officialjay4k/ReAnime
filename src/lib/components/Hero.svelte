@@ -31,8 +31,6 @@
 			role="region"
 			aria-label="Hero carousel"
 			aria-roledescription="carousel"
-			onmouseenter={() => (paused = true)}
-			onmouseleave={() => (paused = false)}
 		>
 			{#each slides as anime, i}
 				<div
@@ -94,20 +92,18 @@
 								fetchpriority={i === index ? 'high' : 'low'}
 								class="clearart-shadow mx-auto mb-4 h-auto max-h-16 w-auto max-w-full object-contain sm:mx-0 sm:max-h-20 lg:max-h-24"
 							/>
+						{:else if i === index}
+							<h1
+								class="mb-4 line-clamp-1 text-2xl leading-tight font-bold text-white sm:text-4xl lg:text-5xl"
+							>
+								{titleOf(slide, ui.romajiTitles)}
+							</h1>
 						{:else}
-							{#if i === index}
-								<h1
-									class="mb-4 line-clamp-1 text-2xl leading-tight font-bold text-white sm:text-4xl lg:text-5xl"
-								>
-									{titleOf(slide, ui.romajiTitles)}
-								</h1>
-							{:else}
-								<p
-									class="mb-4 line-clamp-1 text-2xl leading-tight font-bold text-white sm:text-4xl lg:text-5xl"
-								>
-									{titleOf(slide, ui.romajiTitles)}
-								</p>
-							{/if}
+							<p
+								class="mb-4 line-clamp-1 text-2xl leading-tight font-bold text-white sm:text-4xl lg:text-5xl"
+							>
+								{titleOf(slide, ui.romajiTitles)}
+							</p>
 						{/if}
 
 						{#if slide.description}
