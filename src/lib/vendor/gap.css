@@ -372,6 +372,10 @@
   .text-\[22px\] {
     font-size: 22px;
   }
+  .tracking-\[0\.14em\] {
+    --tw-tracking: 0.14em;
+    letter-spacing: 0.14em;
+  }
   .text-emerald-200 {
     color: var(--color-emerald-200);
   }
@@ -819,6 +823,14 @@
     @supports (color: color-mix(in lab, red, red)) {
       .hover\:border-red-500\/40:hover {
         border-color: color-mix(in oklab, var(--color-red-500) 40%, transparent);
+      }
+    }
+    .hover\:border-red-500\/60:hover {
+      border-color: color-mix(in srgb, oklch(63.7% 0.237 25.331) 60%, transparent);
+    }
+    @supports (color: color-mix(in lab, red, red)) {
+      .hover\:border-red-500\/60:hover {
+        border-color: color-mix(in oklab, var(--color-red-500) 60%, transparent);
       }
     }
     .hover\:border-white\/35:hover {
