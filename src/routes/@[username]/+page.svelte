@@ -728,26 +728,26 @@
 		display: flex;
 		flex: none;
 		align-self: flex-end;
-		gap: 4rem;
+		gap: 2.75rem;
 		margin: 0;
 		padding-top: 0;
 	}
 	.pf-stats div {
-		min-width: 76px;
+		min-width: 64px;
 		text-align: center;
 	}
 	.pf-stats dd {
 		margin: 0;
-		font-size: 26px;
+		font-size: 30px;
 		line-height: 1;
 		font-weight: 700;
 		color: #fff;
 	}
 	.pf-stats dt {
 		margin-top: 8px;
-		font-size: 10px;
-		font-weight: 600;
-		letter-spacing: 0.12em;
+		font-size: 12px;
+		font-weight: 900;
+		letter-spacing: 0.08em;
 		text-transform: uppercase;
 		color: #71717a;
 	}
