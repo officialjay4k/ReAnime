@@ -41,12 +41,12 @@
 	// session, which is why a guest can still set them.
 	const playback: Record<string, string> = {
 		'Auto play': 'autoPlay',
-		'Auto next episode': 'autoNext'
-	};
-	const account: Record<string, string> = {
+		'Auto next episode': 'autoNext',
 		'Skip intro automatically': 'skipIntro',
 		'Skip outro automatically': 'skipOutro',
-		'Default to Dubbed': 'defaultLang',
+		'Default to Dubbed': 'defaultLang'
+	};
+	const account: Record<string, string> = {
 		'Show comments': 'showComments',
 		'Friend activity': 'friendActivity',
 		News: 'notifNews',
@@ -60,9 +60,9 @@
 	const deviceState = $state<Record<string, boolean>>({
 		autoPlay: hasPlaybackAnswer ? storedPlayback.autoPlay : Boolean(serverSettings.autoPlay),
 		autoNext: hasPlaybackAnswer ? storedPlayback.autoNext : Boolean(serverSettings.autoNext),
-		skipIntro: Boolean(serverSettings.skipIntro),
-		skipOutro: Boolean(serverSettings.skipOutro),
-		preferDub: Boolean(serverSettings.defaultLang),
+		skipIntro: hasPlaybackAnswer ? storedPlayback.skipIntro : Boolean(serverSettings.skipIntro),
+		skipOutro: hasPlaybackAnswer ? storedPlayback.skipOutro : Boolean(serverSettings.skipOutro),
+		preferDub: hasPlaybackAnswer ? storedPlayback.defaultLang === 'english' : serverSettings.defaultLang === 'english',
 		dimWatched: ui.dimWatched,
 		globalChat: ui.chatVisible,
 		sidebar: !ui.sidebarHidden,
@@ -251,7 +251,7 @@
 			const button = item.querySelector<HTMLButtonElement>('.toggle-switch');
 			if (!button || button.dataset.wired) continue;
 			button.dataset.wired = '1';
-			const on = isDevice || isPlayback ? deviceState[key] : Boolean(accountState[key]);
+			const on = isDevice || isPlayback ? deviceState[key === 'defaultLang' ? 'preferDub' : key] : Boolean(accountState[key]);
 			button.classList.toggle('active', on);
 			button.setAttribute('aria-pressed', String(on));
 			button.querySelector('.toggle-thumb')?.classList.toggle('active', on);
@@ -267,14 +267,23 @@
 					deviceState[key] = next;
 					saveDevice();
 				} else if (isPlayback) {
-					const previous = deviceState[key];
-					deviceState[key] = next;
-					writePlaybackPref(key as 'autoPlay', next);
+					// The dub row keeps its switch state under preferDub, its stored key is
+					// defaultLang.
+					const stateKey = key === 'defaultLang' ? 'preferDub' : key;
+					const previous = deviceState[stateKey];
+					deviceState[stateKey] = next;
+					// The dub row stores a language; the other rows store a boolean.
+					const store = (on: boolean) => {
+						if (key === 'defaultLang') writePlaybackPref('defaultLang', on ? 'english' : 'japanese');
+						else writePlaybackPref(key as 'autoPlay', on);
+						return key === 'defaultLang' ? (on ? 'english' : 'japanese') : on;
+					};
+					const stored = store(next);
 					if (!signedIn) return;
-					void postSetting({ [key]: next }).then((saved) => {
+					void postSetting({ [key]: stored }).then((saved) => {
 						if (saved) return;
-						deviceState[key] = previous;
-						writePlaybackPref(key as 'autoPlay', previous);
+						deviceState[stateKey] = previous;
+						store(previous);
 						paint(previous);
 						toasts.push('Settings', 'Could not save that preference.', 'error');
 					});

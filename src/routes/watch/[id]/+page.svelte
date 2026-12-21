@@ -35,7 +35,7 @@ import { mergeServers } from '$lib/server-menu';
 		autoNext: storedPlayback.autoNext,
 		skipIntro: storedPlayback.skipIntro,
 		skipOutro: storedPlayback.skipOutro,
-		preferDub: storedPlayback.defaultLang === 'japanese'
+		preferDub: storedPlayback.defaultLang === 'english'
 	};
 	const watched = $derived<number[]>((data.watched ?? []) as number[]);
 	const showComments = $derived<boolean>(data.settings?.showComments !== false);
@@ -857,7 +857,7 @@ import { mergeServers } from '$lib/server-menu';
 				if (typeof value === 'boolean') writePlaybackPref(key, value);
 			}
 			if (typeof patch.preferDub === 'boolean') {
-				writePlaybackPref('defaultLang', patch.preferDub ? 'japanese' : 'english');
+				writePlaybackPref('defaultLang', patch.preferDub ? 'english' : 'japanese');
 			}
 		} catch {
 			// Private mode still toggles for this session.

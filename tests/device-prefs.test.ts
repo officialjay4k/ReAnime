@@ -29,7 +29,7 @@ describe('playback preferences', () => {
         it('starts every switch off, like a visitor who has never answered', () => {
                 expect(readPlaybackPrefs()).toEqual(PLAYBACK_DEFAULTS);
                 expect(readPlaybackPrefs().autoPlay).toBe(false);
-                expect(readPlaybackPrefs().defaultLang).toBe('english');
+                expect(readPlaybackPrefs().defaultLang).toBe('japanese');
         });
 
         it('writes one key at a time under project_r_prefs', () => {
@@ -60,7 +60,7 @@ describe('playback preferences', () => {
                         autoNext: false,
                         skipIntro: true,
                         skipOutro: false,
-                        defaultLang: 'japanese'
+                        defaultLang: 'english'
                 });
         });
 
