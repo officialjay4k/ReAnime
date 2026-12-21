@@ -4478,3 +4478,35 @@ warm TTFB 0.23–0.45 s, total 0.34–0.51 s; the video element is 1440 px wide 
 `currentTime` advances, so playback is unaffected. Clicking a placeholder that the
 episode really has switches source (`?ep=1&lang=sub&server=HD-5`, chip pressed);
 after a resolve the row shows the providers that answered.
+
+## 2026-12-21 — episode panel measured to the reference
+
+Done:
+- Card, grid and header metrics read off the live reference with Playwright and
+  applied: a twenty-property diff of `.ep-card` in both the idle and the playing
+  state now returns no differences (10 px radius, 94.9 px tall, 112×63 thumb,
+  13 px/700 title, 12 px/400 description in `rgb(139,146,158)`, 32 px play chip
+  with the clipped corner, playing border `primary/30`).
+- `.ep-grid` owns the column ladder. The generated sheet declares the base
+  `grid-cols-5` unlayered and the responsive variants inside `@layer utilities`,
+  so the base won at every width and the panel sat at five columns; the custom
+  rule fixes it without touching the vendor sheet. 9 columns at 1440, 5 at 390.
+- Search matches the title as well as the number and caps at 100 rows, exactly
+  as the reference does: `luffy` → 100 rows ending on episode 688, `12` → 32,
+  `zzz` → none. The range button stays visible while a search runs.
+- The reference's empty state is cloned in: 64 px circle with a magnifier, "No
+  episodes found", "Try searching with different keywords", and a `bg-primary/20`
+  "Clear search" that empties the query.
+- View, spoiler shield and per-title audio preferences live in cookies
+  (`episodeView`, `spoilerMode`, `epAudio:<id>`), so a reload keeps the panel as
+  it was left; the shield blurs 61 of 61 descriptions at `blur(4px)`.
+- `docs/parity/WATCH-EPISODES.md` records every measurement and the two
+  deliberate deviations (44 px touch cells under `(pointer: coarse)`, and the
+  panel's two `rounded-lg` surfaces pinned to the reference's 7.2 px).
+
+Verified on the live worker (build `afe91ff`): 9 grid columns at 1440, search
+cap and empty state as above, shield count 61, reload keeps list view and shield,
+cold TTFB 0.44 s and full load 1.19 s. `svelte-check` 0 errors, 540 tests pass.
+
+Next: the same measured pass over the watch page's comments block and the
+watchlist button states.
