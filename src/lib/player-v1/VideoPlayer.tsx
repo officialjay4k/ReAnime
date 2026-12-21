@@ -327,6 +327,9 @@ export default function VideoPlayer({
   // which then overwrote the stored position with the first few seconds played.
   const resumeTargetRef = useRef<number>(initialTime && initialTime > 0 ? initialTime : 0);
   const resumePendingRef = useRef<boolean>(!!(initialTime && initialTime > 0));
+  // True while the paused player paints its first frame, so that the transient
+  // play/pause does not write a progress row at zero.
+  const primingRef = useRef(false);
   // The anti-cheat sampler: the latest heartbeat callback and the newest known
   // position, so the 10-second interval below always reports fresh values
   // without needing to be re-created on every render.
@@ -643,6 +646,50 @@ export default function VideoPlayer({
       resumePendingRef.current = true;
     }
 
+    // A paused player must not be a black rectangle. Browsers decode no frame
+    // until playback starts, so the first frame is painted by starting muted
+    // playback and stopping it again on the first `playing` tick. The reference
+    // shows the episode frame under its play button; this is what produces it.
+    function primeFirstFrame(video: HTMLVideoElement | null | undefined) {
+      if (!video || autoPlay) return;
+      if (video.dataset.primed === '1') return;
+      if (resumePendingRef.current) return;
+      if (video.currentTime > 0.05 || video.readyState >= 2) {
+        video.dataset.primed = '1';
+        return;
+      }
+      video.dataset.primed = '1';
+      primingRef.current = true;
+
+      const wasMuted = video.muted;
+      let stopped = false;
+      const stop = () => {
+        if (stopped) return;
+        stopped = true;
+        video.removeEventListener('playing', onPlaying);
+        try {
+          video.pause();
+        } catch {
+          /* element may be detached during teardown */
+        }
+        video.muted = wasMuted;
+        primingRef.current = false;
+      };
+      const onPlaying = () => {
+        // Two frames: the first is decoded, the second is composited.
+        requestAnimationFrame(() => requestAnimationFrame(stop));
+      };
+      video.addEventListener('playing', onPlaying);
+      video.muted = true;
+      void video.play().catch(() => {
+        video.removeEventListener('playing', onPlaying);
+        video.muted = wasMuted;
+        primingRef.current = false;
+      });
+      // A stream that never starts must not stay muted behind the play button.
+      window.setTimeout(stop, 4000);
+    }
+
     function tryResume(video: HTMLVideoElement | null | undefined) {
       if (!video || !resumePendingRef.current) return;
       const target = resumeTargetRef.current;
@@ -799,6 +846,7 @@ export default function VideoPlayer({
                 // Retried on the media events below; assigning here is a no-op
                 // because the element is not seekable yet.
                 tryResume(artInstance?.video);
+                primeFirstFrame(artInstance?.video);
 
                 const levels = data.levels
                   .map((level: any, i: number) => ({ height: level.height, index: i }))
@@ -990,7 +1038,11 @@ export default function VideoPlayer({
         };
         art.video?.addEventListener('loadstart', () => { stallSince = 0; silentSince = 0; triedOtherTrack = false; });
         art.on('video:play', () => { setIsPlaying(true); reportPlayback(); });
-        art.on('video:pause', () => { setIsPlaying(false); reportPlayback(); flushPosition(); });
+        art.on('video:pause', () => {
+          setIsPlaying(false);
+          reportPlayback();
+          if (!primingRef.current) flushPosition();
+        });
         art.video?.addEventListener('seeked', reportPlayback);
         art.video?.addEventListener('seeked', flushPosition);
         art.on('video:ended', () => {

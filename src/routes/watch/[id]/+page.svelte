@@ -17,6 +17,8 @@
 	import { mergeServers } from '$lib/server-menu';
 	import { titleOf, post, get, del } from '$lib/api';
 	import { ui, toasts } from '$lib/stores/app.svelte';
+	import { xmas } from '$lib/stores/xmas.svelte';
+	import { SNOW_CAP } from '$lib/xmas-snow-cap';
 	import { etDateShort } from '$lib/time';
 	import { session } from '$lib/stores/session.svelte';
 	import { readPlaybackPrefs, writePlaybackPref } from '$lib/settings/device-prefs';
@@ -1168,7 +1170,33 @@
 
 <h1 class="sr-only">Watch {title} Episode {epNumber}</h1>
 
-{#snippet serverRows(pills: boolean)}
+{#snippet serverChip(option: ServerChoice, audio: string)}
+	{@const on = isActiveSource(audio, option.id)}
+	<button
+		type="button"
+		onclick={() => pickSource(audio, option.id, option.lang)}
+		title={option.provider ? `${option.label} (${option.provider})` : option.label}
+		class="server-btn-enhanced relative cursor-pointer rounded-md border px-5 py-1.5 text-xs font-semibold tracking-wide transition duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary {on
+			? 'border-primary/50 bg-primary text-black shadow-md'
+			: 'border-white/[0.05] bg-white/[0.06] text-zinc-400 hover:bg-white/10 hover:text-white'}"
+		style={on && xmas.enabled
+			? 'clip-path: inset(-16px 0 0 round 0 0 5.76px 5.76px); overflow: visible;'
+			: undefined}
+		aria-pressed={on}
+		aria-label="Switch to {option.label} server"
+	>
+		{#if on && xmas.enabled}
+			<i
+				class="xf-cap"
+				aria-hidden="true"
+				style="top:-8px;height:17px;left:0;right:0;background-image:url('{SNOW_CAP}')"
+			></i>
+		{/if}
+		{option.label}
+	</button>
+{/snippet}
+
+{#snippet serverRows()}
 	{#each audioRows as [label, audio] (audio)}
 		{@const options = audio === 'hsub' ? hdChoices : namesFor(audio)}
 		{@const answered = resolvedByKey.some(
@@ -1213,59 +1241,16 @@
 					>
 				{/if}
 				{label}:
-				{#if audioCounts && (audio === 'sub' || audio === 'dub')}
-					{@const count = audio === 'sub' ? audioCounts.sub : audioCounts.dub}
-					<span
-						class="text-[10px] font-normal text-zinc-500"
-						title="{count} episode(s) on the providers that answered">{count}</span
-					>
-				{/if}
 			</span>
-			{#if pills}
-				<div class="flex flex-1 flex-row flex-wrap items-center gap-2">
-					{#each options as option (option.lang + option.id)}
-						<button
-							type="button"
-							onclick={() => pickSource(audio, option.id, option.lang)}
-							title={option.provider ? `${option.label} (${option.provider})` : option.label}
-							class="server-btn-enhanced inline-flex h-[30px] min-w-[74px] cursor-pointer items-center justify-center rounded-lg border px-2 text-[11px] font-semibold tracking-wide transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary {isActiveSource(
-								audio,
-								option.id
-							)
-								? 'border-primary/40 bg-primary/15 text-primary'
-								: 'border-white/10 bg-white/5 text-white/45 hover:text-white'}"
-							aria-pressed={isActiveSource(audio, option.id)}
-							aria-label="Switch to {option.label} server">{option.label}</button
-						>
-					{:else}
-						<span class="px-1 text-[11px] font-semibold text-zinc-500"
-							>{empty ? 'No source' : 'Resolving…'}</span
-						>
-					{/each}
-				</div>
+		<div class="flex flex-1 flex-wrap items-center gap-2">
+			{#each options as option (option.lang + option.id)}
+				{@render serverChip(option, audio)}
 			{:else}
-				<div class="flex flex-1 flex-wrap items-center gap-2">
-					{#each options as option (option.lang + option.id)}
-						<button
-							type="button"
-							onclick={() => pickSource(audio, option.id, option.lang)}
-							title={option.provider ? `${option.label} (${option.provider})` : option.label}
-							class="server-btn-enhanced inline-flex h-[30px] min-w-[74px] cursor-pointer items-center justify-center rounded-lg border px-2 text-[11px] font-semibold tracking-wide transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary {isActiveSource(
-								audio,
-								option.id
-							)
-								? 'border-primary/40 bg-primary/15 text-primary'
-								: 'border-white/10 bg-white/5 text-white/45 hover:text-white'}"
-							aria-pressed={isActiveSource(audio, option.id)}
-							aria-label="Switch to {option.label} server">{option.label}</button
-						>
-					{:else}
-						<span class="px-1 py-1.5 text-xs font-semibold text-zinc-500"
-							>{empty ? 'No source' : 'Resolving…'}</span
-						>
-					{/each}
-				</div>
-			{/if}
+				<span class="px-1 py-1.5 text-xs font-semibold text-zinc-500"
+					>{empty ? 'No source' : 'Resolving…'}</span
+				>
+			{/each}
+		</div>
 		</div>
 	{/each}
 {/snippet}
@@ -1942,7 +1927,7 @@
 								>If the current server is not working, please try switching to other servers.</span
 							>
 						</div>
-						{@render serverRows(true)}
+						{@render serverRows()}
 					</div>
 				</div>
 
@@ -1951,7 +1936,7 @@
 						class="flex h-full flex-col items-start gap-3 rounded-lg xl:flex-row xl:items-center xl:gap-2"
 					>
 						<div
-							class="bg-card-background hidden h-full flex-col items-center justify-center rounded-lg p-4 xl:flex xl:w-2/6"
+							class="bg-card-background hidden h-full shrink-0 flex-col items-center justify-center rounded-lg p-4 xl:flex xl:w-2/6"
 						>
 							<span class="text-xs text-zinc-400 xl:text-sm">You are Watching</span>
 							<span class="mt-0.5 text-sm font-medium md:text-white">Episode {epNumber}</span>
@@ -1961,9 +1946,9 @@
 							>
 						</div>
 						<div
-							class="bg-card-background flex h-full w-full flex-col justify-center gap-2.5 rounded-lg px-4 py-3 md:w-fit md:flex-shrink-0 lg:px-6 xl:px-8"
+							class="bg-card-background flex h-full w-full min-w-0 flex-col justify-center gap-2.5 rounded-lg px-4 py-3 md:w-fit md:flex-shrink-0 lg:px-6 xl:px-8"
 						>
-							{@render serverRows(false)}
+							{@render serverRows()}
 						</div>
 					</div>
 				</div>
