@@ -1635,6 +1635,32 @@ const slimEpisode = (e: Record<string, unknown>) => {
 	return out;
 };
 
+
+/**
+ * The schedule as the reference API names it: one array of days, each holding
+ * light entries keyed `id/title/cover/airingAt/episode`. The richer `schedule`
+ * array stays for the page, which needs the full card; clients written against
+ * the observed payload read `days`.
+ */
+const scheduleDays = (payload: { schedule?: any[] }, row: (episode: any) => any) =>
+	(payload.schedule ?? []).map((day: any) => ({
+		date: day.date,
+		items: (day.episodes ?? []).map((episode: any) => ({
+			id: episode.anime_id,
+			title:
+				episode.title?.english ||
+				episode.title?.romaji ||
+				episode.title?.user_preferred ||
+				episode.title?.native ||
+				'Untitled',
+			cover: episode.cover_image?.extra_large ?? '',
+			airingAt: Math.floor(Date.parse(episode.episode_date) / 1000),
+			episode: episode.episode_number ?? null,
+			// The full card the page draws, so one payload serves both readers.
+			anime: row(episode)
+		}))
+	}));
+
 const scheduleHandlerLocal: Handler = (ctx) => {
 	const week = String(Number(ctx.url.searchParams.get('week') ?? 0));
 	const store = scheduleData.weeks as Record<string, any>;
@@ -1651,6 +1677,7 @@ const scheduleHandlerLocal: Handler = (ctx) => {
 				day: d.day,
 				episodes: (d.episodes ?? []).map(row)
 			})),
+			days: scheduleDays(payload, row),
 			timezone,
 			week: payload.week,
 			week_start: payload.week_start,
@@ -1658,7 +1685,7 @@ const scheduleHandlerLocal: Handler = (ctx) => {
 			year: payload.year
 		});
 	}
-	return ok({ ...payload, timezone });
+	return ok({ ...payload, timezone, days: scheduleDays(payload, row) });
 };
 
 /* ----------------------------------------------------------------- watch -- */
