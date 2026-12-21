@@ -461,7 +461,7 @@
 				{:else if items.length}
 					{#if visible.length}
 						<div
-							class="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6"
+							class="grid grid-cols-2 gap-4 sm:grid-cols-[repeat(auto-fill,minmax(130px,1fr))] md:grid-cols-[repeat(auto-fill,minmax(150px,1fr))] xl:grid-cols-[repeat(auto-fill,minmax(165px,1fr))]"
 						>
 							{#each visible as anime, __key (anime.anime_id + ':' + __key)}
 								<div
