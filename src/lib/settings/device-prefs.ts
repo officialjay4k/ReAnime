@@ -24,8 +24,10 @@ export interface PlaybackPrefs {
 }
 
 export const PLAYBACK_DEFAULTS: PlaybackPrefs = {
-        autoPlay: false,
-        autoNext: false,
+        // A fresh guest lands with auto play and auto next already on: the reference's
+        // toolbar reads "Disable Auto Play" before the visitor touches anything.
+        autoPlay: true,
+        autoNext: true,
         skipIntro: false,
         skipOutro: false,
         defaultLang: 'japanese',

@@ -1643,10 +1643,9 @@
 			</nav>
 
 			<div
-				class="relative aspect-video w-full overflow-hidden rounded-lg bg-black"
-				class:z-40={theatre}
-				class:!aspect-auto={theatre}
-				class:h-[80vh]={theatre}
+				class="relative aspect-video w-full overflow-hidden rounded-lg bg-black {theatre
+					? 'z-40 !fixed !top-1/2 !left-1/2 !w-[90vw] !max-h-[90vh] !-translate-x-1/2 !-translate-y-1/2'
+					: ''}"
 			>
 				<div id="player-wrapper" class="absolute inset-0 overflow-hidden rounded-lg bg-black">
 					{#if anime}

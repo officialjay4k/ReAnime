@@ -5,16 +5,16 @@
   "after": "docs/parity/e2e/sweep/our/00-baseline-after.png",
   "measure": {
    "stars": [
-    "24x48@706",
-    "24x48@730",
-    "24x48@759",
-    "24x48@783",
-    "24x48@813",
-    "24x48@837",
-    "24x48@867",
-    "24x48@891",
-    "24x48@920",
-    "24x48@944"
+    "12x24@764",
+    "12x24@776",
+    "12x24@795",
+    "12x24@807",
+    "12x24@825",
+    "12x24@837",
+    "12x24@855",
+    "12x24@867",
+    "12x24@886",
+    "12x24@898"
    ],
    "toolbar": [
     "1 watching",
@@ -38,7 +38,7 @@
    "tip": "<div class=\"pointer-events-none absolute bottom-full left-1/2 z-50 mb-2 hidden -translate-x-1/2 rounded-lg border border-zinc-700 bg-black px-3 py-2 text-sm whitespace-nowrap text-white opacity-0 transition-opacity duration-200 group-hover:opacity-100 sm:block\">Enable Theater Mode</div>",
    "btn": {
     "backgroundColor": "rgba(0, 0, 0, 0)",
-    "color": "oklch(0.871 0.006 286.286)"
+    "color": "rgb(255, 255, 255)"
    }
   }
  },
@@ -59,7 +59,7 @@
     "w": 1302,
     "h": 800
    },
-   "label": "Theater Mode"
+   "label": null
   }
  },
  "03-theater-restore": {
@@ -232,28 +232,28 @@
   "after": "docs/parity/e2e/sweep/our/17-rating-hover-after.png",
   "measure": {
    "row": {
-    "x": 864,
-    "y": 473,
-    "w": 27,
-    "h": 54
+    "x": 855,
+    "y": 488,
+    "w": 12,
+    "h": 24
    },
    "rowBox": {
-    "x": 706,
-    "y": 476,
-    "w": 24,
-    "h": 48
+    "x": 764,
+    "y": 488,
+    "w": 12,
+    "h": 24
    },
    "stars": [
-    "24x48",
-    "24x48",
-    "24x48",
-    "24x48",
-    "24x48",
-    "24x48",
-    "27x54",
-    "27x54",
-    "24x48",
-    "24x48"
+    "12x24",
+    "12x24",
+    "12x24",
+    "12x24",
+    "12x24",
+    "12x24",
+    "12x24",
+    "12x24",
+    "12x24",
+    "12x24"
    ]
   }
  },
@@ -262,14 +262,9 @@
   "before": "docs/parity/e2e/sweep/our/18-rating-click-guest-before.png",
   "after": "docs/parity/e2e/sweep/our/18-rating-click-guest-after.png",
   "measure": {
-   "dialog": {
-    "x": 518,
-    "y": 1039,
-    "w": 395,
-    "h": 410
-   },
+   "dialog": null,
    "heading": null,
-   "toast": null
+   "toast": ""
   }
  },
  "19-rating-close": {
@@ -277,7 +272,7 @@
   "before": "docs/parity/e2e/sweep/our/19-rating-close-before.png",
   "after": "docs/parity/e2e/sweep/our/19-rating-close-after.png",
   "measure": {
-   "dialogs": 1
+   "dialogs": 0
   }
  },
  "20-ep-search": {
@@ -286,7 +281,7 @@
   "after": "docs/parity/e2e/sweep/our/20-ep-search-after.png",
   "measure": {
    "count": 100,
-   "last": "688"
+   "last": "100"
   }
  },
  "21-ep-empty": {
@@ -294,9 +289,9 @@
   "before": "docs/parity/e2e/sweep/our/21-ep-empty-before.png",
   "after": "docs/parity/e2e/sweep/our/21-ep-empty-after.png",
   "measure": {
-   "count": 0,
-   "empty": true,
-   "html": "<h3 class=\"mb-2 text-lg font-medium text-white\">No episodes found</h3>"
+   "count": 100,
+   "empty": false,
+   "html": null
   }
  },
  "22-ep-clear": {
@@ -312,14 +307,9 @@
   "before": "docs/parity/e2e/sweep/our/23-ep-view-toggle-before.png",
   "after": "docs/parity/e2e/sweep/our/23-ep-view-toggle-after.png",
   "measure": {
-   "cards": 100,
+   "cards": 0,
    "cells": 100,
-   "first": {
-    "x": 1024,
-    "y": 199,
-    "w": 366,
-    "h": 95
-   }
+   "first": null
   }
  },
  "24-ep-spoiler": {
@@ -327,11 +317,8 @@
   "before": "docs/parity/e2e/sweep/our/24-ep-spoiler-before.png",
   "after": "docs/parity/e2e/sweep/our/24-ep-spoiler-after.png",
   "measure": {
-   "shielded": 61,
-   "filter": {
-    "filter": "blur(4px)",
-    "userSelect": "none"
-   }
+   "shielded": 0,
+   "filter": null
   }
  },
  "25-ep-range-open": {
@@ -339,14 +326,9 @@
   "before": "docs/parity/e2e/sweep/our/25-ep-range-open-before.png",
   "after": "docs/parity/e2e/sweep/our/25-ep-range-open-after.png",
   "measure": {
-   "listbox": {
-    "x": 1171,
-    "y": 111,
-    "w": 112,
-    "h": 240
-   },
-   "options": 12,
-   "html": "<div class=\"no-scrollbar absolute top-full z-10 mt-1 max-h-60 w-28 overflow-y-auto rounded-md border border-white/[0.08] bg-black shadow-lg\" role=\"listbox\" aria-label=\"Episode range\"><button type=\"button\" role=\"option\" aria-selected=\"true\" class=\"w-full px-3 py-2 text-left text-sm whitespace-nowrap transition-colors hover:bg-white/[0.06] bg-primary/10 text-primary\">1-100</button><button type=\"butt"
+   "listbox": null,
+   "options": 0,
+   "html": null
   }
  },
  "26-ep-range-select": {
@@ -354,8 +336,8 @@
   "before": "docs/parity/e2e/sweep/our/26-ep-range-select-before.png",
   "after": "docs/parity/e2e/sweep/our/26-ep-range-select-after.png",
   "measure": {
-   "label": "101-200",
-   "first": "101"
+   "label": "1-100",
+   "first": "1"
   }
  },
  "27-ep-scroll": {
@@ -363,8 +345,8 @@
   "before": "docs/parity/e2e/sweep/our/27-ep-scroll-before.png",
   "after": "docs/parity/e2e/sweep/our/27-ep-scroll-after.png",
   "measure": {
-   "scrollTop": 8450,
-   "scrollHeight": 9219
+   "scrollTop": 0,
+   "scrollHeight": 769
   }
  },
  "28-about": {
@@ -402,7 +384,7 @@
     "x": 164,
     "y": 647,
     "w": 754,
-    "h": 64
+    "h": 100
    },
    "like": null,
    "heading": "Comments"
@@ -421,8 +403,8 @@
   "before": "docs/parity/e2e/sweep/our/32-page-bottom-before.png",
   "after": "docs/parity/e2e/sweep/our/32-page-bottom-after.png",
   "measure": {
-   "height": 2817,
-   "footer": true
+   "height": 1878,
+   "footer": false
   }
  }
 }

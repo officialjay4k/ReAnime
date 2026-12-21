@@ -5,6 +5,12 @@
   .\!visible {
     visibility: visible !important;
   }
+  .\!fixed {
+    position: fixed !important;
+  }
+  .\!top-1\/2 {
+    top: calc(1 / 2 * 100%) !important;
+  }
   .top-24 {
     top: calc(var(--spacing) * 24);
   }
@@ -13,6 +19,9 @@
   }
   .bottom-\[4\.5rem\] {
     bottom: 4.5rem;
+  }
+  .\!left-1\/2 {
+    left: calc(1 / 2 * 100%) !important;
   }
   .z-\[10006\] {
     z-index: 10006;
@@ -48,11 +57,17 @@
   .h-\[calc\(70vh_\/_var\(--vz\,1\)\)\] {
     height: calc(70vh / var(--vz,1));
   }
+  .\!max-h-\[90vh\] {
+    max-height: 90vh !important;
+  }
   .max-h-\[220px\] {
     max-height: 220px;
   }
   .min-h-\[80vh\] {
     min-height: 80vh;
+  }
+  .\!w-\[90vw\] {
+    width: 90vw !important;
   }
   .w-52 {
     width: calc(var(--spacing) * 52);
@@ -89,6 +104,14 @@
   }
   .min-w-\[108px\] {
     min-width: 108px;
+  }
+  .\!-translate-x-1\/2 {
+    --tw-translate-x: calc(calc(1 / 2 * 100%) * -1) !important;
+    translate: var(--tw-translate-x) var(--tw-translate-y) !important;
+  }
+  .\!-translate-y-1\/2 {
+    --tw-translate-y: calc(calc(1 / 2 * 100%) * -1) !important;
+    translate: var(--tw-translate-x) var(--tw-translate-y) !important;
   }
   .-translate-y-0\.5 {
     --tw-translate-y: calc(var(--spacing) * -0.5);
