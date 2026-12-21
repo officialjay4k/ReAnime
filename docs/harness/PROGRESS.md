@@ -4003,3 +4003,33 @@ sample through the cold start, HD row present, active source pressed on the SUB
 ReAnime row, `cursor: pointer` on Play, one marker bar plus Skip Intro, subtitles on
 (English), Space starts playback (t=1.43 s, not paused), no page errors. Document TTFB
 0.94 s with the playlist preload named in the head.
+
+## Player report round — six fixes, deployed one at a time
+
+Done, each committed and deployed on its own (`9e2bbe64`, `f9511684`, `1b9274fa`,
+`8a32a9ad` + `b6ac6054`, `5a195148` + `6d241bf1`, `5f1458b0`):
+
+1. **`?server=HD-6` highlights on load.** The named id is honoured once its row
+   exists in the current track (or in the HD row), and the background sweep asks
+   with `all=1` so every provider's chip is in the list — including when the
+   server rendered a row and the sweep used to be skipped. Production now shows
+   `HD-2, HD-1, HD-4, HD-5, HD-6*, HD-7` + `H-SUB` for ep 98.
+2. **Skip pill no longer overlaps.** Moved to the bottom-left; measured at 1440
+   and 390: no intersection with the subtitle or quality buttons.
+3. **Presence counts the viewer.** Guests send the same token-only heartbeat, and
+   the count floors at one; live check reads `1 WATCHING` for a signed-out tab.
+4. **Chips read `HD-n` at 74×30**, provider name moved to the tooltip. The
+   utilities were missing from the shipped sheet because `npm run deploy` calls
+   `build:cf`, which npm never fires `prebuild` for; `build:cf` now regenerates
+   `gap.css` itself.
+5. **Empty subtitle menu borrows from the same track's other providers**,
+   labelled with the provider. A source with its own tracks is untouched.
+6. **Keyboard parity verified** against the reference bundle: space/k, a/d and
+   arrows ±10 s, m, c, f. Ours adds j/l, volume arrows, Home/End, i, speed and
+   digits; nothing the reference binds is missing or remapped.
+
+Also added: a source that never loads (`readyState 0` for 8 s) now hands off like
+an error, and the poll that watches for it lives for the player's lifetime instead
+of stopping on the first healthy source.
+
+Tests: 519 pass, `svelte-check` 0 errors.

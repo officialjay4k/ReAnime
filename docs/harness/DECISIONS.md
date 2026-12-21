@@ -2001,3 +2001,11 @@ then one per extra provider — 74×30, 11px semibold, 8px radius. Ours printed 
 provider's name (`ReAnime`, `Vidstream-1`), which read as a different control.
 Labels now follow the reference's numbering and the provider name moved to the
 `title` tooltip, so nothing is lost and the row matches.
+
+## Shortcuts stay at the reference's set (2026-12-18)
+
+The reference's player binds space/k, a/d and the arrow keys (±10 s), m, c and f.
+No 5-second seek, frame step, T or N/P exists in it, so none was added: our
+handler already matches that set and only adds keys the reference leaves free
+(j/l, volume arrows, Home/End, i, speed, digits). Adding more would be a
+deviation, not parity.
