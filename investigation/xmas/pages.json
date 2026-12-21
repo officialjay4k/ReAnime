@@ -1,0 +1,566 @@
+{
+ "landing": {
+  "1440": {
+   "status": 200,
+   "url": "/",
+   "title": "Re:ANIME \u2014 Stream Anime Free Online",
+   "html": "dark xmas xf-caps",
+   "style": "frost",
+   "xs": "xs c-1lu0cs7 xs-showers xs-deep xs-on",
+   "xsStyle": {
+    "len": "10500ms",
+    "peak": "0.86"
+   },
+   "snowImgs": 4,
+   "xmasEls": 13
+  },
+  "390": {
+   "status": 200,
+   "url": "/",
+   "title": "Re:ANIME \u2014 Stream Anime Free Online",
+   "html": "dark xmas xf-caps",
+   "style": "frost",
+   "xs": "xs c-1lu0cs7 xs-showers xs-deep xs-on",
+   "xsStyle": {
+    "len": "10500ms",
+    "peak": "0.86"
+   },
+   "snowImgs": 4,
+   "xmasEls": 13
+  }
+ },
+ "home": {
+  "1440": {
+   "status": 200,
+   "url": "/home",
+   "title": "Watch Latest Anime Episodes Free in HD | Re:ANIME",
+   "html": "dark xmas xf-caps",
+   "style": "frost",
+   "xs": "xs c-1lu0cs7 xs-showers xs-deep xs-on",
+   "xsStyle": {
+    "len": "10500ms",
+    "peak": "0.86"
+   },
+   "snowImgs": 4,
+   "xmasEls": 33
+  },
+  "390": {
+   "status": 200,
+   "url": "/home",
+   "title": "Watch Latest Anime Episodes Free in HD | Re:ANIME",
+   "html": "dark xmas xf-caps",
+   "style": "frost",
+   "xs": "xs c-1lu0cs7 xs-showers xs-deep xs-on",
+   "xsStyle": {
+    "len": "10500ms",
+    "peak": "0.86"
+   },
+   "snowImgs": 4,
+   "xmasEls": 33
+  }
+ },
+ "search": {
+  "1440": {
+   "status": 200,
+   "url": "/search",
+   "title": "Search Anime | Re:ANIME",
+   "html": "dark xmas xf-caps",
+   "style": "frost",
+   "xs": "xs c-1lu0cs7 xs-showers xs-deep xs-on",
+   "xsStyle": {
+    "len": "10500ms",
+    "peak": "0.86"
+   },
+   "snowImgs": 4,
+   "xmasEls": 11
+  },
+  "390": {
+   "status": 200,
+   "url": "/search",
+   "title": "Search Anime | Re:ANIME",
+   "html": "dark xmas xf-caps",
+   "style": "frost",
+   "xs": "xs c-1lu0cs7 xs-showers xs-deep xs-on",
+   "xsStyle": {
+    "len": "10500ms",
+    "peak": "0.86"
+   },
+   "snowImgs": 4,
+   "xmasEls": 11
+  }
+ },
+ "schedule": {
+  "1440": {
+   "status": 200,
+   "url": "/schedule",
+   "title": "Weekly Schedule - Re:ANIME",
+   "html": "dark xmas xf-caps",
+   "style": "frost",
+   "xs": "xs c-1lu0cs7 xs-showers xs-deep xs-on",
+   "xsStyle": {
+    "len": "10500ms",
+    "peak": "0.86"
+   },
+   "snowImgs": 4,
+   "xmasEls": 11
+  },
+  "390": {
+   "status": 200,
+   "url": "/schedule",
+   "title": "Weekly Schedule - Re:ANIME",
+   "html": "dark xmas xf-caps",
+   "style": "frost",
+   "xs": "xs c-1lu0cs7 xs-showers xs-deep xs-on",
+   "xsStyle": {
+    "len": "10500ms",
+    "peak": "0.86"
+   },
+   "snowImgs": 4,
+   "xmasEls": 11
+  }
+ },
+ "community": {
+  "1440": {
+   "status": 200,
+   "url": "/community",
+   "title": "Community - Re:ANIME",
+   "html": "dark xmas xf-caps",
+   "style": "frost",
+   "xs": "xs c-1lu0cs7 xs-showers xs-deep xs-on",
+   "xsStyle": {
+    "len": "10500ms",
+    "peak": "0.86"
+   },
+   "snowImgs": 4,
+   "xmasEls": 12
+  },
+  "390": {
+   "status": 200,
+   "url": "/community",
+   "title": "Community - Re:ANIME",
+   "html": "dark xmas xf-caps",
+   "style": "frost",
+   "xs": "xs c-1lu0cs7 xs-showers xs-deep xs-on",
+   "xsStyle": {
+    "len": "10500ms",
+    "peak": "0.86"
+   },
+   "snowImgs": 4,
+   "xmasEls": 11
+  }
+ },
+ "anime": {
+  "1440": {
+   "status": 200,
+   "url": "/anime/miss-kobayashi-s-dragon-maid-e7rrb5",
+   "title": "Miss Kobayashi's Dragon Maid (2017) - Watch Online Free | Re:ANIME",
+   "html": "dark xmas xf-caps",
+   "style": "frost",
+   "xs": "xs c-1lu0cs7 xs-showers xs-deep xs-on",
+   "xsStyle": {
+    "len": "10500ms",
+    "peak": "0.86"
+   },
+   "snowImgs": 4,
+   "xmasEls": 15
+  },
+  "390": {
+   "status": 200,
+   "url": "/anime/miss-kobayashi-s-dragon-maid-e7rrb5",
+   "title": "Miss Kobayashi's Dragon Maid (2017) - Watch Online Free | Re:ANIME",
+   "html": "dark xmas xf-caps",
+   "style": "frost",
+   "xs": "xs c-1lu0cs7 xs-showers xs-deep xs-on",
+   "xsStyle": {
+    "len": "10500ms",
+    "peak": "0.86"
+   },
+   "snowImgs": 4,
+   "xmasEls": 15
+  }
+ },
+ "watch": {
+  "1440": {
+   "status": 200,
+   "url": "/watch/miss-kobayashi-s-dragon-maid-e7rrb5",
+   "title": "Miss Kobayashi's Dragon Maid - Episode 1 | Re:ANIME",
+   "html": "dark xmas xf-caps",
+   "style": "frost",
+   "xs": null,
+   "xsStyle": null,
+   "snowImgs": 0,
+   "xmasEls": 4
+  },
+  "390": {
+   "status": 200,
+   "url": "/watch/miss-kobayashi-s-dragon-maid-e7rrb5",
+   "title": "Miss Kobayashi's Dragon Maid - Episode 1 | Re:ANIME",
+   "html": "dark xmas xf-caps",
+   "style": "frost",
+   "xs": null,
+   "xsStyle": null,
+   "snowImgs": 0,
+   "xmasEls": 3
+  }
+ },
+ "leaderboard": {
+  "1440": {
+   "status": 200,
+   "url": "/leaderboard",
+   "title": "Leaderboard | Re:ANIME",
+   "html": "dark xmas xf-caps",
+   "style": "frost",
+   "xs": "xs c-1lu0cs7 xs-showers xs-deep xs-on",
+   "xsStyle": {
+    "len": "10500ms",
+    "peak": "0.86"
+   },
+   "snowImgs": 4,
+   "xmasEls": 11
+  },
+  "390": {
+   "status": 200,
+   "url": "/leaderboard",
+   "title": "Leaderboard | Re:ANIME",
+   "html": "dark xmas xf-caps",
+   "style": "frost",
+   "xs": "xs c-1lu0cs7 xs-showers xs-deep xs-on",
+   "xsStyle": {
+    "len": "10500ms",
+    "peak": "0.86"
+   },
+   "snowImgs": 4,
+   "xmasEls": 11
+  }
+ },
+ "settings": {
+  "1440": {
+   "status": 404,
+   "url": "/settings",
+   "title": "404 \u2014 Error | Re:ANIME",
+   "html": "dark xmas xf-caps",
+   "style": "frost",
+   "xs": "xs c-1lu0cs7 xs-showers xs-deep xs-on",
+   "xsStyle": {
+    "len": "10500ms",
+    "peak": "0.86"
+   },
+   "snowImgs": 4,
+   "xmasEls": 11
+  },
+  "390": {
+   "status": 404,
+   "url": "/settings",
+   "title": "404 \u2014 Error | Re:ANIME",
+   "html": "dark xmas xf-caps",
+   "style": "frost",
+   "xs": "xs c-1lu0cs7 xs-showers xs-deep xs-on",
+   "xsStyle": {
+    "len": "10500ms",
+    "peak": "0.86"
+   },
+   "snowImgs": 4,
+   "xmasEls": 11
+  }
+ },
+ "profile": {
+  "1440": {
+   "status": 200,
+   "url": "/profile",
+   "title": "Settings \u00b7 Re:ANIME",
+   "html": "dark xmas xf-caps",
+   "style": "frost",
+   "xs": "xs c-1lu0cs7 xs-showers xs-deep xs-on",
+   "xsStyle": {
+    "len": "10500ms",
+    "peak": "0.86"
+   },
+   "snowImgs": 4,
+   "xmasEls": 17
+  },
+  "390": {
+   "status": 200,
+   "url": "/profile",
+   "title": "Settings \u00b7 Re:ANIME",
+   "html": "dark xmas xf-caps",
+   "style": "frost",
+   "xs": "xs c-1lu0cs7 xs-showers xs-deep xs-on",
+   "xsStyle": {
+    "len": "10500ms",
+    "peak": "0.86"
+   },
+   "snowImgs": 4,
+   "xmasEls": 17
+  }
+ },
+ "notifications": {
+  "1440": {
+   "status": 200,
+   "url": "/notifications",
+   "title": "Notifications | Re:ANIME",
+   "html": "dark xmas xf-caps",
+   "style": "frost",
+   "xs": "xs c-1lu0cs7 xs-showers xs-deep xs-on",
+   "xsStyle": {
+    "len": "10500ms",
+    "peak": "0.86"
+   },
+   "snowImgs": 4,
+   "xmasEls": 11
+  },
+  "390": {
+   "status": 200,
+   "url": "/notifications",
+   "title": "Notifications | Re:ANIME",
+   "html": "dark xmas xf-caps",
+   "style": "frost",
+   "xs": "xs c-1lu0cs7 xs-showers xs-deep xs-on",
+   "xsStyle": {
+    "len": "10500ms",
+    "peak": "0.86"
+   },
+   "snowImgs": 4,
+   "xmasEls": 11
+  }
+ },
+ "news": {
+  "1440": {
+   "status": 200,
+   "url": "/news",
+   "title": "News & Updates \u00b7 Re:ANIME",
+   "html": "dark xmas xf-caps",
+   "style": "frost",
+   "xs": "xs c-1lu0cs7 xs-showers xs-deep xs-on",
+   "xsStyle": {
+    "len": "10500ms",
+    "peak": "0.86"
+   },
+   "snowImgs": 4,
+   "xmasEls": 11
+  },
+  "390": {
+   "status": 200,
+   "url": "/news",
+   "title": "News & Updates \u00b7 Re:ANIME",
+   "html": "dark xmas xf-caps",
+   "style": "frost",
+   "xs": "xs c-1lu0cs7 xs-showers xs-deep xs-on",
+   "xsStyle": {
+    "len": "10500ms",
+    "peak": "0.86"
+   },
+   "snowImgs": 4,
+   "xmasEls": 11
+  }
+ },
+ "guides": {
+  "1440": {
+   "status": 200,
+   "url": "/guides",
+   "title": "Guides | Re:ANIME",
+   "html": "dark xmas xf-caps",
+   "style": "frost",
+   "xs": "xs c-1lu0cs7 xs-showers xs-deep xs-on",
+   "xsStyle": {
+    "len": "10500ms",
+    "peak": "0.86"
+   },
+   "snowImgs": 4,
+   "xmasEls": 11
+  },
+  "390": {
+   "status": 200,
+   "url": "/guides",
+   "title": "Guides | Re:ANIME",
+   "html": "dark xmas xf-caps",
+   "style": "frost",
+   "xs": "xs c-1lu0cs7 xs-showers xs-deep xs-on",
+   "xsStyle": {
+    "len": "10500ms",
+    "peak": "0.86"
+   },
+   "snowImgs": 4,
+   "xmasEls": 11
+  }
+ },
+ "support": {
+  "1440": {
+   "status": 200,
+   "url": "/support",
+   "title": "Support | Re:ANIME",
+   "html": "dark xmas xf-caps",
+   "style": "frost",
+   "xs": "xs c-1lu0cs7 xs-showers xs-deep xs-on",
+   "xsStyle": {
+    "len": "10500ms",
+    "peak": "0.86"
+   },
+   "snowImgs": 4,
+   "xmasEls": 12
+  },
+  "390": {
+   "status": 200,
+   "url": "/support",
+   "title": "Support | Re:ANIME",
+   "html": "dark xmas xf-caps",
+   "style": "frost",
+   "xs": "xs c-1lu0cs7 xs-showers xs-deep xs-on",
+   "xsStyle": {
+    "len": "10500ms",
+    "peak": "0.86"
+   },
+   "snowImgs": 4,
+   "xmasEls": 12
+  }
+ },
+ "watch2gether": {
+  "1440": {
+   "status": 200,
+   "url": "/watch2gether",
+   "title": "Watch Parties \u00b7 Re:ANIME",
+   "html": "dark xmas xf-caps",
+   "style": "frost",
+   "xs": "xs c-1lu0cs7 xs-showers xs-deep xs-on",
+   "xsStyle": {
+    "len": "10500ms",
+    "peak": "0.86"
+   },
+   "snowImgs": 4,
+   "xmasEls": 11
+  },
+  "390": {
+   "status": 200,
+   "url": "/watch2gether",
+   "title": "Watch Parties \u00b7 Re:ANIME",
+   "html": "dark xmas xf-caps",
+   "style": "frost",
+   "xs": "xs c-1lu0cs7 xs-showers xs-deep xs-on",
+   "xsStyle": {
+    "len": "10500ms",
+    "peak": "0.86"
+   },
+   "snowImgs": 4,
+   "xmasEls": 11
+  }
+ },
+ "shop": {
+  "1440": {
+   "status": 200,
+   "url": "/shop",
+   "title": "Shop | Re:ANIME",
+   "html": "dark xmas xf-caps",
+   "style": "frost",
+   "xs": "xs c-1lu0cs7 xs-showers xs-deep xs-on",
+   "xsStyle": {
+    "len": "10500ms",
+    "peak": "0.86"
+   },
+   "snowImgs": 4,
+   "xmasEls": 12
+  },
+  "390": {
+   "status": 200,
+   "url": "/shop",
+   "title": "Shop | Re:ANIME",
+   "html": "dark xmas xf-caps",
+   "style": "frost",
+   "xs": "xs c-1lu0cs7 xs-showers xs-deep xs-on",
+   "xsStyle": {
+    "len": "10500ms",
+    "peak": "0.86"
+   },
+   "snowImgs": 4,
+   "xmasEls": 12
+  }
+ },
+ "requests": {
+  "1440": {
+   "status": 200,
+   "url": "/requests",
+   "title": "Anime Requests \u00b7 Re:ANIME",
+   "html": "dark xmas xf-caps",
+   "style": "frost",
+   "xs": "xs c-1lu0cs7 xs-showers xs-deep xs-on",
+   "xsStyle": {
+    "len": "10500ms",
+    "peak": "0.86"
+   },
+   "snowImgs": 4,
+   "xmasEls": 36
+  },
+  "390": {
+   "status": 200,
+   "url": "/requests",
+   "title": "Anime Requests \u00b7 Re:ANIME",
+   "html": "dark xmas xf-caps",
+   "style": "frost",
+   "xs": "xs c-1lu0cs7 xs-showers xs-deep xs-on",
+   "xsStyle": {
+    "len": "10500ms",
+    "peak": "0.86"
+   },
+   "snowImgs": 4,
+   "xmasEls": 36
+  }
+ },
+ "random": {
+  "1440": {
+   "status": 200,
+   "url": "/anime/i-want-to-eat-your-pancreas-6xyzhk",
+   "title": "I Want to Eat Your Pancreas (2018) - Watch Online Free | Re:ANIME",
+   "html": "dark xmas xf-caps",
+   "style": "frost",
+   "xs": "xs c-1lu0cs7 xs-showers xs-deep xs-on",
+   "xsStyle": {
+    "len": "10500ms",
+    "peak": "0.86"
+   },
+   "snowImgs": 4,
+   "xmasEls": 15
+  },
+  "390": {
+   "status": 200,
+   "url": "/anime/sasaki-and-miyano-vjycbp",
+   "title": "Sasaki and Miyano (2022) - Watch Online Free | Re:ANIME",
+   "html": "dark xmas xf-caps",
+   "style": "frost",
+   "xs": "xs c-1lu0cs7 xs-showers xs-deep xs-on",
+   "xsStyle": {
+    "len": "10500ms",
+    "peak": "0.86"
+   },
+   "snowImgs": 4,
+   "xmasEls": 15
+  }
+ },
+ "notfound": {
+  "1440": {
+   "status": 404,
+   "url": "/this-page-does-not-exist-xyz",
+   "title": "404 \u2014 Error | Re:ANIME",
+   "html": "dark xmas xf-caps",
+   "style": "frost",
+   "xs": "xs c-1lu0cs7 xs-showers xs-deep xs-on",
+   "xsStyle": {
+    "len": "10500ms",
+    "peak": "0.86"
+   },
+   "snowImgs": 4,
+   "xmasEls": 11
+  },
+  "390": {
+   "status": 404,
+   "url": "/this-page-does-not-exist-xyz",
+   "title": "404 \u2014 Error | Re:ANIME",
+   "html": "dark xmas xf-caps",
+   "style": "frost",
+   "xs": "xs c-1lu0cs7 xs-showers xs-deep xs-on",
+   "xsStyle": {
+    "len": "10500ms",
+    "peak": "0.86"
+   },
+   "snowImgs": 4,
+   "xmasEls": 11
+  }
+ }
+}

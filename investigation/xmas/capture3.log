@@ -1,0 +1,17 @@
+options [{"cls": "xt-pop c-hqtvcl", "role": "dialog", "text": "Christmas look | Snowfall | 70% | Below Full it snows in showers, with rests in between. Lower is lighter on a phone. | Switch the look off", "controls": [{"tag": "INPUT", "role": null, "aria": null, "text": ""}, {"tag": "BUTTON", "role": null, "aria": null, "text": "Switch the look off"}]}, {"cls": "gc-rules-panel c-87anbi", "role": "dialog", "text": "", "contro
+blob_urls {}
+options_html <div class="xt-pop c-hqtvcl" role="dialog" aria-label="Christmas look" style="left: -228px; width: 272px;"><span class="xt-pop-bar c-hqtvcl" aria-hidden="true"></span> <p class="xt-pop-title c-hqtvcl">Christmas look</p> <label class="xt-field c-hqtvcl"><span class="xt-row c-hqtvcl"><span>Snowfall</s
+off_clicked false
+off_0 {"html": "dark xmas xf-caps", "xo": null, "xs": "xs c-1lu0cs7 xs-showers xs-deep", "btn": {"aria": "Christmas look is on. Open its options", "title": "Christmas look: options"}}
+off_100 {"html": "dark xmas xf-caps", "xo": null, "xs": "xs c-1lu0cs7 xs-showers xs-deep", "btn": {"aria": "Christmas look is on. Open its options", "title": "Christmas look: options"}}
+off_200 {"html": "dark xmas xf-caps", "xo": null, "xs": "xs c-1lu0cs7 xs-showers xs-deep", "btn": {"aria": "Christmas look is on. Open its options", "title": "Christmas look: options"}}
+off_300 {"html": "dark xmas xf-caps", "xo": null, "xs": "xs c-1lu0cs7 xs-showers xs-deep", "btn": {"aria": "Christmas look is on. Open its options", "title": "Christmas look: options"}}
+off_450 {"html": "dark xmas xf-caps", "xo": null, "xs": "xs c-1lu0cs7 xs-showers xs-deep", "btn": {"aria": "Christmas look is on. Open its options", "title": "Christmas look: options"}}
+off_600 {"html": "dark xmas xf-caps", "xo": null, "xs": "xs c-1lu0cs7 xs-showers xs-deep", "btn": {"aria": "Christmas look is on. Open its options", "title": "Christmas look: options"}}
+off_800 {"html": "dark xmas xf-caps", "xo": null, "xs": "xs c-1lu0cs7 xs-showers xs-deep", "btn": {"aria": "Christmas look is on. Open its options", "title": "Christmas look: options"}}
+off_1000 {"html": "dark xmas xf-caps", "xo": null, "xs": "xs c-1lu0cs7 xs-showers xs-deep", "btn": {"aria": "Christmas look is on. Open its options", "title": "Christmas look: options"}}
+off_1300 {"html": "dark xmas xf-caps", "xo": null, "xs": "xs c-1lu0cs7 xs-showers xs-deep", "btn": {"aria": "Christmas look is on. Open its options", "title": "Christmas look: options"}}
+off_1700 {"html": "dark xmas xf-caps", "xo": null, "xs": "xs c-1lu0cs7 xs-showers xs-deep", "btn": {"aria": "Christmas look is on. Open its options", "title": "Christmas look: options"}}
+snow_4s {"html": "dark xmas xf-caps", "xo": null, "xs": "xs c-1lu0cs7 xs-showers xs-deep", "btn": {"aria": "Christmas look is on. Open its options", "title": "Christmas look: options"}}
+snow_12s {"html": "dark xmas xf-caps", "xo": null, "xs": "xs c-1lu0cs7 xs-showers xs-deep", "btn": {"aria": "Christmas look is on. Open its options", "title": "Christmas look: options"}}
+caption_html null

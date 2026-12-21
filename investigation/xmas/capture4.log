@@ -1,0 +1,21 @@
+blob_urls {"--xo-ice": "url('blob:https://reanime.cz/fc017824-a093-431b-9886-e3d12a3dca6f')", "--xo-frost": "url('blob:https://reanime.cz/87369c59-a5e7-4a99-9d04-48c0c989bad9')"}
+--xo-ice {"file": "assets/xo-ice.bin", "type": "image/jpeg", "bytes": 395577}
+--xo-frost {"file": "assets/xo-frost.bin", "type": "image/webp", "bytes": 865288}
+caption_html "<p class=\"xo-caption c-7l82dr\"><span class=\"c-7l82dr\" style=\"--i: 0;\">M</span><span class=\"c-7l82dr\" style=\"--i: 1;\">E</span><span class=\"c-7l82dr\" style=\"--i: 2;\">R</span><span class=\"c-7l82dr\" style=\"--i: 3;\">R</span><span class=\"c-7l82dr\" style=\"--i: 4;\">Y</span><span class=\"c-7l82dr\" style=\"--i: 5;\"> </span><span class=\"c-7l82dr\" style=\"--i: 6;
+caption_letters [{"ch": "M", "i": "--i: 0;"}, {"ch": "E", "i": "--i: 1;"}, {"ch": "R", "i": "--i: 2;"}, {"ch": "R", "i": "--i: 3;"}, {"ch": "Y", "i": "--i: 4;"}, {"ch": " ", "i": "--i: 5;"}, {"ch": "C", "i": "--i: 6;"}, {"ch": "H", "i": "--i: 7;"}, {"ch": "R", "i": "--i: 8;"}, {"ch": "I", "i": "--i: 9;"}, {"ch": "S", "i": "--i: 10;"}, {"ch": "T", "i": "--i: 11;"}, {"ch": "M", "i": "--i: 12;"},
+shard_sample {"style": "left: 690px; top: 287px; width: 78px; height: 137px; --dx: 30.3px; --dy: 180.2px; --dz: 365.8px; --rx: 16deg; --ry: -99deg; --rz: -16deg; --d: 85ms; --t: 910ms;", "dx": "30.3px", "dy": "180.2px", "dz": "365.8px", "t": "910ms", "d": "85ms"}
+snow_cycle [{"html": "dark xmas xf-caps", "xo": "xo c-7l82dr xo-run xo-clip-near xo-clip-on", "xs": null, "btn": "Christmas look: options"}, {"html": "dark xmas xf-caps xmas-arrive", "xo": null, "xs": "xs c-1lu0cs7 xs-showers xs-deep xs-on", "btn": "Christmas look: options"}, {"html": "dark xmas xf-caps xmas-arrive", "xo": null, "xs": "xs c-1lu0cs7 xs-showers xs-deep xs-on", "btn": "Chris
+close_0 {"html": "dark xmas xf-caps", "xo": null, "xs": "xs c-1lu0cs7 xs-showers xs-deep", "btn": "Christmas look: options"}
+close_80 {"html": "dark xmas xf-caps", "xo": "xo c-7l82dr xo-run", "xs": "xs c-1lu0cs7 xs-showers xs-deep", "btn": "Christmas look: options"}
+close_160 {"html": "dark xmas xf-caps", "xo": "xo c-7l82dr xo-run", "xs": "xs c-1lu0cs7 xs-showers xs-deep", "btn": "Christmas look: options"}
+close_240 {"html": "dark xmas xf-caps", "xo": "xo c-7l82dr xo-run", "xs": "xs c-1lu0cs7 xs-showers xs-deep", "btn": "Christmas look: options"}
+close_320 {"html": "dark xmas xf-caps", "xo": "xo c-7l82dr xo-run", "xs": "xs c-1lu0cs7 xs-showers xs-deep", "btn": "Christmas look: options"}
+close_450 {"html": "dark", "xo": "xo c-7l82dr xo-run", "xs": null, "btn": "Christmas look: off"}
+close_600 {"html": "dark", "xo": "xo c-7l82dr xo-run", "xs": null, "btn": "Christmas look: off"}
+close_800 {"html": "dark", "xo": "xo c-7l82dr xo-run", "xs": null, "btn": "Christmas look: off"}
+close_1000 {"html": "dark", "xo": "xo c-7l82dr xo-run", "xs": null, "btn": "Christmas look: off"}
+close_1300 {"html": "dark", "xo": "xo c-7l82dr xo-run", "xs": null, "btn": "Christmas look: off"}
+close_1700 {"html": "dark", "xo": null, "xs": null, "btn": "Christmas look: off"}
+close_2200 {"html": "dark", "xo": null, "xs": null, "btn": "Christmas look: off"}
+slider20 {"val": "20", "peak": "0.64", "len": "8000ms", "cls": "xs c-1lu0cs7 xs-showers xs-on"}
+slider0 {"peak": null, "len": null, "cls": null}

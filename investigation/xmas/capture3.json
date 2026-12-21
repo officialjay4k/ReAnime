@@ -1,0 +1,215 @@
+{
+ "options": [
+  {
+   "cls": "xt-pop c-hqtvcl",
+   "role": "dialog",
+   "text": "Christmas look | Snowfall | 70% | Below Full it snows in showers, with rests in between. Lower is lighter on a phone. | Switch the look off",
+   "controls": [
+    {
+     "tag": "INPUT",
+     "role": null,
+     "aria": null,
+     "text": ""
+    },
+    {
+     "tag": "BUTTON",
+     "role": null,
+     "aria": null,
+     "text": "Switch the look off"
+    }
+   ]
+  },
+  {
+   "cls": "gc-rules-panel c-87anbi",
+   "role": "dialog",
+   "text": "",
+   "controls": [
+    {
+     "tag": "BUTTON",
+     "role": null,
+     "aria": "Close rules",
+     "text": ""
+    },
+    {
+     "tag": "BUTTON",
+     "role": null,
+     "aria": null,
+     "text": ""
+    }
+   ]
+  },
+  {
+   "cls": "gc-rules-panel c-87anbi",
+   "role": "dialog",
+   "text": "",
+   "controls": [
+    {
+     "tag": "BUTTON",
+     "role": null,
+     "aria": "Close",
+     "text": ""
+    },
+    {
+     "tag": "BUTTON",
+     "role": null,
+     "aria": "Slot 1: \ud83d\udc4d",
+     "text": ""
+    },
+    {
+     "tag": "BUTTON",
+     "role": null,
+     "aria": "Slot 2: \u2764\ufe0f",
+     "text": ""
+    },
+    {
+     "tag": "BUTTON",
+     "role": null,
+     "aria": "Slot 3: \ud83d\ude02",
+     "text": ""
+    },
+    {
+     "tag": "BUTTON",
+     "role": null,
+     "aria": "Slot 4: \ud83d\ude2e",
+     "text": ""
+    },
+    {
+     "tag": "BUTTON",
+     "role": null,
+     "aria": "Slot 5: \ud83d\ude2d",
+     "text": ""
+    },
+    {
+     "tag": "BUTTON",
+     "role": null,
+     "aria": "Slot 6: \ud83d\udd25",
+     "text": ""
+    },
+    {
+     "tag": "BUTTON",
+     "role": null,
+     "aria": null,
+     "text": ""
+    },
+    {
+     "tag": "BUTTON",
+     "role": null,
+     "aria": null,
+     "text": ""
+    }
+   ]
+  }
+ ],
+ "blob_urls": {},
+ "options_html": "<div class=\"xt-pop c-hqtvcl\" role=\"dialog\" aria-label=\"Christmas look\" style=\"left: -228px; width: 272px;\"><span class=\"xt-pop-bar c-hqtvcl\" aria-hidden=\"true\"></span> <p class=\"xt-pop-title c-hqtvcl\">Christmas look</p> <label class=\"xt-field c-hqtvcl\"><span class=\"xt-row c-hqtvcl\"><span>Snowfall</span> <span class=\"xt-val c-hqtvcl\">70%</span></span> <input class=\"xt-range c-hqtvcl\" type=\"range\" min=\"0\" max=\"100\" step=\"5\" style=\"--xt-fill: 70%;\"></label> <p class=\"xt-hint c-hqtvcl\">Below Full it snows in showers, with rests in between. Lower is lighter on a phone.</p> <button type=\"button\" class=\"xt-off c-hqtvcl\" style=\"position: relative;\"><i class=\"xf-cap\" aria-hidden=\"true\" style=\"top: -9px; height: 18px; left: -3px; right: -3px; background-image: url(&quot;data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'248.0'%20height%3D'18'%20viewBox%3D'0%200%20248.0%2018'%3E%3Cdefs%3E%3ClinearGradient%20id%3D'g'%20x1%3D'0'%20y1%3D'0'%20x2%3D'0'%20y2%3D'1'%3E%3Cstop%20offset%3D'0'%20stop-color%3D'%23fff'%2F%3E%3Cstop%20offset%3D'.42'%20stop-color%3D'%23fff'%2F%3E%3Cstop%20offset%3D'.8'%20stop-color%3D'%23d6e9fb'%2F%3E%3Cstop%20offset%3D'1'%20stop-color%3D'%23b4d5f4'%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Cpath%20d%3D'M14.0%202.1C18.7%201.5%2023.1%204.8%2028.7%204.8C34.2%204.9%2041.4%202.1%2047.2%202.2C53.1%202.3%2058.8%205.3%2063.7%205.3C68.6%205.4%2070.6%202.1%2076.5%202.4C82.4%202.6%2093.0%206.7%2099.2%206.9C105.3%207.1%20109.4%203.3%20113.2%203.4C116.9%203.4%20118.1%207.2%20121.6%207.1C125.1%207.0%20129.8%202.8%20134.3%202.8C138.8%202.8%20143.9%207.2%20148.7%207.1C153.5%207.0%20157.8%202.7%20163.1%202.4C168.3%202.2%20175.2%205.6%20180.2%205.6C185.2%205.6%20187.2%202.2%20192.8%202.4C198.4%202.6%20207.6%206.7%20213.8%206.6C219.9%206.4%20224.2%201.2%20229.9%201.4C235.5%201.6%20244.6%206.0%20247.4%208.0C250.2%2010.0%20247.4%2012.2%20246.8%2013.6C246.2%2015.0%20244.9%2016.1%20243.6%2016.3C242.3%2016.0%20241.9%2012.6%20239.0%2011.8C236.1%2011.0%20231.1%2011.5%20226.0%2011.4C220.9%2011.4%20213.1%2011.5%20208.7%2011.5C204.3%2011.6%20201.4%2011.2%20199.4%2011.7C197.5%2012.2%20197.8%2014.0%20197.1%2014.7C196.4%2015.3%20195.9%2016.0%20195.2%2015.5C194.5%2015.0%20198.1%2012.3%20192.9%2011.6C187.8%2010.9%20173.7%2011.3%20164.4%2011.2C155.1%2011.2%20145.5%2011.0%20137.1%2011.0C128.8%2011.1%20122.7%2011.5%20114.1%2011.6C105.6%2011.8%2090.9%2011.1%2085.8%2011.7C80.7%2012.3%2084.2%2014.6%2083.5%2015.3C82.8%2016.1%2082.3%2016.1%2081.6%2016.",
+ "off_clicked": false,
+ "off_0": {
+  "html": "dark xmas xf-caps",
+  "xo": null,
+  "xs": "xs c-1lu0cs7 xs-showers xs-deep",
+  "btn": {
+   "aria": "Christmas look is on. Open its options",
+   "title": "Christmas look: options"
+  }
+ },
+ "off_100": {
+  "html": "dark xmas xf-caps",
+  "xo": null,
+  "xs": "xs c-1lu0cs7 xs-showers xs-deep",
+  "btn": {
+   "aria": "Christmas look is on. Open its options",
+   "title": "Christmas look: options"
+  }
+ },
+ "off_200": {
+  "html": "dark xmas xf-caps",
+  "xo": null,
+  "xs": "xs c-1lu0cs7 xs-showers xs-deep",
+  "btn": {
+   "aria": "Christmas look is on. Open its options",
+   "title": "Christmas look: options"
+  }
+ },
+ "off_300": {
+  "html": "dark xmas xf-caps",
+  "xo": null,
+  "xs": "xs c-1lu0cs7 xs-showers xs-deep",
+  "btn": {
+   "aria": "Christmas look is on. Open its options",
+   "title": "Christmas look: options"
+  }
+ },
+ "off_450": {
+  "html": "dark xmas xf-caps",
+  "xo": null,
+  "xs": "xs c-1lu0cs7 xs-showers xs-deep",
+  "btn": {
+   "aria": "Christmas look is on. Open its options",
+   "title": "Christmas look: options"
+  }
+ },
+ "off_600": {
+  "html": "dark xmas xf-caps",
+  "xo": null,
+  "xs": "xs c-1lu0cs7 xs-showers xs-deep",
+  "btn": {
+   "aria": "Christmas look is on. Open its options",
+   "title": "Christmas look: options"
+  }
+ },
+ "off_800": {
+  "html": "dark xmas xf-caps",
+  "xo": null,
+  "xs": "xs c-1lu0cs7 xs-showers xs-deep",
+  "btn": {
+   "aria": "Christmas look is on. Open its options",
+   "title": "Christmas look: options"
+  }
+ },
+ "off_1000": {
+  "html": "dark xmas xf-caps",
+  "xo": null,
+  "xs": "xs c-1lu0cs7 xs-showers xs-deep",
+  "btn": {
+   "aria": "Christmas look is on. Open its options",
+   "title": "Christmas look: options"
+  }
+ },
+ "off_1300": {
+  "html": "dark xmas xf-caps",
+  "xo": null,
+  "xs": "xs c-1lu0cs7 xs-showers xs-deep",
+  "btn": {
+   "aria": "Christmas look is on. Open its options",
+   "title": "Christmas look: options"
+  }
+ },
+ "off_1700": {
+  "html": "dark xmas xf-caps",
+  "xo": null,
+  "xs": "xs c-1lu0cs7 xs-showers xs-deep",
+  "btn": {
+   "aria": "Christmas look is on. Open its options",
+   "title": "Christmas look: options"
+  }
+ },
+ "snow_4s": {
+  "html": "dark xmas xf-caps",
+  "xo": null,
+  "xs": "xs c-1lu0cs7 xs-showers xs-deep",
+  "btn": {
+   "aria": "Christmas look is on. Open its options",
+   "title": "Christmas look: options"
+  }
+ },
+ "snow_12s": {
+  "html": "dark xmas xf-caps",
+  "xo": null,
+  "xs": "xs c-1lu0cs7 xs-showers xs-deep",
+  "btn": {
+   "aria": "Christmas look is on. Open its options",
+   "title": "Christmas look: options"
+  }
+ },
+ "caption_html": null
+}
