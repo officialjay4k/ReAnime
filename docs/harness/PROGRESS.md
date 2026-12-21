@@ -4154,3 +4154,20 @@ Skipped, with reasons:
 Next: public-profile statistics block, leaderboard champion card borders, and a
 browser pass (Playwright browsers are still not installed in this container, so
 axe and keyboard runs are UNTESTED).
+
+### Player prefs for a signed-out visitor (2026-12-21)
+- `pickSource` only wrote the audio and the server into the URL, so any link
+  without `?lang`/`?server` reopened on SUB/HD-2: `project_r_prefs` stayed empty.
+- Now the pick writes `defaultLang`, `servers[lang]` (a per-audio map, because an
+  id from the H-SUB ladder is not valid on SUB) and `audioTrack` (H-SUB), and the
+  load exposes `serverExplicit` so a stored pick outranks the HD-2 default but
+  never an explicit link. `namedServerId` follows the resolved id, so the row
+  highlights the server that was restored instead of always marking HD-2.
+- Volume/mute already lived in `ch_volume`/`ch_muted` and were read
+  synchronously; verified they survive a reload, not just a re-render.
+- Verified live (build `1a722c5`, signed out, cold): pick DUB -> `{"defaultLang":
+  "english","servers":{"dub":"HD-2"}}` -> reload DUB; a fresh `?ep=2` link opens
+  DUB; pick HD-6 -> `servers.sub="HD-6"` -> reload highlights HD-6; volume 0.5 +
+  muted -> reload 0.5 + muted; H-SUB -> `audioTrack:"sub"`, row stays on H-SUB,
+  playback `t 5.9` still starts. No server-side settings endpoint exists, so the
+  same storage path is what a signed-in visitor gets.
