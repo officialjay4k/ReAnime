@@ -866,6 +866,14 @@
 		)
 	);
 	let showAllRelations = $state(false);
+	/* The reference labels an edge with its own season title; we only have the
+	   relation type, so hide it when it would just repeat the format beside it. */
+	const relationTag = (rel: any) => {
+		const label = relationLabel(rel);
+		return label.replace(/\s+/g, '_').toUpperCase() === String(rel.format ?? '').toUpperCase()
+			? ''
+			: label;
+	};
 	const relationLabel = (rel: any) => {
 		const raw = String(rel.relation_type ?? rel.format ?? '').replace(/_/g, ' ');
 		if (!raw) return rel.format ?? '';
@@ -2528,12 +2536,14 @@
 														{titleOf(rel, ui.romajiTitles)}
 													</p>
 													<p class="mt-1 flex items-center text-[10px] font-medium text-zinc-400">
-														<span
-															class="line-clamp-1 tracking-widest text-primary uppercase drop-shadow-sm"
-														>
-															{relationLabel(rel)}
-														</span>
-														<span class="mx-1.5 opacity-40">•</span>
+														{#if relationTag(rel)}
+															<span
+																class="line-clamp-1 tracking-widest text-primary uppercase drop-shadow-sm"
+															>
+																{relationTag(rel)}
+															</span>
+															<span class="mx-1.5 opacity-40">•</span>
+														{/if}
 														<span class="shrink-0"
 															>{rel.format}{rel.season_year ? ` • ${rel.season_year}` : ''}</span
 														>

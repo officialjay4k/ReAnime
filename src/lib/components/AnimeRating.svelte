@@ -16,14 +16,15 @@
 
 	const shown = $derived(hover || mine);
 	const caption = $derived(
-		hover || mine
-			? `${((hover || mine) / 2).toFixed(1)} / 10`
-			: rating.average
-				? `${(rating.average * 2).toFixed(1)}`
-				: fallbackScore
-					? `${fallbackScore.toFixed(1)}`
-					: '—'
+		rating.average
+			? `${(rating.average * 2).toFixed(1)}`
+			: fallbackScore
+				? `${fallbackScore.toFixed(1)}`
+				: '—'
 	);
+
+	/** A guest's score lives on the device, the way the reference keeps it on theirs. */
+	const guestKey = $derived(`rating:${animeId}`);
 
 	$effect(() => {
 		let live = true;
@@ -32,8 +33,11 @@
 				if (live) rating = { average: res.average, total: res.total };
 			})
 			.catch(() => null);
-		// The average is public; my own score is not.
-		if (!session.user) return;
+		if (!session.user) {
+			if (typeof localStorage !== 'undefined')
+				mine = Number(localStorage.getItem(guestKey) ?? 0) || 0;
+			return;
+		}
 		get<{ watchlist: { anime_id: string; score: number }[] }>('/api/v1/watchlist')
 			.then((res) => {
 				if (!live) return;
@@ -48,15 +52,20 @@
 
 	async function rate(score: number) {
 		if (busy) return;
-		busy = true;
 		const previous = mine;
 		mine = score;
+		if (!session.user) {
+			if (typeof localStorage !== 'undefined') localStorage.setItem(guestKey, String(score));
+			toasts.push('Rating', `Rated ${score}/10`, 'success');
+			return;
+		}
+		busy = true;
 		try {
 			await post('/api/v1/watchlist', { anime_id: animeId, score });
-			toasts.push('Rating', `Rated ${(score / 2).toFixed(1)} / 10`, 'success');
+			toasts.push('Rating', `Rated ${score}/10`, 'success');
 		} catch {
 			mine = previous;
-			toasts.push('Rating', 'Sign in to rate this anime.', 'error');
+			toasts.push('Rating', 'Could not save that rating.', 'error');
 		} finally {
 			busy = false;
 		}
@@ -64,9 +73,13 @@
 
 	async function clear() {
 		if (busy) return;
-		busy = true;
 		const previous = mine;
 		mine = 0;
+		if (!session.user) {
+			if (typeof localStorage !== 'undefined') localStorage.removeItem(guestKey);
+			return;
+		}
+		busy = true;
 		try {
 			await post('/api/v1/watchlist', { anime_id: animeId, score: 0 });
 		} catch {
@@ -81,7 +94,7 @@
 	<span class="ar-arc" aria-hidden="true"></span>
 	<span class="ar-dots" aria-hidden="true"></span>
 	<div class="ar-head">
-		<span class="ar-tag">Rate this anime</span>
+		<span class="ar-tag">{mine > 0 ? `Your rating · ${mine}/10` : 'Rate this anime'}</span>
 		<span class="ar-side">
 			{#if mine > 0}
 				<button class="ar-clear" type="button" aria-label="Clear rating" onclick={clear}>
@@ -138,22 +151,22 @@
 				<button
 					class="ar-zone ar-zone-l"
 					type="button"
-					disabled={busy || !session.user}
+					disabled={busy}
 					aria-label="Rate {star * 2 - 1} out of 10"
-					onmouseenter={() => (hover = session.user ? star * 2 - 1 : 0)}
+					onmouseenter={() => (hover = star * 2 - 1)}
 					onmouseleave={() => (hover = 0)}
-					onfocus={() => (hover = session.user ? star * 2 - 1 : 0)}
+					onfocus={() => (hover = star * 2 - 1)}
 					onblur={() => (hover = 0)}
 					onclick={() => rate(star * 2 - 1)}
 				></button>
 				<button
 					class="ar-zone ar-zone-r"
 					type="button"
-					disabled={busy || !session.user}
+					disabled={busy}
 					aria-label="Rate {star * 2} out of 10"
-					onmouseenter={() => (hover = session.user ? star * 2 : 0)}
+					onmouseenter={() => (hover = star * 2)}
 					onmouseleave={() => (hover = 0)}
-					onfocus={() => (hover = session.user ? star * 2 : 0)}
+					onfocus={() => (hover = star * 2)}
 					onblur={() => (hover = 0)}
 					onclick={() => rate(star * 2)}
 				></button>
@@ -161,16 +174,12 @@
 		{/each}
 	</div>
 	<div class="ar-caption">
-		{#if hover || mine}
-			<span class="ar-preview">{caption}</span>
-		{:else}
-			<span class="ar-avg">{caption}</span>
-			{#if rating.total > 0}
-				<span class="ar-votes"
-					>· {rating.total.toLocaleString()}
-					{rating.total === 1 ? 'vote' : 'votes'}</span
-				>
-			{/if}
+		<span class="ar-avg">{caption}</span>
+		{#if rating.total > 0}
+			<span class="ar-votes"
+				>· {rating.total.toLocaleString()}
+				{rating.total === 1 ? 'vote' : 'votes'}</span
+			>
 		{/if}
 	</div>
 </div>
@@ -287,31 +296,17 @@
 	}
 	.ar-star {
 		position: relative;
-		/* The svg carries the 48px size, but before the stylesheet is applied the star
-		   has no content box and its two half-star buttons measure 0x0. The minimum
-		   keeps each zone a legal target from the first paint. */
-		min-width: 3rem;
-		min-height: 3rem;
-		transition: transform 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+		width: 1.5rem;
+		height: 1.5rem;
 	}
-	.ar-star:hover {
-		transform: translateY(-1px) scale(1.12);
-	}
-	/* A half-star is the smallest hit zone on the page: at the 20px star size each
-	   zone is 10x20, under the 24px target minimum, so every rating needs it. The
-	   star grows to 48px (each half-zone 24px); on touch pointers the zones also
-	   take the full 44px row height. */
+	/* 24px like the reference. On touch the half-star targets reach 44px without
+	   changing the painted size. */
 	.ar-star :global(svg) {
-		width: 3rem;
-		height: 3rem;
+		width: 1.5rem;
+		height: 1.5rem;
 	}
 	.ar-stars {
-		gap: 0.35rem;
-	}
-	@media (pointer: coarse), (max-width: 640px) {
-		.ar-zone {
-			min-height: 44px;
-		}
+		gap: 0.4rem;
 	}
 	.ar-fill {
 		position: absolute;
@@ -337,6 +332,13 @@
 	}
 	.ar-zone-r {
 		right: 0;
+	}
+	/* On touch the half-star targets grow to 44px tall; the painted star stays 24px. */
+	@media (pointer: coarse) {
+		.ar-zone {
+			top: -10px;
+			bottom: -10px;
+		}
 	}
 	.ar-caption {
 		position: relative;

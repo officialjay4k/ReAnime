@@ -1,0 +1,428 @@
+{
+ "00-baseline": {
+  "name": "00-baseline",
+  "before": "docs/parity/e2e/sweep/our/00-baseline-before.png",
+  "after": "docs/parity/e2e/sweep/our/00-baseline-after.png",
+  "measure": {
+   "stars": [
+    "24x48@706",
+    "24x48@730",
+    "24x48@759",
+    "24x48@783",
+    "24x48@813",
+    "24x48@837",
+    "24x48@867",
+    "24x48@891",
+    "24x48@920",
+    "24x48@944"
+   ],
+   "toolbar": [
+    "1 watching",
+    "Theater Enable",
+    "Theater",
+    "Keys Keyboard ",
+    "W2G Create Wat",
+    "Auto Play Enab",
+    "Auto Next Enab",
+    "Auto Skip Enab",
+    "Add to List",
+    "Report"
+   ]
+  }
+ },
+ "01-theater-hover": {
+  "name": "01-theater-hover",
+  "before": "docs/parity/e2e/sweep/our/01-theater-hover-before.png",
+  "after": "docs/parity/e2e/sweep/our/01-theater-hover-after.png",
+  "measure": {
+   "tip": "<div class=\"pointer-events-none absolute bottom-full left-1/2 z-50 mb-2 hidden -translate-x-1/2 rounded-lg border border-zinc-700 bg-black px-3 py-2 text-sm whitespace-nowrap text-white opacity-0 transition-opacity duration-200 group-hover:opacity-100 sm:block\">Enable Theater Mode</div>",
+   "btn": {
+    "backgroundColor": "rgba(0, 0, 0, 0)",
+    "color": "oklch(0.871 0.006 286.286)"
+   }
+  }
+ },
+ "02-theater-pressed": {
+  "name": "02-theater-pressed",
+  "before": "docs/parity/e2e/sweep/our/02-theater-pressed-before.png",
+  "after": "docs/parity/e2e/sweep/our/02-theater-pressed-after.png",
+  "measure": {
+   "aside": {
+    "x": 0,
+    "y": 81,
+    "w": 64,
+    "h": 919
+   },
+   "player": {
+    "x": 96,
+    "y": 107,
+    "w": 1302,
+    "h": 800
+   },
+   "label": "Theater Mode"
+  }
+ },
+ "03-theater-restore": {
+  "name": "03-theater-restore",
+  "before": "docs/parity/e2e/sweep/our/03-theater-restore-before.png",
+  "after": "docs/parity/e2e/sweep/our/03-theater-restore-after.png",
+  "measure": {
+   "aside": {
+    "x": 0,
+    "y": 81,
+    "w": 64,
+    "h": 919
+   }
+  }
+ },
+ "03b-theater-off": {
+  "name": "03b-theater-off",
+  "before": "docs/parity/e2e/sweep/our/03b-theater-off-before.png",
+  "after": "docs/parity/e2e/sweep/our/03b-theater-off-after.png",
+  "measure": {
+   "aside": {
+    "x": 0,
+    "y": 81,
+    "w": 64,
+    "h": 919
+   }
+  }
+ },
+ "04-keys-panel": {
+  "name": "04-keys-panel",
+  "before": "docs/parity/e2e/sweep/our/04-keys-panel-before.png",
+  "after": "docs/parity/e2e/sweep/our/04-keys-panel-after.png",
+  "measure": {
+   "panel": "<section class=\"gc-rules-panel c-87anbi\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"gc-rules-title\" aria-hidden=\"true\"><header class=\"gc-rules-h c-87anbi\"><span id=\"gc-rules-title\" class=\"c-87anbi\">Chat rules</span> <button class=\"gc-btn c-87anbi\" aria-label=\"Close rules\" title=\"Close\"><svg viewBox=\"0 0 16 16\" width=\"13\" height=\"13\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" aria-hidden=\"true\" class=\"c-87anbi\"><path d=\"M4 4l8 8M12 4l-8 8\" class=\"c-87anbi\"></path></svg></button></header> <div class=\"gc-rules-body c-87anbi\"><p class=\"gc-rules-lead c-87anbi\">This room is open to everyone, younger viewers included. Keep it friendly.</p> <ol class=\"gc-rules-list c-87anbi\"><li class=\"c-87anbi\"><b class=\"c-87anbi\">No slurs or hate.</b> Never attack anyone for their race, religion, sexuality, gender or disability.</li><li class=\"c-87anbi\"><b class=\"c-87anbi\">No religion arguments.</b> This is an anime chat. Attacking or preaching a faith, arguing which one is true or telling people where they will end up all get removed. Greetings and your own beliefs are fine.</li><li class=\"c-87anbi\"><b class=\"c-87anbi\">No threats.</b> Never tell anyone to hurt or k",
+   "dialogs": 1
+  }
+ },
+ "05-keys-close": {
+  "name": "05-keys-close",
+  "before": "docs/parity/e2e/sweep/our/05-keys-close-before.png",
+  "after": "docs/parity/e2e/sweep/our/05-keys-close-after.png",
+  "measure": {
+   "dialogs": 1
+  }
+ },
+ "06-w2g-dialog": {
+  "name": "06-w2g-dialog",
+  "before": "docs/parity/e2e/sweep/our/06-w2g-dialog-before.png",
+  "after": "docs/parity/e2e/sweep/our/06-w2g-dialog-after.png",
+  "measure": {
+   "dialog": {
+    "x": 0,
+    "y": 0,
+    "w": 1430,
+    "h": 1000
+   },
+   "heading": "ONE PIECE",
+   "fields": 8,
+   "html": "<div class=\"create-room-backdrop\" role=\"dialog\" aria-labelledby=\"create-room-title\" aria-modal=\"true\"><div class=\"create-room-dialog\"><div class=\"crd-hatch\" aria-hidden=\"true\"></div> <div class=\"crd-arc\" aria-hidden=\"true\"></div> <button class=\"create-room-close-btn\" aria-label=\"Close dialog\"><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"create-room-close-icon\" aria-hidden=\"true\"><path d=\"M18 6 6 18M6 6l12 12\"></path></svg></button> <div class=\"create-room-scroll\"><div class=\"create-room-header\"><span class=\"create-room-kicker\">Watch Together</span> <h1 id=\"create-room-title\" class=\"create-room-title\">Create a Room</h1> <p class=\"create-room-subtitle\">Set up a synced room and watch with friends.</p></div> <div class=\"anime-preview\"><div class=\"anime-image-container\"><div"
+  }
+ },
+ "07-w2g-cancel": {
+  "name": "07-w2g-cancel",
+  "before": "docs/parity/e2e/sweep/our/07-w2g-cancel-before.png",
+  "after": "docs/parity/e2e/sweep/our/07-w2g-cancel-after.png",
+  "measure": {
+   "dialogs": 1
+  }
+ },
+ "08-autoplay-toggle": {
+  "name": "08-autoplay-toggle",
+  "before": "docs/parity/e2e/sweep/our/08-autoplay-toggle-before.png",
+  "after": "docs/parity/e2e/sweep/our/08-autoplay-toggle-after.png",
+  "measure": {
+   "label": "Auto Play",
+   "color": {
+    "color": "oklch(0.768 0.233 130.85)"
+   }
+  }
+ },
+ "09-autonext-toggle": {
+  "name": "09-autonext-toggle",
+  "before": "docs/parity/e2e/sweep/our/09-autonext-toggle-before.png",
+  "after": "docs/parity/e2e/sweep/our/09-autonext-toggle-after.png",
+  "measure": {
+   "color": {
+    "color": "oklch(0.768 0.233 130.85)"
+   }
+  }
+ },
+ "10-autoskip-toggle": {
+  "name": "10-autoskip-toggle",
+  "before": "docs/parity/e2e/sweep/our/10-autoskip-toggle-before.png",
+  "after": "docs/parity/e2e/sweep/our/10-autoskip-toggle-after.png",
+  "measure": {
+   "color": {
+    "color": "oklch(0.768 0.233 130.85)"
+   }
+  }
+ },
+ "11-watchlist-guest": {
+  "name": "11-watchlist-guest",
+  "before": "docs/parity/e2e/sweep/our/11-watchlist-guest-before.png",
+  "after": "docs/parity/e2e/sweep/our/11-watchlist-guest-after.png",
+  "measure": {
+   "dialog": {
+    "x": 518,
+    "y": 1039,
+    "w": 395,
+    "h": 410
+   },
+   "heading": null,
+   "menu": 0
+  }
+ },
+ "12-watchlist-close": {
+  "name": "12-watchlist-close",
+  "before": "docs/parity/e2e/sweep/our/12-watchlist-close-before.png",
+  "after": "docs/parity/e2e/sweep/our/12-watchlist-close-after.png",
+  "measure": {
+   "dialogs": 1
+  }
+ },
+ "13-report-open": {
+  "name": "13-report-open",
+  "before": "docs/parity/e2e/sweep/our/13-report-open-before.png",
+  "after": "docs/parity/e2e/sweep/our/13-report-open-after.png",
+  "measure": {
+   "dialog": {
+    "x": 495,
+    "y": 183,
+    "w": 440,
+    "h": 635
+   },
+   "html": "<div class=\"issue-dialog\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"issue-title\" tabindex=\"-1\"><div class=\"dialog-hatch\"></div> <span class=\"dialog-arc\"></span> <div class=\"issue-content\"><div class=\"issue-heading\"><span class=\"issue-flag\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3\"></path><path d=\"M12 9v4\"></path><path d=\"M12 17h.01\"></path></svg></span> <div><h2 id=\"issue-title\" class=\"issue-title\">Report an Issue</h2> <p class=\"issue-subtitle\">Something broken with this episode? Reports go straight to the mod team.</p></div></div> <div class=\"issue-episode\"><img class=\"issue-cover\" alt=\"\" src=\"https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx21-ELSYx3yMPcKM.jpg\"> <div class=\"issue-episode-meta\"><span class=\"issue-anime-title\">ONE PIECE</span> <span class=\"issue-episode-line\">Episode 1 • HD-2 (DUB)</span></div></div> <div class=\"reason-list\" role=\"radiogroup\" aria-label=\"Issue type\"><button type=\"button\" role=\"radio\" class=\"reason-option\" aria-checked=\"false\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M16 5H3\"></path><path d=\"M11 12H3\"></path><path d=\"M16 19H3\"></path><path d=\"m15.5 9.5 5 5\"></path><path d=\"m20.5 9.5-5 5\"></path></svg><!----> Wrong Episode</button><button type=\"button\" role=\"radio\" class=\"reason-option\" aria-checked=\"false\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"c"
+  }
+ },
+ "14-report-reason": {
+  "name": "14-report-reason",
+  "before": "docs/parity/e2e/sweep/our/14-report-reason-before.png",
+  "after": "docs/parity/e2e/sweep/our/14-report-reason-after.png",
+  "measure": {
+   "checked": null,
+   "selected": "Video Not Working"
+  }
+ },
+ "15-report-textarea": {
+  "name": "15-report-textarea",
+  "before": "docs/parity/e2e/sweep/our/15-report-textarea-before.png",
+  "after": "docs/parity/e2e/sweep/our/15-report-textarea-after.png",
+  "measure": {
+   "textarea": {
+    "borderColor": "oklch(0.768 0.233 130.85 / 0.5)",
+    "outlineColor": "rgb(229, 232, 238)",
+    "height": "80.5px"
+   }
+  }
+ },
+ "16-report-close": {
+  "name": "16-report-close",
+  "before": "docs/parity/e2e/sweep/our/16-report-close-before.png",
+  "after": "docs/parity/e2e/sweep/our/16-report-close-after.png",
+  "measure": {
+   "dialogs": 1
+  }
+ },
+ "17-rating-hover": {
+  "name": "17-rating-hover",
+  "before": "docs/parity/e2e/sweep/our/17-rating-hover-before.png",
+  "after": "docs/parity/e2e/sweep/our/17-rating-hover-after.png",
+  "measure": {
+   "row": {
+    "x": 864,
+    "y": 473,
+    "w": 27,
+    "h": 54
+   },
+   "rowBox": {
+    "x": 706,
+    "y": 476,
+    "w": 24,
+    "h": 48
+   },
+   "stars": [
+    "24x48",
+    "24x48",
+    "24x48",
+    "24x48",
+    "24x48",
+    "24x48",
+    "27x54",
+    "27x54",
+    "24x48",
+    "24x48"
+   ]
+  }
+ },
+ "18-rating-click-guest": {
+  "name": "18-rating-click-guest",
+  "before": "docs/parity/e2e/sweep/our/18-rating-click-guest-before.png",
+  "after": "docs/parity/e2e/sweep/our/18-rating-click-guest-after.png",
+  "measure": {
+   "dialog": {
+    "x": 518,
+    "y": 1039,
+    "w": 395,
+    "h": 410
+   },
+   "heading": null,
+   "toast": null
+  }
+ },
+ "19-rating-close": {
+  "name": "19-rating-close",
+  "before": "docs/parity/e2e/sweep/our/19-rating-close-before.png",
+  "after": "docs/parity/e2e/sweep/our/19-rating-close-after.png",
+  "measure": {
+   "dialogs": 1
+  }
+ },
+ "20-ep-search": {
+  "name": "20-ep-search",
+  "before": "docs/parity/e2e/sweep/our/20-ep-search-before.png",
+  "after": "docs/parity/e2e/sweep/our/20-ep-search-after.png",
+  "measure": {
+   "count": 100,
+   "last": "688"
+  }
+ },
+ "21-ep-empty": {
+  "name": "21-ep-empty",
+  "before": "docs/parity/e2e/sweep/our/21-ep-empty-before.png",
+  "after": "docs/parity/e2e/sweep/our/21-ep-empty-after.png",
+  "measure": {
+   "count": 0,
+   "empty": true,
+   "html": "<h3 class=\"mb-2 text-lg font-medium text-white\">No episodes found</h3>"
+  }
+ },
+ "22-ep-clear": {
+  "name": "22-ep-clear",
+  "before": "docs/parity/e2e/sweep/our/22-ep-clear-before.png",
+  "after": "docs/parity/e2e/sweep/our/22-ep-clear-after.png",
+  "measure": {
+   "count": 100
+  }
+ },
+ "23-ep-view-toggle": {
+  "name": "23-ep-view-toggle",
+  "before": "docs/parity/e2e/sweep/our/23-ep-view-toggle-before.png",
+  "after": "docs/parity/e2e/sweep/our/23-ep-view-toggle-after.png",
+  "measure": {
+   "cards": 100,
+   "cells": 100,
+   "first": {
+    "x": 1024,
+    "y": 199,
+    "w": 366,
+    "h": 95
+   }
+  }
+ },
+ "24-ep-spoiler": {
+  "name": "24-ep-spoiler",
+  "before": "docs/parity/e2e/sweep/our/24-ep-spoiler-before.png",
+  "after": "docs/parity/e2e/sweep/our/24-ep-spoiler-after.png",
+  "measure": {
+   "shielded": 61,
+   "filter": {
+    "filter": "blur(4px)",
+    "userSelect": "none"
+   }
+  }
+ },
+ "25-ep-range-open": {
+  "name": "25-ep-range-open",
+  "before": "docs/parity/e2e/sweep/our/25-ep-range-open-before.png",
+  "after": "docs/parity/e2e/sweep/our/25-ep-range-open-after.png",
+  "measure": {
+   "listbox": {
+    "x": 1171,
+    "y": 111,
+    "w": 112,
+    "h": 240
+   },
+   "options": 12,
+   "html": "<div class=\"no-scrollbar absolute top-full z-10 mt-1 max-h-60 w-28 overflow-y-auto rounded-md border border-white/[0.08] bg-black shadow-lg\" role=\"listbox\" aria-label=\"Episode range\"><button type=\"button\" role=\"option\" aria-selected=\"true\" class=\"w-full px-3 py-2 text-left text-sm whitespace-nowrap transition-colors hover:bg-white/[0.06] bg-primary/10 text-primary\">1-100</button><button type=\"butt"
+  }
+ },
+ "26-ep-range-select": {
+  "name": "26-ep-range-select",
+  "before": "docs/parity/e2e/sweep/our/26-ep-range-select-before.png",
+  "after": "docs/parity/e2e/sweep/our/26-ep-range-select-after.png",
+  "measure": {
+   "label": "101-200",
+   "first": "101"
+  }
+ },
+ "27-ep-scroll": {
+  "name": "27-ep-scroll",
+  "before": "docs/parity/e2e/sweep/our/27-ep-scroll-before.png",
+  "after": "docs/parity/e2e/sweep/our/27-ep-scroll-after.png",
+  "measure": {
+   "scrollTop": 8450,
+   "scrollHeight": 9219
+  }
+ },
+ "28-about": {
+  "name": "28-about",
+  "before": "docs/parity/e2e/sweep/our/28-about-before.png",
+  "after": "docs/parity/e2e/sweep/our/28-about-after.png",
+  "measure": {
+   "more": null
+  }
+ },
+ "29-related-hover": {
+  "name": "29-related-hover",
+  "before": "docs/parity/e2e/sweep/our/29-related-hover-before.png",
+  "after": "docs/parity/e2e/sweep/our/29-related-hover-after.png",
+  "measure": {
+   "card": {
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0
+   },
+   "scale": {
+    "transform": "none",
+    "borderColor": "oklab(0.999994 0.0000455678 0.0000200868 / 0.1)"
+   }
+  }
+ },
+ "30-comments": {
+  "name": "30-comments",
+  "before": "docs/parity/e2e/sweep/our/30-comments-before.png",
+  "after": "docs/parity/e2e/sweep/our/30-comments-after.png",
+  "measure": {
+   "sort": null,
+   "composer": {
+    "x": 164,
+    "y": 647,
+    "w": 754,
+    "h": 64
+   },
+   "like": null,
+   "heading": "Comments"
+  }
+ },
+ "31-comments-sort-open": {
+  "name": "31-comments-sort-open",
+  "before": "docs/parity/e2e/sweep/our/31-comments-sort-open-before.png",
+  "after": "docs/parity/e2e/sweep/our/31-comments-sort-open-after.png",
+  "measure": {
+   "options": 0
+  }
+ },
+ "32-page-bottom": {
+  "name": "32-page-bottom",
+  "before": "docs/parity/e2e/sweep/our/32-page-bottom-before.png",
+  "after": "docs/parity/e2e/sweep/our/32-page-bottom-after.png",
+  "measure": {
+   "height": 2817,
+   "footer": true
+  }
+ }
+}
