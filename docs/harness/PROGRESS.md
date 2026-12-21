@@ -3907,3 +3907,44 @@ Fixed and verified on the live deploy (`ch.4kun.top`):
 **not** refresh `.svelte-kit/cloudflare`. `npx wrangler deploy` alone therefore uploads
 the previous build's assets. Always `npm run deploy` (= `build:cf` + `wrangler deploy`);
 the live chunk hash is the check (`/_app/immutable/chunks/<hash>.js` must exist).
+
+## Player pass — silent HD-2, cursors, HD row, subtitles (2026-12-21)
+
+Nine reported faults, each fixed and then measured against the live worker
+(`ch.4kun.top`, version `4116316c`). Evidence per item:
+
+1. **HD-2 played silent while every other server had audio.** The manifest carries two
+   audio groups (`jpn` DEFAULT=YES, `eng` DEFAULT=NO) and the segments are byte-identical
+   across servers, so the data was never the fault: `selectAudioTrack` bailed out when
+   hls.js had already marked the track it wanted, leaving the level on a silent group.
+   It now assigns the chosen track unconditionally, and a watchdog switches group after
+   3 s of silence instead of 11 s. Measured on HD-2: `rms 0.208`, 416 145 audio bytes
+   decoded at t=10.2 s (was 0 / 0).
+2. **Two spinners during load.** The fade-out chrome carried its own spinner while the
+   overlay carried another. One spinner now lives outside the fading chrome;
+   sampled every 350 ms through a cold start, the page never shows more than one.
+3. **No active server on arrival.** The highlight compared the URL's server id, but the
+   player opens on the first row that carries a seek-preview sheet, so nothing was lit.
+   A derived `activeServerId` drives the highlight, `aria-pressed` and the failover
+   blacklist. Measured: `ReAnime *` pressed on the SUB row, DUB row unmarked.
+4. **Skip markers missing.** Markers were read only from the resolver's rows, which are
+   empty for a server-rendered episode. They now fall back across every row for the
+   episode. Measured: 2 marker bars plus the Skip Intro button on ep 604.
+5. **Dead cursor over the chrome.** Scoped `cursor: pointer` for the player island.
+   Measured: `pointer` on the play button.
+6. **Subtitle icon.** `Captions`/`CaptionsOff` instead of the generic `Subtitles` glyph,
+   pressed state bound to whether a track is active.
+7. **Wrong default subtitle.** The provider's order put Arabic first and the player opens
+   on track 0, so Arabic was selected on a release shipping three English tracks.
+   `toV1Subtitles` now ranks English first, Japanese last, stable within a language;
+   `tests/subtitle-order.test.ts` pins it. Measured: English (ASS) active and first.
+8. **HD was a name inside SUB.** The HD encode is its own card row (`HD`), collected
+   across audio tracks and switched with its own track so a shared id cannot land on
+   another track's source. Present in the server-rendered HTML, so it appears instantly.
+9. **Loading copy.** "Gathering providers.." with a cycling sub-line
+   (`fetching episode` → `decrypting data` → `loading audio`). Measured on a cold
+   episode: title and first sub-line both on screen.
+
+Server-rendered provider buttons survive: the HTML for ep 604 carries all four SUB
+sources plus H-SUB and the `HD:` row, TTFB 1.39 s. Mobile 390 has no horizontal
+overflow. `svelte-check` 0 errors, 519 tests pass, `build:cf` + `wrangler deploy` clean.

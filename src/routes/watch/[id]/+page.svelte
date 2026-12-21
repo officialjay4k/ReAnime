@@ -87,6 +87,11 @@
 				)[0] ??
 			null
 	);
+
+		// What is actually playing: the row the player picked, which is not always the id the
+		// URL named — a title whose named row is absent opens on its first playable source, so
+		// the highlight follows the picture rather than the URL.
+		const activeServerId = $derived<string>(selectedServer?.id ?? server);
 	// A dub the resolver could not fill must not strand the page, so a failed dub
 	// resolution falls back to the sub track.
 	// The catalogue's dub flags are stale (One Piece reports none while the resolver
@@ -132,6 +137,23 @@
 	);
 
 	const resolving = $derived(pendingKeys.includes(`${anime?.anime_id}:${epNumber}:${lang}`));
+
+	// The wait is a few hundred milliseconds of provider answers; a single line that cycles
+	// tells the viewer what is happening without a second spinner of its own.
+	const RESOLVE_STEPS = ['fetching episode', 'decrypting data', 'loading audio'];
+	let resolveStep = $state(RESOLVE_STEPS[0]);
+	$effect(() => {
+		if (!resolving) {
+			resolveStep = RESOLVE_STEPS[0];
+			return;
+		}
+		let step = 0;
+		const timer = setInterval(() => {
+			step = (step + 1) % RESOLVE_STEPS.length;
+			resolveStep = RESOLVE_STEPS[step];
+		}, 900);
+		return () => clearInterval(timer);
+	});
 
 	// Every audio track is resolved once per episode, so the servers card can list
 	// SUB and DUB side by side the way the site does.
@@ -198,8 +220,11 @@
 
 	// Swapping audio or server reuses the already-resolved ladder, so the player
 	// only has to load the new source.
-	const pickSource = (nextLang: string, nextServer: string): void => {
-		if (nextLang === lang && nextServer === server) return;
+	const pickSource = (row: string, nextServer: string, track?: string): void => {
+		// The HD row names a second encode of the same episode, not another audio track, so
+		// the pick keeps the row's own track and only swaps the source id.
+		const nextLang = row === 'hsub' ? (track ?? (lang === 'dub' ? 'dub' : 'sub')) : row;
+		if (nextLang === lang && nextServer === activeServerId) return;
 		pickedLang = nextLang;
 		pickedServer = nextServer;
 		void resolveLang(nextLang);
@@ -233,11 +258,13 @@
 		// One sweep per failure: a player that fires several errors must not fan out into
 		// overlapping probes.
 		if (failingOver) return;
-		failedServers = [...new Set([...failedServers, server])];
+		// The source that just failed is the one on screen, which is not always the id the
+		// URL named, so both the blacklist and the sweep read the playing row.
+		failedServers = [...new Set([...failedServers, activeServerId])];
 		const list = (servers as any[]).filter(
 			(entry) =>
 				(entry?.language ?? 'sub') === lang &&
-				entry?.id !== server &&
+				entry?.id !== activeServerId &&
 				entry?.hls &&
 				!failedServers.includes(entry.id)
 		);
@@ -259,11 +286,17 @@
 
 	// The row the page renders with can be one of our own, which carries no markers;
 	// the resolved payload for this track does, and it is already in hand.
+	// Markers are a property of the episode, not of the server that plays it: only the
+	// providers that scrape their own intro/outro carry them, so the playing row is
+	// preferred and any row for this episode answers otherwise. Reading only the rows the
+	// resolver filled left every server-rendered episode without markers.
 	const markers = $derived.by(() => {
-		const entry = resolvedByKey.find((row) => row.key === `${anime?.anime_id}:${epNumber}:${lang}`);
-		const rows = (entry?.servers ?? []) as any[];
 		const pick =
-			rows.find((row) => row.label === server) ?? rows.find((row) => row.intro || row.outro);
+			(selectedServer?.intro || selectedServer?.outro ? selectedServer : null) ??
+			servers.find(
+				(row: any) => row.language === lang && (row.intro || row.outro)
+			) ??
+			servers.find((row: any) => row.intro || row.outro);
 		return pick ? { intro: pick.intro ?? null, outro: pick.outro ?? null } : null;
 	});
 
@@ -934,18 +967,6 @@
 						? autoskip
 						: false;
 
-	const audioRows = $derived<[string, string][]>(
-		servers.some((entry: any) => entry.language === 'hsub')
-			? [
-					['SUB', 'sub'],
-					['DUB', 'dub'],
-					['H-SUB', 'hsub']
-				]
-			: [
-					['SUB', 'sub'],
-					['DUB', 'dub']
-				]
-	);
 
 	// Each button carries one provider's own name, so the row reads as distinct
 	// sources rather than anonymous HD slots. The id stays the switch key.
@@ -953,12 +974,57 @@
 		id: string;
 		label: string;
 		provider: string;
+		/** Track the row came from; ids repeat across tracks, so the pick needs it. */
+		lang?: string;
 	}
+	const isHdVariant = (entry: any) => /^h-?sub$/i.test(String(entry?.label ?? '').trim());
+	// A row is active when its source is the one on screen. Ids repeat across audio tracks,
+	// so the row's track has to match too — except for the HD row, which has no track.
+	const isActiveSource = (row: string, id: string): boolean =>
+		activeServerId === id && (row === 'hsub' || row === lang);
+	// The HD encode is a second encode of the same episode, so it is collected across
+	// audio tracks and switched by id alone.
+	const hdChoices = $derived.by<ServerChoice[]>(() => {
+		const picked = new Map<string, ServerChoice>();
+		for (const entry of servers as any[]) {
+			if (!isHdVariant(entry)) continue;
+			const id = String(entry.id ?? entry.label ?? '');
+			if (!id) continue;
+			const track = String(entry.language ?? 'sub');
+			const seen = picked.get(id);
+			// One row per id, taken from the track on screen so the pick cannot land on
+			// another track's source that happens to share the number.
+			if (seen && (seen.lang === lang || track !== lang)) continue;
+			picked.set(id, {
+				id,
+				label: String(entry.label ?? id),
+				provider: String(entry.provider ?? ''),
+				lang: track
+			});
+		}
+		return [...picked.values()];
+	});
+
+	// The HD variant is its own row rather than a name buried in SUB: it is a different
+	// encode of the episode, and the reference card lists it apart from the audio tracks.
+	const audioRows = $derived<[string, string][]>(
+		hdChoices.length
+			? [
+						['SUB', 'sub'],
+						['DUB', 'dub'],
+						['HD', 'hsub']
+				]
+			: [
+						['SUB', 'sub'],
+						['DUB', 'dub']
+				]
+	);
 	const namesFor = (audio: string): ServerChoice[] => {
 		const seen = new Set<string>();
 		const out: ServerChoice[] = [];
 		for (const entry of servers as any[]) {
 			if ((entry.language ?? 'sub') !== audio) continue;
+			if (isHdVariant(entry)) continue;
 			const id = String(entry.id ?? entry.label ?? '');
 			if (!id || seen.has(id)) continue;
 			seen.add(id);
@@ -993,8 +1059,7 @@
 
 {#snippet serverRows(pills: boolean)}
 	{#each audioRows as [label, audio] (audio)}
-		{@const options =
-			audio === 'hsub' ? [{ id: 'H-SUB', label: 'H-SUB', provider: '' }] : namesFor(audio)}
+		{@const options = audio === 'hsub' ? hdChoices : namesFor(audio)}
 		{@const answered = resolvedByKey.some(
 			(entry) => entry.key === `${anime?.anime_id}:${epNumber}:${audio}`
 		)}
@@ -1047,16 +1112,15 @@
 			</span>
 			{#if pills}
 				<div class="flex flex-1 flex-row flex-wrap items-center gap-2">
-					{#each options as option (option.id)}
+					{#each options as option (option.lang + option.id)}
 						<button
 							type="button"
-							onclick={() => pickSource(audio, option.id)}
+							onclick={() => pickSource(audio, option.id, option.lang)}
 							title={option.provider ? `${option.label} (${option.provider})` : option.label}
-							class="server-btn-enhanced cursor-pointer rounded border px-2 py-0.5 text-[10px] font-bold tracking-wide transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary {lang ===
-								audio && server === option.id
+							class="server-btn-enhanced cursor-pointer rounded border px-2 py-0.5 text-[10px] font-bold tracking-wide transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary {isActiveSource(audio, option.id)
 								? 'border-primary/40 bg-primary/15 text-primary'
 								: 'border-white/10 bg-white/5 text-white/45 hover:text-white'}"
-							aria-pressed={lang === audio && server === option.id}
+							aria-pressed={isActiveSource(audio, option.id)}
 							aria-label="Switch to {option.label} server">{option.label}</button
 						>
 					{:else}
@@ -1067,16 +1131,15 @@
 				</div>
 			{:else}
 				<div class="flex flex-1 flex-wrap items-center gap-2">
-					{#each options as option (option.id)}
+					{#each options as option (option.lang + option.id)}
 						<button
 							type="button"
-							onclick={() => pickSource(audio, option.id)}
+							onclick={() => pickSource(audio, option.id, option.lang)}
 							title={option.provider ? `${option.label} (${option.provider})` : option.label}
-							class="server-btn-enhanced cursor-pointer rounded border px-2 py-0.5 text-[10px] font-bold tracking-wide transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary {lang ===
-								audio && server === option.id
+							class="server-btn-enhanced cursor-pointer rounded border px-2 py-0.5 text-[10px] font-bold tracking-wide transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary {isActiveSource(audio, option.id)
 								? 'border-primary/40 bg-primary/15 text-primary'
 								: 'border-white/10 bg-white/5 text-white/45 hover:text-white'}"
-							aria-pressed={lang === audio && server === option.id}
+							aria-pressed={isActiveSource(audio, option.id)}
 							aria-label="Switch to {option.label} server">{option.label}</button
 						>
 					{:else}
@@ -1490,10 +1553,9 @@
 							<div class="grid h-full place-items-center overflow-y-auto px-6 py-8">
 								<div class="max-w-md text-center">
 									{#if resolving}
-										<p class="text-base font-bold text-white">Resolving source…</p>
+										<p class="text-base font-bold text-white">Gathering providers..</p>
 										<p class="mt-1 text-xs leading-relaxed text-zinc-400">
-											Asking every provider that carries episode {epNumber} — the first to answer opens
-											the player.
+											{resolveStep}
 										</p>
 										<div class="mx-auto mt-4 h-1 w-40 overflow-hidden rounded-full bg-white/10">
 											<div class="h-full w-1/2 animate-pulse rounded-full bg-primary"></div>

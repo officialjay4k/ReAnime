@@ -296,3 +296,13 @@ color: #767c88 !important;
 color: #7d838d !important;
 opacity: 1 !important;
 }
+
+/* Player chrome is a set of icon buttons, and a button keeps the default arrow
+   cursor, so every control felt inert on hover. Scoped to the player island so
+   ordinary form buttons elsewhere keep their own cursor. */
+.player-v1-root button:not(:disabled),
+.player-v1-root [role='button'],
+.player-v1-root input[type='range'],
+.player-v1-root .cursor-pointer {
+cursor: pointer;
+}

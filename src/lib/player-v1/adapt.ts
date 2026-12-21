@@ -36,9 +36,19 @@ export interface PlayerV1Props {
 export function toV1Subtitles(
 	tracks: { url?: string; label?: string; lang?: string; format?: string }[] | undefined
 ): SubtitleTrack[] {
+	const rank = (track: { label?: string; lang?: string }) => {
+		const key = `${track.lang ?? ''} ${track.label ?? ''}`.toLowerCase();
+		if (/\b(en|eng|english)\b/.test(key)) return 0;
+		if (/\b(ja|jp|jpn|japanese)\b/.test(key)) return 2;
+		return 1;
+	};
+	// The player opens on the first track, and the provider's order put Arabic first on a
+	// release that ships English, so English is sorted to the front before the player sees it.
 	return (tracks ?? [])
 		.filter((track) => Boolean(track?.url))
-		.map((track) => ({
+		.map((track, index) => ({ track, index }))
+		.sort((a, b) => rank(a.track) - rank(b.track) || a.index - b.index)
+		.map(({ track }) => ({
 			url: String(track.url),
 			label: String(track.label ?? track.lang ?? 'Subtitles'),
 			lang: String(track.lang ?? 'en')

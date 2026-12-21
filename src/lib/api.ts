@@ -26,7 +26,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
 	return data as T;
 }
 
-export const get = <T>(path: string) => api<T>(path);
+export const get = <T>(path: string, init: RequestInit = {}) => api<T>(path, init);
 export const post = <T>(path: string, body?: unknown, init: RequestInit = {}) =>
 	api<T>(path, { method: 'POST', body: JSON.stringify(body ?? {}), ...init });
 export const patch = <T>(path: string, body?: unknown) =>

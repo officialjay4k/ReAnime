@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode, RefObject } from 'react';
 import { 
   Play, Pause, Volume2, Volume1, VolumeX, Maximize, 
   Loader2, AlertCircle, RotateCcw, RotateCw, 
-  Subtitles, SkipForward, Settings, ArrowLeft, RotateCcw as ResetIcon,
+  Subtitles, Captions, CaptionsOff, SkipForward, Settings, ArrowLeft, RotateCcw as ResetIcon,
   Monitor, Check, Gauge, PictureInPicture2, Cast, Camera
 } from 'lucide-react';
 import GlassSlider from './GlassSlider';
@@ -136,8 +136,12 @@ function selectAudioTrack(hls: any, audio: 'sub' | 'dub'): boolean {
   // (e.g. a sub-only release has no English track).
   const target = wanted >= 0 ? wanted : tracks.findIndex((t: any) => t.default);
 
-  if (target < 0 || target === hls.audioTrack) return false;
+  if (target < 0) return false;
 
+  // Assigned unconditionally: hls.js rebuilds the audio group when the level changes,
+  // and its own equality check keeps a loaded track a no-op, while an unloaded one
+  // (the case after our opening level pin) is reloaded. Skipping the assignment when
+  // the index looked unchanged is what left multi-variant sources playing silent.
   hls.audioTrack = target;
   return true;
 }
@@ -446,6 +450,19 @@ export default function VideoPlayer({
   const [scrubValue, setScrubValue] = useState(0);
   const [hoverTime, setHoverTime] = useState<number | null>(null);
   const [activeSubIndex, setActiveSubIndex] = useState<number | null>(null);
+  // English leads the list: the reference player lists it first, and the index is
+  // kept alongside so a click still addresses the original track.
+  const subtitleOptions = useMemo(() => {
+    const rank = (sub: { label?: string; lang?: string }) => {
+      const key = `${sub.lang ?? ''} ${sub.label ?? ''}`.toLowerCase();
+      if (/\b(en|eng|english)\b/.test(key)) return 0;
+      if (/\b(ja|jp|jpn|japanese)\b/.test(key)) return 2;
+      return 1;
+    };
+    return subtitles
+      .map((sub: { url: string; label: string; lang: string }, index: number) => ({ sub, index }))
+      .sort((a, b) => rank(a.sub) - rank(b.sub) || a.index - b.index);
+  }, [subtitles]);
 
   const [qualityLevels, setQualityLevels] = useState<{ height: number; index: number }[]>([]);
   const [currentQuality, setCurrentQuality] = useState<'auto' | number>('auto');
@@ -753,6 +770,10 @@ export default function VideoPlayer({
                 if (isMounted) selectAudioTrack(myHls, audio);
               };
               myHls.on(window.Hls.Events.AUDIO_TRACKS_UPDATED, applyAudio);
+              // A level switch swaps in that variant's own audio group, so the choice has
+              // to be re-applied once the switch lands or the new group plays silent.
+              myHls.on(window.Hls.Events.LEVEL_SWITCHED, applyAudio);
+              myHls.on(window.Hls.Events.LEVEL_LOADED, applyAudio);
 
               myHls.on(window.Hls.Events.MANIFEST_PARSED, (event: any, data: any) => {
                 // The spinner stays up until the first frame plays: a parsed manifest
@@ -1039,13 +1060,13 @@ export default function VideoPlayer({
       }
       const silentFor = Date.now() - silentSince;
       const hls = hlsRef.current;
-      if (!triedOtherTrack && silentFor > 5000 && (hls?.audioTracks?.length ?? 0) > 1) {
+      if (!triedOtherTrack && silentFor > 3000 && (hls?.audioTracks?.length ?? 0) > 1) {
         triedOtherTrack = true;
         silentSince = Date.now();
-        hls.audioTrack = (hls.audioTrack + 1) % hls.audioTracks.length;
+        hls.audioTrack = (Math.max(hls.audioTrack, 0) + 1) % hls.audioTracks.length;
         return;
       }
-      if (silentFor > 11000) {
+      if (silentFor > 6500) {
         if (silencePoll !== null) window.clearInterval(silencePoll);
         silencePoll = null;
         setAudioNotice('No sound on this server — switching to another');
@@ -1763,7 +1784,7 @@ export default function VideoPlayer({
     <div 
       ref={containerRef}
       data-theme="dark"
-      className={`relative w-full h-full bg-black overflow-hidden font-sans group ${!showControls && isPlaying ? 'cursor-none' : ''}`}
+      className={`player-v1-root relative w-full h-full bg-black overflow-hidden font-sans group ${!showControls && isPlaying ? 'cursor-none' : ''}`}
       onMouseMove={handleMouseMove}
     >
       <div ref={artContainerRef} className="absolute inset-0 z-0" />
@@ -1777,11 +1798,7 @@ export default function VideoPlayer({
           centre play button is withdrawn so nothing invites a click mid-load. */}
       {isLoading && !error && (
         <div className="absolute inset-0 bg-black/50 z-20 flex items-center justify-center pointer-events-none">
-          <div className="relative flex h-14 w-14 md:h-16 md:w-16 items-center justify-center">
-            <span className="absolute inset-0 rounded-full border-2 border-white/15" />
-            <span className="absolute inset-0 animate-spin rounded-full border-2 border-transparent border-t-white/90 border-r-white/40" />
-            <Loader2 size={22} className="md:h-7 md:w-7 animate-spin text-white/70" aria-hidden="true" />
-          </div>
+          <span className="h-12 w-12 md:h-14 md:w-14 animate-spin rounded-full border-[3px] border-white/15 border-t-white/90" />
           <span role="status" aria-live="polite" className="sr-only">
             {stage === 'manifest' ? 'Fetching manifest' : stage === 'subtitles' ? 'Loading subtitles' : 'Buffering'}
           </span>
@@ -1936,8 +1953,8 @@ export default function VideoPlayer({
 
             {subtitles.length > 0 && (
               <div className="relative">
-                <button onClick={() => { if (playbackLocked) return; setShowSubsMenu(!showSubsMenu); setShowQualityMenu(false); setShowVolMenu(false); setShowSubSettings(false); setShowControls(true); }} disabled={playbackLocked} title="Subtitles" aria-label="Subtitles" className={`w-10 h-10 md:w-12 md:h-12 rounded-full glass flex items-center justify-center transition-colors disabled:cursor-not-allowed disabled:opacity-35 ${activeSubIndex !== null ? 'text-system-blue border-system-blue/50 bg-system-blue/10 shadow-[0_0_15px_rgba(59,130,246,0.3)]' : 'text-white hover:bg-white/20 border-white/10'}`}>
-                  <Subtitles size={18} className="md:w-5 md:h-5" />
+                <button onClick={() => { if (playbackLocked) return; setShowSubsMenu(!showSubsMenu); setShowQualityMenu(false); setShowVolMenu(false); setShowSubSettings(false); setShowControls(true); }} disabled={playbackLocked} title={activeSubIndex !== null ? 'Subtitles: on' : 'Subtitles: off'} aria-label={activeSubIndex !== null ? 'Subtitles: on' : 'Subtitles: off'} aria-pressed={activeSubIndex !== null} className={`w-10 h-10 md:w-12 md:h-12 rounded-full glass flex items-center justify-center cursor-pointer transition-colors disabled:cursor-not-allowed disabled:opacity-35 ${activeSubIndex !== null ? 'text-system-blue border-system-blue/50 bg-system-blue/10 shadow-[0_0_15px_rgba(59,130,246,0.3)]' : 'text-white/55 hover:text-white hover:bg-white/20 border-white/10'}`}>
+                  {activeSubIndex !== null ? <Captions size={18} className="md:w-5 md:h-5" /> : <CaptionsOff size={18} className="md:w-5 md:h-5" />}
                 </button>
                 {showSubsMenu && (
                   <div className="absolute bottom-full right-0 mb-2 md:mb-3 w-56 md:w-60 max-h-[220px] overflow-y-auto overscroll-contain scrollbar-hide glass-dark rounded-2xl flex flex-col p-2 animate-[fadeIn_200ms_ease-out]">
@@ -1946,7 +1963,7 @@ export default function VideoPlayer({
                         <button onClick={(e) => { e.preventDefault(); e.stopPropagation(); toggleSubtitle(null, null); }} className={`px-3 py-1.5 text-left text-[11px] md:text-[13px] font-medium hover:bg-white/20 rounded-xl transition-colors ${activeSubIndex === null ? 'text-system-blue' : 'text-white'}`}>
                           Off
                         </button>
-                        {subtitles.map((sub, i) => (
+                        {subtitleOptions.map(({ sub, index: i }: { sub: { url: string; label: string; lang: string }; index: number }) => (
                           <button key={i} onClick={(e) => { e.preventDefault(); e.stopPropagation(); toggleSubtitle(sub, i); }} className={`px-3 py-1.5 text-left text-[11px] md:text-[13px] font-medium hover:bg-white/20 rounded-xl transition-colors ${activeSubIndex === i ? 'text-system-blue' : 'text-white'}`}>
                             {sub.label}
                           </button>
