@@ -19,6 +19,7 @@
 import { getEdgeCache } from '$lib/server/edge-cache';
 import { Buffer } from 'node:buffer';
 import { b64, signQuery } from '$lib/server/stream-token';
+import { reanimeRows } from './reanime';
 
 const DEFAULT_BASE = 'https://anivexa-api-v8f4.onrender.com';
 
@@ -133,7 +134,7 @@ const PROVIDER_LIMIT = Math.max(1, Number(process.env.STREAM_PROVIDER_LIMIT ?? 3
 // The menu is a background call, so it may ask every provider the availability probe names
 // instead of the three the first frame can afford. Every one of them is a scrape, hence a
 // ceiling: the sweep that found the winner has already proved the resolver is up.
-const MENU_PROVIDER_LIMIT = Math.max(PROVIDER_LIMIT, Number(process.env.STREAM_MENU_PROVIDERS ?? 8));
+const MENU_PROVIDER_LIMIT = Math.max(PROVIDER_LIMIT, Number(process.env.STREAM_MENU_PROVIDERS ?? 9));
 // Nothing waits on the menu, so a provider that needs nine seconds to scrape still earns a
 // button; the first frame is long gone by then.
 const MENU_PROVIDER_TIMEOUT_MS = Number(process.env.STREAM_MENU_PROVIDER_TIMEOUT_MS ?? 16_000);
@@ -150,7 +151,10 @@ const MENU_SOFT_BUDGET_MS = Number(process.env.STREAM_MENU_SOFT_BUDGET_MS ?? 12_
 // Providers that answer with streams but sit behind the shortlist in `PROVIDERS`. The menu
 // asks them before the ones that hang, because a slot spent on a provider that never answers
 // is a button the viewer does not get.
-const MENU_PREFERENCE = (process.env.STREAM_MENU_PREFERENCE ?? 'mmani,anikoto,animeheaven,anipm,anihq,pahenime,animegg')
+const MENU_PREFERENCE = (
+	process.env.STREAM_MENU_PREFERENCE ??
+	'reanime,mmani,animeheaven,anizone,animenosub,anikoto,anihq,anipm,animegg,pahenime,kaa,animesalt,animedunya,animeonsen'
+)
         .split(',')
         .map((p) => p.trim())
         .filter(Boolean);
@@ -438,6 +442,14 @@ async function fromProvider(
 	timeoutMs = PROVIDER_TIMEOUT_MS,
 	signal?: AbortSignal
 ): Promise<StreamSource[]> {
+	// Re:ANIME is resolved here rather than through the resolver host: that host's embed
+	// fetch is refused (403) and it spends thirty seconds discovering it, while the Worker
+	// gets the same embed in a few hundred milliseconds (see `reanime.ts`).
+	if (provider === 'reanime') {
+		const rows = await reanimeRows(anilistId, ep, language);
+		return rows.map((row) => toSource(row, provider, language)).filter(Boolean) as StreamSource[];
+	}
+
 	const data = await getJson(
 		`${base()}/watch/${provider}/${anilistId}/${language}/${provider}-${ep}`,
 		timeoutMs,
