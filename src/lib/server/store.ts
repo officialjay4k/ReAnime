@@ -206,6 +206,8 @@ export interface SearchOpts {
 	rating?: string;
 	studio?: string;
 	sort?: string;
+	/** Lowercased staff name -> catalogue ids, resolved from AniList credits. */
+	staffCredits?: Map<string, Set<string>>;
 }
 
 function relevance(a: Anime, q: string): number {
@@ -332,56 +334,134 @@ export function search(query: string, opts: SearchOpts = {}): Anime[] {
 			.filter(({ hay }) => q.split(' ').every((w) => hay.split(' ').some((t) => t.startsWith(w))))
 			.map((r) => r.anime);
 	}
-	if (opts.genre) {
-		// Multi-select arrives comma-joined, the way the original sends it.
-		const wanted = splitList(opts.genre).map((g) => g.toLowerCase());
-		if (wanted.length)
-			hits = hits.filter((a) => wanted.every((g) => a.genres.some((x) => x.toLowerCase() === g)));
+	/**
+	 * A filter value may be negated with a leading `!`, e.g. `genre=Action,!Mecha`.
+	 * Includes are ANDed, exclusions are ANDed as "does not carry".
+	 */
+	const splitNeg = (raw?: string) => {
+		const inc: string[] = [];
+		const exc: string[] = [];
+		for (const value of splitList(raw ?? '')) {
+			if (value.startsWith('!')) exc.push(value.slice(1));
+			else inc.push(value);
+		}
+		return { inc, exc };
+	};
+
+	const genre = splitNeg(opts.genre);
+	if (genre.inc.length || genre.exc.length) {
+		const inc = genre.inc.map((g) => g.toLowerCase());
+		const exc = genre.exc.map((g) => g.toLowerCase());
+		hits = hits.filter((a) => {
+			const names = a.genres.map((g) => g.toLowerCase());
+			return inc.every((g) => names.includes(g)) && !exc.some((g) => names.includes(g));
+		});
 	}
-	const tagList = splitList(opts.tag ?? '');
-	if (tagList.length) hits = hits.filter((a) => hasTags(a.anime_id, tagList));
-	const characterList = splitList(opts.character ?? '');
-	if (characterList.length)
-		hits = hits.filter((a) => animeHas(a.anime_id, 'character', characterList));
-	const staffList = splitList(opts.staff ?? '');
-	if (staffList.length) hits = hits.filter((a) => animeHas(a.anime_id, 'staff', staffList));
-	if (opts.year) hits = hits.filter((a) => String(a.season_year) === opts.year);
-	if (opts.season) {
-		const s = opts.season.toUpperCase();
-		hits = hits.filter((a) => String(a.season).toUpperCase() === s);
-	}
-	if (opts.format) {
-		const f = opts.format.toLowerCase().replace(/[\s_-]/g, '');
-		hits = hits.filter((a) => a.format.toLowerCase().replace(/[\s_-]/g, '') === f);
-	}
-	if (opts.status) {
-		const s = opts.status.toUpperCase().replace(/[\s-]/g, '_');
-		hits = hits.filter((a) => a.raw_status.toUpperCase() === s);
-	}
-	if (opts.studio) {
-		const wanted = splitList(opts.studio).map((v) => v.toLowerCase());
-		// Catalogue rows carry no studio list; the detail index does.
+
+	const tag = splitNeg(opts.tag);
+	if (tag.inc.length || tag.exc.length) {
 		hits = hits.filter(
 			(a) =>
-				animeHas(a.anime_id, 'studio', wanted) ||
-				(a.studios ?? []).some((x) => wanted.includes(x.toLowerCase()))
+				animeHas(a.anime_id, 'tag', tag.inc) &&
+				tag.exc.every((value) => !animeHas(a.anime_id, 'tag', [value]))
 		);
 	}
-	if (opts.audio) {
-		const mode = opts.audio.toLowerCase();
-		hits = hits.filter((a) =>
-			mode === 'dub' ? a.dubbed > 0 : mode === 'sub' ? a.subbed > 0 : a.subbed > 0 && a.dubbed > 0
-		);
-	}
-	if (opts.rating) {
-		const r = opts.rating.toUpperCase().replace(/[\s_-]/g, '');
+
+	const character = splitNeg(opts.character);
+	if (character.inc.length || character.exc.length) {
 		hits = hits.filter(
 			(a) =>
-				String(a.rating ?? '')
-					.toUpperCase()
-					.replace(/[\s_-]/g, '') === r
+				animeHas(a.anime_id, 'character', character.inc) &&
+				character.exc.every((value) => !animeHas(a.anime_id, 'character', [value]))
 		);
 	}
+
+	const staff = splitNeg(opts.staff);
+	if (staff.inc.length || staff.exc.length) {
+		const resolved = opts.staffCredits;
+		// A name resolved upstream answers for the whole catalogue; one that did not
+		// falls back to the detail snapshot for that name alone.
+		const has = (a: Anime, value: string) => {
+			const ids = resolved?.get(value.toLowerCase());
+			if (ids) return ids.has(a.anime_id);
+			return animeHas(a.anime_id, 'staff', [value]);
+		};
+		hits = hits.filter(
+			(a) => staff.inc.every((value) => has(a, value)) && staff.exc.every((value) => !has(a, value))
+		);
+	}
+
+	const year = splitNeg(opts.year);
+	if (year.inc.length || year.exc.length) {
+		hits = hits.filter(
+			(a) => (!year.inc.length || year.inc.includes(String(a.season_year))) && !year.exc.includes(String(a.season_year))
+		);
+	}
+
+	const season = splitNeg(opts.season);
+	if (season.inc.length || season.exc.length) {
+		const inc = season.inc.map((v) => v.toUpperCase());
+		const exc = season.exc.map((v) => v.toUpperCase());
+		hits = hits.filter((a) => {
+			const value = String(a.season).toUpperCase();
+			return (!inc.length || inc.includes(value)) && !exc.includes(value);
+		});
+	}
+
+	const format = splitNeg(opts.format);
+	if (format.inc.length || format.exc.length) {
+		const norm = (v: string) => v.toLowerCase().replace(/[\s_-]/g, '');
+		const inc = format.inc.map(norm);
+		const exc = format.exc.map(norm);
+		hits = hits.filter((a) => {
+			const value = norm(a.format);
+			return (!inc.length || inc.includes(value)) && !exc.includes(value);
+		});
+	}
+
+	const status = splitNeg(opts.status);
+	if (status.inc.length || status.exc.length) {
+		const norm = (v: string) => v.toUpperCase().replace(/[\s-]/g, '_');
+		const inc = status.inc.map(norm);
+		const exc = status.exc.map(norm);
+		hits = hits.filter((a) => {
+			const value = norm(a.raw_status);
+			return (!inc.length || inc.includes(value)) && !exc.includes(value);
+		});
+	}
+
+	const studio = splitNeg(opts.studio);
+	if (studio.inc.length || studio.exc.length) {
+		const has = (a: Anime, value: string) =>
+			animeHas(a.anime_id, 'studio', [value]) ||
+			(a.studios ?? []).some((x) => x.toLowerCase() === value.toLowerCase());
+		hits = hits.filter(
+			(a) => studio.inc.every((value) => has(a, value)) && studio.exc.every((value) => !has(a, value))
+		);
+	}
+
+	const audio = splitNeg(opts.audio);
+	if (audio.inc.length || audio.exc.length) {
+		const matches = (a: Anime, mode: string) => {
+			const v = mode.toLowerCase();
+			return v === 'dub' ? a.dubbed > 0 : v === 'sub' ? a.subbed > 0 : a.subbed > 0 && a.dubbed > 0;
+		};
+		hits = hits.filter(
+			(a) => audio.inc.every((v) => matches(a, v)) && audio.exc.every((v) => !matches(a, v))
+		);
+	}
+
+	const rating = splitNeg(opts.rating);
+	if (rating.inc.length || rating.exc.length) {
+		const norm = (v: string) => v.toUpperCase().replace(/[\s_-]/g, '');
+		const inc = rating.inc.map(norm);
+		const exc = rating.exc.map(norm);
+		hits = hits.filter((a) => {
+			const value = norm(String(a.rating ?? ''));
+			return (!inc.length || inc.includes(value)) && !exc.includes(value);
+		});
+	}
+
 	if (opts.country) {
 		// The snapshot carries no countryOfOrigin; every seeded entry is AniList's
 		// default (Japan), so only JP matches.

@@ -7,6 +7,7 @@
 		label,
 		options = [],
 		selected = [],
+		excluded = [],
 		kind = 'grid',
 		placeholder = 'Any',
 		searchPlaceholder = 'Search...',
@@ -17,13 +18,15 @@
 		label?: string;
 		options: string[];
 		selected?: string[];
+		/** Values the reader blacklisted: an option cycles include, exclude, off. */
+		excluded?: string[];
 		kind?: MenuKind;
 		placeholder?: string;
 		searchPlaceholder?: string;
 		variant?: 'desktop' | 'mobile';
 		/** Loads one page of options from the API, as the original's pickers do. */
 		fetcher?: (query: string) => Promise<string[]>;
-		onchange: (values: string[]) => void;
+		onchange: (values: string[], excluded: string[]) => void;
 	} = $props();
 
 	let open = $state(false);
@@ -95,16 +98,36 @@
 
 	function pick(value: string) {
 		if (multi) {
-			const next = selected.includes(value)
-				? selected.filter((v) => v !== value)
-				: [...selected, value];
-			onchange(next);
+			// One option, three states: include (check), exclude (dash), off.
+			if (selected.includes(value)) {
+				onchange(
+					selected.filter((v) => v !== value),
+					[...excluded, value]
+				);
+			} else if (excluded.includes(value)) {
+				onchange(
+					selected,
+					excluded.filter((v) => v !== value)
+				);
+			} else {
+				onchange([...selected, value], excluded);
+			}
 			return;
 		}
 		// The single-select menus lead with their "Any ..." row, which clears.
 		const isAny = kind === 'list' && value === options[0];
-		onchange(isAny || selected.includes(value) ? [] : [value]);
+		onchange(isAny || selected.includes(value) ? [] : [value], []);
 		open = false;
+	}
+
+	/** The browser paints the excluded bar once `indeterminate` is set. */
+	function mixed(node: HTMLInputElement, value: boolean) {
+		node.indeterminate = value;
+		return {
+			update(next: boolean) {
+				node.indeterminate = next;
+			}
+		};
 	}
 
 	function onDocumentPointer(event: PointerEvent) {
@@ -190,6 +213,8 @@
 							checked={selected.includes(option)}
 							onchange={() => pick(option)}
 							class="custom-checkbox c-1lw77zl size-4 rounded border-gray-600 bg-gray-800 text-primary"
+										class:is-excluded={excluded.includes(option)}
+										use:mixed={excluded.includes(option)}
 						/>
 						<span
 							class="c-1lw77zl text-sm font-medium text-gray-400 transition-colors group-hover:text-white"
@@ -242,6 +267,8 @@
 							checked={selected.includes(option)}
 							onchange={() => pick(option)}
 							class="custom-checkbox c-1lw77zl rounded border-gray-600 bg-gray-800 text-primary"
+							class:is-excluded={excluded.includes(option)}
+							use:mixed={excluded.includes(option)}
 						/>
 						<span
 							class="c-1lw77zl text-sm text-gray-300 transition-colors duration-150 group-hover:text-white"

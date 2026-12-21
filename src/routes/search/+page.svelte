@@ -1,10 +1,13 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
+	import { fly } from 'svelte/transition';
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
 	import AnimeCard from '$lib/components/AnimeCard.svelte';
 	import FilterGroup from '$lib/components/FilterGroup.svelte';
 	import FilterOption from '$lib/components/FilterOption.svelte';
 	import FilterDropdown from '$lib/components/FilterDropdown.svelte';
+	import { icons } from '$lib/icons';
 
 	const data = $derived(page.data as any);
 	const params = $derived(page.url.searchParams);
@@ -38,9 +41,21 @@
 		(params.get(key) ?? '')
 			.split(',')
 			.map((v) => v.trim())
-			.filter(Boolean);
+			.filter((v) => v && !v.startsWith('!'));
+
+	const excludedValues = (key: string) =>
+		(params.get(key) ?? '')
+			.split(',')
+			.map((v) => v.trim())
+			.filter((v) => v.startsWith('!'))
+			.map((v) => v.slice(1));
 
 	let q = $state(params.get('q') ?? '');
+
+	// Chips pop in and out as filters come and go; readers who asked for less motion
+	// get the layout change without the movement.
+	const motion = typeof window !== 'undefined' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+	const chipMotion = motion ? { duration: 170, y: -6 } : { duration: 0, y: 0 };
 	let expanded = $state(false);
 
 	$effect(() => {
@@ -53,9 +68,10 @@
 		goto(`/search?${next.toString()}`, { keepFocus: true, noScroll: true });
 	}
 
-	function setValues(key: string, list: string[]) {
+	function setValues(key: string, list: string[], excluded: string[] = []) {
 		const next = new URLSearchParams(params);
-		if (list.length) next.set(key, list.join(','));
+		const entries = [...list, ...excluded.map((value) => `!${value}`)];
+		if (entries.length) next.set(key, entries.join(','));
 		else next.delete(key);
 		navigate(next);
 	}
@@ -152,7 +168,100 @@
 		navigate(next);
 	};
 
+	const FILTER_LABELS: Record<string, string> = {
+		q: 'Search',
+		genre: 'Genre',
+		tag: 'Tag',
+		character: 'Character',
+		staff: 'Staff',
+		studio: 'Studio',
+		year: 'Year',
+		season: 'Season',
+		format: 'Format',
+		status: 'Status',
+		country: 'Origin',
+		audio: 'Audio',
+		rating: 'Rating',
+		sort: 'Sort'
+	};
+
+	const filterValueLabel = (key: string, value: string) => {
+		if (key === 'season') return seasonLabel(value);
+		if (key === 'format') return formatLabel(value);
+		if (key === 'country') return originLabel(value);
+		if (key === 'sort') return SORT_LABELS[value] ?? value;
+		if (key === 'status')
+			return value
+				.replace(/_/g, ' ')
+				.toLowerCase()
+				.replace(/^./, (c) => c.toUpperCase());
+		return value;
+	};
+
+	const chips = $derived.by(() => {
+		const out: { key: string; value: string; text: string; excluded: boolean }[] = [];
+		for (const [key, raw] of params) {
+			const label = FILTER_LABELS[key];
+			if (!label || !raw) continue;
+			for (const entry of raw
+				.split(',')
+				.map((v) => v.trim())
+				.filter(Boolean)) {
+				const excluded = entry.startsWith('!');
+				const value = excluded ? entry.slice(1) : entry;
+				out.push({
+					key,
+					value,
+					excluded,
+					text: key === 'q' ? `“${value}”` : `${filterValueLabel(key, value)}`
+				});
+			}
+		}
+		return out;
+	});
+
+	function removeChip(key: string, value: string) {
+		const next = new URLSearchParams(params);
+		if (key === 'q') {
+			next.delete('q');
+			q = '';
+			return navigate(next);
+		}
+		const kept = (next.get(key) ?? '')
+			.split(',')
+			.map((v) => v.trim())
+			.filter((v) => v && v !== value);
+		if (kept.length) next.set(key, kept.join(','));
+		else next.delete(key);
+		navigate(next);
+	}
+
 	const total = $derived(data.total ?? 0);
+
+	// The count rushes from the previous number to the new one on every filter and
+	// query change, the way the original's result counter does.
+	let shownTotal = $state(0);
+
+	$effect(() => {
+		const target = total;
+		const from = untrack(() => shownTotal);
+		if (from === target) return;
+		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+			shownTotal = target;
+			return;
+		}
+		const started = performance.now();
+		const duration = Math.min(900, 220 + Math.abs(target - from) * 1.2);
+		let frame = 0;
+		const step = (now: number) => {
+			const progress = Math.min(1, (now - started) / duration);
+			const eased = 1 - Math.pow(1 - progress, 3);
+			shownTotal = Math.round(from + (target - from) * eased);
+			if (progress < 1) frame = requestAnimationFrame(step);
+		};
+		frame = requestAnimationFrame(step);
+		return () => cancelAnimationFrame(frame);
+	});
 	const results = $derived(data.data ?? []);
 	const currentPage = $derived(data.page ?? 1);
 	const totalPages = $derived(data.totalPages ?? 1);
@@ -305,7 +414,8 @@
 								searchPlaceholder=""
 								options={vocabulary.genres ?? []}
 								selected={values('genre')}
-								onchange={(list) => setValues('genre', list)}
+								excluded={excludedValues('genre')}
+								onchange={(list, excluded) => setValues('genre', list, excluded)}
 							/>
 						</div>
 						<div class="c-1lw77zl relative w-full">
@@ -319,7 +429,8 @@
 								searchPlaceholder="Search tags..."
 								options={vocabulary.tags ?? []}
 								selected={values('tag')}
-								onchange={(list) => setValues('tag', list)}
+								excluded={excludedValues('tag')}
+								onchange={(list, excluded) => setValues('tag', list, excluded)}
 							/>
 						</div>
 						<div class="c-1lw77zl relative w-full">
@@ -449,7 +560,8 @@
 										options={vocabulary.characters ?? []}
 										fetcher={facetFetch('characters')}
 										selected={values('character')}
-										onchange={(list) => setValues('character', list)}
+										excluded={excludedValues('character')}
+										onchange={(list, excluded) => setValues('character', list, excluded)}
 									/>
 								</div>
 								<div class="c-1lw77zl relative w-full">
@@ -464,7 +576,8 @@
 										options={vocabulary.staff ?? []}
 										fetcher={facetFetch('staff')}
 										selected={values('staff')}
-										onchange={(list) => setValues('staff', list)}
+										excluded={excludedValues('staff')}
+										onchange={(list, excluded) => setValues('staff', list, excluded)}
 									/>
 								</div>
 								<div class="c-1lw77zl relative w-full">
@@ -479,7 +592,8 @@
 										options={vocabulary.studios ?? []}
 										fetcher={facetFetch('studios')}
 										selected={values('studio')}
-										onchange={(list) => setValues('studio', list)}
+										excluded={excludedValues('studio')}
+										onchange={(list, excluded) => setValues('studio', list, excluded)}
 									/>
 								</div>
 								{@render controls()}
@@ -531,7 +645,8 @@
 							placeholder="Any"
 							options={vocabulary.genres ?? []}
 							selected={values('genre')}
-							onchange={(list) => setValues('genre', list)}
+							excluded={excludedValues('genre')}
+							onchange={(list, excluded) => setValues('genre', list, excluded)}
 						/>
 					</div>
 
@@ -543,7 +658,8 @@
 							searchPlaceholder="Search year..."
 							options={years}
 							selected={values('year')}
-							onchange={(list) => setValues('year', list)}
+							excluded={excludedValues('year')}
+							onchange={(list, excluded) => setValues('year', list, excluded)}
 						/>
 					</div>
 
@@ -555,7 +671,8 @@
 							searchPlaceholder="Search tags..."
 							options={vocabulary.tags ?? []}
 							selected={values('tag')}
-							onchange={(list) => setValues('tag', list)}
+							excluded={excludedValues('tag')}
+							onchange={(list, excluded) => setValues('tag', list, excluded)}
 						/>
 					</div>
 
@@ -568,7 +685,8 @@
 							options={vocabulary.characters ?? []}
 							fetcher={facetFetch('characters')}
 							selected={values('character')}
-							onchange={(list) => setValues('character', list)}
+							excluded={excludedValues('character')}
+							onchange={(list, excluded) => setValues('character', list, excluded)}
 						/>
 					</div>
 
@@ -581,7 +699,8 @@
 							options={vocabulary.staff ?? []}
 							fetcher={facetFetch('staff')}
 							selected={values('staff')}
-							onchange={(list) => setValues('staff', list)}
+							excluded={excludedValues('staff')}
+							onchange={(list, excluded) => setValues('staff', list, excluded)}
 						/>
 					</div>
 
@@ -594,7 +713,8 @@
 							options={vocabulary.studios ?? []}
 							fetcher={facetFetch('studios')}
 							selected={values('studio')}
-							onchange={(list) => setValues('studio', list)}
+							excluded={excludedValues('studio')}
+							onchange={(list, excluded) => setValues('studio', list, excluded)}
 						/>
 					</div>
 				</div>
@@ -691,8 +811,65 @@
 				<div class="c-1lw77zl mb-5 h-full w-full">
 					<div class="c-1lw77zl flex h-full w-full flex-col">
 						<h2 class="c-1lw77zl sr-only">Results</h2>
+						{#if chips.length}
+							<div
+								class="c-1lw77zl mb-3 flex flex-wrap items-center gap-2"
+								aria-label="Active filters"
+							>
+								{#each chips as chip (chip.key + ':' + (chip.excluded ? '!' : '') + chip.value)}
+									<button
+										type="button"
+										class="chip c-1lw77zl {chip.excluded ? 'chip-exclude' : ''}"
+										onclick={() => removeChip(chip.key, chip.value)}
+										aria-label="Remove filter {chip.text}"
+										title="Remove filter"
+										in:fly={chipMotion}
+										out:fly={{ duration: chipMotion.duration, y: -6 }}
+									>
+										<span class="c-1lw77zl">{chip.text}</span>
+										<svg
+											xmlns="http://www.w3.org/2000/svg"
+											viewBox="0 0 24 24"
+											fill="none"
+											stroke="currentColor"
+											stroke-width="2.5"
+											stroke-linecap="round"
+											stroke-linejoin="round"
+											aria-hidden="true"
+											class="c-1lw77zl size-3"
+										>
+											<path d="M18 6 6 18" class="c-1lw77zl"></path>
+											<path d="m6 6 12 12" class="c-1lw77zl"></path>
+										</svg>
+									</button>
+								{/each}
+								<button
+									type="button"
+									in:fly={chipMotion}
+									class="chip c-1lw77zl hover:border-red-500/60 hover:text-red-400"
+									onclick={resetAll}
+									aria-label="Clear all filters"
+									title="Clear all filters"
+								>
+									<svg
+										xmlns="http://www.w3.org/2000/svg"
+										viewBox="0 0 24 24"
+										fill="none"
+										stroke="currentColor"
+										stroke-width="2"
+										stroke-linecap="round"
+										stroke-linejoin="round"
+										aria-hidden="true"
+										class="c-1lw77zl size-3.5"
+									>
+										{@html icons.trash}
+									</svg>
+								</button>
+							</div>
+						{/if}
 						<div class="c-1lw77zl mb-4 text-sm text-gray-400">
-							<span class="c-1lw77zl tabular-nums">{total.toLocaleString('en-US')}</span> results found
+							<span class="c-1lw77zl tabular-nums">{shownTotal.toLocaleString('en-US')}</span>
+							results found
 						</div>
 
 						{#if results.length}
@@ -727,9 +904,7 @@
 											</svg>
 										</div>
 									</div>
-									<h3 class="c-1lw77zl mb-2 text-xl font-semibold text-white/90">
-										No Results Found
-									</h3>
+									<h3 class="c-1lw77zl mb-2 text-xl font-semibold text-white/90">No matches</h3>
 									<p class="c-1lw77zl mb-6 max-w-[280px] text-sm text-gray-400">
 										We couldn't find any anime that matches your current filters.
 									</p>

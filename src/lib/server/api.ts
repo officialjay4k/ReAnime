@@ -101,6 +101,7 @@ import {
 	titleFor,
 	type Anime
 } from '$lib/server/store';
+import { resolveStaffCredits } from '$lib/server/credits';
 import {
 	latestAiredItem,
 	homeLatestAired,
@@ -1485,7 +1486,7 @@ const typeaheadShape = (a: Anime) => ({
 	can_request: a.can_request
 });
 
-const searchHandler: Handler = (ctx) => {
+const searchHandler: Handler = async (ctx) => {
 	const started = Date.now();
 	const q = ctx.url.searchParams.get('q') ?? '';
 	// The original coerces a missing or non-positive limit back to 20.
@@ -1495,11 +1496,23 @@ const searchHandler: Handler = (ctx) => {
 	const page = Math.max(1, Number(ctx.url.searchParams.get('page') ?? 1) || 1);
 	const explicit = ctx.url.searchParams.get('offset');
 	const offset = explicit !== null ? Math.max(0, Number(explicit) || 0) : (page - 1) * limit;
+	// Staff lives on composer/ADR credits far beyond the mirrored detail snapshot, so a
+	// staff filter resolves the names upstream before the catalogue pass.
+	const staffRaw = ctx.url.searchParams.get('staff') ?? '';
+	const staffCredits = staffRaw
+		? await resolveStaffCredits(
+				staffRaw
+					.split(',')
+					.map((v) => v.trim().replace(/^!/, ''))
+					.filter(Boolean)
+			)
+		: undefined;
 	const results = search(q, {
 		genre: ctx.url.searchParams.get('genre') ?? undefined,
 		tag: ctx.url.searchParams.get('tag') ?? undefined,
 		character: ctx.url.searchParams.get('character') ?? undefined,
-		staff: ctx.url.searchParams.get('staff') ?? undefined,
+		staff: staffRaw || undefined,
+		staffCredits,
 		year: ctx.url.searchParams.get('year') ?? undefined,
 		format: ctx.url.searchParams.get('format') ?? undefined,
 		status: ctx.url.searchParams.get('status') ?? undefined,
