@@ -53,17 +53,17 @@
 		</svg>
 	</button>
 	{#if open}
-		<div class="rs-menu" role="listbox" aria-label="Ranking size">
+		<div class="rs-menu absolute top-full left-1/2 z-50 mt-2 flex w-max min-w-[10rem] origin-top -translate-x-1/2 flex-col animate-in fade-in-0 zoom-in-95 slide-in-from-top-1 duration-150 c-af3y0y" role="listbox" aria-label="Ranking size">
 			{#each LIMITS as option, __key (option.id + ':' + __key)}
 				<button
 					type="button"
 					role="option"
 					aria-selected={value === option.id}
-					class="rs-item"
+					class="rs-item flex items-center gap-2.5 px-3 py-2 text-left font-mono text-[.68rem] tracking-widest uppercase c-af3y0y"
 					class:rs-active={value === option.id}
 					onclick={() => pick(option.id)}
 				>
-					{option.label}
+					<span class="rs-mark c-af3y0y"></span> {option.label}
 				</button>
 			{/each}
 		</div>

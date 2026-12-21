@@ -1,0 +1,393 @@
+{
+ "ref": {
+  "title": "Leaderboard | Re:ANIME",
+  "h1": "HALL OF FAME",
+  "periodBtns": [
+   {
+    "t": "This Week",
+    "cls": "rs-trigger flex items-center gap-1.5 px-2.5 py-1 font-mono tracking-wi",
+    "tag": "BUTTON",
+    "pressed": null
+   },
+   {
+    "t": "This Week",
+    "cls": "rs-trigger flex items-center gap-1.5 px-2.5 py-1 font-mono tracking-wi",
+    "tag": "BUTTON",
+    "pressed": null
+   }
+  ],
+  "btns": [
+   {
+    "t": "Search anime... ⌘ S",
+    "cls": "hidden min-w-[260px] items-center gap-3 rounded-xl border border-white/20 bg-bla",
+    "aria": null
+   },
+   {
+    "t": "EN JP",
+    "cls": "title-lang mr-1 c-1xr3cp0",
+    "aria": "EN JP: anime titles in English. Switch to Japanese (romaji)"
+   },
+   {
+    "t": "Try it",
+    "cls": "xt-tip-try c-hqtvcl",
+    "aria": null
+   },
+   {
+    "t": "Sign In",
+    "cls": "header-cta c-1xr3cp0 drts",
+    "aria": null
+   },
+   {
+    "t": "Less",
+    "cls": "sb-item sb-more-toggle c-1ivvt36 is-open",
+    "aria": "Show less"
+   },
+   {
+    "t": "Hide sidebar",
+    "cls": "sb-item c-1ivvt36",
+    "aria": "Hide sidebar"
+   },
+   {
+    "t": "This Week",
+    "cls": "rs-trigger flex items-center gap-1.5 px-2.5 py-1 font-mono tracking-widest upper",
+    "aria": null
+   },
+   {
+    "t": "66",
+    "cls": "relative z-10 flex items-center gap-1.5 transition-colors text-[#9ca3af] hover:t",
+    "aria": "66 likes. Like this comment"
+   },
+   {
+    "t": "0",
+    "cls": "relative z-10 flex items-center gap-1.5 transition-colors text-[#9ca3af] hover:t",
+    "aria": "0 dislikes. Dislike this comment"
+   },
+   {
+    "t": "64",
+    "cls": "relative z-10 flex items-center gap-1.5 transition-colors text-[#9ca3af] hover:t",
+    "aria": "64 likes. Like this comment"
+   },
+   {
+    "t": "0",
+    "cls": "relative z-10 flex items-center gap-1.5 transition-colors text-[#9ca3af] hover:t",
+    "aria": "0 dislikes. Dislike this comment"
+   },
+   {
+    "t": "53",
+    "cls": "relative z-10 flex items-center gap-1.5 transition-colors text-[#9ca3af] hover:t",
+    "aria": "53 likes. Like this comment"
+   },
+   {
+    "t": "1",
+    "cls": "relative z-10 flex items-center gap-1.5 transition-colors text-[#9ca3af] hover:t",
+    "aria": "1 dislikes. Dislike this comment"
+   },
+   {
+    "t": "48",
+    "cls": "relative z-10 flex items-center gap-1.5 transition-colors text-[#9ca3af] hover:t",
+    "aria": "48 likes. Like this comment"
+   },
+   {
+    "t": "0",
+    "cls": "relative z-10 flex items-center gap-1.5 transition-colors text-[#9ca3af] hover:t",
+    "aria": "0 dislikes. Dislike this comment"
+   },
+   {
+    "t": "View all 20",
+    "cls": "dg-more mt-3 flex w-full items-center justify-center gap-2 py-2.5 text-[.62rem] ",
+    "aria": null
+   },
+   {
+    "t": "This Week • Top 10",
+    "cls": "rs-trigger flex items-center gap-1.5 px-2.5 py-1 font-mono tracking-widest upper",
+    "aria": null
+   },
+   {
+    "t": "This Week",
+    "cls": "rs-trigger flex items-center gap-1.5 px-2.5 py-1 font-mono tracking-widest upper",
+    "aria": null
+   },
+   {
+    "t": "View all 20",
+    "cls": "dg-more mt-3 flex w-full items-center justify-center gap-2 py-2.5 text-[.62rem] ",
+    "aria": null
+   },
+   {
+    "t": "EN / JP",
+    "cls": "group flex items-center gap-1 rounded-lg p-1.5 text-[11px] leading-4 font-bold t",
+    "aria": "EN JP: anime titles in English. Switch to Japanese (romaji)"
+   },
+   {
+    "t": "News",
+    "cls": "cursor-pointer border-0 bg-transparent p-0 text-xs text-gray-400 transition-colo",
+    "aria": null
+   },
+   {
+    "t": "Privacy",
+    "cls": "cursor-pointer border-0 bg-transparent p-0 text-xs text-gray-400 transition-colo",
+    "aria": null
+   },
+   {
+    "t": "Terms",
+    "cls": "cursor-pointer border-0 bg-transparent p-0 text-xs text-gray-400 transition-colo",
+    "aria": null
+   },
+   {
+    "t": "Contact",
+    "cls": "cursor-pointer border-0 bg-transparent p-0 text-xs text-gray-400 transition-colo",
+    "aria": null
+   },
+   {
+    "t": "Status",
+    "cls": "cursor-pointer border-0 bg-transparent p-0 text-xs text-gray-400 transition-colo",
+    "aria": null
+   },
+   {
+    "t": "Home",
+    "cls": "bn-item c-1hpruo1",
+    "aria": null
+   }
+  ],
+  "comments": [
+   "1 Kmax • 1d ago This doesn't even have have official subs yet we put hours to bring it to ",
+   "2 bongrip • 2d ago Ah-Duo’s reaction to Jinshi and Basen almost kissing is frying me 😭😭 ",
+   "3 bongrip • 1d ago _The leaves of a clover are said to each contain one thing. In the firs",
+   "4 bongrip • 1d ago ASTA IS ACTUALLY HIM [image] 48 0 3",
+   "No slurs or hate. Never attack anyone for their race, religion, sexuality, gender or disab",
+   "No religion arguments. This is an anime chat. Attacking or preaching a faith, arguing whic"
+  ],
+  "votes": [
+   {
+    "cls": "relative z-10 flex items-center gap-1.5 transition-colors te",
+    "aria": "66 likes. Like this comment",
+    "html": "<button type=\"button\" aria-pressed=\"false\" aria-label=\"66 likes. Like this comment\" class=\"relative z-10 flex items-center gap-1.5 transition-colors text-[#9ca3"
+   },
+   {
+    "cls": "relative z-10 flex items-center gap-1.5 transition-colors te",
+    "aria": "0 dislikes. Dislike this comment",
+    "html": "<button type=\"button\" aria-pressed=\"false\" aria-label=\"0 dislikes. Dislike this comment\" class=\"relative z-10 flex items-center gap-1.5 transition-colors text-["
+   },
+   {
+    "cls": "relative z-10 flex items-center gap-1.5 transition-colors te",
+    "aria": "64 likes. Like this comment",
+    "html": "<button type=\"button\" aria-pressed=\"false\" aria-label=\"64 likes. Like this comment\" class=\"relative z-10 flex items-center gap-1.5 transition-colors text-[#9ca3"
+   },
+   {
+    "cls": "relative z-10 flex items-center gap-1.5 transition-colors te",
+    "aria": "0 dislikes. Dislike this comment",
+    "html": "<button type=\"button\" aria-pressed=\"false\" aria-label=\"0 dislikes. Dislike this comment\" class=\"relative z-10 flex items-center gap-1.5 transition-colors text-["
+   },
+   {
+    "cls": "relative z-10 flex items-center gap-1.5 transition-colors te",
+    "aria": "53 likes. Like this comment",
+    "html": "<button type=\"button\" aria-pressed=\"false\" aria-label=\"53 likes. Like this comment\" class=\"relative z-10 flex items-center gap-1.5 transition-colors text-[#9ca3"
+   },
+   {
+    "cls": "relative z-10 flex items-center gap-1.5 transition-colors te",
+    "aria": "1 dislikes. Dislike this comment",
+    "html": "<button type=\"button\" aria-pressed=\"false\" aria-label=\"1 dislikes. Dislike this comment\" class=\"relative z-10 flex items-center gap-1.5 transition-colors text-["
+   },
+   {
+    "cls": "relative z-10 flex items-center gap-1.5 transition-colors te",
+    "aria": "48 likes. Like this comment",
+    "html": "<button type=\"button\" aria-pressed=\"false\" aria-label=\"48 likes. Like this comment\" class=\"relative z-10 flex items-center gap-1.5 transition-colors text-[#9ca3"
+   },
+   {
+    "cls": "relative z-10 flex items-center gap-1.5 transition-colors te",
+    "aria": "0 dislikes. Dislike this comment",
+    "html": "<button type=\"button\" aria-pressed=\"false\" aria-label=\"0 dislikes. Dislike this comment\" class=\"relative z-10 flex items-center gap-1.5 transition-colors text-["
+   }
+  ]
+ },
+ "ours": {
+  "title": "Leaderboard | Re:ANIME",
+  "h1": "HALL OF FAME",
+  "periodBtns": [
+   {
+    "t": "This Week",
+    "cls": "rs-trigger flex items-center gap-1.5 px-2.5 py-1 font-mono tracking-wi",
+    "tag": "BUTTON",
+    "pressed": null
+   },
+   {
+    "t": "This Week",
+    "cls": "rs-trigger flex items-center gap-1.5 px-2.5 py-1 font-mono tracking-wi",
+    "tag": "BUTTON",
+    "pressed": null
+   },
+   {
+    "t": "This Week",
+    "cls": "rs-trigger flex items-center gap-1.5 px-2.5 py-1 font-mono tracking-wi",
+    "tag": "BUTTON",
+    "pressed": null
+   }
+  ],
+  "btns": [
+   {
+    "t": "Search anime... ⌘ S",
+    "cls": "hidden min-w-[260px] items-center gap-3 rounded-xl border border-white/20 bg-bla",
+    "aria": null
+   },
+   {
+    "t": "EN JP",
+    "cls": "title-lang mr-1 c-1xr3cp0",
+    "aria": "EN JP: anime titles in English. Switch to Japanese (romaji)"
+   },
+   {
+    "t": "Try it",
+    "cls": "xt-tip-try c-hqtvcl",
+    "aria": null
+   },
+   {
+    "t": "Sign In",
+    "cls": "header-cta c-1xr3cp0 drts",
+    "aria": null
+   },
+   {
+    "t": "Less",
+    "cls": "sb-item sb-more-toggle c-1ivvt36 is-open",
+    "aria": "Show less"
+   },
+   {
+    "t": "Hide sidebar",
+    "cls": "sb-item c-1ivvt36",
+    "aria": "Hide sidebar"
+   },
+   {
+    "t": "This Week",
+    "cls": "rs-trigger flex items-center gap-1.5 px-2.5 py-1 font-mono tracking-widest upper",
+    "aria": null
+   },
+   {
+    "t": "48",
+    "cls": "relative z-10 flex items-center gap-1.5 transition-colors text-[#9ca3af] hover:t",
+    "aria": "48 likes. Like this comment"
+   },
+   {
+    "t": "0",
+    "cls": "relative z-10 flex items-center gap-1.5 transition-colors text-[#9ca3af] hover:t",
+    "aria": "0 dislikes. Dislike this comment"
+   },
+   {
+    "t": "34",
+    "cls": "relative z-10 flex items-center gap-1.5 transition-colors text-[#9ca3af] hover:t",
+    "aria": "34 likes. Like this comment"
+   },
+   {
+    "t": "0",
+    "cls": "relative z-10 flex items-center gap-1.5 transition-colors text-[#9ca3af] hover:t",
+    "aria": "0 dislikes. Dislike this comment"
+   },
+   {
+    "t": "26",
+    "cls": "relative z-10 flex items-center gap-1.5 transition-colors text-[#9ca3af] hover:t",
+    "aria": "26 likes. Like this comment"
+   },
+   {
+    "t": "0",
+    "cls": "relative z-10 flex items-center gap-1.5 transition-colors text-[#9ca3af] hover:t",
+    "aria": "0 dislikes. Dislike this comment"
+   },
+   {
+    "t": "21",
+    "cls": "relative z-10 flex items-center gap-1.5 transition-colors text-[#9ca3af] hover:t",
+    "aria": "21 likes. Like this comment"
+   },
+   {
+    "t": "0",
+    "cls": "relative z-10 flex items-center gap-1.5 transition-colors text-[#9ca3af] hover:t",
+    "aria": "0 dislikes. Dislike this comment"
+   },
+   {
+    "t": "This Week",
+    "cls": "rs-trigger flex items-center gap-1.5 px-2.5 py-1 font-mono tracking-widest upper",
+    "aria": null
+   },
+   {
+    "t": "Top 10",
+    "cls": "rs-trigger flex items-center gap-1.5 px-2.5 py-1 font-mono tracking-widest upper",
+    "aria": null
+   },
+   {
+    "t": "Invite a friend",
+    "cls": "text-[9px] md:text-[11px] font-bold uppercase tracking-wider text-primary hover:",
+    "aria": null
+   },
+   {
+    "t": "Invite a friend",
+    "cls": "text-[9px] md:text-[11px] font-bold uppercase tracking-wider text-primary hover:",
+    "aria": null
+   },
+   {
+    "t": "This Week",
+    "cls": "rs-trigger flex items-center gap-1.5 px-2.5 py-1 font-mono tracking-widest upper",
+    "aria": null
+   },
+   {
+    "t": "Open global chat.   0 here",
+    "cls": "gc-live c-87anbi s-FW0sCHaT7f40",
+    "aria": null
+   },
+   {
+    "t": "I agree",
+    "cls": "gc-rules-ok c-87anbi s-FW0sCHaT7f40",
+    "aria": null
+   },
+   {
+    "t": "EN / JP",
+    "cls": "group flex items-center gap-1 rounded-lg p-1.5 text-[11px] leading-4 font-bold t",
+    "aria": "EN JP: anime titles in English. Switch to Japanese (romaji)"
+   }
+  ],
+  "comments": [
+   "1 bongrip • 2mo ago I came back for Maomao, not to defend my master's thesis in Chinese im",
+   "2 YuriDopted • 2mo ago this has unnecessarily good animation 34 0 0",
+   "3 Kany • 2mo ago I've seen enough, give this anime of the year award 26 0 0",
+   "4 hzfa • 2mo ago the subs are way too fast 21 0 0",
+   "No slurs or hate. Never attack anyone for their race, religion, sexuality, gender or disab",
+   "No religion arguments. This is an anime chat. Attacking or preaching a faith, arguing whic"
+  ],
+  "votes": [
+   {
+    "cls": "relative z-10 flex items-center gap-1.5 transition-colors te",
+    "aria": "48 likes. Like this comment",
+    "html": "<button type=\"button\" aria-label=\"48 likes. Like this comment\" aria-pressed=\"false\" class=\"relative z-10 flex items-center gap-1.5 transition-colors text-[#9ca3"
+   },
+   {
+    "cls": "relative z-10 flex items-center gap-1.5 transition-colors te",
+    "aria": "0 dislikes. Dislike this comment",
+    "html": "<button type=\"button\" aria-label=\"0 dislikes. Dislike this comment\" aria-pressed=\"false\" class=\"relative z-10 flex items-center gap-1.5 transition-colors text-["
+   },
+   {
+    "cls": "relative z-10 flex items-center gap-1.5 transition-colors te",
+    "aria": "34 likes. Like this comment",
+    "html": "<button type=\"button\" aria-label=\"34 likes. Like this comment\" aria-pressed=\"false\" class=\"relative z-10 flex items-center gap-1.5 transition-colors text-[#9ca3"
+   },
+   {
+    "cls": "relative z-10 flex items-center gap-1.5 transition-colors te",
+    "aria": "0 dislikes. Dislike this comment",
+    "html": "<button type=\"button\" aria-label=\"0 dislikes. Dislike this comment\" aria-pressed=\"false\" class=\"relative z-10 flex items-center gap-1.5 transition-colors text-["
+   },
+   {
+    "cls": "relative z-10 flex items-center gap-1.5 transition-colors te",
+    "aria": "26 likes. Like this comment",
+    "html": "<button type=\"button\" aria-label=\"26 likes. Like this comment\" aria-pressed=\"false\" class=\"relative z-10 flex items-center gap-1.5 transition-colors text-[#9ca3"
+   },
+   {
+    "cls": "relative z-10 flex items-center gap-1.5 transition-colors te",
+    "aria": "0 dislikes. Dislike this comment",
+    "html": "<button type=\"button\" aria-label=\"0 dislikes. Dislike this comment\" aria-pressed=\"false\" class=\"relative z-10 flex items-center gap-1.5 transition-colors text-["
+   },
+   {
+    "cls": "relative z-10 flex items-center gap-1.5 transition-colors te",
+    "aria": "21 likes. Like this comment",
+    "html": "<button type=\"button\" aria-label=\"21 likes. Like this comment\" aria-pressed=\"false\" class=\"relative z-10 flex items-center gap-1.5 transition-colors text-[#9ca3"
+   },
+   {
+    "cls": "relative z-10 flex items-center gap-1.5 transition-colors te",
+    "aria": "0 dislikes. Dislike this comment",
+    "html": "<button type=\"button\" aria-label=\"0 dislikes. Dislike this comment\" aria-pressed=\"false\" class=\"relative z-10 flex items-center gap-1.5 transition-colors text-["
+   }
+  ]
+ }
+}

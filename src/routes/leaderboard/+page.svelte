@@ -55,31 +55,24 @@
 		user_vote?: Vote;
 	}
 
-	/** Optimistic so the tap lands instantly; the server's counters win once they
-	 *  arrive, and a failed request puts everything back. */
+	/** The server owns both counters. A signed-out tap is refused, and the counts
+	 *  stay exactly where they were — the reference does not bump them either. */
 	async function vote(c: CommentVote, want: 1 | -1) {
 		if (!c.id) return;
 		const prev = c.user_vote ?? 0;
 		const next: Vote = prev === want ? 0 : want;
-		const set = (likes: number, dislikes: number, vote: Vote) => {
-			c.likes = String(Math.max(0, likes));
-			c.dislikes = String(Math.max(0, dislikes));
-			c.user_vote = vote;
-			rankings = { ...rankings };
-		};
-		set(
-			Number(c.likes) + (next === 1 ? 1 : 0) - (prev === 1 ? 1 : 0),
-			Number(c.dislikes) + (next === -1 ? 1 : 0) - (prev === -1 ? 1 : 0),
-			next
-		);
 		const res = await fetch(`/api/v1/community/comments/${c.id}/vote`, {
 			method: 'POST',
 			headers: { 'content-type': 'application/json' },
 			body: JSON.stringify({ direction: next })
 		}).catch(() => null);
-		if (!res?.ok) return set(Number(c.likes), Number(c.dislikes), prev);
+		if (!res?.ok) return;
 		const saved = await res.json().catch(() => null);
-		if (saved?.success) set(saved.likes, saved.dislikes, saved.user_vote ?? 0);
+		if (!saved?.success) return;
+		c.likes = String(Math.max(0, Number(saved.likes)));
+		c.dislikes = String(Math.max(0, Number(saved.dislikes)));
+		c.user_vote = saved.user_vote ?? 0;
+		rankings = { ...rankings };
 	}
 
 	const rank = $derived(rankings);

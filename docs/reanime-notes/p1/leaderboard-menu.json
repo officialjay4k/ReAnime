@@ -1,0 +1,70 @@
+{
+ "ref": {
+  "menu": {
+   "menuHtml": "<div class=\"rs-menu absolute top-full left-1/2 z-50 mt-2 flex w-max min-w-[10rem] origin-top -translate-x-1/2 flex-col animate-in fade-in-0 zoom-in-95 slide-in-from-top-1 duration-150 c-af3y0y\" role=\"listbox\" tabindex=\"-1\"><button type=\"button\" role=\"option\" aria-selected=\"false\" class=\"rs-item flex items-center gap-2.5 px-3 py-2 text-left font-mono text-[.68rem] tracking-widest uppercase c-af3y0y\"><span class=\"rs-mark c-af3y0y\"></span> Today</button><button type=\"button\" role=\"option\" aria-selected=\"true\" class=\"rs-item flex items-center gap-2.5 px-3 py-2 text-left font-mono text-[.68rem] tracking-widest uppercase c-af3y0y rs-active\"><span class=\"rs-mark c-af3y0y\"></span> This Week</button>",
+   "items": [
+    {
+     "t": "Today",
+     "cls": "rs-item flex items-center gap-2.5 px-3 py-2 text-left font-mono text-[.68rem] tracking-wid",
+     "state": null
+    },
+    {
+     "t": "This Week",
+     "cls": "rs-item flex items-center gap-2.5 px-3 py-2 text-left font-mono text-[.68rem] tracking-wid",
+     "state": null
+    },
+    {
+     "t": "This Month",
+     "cls": "rs-item flex items-center gap-2.5 px-3 py-2 text-left font-mono text-[.68rem] tracking-wid",
+     "state": null
+    }
+   ]
+  },
+  "labels": [
+   "0 dislikes. Dislike this comment",
+   "0 dislikes. Dislike this comment",
+   "0 dislikes. Dislike this comment",
+   "0 dislikes. Dislike this comment",
+   "0 dislikes. Dislike this comment",
+   "0 dislikes. Dislike this comment"
+  ],
+  "net": [
+   "200 /api/v1/community/unread-count"
+  ]
+ },
+ "ours": {
+  "menu": {
+   "menuHtml": "<div class=\"rs-menu\" role=\"listbox\" aria-label=\"Time range\"><button type=\"button\" role=\"option\" aria-selected=\"false\" class=\"rs-item\">Today</button><button type=\"button\" role=\"option\" aria-selected=\"true\" class=\"rs-item rs-active\">This Week</button><button type=\"button\" role=\"option\" aria-selected=\"false\" class=\"rs-item\">This Month</button></div>",
+   "items": [
+    {
+     "t": "Today",
+     "cls": "rs-item",
+     "state": null
+    },
+    {
+     "t": "This Week",
+     "cls": "rs-item rs-active",
+     "state": null
+    },
+    {
+     "t": "This Month",
+     "cls": "rs-item",
+     "state": null
+    }
+   ]
+  },
+  "labels": [
+   "0 dislikes. Dislike this comment",
+   "1 dislikes. Dislike this comment",
+   "1 dislikes. Dislike this comment",
+   "2 dislikes. Dislike this comment",
+   "2 dislikes. Dislike this comment",
+   "3 dislikes. Dislike this comment"
+  ],
+  "net": [
+   "200 /api/v1/chat/messages",
+   "200 /api/v1/radio",
+   "401 /api/v1/community/comments/rc_6ac0abd130dfdceb56b6/vote"
+  ]
+ }
+}

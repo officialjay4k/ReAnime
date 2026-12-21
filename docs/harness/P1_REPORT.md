@@ -30,6 +30,24 @@ resolver already strips, so every slide opens. `/anime/<id>` used to 404 on any 
 the mirror had not captured; it now resolves through AniList and only 404s when the
 resolver finds nothing (checked both ways).
 
+## 4. Leaderboard — the vote counter and the range menu
+
+**Reference.** Signed out, tapping a comment's dislike does nothing: the counter
+stays at `0 dislikes` on every tap. The range menu is
+`rs-menu absolute top-full left-1/2 z-50 mt-2 flex w-max min-w-[10rem] origin-top
+-translate-x-1/2 flex-col animate-in fade-in-0 zoom-in-95 slide-in-from-top-1
+duration-150`, and each row is
+`rs-item flex items-center gap-2.5 px-3 py-2 text-left font-mono text-[.68rem]
+tracking-widest uppercase` with a `<span class="rs-mark">` marker; the current row
+adds `rs-active` and `aria-selected="true"`.
+
+**This build.** The vote was optimistic and its rollback read the already-bumped
+values, so each signed-out tap added one forever. The server owns both counters
+now: a refused request leaves them alone. The menu markup carries the reference's
+class strings and marker. Verified: three taps hold at `0 dislikes`, and the open
+menu reads `Today / This Week (aria-selected) / This Month` with the reference's
+classes.
+
 ## 6. Header — language switch, JP fallback, scroll fade
 
 **Reference.** The switch is one `<button class="title-lang" aria-pressed>` with a
