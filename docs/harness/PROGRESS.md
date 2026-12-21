@@ -4464,3 +4464,17 @@ be exercised this session — the reference's continue-watching rail only render
 for a signed-in account, the owner's reanime.cz credential is not present in this
 conversation, and headless playback does not write progress, so our own rail
 never appeared either. Logged as UNKNOWN, not as verified.
+
+### Provider row in the server-rendered document (2026-12-21)
+The chips used to exist only after the first resolve answered, so the row was
+empty in the HTML a crawler or a cold viewer received. `PLACEHOLDER_LADDER`
+(HD-2, HD-1, HD-3..HD-6) now renders whenever the episode has no answer yet, so
+`curl` of the watch page returns 24 `Switch to HD-n server` buttons — six per row
+times the two rows times the desktop/mobile layouts — plus the `SUB:` and `DUB:`
+row labels. Real sources replace the placeholders as soon as the sweep lands, and
+`empty` still consults the resolved list, so "No source" is not hidden by them.
+Measured on the live worker: cold TTFB 1.78 s (first request after a deploy),
+warm TTFB 0.23–0.45 s, total 0.34–0.51 s; the video element is 1440 px wide and
+`currentTime` advances, so playback is unaffected. Clicking a placeholder that the
+episode really has switches source (`?ep=1&lang=sub&server=HD-5`, chip pressed);
+after a resolve the row shows the providers that answered.
