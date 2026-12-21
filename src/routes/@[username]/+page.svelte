@@ -5,6 +5,7 @@
 	import { toasts } from '$lib/stores/app.svelte';
 	import { etDate } from '$lib/time';
 	import { tierForLevel } from '$lib/tier';
+	import StatsCard from '$lib/components/StatsCard.svelte';
 
 	const data = $derived(page.data as any);
 	const user = $derived(data.user);
@@ -31,6 +32,23 @@
 	] as const;
 	type TabName = (typeof TABS)[number]['name'];
 	let tab = $state<TabName>('All');
+	let optionsOpen = $state(false);
+	let cardOpen = $state(false);
+	const metrics = $derived({
+		grind: data.statsPublic?.episodesWatched ?? 0,
+		yapper: 0,
+		support: data.friends ?? 0,
+		binge: data.statsPublic?.inList?.completed ?? 0,
+		streak: data.statsPublic?.daysWatched ?? 0
+	});
+	async function copyProfileUrl() {
+		try {
+			await navigator.clipboard.writeText(`${location.origin}/@${user?.username ?? ''}`);
+			toasts.push('Profile URL copied', undefined, 'success');
+		} catch {
+			toasts.push('Could not copy the link', undefined, 'error');
+		}
+	}
 	const statusOf = (anime: any) =>
 		String(anime?.status ?? anime?.watch_status ?? '')
 			.trim()
@@ -93,8 +111,13 @@
 							style="inset:-18%;width:136%;height:136%"
 						/>
 					{/if}
-					<span class="pf-lv" aria-label="Level {xp.level}"
-						><span class="pf-lv-label">LV</span><span class="pf-lv-num">{xp.level}</span></span
+					<button
+						type="button"
+						class="pf-lv"
+						aria-label="LV {xp.level}, view player stats"
+						title="Level {xp.level} ({tier.label}) — Click to view Stats Card"
+						onclick={() => (cardOpen = true)}
+						><span class="pf-lv-label">LV</span><span class="pf-lv-num">{xp.level}</span></button
 					>
 				</div>
 
@@ -102,33 +125,39 @@
 					<div class="pf-name-row">
 						<h1 class="pf-name {tier.nameTrophyClass}">{user?.displayName || user?.username}</h1>
 						<div class="pf-icons">
-							<a href="/support" aria-label="About this profile">
-								<svg
-									viewBox="0 0 24 24"
-									fill="none"
-									stroke="currentColor"
-									stroke-width="2"
-									aria-hidden="true"
-									><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></svg
+							<div class="pf-options">
+								<button
+									type="button"
+									aria-label="Profile options"
+									title="Profile Info"
+									aria-expanded={optionsOpen}
+									onclick={() => (optionsOpen = !optionsOpen)}
 								>
-							</a>
-							<button type="button" aria-label="Copy profile link" onclick={copyLink}>
+									<svg
+										viewBox="0 0 24 24"
+										fill="none"
+										stroke="currentColor"
+										stroke-width="2"
+										aria-hidden="true"
+										><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></svg
+									>
+								</button>
+								{#if optionsOpen}
+									<div class="pf-menu" role="menu">
+										<p class="pf-menu-note">Also known as #{user?.username}</p>
+										<button type="button" role="menuitem" onclick={copyProfileUrl}
+											>Copy Profile URL</button
+										>
+									</div>
+								{/if}
+							</div>
+							<a href="/@{user?.username}/activity" aria-label="Activity">
 								<svg
 									viewBox="0 0 24 24"
 									fill="none"
 									stroke="currentColor"
 									stroke-width="2"
-									aria-hidden="true"
-									><circle cx="12" cy="8" r="3.5" /><path d="M5 20c0-3.5 3-6 7-6s7 2.5 7 6" /></svg
-								>
-							</button>
-							<a href="/leaderboard" aria-label="Activity">
-								<svg
-									viewBox="0 0 24 24"
-									fill="none"
-									stroke="currentColor"
-									stroke-width="2"
-									aria-hidden="true"><path d="M3 12h4l2.5-6 4 12 2.5-6h5" /></svg
+									aria-hidden="true"><path d="M3 12h3l2-5 3 10 2.5-5H21" /></svg
 								>
 							</a>
 						</div>
@@ -172,6 +201,7 @@
 							<span class="pf-xp-value">{intoLabel} / {needLabel} XP</span>
 						</div>
 						<div class="pf-bar"><div class="pf-bar-fill" style="width:{pct}%"></div></div>
+						<span class="pf-xp-more">XP details and daily limits</span>
 					</a>
 				</div>
 			</div>
@@ -307,8 +337,8 @@
 						</div>
 					{:else}
 						<div class="pf-empty">
-							<h3>Nothing here yet</h3>
-							<p>No anime in {tab}.</p>
+							<h3>No Anime Found</h3>
+							<p>Nothing in {tab}.</p>
 						</div>
 					{/if}
 				{:else}
@@ -323,7 +353,7 @@
 								><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M8 9h8M8 13h5" /></svg
 							>
 						</div>
-						<h3>Nothing here yet</h3>
+						<h3>No Anime Found</h3>
 						<p>This user has not added anything to their watchlist.</p>
 					</div>
 				{/if}
@@ -331,6 +361,8 @@
 		</section>
 	</div>
 </div>
+
+<StatsCard bind:open={cardOpen} username={user?.username ?? ''} level={xp.level} {metrics} />
 
 <style>
 	.pf {
@@ -555,6 +587,48 @@
 		border-radius: 999px;
 		background: var(--primary);
 		transition: width 0.5s cubic-bezier(0.2, 0.9, 0.24, 1);
+	}
+	.pf-options {
+		position: relative;
+	}
+	.pf-menu {
+		position: absolute;
+		top: calc(100% + 8px);
+		left: 0;
+		z-index: 60;
+		display: flex;
+		min-width: 208px;
+		flex-direction: column;
+		gap: 2px;
+		padding: 8px;
+		background: #0b0c10;
+		border: 1px solid rgb(255 255 255 / 0.09);
+		border-radius: 10px;
+		box-shadow: 0 18px 40px -12px #000c;
+	}
+	.pf-menu-note {
+		padding: 4px 8px 6px;
+		font-size: 0.72rem;
+		color: #8b929e;
+	}
+	.pf-menu button {
+		min-height: 36px;
+		padding: 0 8px;
+		font-size: 0.82rem;
+		color: #d1d5db;
+		text-align: left;
+		border-radius: 6px;
+	}
+	.pf-menu button:hover {
+		color: #fff;
+		background: rgb(255 255 255 / 0.06);
+	}
+	.pf-xp-more {
+		display: block;
+		margin-top: 6px;
+		font-size: 0.7rem;
+		color: #8b929e;
+		text-align: right;
 	}
 	.pf-stats {
 		display: flex;

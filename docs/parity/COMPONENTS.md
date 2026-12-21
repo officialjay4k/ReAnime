@@ -85,3 +85,29 @@ The reference's heading is simply the display name it stores (no `text-transform
 falls back to the username when an account has no display name, which is why the local
 capture reads `J5rdyn`. Both accounts here are real and neither has filled a display name,
 so nothing needs changing — and nothing will be seeded to make it look busier.
+
+## Public profile — three surfaces (measured 2026-12-16, logged in as the throwaway account)
+
+Source of truth: `ref-profile-1440.png`, `ref-profile-public-1440.png`, `ref-activity-1440.png`,
+`ref-stats-card-1440.png` next to `ours-*` captures.
+
+1. **Main profile** (`/@name`)
+   - Level crest is a *button*: `aria-label="LV 23, view player stats"`, `title="Level 23 (Silver) — Click to view Stats Card"`.
+   - Name row has two icon buttons, not three: `Profile options` (opens `Also known as #handle` +
+     `Copy Profile URL`) and an activity pulse icon linking to `/@name/activity`.
+   - XP block: `Level n` / `n / n XP` plus a right-aligned `XP details and daily limits` line under the bar.
+   - Big stats are bare columns (no boxes): number above small uppercase label.
+   - Watchlist tabs are `<button>` chips `Label (count)`, active = primary bg + black text, inactive =
+     `#141414` + gray-400 with per-status lucide icon colour; zero-count tabs still render.
+   - Empty/private states: `Private Watchlist` / `No Anime Found`.
+2. **Activity** (`/@name/activity`) — `Past year` heatmap (53×7, month letters, Less/More swatches),
+   `Library` donut + three percentage bars, range tabs `30 days | 90 days | 1 year | All time`,
+   six tiles (Watch time, Episodes, Anime, Completed, Comments, Active days n/30), then
+   `Watch time` line panel, `Top genres`, `When they watch` 7×24 grid, `Most watched`.
+   Our build keeps the exact geometry; every number comes from `/api/v1/public/<name>/stats`
+   (real rows only — both v2 accounts are empty, so 0s render, matching the reference's empty state).
+3. **Stats card modal** (from the level crest) — 360px card, `PROFILE STATS` + `LV n` chip,
+   `USR_ID // @NAME`, dashed green rule, 5-axis radar (`GRIND`, `YAPPER`, `SUPPORT`, `BINGE`,
+   `STREAK`) with `▾ value` chips, footer brand + `DATA_LINK_SECURE / SYS.REPORT`, and the
+   floating download/reset/close stack to the right. Implemented in `src/lib/components/StatsCard.svelte`;
+   axes are fed from real stats (episodes, friends, completed, active days) and read 0 when empty.
