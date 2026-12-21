@@ -1,0 +1,930 @@
+[
+ {
+  "n": 1,
+  "name": "toolbar-hover-theater",
+  "before": {
+   "dialogs": [],
+   "tips": [],
+   "pressed": [
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Switch the Christmas look on=false",
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Slot 1: 👍=true",
+    "Slot 2: ❤️=false",
+    "Slot 3: 😂=false",
+    "Slot 4: 😮=false",
+    "Slot 5: 😭=false",
+    "Slot 6: 🔥=false"
+   ],
+   "theatre": false,
+   "hasRating": true,
+   "caption": "9.6 · 7639 votes",
+   "rated": false,
+   "url": "/watch/one-piece-xamk74?ep=1&lang=dub",
+   "scrollY": 0,
+   "sortActive": [
+    "Newest"
+   ]
+  },
+  "after": {
+   "dialogs": [],
+   "tips": [
+    "Enable Theater Mode"
+   ],
+   "pressed": [
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Switch the Christmas look on=false",
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Slot 1: 👍=true",
+    "Slot 2: ❤️=false",
+    "Slot 3: 😂=false",
+    "Slot 4: 😮=false",
+    "Slot 5: 😭=false",
+    "Slot 6: 🔥=false"
+   ],
+   "theatre": false,
+   "hasRating": true,
+   "caption": "9.6 · 7639 votes",
+   "rated": false,
+   "url": "/watch/one-piece-xamk74?ep=1&lang=dub",
+   "scrollY": 0,
+   "sortActive": [
+    "Newest"
+   ]
+  }
+ },
+ {
+  "n": 2,
+  "name": "toolbar-hover-keys",
+  "before": {
+   "dialogs": [],
+   "tips": [
+    "Enable Theater Mode"
+   ],
+   "pressed": [
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Switch the Christmas look on=false",
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Slot 1: 👍=true",
+    "Slot 2: ❤️=false",
+    "Slot 3: 😂=false",
+    "Slot 4: 😮=false",
+    "Slot 5: 😭=false",
+    "Slot 6: 🔥=false"
+   ],
+   "theatre": false,
+   "hasRating": true,
+   "caption": "9.6 · 7639 votes",
+   "rated": false,
+   "url": "/watch/one-piece-xamk74?ep=1&lang=dub",
+   "scrollY": 0,
+   "sortActive": [
+    "Newest"
+   ]
+  },
+  "after": {
+   "dialogs": [],
+   "tips": [
+    "Keyboard Shortcuts Space K Play / Pause "
+   ],
+   "pressed": [
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Switch the Christmas look on=false",
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Slot 1: 👍=true",
+    "Slot 2: ❤️=false",
+    "Slot 3: 😂=false",
+    "Slot 4: 😮=false",
+    "Slot 5: 😭=false",
+    "Slot 6: 🔥=false"
+   ],
+   "theatre": false,
+   "hasRating": true,
+   "caption": "9.6 · 7639 votes",
+   "rated": false,
+   "url": "/watch/one-piece-xamk74?ep=1&lang=dub",
+   "scrollY": 0,
+   "sortActive": [
+    "Newest"
+   ]
+  }
+ },
+ {
+  "n": 3,
+  "name": "theater-toggle",
+  "before": {
+   "dialogs": [],
+   "tips": [
+    "Keyboard Shortcuts Space K Play / Pause "
+   ],
+   "pressed": [
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Switch the Christmas look on=false",
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Slot 1: 👍=true",
+    "Slot 2: ❤️=false",
+    "Slot 3: 😂=false",
+    "Slot 4: 😮=false",
+    "Slot 5: 😭=false",
+    "Slot 6: 🔥=false"
+   ],
+   "theatre": false,
+   "hasRating": true,
+   "caption": "9.6 · 7639 votes",
+   "rated": false,
+   "url": "/watch/one-piece-xamk74?ep=1&lang=dub",
+   "scrollY": 0,
+   "sortActive": [
+    "Newest"
+   ]
+  },
+  "after": {
+   "dialogs": [],
+   "tips": [],
+   "pressed": [
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Switch the Christmas look on=false",
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Slot 1: 👍=true",
+    "Slot 2: ❤️=false",
+    "Slot 3: 😂=false",
+    "Slot 4: 😮=false",
+    "Slot 5: 😭=false",
+    "Slot 6: 🔥=false"
+   ],
+   "theatre": false,
+   "hasRating": true,
+   "caption": "9.6 · 7639 votes",
+   "rated": false,
+   "url": "/watch/one-piece-xamk74?ep=1&lang=dub",
+   "scrollY": 0,
+   "sortActive": [
+    "Newest"
+   ]
+  }
+ },
+ {
+  "n": 4,
+  "name": "theater-exit",
+  "before": {
+   "dialogs": [],
+   "tips": [],
+   "pressed": [
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Switch the Christmas look on=false",
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Slot 1: 👍=true",
+    "Slot 2: ❤️=false",
+    "Slot 3: 😂=false",
+    "Slot 4: 😮=false",
+    "Slot 5: 😭=false",
+    "Slot 6: 🔥=false"
+   ],
+   "theatre": false,
+   "hasRating": true,
+   "caption": "9.6 · 7639 votes",
+   "rated": false,
+   "url": "/watch/one-piece-xamk74?ep=1&lang=dub",
+   "scrollY": 0,
+   "sortActive": [
+    "Newest"
+   ]
+  },
+  "after": {
+   "dialogs": [],
+   "tips": [],
+   "pressed": [
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Switch the Christmas look on=false",
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Slot 1: 👍=true",
+    "Slot 2: ❤️=false",
+    "Slot 3: 😂=false",
+    "Slot 4: 😮=false",
+    "Slot 5: 😭=false",
+    "Slot 6: 🔥=false"
+   ],
+   "theatre": false,
+   "hasRating": true,
+   "caption": "9.6 · 7639 votes",
+   "rated": false,
+   "url": "/watch/one-piece-xamk74?ep=1&lang=dub",
+   "scrollY": 675,
+   "sortActive": [
+    "Newest"
+   ]
+  }
+ },
+ {
+  "n": 5,
+  "name": "keys-click",
+  "before": {
+   "dialogs": [],
+   "tips": [],
+   "pressed": [
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Switch the Christmas look on=false",
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Slot 1: 👍=true",
+    "Slot 2: ❤️=false",
+    "Slot 3: 😂=false",
+    "Slot 4: 😮=false",
+    "Slot 5: 😭=false",
+    "Slot 6: 🔥=false"
+   ],
+   "theatre": false,
+   "hasRating": true,
+   "caption": "9.6 · 7639 votes",
+   "rated": false,
+   "url": "/watch/one-piece-xamk74?ep=1&lang=dub",
+   "scrollY": 675,
+   "sortActive": [
+    "Newest"
+   ]
+  },
+  "after": {
+   "dialogs": [],
+   "tips": [],
+   "pressed": [
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Switch the Christmas look on=false",
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Slot 1: 👍=true",
+    "Slot 2: ❤️=false",
+    "Slot 3: 😂=false",
+    "Slot 4: 😮=false",
+    "Slot 5: 😭=false",
+    "Slot 6: 🔥=false"
+   ],
+   "theatre": false,
+   "hasRating": true,
+   "caption": "9.6 · 7639 votes",
+   "rated": false,
+   "url": "/watch/one-piece-xamk74?ep=1&lang=dub",
+   "scrollY": 675,
+   "sortActive": [
+    "Newest"
+   ]
+  }
+ },
+ {
+  "n": 6,
+  "name": "autoplay-toggle",
+  "before": {
+   "dialogs": [],
+   "tips": [],
+   "pressed": [
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Switch the Christmas look on=false",
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Slot 1: 👍=true",
+    "Slot 2: ❤️=false",
+    "Slot 3: 😂=false",
+    "Slot 4: 😮=false",
+    "Slot 5: 😭=false",
+    "Slot 6: 🔥=false"
+   ],
+   "theatre": false,
+   "hasRating": true,
+   "caption": "9.6 · 7639 votes",
+   "rated": false,
+   "url": "/watch/one-piece-xamk74?ep=1&lang=dub",
+   "scrollY": 675,
+   "sortActive": [
+    "Newest"
+   ]
+  },
+  "after": {
+   "dialogs": [],
+   "tips": [],
+   "pressed": [
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Switch the Christmas look on=false",
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Slot 1: 👍=true",
+    "Slot 2: ❤️=false",
+    "Slot 3: 😂=false",
+    "Slot 4: 😮=false",
+    "Slot 5: 😭=false",
+    "Slot 6: 🔥=false"
+   ],
+   "theatre": false,
+   "hasRating": true,
+   "caption": "9.6 · 7639 votes",
+   "rated": false,
+   "url": "/watch/one-piece-xamk74?ep=1&lang=dub",
+   "scrollY": 675,
+   "sortActive": [
+    "Newest"
+   ]
+  }
+ },
+ {
+  "n": 7,
+  "name": "autonext-toggle",
+  "before": {
+   "dialogs": [],
+   "tips": [],
+   "pressed": [
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Switch the Christmas look on=false",
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Slot 1: 👍=true",
+    "Slot 2: ❤️=false",
+    "Slot 3: 😂=false",
+    "Slot 4: 😮=false",
+    "Slot 5: 😭=false",
+    "Slot 6: 🔥=false"
+   ],
+   "theatre": false,
+   "hasRating": true,
+   "caption": "9.6 · 7639 votes",
+   "rated": false,
+   "url": "/watch/one-piece-xamk74?ep=1&lang=dub",
+   "scrollY": 675,
+   "sortActive": [
+    "Newest"
+   ]
+  },
+  "after": {
+   "dialogs": [],
+   "tips": [],
+   "pressed": [
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Switch the Christmas look on=false",
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Slot 1: 👍=true",
+    "Slot 2: ❤️=false",
+    "Slot 3: 😂=false",
+    "Slot 4: 😮=false",
+    "Slot 5: 😭=false",
+    "Slot 6: 🔥=false"
+   ],
+   "theatre": false,
+   "hasRating": true,
+   "caption": "9.6 · 7639 votes",
+   "rated": false,
+   "url": "/watch/one-piece-xamk74?ep=1&lang=dub",
+   "scrollY": 675,
+   "sortActive": [
+    "Newest"
+   ]
+  }
+ },
+ {
+  "n": 8,
+  "name": "autoskip-toggle",
+  "before": {
+   "dialogs": [],
+   "tips": [],
+   "pressed": [
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Switch the Christmas look on=false",
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Slot 1: 👍=true",
+    "Slot 2: ❤️=false",
+    "Slot 3: 😂=false",
+    "Slot 4: 😮=false",
+    "Slot 5: 😭=false",
+    "Slot 6: 🔥=false"
+   ],
+   "theatre": false,
+   "hasRating": true,
+   "caption": "9.6 · 7639 votes",
+   "rated": false,
+   "url": "/watch/one-piece-xamk74?ep=1&lang=dub",
+   "scrollY": 675,
+   "sortActive": [
+    "Newest"
+   ]
+  },
+  "after": {
+   "dialogs": [],
+   "tips": [],
+   "pressed": [
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Switch the Christmas look on=false",
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Slot 1: 👍=true",
+    "Slot 2: ❤️=false",
+    "Slot 3: 😂=false",
+    "Slot 4: 😮=false",
+    "Slot 5: 😭=false",
+    "Slot 6: 🔥=false"
+   ],
+   "theatre": false,
+   "hasRating": true,
+   "caption": "9.6 · 7639 votes",
+   "rated": false,
+   "url": "/watch/one-piece-xamk74?ep=1&lang=dub",
+   "scrollY": 675,
+   "sortActive": [
+    "Newest"
+   ]
+  }
+ },
+ {
+  "n": 9,
+  "name": "w2g-click",
+  "before": {
+   "dialogs": [],
+   "tips": [],
+   "pressed": [
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Switch the Christmas look on=false",
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Slot 1: 👍=true",
+    "Slot 2: ❤️=false",
+    "Slot 3: 😂=false",
+    "Slot 4: 😮=false",
+    "Slot 5: 😭=false",
+    "Slot 6: 🔥=false"
+   ],
+   "theatre": false,
+   "hasRating": true,
+   "caption": "9.6 · 7639 votes",
+   "rated": false,
+   "url": "/watch/one-piece-xamk74?ep=1&lang=dub",
+   "scrollY": 675,
+   "sortActive": [
+    "Newest"
+   ]
+  },
+  "after": {
+   "dialogs": [],
+   "tips": [],
+   "pressed": [
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Switch the Christmas look on=false",
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Slot 1: 👍=true",
+    "Slot 2: ❤️=false",
+    "Slot 3: 😂=false",
+    "Slot 4: 😮=false",
+    "Slot 5: 😭=false",
+    "Slot 6: 🔥=false"
+   ],
+   "theatre": false,
+   "hasRating": true,
+   "caption": "9.6 · 7639 votes",
+   "rated": false,
+   "url": "/watch/one-piece-xamk74?ep=1&lang=dub",
+   "scrollY": 675,
+   "sortActive": [
+    "Newest"
+   ]
+  }
+ },
+ {
+  "n": 10,
+  "name": "report-click",
+  "before": {
+   "dialogs": [],
+   "tips": [],
+   "pressed": [
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Switch the Christmas look on=false",
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Slot 1: 👍=true",
+    "Slot 2: ❤️=false",
+    "Slot 3: 😂=false",
+    "Slot 4: 😮=false",
+    "Slot 5: 😭=false",
+    "Slot 6: 🔥=false"
+   ],
+   "theatre": false,
+   "hasRating": true,
+   "caption": "9.6 · 7639 votes",
+   "rated": false,
+   "url": "/watch/one-piece-xamk74?ep=1&lang=dub",
+   "scrollY": 675,
+   "sortActive": [
+    "Newest"
+   ]
+  },
+  "after": {
+   "dialogs": [],
+   "tips": [],
+   "pressed": [
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Switch the Christmas look on=false",
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Slot 1: 👍=true",
+    "Slot 2: ❤️=false",
+    "Slot 3: 😂=false",
+    "Slot 4: 😮=false",
+    "Slot 5: 😭=false",
+    "Slot 6: 🔥=false"
+   ],
+   "theatre": false,
+   "hasRating": true,
+   "caption": "9.6 · 7639 votes",
+   "rated": false,
+   "url": "/watch/one-piece-xamk74?ep=1&lang=dub",
+   "scrollY": 675,
+   "sortActive": [
+    "Newest"
+   ]
+  }
+ },
+ {
+  "n": 11,
+  "name": "watchlist-click",
+  "before": {
+   "dialogs": [],
+   "tips": [],
+   "pressed": [
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Switch the Christmas look on=false",
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Slot 1: 👍=true",
+    "Slot 2: ❤️=false",
+    "Slot 3: 😂=false",
+    "Slot 4: 😮=false",
+    "Slot 5: 😭=false",
+    "Slot 6: 🔥=false"
+   ],
+   "theatre": false,
+   "hasRating": true,
+   "caption": "9.6 · 7639 votes",
+   "rated": false,
+   "url": "/watch/one-piece-xamk74?ep=1&lang=dub",
+   "scrollY": 675,
+   "sortActive": [
+    "Newest"
+   ]
+  },
+  "after": {
+   "dialogs": [
+    "Welcome back Sign in to continue your jo"
+   ],
+   "tips": [],
+   "pressed": [
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Switch the Christmas look on=false",
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Slot 1: 👍=true",
+    "Slot 2: ❤️=false",
+    "Slot 3: 😂=false",
+    "Slot 4: 😮=false",
+    "Slot 5: 😭=false",
+    "Slot 6: 🔥=false"
+   ],
+   "theatre": false,
+   "hasRating": true,
+   "caption": "9.6 · 7639 votes",
+   "rated": false,
+   "url": "/watch/one-piece-xamk74?ep=1&lang=dub",
+   "scrollY": 0,
+   "sortActive": [
+    "Newest"
+   ]
+  }
+ },
+ {
+  "n": 12,
+  "name": "rating-hover",
+  "error": "TimeoutError: elementHandle.scrollIntoViewIfNeeded: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - attempting scroll into v"
+ },
+ {
+  "n": 13,
+  "name": "rating-click",
+  "before": {
+   "dialogs": [
+    "Welcome back Sign in to continue your jo"
+   ],
+   "tips": [],
+   "pressed": [
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Switch the Christmas look on=false",
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Slot 1: 👍=true",
+    "Slot 2: ❤️=false",
+    "Slot 3: 😂=false",
+    "Slot 4: 😮=false",
+    "Slot 5: 😭=false",
+    "Slot 6: 🔥=false"
+   ],
+   "theatre": false,
+   "hasRating": true,
+   "caption": "9.6 · 7639 votes",
+   "rated": false,
+   "url": "/watch/one-piece-xamk74?ep=1&lang=dub",
+   "scrollY": 0,
+   "sortActive": [
+    "Newest"
+   ]
+  },
+  "after": {
+   "dialogs": [
+    "Welcome back Sign in to continue your jo"
+   ],
+   "tips": [],
+   "pressed": [
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Switch the Christmas look on=false",
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Slot 1: 👍=true",
+    "Slot 2: ❤️=false",
+    "Slot 3: 😂=false",
+    "Slot 4: 😮=false",
+    "Slot 5: 😭=false",
+    "Slot 6: 🔥=false"
+   ],
+   "theatre": false,
+   "hasRating": true,
+   "caption": "9.6 · 7639 votes",
+   "rated": false,
+   "url": "/watch/one-piece-xamk74?ep=1&lang=dub",
+   "scrollY": 0,
+   "sortActive": [
+    "Newest"
+   ]
+  }
+ },
+ {
+  "n": 14,
+  "name": "view-details-hover",
+  "before": {
+   "dialogs": [
+    "Welcome back Sign in to continue your jo"
+   ],
+   "tips": [],
+   "pressed": [
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Switch the Christmas look on=false",
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Slot 1: 👍=true",
+    "Slot 2: ❤️=false",
+    "Slot 3: 😂=false",
+    "Slot 4: 😮=false",
+    "Slot 5: 😭=false",
+    "Slot 6: 🔥=false"
+   ],
+   "theatre": false,
+   "hasRating": true,
+   "caption": "9.6 · 7639 votes",
+   "rated": false,
+   "url": "/watch/one-piece-xamk74?ep=1&lang=dub",
+   "scrollY": 0,
+   "sortActive": [
+    "Newest"
+   ]
+  },
+  "after": {
+   "dialogs": [
+    "Welcome back Sign in to continue your jo"
+   ],
+   "tips": [],
+   "pressed": [
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Switch the Christmas look on=false",
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Slot 1: 👍=true",
+    "Slot 2: ❤️=false",
+    "Slot 3: 😂=false",
+    "Slot 4: 😮=false",
+    "Slot 5: 😭=false",
+    "Slot 6: 🔥=false"
+   ],
+   "theatre": false,
+   "hasRating": true,
+   "caption": "9.6 · 7639 votes",
+   "rated": false,
+   "url": "/watch/one-piece-xamk74?ep=1&lang=dub",
+   "scrollY": 592,
+   "sortActive": [
+    "Newest"
+   ]
+  }
+ },
+ {
+  "n": 15,
+  "name": "breadcrumb-hover",
+  "before": {
+   "dialogs": [
+    "Welcome back Sign in to continue your jo"
+   ],
+   "tips": [],
+   "pressed": [
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Switch the Christmas look on=false",
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Slot 1: 👍=true",
+    "Slot 2: ❤️=false",
+    "Slot 3: 😂=false",
+    "Slot 4: 😮=false",
+    "Slot 5: 😭=false",
+    "Slot 6: 🔥=false"
+   ],
+   "theatre": false,
+   "hasRating": true,
+   "caption": "9.6 · 7639 votes",
+   "rated": false,
+   "url": "/watch/one-piece-xamk74?ep=1&lang=dub",
+   "scrollY": 592,
+   "sortActive": [
+    "Newest"
+   ]
+  },
+  "after": {
+   "dialogs": [
+    "Welcome back Sign in to continue your jo"
+   ],
+   "tips": [],
+   "pressed": [
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Switch the Christmas look on=false",
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Slot 1: 👍=true",
+    "Slot 2: ❤️=false",
+    "Slot 3: 😂=false",
+    "Slot 4: 😮=false",
+    "Slot 5: 😭=false",
+    "Slot 6: 🔥=false"
+   ],
+   "theatre": false,
+   "hasRating": true,
+   "caption": "9.6 · 7639 votes",
+   "rated": false,
+   "url": "/watch/one-piece-xamk74?ep=1&lang=dub",
+   "scrollY": 0,
+   "sortActive": [
+    "Newest"
+   ]
+  }
+ },
+ {
+  "n": 16,
+  "name": "related-hover",
+  "before": {
+   "dialogs": [
+    "Welcome back Sign in to continue your jo"
+   ],
+   "tips": [],
+   "pressed": [
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Switch the Christmas look on=false",
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Slot 1: 👍=true",
+    "Slot 2: ❤️=false",
+    "Slot 3: 😂=false",
+    "Slot 4: 😮=false",
+    "Slot 5: 😭=false",
+    "Slot 6: 🔥=false"
+   ],
+   "theatre": false,
+   "hasRating": true,
+   "caption": "9.6 · 7639 votes",
+   "rated": false,
+   "url": "/watch/one-piece-xamk74?ep=1&lang=dub",
+   "scrollY": 0,
+   "sortActive": [
+    "Newest"
+   ]
+  },
+  "after": {
+   "dialogs": [
+    "Welcome back Sign in to continue your jo"
+   ],
+   "tips": [],
+   "pressed": [
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Switch the Christmas look on=false",
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Slot 1: 👍=true",
+    "Slot 2: ❤️=false",
+    "Slot 3: 😂=false",
+    "Slot 4: 😮=false",
+    "Slot 5: 😭=false",
+    "Slot 6: 🔥=false"
+   ],
+   "theatre": false,
+   "hasRating": true,
+   "caption": "9.6 · 7639 votes",
+   "rated": false,
+   "url": "/watch/one-piece-xamk74?ep=1&lang=dub",
+   "scrollY": 0,
+   "sortActive": [
+    "Newest"
+   ]
+  }
+ },
+ {
+  "n": 17,
+  "name": "comments-sort-best",
+  "error": "Error: page.screenshot: Clipped area is either empty or outside the resulting image\nCall log:\n\u001b[2m  - taking page screen"
+ },
+ {
+  "n": 18,
+  "name": "comment-editor-focus",
+  "before": {
+   "dialogs": [
+    "Welcome back Sign in to continue your jo"
+   ],
+   "tips": [],
+   "pressed": [
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Switch the Christmas look on=false",
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Slot 1: 👍=true",
+    "Slot 2: ❤️=false",
+    "Slot 3: 😂=false",
+    "Slot 4: 😮=false",
+    "Slot 5: 😭=false",
+    "Slot 6: 🔥=false"
+   ],
+   "theatre": false,
+   "hasRating": true,
+   "caption": "9.6 · 7639 votes",
+   "rated": false,
+   "url": "/watch/one-piece-xamk74?ep=1&lang=dub",
+   "scrollY": 0,
+   "sortActive": [
+    "Newest"
+   ]
+  },
+  "after": {
+   "dialogs": [
+    "Welcome back Sign in to continue your jo"
+   ],
+   "tips": [],
+   "pressed": [
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Switch the Christmas look on=false",
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Slot 1: 👍=true",
+    "Slot 2: ❤️=false",
+    "Slot 3: 😂=false",
+    "Slot 4: 😮=false",
+    "Slot 5: 😭=false",
+    "Slot 6: 🔥=false"
+   ],
+   "theatre": false,
+   "hasRating": true,
+   "caption": "9.6 · 7639 votes",
+   "rated": false,
+   "url": "/watch/one-piece-xamk74?ep=1&lang=dub",
+   "scrollY": 1472,
+   "sortActive": [
+    "Newest"
+   ]
+  }
+ },
+ {
+  "n": 19,
+  "name": "scroll-comments",
+  "before": {
+   "dialogs": [
+    "Welcome back Sign in to continue your jo"
+   ],
+   "tips": [],
+   "pressed": [
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Switch the Christmas look on=false",
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Slot 1: 👍=true",
+    "Slot 2: ❤️=false",
+    "Slot 3: 😂=false",
+    "Slot 4: 😮=false",
+    "Slot 5: 😭=false",
+    "Slot 6: 🔥=false"
+   ],
+   "theatre": false,
+   "hasRating": true,
+   "caption": "9.6 · 7639 votes",
+   "rated": false,
+   "url": "/watch/one-piece-xamk74?ep=1&lang=dub",
+   "scrollY": 1472,
+   "sortActive": [
+    "Newest"
+   ]
+  },
+  "after": {
+   "dialogs": [
+    "Welcome back Sign in to continue your jo"
+   ],
+   "tips": [],
+   "pressed": [
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Switch the Christmas look on=false",
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Slot 1: 👍=true",
+    "Slot 2: ❤️=false",
+    "Slot 3: 😂=false",
+    "Slot 4: 😮=false",
+    "Slot 5: 😭=false",
+    "Slot 6: 🔥=false"
+   ],
+   "theatre": false,
+   "hasRating": true,
+   "caption": "9.6 · 7639 votes",
+   "rated": false,
+   "url": "/watch/one-piece-xamk74?ep=1&lang=dub",
+   "scrollY": 2672,
+   "sortActive": [
+    "Newest"
+   ]
+  }
+ }
+]

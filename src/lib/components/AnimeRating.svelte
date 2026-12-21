@@ -138,22 +138,22 @@
 				<button
 					class="ar-zone ar-zone-l"
 					type="button"
-					disabled={busy}
+					disabled={busy || !session.user}
 					aria-label="Rate {star * 2 - 1} out of 10"
-					onmouseenter={() => (hover = star * 2 - 1)}
+					onmouseenter={() => (hover = session.user ? star * 2 - 1 : 0)}
 					onmouseleave={() => (hover = 0)}
-					onfocus={() => (hover = star * 2 - 1)}
+					onfocus={() => (hover = session.user ? star * 2 - 1 : 0)}
 					onblur={() => (hover = 0)}
 					onclick={() => rate(star * 2 - 1)}
 				></button>
 				<button
 					class="ar-zone ar-zone-r"
 					type="button"
-					disabled={busy}
+					disabled={busy || !session.user}
 					aria-label="Rate {star * 2} out of 10"
-					onmouseenter={() => (hover = star * 2)}
+					onmouseenter={() => (hover = session.user ? star * 2 : 0)}
 					onmouseleave={() => (hover = 0)}
-					onfocus={() => (hover = star * 2)}
+					onfocus={() => (hover = session.user ? star * 2 : 0)}
 					onblur={() => (hover = 0)}
 					onclick={() => rate(star * 2)}
 				></button>
@@ -161,14 +161,16 @@
 		{/each}
 	</div>
 	<div class="ar-caption">
-		<span class="text-amber-400">★</span>
-		<span class="ar-preview">{caption}</span>
-		{#if rating.total > 0}
-			<span class="ar-votes"
-				>{rating.total.toLocaleString()} {rating.total === 1 ? 'vote' : 'votes'}</span
-			>
+		{#if hover || mine}
+			<span class="ar-preview">{caption}</span>
 		{:else}
-			<span>AniList score</span>
+			<span class="ar-avg">{caption}</span>
+			{#if rating.total > 0}
+				<span class="ar-votes"
+					>· {rating.total.toLocaleString()}
+					{rating.total === 1 ? 'vote' : 'votes'}</span
+				>
+			{/if}
 		{/if}
 	</div>
 </div>

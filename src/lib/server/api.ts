@@ -3941,6 +3941,29 @@ const createRoom: Handler = async (ctx) => {
 	return ok({ success: true, room });
 };
 
+/* ------------------------------------------------------------- reports -- */
+
+/** A viewer's "this episode is broken" note. Free text is capped at the field's
+ *  own maxlength so a hand-rolled request cannot store an essay. */
+const createReport: Handler = async (ctx) => {
+        const body = await ctx.request.json().catch(() => ({}));
+        const store = db() as unknown as { watch_reports?: unknown[] };
+        if (!store.watch_reports) store.watch_reports = [];
+        const report = {
+                id: uid(),
+                anime_id: String(body.anime_id ?? ''),
+                episode: String(body.episode ?? ''),
+                server: String(body.server ?? ''),
+                reason: String(body.reason ?? '').slice(0, 60),
+                details: String(body.details ?? '').slice(0, 500),
+                meta: String(body.meta ?? '').slice(0, 160),
+                at: new Date().toISOString()
+        };
+        store.watch_reports.push(report);
+        save();
+        return ok({ success: true, id: report.id });
+};
+
 /* -------------------------------------------------------- watch parties -- */
 
 /** A member row older than this is someone who closed the tab rather than left. */
@@ -5775,6 +5798,7 @@ const ROUTES: [RegExp, Record<string, Handler>][] = [
 	[/^\/messages\/send$/, { POST: sendMessage }],
 	[/^\/watch2gether\/rooms$/, { GET: rooms }],
 	[/^\/watch2gether\/create$/, { POST: createRoom }],
+	[/^\/reports$/, { POST: createReport }],
 	[/^\/watch2gether\/rooms\/([^/]+)$/, { GET: roomBySlug }],
 	[/^\/watch2gether\/rooms\/([^/]+)\/join$/, { POST: roomJoin }],
 	[/^\/watch2gether\/rooms\/([^/]+)\/leave$/, { POST: roomLeave }],

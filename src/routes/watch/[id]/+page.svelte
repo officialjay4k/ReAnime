@@ -5,6 +5,8 @@
 	import { etDateTime } from '$lib/format/time';
 	import AnimeRating from '$lib/components/AnimeRating.svelte';
 	import CommentsSection from '$lib/components/CommentsSection.svelte';
+	import ReportIssueDialog from '$lib/components/watch/ReportIssueDialog.svelte';
+	import CreateRoomDialog from '$lib/components/watch/CreateRoomDialog.svelte';
 	import Player from '$lib/components/Player.svelte';
 	import PlayerIsland from '$lib/player-v1/PlayerIsland.svelte';
 	import {
@@ -1002,7 +1004,7 @@
 		}
 	];
 
-	async function createParty() {
+	async function createParty(opts?: { title?: string; visibility?: string }) {
 		if (!anime) return;
 		try {
 			const res = await post<{ success: boolean; room?: { slug: string } }>(
@@ -1044,7 +1046,18 @@
 
 	function toggle(id: string) {
 		if (id === 'theater') theatre = !theatre;
-		else if (id === 'w2g') void createParty();
+		else if (id === 'w2g') {
+			if (!session.user) {
+				ui.authOpen = true;
+				return;
+			}
+			roomOpen = true;
+		} else if (id === 'watchlist') {
+			// The reference asks a signed-out visitor to sign in instead of opening a
+			// menu whose every row would fail.
+			if (!session.user) ui.authOpen = true;
+			else wlOpen = !wlOpen;
+		} else if (id === 'report') reportOpen = true;
 		else if (id === 'autoplay') {
 			autoplay = !autoplay;
 			persistPrefs({ autoPlay: autoplay });
@@ -1177,6 +1190,8 @@
 	// Live viewers come from our own heartbeat; until the first beat lands the
 	// server-rendered count is the best guess.
 	let liveWatching = $state<number | null>(null);
+	let reportOpen = $state(false);
+	let roomOpen = $state(false);
 	const watchers = $derived(
 		(() => {
 			// This viewer is watching the page they are reading, so the count never reads
@@ -1569,7 +1584,7 @@
 		>
 			<nav
 				aria-label="Breadcrumb"
-				class="mb-2.5 flex min-w-0 items-center gap-1.5 text-xs text-zinc-500"
+				class="mb-2.5 flex min-w-0 items-center gap-1.5 px-0.5 text-[11px] font-medium tracking-wide text-zinc-500"
 			>
 				<a href="/" class="shrink-0 transition-colors hover:text-primary">Home</a>
 				<svg
@@ -1593,7 +1608,7 @@
 					class="h-3 w-3 shrink-0"
 					aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg
 				>
-				<span class="shrink-0 font-semibold text-primary">Episode {epNumber}</span>
+				<span class="shrink-0 text-primary">Episode {epNumber}</span>
 			</nav>
 
 			<div
@@ -1726,14 +1741,14 @@
 
 			<div class="mt-1.5 flex flex-col">
 				<div
-					class="mt-1 mb-2.5 flex items-center gap-2 rounded-md bg-primary/30 px-3 py-2 text-xs text-white opacity-90 lg:text-sm"
+					class="mt-1 mb-2.5 flex items-center gap-2 rounded-md bg-primary/30 px-3 py-2 text-xs opacity-90 lg:text-sm"
 				>
 					<svg
 						viewBox="0 0 24 24"
 						fill="none"
 						stroke="currentColor"
 						stroke-width="2"
-						class="h-4 w-4 shrink-0"
+						class="size-4"
 						aria-hidden="true"
 						><path
 							d="M3 3v1.5M3 21v-6m0 0 2.77-.693a9 9 0 0 1 6.208.682l.108.054a9 9 0 0 0 6.086.71l3.114-.732a48.524 48.524 0 0 1-.005-10.499l-3.11.732a9 9 0 0 1-6.085-.711l-.108-.054a9 9 0 0 0-6.208-.682L3 4.5M3 15V4.5"
@@ -1746,11 +1761,11 @@
 
 				<div class="tb-row @container flex w-full flex-row items-center justify-between">
 					<div
-						class="tb-group watch-controls-enter flex w-full flex-row flex-wrap items-center justify-end gap-1 sm:gap-1.5 md:gap-2 lg:flex-nowrap xl:gap-1.5"
+						class="tb-group watch-controls-enter flex w-full flex-row flex-wrap items-center justify-end gap-1 sm:gap-1.5 md:gap-2 lg:flex-nowrap xl:gap-1.5 2xl:@[1040px]:gap-3"
 					>
-						<div class="tb-slot relative mr-auto flex">
+						<div class="tb-slot tb-count relative flex mr-auto">
 							<div
-								class="tb-pill bg-card-background relative flex items-center justify-center gap-2 overflow-hidden rounded-md px-2.5 py-1 sm:px-3"
+								class="tb-jig tb-pill bg-card-background relative flex items-center justify-center gap-2 overflow-hidden rounded-md px-2.5 py-1 sm:px-3 sm:py-1"
 							>
 								<div
 									class="absolute bottom-0 left-0 h-[2px] w-full bg-gradient-to-r from-transparent via-primary/60 to-transparent"
@@ -1762,9 +1777,9 @@
 									<span class="relative inline-flex h-1 w-1 bg-primary"></span>
 								</div>
 								<div class="flex items-baseline font-mono tracking-wider">
-									<span class="text-[11px] font-bold text-primary sm:text-xs">{watchers}</span>
+									<span style="text-shadow: 0 0 5px color-mix(in oklch, var(--primary) 30%, transparent)" class="text-[11px] font-bold text-primary sm:text-xs">{watchers}</span>
 									<span
-										class="ml-1 text-[9px] font-semibold tracking-widest text-zinc-500 uppercase"
+										class="ml-1.5 text-[9px] font-semibold text-muted-foreground uppercase sm:text-[10px]"
 										>watching</span
 									>
 								</div>
@@ -1777,7 +1792,7 @@
 									? 'hidden lg:flex'
 									: 'flex'}"
 							>
-								<div class="group relative">
+								<div class="tb-jig group relative">
 									<button
 										type="button"
 										class="tb-btn bg-card-background flex items-center justify-center gap-1 rounded-md px-2 py-1 transition-colors hover:bg-card-background/80 sm:px-2.5 {active(
@@ -2368,9 +2383,12 @@
 								<h2 class="text-lg font-medium xl:text-xl">Related Anime</h2>
 							</div>
 							<div class="relative min-h-[100px] w-full">
-								<div class="related-list space-y-2 transition duration-300">
+								<div class="space-y-2 transition duration-300">
 									{#each relations.slice(0, showAllRelations ? relations.length : 5) as rel (rel.anime_id)}
-										<a href="/anime/{rel.anime_id}">
+										<a
+											href="/anime/{rel.anime_id}"
+											class:pointer-events-none={rel.anime_id === anime?.anime_id}
+										>
 											<div
 												class="bg-card-background mb-3 flex h-[5.4rem] gap-2 overflow-hidden rounded-lg pr-1 transition duration-300 ease-out hover:scale-[0.975] hover:bg-[#27272c] md:gap-3"
 											>
@@ -2389,6 +2407,7 @@
 													<p
 														data-anime-title=""
 														class="line-clamp-2 text-sm font-medium opacity-90"
+														class:text-primary={rel.anime_id === anime?.anime_id}
 													>
 														{titleOf(rel, ui.romajiTitles)}
 													</p>
@@ -2446,6 +2465,7 @@
 												<div class="flex h-full flex-grow flex-col justify-center gap-0.5">
 													<p
 														class="line-clamp-2 text-sm font-medium opacity-90"
+														class:text-primary={rec.anime_id === anime?.anime_id}
 														data-anime-title=""
 													>
 														{titleOf(rec, ui.romajiTitles)}
@@ -2486,3 +2506,25 @@
 		</div>
 	{/if}
 </div>
+
+<ReportIssueDialog
+        open={reportOpen}
+        animeId={anime?.anime_id ?? ''}
+        animeTitle={title}
+        cover={anime?.cover_image?.large ?? anime?.cover_image?.extra_large ?? ''}
+        episode={epNumber}
+        server={server ?? ''}
+        onclose={() => (reportOpen = false)}
+/>
+
+<CreateRoomDialog
+        open={roomOpen}
+        animeTitle={title}
+        cover={anime?.cover_image?.large ?? anime?.cover_image?.extra_large ?? ''}
+        episode={epNumber}
+        onclose={() => (roomOpen = false)}
+        oncreate={async (payload) => {
+                await createParty(payload);
+                roomOpen = false;
+        }}
+/>

@@ -1,0 +1,1591 @@
+[
+ {
+  "n": 1,
+  "name": "toolbar-hover-theater",
+  "before": {
+   "dialogs": [],
+   "tips": [
+    "",
+    "",
+    ""
+   ],
+   "pressed": [
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Switch the Christmas look on=false",
+    "Subtitles: on=true",
+    "Theater Mode=false",
+    "Keyboard Shortcuts=false",
+    "Create Watch2Gether Room=false",
+    "Auto Play=false",
+    "Auto Next=false",
+    "Auto Skip Intro & Outro=false",
+    "Switch to HD-2 server=false",
+    "Switch to HD-1 server=false",
+    "Switch to HD-3 server=false",
+    "Switch to HD-4 server=false",
+    "Switch to HD-5 server=false",
+    "Switch to HD-6 server=false",
+    "Switch to HD-2 server=true",
+    "Switch to HD-1 server=false",
+    "Switch to HD-3 server=false",
+    "Switch to HD-4 server=false",
+    "Switch to HD-5 server=false",
+    "Switch to HD-6 server=false",
+    "Expand chat=false",
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false"
+   ],
+   "theatre": false,
+   "hasRating": true,
+   "caption": "★ 8.7 AniList score",
+   "rated": false,
+   "url": "/watch/one-piece-xamk74?ep=1&lang=dub",
+   "scrollY": 0,
+   "sortActive": [
+    "Newest"
+   ]
+  },
+  "after": {
+   "dialogs": [],
+   "tips": [
+    "",
+    "",
+    ""
+   ],
+   "pressed": [
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Switch the Christmas look on=false",
+    "Subtitles: on=true",
+    "Theater Mode=false",
+    "Keyboard Shortcuts=false",
+    "Create Watch2Gether Room=false",
+    "Auto Play=false",
+    "Auto Next=false",
+    "Auto Skip Intro & Outro=false",
+    "Switch to HD-2 server=false",
+    "Switch to HD-1 server=false",
+    "Switch to HD-3 server=false",
+    "Switch to HD-4 server=false",
+    "Switch to HD-5 server=false",
+    "Switch to HD-6 server=false",
+    "Switch to HD-2 server=true",
+    "Switch to HD-1 server=false",
+    "Switch to HD-3 server=false",
+    "Switch to HD-4 server=false",
+    "Switch to HD-5 server=false",
+    "Switch to HD-6 server=false",
+    "Expand chat=false",
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false"
+   ],
+   "theatre": false,
+   "hasRating": true,
+   "caption": "★ 8.7 AniList score",
+   "rated": false,
+   "url": "/watch/one-piece-xamk74?ep=1&lang=dub",
+   "scrollY": 0,
+   "sortActive": [
+    "Newest"
+   ]
+  }
+ },
+ {
+  "n": 2,
+  "name": "toolbar-hover-keys",
+  "before": {
+   "dialogs": [],
+   "tips": [
+    "",
+    "",
+    ""
+   ],
+   "pressed": [
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Switch the Christmas look on=false",
+    "Subtitles: on=true",
+    "Theater Mode=false",
+    "Keyboard Shortcuts=false",
+    "Create Watch2Gether Room=false",
+    "Auto Play=false",
+    "Auto Next=false",
+    "Auto Skip Intro & Outro=false",
+    "Switch to HD-2 server=false",
+    "Switch to HD-1 server=false",
+    "Switch to HD-3 server=false",
+    "Switch to HD-4 server=false",
+    "Switch to HD-5 server=false",
+    "Switch to HD-6 server=false",
+    "Switch to HD-2 server=true",
+    "Switch to HD-1 server=false",
+    "Switch to HD-3 server=false",
+    "Switch to HD-4 server=false",
+    "Switch to HD-5 server=false",
+    "Switch to HD-6 server=false",
+    "Expand chat=false",
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false"
+   ],
+   "theatre": false,
+   "hasRating": true,
+   "caption": "★ 8.7 AniList score",
+   "rated": false,
+   "url": "/watch/one-piece-xamk74?ep=1&lang=dub",
+   "scrollY": 0,
+   "sortActive": [
+    "Newest"
+   ]
+  },
+  "after": {
+   "dialogs": [],
+   "tips": [
+    "",
+    "",
+    ""
+   ],
+   "pressed": [
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Switch the Christmas look on=false",
+    "Subtitles: on=true",
+    "Theater Mode=false",
+    "Keyboard Shortcuts=false",
+    "Create Watch2Gether Room=false",
+    "Auto Play=false",
+    "Auto Next=false",
+    "Auto Skip Intro & Outro=false",
+    "Switch to HD-2 server=false",
+    "Switch to HD-1 server=false",
+    "Switch to HD-3 server=false",
+    "Switch to HD-4 server=false",
+    "Switch to HD-5 server=false",
+    "Switch to HD-6 server=false",
+    "Switch to HD-2 server=true",
+    "Switch to HD-1 server=false",
+    "Switch to HD-3 server=false",
+    "Switch to HD-4 server=false",
+    "Switch to HD-5 server=false",
+    "Switch to HD-6 server=false",
+    "Expand chat=false",
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false"
+   ],
+   "theatre": false,
+   "hasRating": true,
+   "caption": "★ 8.7 AniList score",
+   "rated": false,
+   "url": "/watch/one-piece-xamk74?ep=1&lang=dub",
+   "scrollY": 0,
+   "sortActive": [
+    "Newest"
+   ]
+  }
+ },
+ {
+  "n": 3,
+  "name": "theater-toggle",
+  "before": {
+   "dialogs": [],
+   "tips": [
+    "",
+    "",
+    ""
+   ],
+   "pressed": [
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Switch the Christmas look on=false",
+    "Subtitles: on=true",
+    "Theater Mode=false",
+    "Keyboard Shortcuts=false",
+    "Create Watch2Gether Room=false",
+    "Auto Play=false",
+    "Auto Next=false",
+    "Auto Skip Intro & Outro=false",
+    "Switch to HD-2 server=false",
+    "Switch to HD-1 server=false",
+    "Switch to HD-3 server=false",
+    "Switch to HD-4 server=false",
+    "Switch to HD-5 server=false",
+    "Switch to HD-6 server=false",
+    "Switch to HD-2 server=true",
+    "Switch to HD-1 server=false",
+    "Switch to HD-3 server=false",
+    "Switch to HD-4 server=false",
+    "Switch to HD-5 server=false",
+    "Switch to HD-6 server=false",
+    "Expand chat=false",
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false"
+   ],
+   "theatre": false,
+   "hasRating": true,
+   "caption": "★ 8.7 AniList score",
+   "rated": false,
+   "url": "/watch/one-piece-xamk74?ep=1&lang=dub",
+   "scrollY": 0,
+   "sortActive": [
+    "Newest"
+   ]
+  },
+  "after": {
+   "dialogs": [],
+   "tips": [
+    "",
+    "",
+    ""
+   ],
+   "pressed": [
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Switch the Christmas look on=false",
+    "Subtitles: on=true",
+    "Theater Mode=true",
+    "Keyboard Shortcuts=false",
+    "Create Watch2Gether Room=false",
+    "Auto Play=false",
+    "Auto Next=false",
+    "Auto Skip Intro & Outro=false",
+    "Switch to HD-2 server=false",
+    "Switch to HD-1 server=false",
+    "Switch to HD-3 server=false",
+    "Switch to HD-4 server=false",
+    "Switch to HD-5 server=false",
+    "Switch to HD-6 server=false",
+    "Switch to HD-2 server=true",
+    "Switch to HD-1 server=false",
+    "Switch to HD-3 server=false",
+    "Switch to HD-4 server=false",
+    "Switch to HD-5 server=false",
+    "Switch to HD-6 server=false",
+    "Expand chat=false",
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false"
+   ],
+   "theatre": false,
+   "hasRating": true,
+   "caption": "★ 8.7 AniList score",
+   "rated": false,
+   "url": "/watch/one-piece-xamk74?ep=1&lang=dub",
+   "scrollY": 0,
+   "sortActive": [
+    "Newest"
+   ]
+  }
+ },
+ {
+  "n": 4,
+  "name": "theater-exit",
+  "before": {
+   "dialogs": [],
+   "tips": [
+    "",
+    "",
+    ""
+   ],
+   "pressed": [
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Switch the Christmas look on=false",
+    "Subtitles: on=true",
+    "Theater Mode=true",
+    "Keyboard Shortcuts=false",
+    "Create Watch2Gether Room=false",
+    "Auto Play=false",
+    "Auto Next=false",
+    "Auto Skip Intro & Outro=false",
+    "Switch to HD-2 server=false",
+    "Switch to HD-1 server=false",
+    "Switch to HD-3 server=false",
+    "Switch to HD-4 server=false",
+    "Switch to HD-5 server=false",
+    "Switch to HD-6 server=false",
+    "Switch to HD-2 server=true",
+    "Switch to HD-1 server=false",
+    "Switch to HD-3 server=false",
+    "Switch to HD-4 server=false",
+    "Switch to HD-5 server=false",
+    "Switch to HD-6 server=false",
+    "Expand chat=false",
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false"
+   ],
+   "theatre": false,
+   "hasRating": true,
+   "caption": "★ 8.7 AniList score",
+   "rated": false,
+   "url": "/watch/one-piece-xamk74?ep=1&lang=dub",
+   "scrollY": 0,
+   "sortActive": [
+    "Newest"
+   ]
+  },
+  "after": {
+   "dialogs": [],
+   "tips": [
+    "",
+    "",
+    ""
+   ],
+   "pressed": [
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Switch the Christmas look on=false",
+    "Subtitles: on=true",
+    "Theater Mode=false",
+    "Keyboard Shortcuts=false",
+    "Create Watch2Gether Room=false",
+    "Auto Play=false",
+    "Auto Next=false",
+    "Auto Skip Intro & Outro=false",
+    "Switch to HD-2 server=false",
+    "Switch to HD-1 server=false",
+    "Switch to HD-3 server=false",
+    "Switch to HD-4 server=false",
+    "Switch to HD-5 server=false",
+    "Switch to HD-6 server=false",
+    "Switch to HD-2 server=true",
+    "Switch to HD-1 server=false",
+    "Switch to HD-3 server=false",
+    "Switch to HD-4 server=false",
+    "Switch to HD-5 server=false",
+    "Switch to HD-6 server=false",
+    "Expand chat=false",
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false"
+   ],
+   "theatre": false,
+   "hasRating": true,
+   "caption": "★ 8.7 AniList score",
+   "rated": false,
+   "url": "/watch/one-piece-xamk74?ep=1&lang=dub",
+   "scrollY": 444,
+   "sortActive": [
+    "Newest"
+   ]
+  }
+ },
+ {
+  "n": 5,
+  "name": "keys-click",
+  "before": {
+   "dialogs": [],
+   "tips": [
+    "",
+    "",
+    ""
+   ],
+   "pressed": [
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Switch the Christmas look on=false",
+    "Subtitles: on=true",
+    "Theater Mode=false",
+    "Keyboard Shortcuts=false",
+    "Create Watch2Gether Room=false",
+    "Auto Play=false",
+    "Auto Next=false",
+    "Auto Skip Intro & Outro=false",
+    "Switch to HD-2 server=false",
+    "Switch to HD-1 server=false",
+    "Switch to HD-3 server=false",
+    "Switch to HD-4 server=false",
+    "Switch to HD-5 server=false",
+    "Switch to HD-6 server=false",
+    "Switch to HD-2 server=true",
+    "Switch to HD-1 server=false",
+    "Switch to HD-3 server=false",
+    "Switch to HD-4 server=false",
+    "Switch to HD-5 server=false",
+    "Switch to HD-6 server=false",
+    "Expand chat=false",
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false"
+   ],
+   "theatre": false,
+   "hasRating": true,
+   "caption": "★ 8.7 AniList score",
+   "rated": false,
+   "url": "/watch/one-piece-xamk74?ep=1&lang=dub",
+   "scrollY": 444,
+   "sortActive": [
+    "Newest"
+   ]
+  },
+  "after": {
+   "dialogs": [],
+   "tips": [
+    "",
+    "",
+    ""
+   ],
+   "pressed": [
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Switch the Christmas look on=false",
+    "Subtitles: on=true",
+    "Theater Mode=false",
+    "Keyboard Shortcuts=false",
+    "Create Watch2Gether Room=false",
+    "Auto Play=false",
+    "Auto Next=false",
+    "Auto Skip Intro & Outro=false",
+    "Switch to HD-2 server=false",
+    "Switch to HD-1 server=false",
+    "Switch to HD-3 server=false",
+    "Switch to HD-4 server=false",
+    "Switch to HD-5 server=false",
+    "Switch to HD-6 server=false",
+    "Switch to HD-2 server=true",
+    "Switch to HD-1 server=false",
+    "Switch to HD-3 server=false",
+    "Switch to HD-4 server=false",
+    "Switch to HD-5 server=false",
+    "Switch to HD-6 server=false",
+    "Expand chat=false",
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false"
+   ],
+   "theatre": false,
+   "hasRating": true,
+   "caption": "★ 8.7 AniList score",
+   "rated": false,
+   "url": "/watch/one-piece-xamk74?ep=1&lang=dub",
+   "scrollY": 444,
+   "sortActive": [
+    "Newest"
+   ]
+  }
+ },
+ {
+  "n": 6,
+  "name": "autoplay-toggle",
+  "before": {
+   "dialogs": [],
+   "tips": [
+    "",
+    "",
+    ""
+   ],
+   "pressed": [
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Switch the Christmas look on=false",
+    "Subtitles: on=true",
+    "Theater Mode=false",
+    "Keyboard Shortcuts=false",
+    "Create Watch2Gether Room=false",
+    "Auto Play=false",
+    "Auto Next=false",
+    "Auto Skip Intro & Outro=false",
+    "Switch to HD-2 server=false",
+    "Switch to HD-1 server=false",
+    "Switch to HD-3 server=false",
+    "Switch to HD-4 server=false",
+    "Switch to HD-5 server=false",
+    "Switch to HD-6 server=false",
+    "Switch to HD-2 server=true",
+    "Switch to HD-1 server=false",
+    "Switch to HD-3 server=false",
+    "Switch to HD-4 server=false",
+    "Switch to HD-5 server=false",
+    "Switch to HD-6 server=false",
+    "Expand chat=false",
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false"
+   ],
+   "theatre": false,
+   "hasRating": true,
+   "caption": "★ 8.7 AniList score",
+   "rated": false,
+   "url": "/watch/one-piece-xamk74?ep=1&lang=dub",
+   "scrollY": 444,
+   "sortActive": [
+    "Newest"
+   ]
+  },
+  "after": {
+   "dialogs": [],
+   "tips": [
+    "",
+    "",
+    ""
+   ],
+   "pressed": [
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Switch the Christmas look on=false",
+    "Subtitles: on=true",
+    "Theater Mode=false",
+    "Keyboard Shortcuts=false",
+    "Create Watch2Gether Room=false",
+    "Auto Play=true",
+    "Auto Next=false",
+    "Auto Skip Intro & Outro=false",
+    "Switch to HD-2 server=false",
+    "Switch to HD-1 server=false",
+    "Switch to HD-3 server=false",
+    "Switch to HD-4 server=false",
+    "Switch to HD-5 server=false",
+    "Switch to HD-6 server=false",
+    "Switch to HD-2 server=true",
+    "Switch to HD-1 server=false",
+    "Switch to HD-3 server=false",
+    "Switch to HD-4 server=false",
+    "Switch to HD-5 server=false",
+    "Switch to HD-6 server=false",
+    "Expand chat=false",
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false"
+   ],
+   "theatre": false,
+   "hasRating": true,
+   "caption": "★ 8.7 AniList score",
+   "rated": false,
+   "url": "/watch/one-piece-xamk74?ep=1&lang=dub",
+   "scrollY": 444,
+   "sortActive": [
+    "Newest"
+   ]
+  }
+ },
+ {
+  "n": 7,
+  "name": "autonext-toggle",
+  "before": {
+   "dialogs": [],
+   "tips": [
+    "",
+    "",
+    ""
+   ],
+   "pressed": [
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Switch the Christmas look on=false",
+    "Subtitles: on=true",
+    "Theater Mode=false",
+    "Keyboard Shortcuts=false",
+    "Create Watch2Gether Room=false",
+    "Auto Play=true",
+    "Auto Next=false",
+    "Auto Skip Intro & Outro=false",
+    "Switch to HD-2 server=false",
+    "Switch to HD-1 server=false",
+    "Switch to HD-3 server=false",
+    "Switch to HD-4 server=false",
+    "Switch to HD-5 server=false",
+    "Switch to HD-6 server=false",
+    "Switch to HD-2 server=true",
+    "Switch to HD-1 server=false",
+    "Switch to HD-3 server=false",
+    "Switch to HD-4 server=false",
+    "Switch to HD-5 server=false",
+    "Switch to HD-6 server=false",
+    "Expand chat=false",
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false"
+   ],
+   "theatre": false,
+   "hasRating": true,
+   "caption": "★ 8.7 AniList score",
+   "rated": false,
+   "url": "/watch/one-piece-xamk74?ep=1&lang=dub",
+   "scrollY": 444,
+   "sortActive": [
+    "Newest"
+   ]
+  },
+  "after": {
+   "dialogs": [],
+   "tips": [
+    "",
+    "",
+    ""
+   ],
+   "pressed": [
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Switch the Christmas look on=false",
+    "Subtitles: on=true",
+    "Theater Mode=false",
+    "Keyboard Shortcuts=false",
+    "Create Watch2Gether Room=false",
+    "Auto Play=true",
+    "Auto Next=true",
+    "Auto Skip Intro & Outro=false",
+    "Switch to HD-2 server=false",
+    "Switch to HD-1 server=false",
+    "Switch to HD-3 server=false",
+    "Switch to HD-4 server=false",
+    "Switch to HD-5 server=false",
+    "Switch to HD-6 server=false",
+    "Switch to HD-2 server=true",
+    "Switch to HD-1 server=false",
+    "Switch to HD-3 server=false",
+    "Switch to HD-4 server=false",
+    "Switch to HD-5 server=false",
+    "Switch to HD-6 server=false",
+    "Expand chat=false",
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false"
+   ],
+   "theatre": false,
+   "hasRating": true,
+   "caption": "★ 8.7 AniList score",
+   "rated": false,
+   "url": "/watch/one-piece-xamk74?ep=1&lang=dub",
+   "scrollY": 444,
+   "sortActive": [
+    "Newest"
+   ]
+  }
+ },
+ {
+  "n": 8,
+  "name": "autoskip-toggle",
+  "before": {
+   "dialogs": [],
+   "tips": [
+    "",
+    "",
+    ""
+   ],
+   "pressed": [
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Switch the Christmas look on=false",
+    "Subtitles: on=true",
+    "Theater Mode=false",
+    "Keyboard Shortcuts=false",
+    "Create Watch2Gether Room=false",
+    "Auto Play=true",
+    "Auto Next=true",
+    "Auto Skip Intro & Outro=false",
+    "Switch to HD-2 server=false",
+    "Switch to HD-1 server=false",
+    "Switch to HD-3 server=false",
+    "Switch to HD-4 server=false",
+    "Switch to HD-5 server=false",
+    "Switch to HD-6 server=false",
+    "Switch to HD-2 server=true",
+    "Switch to HD-1 server=false",
+    "Switch to HD-3 server=false",
+    "Switch to HD-4 server=false",
+    "Switch to HD-5 server=false",
+    "Switch to HD-6 server=false",
+    "Expand chat=false",
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false"
+   ],
+   "theatre": false,
+   "hasRating": true,
+   "caption": "★ 8.7 AniList score",
+   "rated": false,
+   "url": "/watch/one-piece-xamk74?ep=1&lang=dub",
+   "scrollY": 444,
+   "sortActive": [
+    "Newest"
+   ]
+  },
+  "after": {
+   "dialogs": [],
+   "tips": [
+    "",
+    "",
+    ""
+   ],
+   "pressed": [
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Switch the Christmas look on=false",
+    "Subtitles: on=true",
+    "Theater Mode=false",
+    "Keyboard Shortcuts=false",
+    "Create Watch2Gether Room=false",
+    "Auto Play=true",
+    "Auto Next=true",
+    "Auto Skip Intro & Outro=true",
+    "Switch to HD-2 server=false",
+    "Switch to HD-1 server=false",
+    "Switch to HD-3 server=false",
+    "Switch to HD-4 server=false",
+    "Switch to HD-5 server=false",
+    "Switch to HD-6 server=false",
+    "Switch to HD-2 server=true",
+    "Switch to HD-1 server=false",
+    "Switch to HD-3 server=false",
+    "Switch to HD-4 server=false",
+    "Switch to HD-5 server=false",
+    "Switch to HD-6 server=false",
+    "Expand chat=false",
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false"
+   ],
+   "theatre": false,
+   "hasRating": true,
+   "caption": "★ 8.7 AniList score",
+   "rated": false,
+   "url": "/watch/one-piece-xamk74?ep=1&lang=dub",
+   "scrollY": 444,
+   "sortActive": [
+    "Newest"
+   ]
+  }
+ },
+ {
+  "n": 9,
+  "name": "w2g-click",
+  "before": {
+   "dialogs": [],
+   "tips": [
+    "",
+    "",
+    ""
+   ],
+   "pressed": [
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Switch the Christmas look on=false",
+    "Subtitles: on=true",
+    "Theater Mode=false",
+    "Keyboard Shortcuts=false",
+    "Create Watch2Gether Room=false",
+    "Auto Play=true",
+    "Auto Next=true",
+    "Auto Skip Intro & Outro=true",
+    "Switch to HD-2 server=false",
+    "Switch to HD-1 server=false",
+    "Switch to HD-3 server=false",
+    "Switch to HD-4 server=false",
+    "Switch to HD-5 server=false",
+    "Switch to HD-6 server=false",
+    "Switch to HD-2 server=true",
+    "Switch to HD-1 server=false",
+    "Switch to HD-3 server=false",
+    "Switch to HD-4 server=false",
+    "Switch to HD-5 server=false",
+    "Switch to HD-6 server=false",
+    "Expand chat=false",
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false"
+   ],
+   "theatre": false,
+   "hasRating": true,
+   "caption": "★ 8.7 AniList score",
+   "rated": false,
+   "url": "/watch/one-piece-xamk74?ep=1&lang=dub",
+   "scrollY": 444,
+   "sortActive": [
+    "Newest"
+   ]
+  },
+  "after": {
+   "dialogs": [],
+   "tips": [
+    "",
+    "",
+    ""
+   ],
+   "pressed": [
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Switch the Christmas look on=false",
+    "Subtitles: on=true",
+    "Theater Mode=false",
+    "Keyboard Shortcuts=false",
+    "Create Watch2Gether Room=false",
+    "Auto Play=true",
+    "Auto Next=true",
+    "Auto Skip Intro & Outro=true",
+    "Switch to HD-2 server=false",
+    "Switch to HD-1 server=false",
+    "Switch to HD-3 server=false",
+    "Switch to HD-4 server=false",
+    "Switch to HD-5 server=false",
+    "Switch to HD-6 server=false",
+    "Switch to HD-2 server=true",
+    "Switch to HD-1 server=false",
+    "Switch to HD-3 server=false",
+    "Switch to HD-4 server=false",
+    "Switch to HD-5 server=false",
+    "Switch to HD-6 server=false",
+    "Expand chat=false",
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false"
+   ],
+   "theatre": false,
+   "hasRating": true,
+   "caption": "★ 8.7 AniList score",
+   "rated": false,
+   "url": "/watch/one-piece-xamk74?ep=1&lang=dub",
+   "scrollY": 444,
+   "sortActive": [
+    "Newest"
+   ]
+  }
+ },
+ {
+  "n": 10,
+  "name": "report-click",
+  "before": {
+   "dialogs": [],
+   "tips": [
+    "",
+    "",
+    ""
+   ],
+   "pressed": [
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Switch the Christmas look on=false",
+    "Subtitles: on=true",
+    "Theater Mode=false",
+    "Keyboard Shortcuts=false",
+    "Create Watch2Gether Room=false",
+    "Auto Play=true",
+    "Auto Next=true",
+    "Auto Skip Intro & Outro=true",
+    "Switch to HD-2 server=false",
+    "Switch to HD-1 server=false",
+    "Switch to HD-3 server=false",
+    "Switch to HD-4 server=false",
+    "Switch to HD-5 server=false",
+    "Switch to HD-6 server=false",
+    "Switch to HD-2 server=true",
+    "Switch to HD-1 server=false",
+    "Switch to HD-3 server=false",
+    "Switch to HD-4 server=false",
+    "Switch to HD-5 server=false",
+    "Switch to HD-6 server=false",
+    "Expand chat=false",
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false"
+   ],
+   "theatre": false,
+   "hasRating": true,
+   "caption": "★ 8.7 AniList score",
+   "rated": false,
+   "url": "/watch/one-piece-xamk74?ep=1&lang=dub",
+   "scrollY": 444,
+   "sortActive": [
+    "Newest"
+   ]
+  },
+  "after": {
+   "dialogs": [],
+   "tips": [
+    "",
+    "",
+    ""
+   ],
+   "pressed": [
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Switch the Christmas look on=false",
+    "Subtitles: on=true",
+    "Theater Mode=false",
+    "Keyboard Shortcuts=false",
+    "Create Watch2Gether Room=false",
+    "Auto Play=true",
+    "Auto Next=true",
+    "Auto Skip Intro & Outro=true",
+    "Switch to HD-2 server=false",
+    "Switch to HD-1 server=false",
+    "Switch to HD-3 server=false",
+    "Switch to HD-4 server=false",
+    "Switch to HD-5 server=false",
+    "Switch to HD-6 server=false",
+    "Switch to HD-2 server=true",
+    "Switch to HD-1 server=false",
+    "Switch to HD-3 server=false",
+    "Switch to HD-4 server=false",
+    "Switch to HD-5 server=false",
+    "Switch to HD-6 server=false",
+    "Expand chat=false",
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false"
+   ],
+   "theatre": false,
+   "hasRating": true,
+   "caption": "★ 8.7 AniList score",
+   "rated": false,
+   "url": "/watch/one-piece-xamk74?ep=1&lang=dub",
+   "scrollY": 444,
+   "sortActive": [
+    "Newest"
+   ]
+  }
+ },
+ {
+  "n": 11,
+  "name": "watchlist-click",
+  "before": {
+   "dialogs": [],
+   "tips": [
+    "",
+    "",
+    ""
+   ],
+   "pressed": [
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Switch the Christmas look on=false",
+    "Subtitles: on=true",
+    "Theater Mode=false",
+    "Keyboard Shortcuts=false",
+    "Create Watch2Gether Room=false",
+    "Auto Play=true",
+    "Auto Next=true",
+    "Auto Skip Intro & Outro=true",
+    "Switch to HD-2 server=false",
+    "Switch to HD-1 server=false",
+    "Switch to HD-3 server=false",
+    "Switch to HD-4 server=false",
+    "Switch to HD-5 server=false",
+    "Switch to HD-6 server=false",
+    "Switch to HD-2 server=true",
+    "Switch to HD-1 server=false",
+    "Switch to HD-3 server=false",
+    "Switch to HD-4 server=false",
+    "Switch to HD-5 server=false",
+    "Switch to HD-6 server=false",
+    "Expand chat=false",
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false"
+   ],
+   "theatre": false,
+   "hasRating": true,
+   "caption": "★ 8.7 AniList score",
+   "rated": false,
+   "url": "/watch/one-piece-xamk74?ep=1&lang=dub",
+   "scrollY": 444,
+   "sortActive": [
+    "Newest"
+   ]
+  },
+  "after": {
+   "dialogs": [],
+   "tips": [
+    "",
+    "",
+    ""
+   ],
+   "pressed": [
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Switch the Christmas look on=false",
+    "Subtitles: on=true",
+    "Theater Mode=false",
+    "Keyboard Shortcuts=false",
+    "Create Watch2Gether Room=false",
+    "Auto Play=true",
+    "Auto Next=true",
+    "Auto Skip Intro & Outro=true",
+    "Switch to HD-2 server=false",
+    "Switch to HD-1 server=false",
+    "Switch to HD-3 server=false",
+    "Switch to HD-4 server=false",
+    "Switch to HD-5 server=false",
+    "Switch to HD-6 server=false",
+    "Switch to HD-2 server=true",
+    "Switch to HD-1 server=false",
+    "Switch to HD-3 server=false",
+    "Switch to HD-4 server=false",
+    "Switch to HD-5 server=false",
+    "Switch to HD-6 server=false",
+    "Expand chat=false",
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false"
+   ],
+   "theatre": false,
+   "hasRating": true,
+   "caption": "★ 8.7 AniList score",
+   "rated": false,
+   "url": "/watch/one-piece-xamk74?ep=1&lang=dub",
+   "scrollY": 444,
+   "sortActive": [
+    "Newest"
+   ]
+  }
+ },
+ {
+  "n": 12,
+  "name": "rating-hover",
+  "before": {
+   "dialogs": [],
+   "tips": [
+    "",
+    "",
+    ""
+   ],
+   "pressed": [
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Switch the Christmas look on=false",
+    "Subtitles: on=true",
+    "Theater Mode=false",
+    "Keyboard Shortcuts=false",
+    "Create Watch2Gether Room=false",
+    "Auto Play=true",
+    "Auto Next=true",
+    "Auto Skip Intro & Outro=true",
+    "Switch to HD-2 server=false",
+    "Switch to HD-1 server=false",
+    "Switch to HD-3 server=false",
+    "Switch to HD-4 server=false",
+    "Switch to HD-5 server=false",
+    "Switch to HD-6 server=false",
+    "Switch to HD-2 server=true",
+    "Switch to HD-1 server=false",
+    "Switch to HD-3 server=false",
+    "Switch to HD-4 server=false",
+    "Switch to HD-5 server=false",
+    "Switch to HD-6 server=false",
+    "Expand chat=false",
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false"
+   ],
+   "theatre": false,
+   "hasRating": true,
+   "caption": "★ 8.7 AniList score",
+   "rated": false,
+   "url": "/watch/one-piece-xamk74?ep=1&lang=dub",
+   "scrollY": 444,
+   "sortActive": [
+    "Newest"
+   ]
+  },
+  "after": {
+   "dialogs": [],
+   "tips": [
+    "",
+    "",
+    ""
+   ],
+   "pressed": [
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Switch the Christmas look on=false",
+    "Subtitles: on=true",
+    "Theater Mode=false",
+    "Keyboard Shortcuts=false",
+    "Create Watch2Gether Room=false",
+    "Auto Play=true",
+    "Auto Next=true",
+    "Auto Skip Intro & Outro=true",
+    "Switch to HD-2 server=false",
+    "Switch to HD-1 server=false",
+    "Switch to HD-3 server=false",
+    "Switch to HD-4 server=false",
+    "Switch to HD-5 server=false",
+    "Switch to HD-6 server=false",
+    "Switch to HD-2 server=true",
+    "Switch to HD-1 server=false",
+    "Switch to HD-3 server=false",
+    "Switch to HD-4 server=false",
+    "Switch to HD-5 server=false",
+    "Switch to HD-6 server=false",
+    "Expand chat=false",
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false"
+   ],
+   "theatre": false,
+   "hasRating": true,
+   "caption": "★ 3.0 / 10 AniList score",
+   "rated": false,
+   "url": "/watch/one-piece-xamk74?ep=1&lang=dub",
+   "scrollY": 444,
+   "sortActive": [
+    "Newest"
+   ]
+  }
+ },
+ {
+  "n": 13,
+  "name": "rating-click",
+  "before": {
+   "dialogs": [],
+   "tips": [
+    "",
+    "",
+    ""
+   ],
+   "pressed": [
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Switch the Christmas look on=false",
+    "Subtitles: on=true",
+    "Theater Mode=false",
+    "Keyboard Shortcuts=false",
+    "Create Watch2Gether Room=false",
+    "Auto Play=true",
+    "Auto Next=true",
+    "Auto Skip Intro & Outro=true",
+    "Switch to HD-2 server=false",
+    "Switch to HD-1 server=false",
+    "Switch to HD-3 server=false",
+    "Switch to HD-4 server=false",
+    "Switch to HD-5 server=false",
+    "Switch to HD-6 server=false",
+    "Switch to HD-2 server=true",
+    "Switch to HD-1 server=false",
+    "Switch to HD-3 server=false",
+    "Switch to HD-4 server=false",
+    "Switch to HD-5 server=false",
+    "Switch to HD-6 server=false",
+    "Expand chat=false",
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false"
+   ],
+   "theatre": false,
+   "hasRating": true,
+   "caption": "★ 3.0 / 10 AniList score",
+   "rated": false,
+   "url": "/watch/one-piece-xamk74?ep=1&lang=dub",
+   "scrollY": 444,
+   "sortActive": [
+    "Newest"
+   ]
+  },
+  "after": {
+   "dialogs": [],
+   "tips": [
+    "",
+    "",
+    ""
+   ],
+   "pressed": [
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Switch the Christmas look on=false",
+    "Subtitles: on=true",
+    "Theater Mode=false",
+    "Keyboard Shortcuts=false",
+    "Create Watch2Gether Room=false",
+    "Auto Play=true",
+    "Auto Next=true",
+    "Auto Skip Intro & Outro=true",
+    "Switch to HD-2 server=false",
+    "Switch to HD-1 server=false",
+    "Switch to HD-3 server=false",
+    "Switch to HD-4 server=false",
+    "Switch to HD-5 server=false",
+    "Switch to HD-6 server=false",
+    "Switch to HD-2 server=true",
+    "Switch to HD-1 server=false",
+    "Switch to HD-3 server=false",
+    "Switch to HD-4 server=false",
+    "Switch to HD-5 server=false",
+    "Switch to HD-6 server=false",
+    "Expand chat=false",
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false"
+   ],
+   "theatre": false,
+   "hasRating": true,
+   "caption": "★ 8.7 AniList score",
+   "rated": false,
+   "url": "/watch/one-piece-xamk74?ep=1&lang=dub",
+   "scrollY": 444,
+   "sortActive": [
+    "Newest"
+   ]
+  }
+ },
+ {
+  "n": 14,
+  "name": "view-details-hover",
+  "before": {
+   "dialogs": [],
+   "tips": [
+    "",
+    "",
+    ""
+   ],
+   "pressed": [
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Switch the Christmas look on=false",
+    "Subtitles: on=true",
+    "Theater Mode=false",
+    "Keyboard Shortcuts=false",
+    "Create Watch2Gether Room=false",
+    "Auto Play=true",
+    "Auto Next=true",
+    "Auto Skip Intro & Outro=true",
+    "Switch to HD-2 server=false",
+    "Switch to HD-1 server=false",
+    "Switch to HD-3 server=false",
+    "Switch to HD-4 server=false",
+    "Switch to HD-5 server=false",
+    "Switch to HD-6 server=false",
+    "Switch to HD-2 server=true",
+    "Switch to HD-1 server=false",
+    "Switch to HD-3 server=false",
+    "Switch to HD-4 server=false",
+    "Switch to HD-5 server=false",
+    "Switch to HD-6 server=false",
+    "Expand chat=false",
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false"
+   ],
+   "theatre": false,
+   "hasRating": true,
+   "caption": "★ 8.7 AniList score",
+   "rated": false,
+   "url": "/watch/one-piece-xamk74?ep=1&lang=dub",
+   "scrollY": 444,
+   "sortActive": [
+    "Newest"
+   ]
+  },
+  "after": {
+   "dialogs": [],
+   "tips": [
+    "",
+    "",
+    ""
+   ],
+   "pressed": [
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Switch the Christmas look on=false",
+    "Subtitles: on=true",
+    "Theater Mode=false",
+    "Keyboard Shortcuts=false",
+    "Create Watch2Gether Room=false",
+    "Auto Play=true",
+    "Auto Next=true",
+    "Auto Skip Intro & Outro=true",
+    "Switch to HD-2 server=false",
+    "Switch to HD-1 server=false",
+    "Switch to HD-3 server=false",
+    "Switch to HD-4 server=false",
+    "Switch to HD-5 server=false",
+    "Switch to HD-6 server=false",
+    "Switch to HD-2 server=true",
+    "Switch to HD-1 server=false",
+    "Switch to HD-3 server=false",
+    "Switch to HD-4 server=false",
+    "Switch to HD-5 server=false",
+    "Switch to HD-6 server=false",
+    "Expand chat=false",
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false"
+   ],
+   "theatre": false,
+   "hasRating": true,
+   "caption": "★ 0.5 / 10 AniList score",
+   "rated": false,
+   "url": "/watch/one-piece-xamk74?ep=1&lang=dub",
+   "scrollY": 444,
+   "sortActive": [
+    "Newest"
+   ]
+  }
+ },
+ {
+  "n": 15,
+  "name": "breadcrumb-hover",
+  "before": {
+   "dialogs": [],
+   "tips": [
+    "",
+    "",
+    ""
+   ],
+   "pressed": [
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Switch the Christmas look on=false",
+    "Subtitles: on=true",
+    "Theater Mode=false",
+    "Keyboard Shortcuts=false",
+    "Create Watch2Gether Room=false",
+    "Auto Play=true",
+    "Auto Next=true",
+    "Auto Skip Intro & Outro=true",
+    "Switch to HD-2 server=false",
+    "Switch to HD-1 server=false",
+    "Switch to HD-3 server=false",
+    "Switch to HD-4 server=false",
+    "Switch to HD-5 server=false",
+    "Switch to HD-6 server=false",
+    "Switch to HD-2 server=true",
+    "Switch to HD-1 server=false",
+    "Switch to HD-3 server=false",
+    "Switch to HD-4 server=false",
+    "Switch to HD-5 server=false",
+    "Switch to HD-6 server=false",
+    "Expand chat=false",
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false"
+   ],
+   "theatre": false,
+   "hasRating": true,
+   "caption": "★ 0.5 / 10 AniList score",
+   "rated": false,
+   "url": "/watch/one-piece-xamk74?ep=1&lang=dub",
+   "scrollY": 444,
+   "sortActive": [
+    "Newest"
+   ]
+  },
+  "after": {
+   "dialogs": [],
+   "tips": [
+    "",
+    "",
+    ""
+   ],
+   "pressed": [
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Switch the Christmas look on=false",
+    "Subtitles: on=true",
+    "Theater Mode=false",
+    "Keyboard Shortcuts=false",
+    "Create Watch2Gether Room=false",
+    "Auto Play=true",
+    "Auto Next=true",
+    "Auto Skip Intro & Outro=true",
+    "Switch to HD-2 server=false",
+    "Switch to HD-1 server=false",
+    "Switch to HD-3 server=false",
+    "Switch to HD-4 server=false",
+    "Switch to HD-5 server=false",
+    "Switch to HD-6 server=false",
+    "Switch to HD-2 server=true",
+    "Switch to HD-1 server=false",
+    "Switch to HD-3 server=false",
+    "Switch to HD-4 server=false",
+    "Switch to HD-5 server=false",
+    "Switch to HD-6 server=false",
+    "Expand chat=false",
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false"
+   ],
+   "theatre": false,
+   "hasRating": true,
+   "caption": "★ 8.7 AniList score",
+   "rated": false,
+   "url": "/watch/one-piece-xamk74?ep=1&lang=dub",
+   "scrollY": 0,
+   "sortActive": [
+    "Newest"
+   ]
+  }
+ },
+ {
+  "n": 16,
+  "name": "related-hover",
+  "before": {
+   "dialogs": [],
+   "tips": [
+    "",
+    "",
+    ""
+   ],
+   "pressed": [
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Switch the Christmas look on=false",
+    "Subtitles: on=true",
+    "Theater Mode=false",
+    "Keyboard Shortcuts=false",
+    "Create Watch2Gether Room=false",
+    "Auto Play=true",
+    "Auto Next=true",
+    "Auto Skip Intro & Outro=true",
+    "Switch to HD-2 server=false",
+    "Switch to HD-1 server=false",
+    "Switch to HD-3 server=false",
+    "Switch to HD-4 server=false",
+    "Switch to HD-5 server=false",
+    "Switch to HD-6 server=false",
+    "Switch to HD-2 server=true",
+    "Switch to HD-1 server=false",
+    "Switch to HD-3 server=false",
+    "Switch to HD-4 server=false",
+    "Switch to HD-5 server=false",
+    "Switch to HD-6 server=false",
+    "Expand chat=false",
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false"
+   ],
+   "theatre": false,
+   "hasRating": true,
+   "caption": "★ 8.7 AniList score",
+   "rated": false,
+   "url": "/watch/one-piece-xamk74?ep=1&lang=dub",
+   "scrollY": 0,
+   "sortActive": [
+    "Newest"
+   ]
+  },
+  "after": {
+   "dialogs": [],
+   "tips": [
+    "",
+    "",
+    ""
+   ],
+   "pressed": [
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Switch the Christmas look on=false",
+    "Subtitles: on=true",
+    "Theater Mode=false",
+    "Keyboard Shortcuts=false",
+    "Create Watch2Gether Room=false",
+    "Auto Play=true",
+    "Auto Next=true",
+    "Auto Skip Intro & Outro=true",
+    "Switch to HD-2 server=false",
+    "Switch to HD-1 server=false",
+    "Switch to HD-3 server=false",
+    "Switch to HD-4 server=false",
+    "Switch to HD-5 server=false",
+    "Switch to HD-6 server=false",
+    "Switch to HD-2 server=true",
+    "Switch to HD-1 server=false",
+    "Switch to HD-3 server=false",
+    "Switch to HD-4 server=false",
+    "Switch to HD-5 server=false",
+    "Switch to HD-6 server=false",
+    "Expand chat=false",
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false"
+   ],
+   "theatre": false,
+   "hasRating": true,
+   "caption": "★ 8.7 AniList score",
+   "rated": false,
+   "url": "/watch/one-piece-xamk74?ep=1&lang=dub",
+   "scrollY": 0,
+   "sortActive": [
+    "Newest"
+   ]
+  }
+ },
+ {
+  "n": 17,
+  "name": "comments-sort-best",
+  "error": "Error: page.screenshot: Clipped area is either empty or outside the resulting image\nCall log:\n\u001b[2m  - taking page screen"
+ },
+ {
+  "n": 18,
+  "name": "comment-editor-focus",
+  "before": {
+   "dialogs": [],
+   "tips": [
+    "",
+    "",
+    ""
+   ],
+   "pressed": [
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Switch the Christmas look on=false",
+    "Subtitles: on=true",
+    "Theater Mode=false",
+    "Keyboard Shortcuts=false",
+    "Create Watch2Gether Room=false",
+    "Auto Play=true",
+    "Auto Next=true",
+    "Auto Skip Intro & Outro=true",
+    "Switch to HD-2 server=false",
+    "Switch to HD-1 server=false",
+    "Switch to HD-3 server=false",
+    "Switch to HD-4 server=false",
+    "Switch to HD-5 server=false",
+    "Switch to HD-6 server=false",
+    "Switch to HD-2 server=true",
+    "Switch to HD-1 server=false",
+    "Switch to HD-3 server=false",
+    "Switch to HD-4 server=false",
+    "Switch to HD-5 server=false",
+    "Switch to HD-6 server=false",
+    "Expand chat=false",
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false"
+   ],
+   "theatre": false,
+   "hasRating": true,
+   "caption": "★ 8.7 AniList score",
+   "rated": false,
+   "url": "/watch/one-piece-xamk74?ep=1&lang=dub",
+   "scrollY": 0,
+   "sortActive": [
+    "Newest"
+   ]
+  },
+  "after": {
+   "dialogs": [],
+   "tips": [
+    "",
+    "",
+    ""
+   ],
+   "pressed": [
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Switch the Christmas look on=false",
+    "Subtitles: on=true",
+    "Theater Mode=false",
+    "Keyboard Shortcuts=false",
+    "Create Watch2Gether Room=false",
+    "Auto Play=true",
+    "Auto Next=true",
+    "Auto Skip Intro & Outro=true",
+    "Switch to HD-2 server=false",
+    "Switch to HD-1 server=false",
+    "Switch to HD-3 server=false",
+    "Switch to HD-4 server=false",
+    "Switch to HD-5 server=false",
+    "Switch to HD-6 server=false",
+    "Switch to HD-2 server=true",
+    "Switch to HD-1 server=false",
+    "Switch to HD-3 server=false",
+    "Switch to HD-4 server=false",
+    "Switch to HD-5 server=false",
+    "Switch to HD-6 server=false",
+    "Expand chat=false",
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false"
+   ],
+   "theatre": false,
+   "hasRating": true,
+   "caption": "★ 8.7 AniList score",
+   "rated": false,
+   "url": "/watch/one-piece-xamk74?ep=1&lang=dub",
+   "scrollY": 1059,
+   "sortActive": [
+    "Newest"
+   ]
+  }
+ },
+ {
+  "n": 19,
+  "name": "scroll-comments",
+  "before": {
+   "dialogs": [],
+   "tips": [
+    "",
+    "",
+    ""
+   ],
+   "pressed": [
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Switch the Christmas look on=false",
+    "Subtitles: on=true",
+    "Theater Mode=false",
+    "Keyboard Shortcuts=false",
+    "Create Watch2Gether Room=false",
+    "Auto Play=true",
+    "Auto Next=true",
+    "Auto Skip Intro & Outro=true",
+    "Switch to HD-2 server=false",
+    "Switch to HD-1 server=false",
+    "Switch to HD-3 server=false",
+    "Switch to HD-4 server=false",
+    "Switch to HD-5 server=false",
+    "Switch to HD-6 server=false",
+    "Switch to HD-2 server=true",
+    "Switch to HD-1 server=false",
+    "Switch to HD-3 server=false",
+    "Switch to HD-4 server=false",
+    "Switch to HD-5 server=false",
+    "Switch to HD-6 server=false",
+    "Expand chat=false",
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false"
+   ],
+   "theatre": false,
+   "hasRating": true,
+   "caption": "★ 8.7 AniList score",
+   "rated": false,
+   "url": "/watch/one-piece-xamk74?ep=1&lang=dub",
+   "scrollY": 1059,
+   "sortActive": [
+    "Newest"
+   ]
+  },
+  "after": {
+   "dialogs": [],
+   "tips": [
+    "",
+    "",
+    ""
+   ],
+   "pressed": [
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false",
+    "Switch the Christmas look on=false",
+    "Subtitles: on=true",
+    "Theater Mode=false",
+    "Keyboard Shortcuts=false",
+    "Create Watch2Gether Room=false",
+    "Auto Play=true",
+    "Auto Next=true",
+    "Auto Skip Intro & Outro=true",
+    "Switch to HD-2 server=false",
+    "Switch to HD-1 server=false",
+    "Switch to HD-3 server=false",
+    "Switch to HD-4 server=false",
+    "Switch to HD-5 server=false",
+    "Switch to HD-6 server=false",
+    "Switch to HD-2 server=true",
+    "Switch to HD-1 server=false",
+    "Switch to HD-3 server=false",
+    "Switch to HD-4 server=false",
+    "Switch to HD-5 server=false",
+    "Switch to HD-6 server=false",
+    "Expand chat=false",
+    "EN JP: anime titles in English. Switch to Japanese (romaji)=false"
+   ],
+   "theatre": false,
+   "hasRating": true,
+   "caption": "★ 8.7 AniList score",
+   "rated": false,
+   "url": "/watch/one-piece-xamk74?ep=1&lang=dub",
+   "scrollY": 1917,
+   "sortActive": [
+    "Newest"
+   ]
+  }
+ }
+]
