@@ -13,11 +13,18 @@ export const load: PageLoad = async ({ params, fetch }) => {
 	const profile = await profileRes.json();
 	const xp = xpRes && xpRes.ok ? await xpRes.json() : null;
 
+	const statsRes = await fetch(`/api/v1/public/${encodeURIComponent(name)}/stats`).catch(
+		() => null
+	);
+	const stats = statsRes?.ok ? await statsRes.json() : null;
+
 	let watchlist: unknown = null;
 	let watchlistPrivate = false;
-	const listRes = await fetch(`/api/v1/public/${encodeURIComponent(name)}/watchlist?limit=30`).catch(() => null);
+	const listRes = await fetch(
+		`/api/v1/public/${encodeURIComponent(name)}/watchlist?limit=30`
+	).catch(() => null);
 	if (listRes?.ok) watchlist = await listRes.json();
 	else if (listRes?.status === 403) watchlistPrivate = true;
 
-	return { ...profile, xpPublic: xp, watchlist, watchlistPrivate };
+	return { ...profile, xpPublic: xp, statsPublic: stats, watchlist, watchlistPrivate };
 };

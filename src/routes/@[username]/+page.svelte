@@ -43,10 +43,23 @@
 		tab === 'All' ? items : items.filter((anime) => statusOf(anime) === tab.toLowerCase())
 	);
 
+	const seen = $derived(data.statsPublic ?? null);
 	const stats = $derived([
 		{ label: 'Completed', value: counts.completed ?? 0 },
 		{ label: 'Watching', value: counts.watching ?? 0 },
-		{ label: 'Planning', value: counts.planning ?? 0 }
+		{ label: 'Planning', value: counts.planning ?? 0 },
+		// Only claimed when the account has actually watched something.
+		...(seen?.episodesWatched
+			? [
+					{
+						label: seen.episodesWatched === 1 ? 'Episode' : 'Episodes',
+						value: seen.episodesWatched
+					}
+				]
+			: []),
+		...(seen?.daysWatched
+			? [{ label: seen.daysWatched === 1 ? 'Day' : 'Days', value: seen.daysWatched }]
+			: [])
 	]);
 
 	async function copyLink() {

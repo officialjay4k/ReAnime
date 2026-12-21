@@ -2220,6 +2220,50 @@ const publicWatchlist: Handler = (ctx) => {
 	return ok(watchlistPayload(rows, ctx.url));
 };
 
+/**
+ * The counts a profile can show without saying what was watched.
+ *
+ * Everything here is arithmetic over rows the account already owns: how many
+ * episodes it has opened, on how many separate days, how many titles sit in each
+ * list status, and the mean of the scores it gave. Nothing is estimated, and a
+ * profile with no rows reports zeroes rather than a made-up figure.
+ */
+const publicStats: Handler = (ctx) => {
+	const owner = publicOwner(ctx);
+	if (!owner) return json({ error: 'User not found' }, { status: 404 });
+	const viewerId = viewerOf(ctx);
+	if (!canSee(owner, viewerId, 'watchlistVisibility')) {
+		return json({ error: "This user's lists are private" }, { status: 403 });
+	}
+	const own = (t: { user_id: string; is_private?: boolean }) =>
+		t.user_id === owner.id && (viewerId === owner.id || !t.is_private);
+
+	const progress = db().progress.filter(own);
+	const list = db().watchlist.filter(own);
+	const days = new Set(progress.map((row) => String(row.updated_at).slice(0, 10)));
+	const scored = list.filter((row) => Number(row.score) > 0);
+	const mean = scored.length
+		? Math.round((scored.reduce((sum, row) => sum + Number(row.score), 0) / scored.length) * 10) /
+			10
+		: null;
+	const count = (status: string) => list.filter((row) => row.status === status).length;
+
+	return ok({
+		episodesWatched: progress.length,
+		daysWatched: days.size,
+		meanScore: mean,
+		titlesScored: scored.length,
+		inList: {
+			watching: count('watching'),
+			completed: count('completed'),
+			planned: count('planned'),
+			paused: count('paused'),
+			dropped: count('dropped'),
+			total: list.length
+		}
+	});
+};
+
 const publicXp: Handler = (ctx) => {
 	const owner = publicOwner(ctx);
 	if (!owner) return json({ error: 'User not found' }, { status: 404 });
@@ -5667,6 +5711,7 @@ const ROUTES: [RegExp, Record<string, Handler>][] = [
 	],
 	[/^\/status$/, { GET: statusBoard }],
 	[/^\/public\/([^/]+)\/watchlist$/, { GET: publicWatchlist }],
+	[/^\/public\/([^/]+)\/stats$/, { GET: publicStats }],
 	[/^\/public\/([^/]+)\/xp$/, { GET: publicXp }],
 	[/^\/public\/([^/]+)\/card$/, { GET: publicCard }],
 	[/^\/public\/([^/]+)\/profile$/, { GET: publicProfile }],
