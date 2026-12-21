@@ -218,6 +218,24 @@ function nothing called (so a visitor saw six empty boxes and a member lost the
 saved set on every load), and the tier control painted "Everyone" for a visitor
 where the reference paints nothing.
 
+## The member's screen, measured (2026-12-16)
+
+A local account on a JSON-store server (never the product's database), then the
+same three readings. Values match the account payload, and a row click makes
+exactly one request.
+
+| Reading | Reference member | this build |
+|---|---|---|
+| Rows / group titles | 20 / identical set | 20 / identical |
+| Privacy tiers | `Everyone` marked in both groups | same |
+| Watchlist folders | the account's saved list | the account's saved list |
+| Sync threshold | 80, disabled while no tracker is linked | same |
+| Sign-in card | absent | absent |
+| `localStorage` on load | no `project_r_prefs` write | no `project_r_prefs` write |
+| Playback row click | one `PATCH {autoPlay:true}`, blob written, `Setting updated` | identical, one call |
+| Device row click | no request, own toast, `project_r_dim_watched` written | identical |
+| `project_r_settings` | kept in step with the blob | kept in step |
+
 ## Where the client bundle settled open questions
 
 The `nodes_37` chunk on the live site holds the screen's own code, and reading it
