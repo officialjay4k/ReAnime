@@ -728,12 +728,12 @@
 		display: flex;
 		flex: none;
 		align-self: flex-end;
-		gap: 2.75rem;
+		gap: 3rem;
 		margin: 0;
 		padding-top: 0;
 	}
 	.pf-stats div {
-		min-width: 64px;
+		min-width: 0;
 		text-align: center;
 	}
 	.pf-stats dd {
@@ -745,11 +745,12 @@
 	}
 	.pf-stats dt {
 		margin-top: 8px;
-		font-size: 12px;
-		font-weight: 900;
-		letter-spacing: 0.08em;
+		font-size: 10px;
+		font-weight: 700;
+		letter-spacing: 0.5px;
 		text-transform: uppercase;
-		color: #71717a;
+		color: #d4d4d8;
+		filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.9));
 	}
 	.pf-panel {
 		margin-top: 2.5rem;
