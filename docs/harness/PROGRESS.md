@@ -7,6 +7,44 @@ is gone. Next: the Sub/Dub filter buttons in the episode list header.
 
 # Harness progress
 
+## 2026-12-21c — the shop stops asking for art that does not exist
+
+**Shop tile (found while diffing the worker against the node build).** Every tile
+that is not a nameplate or a profile effect rendered the frame preview, so the
+`Streak restore` boost — a consumable with `image: null` — asked
+`static.anicdn.cc/avatar-decorations/streak_restore.avif` for a decoration that
+was never drawn. Both the full and the `sm/` path answer 404 upstream, so the
+tile bought a dead request on every visit to `/shop`, locally and on
+`ch.4kun.top` alike (`brk1` on both in the comparison below). The overlay is now
+rendered for `type === 'frame'` only. After the change `/shop` has 16 frame
+overlays, all 16 load, none are hidden, the page has 99 images instead of 100,
+and the broken-image count is zero.
+
+**CF rendering (5cb9e05b), wide pass.** Thirteen routes read through the worker
+and through the local node build, 1440, same wait, text length / image count /
+broken images:
+
+| route | prod | local | verdict |
+|---|---|---|---|
+| `/home` | 7156 / 54 | 7422 / 45 | text differs (hero rotation + continue-watching rows) |
+| `/search?q=naruto` | 2812 / 32 | 2821 / 32 | match |
+| `/search` | 2572 / 38 | 2572 / 38 | match |
+| `/schedule` | 1224 / 9 | 1224 / 9 | match |
+| `/news` | 3845 / 67 | 3517 / 59 | feed grew between the two reads |
+| `/community` | 1069 / 4 | 1077 / 4 | match |
+| `/watch2gether` | 532 / 2 | 532 / 2 | match |
+| `/leaderboard` | 1078 / 5 | 1740 / 8 | empty-state copy differs on a store with no activity |
+| `/shop` | 6003 / 100 | 6003 / 100 | match (same one broken image, now fixed) |
+| `/xp` | 568 / 2 | 568 / 2 | match |
+| `/guides` | 1283 / 2 | 1283 / 2 | match |
+| `/anime/naruto-bjfend` | 3129 / 16 | 3129 / 16 | match |
+| `/random` | 1887 / 8 | 2871 / 7 | the die rolls a different title |
+
+Nine exact matches, three explained by live data or a different random roll, and
+one — the shop's dead 404 — turned into a fix. The worker is not rendering a
+different document from the node build.
+
+
 ## 2026-12-21b — new user sees "today", not "1 day ago"
 
 **Settings / new-user (0ff02463, 4b9ac0ef).** The account pane wrote

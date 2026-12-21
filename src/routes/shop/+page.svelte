@@ -545,16 +545,20 @@
 											class="frame-preview-pfp c-1day7zy"
 											loading="lazy"
 										/>
-										<img
-											alt=""
-											draggable="false"
-											loading="lazy"
-											src={`https://static.anicdn.cc/avatar-decorations/${item.id}.avif`}
-											onerror={(e) =>
-												((e.currentTarget as HTMLImageElement).style.visibility = 'hidden')}
-											class="avatar-frame-overlay c-sp3d7k"
-											style="z-index: 0;"
-										/>
+										{#if item.type === 'frame'}
+											<!-- Boosts are consumables and have no artwork, so only frames ask
+											     the CDN for an avatar decoration. -->
+											<img
+												alt=""
+												draggable="false"
+												loading="lazy"
+												src={`https://static.anicdn.cc/avatar-decorations/${item.id}.avif`}
+												onerror={(e) =>
+													((e.currentTarget as HTMLImageElement).style.visibility = 'hidden')}
+												class="avatar-frame-overlay c-sp3d7k"
+												style="z-index: 0;"
+											/>
+										{/if}
 									</div>
 								{/if}
 							</div>
