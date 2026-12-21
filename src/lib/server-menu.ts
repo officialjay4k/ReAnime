@@ -1,0 +1,43 @@
+export interface ServerRow {
+	id: string;
+	label: string;
+	hls?: string | null;
+	provider?: string | null;
+	[key: string]: unknown;
+}
+
+/** The site's slot names: the first source is HD-2, the second HD-1, then upward. */
+const SLOTS = ['HD-2', 'HD-1', ...Array.from({ length: 24 }, (_, index) => `HD-${index + 3}`)];
+
+/**
+ * What makes two rows the same source. The stream URL alone cannot: it is signed, so the
+ * same source comes back with a fresh signature on every sweep. The provider and the
+ * embed's own name survive the signature, so those two identify the source.
+ */
+const identity = (row: ServerRow): string =>
+	row.provider && row.label ? `${row.provider}|${row.label}` : String(row.hls ?? '');
+
+/**
+ * Add the servers a later sweep found to the menu already on screen.
+ *
+ * The source that is playing keeps its slot name and its place, because the player holds
+ * the selection by id; new rows take the first free slot, so a button never points at a
+ * source the viewer is not already watching.
+ */
+export function mergeServers<T extends ServerRow>(existing: T[], incoming: T[]): T[] {
+	const out = [...existing];
+	const seen = new Set(out.map(identity));
+	const ids = new Set(out.map((row) => row.id));
+	const labels = new Set(out.map((row) => row.label));
+	for (const row of incoming) {
+		if (!row?.hls || seen.has(identity(row))) continue;
+		const slot = SLOTS.find((name) => !ids.has(name) && !labels.has(name));
+		if (!slot) break;
+		const label = row.label && !labels.has(row.label) ? row.label : slot;
+		seen.add(identity(row));
+		ids.add(slot);
+		labels.add(label);
+		out.push({ ...row, id: slot, label });
+	}
+	return out;
+}

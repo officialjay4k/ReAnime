@@ -18,6 +18,8 @@ import {
 	fetchManifest,
 	fetchSegment,
 	isUp,
+	probeProvider,
+	PROVIDERS,
 	resolverBase,
 	toVtt,
 	MEDIA_HEADERS
@@ -25,6 +27,7 @@ import {
 import { b64, signQuery, unb64, verifyQuery } from '$lib/server/stream-token';
 import { clearartFor } from '$lib/hero-art';
 import { isThrowawayEmail } from '$lib/server/email-guard';
+import { getEdgeCache } from '$lib/server/edge-cache';
 import {
 	checkIdempotency,
 	fingerprint,
@@ -55,6 +58,7 @@ import {
 	projectSettings,
 	mergeSettings,
 	COLLECTIONS,
+	revokeSession,
 	type User,
 	type Role,
 	type WatchlistEntry,
@@ -170,7 +174,8 @@ import {
 type Ctx = { cookies: Cookies; url: URL; request: Request; params: Record<string, string> };
 type Handler = (ctx: Ctx) => Response | Promise<Response>;
 
-const ok = (data: unknown, status = 200) => json(data as object, { status });
+const ok = (data: unknown, status = 200, headers?: Record<string, string>) =>
+	json(data as object, { status, ...(headers ? { headers } : {}) });
 const authed = (ctx: Ctx): User => {
 	const session = currentUser(ctx.cookies);
 	if (!session) throw error(401, 'Not signed in');
@@ -808,9 +813,10 @@ const maintenance: Handler = async (ctx) => {
 	return ok({ success: true, ...report });
 };
 
-const logout: Handler = (ctx) => {
+const logout: Handler = async (ctx) => {
 	const session = currentUser(ctx.cookies);
-	if (session) destroySession(session.token);
+	// Both stores: the local row stops this isolate, the Redis key stops the others.
+	if (session) await revokeSession(session.token);
 	ctx.cookies.delete('project_r_token', { path: '/' });
 	return ok({ message: 'Logged out', success: true });
 };
@@ -5011,6 +5017,42 @@ const streamSources: Handler = async (ctx) => {
 	return ok({ success: true, provider: sources[0]?.provider ?? null, sources });
 };
 
+/**
+ * Ask every provider for one episode and report each answer. Diagnostics for the
+ * operator: it answers with counts and latencies, never with stream URLs, and it
+ * is the only way to tell a provider that is down from one that lacks the title.
+ */
+const streamProbe: Handler = async (ctx) => {
+	const anilist = (ctx.url.searchParams.get('anilist') ?? '16498').replace(/\D/g, '');
+	const ep = (ctx.url.searchParams.get('ep') ?? '1').replace(/[^\d.]/g, '');
+	const lang = ctx.url.searchParams.get('lang') === 'dub' ? 'dub' : 'sub';
+	if (!anilist) return json({ success: false, message: 'Bad anilist id' }, { status: 400 });
+	const results = await Promise.all(
+		PROVIDERS.map((provider) => probeProvider(provider, anilist, ep || '1', lang))
+	);
+	// A title the sibling has never seen is built once for every provider at the same
+	// time, so the first pass can time out everywhere. Retrying only the timeouts
+	// separates a cold catalogue from a provider that is actually down.
+	const retried = results.filter((row) => row.status === 'error' && row.ms >= 19_000);
+	if (retried.length) {
+		const again = await Promise.all(
+			retried.map((row) => probeProvider(row.provider, anilist, ep || '1', lang))
+		);
+		for (const row of again) {
+			const at = results.findIndex((existing) => existing.provider === row.provider);
+			if (at >= 0) results[at] = row;
+		}
+	}
+	return ok({
+		success: true,
+		anilist,
+		ep: ep || '1',
+		lang,
+		answering: results.filter((r) => r.ok).length,
+		providers: results.sort((a, b) => Number(b.ok) - Number(a.ok) || a.ms - b.ms)
+	});
+};
+
 /** Providers that can appear in the server menu on this deployment. */
 const streamProviders: Handler = () => {
 	const providers = [...new Set((db().media ?? []).map((row) => row.provider || 'local'))];
@@ -5042,6 +5084,15 @@ const refererOf = (ctx: Ctx): string | undefined => {
 	return raw ? unb64(raw) : undefined;
 };
 
+const mediaStream = (body: ReadableStream<Uint8Array>, type: string, cache: string) =>
+	new Response(body, {
+		headers: {
+			'content-type': type,
+			'cache-control': cache,
+			'access-control-allow-origin': '*'
+		}
+	});
+
 const mediaResponse = (
 	body: string | Buffer | Uint8Array,
 	type: string,
@@ -5066,22 +5117,54 @@ const streamResolve: Handler = async (ctx) => {
 		return json({ success: false, servers: [], error: 'Unknown title.' }, { status: 404 });
 	const wantBoth = ctx.url.searchParams.get('lang') === 'both';
 	const id = anime?.anime_id ?? slug;
+	// A dub sweep costs a provider request per provider; an episode without the tag has
+	// nothing to find, so it is never started.
+	const dubOffered = (): boolean => {
+		if (!anime) return true;
+		const row = episodesFor(anime as any).find((entry) => Number(entry.number) === Number(ep));
+		if (row) return Boolean((row as { dub?: boolean }).dub);
+		return Number((anime as { dubbed?: number }).dubbed ?? 0) > 0;
+	};
+	const NO_DUB = {
+		success: false,
+		provider: null,
+		servers: [] as unknown[],
+		cache: null,
+		providers: null,
+		error: 'This episode has no dub.'
+	};
 	if (!wantBoth) {
-		const playback = await resolvePlayback(id, anilist, ep, lang);
-		return ok({
-			success: playback.servers.length > 0,
-			provider: playback.provider ?? null,
-			servers: playback.servers,
-			cache: playback.cache ?? 'miss',
-			providers: playback.providers ?? null,
-			error: playback.error ?? null
+		if (lang === 'dub' && !dubOffered()) return ok(NO_DUB);
+		const playback = await resolvePlayback(id, anilist, ep, lang, {
+			// `fast` returns the first playable source so the video starts; the default sweep
+			// answers with the whole menu; `slow` asks the hosts that need half a minute, on a
+			// third call the player makes once the menu is already on screen.
+			fast: ctx.url.searchParams.get('fast') === '1',
+			slow: ctx.url.searchParams.get('slow') === '1'
 		});
+		// Where the milliseconds went, so a slow resolve can be read straight off a curl.
+		const timing = playback.timing
+			? `store;dur=${playback.timing.store}, resolve;dur=${playback.timing.resolve}`
+			: undefined;
+		return ok(
+			{
+				success: playback.servers.length > 0,
+				provider: playback.provider ?? null,
+				servers: playback.servers,
+				cache: playback.cache ?? 'miss',
+				providers: playback.providers ?? null,
+				error: playback.error ?? null
+			},
+			200,
+			timing ? { 'server-timing': timing } : undefined
+		);
 	}
 	// Both audio tracks are offered on every episode, so a dub is one click away
 	// even when the page opened on the sub (and the other way round).
+	const dubWanted = dubOffered();
 	const [sub, dub] = await Promise.all([
 		resolvePlayback(id, anilist, ep, 'sub'),
-		resolvePlayback(id, anilist, ep, 'dub')
+		dubWanted ? resolvePlayback(id, anilist, ep, 'dub') : Promise.resolve(null)
 	]);
 	const shape = (playback: typeof sub) => ({
 		success: playback.servers.length > 0,
@@ -5091,8 +5174,8 @@ const streamResolve: Handler = async (ctx) => {
 		providers: playback.providers ?? null,
 		error: playback.error ?? null
 	});
-	const primary = shape(lang === 'dub' ? dub : sub);
-	return ok({ ...primary, variants: { sub: shape(sub), dub: shape(dub) } });
+	const primary = shape(lang === 'dub' && dub ? dub : sub);
+	return ok({ ...primary, variants: { sub: shape(sub), dub: dub ? shape(dub) : NO_DUB } });
 };
 
 /** Where the resolver points and whether it answers. */
@@ -5105,9 +5188,27 @@ const streamManifest: Handler = async (ctx) => {
 	if (!signed(ctx)) return json({ success: false, message: 'Bad stream token' }, { status: 403 });
 	const url = upstreamOf(ctx);
 	if (!url) return json({ success: false, message: 'Missing stream url' }, { status: 400 });
+	// A playlist is small and re-requested by every viewer of the same episode, so the
+	// edge holds it for a few seconds; the signed query is already part of the key.
+	const edge = getEdgeCache();
+	const cacheKey = new Request(ctx.request.url, { method: 'GET' });
+	if (edge) {
+		try {
+			const hit = await edge.match(cacheKey);
+			if (hit) return hit;
+		} catch {
+			/* a cache miss is not an error */
+		}
+	}
 	try {
 		const manifest = await fetchManifest(url, keyOf(ctx), refererOf(ctx));
-		return mediaResponse(manifest, 'application/vnd.apple.mpegurl', 'private, max-age=30');
+		const response = mediaResponse(
+			manifest,
+			'application/vnd.apple.mpegurl',
+			'public, max-age=5, s-maxage=30'
+		);
+		if (edge) void edge.put(cacheKey, response.clone()).catch(() => {});
+		return response;
 	} catch (err) {
 		const message = err instanceof Error ? err.message : 'Manifest failed';
 		if (/\b(403|404|410)\b/.test(message)) {
@@ -5123,8 +5224,10 @@ const streamSegment: Handler = async (ctx) => {
 	const url = upstreamOf(ctx);
 	if (!url) return json({ success: false, message: 'Missing segment url' }, { status: 400 });
 	try {
-		const { body, type } = await fetchSegment(url, refererOf(ctx));
-		return mediaResponse(body, type, 'public, max-age=86400, immutable');
+		const { body, stream, type } = await fetchSegment(url, refererOf(ctx));
+		// A playable segment goes out as it arrives; only a wrapped one is buffered.
+		if (stream) return mediaStream(stream, type, 'public, max-age=86400, immutable');
+		return mediaResponse(body ?? new Uint8Array(), type, 'public, max-age=86400, immutable');
 	} catch (err) {
 		const message = err instanceof Error ? err.message : 'Segment failed';
 		// A signed link that has aged out answers 403/404 forever; drop the cached
@@ -5226,12 +5329,10 @@ const streamThumb: Handler = async (ctx) => {
 	const url = upstreamOf(ctx);
 	if (!url) return json({ success: false, message: 'Missing sprite url' }, { status: 400 });
 	try {
-		const { body, type } = await fetchSegment(url, MEDIA_HEADERS.referer);
-		return mediaResponse(
-			body,
-			type.startsWith('image/') ? type : 'image/jpeg',
-			'public, max-age=86400, immutable'
-		);
+		const { body, stream, type } = await fetchSegment(url, MEDIA_HEADERS.referer);
+		const kind = type.startsWith('image/') ? type : 'image/jpeg';
+		if (stream) return mediaStream(stream, kind, 'public, max-age=86400, immutable');
+		return mediaResponse(body ?? new Uint8Array(), kind, 'public, max-age=86400, immutable');
 	} catch (err) {
 		return json(
 			{ success: false, message: err instanceof Error ? err.message : 'Sprite failed' },
@@ -5284,6 +5385,7 @@ const scheduleHandler: Handler = async (ctx) => {
 const ROUTES: [RegExp, Record<string, Handler>][] = [
 	[/^\/stream\/sources$/, { GET: streamSources }],
 	[/^\/stream\/providers$/, { GET: streamProviders }],
+	[/^\/stream\/probe$/, { GET: streamProbe }],
 	[/^\/stream\/resolve$/, { GET: streamResolve }],
 	[/^\/stream\/status$/, { GET: streamStatus }],
 	[/^\/stream\/manifest$/, { GET: streamManifest }],

@@ -1,9 +1,19 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { cleanText } from '$lib/utils/text';
+	import { etDateTime } from '$lib/format/time';
 	import AnimeRating from '$lib/components/AnimeRating.svelte';
 	import CommentsSection from '$lib/components/CommentsSection.svelte';
 	import Player from '$lib/components/Player.svelte';
+import PlayerIsland from '$lib/player-v1/PlayerIsland.svelte';
+import {
+	createProgressSaver,
+	readLocalProgress,
+	shouldPrefetchNext,
+	writeLocalProgress
+} from '$lib/player-v1/progress';
+import { toV1Subtitles, isMp4Source } from '$lib/player-v1/adapt';
+import { mergeServers } from '$lib/server-menu';
 	import { titleOf, post, get, del } from '$lib/api';
 	import { ui, toasts } from '$lib/stores/app.svelte';
 	import { etDateShort } from '$lib/time';
@@ -14,7 +24,6 @@
 	const title = $derived(anime ? titleOf(anime, ui.romajiTitles) : 'Unknown Title');
 	const episodes = $derived<any[]>(data.episodes ?? []);
 	const epNumber = $derived(Number(data.ep) || 1);
-	const canonicalUrl = $derived(data.canonical ?? '');
 	const episode = $derived(episodes.find((e: any) => e.number === epNumber) ?? episodes[0]);
 	// The settings shell writes device preferences to localStorage; they are read
 	// synchronously so the player knows about them before it mounts.
@@ -61,6 +70,10 @@
 	let failure = $state('');
 	const done = new Set<string>();
 	const inflight = new Set<string>();
+	// Episodes already warmed in the background, so a click never pays for a sweep.
+	const prefetched = new Set<number>();
+	// Episode keys whose menu was already filled after playback started.
+	const filled = new Set<string>();
 
 	// Resolutions are cached per episode, so the list has to be narrowed to the
 	// episode on screen or the previous one keeps winning the lookup.
@@ -130,7 +143,7 @@
 			for (let attempt = 0; attempt < 3 && !rows.length; attempt++) {
 				if (attempt) await new Promise((r) => setTimeout(r, 700));
 				const res = await get<any>(
-					`/api/v1/stream/resolve?anime=${encodeURIComponent(id)}&ep=${epNumber}&lang=${target}`
+					`/api/v1/stream/resolve?anime=${encodeURIComponent(id)}&ep=${epNumber}&lang=${target}&fast=1`
 				);
 				rows = res?.servers ?? [];
 				reason = res?.error || '';
@@ -164,12 +177,73 @@
 		if (typeof history !== 'undefined') history.replaceState(history.state, '', url);
 	};
 
+	// A provider that cannot serve this viewer (geo-block, dead host, VPN filtering)
+	// should not end playback. Waiting on each source in turn costs the viewer the sum of
+	// every dead host's timeout, so every remaining source is probed at once and the first
+	// manifest that answers takes over.
+	let failedServers = $state<string[]>([]);
+	let failingOver = false;
+	const probeSource = async (entry: any): Promise<string | null> => {
+		const url = String(entry?.hls ?? '');
+		if (!url) return null;
+		const ctrl = new AbortController();
+		const timer = setTimeout(() => ctrl.abort(), 2500);
+		try {
+			const res = await fetch(url, { signal: ctrl.signal });
+			if (!res.ok) return null;
+			const body = await res.text();
+			return body.trimStart().startsWith('#EXTM3U') ? String(entry.id) : null;
+		} catch {
+			return null;
+		} finally {
+			clearTimeout(timer);
+		}
+	};
+	const fallbackFromError = async (): Promise<void> => {
+		// One sweep per failure: a player that fires several errors must not fan out into
+		// overlapping probes.
+		if (failingOver) return;
+		failedServers = [...new Set([...failedServers, server])];
+		const list = (servers as any[]).filter(
+			(entry) =>
+				(entry?.language ?? 'sub') === lang &&
+				entry?.id !== server &&
+				entry?.hls &&
+				!failedServers.includes(entry.id)
+		);
+		if (!list.length) return;
+		failingOver = true;
+		try {
+			const winner = await Promise.any(
+				list.map(async (entry) => {
+					const id = await probeSource(entry);
+					if (!id) throw new Error('unreachable');
+					return id;
+				})
+			).catch(() => null);
+			if (winner) pickSource(lang, winner);
+		} finally {
+			failingOver = false;
+		}
+	};
+
+	// The row the page renders with can be one of our own, which carries no markers;
+	// the resolved payload for this track does, and it is already in hand.
+	const markers = $derived.by(() => {
+		const entry = resolvedByKey.find((row) => row.key === `${anime?.anime_id}:${epNumber}:${lang}`);
+		const rows = (entry?.servers ?? []) as any[];
+		const pick = rows.find((row) => row.label === server) ?? rows.find((row) => row.intro || row.outro);
+		return pick ? { intro: pick.intro ?? null, outro: pick.outro ?? null } : null;
+	});
+
 	// Intro and outro spans come from the community skip database, keyed by MAL id;
 	// an episode nobody marked falls back to the player heuristic.
+	let playerDuration = $state(0);
 	let skipSpans = $state<{
 		intro: { start: number; end: number } | null;
 		outro: { start: number; end: number } | null;
 	}>({ intro: null, outro: null });
+	const skipLength = $derived(Math.round(playerDuration) || Number((episode as any)?.duration) || 0);
 	$effect(() => {
 		const mal = (anime as any)?.mal_id;
 		const ep = epNumber;
@@ -180,7 +254,9 @@
 		let cancelled = false;
 		void (async () => {
 			try {
-				const dur = Number(episode?.duration) || 0;
+				// The catalogue runtime is rounded to whole minutes; the file the player opened is
+				// what the skip database keys its timestamps by, so prefer the measured length.
+				const dur = skipLength;
 				const res = await get<any>(`/api/v1/skip-times?mal=${mal}&ep=${ep}&dur=${dur}`);
 				if (cancelled) return;
 				skipSpans = { intro: res?.intro ?? null, outro: res?.outro ?? null };
@@ -208,9 +284,10 @@
 		lang;
 		void resolveLang(lang);
 		// The other track resolves in parallel, so switching audio never waits on a cold
-		// provider sweep and neither button is ever missing.
-		void resolveLang(lang === 'dub' ? 'sub' : 'dub');
-		if (lang !== 'dub' && epDub) void resolveLang('dub');
+		// provider sweep. A sub-only episode has no dub to find, so its providers are not
+		// swept at all.
+		const other = lang === 'dub' ? 'sub' : 'dub';
+		if (other === 'sub' || epDub) void resolveLang(other);
 	});
 	const STREAM = $derived(selectedServer?.hls ?? data.hls ?? data.hlsFallback ?? '');
 	const STREAM_FALLBACK = $derived(data.hlsFallback ?? '');
@@ -228,9 +305,16 @@
 			);
 			const rows = (res?.servers ?? []) as any[];
 			if (!rows.length) return null;
+			// The fresh answer is authoritative for the servers it names, but a provider that
+			// answered a moment ago is still a button worth keeping: replacing the list with a
+			// shorter one would drop buttons the viewer just saw.
+			const before = resolvedByKey.find((entry) => entry.key === key)?.servers ?? [];
+			const kept = before.filter(
+				(row) => !rows.some((fresh: any) => fresh.label === row.label || fresh.provider === row.provider)
+			);
 			resolvedByKey = [
 				...resolvedByKey.filter((entry) => entry.key !== key),
-				{ key, servers: rows }
+				{ key, servers: [...rows, ...kept] }
 			];
 			const same = rows.find((row) => row.id === selectedServer?.id) ?? rows[0];
 			const url = same?.hls ?? null;
@@ -343,19 +427,7 @@
 		const timer = setInterval(() => (clock = Date.now()), 1000);
 		return () => clearInterval(timer);
 	});
-	const airDate = $derived(
-		nextAiring
-			? new Date(nextAiring.airing_at).toLocaleString('en-US', {
-					month: '2-digit',
-					day: '2-digit',
-					year: 'numeric',
-					hour: 'numeric',
-					minute: '2-digit',
-					second: '2-digit',
-					hour12: true
-				})
-			: ''
-	);
+	const airDate = $derived(nextAiring ? etDateTime(new Date(nextAiring.airing_at)) : '');
 	const airCountdown = $derived.by(() => {
 		if (!nextAiring) return '';
 		let left = Math.max(0, Math.floor((Date.parse(nextAiring.airing_at) - clock) / 1000));
@@ -442,41 +514,141 @@
 			.catch(() => {});
 	});
 
-	let saved = 0;
-	// Payouts are decided from this lease, not from the numbers posted below: the
-	// server counts the time the player has been open. A failed lease still saves
-	// progress, it just does not pay.
-	let lease = $state<string | null>(null);
-	let leaseFor = '';
-	async function ensureLease() {
-		if (!anime) return;
-		const key = `${anime.anime_id}:${epNumber}`;
-		if (lease && leaseFor === key) return;
+        // Payouts are decided from this lease, not from the numbers posted below: the
+        // server counts the time the player has been open. A failed lease still saves
+        // progress, it just does not pay.
+        let lease = $state<string | null>(null);
+        let leaseFor = '';
+        async function ensureLease() {
+                if (!anime) return;
+                const key = `${anime.anime_id}:${epNumber}`;
+                if (lease && leaseFor === key) return;
+                try {
+                        const res = await post<{ lease?: string }>('/api/v1/watch/lease', {
+                                animeId: anime.anime_id,
+                                episodeId: epNumber
+                        });
+                        lease = res?.lease ?? null;
+                        leaseFor = key;
+                } catch {
+                        lease = null;
+                }
+        }
+	// The v1 player reports position only; duration arrives through onTimeUpdate.
+	const progressSaver = createProgressSaver({
+		target: () =>
+			anime
+				? {
+						animeId: anime.anime_id,
+						episodeId: epNumber,
+						server,
+						language: lang as 'sub' | 'dub'
+					}
+				: null,
+		resumeAt: () =>
+			data.resume?.currentTime ??
+			(anime ? (readLocalProgress(anime.anime_id, epNumber)?.t ?? 0) : 0),
+		// Every tick lands here, so a signed-out viewer still resumes where they
+		// stopped and a signed-in one keeps the position if the request fails.
+		mirror: (row) => writeLocalProgress(row.animeId, row.episodeId, row.currentTime, row.duration),
+		// A guest keeps their position on this device only; posting would bounce
+		// off the auth guard with a 401 on every tick.
+		// The unload flush races the navigation that triggered it, so it needs
+		// `keepalive` to survive the page it was sent from.
+		send: (row, immediate) =>
+			data.user
+				? post('/api/v1/watch/progress', row, immediate ? { keepalive: true } : {})
+				: Promise.resolve(null)
+	});
+	// Warming the next episode at resolve time competed with the first episode's own
+	// manifest and segments for the viewer's connection, and a scrape that lost that race
+	// had nothing to show for it. Halfway through, the viewer is staying and the rest of
+	// the episode is plenty of time for the scrape to finish, so the next click lands on a
+	// warm edge cache.
+	function prefetchNextEpisode(time: number) {
+		const id = anime?.anime_id;
+		if (!id) return;
+		const next = epNumber + 1;
+		const hasNext = episodes.some((e: any) => e.number === next);
+		const saveData = Boolean(
+			(navigator as { connection?: { saveData?: boolean } } | undefined)?.connection?.saveData
+		);
+		if (!shouldPrefetchNext(time, playerDuration || 0, hasNext, prefetched.has(next), saveData))
+			return;
+		prefetched.add(next);
+		void get(`/api/v1/stream/resolve?anime=${encodeURIComponent(id)}&ep=${next}&lang=${lang}`).catch(
+			() => {}
+		);
+	}
+	// The race returns the first provider that can play, which on a cold title is one
+	// button. Once the episode is actually running, the sweep is asked again for the whole
+	// menu: the providers that lost get to finish and their buttons appear behind the video,
+	// so nothing about the first frame changes.
+	async function fillMenu(): Promise<void> {
+		const id = anime?.anime_id;
+		if (!id) return;
+		const key = `${id}:${epNumber}:${lang}`;
+		if (filled.has(key) || !done.has(key)) return;
+		filled.add(key);
 		try {
-			const res = await post<{ lease?: string }>('/api/v1/watch/lease', {
-				animeId: anime.anime_id,
-				episodeId: epNumber
-			});
-			lease = res?.lease ?? null;
-			leaseFor = key;
+			const res = await get<any>(
+				`/api/v1/stream/resolve?anime=${encodeURIComponent(id)}&ep=${epNumber}&lang=${lang}`
+			);
+			const extra = (res?.servers ?? []) as any[];
+			if (!extra.length) return;
+			resolvedByKey = resolvedByKey.map((entry) =>
+				entry.key === key ? { ...entry, servers: mergeServers(entry.servers, extra) } : entry
+			);
+			void fillSlowMenu();
 		} catch {
-			lease = null;
+			// A fill is a bonus; a failure leaves the menu exactly as it was.
 		}
 	}
-	async function save(t: number, duration: number, pct: number) {
-		if (!anime || Math.abs(t - saved) < 15) return;
-		saved = t;
-		await ensureLease();
-		await post('/api/v1/watch/progress', {
-			animeId: anime.anime_id,
-			episodeId: epNumber,
-			language: lang,
-			server,
-			currentTime: t,
-			duration,
-			progress: pct,
-			lease
-		}).catch(() => {});
+	// The hosts that take half a minute (animegg among them) are asked on their own call once
+	// the menu is on screen, so their buttons arrive late instead of holding up the ones that
+	// answer in seconds.
+	const slowFilled = new Set<string>();
+	async function fillSlowMenu(): Promise<void> {
+		const id = anime?.anime_id;
+		if (!id) return;
+		const key = `${id}:${epNumber}:${lang}`;
+		if (slowFilled.has(key)) return;
+		slowFilled.add(key);
+		try {
+			const res = await get<any>(
+				`/api/v1/stream/resolve?anime=${encodeURIComponent(id)}&ep=${epNumber}&lang=${lang}&slow=1`
+			);
+			const extra = (res?.servers ?? []) as any[];
+			if (!extra.length) return;
+			resolvedByKey = resolvedByKey.map((entry) =>
+				entry.key === key ? { ...entry, servers: mergeServers(entry.servers, extra) } : entry
+			);
+		} catch {
+			// A late button is a bonus, never a requirement.
+		}
+	}
+	// The menu can arrive from the island rather than from `fillMenu`, so the late pass is
+	// scheduled from the page: once the row is on screen, ask the hosts that take half a minute.
+	$effect(() => {
+		const id = anime?.anime_id;
+		const key = `${id}:${epNumber}:${lang}`;
+		if (!id) return;
+		const timer = setTimeout(() => {
+			if (resolvedByKey.some((entry) => entry.key === key)) void fillSlowMenu();
+		}, 18_000);
+		return () => clearTimeout(timer);
+	});
+	function saveFromPlayer(t: number, immediate?: boolean) {
+		progressSaver.save(t, playerDuration || 0, immediate);
+		prefetchNextEpisode(t);
+		if (t > 0) void fillMenu();
+	}
+	// The Svelte player reports duration itself; the v1 island reports it separately.
+	function save(t: number, duration: number) {
+		progressSaver.save(t, duration || playerDuration || 0);
+		// The legacy player reports progress through here, and it needs the same menu fill as
+		// the island: without it the page keeps the single button the race returned.
+		if (t > 0) void fillMenu();
 	}
 
 	// Relations arrive as bare AniList links; ones we have no artwork or title for
@@ -568,6 +740,11 @@
 
 	$effect(() => {
 		if (!anime) return;
+		// Signed out, the list is always empty; asking only buys a 401 in the console.
+		if (!data.user) {
+			wlStatus = null;
+			return;
+		}
 		let live = true;
 		// Account state: signed out this is a guaranteed 401.
 		if (!session.user) return;
@@ -587,7 +764,7 @@
 
 	const SHORTCUTS: { keys: string[]; label: string; sep?: string }[] = [
 		{ keys: ['Space', 'K'], label: 'Play / Pause' },
-		{ keys: ['←', '→'], label: 'Seek 5s' },
+		{ keys: ['←', '→'], label: 'Seek 10s' },
 		{ keys: ['J', 'L'], label: 'Seek 10s' },
 		{ keys: ['0', '9'], sep: '–', label: 'Jump to 0–90%' },
 		{ keys: ['Home', 'End'], label: 'Start / End' },
@@ -652,15 +829,33 @@
 		}
 	}
 
+	// The menu writes straight through to the device profile: the settings shell
+	// reads the same key on the next visit, so a toggle here survives a reload.
+	function persistPrefs(patch: Partial<typeof DEFAULT_PREFS>) {
+		try {
+			// Defaults first: the stored object only holds the keys already
+			// changed, so writing it alone would drop every untouched preference.
+			const merged = { ...DEFAULT_PREFS, ...storedPrefs(), ...patch };
+			localStorage.setItem('project_r_settings', JSON.stringify(merged));
+		} catch {
+			// Private mode still toggles for this session.
+		}
+	}
+
 	function toggle(id: string) {
 		if (id === 'theater') theatre = !theatre;
 		else if (id === 'w2g') void createParty();
-		else if (id === 'autoplay') autoplay = !autoplay;
-		else if (id === 'autonext') autonext = !autonext;
-		else if (id === 'autoskip') {
+		else if (id === 'autoplay') {
+			autoplay = !autoplay;
+			persistPrefs({ autoPlay: autoplay });
+		} else if (id === 'autonext') {
+			autonext = !autonext;
+			persistPrefs({ autoNext: autonext });
+		} else if (id === 'autoskip') {
 			autoskip = !autoskip;
 			skipIntroOn = autoskip;
 			skipOutroOn = autoskip;
+			persistPrefs({ skipIntro: autoskip, skipOutro: autoskip });
 		} else toasts.push('ReAnime', 'This control is not wired in the local build.', 'default');
 	}
 
@@ -688,15 +883,26 @@
 				]
 	);
 
-	const namesFor = (audio: string): string[] =>
-		Array.from(
-			new Set(
-				servers
-					.filter((entry: any) => (entry.language ?? 'sub') === audio)
-					.map((entry: any) => entry.id ?? entry.label)
-					.filter(Boolean)
-			)
-		).slice(0, 4);
+	// Each button carries one provider's own name, so the row reads as distinct
+	// sources rather than anonymous HD slots. The id stays the switch key.
+	interface ServerChoice {
+		id: string;
+		label: string;
+		provider: string;
+	}
+	const namesFor = (audio: string): ServerChoice[] => {
+		const seen = new Set<string>();
+		const out: ServerChoice[] = [];
+		for (const entry of servers as any[]) {
+			if ((entry.language ?? 'sub') !== audio) continue;
+			const id = String(entry.id ?? entry.label ?? '');
+			if (!id || seen.has(id)) continue;
+			seen.add(id);
+			out.push({ id, label: String(entry.label ?? id), provider: String(entry.provider ?? '') });
+			if (out.length === 4) break;
+		}
+		return out;
+	};
 	// Live viewers come from our own heartbeat; until the first beat lands the
 	// server-rendered count is the best guess.
 	let liveWatching = $state<number | null>(null);
@@ -709,114 +915,106 @@
 </script>
 
 <svelte:head>
-	<title>{title} - Episode {epNumber} | Re:ANIME</title>
+	<title>Watch {title} Episode {epNumber} Online Free | ReAnime</title>
 	<meta
 		name="description"
-		content="Watch {title} Episode {epNumber} free online on Re:ANIME. Stream in HD with English subs and dubs on reanime.to."
-	/>
-	<link rel="canonical" href={canonicalUrl} />
-	<meta property="og:type" content="video.episode" />
-	<meta property="og:site_name" content="Re:ANIME" />
-	<meta property="og:url" content={canonicalUrl} />
-	<meta property="og:title" content="Watch {title} Episode {epNumber} Online Free | Re:ANIME" />
-	<meta
-		property="og:description"
-		content="Watch {title} Episode {epNumber} free online on Re:ANIME. Stream in HD with English subs and dubs on reanime.to."
-	/>
-	<meta name="twitter:card" content="summary_large_image" />
-	<meta name="twitter:title" content="Watch {title} Episode {epNumber} Online Free | Re:ANIME" />
-	<meta
-		name="twitter:description"
-		content="Watch {title} Episode {epNumber} free online on Re:ANIME. Stream in HD with English subs and dubs on reanime.to."
+		content="Watch {title} episode {epNumber} online in HD, subbed and dubbed, on ReAnime."
 	/>
 </svelte:head>
 
 <h1 class="sr-only">Watch {title} Episode {epNumber}</h1>
 
 {#snippet serverRows(pills: boolean)}
-	{#each audioRows as [label, audio], __row (audio + ':' + __row)}
-		{@const options = audio === 'hsub' ? ['H-SUB'] : namesFor(audio)}
-		{#if options.length || audio === lang || (audio === 'dub' && epDub)}
-			<div class="flex w-full flex-row items-center gap-3">
-				<span
-					class="flex w-[70px] flex-shrink-0 flex-row items-center gap-1.5 text-xs font-bold tracking-wider whitespace-nowrap text-zinc-400"
-				>
-					{#if audio === 'dub'}
-						<svg
-							viewBox="0 0 24 24"
-							fill="none"
-							stroke="currentColor"
-							stroke-width="2"
-							stroke-linecap="round"
-							stroke-linejoin="round"
-							aria-hidden="true"
-							class="h-4 w-4"
-							><path d="M12 19v3" /><path d="M19 10v2a7 7 0 0 1-14 0v-2" /><rect
-								x="9"
-								y="2"
-								width="6"
-								height="13"
-								rx="3"
-							/></svg
+	{#each audioRows as [label, audio] (audio)}
+		{@const options =
+			audio === 'hsub'
+				? [{ id: 'H-SUB', label: 'H-SUB', provider: '' }]
+				: namesFor(audio)}
+		{@const answered = resolvedByKey.some(
+			(entry) => entry.key === `${anime?.anime_id}:${epNumber}:${audio}`
+		)}
+		{@const empty = (answered && options.length === 0) || (audio === 'dub' && !epDub)}
+		<div class="flex w-full flex-row items-center gap-3">
+			<span
+				class="flex w-[70px] flex-shrink-0 flex-row items-center gap-1.5 text-xs font-bold tracking-wider whitespace-nowrap text-zinc-400"
+			>
+				{#if audio === 'dub'}
+					<svg
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						aria-hidden="true"
+						class="h-4 w-4"
+						><path d="M12 19v3" /><path d="M19 10v2a7 7 0 0 1-14 0v-2" /><rect
+							x="9"
+							y="2"
+							width="6"
+							height="13"
+							rx="3"
+						/></svg
+					>
+				{:else}
+					<svg
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						aria-hidden="true"
+						class="h-4 w-4"
+						><rect width="18" height="14" x="3" y="5" rx="2" ry="2" /><path
+							d="M7 15h4M15 15h2M7 11h2M13 11h4"
+						/></svg
+					>
+				{/if}
+				{label}:
+			</span>
+			{#if pills}
+				<div class="flex flex-1 flex-row flex-wrap items-center gap-2">
+					{#each options as option (option.id)}
+						<button
+							type="button"
+							onclick={() => pickSource(audio, option.id)}
+							title={option.provider ? `${option.label} (${option.provider})` : option.label}
+							class="server-btn-enhanced cursor-pointer rounded border px-2 py-0.5 text-[10px] font-bold tracking-wide transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary {lang ===
+								audio && server === option.id
+								? 'border-primary/40 bg-primary/15 text-primary'
+								: 'border-white/10 bg-white/5 text-white/45 hover:text-white'}"
+							aria-pressed={lang === audio && server === option.id}
+							aria-label="Switch to {option.label} server">{option.label}</button
 						>
 					{:else}
-						<svg
-							viewBox="0 0 24 24"
-							fill="none"
-							stroke="currentColor"
-							stroke-width="2"
-							stroke-linecap="round"
-							stroke-linejoin="round"
-							aria-hidden="true"
-							class="h-4 w-4"
-							><rect width="18" height="14" x="3" y="5" rx="2" ry="2" /><path
-								d="M7 15h4M15 15h2M7 11h2M13 11h4"
-							/></svg
+						<span class="px-1 text-[11px] font-semibold text-zinc-500"
+							>{empty ? 'No source' : 'Resolving…'}</span
 						>
-					{/if}
-					{label}:
-				</span>
-				{#if pills}
-					<div
-						class="flex flex-1 flex-row items-center rounded-lg bg-black/40 p-1 ring-1 ring-white/5"
-					>
-						{#each options as option, __key (option + ':' + __key)}
-							<button
-								type="button"
-								onclick={() => pickSource(audio, option)}
-								class="server-btn-enhanced flex-1 cursor-pointer rounded-md py-1.5 text-center text-[11px] font-semibold tracking-wide transition duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary {lang ===
-									audio && server === option
-									? 'bg-primary text-black shadow-md'
-									: 'bg-white/[0.06] text-zinc-400 hover:bg-white/10 hover:text-white'}"
-								aria-pressed={lang === audio && server === option}
-								aria-label="Switch to {option} server">{option}</button
-							>
-						{:else}
-							<span class="flex-1 py-1.5 text-center text-[11px] font-semibold text-zinc-500"
-								>Resolving…</span
-							>
-						{/each}
-					</div>
-				{:else}
-					<div class="flex flex-1 flex-wrap items-center gap-2">
-						{#each options as option, __key (option + ':' + __key)}
-							<button
-								type="button"
-								onclick={() => pickSource(audio, option)}
-								class="server-btn-enhanced cursor-pointer rounded-md border px-5 py-1.5 text-xs font-semibold tracking-wide transition duration-200 focus-visible:border-primary/60 {lang ===
-									audio && server === option
-									? 'border-primary/50 bg-primary text-black shadow-md'
-									: 'border-white/5 bg-white/[0.06] text-zinc-400 hover:bg-white/10 hover:text-white'}"
-								aria-pressed={lang === audio && server === option}
-								aria-label="Switch to {option} server">{option}</button
-							>
-						{:else}
-							<span class="px-1 py-1.5 text-xs font-semibold text-zinc-500">Resolving…</span>
-						{/each}
-					</div>
-				{/if}
-			</div>
-		{/if}
+					{/each}
+				</div>
+			{:else}
+				<div class="flex flex-1 flex-wrap items-center gap-2">
+					{#each options as option (option.id)}
+						<button
+							type="button"
+							onclick={() => pickSource(audio, option.id)}
+							title={option.provider ? `${option.label} (${option.provider})` : option.label}
+							class="server-btn-enhanced cursor-pointer rounded border px-2 py-0.5 text-[10px] font-bold tracking-wide transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary {lang ===
+								audio && server === option.id
+								? 'border-primary/40 bg-primary/15 text-primary'
+								: 'border-white/10 bg-white/5 text-white/45 hover:text-white'}"
+							aria-pressed={lang === audio && server === option.id}
+							aria-label="Switch to {option.label} server">{option.label}</button
+						>
+					{:else}
+						<span class="px-1 py-1.5 text-xs font-semibold text-zinc-500"
+							>{empty ? 'No source' : 'Resolving…'}</span
+						>
+					{/each}
+				</div>
+			{/if}
+		</div>
 	{/each}
 {/snippet}
 
@@ -981,7 +1179,7 @@
 {/snippet}
 
 <div class="watch-page-enter mt-4 px-2 lg:px-4 xl:px-8">
-	<div class="flex flex-col gap-4 lg:flex-row lg:items-stretch lg:justify-center">
+	<div class="watch-row flex flex-col gap-4 lg:flex-row lg:items-stretch lg:justify-center">
 		{#if anime && !theatre}
 			<aside
 				class="watch-sidebar-enter relative hidden shrink-0 2xl:flex 2xl:w-[clamp(220px,calc(20vw_/_var(--vz)),320px)] 2xl:self-stretch"
@@ -1049,7 +1247,7 @@
 						<div
 							class="relative z-10 flex shrink-0 flex-col gap-2.5 border-t border-white/5 pt-4 text-[13px]"
 						>
-							{#each info as [label, value], __row (label + ':' + __row)}
+							{#each info as [label, value] (label)}
 								<div class="flex gap-2">
 									<span class="w-[70px] shrink-0 font-medium text-zinc-500">{label}:</span>
 									<span class="truncate text-zinc-200">{value}</span>
@@ -1063,7 +1261,7 @@
 									>Tags</span
 								>
 								<div class="mt-2 flex flex-wrap gap-1.5">
-									{#each anime.tags.slice(0, 8) as tag, __key (tag.id + ':' + __key)}
+									{#each anime.tags.slice(0, 8) as tag (tag.id)}
 										<a
 											href="/search?tag={encodeURIComponent(tag.name)}"
 											title={tag.description}
@@ -1146,17 +1344,48 @@
 								allowfullscreen
 							></iframe>
 						{:else if STREAM}
+							{#if data.features?.playerV1}
+								{#key `${epNumber}-${lang}`}
+									<PlayerIsland
+										streamUrl={STREAM}
+										isMp4={isMp4Source(selectedServer?.kind)}
+										audio={lang === 'dub' ? 'dub' : 'sub'}
+										subtitles={toV1Subtitles(selectedServer?.subtitles ?? [])}
+										intro={selectedServer?.intro ?? (markers?.intro ?? null) ?? skipSpans.intro ?? null}
+										outro={selectedServer?.outro ?? (markers?.outro ?? null) ?? skipSpans.outro ?? null}
+										thumbnails={selectedServer?.thumbnails ??
+											servers.find((s: any) => s.thumbnails)?.thumbnails ??
+											''}
+										autoPlay={autoplay}
+										autoSkip={autoskip}
+										autoNext={autonext}
+										initialTime={data.resume?.currentTime ??
+											(anime ? (readLocalProgress(anime.anime_id, epNumber)?.t ?? 0) : 0)}
+										userId={data.user?.id}
+										maxHeight={data.user ? undefined : 480}
+										onProgress={saveFromPlayer}
+										onTimeUpdate={(t: number, d: number) => (playerDuration = d)}
+										onEnded={() => {
+											if (autonext && epNumber < episodes.length) location.href = link(epNumber + 1);
+										}}
+										onError={fallbackFromError}
+									/>
+								{/key}
+							{:else}
 							<Player
 								src={STREAM}
 								forceSubs={lang === 'hsub'}
 								autoPlay={autoplay}
 								skipIntro={autoskip && skipIntroOn}
 								skipOutro={autoskip && skipOutroOn}
-								intro={skipSpans.intro ?? selectedServer?.intro ?? null}
-								outro={skipSpans.outro ?? selectedServer?.outro ?? null}
+								intro={selectedServer?.intro ?? (markers?.intro ?? null) ?? skipSpans.intro ?? null}
+								outro={selectedServer?.outro ?? (markers?.outro ?? null) ?? skipSpans.outro ?? null}
 								chapters={selectedServer?.chapters ?? []}
 								thumbnails={selectedServer?.thumbnails ??
-									servers.find((s: any) => s.language === lang && s.thumbnails)?.thumbnails ??
+									servers.find((s: any) => s.thumbnails)?.thumbnails ??
+									resolvedByKey
+										.flatMap((entry) => entry.servers ?? [])
+										.find((s: any) => s.thumbnails)?.thumbnails ??
 									''}
 								kind={selectedServer?.kind ?? 'hls'}
 								tracks={selectedServer?.subtitles ?? []}
@@ -1177,6 +1406,7 @@
 								}}
 								ontheater={() => (theatre = !theatre)}
 							/>
+						{/if}
 						{:else}
 							<div class="grid h-full place-items-center overflow-y-auto px-6 py-8">
 								<div class="max-w-md text-center">
@@ -1261,7 +1491,7 @@
 							</div>
 						</div>
 
-						{#each toolbar as tool, __key (tool.id + ':' + __key)}
+						{#each toolbar as tool (tool.id)}
 							<div
 								class="tb-slot relative {tool.id === 'theater' || tool.id === 'keys'
 									? 'hidden lg:flex'
@@ -1305,7 +1535,7 @@
 											<div
 												class="grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-1.5 text-xs whitespace-nowrap text-zinc-300"
 											>
-												{#each SHORTCUTS as row, __key (row.label + ':' + __key)}
+												{#each SHORTCUTS as row (row.keys.join("+"))}
 													<span>
 														{#each row.keys as key, i (key)}
 															{#if i > 0}<span class="text-zinc-600">{row.sep ?? ' '}</span
@@ -1381,7 +1611,7 @@
 										role="menu"
 										aria-label="Watchlist status"
 									>
-										{#each WATCH_STATUSES as option, __key (option + ':' + __key)}
+										{#each WATCH_STATUSES as option (option)}
 											<button
 												type="button"
 												role="menuitemradio"
@@ -1501,7 +1731,7 @@
 						<span class="text-[9px] font-semibold text-zinc-400">{relations.length} ENTRIES</span>
 					</div>
 					<div class="flex flex-wrap gap-2.5">
-						{#each relations as rel, __key (rel.anime_id + ':' + __key)}
+						{#each relations as rel (rel.anime_id)}
 							<a
 								href="/anime/{rel.anime_id}"
 								class="group relative flex h-[75px] w-[calc(50%-5px)] items-center justify-center overflow-hidden rounded-[10px] border border-zinc-800/80 transition duration-300 hover:scale-[1.02]"
@@ -1534,7 +1764,7 @@
 
 		{#if !theatre}
 			<aside
-				class="watch-episodes-enter relative flex w-full shrink-0 flex-col gap-3 pr-2 lg:max-h-[calc(100vh-7rem)] lg:w-[clamp(300px,calc(26vw_/_var(--vz)),380px)] lg:self-stretch 2xl:w-[clamp(300px,calc(28vw_/_var(--vz)),420px)]"
+				class="watch-episodes-enter relative flex w-full shrink-0 flex-col gap-3 pr-2 lg:max-h-[calc(100vh-7rem)] lg:w-[clamp(300px,calc(26vw_/_var(--vz)),380px)] lg:self-stretch xl:w-[374px]"
 			>
 				<div class="flex flex-row flex-wrap items-center justify-between gap-2">
 					<div class="flex items-center gap-2">
@@ -1701,7 +1931,7 @@
 						<div
 							class="episode-grid no-scrollbar max-h-[26rem] content-start gap-1.5 overflow-y-auto p-0.5 pt-1"
 						>
-							{#each visible as ep, __key (ep.number + ':' + __key)}
+							{#each visible as ep (ep.number)}
 								<a
 									href={link(ep.number)}
 									data-episode={ep.number}
@@ -1736,7 +1966,7 @@
 							class="no-scrollbar flex h-full max-h-[26rem] !w-full !max-w-full flex-col overflow-y-auto transition duration-300 lg:max-h-full lg:min-h-0 lg:flex-1 lg:gap-0"
 							data-episodes-container=""
 						>
-							{#each visible as ep, __key (ep.number + ':' + __key)}
+							{#each visible as ep (ep.number)}
 								<div class="ep-collapse episode-stagger w-full shrink-0">
 									<div class="ep-collapse-inner">
 										<a
@@ -1789,40 +2019,10 @@
 													<div class="ep-foot">
 														<div class="ep-tags">
 															{#if ep.subbed ?? ep.sub}
-																<span class="ep-tag sub" title="Subbed">
-																	<svg
-																		viewBox="0 0 24 24"
-																		fill="none"
-																		stroke="currentColor"
-																		stroke-width="2"
-																		stroke-linecap="round"
-																		stroke-linejoin="round"
-																		aria-hidden="true"
-																		class="h-2.5 w-2.5"
-																		><rect width="18" height="14" x="3" y="5" rx="2" ry="2" /><path
-																			d="M7 15h4M15 15h2M7 11h2M13 11h4"
-																		/></svg
-																	>
-																	Sub
-																</span>
+																<span class="ep-tag sub" title="Subbed">Sub</span>
 															{/if}
 															{#if ep.dub}
-																<span class="ep-tag dub" title="Dubbed">
-																	<svg
-																		viewBox="0 0 24 24"
-																		fill="none"
-																		stroke="currentColor"
-																		stroke-width="2"
-																		stroke-linecap="round"
-																		stroke-linejoin="round"
-																		aria-hidden="true"
-																		class="h-2.5 w-2.5"
-																		><path d="M12 19v3" /><path
-																			d="M19 10v2a7 7 0 0 1-14 0v-2"
-																		/><rect x="9" y="2" width="6" height="13" rx="3" /></svg
-																	>
-																	Dub
-																</span>
+																<span class="ep-tag dub" title="Dubbed">Dub</span>
 															{/if}
 															{#if ep.filler}<span class="ep-tag sub" title="Filler">Filler</span
 																>{/if}
@@ -1874,7 +2074,7 @@
 							</div>
 							<div class="relative min-h-[100px] w-full">
 								<div class="related-list space-y-2 transition duration-300">
-									{#each relations.slice(0, showAllRelations ? relations.length : 5) as rel, __key (rel.anime_id + ':' + __key)}
+									{#each relations.slice(0, showAllRelations ? relations.length : 5) as rel (rel.anime_id)}
 										<a href="/anime/{rel.anime_id}">
 											<div
 												class="bg-card-background mb-3 flex h-[5.4rem] gap-2 overflow-hidden rounded-lg pr-1 transition duration-300 ease-out hover:scale-[0.975] hover:bg-[#27272c] md:gap-3"
@@ -1933,7 +2133,7 @@
 								<div
 									class="no-scrollbar flex w-full flex-col transition duration-300 lg:max-h-[25rem] lg:overflow-y-scroll"
 								>
-									{#each shownRecs as rec, __key (rec.anime_id + ':' + __key)}
+									{#each shownRecs as rec (rec.anime_id)}
 										<a href="/anime/{rec.anime_id}">
 											<div
 												class="bg-card-background mb-3 flex h-[5.4rem] gap-2 overflow-hidden rounded-lg pr-1 transition duration-300 ease-out hover:scale-[0.975] hover:bg-[#27272c] md:gap-3"

@@ -1,0 +1,12 @@
+name = "anivexa-keeper"
+main = "src/index.ts"
+compatibility_date = "2025-01-01"
+
+[vars]
+# The heartbeat goes to the same Upstash database the API caches in, so the last
+# ping is readable from anywhere; the token is a secret (`wrangler secret put`).
+UPSTASH_REDIS_REST_URL = "https://key-katydid-75332.upstash.io"
+
+# Render sleeps a free service after fifteen idle minutes; ten keeps it awake.
+[triggers]
+crons = ["*/10 * * * *"]

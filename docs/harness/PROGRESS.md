@@ -3127,6 +3127,96 @@ cannot happen quietly.
 Still open: the Cloudflare deploy, which needs a valid API token; the cutover is
 scripted and documented in `docs/harness/CUTOVER.md`.
 
+
+## Resolve latency (2026-12-20)
+
+The player's cold resolve spent its time in three places that had nothing to do
+with the provider that finally answered: an advisory health probe awaited in
+front of the sweep (up to 8 s on a cold sibling), a batch that waited for its
+slowest member before the first source could be used, and a CDN probe that ran
+before anything was returned.
+
+Changes, all in the resolve path:
+
+- the health probe runs beside the sweep and is only consulted when nothing came back;
+- a provider's answer is applied as soon as it lands, and the wave ends at the
+  first success plus a 1.2 s grace, or at a 2.4 s first-wave cap, whichever is first;
+- the CDN probe is capped at 300 ms, checks one origin, and is skipped for a
+  provider that already played in this isolate;
+- a failed provider is remembered for 60 s instead of 5 s;
+- the edge entry lives 180 s, matching how long provider links survive;
+- the watch page warms the resolver while it renders, and the player prefetches
+  the next episode once one plays.
+
+Measured on live (`ch.4kun.top`), fresh episode numbers so every request missed
+both caches:
+
+| | before | after |
+| --- | --- | --- |
+| cold resolve | 6.3 s / 4.7 s / 5.2 s (8.7 s reported) | 2.4 s / 2.5 s / 3.7 s |
+| warm resolve | 0.84 s | 0.06–0.10 s |
+| next episode (prefetched) | full sweep | 10 ms to first frame |
+
+`server-timing: store;dur=…, resolve;dur=…` is now on the resolve response so the
+split can be read straight off a curl.
+
+## Provider alignment pass (Anivexa README)
+
+Read the Anivexa-API README end to end and rebuilt the resolver from upstream
+`49c8fa3` instead of the stale copy it was pinned to, then re-probed all fourteen
+providers before touching the site.
+
+- `prepare.mjs` now keeps `animedunya` alive on the Workers runtime: its curl
+  shell-out became a fetch with the same headers, and both callers await it.
+- `core/wreq.js` is replaced with a fetch shim that keeps the session and
+  warm-up contract and adds the Chrome header set `wreq-js` sends. That alone
+  took `pahenime` and `animegg` from 403/timeout to working.
+- The provider ladder is reordered by measured health, and the FlixCloud decode,
+  segment unwrap and playback headers were checked line by line against the
+  README (they match).
+- New diagnostic route `GET /api/v1/stream/probe?anilist=&ep=&lang=`: asks every
+  provider in parallel, retries timeouts once, and reports status, latency,
+  stream count, source types and subtitle count — never URLs.
+
+Result on live: **6 of 14 providers answer** (`reanime`, `kaa`, `anikoto`,
+`anihq`, `pahenime`, `animegg`). The other eight are blocked upstream:
+`anipm` and `animeheaven` work from Node but 403/empty from Cloudflare Workers
+egress; `animenosub`, `anizone`, `animeonsen` and `animedunya` answer 403 to
+datacenter IPs everywhere; `animesalt` and `mmani` fail their own catalogue
+matching even from Node. The README's `PROXY_URL` is the documented remedy and
+is not wired, because the Worker build cannot open a CONNECT tunnel today.
+
+Full table, per-provider verdicts and the Node-vs-Worker comparison:
+`docs/reanime-notes/PROVIDER_PROBE.md`.
+
+## Phase: streaming backend moved to Render (2026-12-20)
+
+**Done.** The aggregator runs on Render instead of the Cloudflare Worker, and a
+Cron Trigger worker keeps it awake.
+
+- Fork `officialjay4k/Anivexa-API` existed already (2.2.1, diverged 427 commits
+  from upstream). The routes this app names — `pahenime`, `anihq`, `anizone` —
+  only exist in upstream 2.3.0, so upstream was pushed to a new branch
+  `upstream-2.3.0` on the fork and Render deploys that branch. The fork's `main`
+  is untouched.
+- Upstash MCP is not attached to this session and the supplied Upstash key is a
+  database key (the developer API answers 401 for both Bearer and Basic), so the
+  database was created through the zero-config `POST https://upstash.com/start-redis`
+  endpoint. The name is assigned by Upstash (`key-katydid-75332`); everything
+  else — REST URL, token, region-free REST access — is exactly as specified.
+- QStash is likewise unreachable (401 `invalid token`), so the ten-minute cron
+  lives in `workers/keeper` (`anivexa-keeper`) as a Cloudflare Cron Trigger. A
+  GitHub Actions schedule was added to the fork as a fallback but the token
+  cannot enable Actions on that repository.
+- Frontend: `ANIVEXA_API_URL` now defaults to the Render host; a resolve asks at
+  most three providers, chosen by one `/episodes/<a>/<b>/<c>/<id>` probe cached
+  for ten minutes. Stream URLs stay on the provider CDNs and play through this
+  deployment's own `/api/v1/stream/*` relay, so Render sees no video bytes.
+- Verified: `resolve` 200 with an anihq source in 3.3 s cold and 0.6 s warm;
+  `/watch/anihq/16498/sub/anihq-1` returns direct CDN playlists; keeper manual
+  ping 200 in 378 ms; `npm run check` 0 errors, `npm run lint` 0 errors,
+  377 tests passing.
+
 ## Queue re-verification (2026-12-20, after the CSS fix)
 
 Each queued item was re-measured against a fresh node build rather than trusted
@@ -3607,3 +3697,182 @@ Next: P2 `405d16ee` (v2 deindexed).
 Skipped and why: the actual deploy. `wrangler whoami` rejects the supplied token
 (`9109`), so the worker must be deployed with a valid `CLOUDFLARE_API_TOKEN`; the CI job
 does that automatically once the secret exists.
+
+## Stream resolver: the race accelerates the first server, it does not discard the rest
+
+The `Promise.any` race was correct about speed and wrong about the menu: it aborted the
+losing providers, so a cold title resolved to one button and the player had no failover.
+The endpoint now has two answers and the caller picks:
+
+- `GET /api/v1/stream/resolve?...&fast=1` — the player's first call. The first playable
+  provider wins, siblings get a 400 ms grace, the rest are aborted. Measured first frame
+  on a cold title: 2.8 s (Bleach TYBW ep 3).
+- `GET /api/v1/stream/resolve?...` (default) — the whole menu. Every planned provider is
+  allowed to finish inside a 12 s budget, the ladder keeps up to four sources with at most
+  two per provider, and the extras are measured before they are offered so a dead embed is
+  dropped rather than shown. Measured 3 servers in 7–9.5 s on cold episodes.
+
+The watch page calls `fast=1` first, then the default call once playback starts, and merges
+the result with `mergeServers` (`src/lib/server-menu.ts`). The playing source keeps its slot
+name; new rows take the first free slot; rows are matched on provider + embed name, because
+the stream URL is signed and changes on every sweep.
+
+Verified 2026-12-18 on `ch.4kun.top`:
+
+- `jujutsu-kaisen ep2/3`, `bleach-tybw ep2/3`: 3 servers each, every manifest 200.
+- Browser, Bleach ep 3 at 1440: first frame 2.8 s, 3 sub pills + 1 dub pill, all four
+  clicked and playing (readyState 4).
+- The anihq VOE source returns 502 through our own manifest proxy; it is now filtered out
+  by the measurement step instead of appearing as a button that cannot open.
+
+### The menu was capped at three providers, and that cap was the bug
+
+`PROVIDER_LIMIT = 3` with `SHORTLIST = mmani, anihq, anikoto` meant a whole-menu request never
+asked anyone else, so no amount of waiting could add a fourth button. The availability probe
+could not fix it either: it costs one `/episodes` call per provider named and a fourteen
+provider probe runs past its 1.5 s budget every time, so it always returned null and the
+blind order stood — and that order puts `reanime` and `kaa` (both of which hang) ahead of
+`animeheaven`, which answers with five streams.
+
+What the menu does now, and only the menu:
+
+- plans eight providers in a latency order — shortlist, then `anipm, animeheaven, pahenime,
+  animegg`, then the rest — instead of three in `PROVIDERS` order;
+- runs them as a pool of four, because the resolver host queues its own scrapes and eight at
+  once made every one of them slower than four at a time;
+- gives each scrape 16 s and the sweep 24 s. Nothing waits on this call: the video is already
+  playing by the time it lands;
+- builds the ladder round-robin, one source per provider before any provider gets a second;
+- measures every extra source before offering it, and drops the ones that cannot open.
+
+Measured on `ch.4kun.top` after deploy `a94b39a4`, all manifests 200:
+
+```
+attack-on-titan  ep1  4 servers / 3 providers
+  HD-2 MMani R-HD   mmani        HD-1 AnimeHeaven  animeheaven
+  HD-3 Vidstream-2  anikoto      HD-4 AnimeHeaven 2 animeheaven
+one-piece        ep1  4 servers / 3 providers  (same shape)
+naruto           ep1  4 servers / 3 providers  (same shape)
+```
+
+Why the others stay out, checked one provider at a time against the resolver for AoT ep 1:
+mmani 1 stream, anikoto 8, animeheaven 5, anipm 2 — all included; anihq 2 but both are VOE
+links that 502 through our manifest proxy, so they are dropped; pahenime 403, kaa and animegg
+500, reanime and anizone time out, animenosub / animedunya / animeonsen / animesalt return
+zero streams. `kaa` and `animegg` do not carry this episode in practice, which is why asking
+them produced nothing rather than producing buttons.
+
+Browser, One Piece ep 2 at 1440: fast call 1 server, fill 4 servers, five visible pills
+(three sub, one dub) and all five clicked and playing. The fill only ran on the island player
+before this; the legacy player reported progress through `save()` and never asked for the
+menu, so the page kept its single button. Both paths fill now.
+
+### Dandadan had no servers because the slug landed on a season nobody had aired
+
+`/watch/dandadan-1z3k7q` never reached the resolver's provider list — it reached the *wrong
+anime*. `store.resolveAnime` strips the six-character suffix from a route slug and then takes
+the first catalogue id that starts with the stem. The catalogue holds `dan-da-dan-67mph9`
+(Dandadan, 171018) and `dandadan-3rd-season-ettr2q` (198966, not yet released); only the
+second one starts with `dandadan-`, so every provider was asked for an id with no episodes
+and all eight answered `resolver 500`. Three changes:
+
+- a stem now matches a **title** before it matches an id prefix, and when several ids share a
+  stem the **released** one wins — `dandadan-1z3k7q` lands on `dan-da-dan-67mph9`;
+- a slug that names a season AniList has not aired yet is re-searched with a status filter, so
+  a bare name falls back to the season that exists instead of a dead page;
+- a cached record that was resolved to an unreleased season under a bare slug is refetched
+  once, so the stale entry from before the fix repairs itself.
+
+```
+/watch/dandadan-1z3k7q  ->  dan-da-dan-67mph9  (171018, Finished, 12 episodes)
+  fast   4.0 s   1 server
+  menu   8.0 s   4 servers / 3 providers   MMani R-HD, AnimeHeaven, Animegg, AnimeHeaven 2
+  cache  0.16 s
+browser, ep 2, 1440: 5 pills / 4 providers (mmani, anipm, animeheaven, anihq), all play,
+and the pills survive a server switch instead of collapsing back to two.
+```
+
+### The cold sweep is 7–12 s now, not 20–25 s
+
+Four things, none of which touch the first frame:
+
+- **Early stop.** The ladder gives one button per host, so the sweep ends the moment four
+  providers have answered — waiting for the fifth buys nothing. A title only three hosts
+  carry stops at the 12 s soft budget; one nobody has still gets the full 24 s.
+- **Latency order for the menu.** `mmani, anikoto, animeheaven, anipm, anihq, pahenime,
+  animegg`, instead of the shortlist first and the productive hosts fourth.
+- **The fast answer seeds the menu.** The cached one-source answer joins the pool as a
+  candidate and its provider is not scraped twice, so the fill starts one button ahead.
+- **A switch keeps its buttons.** `refreshStream` used to replace the row with whatever the
+  fresh sweep returned; it now keeps providers the fresh answer did not name.
+
+Measured on `ch.4kun.top`, deploy `4e3139cb`, cold episodes:
+
+```
+naruto        ep6   menu  6.6 s   4 srv / 3 prov
+dandadan      ep3   menu  7.7 s   4 srv / 3 prov
+one-piece     ep9   menu 11.5 s   4 srv / 3 prov
+attack-on-titan ep6 menu 11.5 s   4 srv / 3 prov
+naruto        ep8   fast 3.3 s + menu 8.9 s (seeded)   4 srv / 3 prov
+cached re-hit           0.16 s
+```
+
+### Every provider that can play is in the menu; the rest cannot play at all
+
+Probed each of the fourteen providers the resolver knows, against four titles, from a host
+outside Cloudflare and then through this Worker's own relay:
+
+```
+provider        upstream (Render)          through our Worker        verdict
+mmani           1 stream, 1.2 s            plays                     keep
+animeheaven     5 streams, 0.6-1.1 s       plays                     keep
+anikoto         8 streams, 6-11 s          plays                     keep (slowest of the three)
+animegg         5 streams, 10-38 s         plays                     keep, on the slow pass
+anipm           2 streams, 2-7 s           403 on the manifest       flaky, opportunistic only
+anihq (VOE)     2 streams, 6-13 s          403 on the manifest       flaky, opportunistic only
+pahenime        timeout at 45 s            —                         upstream broken
+kaa             timeout / 500 at 40 s      —                         upstream broken
+reanime         timeout / 502 at 45 s      —                         upstream broken
+animenosub     timeout at 45 s            —                         upstream broken
+anizone         timeout at 45 s            —                         upstream broken
+animesalt       404                        —                         does not carry the titles
+animedunya      404                        —                         does not carry the titles
+animeonsen      500                        —                         does not carry the titles
+```
+
+The two flaky hosts were tested with the same URL and the same headers from a non-Cloudflare
+host (200) and from the Worker (403) inside the same minute, so the refusal is not our
+header shape; the links are signed and short-lived, and the CDN refuses most requests either
+way. Clicking their pills in a browser confirmed it: `VOE -> NO PLAY`, `Ani.pm -> NO PLAY`,
+while `MMani`, `AnimeHeaven` and `Vidstream-2` play. A button that cannot open is worse than
+no button, so a source that fails its own measurement is dropped — except when the
+measurement itself times out, which is why those two still appear from time to time.
+
+Three passes, each one optional to the one before:
+
+```
+fast   4-8 s     first playable source, one button, video starts
+menu   12.7-13 s 4 buttons / 3 providers   mmani, animeheaven, anikoto
+slow   6-41 s    + animegg (2 buttons) or + VOE, merged into the row when it lands
+```
+
+The slow pass is a third call the player makes after the menu is on screen; it answers with
+the first host that lands instead of the last, so animegg costs one wait, not two. The menu
+itself is 12.7-13 s on a cold episode and 0.1-0.2 s from cache; the cache now holds a menu
+for thirty minutes, and a signed link that ages out answers 403, which evicts the entry so
+the next viewer pays for a scrape instead of a dead button.
+
+Per-title, cold, after the three passes:
+
+```
+title                    menu (13 s)                              slow fill
+attack-on-titan  ep10    4 srv / 3 prov  mmani, animeheaven, anikoto   + anihq (VOE) at 9 s
+one-piece        ep11    4 srv / 3 prov  mmani, animeheaven, anikoto   + animegg at 41 s
+dan-da-dan       ep10    4 srv / 3 prov  mmani, animeheaven, anikoto   + anihq (VOE) at 6 s
+naruto           ep9     4 srv / 3 prov  mmani, animeheaven, anikoto   (dub row resolves in parallel)
+```
+
+The late pass is scheduled from the page rather than from `fillMenu`, because the row is
+often built by the player island: eighteen seconds after mount, if the row exists, the slow
+call goes out and whatever it finds is merged into it. Verified in a browser on a cold
+episode: `fast 6.5 s`, `menu 27.7 s (4 servers)`, `slow 63.7 s (1 server)`, first frame 7.9 s.

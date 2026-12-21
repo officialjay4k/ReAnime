@@ -20,7 +20,28 @@ PG_SCHEMA = "reanime"
 PG_POOL_MAX = "2"
 PG_CONNECT_TIMEOUT = "1500"
 PG_QUERY_TIMEOUT = "15000"
-ANIVEXA_API_URL = "https://cloudhubv2-anivexa.itzjay4kyt.workers.dev"
+# The Anivexa aggregator runs on Render (free instance, kept warm by a scheduled
+# ping). A Worker cannot subrequest another Worker's workers.dev host, so this one
+# is reached over the public internet rather than a service binding.
+ANIVEXA_API_URL = "https://anivexa-api-v8f4.onrender.com"
+# Providers asked per resolve. Each `/watch` call is a scrape on the API host, so
+# three is the ceiling: the availability probe picks which three.
+STREAM_PROVIDER_LIMIT = "3"
+# A provider's first scrape for a title is seconds, not milliseconds: the sibling
+# resolver wakes a sleeping provider page, follows its embed and probes a CDN. At
+# 4.5 s the three providers tried for a cold title all aborted before answering,
+# which is what left the player with no server at all.
+STREAM_PROVIDER_TIMEOUT_MS = "20000"
+# The resolve gives up at 11 s by default, which is shorter than one provider's
+# first scrape for a cold title. The page shows its player skeleton meanwhile and
+# the answer is cached, so the wait is paid once per title, not per viewer.
+STREAM_RESOLVE_BUDGET_MS = "25000"
+# A sibling that answered inside this window keeps its server button on a cold first
+# play. The menu fills in behind the video instead (see `fill=1`), so the first frame
+# does not wait for it.
+STREAM_FIRST_GRACE_MS = "400"
+# The v1 player port. "off" restores the previous player without a revert.
+PLAYER_V1 = "on"
 
 [assets]
 binding = "ASSETS"
@@ -31,7 +52,7 @@ directory = ".svelte-kit/cloudflare"
 #   npx wrangler hyperdrive create reanime-supabase --connection-string="$DATABASE_URL"
 [[hyperdrive]]
 binding = "HYPERDRIVE"
-id = "919b13bc3d1d49ab9428ca9c745dafd2"
+id = "d77e57fa71bf493f97f09a63190cf40f"
 
 [[services]]
 binding = "ANIVEXA"

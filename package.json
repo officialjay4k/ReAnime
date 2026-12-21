@@ -44,6 +44,8 @@
     "@types/compression": "^1.8.1",
     "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
     "eslint": "^9.19.0",
     "eslint-plugin-svelte": "^3.0.0",
     "lighthouse": "^12.8.2",

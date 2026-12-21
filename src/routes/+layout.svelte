@@ -1,4 +1,5 @@
 <script lang="ts">
+	import '$lib/vendor/bundle.css';
 	import '../app.css';
 	import '$lib/vendor/app-extras.css';
 	import '$lib/styles/search.css';
@@ -20,6 +21,7 @@
 	import { ui, inbox } from '$lib/stores/app.svelte';
 	import { session } from '$lib/stores/session.svelte';
 	import { get } from '$lib/api';
+	import { initAppearance } from '$lib/appearance';
 	import type { Snippet } from 'svelte';
 	import { onMount } from 'svelte';
 
@@ -32,6 +34,7 @@
 	let overlays = $state(false);
 	onMount(() => {
 		overlays = true;
+		initAppearance();
 	});
 
 	$effect(() => {
@@ -62,7 +65,8 @@
 	});
 
 	// The loader paints the signed-in state; the client then re-reads it so a
-	// sign-in or sign-out in a dialog applies immediately.
+	// sign-in or sign-out in a dialog applies immediately. A guest has nothing to
+	// re-read, and the dialog that signs them in calls refresh() itself.
 	session.hydrate(data.user);
 	$effect(() => {
 		// Signed out, `refresh()` can only ever return 401; the loader already said

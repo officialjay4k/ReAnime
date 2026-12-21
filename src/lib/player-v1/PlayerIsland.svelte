@@ -1,0 +1,102 @@
+<script lang="ts">
+	import { onMount, onDestroy } from 'svelte';
+	import type { PlayerV1Props } from './adapt';
+
+	let {
+		streamUrl,
+		isMp4 = false,
+		audio = 'sub',
+		subtitles = [],
+		intro = null,
+		outro = null,
+		thumbnails = '',
+		autoPlay = true,
+		autoSkip = false,
+		autoNext = false,
+		initialTime = 0,
+		userId = undefined,
+		maxHeight = undefined,
+		onProgress,
+		onTimeUpdate,
+		onEnded,
+		onError
+	}: PlayerV1Props = $props();
+
+	let host = $state<HTMLDivElement | null>(null);
+	let stage = $state<HTMLDivElement | null>(null);
+	type ReactRoot = { render: (node: unknown) => void; unmount: () => void };
+let root: ReactRoot | null = null;
+	let libs: { createElement: (type: unknown, props: Record<string, unknown>) => unknown; Player: unknown } | null =
+		null;
+	// React refs the player writes into; plain objects satisfy the ref contract.
+	const playerRef: { current: unknown } = { current: null };
+	const fullscreenTargetRef: { current: unknown } = { current: null };
+
+	function element(): unknown {
+		if (!libs) return null;
+		return libs.createElement(libs.Player, {
+			streamUrl,
+			isMp4,
+			audio,
+			subtitles,
+			intro: intro ?? undefined,
+			outro: outro ?? undefined,
+			thumbnails: thumbnails || undefined,
+			autoPlay,
+			autoSkip,
+			autoNext,
+			pauseOnHidden: true,
+			initialTime,
+			userId,
+			maxHeight,
+			onProgress,
+			onTimeUpdate,
+			onEnded,
+			onError,
+			playerRef,
+			fullscreenTargetRef
+		});
+	}
+
+	onMount(() => {
+		let disposed = false;
+		void (async () => {
+			const [react, client, mod] = await Promise.all([
+				import('react'),
+				import('react-dom/client'),
+				import('./VideoPlayer')
+			]);
+			await import('./liquid.css');
+			await import('./stream-glass.css');
+			if (disposed || !host) return;
+			fullscreenTargetRef.current = stage;
+			libs = {
+				createElement: react.createElement as never,
+				Player: (mod as { default: unknown }).default
+			};
+			root = client.createRoot(host) as unknown as ReactRoot;
+			root?.render(element());
+		})();
+		return () => {
+			disposed = true;
+			root?.unmount();
+			root = null;
+		};
+	});
+
+	// v1 keeps autoplay/auto-next/auto-skip in refs refreshed from props, so a
+	// toggle while the player is mounted only needs a re-render, not a remount.
+	$effect(() => {
+		void [streamUrl, isMp4, audio, subtitles, intro, outro, thumbnails, autoPlay, autoSkip, autoNext, maxHeight];
+		if (root && libs) root.render(element());
+	});
+
+	onDestroy(() => {
+		root?.unmount();
+		root = null;
+	});
+</script>
+
+<div bind:this={stage} class="player-v1 relative h-full w-full bg-black">
+	<div bind:this={host} class="h-full w-full"></div>
+</div>

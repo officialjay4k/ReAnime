@@ -1,8 +1,9 @@
 import type { RequestHandler } from './$types';
-import { currentVersion, pgEnabled, schemaName } from '$lib/server/pg';
-import { db, storeBytes, storeMetrics, storeReady, storeVersion } from '$lib/server/db';
+import { currentVersion, schemaName, storeBackend } from '$lib/server/doc-store';
+import { db, initStore, storeBytes, storeMetrics, storeReady, storeVersion } from '$lib/server/db';
 import { edgeMetrics } from '$lib/server/edge-cache';
 import { buildInfo } from '$lib/server/build-info';
+import { pgEnabled } from '$lib/server/pg';
 
 // The liveness probe lives on its own route so its module graph stays small: the
 // catch-all imports the whole feature surface and parses multi-megabyte catalog
@@ -23,9 +24,15 @@ export const GET: RequestHandler = async ({ url }: { url?: URL } = {}) => {
 	// stays cheap and reports null until a request has needed the store.
 	const wantStore = url?.searchParams.get('store') === '1';
 	if (!fresh && last && Date.now() - last.at < 20_000) return reply(last.payload);
+	// A cold isolate answers from the built-in seed until a page request hydrates it,
+	// so a store probe read `users: 0` against a full document and looked like data
+	// loss. `?store=1` is the flag that says the count is wanted, so pay for the load.
+	if (wantStore && !storeReady() && storeBackend() !== 'none') {
+		await Promise.race([initStore(), new Promise((resolve) => setTimeout(resolve, 3_000))]);
+	}
 
 	let dbOk: boolean | null = null;
-	if (pgEnabled()) {
+	if (storeBackend() !== 'none') {
 		const probe = currentVersion().then(
 			() => true,
 			() => false

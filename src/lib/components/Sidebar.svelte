@@ -181,15 +181,15 @@
 </script>
 
 {#if sbVisible}
-	<aside
-		class="sb c-1ivvt36"
-		class:is-ready={mounted}
-		class:is-entering={sbEntering}
-		class:is-leaving={sbLeaving}
-		class:is-wide={onSettings}
-		aria-label="Main navigation"
-		style="--sb-top: {sbTop}px"
-		use:trackMarker={page.url.pathname}
+		<aside
+			class="sb c-1ivvt36"
+			class:is-ready={mounted}
+			class:is-entering={sbEntering}
+			class:is-leaving={sbLeaving}
+			class:is-wide={onSettings}
+				aria-label="Main navigation"
+			style="--sb-top: {sbTop}px"
+			use:trackMarker={page.url.pathname}
 	>
 		<div class="sb-bg c-1ivvt36" style="opacity: {bgOpacity}"></div>
 		<span

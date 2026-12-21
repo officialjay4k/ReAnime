@@ -90,7 +90,7 @@
 								: 'bg-white/5 text-zinc-200'}"
 						>
 							<p class="whitespace-pre-line">{message.body}</p>
-							<p class="mt-0.5 text-right text-[10px] opacity-60">{message.time}</p>
+							<p class="mt-0.5 text-right text-[10px] opacity-60" title={message.time}>{message.clock ?? message.time}</p>
 						</div>
 					</div>
 				{:else}

@@ -1,0 +1,210 @@
+{
+  "at": "2026-12-20T02:41:55.360Z",
+  "target": "https://ch.4kun.top/watch/attack-on-titan-p9y2p9?ep=1",
+  "build": "b680529b-4e34-4e84-805d-cb24a1344776",
+  "session": {
+    "signup": 200,
+    "account": "qa-player-v276pj@example.test"
+  },
+  "widthsAndResume": [
+    {
+      "width": 390,
+      "player": [
+        364,
+        205
+      ],
+      "buttons": 10,
+      "overflowX": -10,
+      "t": 221.2
+    },
+    {
+      "width": 768,
+      "player": [
+        742,
+        417
+      ],
+      "buttons": 10,
+      "overflowX": -10,
+      "t": 222.2
+    },
+    {
+      "width": 1440,
+      "player": [
+        912,
+        513
+      ],
+      "buttons": 10,
+      "overflowX": -10,
+      "t": 225.3
+    },
+    {
+      "width": 1920,
+      "player": [
+        1010,
+        568
+      ],
+      "buttons": 10,
+      "overflowX": -10,
+      "t": 226.4
+    }
+  ],
+  "sources": [
+    {
+      "lang": "sub",
+      "server": "HD-2",
+      "clicked": true,
+      "playing": true,
+      "ready": 4,
+      "streams": []
+    },
+    {
+      "lang": "sub",
+      "server": "HD-1",
+      "clicked": true,
+      "playing": true,
+      "ready": 4,
+      "streams": [
+        "master.m3u8",
+        "video-480p.m3u8",
+        "audio/native.m3u8",
+        "video.m3u8"
+      ]
+    },
+    {
+      "lang": "sub",
+      "server": "HD-3",
+      "clicked": true,
+      "playing": true,
+      "ready": 4,
+      "streams": [
+        "master.m3u8?token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ2aWRlb19pZCI6IjQ2OTY0ODE1LThmMmUtNGVhZC04OTNmLWFhMGE3Nzk5NjkyMSIsImNsaWVudF9pcCI6IjJhMDY6OThjMDozNjAwOjoxMDMiLCJleHAiOjE3OTc3NTU2MjgsImlhdCI6MTc5NzczNDAyOCwiaXNzIjoidmlkZW8taG9zdGluZy1wbGF0Zm9ybSJ9.Lo1o1Zc6JyKzQWqUV6n5rgG8sFiBaZoLGn6WiU5VGvg",
+        "video.m3u8",
+        "audio/native.m3u8"
+      ]
+    },
+    {
+      "lang": "dub",
+      "server": "HD-2",
+      "clicked": true,
+      "playing": true,
+      "ready": 4,
+      "streams": [
+        "master.m3u8",
+        "https://fetch1.nexabloom.top/anime/7f6ffaa6bb0b408017b62254211691b5/c452211c834fce8e114370b1ed05e4b1/index-f1-v1-a1.m3u8"
+      ]
+    },
+    {
+      "lang": "dub",
+      "server": "HD-1",
+      "clicked": true,
+      "playing": true,
+      "ready": 4,
+      "streams": [
+        "master.m3u8",
+        "video-480p.m3u8",
+        "audio/english.m3u8",
+        "video.m3u8"
+      ]
+    },
+    {
+      "lang": "dub",
+      "server": "HD-3",
+      "clicked": true,
+      "playing": true,
+      "ready": 4,
+      "streams": [
+        "master.m3u8?token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ2aWRlb19pZCI6IjQ2OTY0ODE1LThmMmUtNGVhZC04OTNmLWFhMGE3Nzk5NjkyMSIsImNsaWVudF9pcCI6IjJhMDY6OThjMDozNjAwOjoxMDMiLCJleHAiOjE3OTc3NTU2MTQsImlhdCI6MTc5NzczNDAxNCwiaXNzIjoidmlkZW8taG9zdGluZy1wbGF0Zm9ybSJ9.oCERWwkJndwt6T-_wLslLMjlXkheVrgT322gDuzYXPA",
+        "video.m3u8",
+        "audio/english.m3u8"
+      ]
+    }
+  ],
+  "volume": {
+    "before": 1,
+    "after": 0.23,
+    "panel": [
+      48,
+      144
+    ]
+  },
+  "seekPreview": {
+    "previewCanvas": [
+      160,
+      90
+    ],
+    "timecode": "12:50"
+  },
+  "quality": {
+    "trigger": 1,
+    "items": [
+      "Auto",
+      "1080p"
+    ],
+    "pinned": "1080p",
+    "from": 9.2,
+    "t": 12.8,
+    "paused": false,
+    "ready": 4,
+    "vol": 0.23,
+    "muted": false,
+    "h": 1080
+  },
+  "subtitles": {
+    "menu": [
+      "Off",
+      "English (English [USBD] (OCR))",
+      "English (English [USBD] (OCR))_1",
+      "English (English Forced [MTBB])",
+      "English (English Forced [Baal/SCY])",
+      "English (English Forced [Commie Modified])",
+      "English (English Forced [Coalgirls])",
+      "English (English Forced [FFF])",
+      "English (English Forced [Crunchyroll])"
+    ],
+    "tracks": [
+      ":showing",
+      "en:showing"
+    ],
+    "libassCanvas": [
+      912,
+      513
+    ]
+  },
+  "keyboardAndPip": {
+    "pausedK": true,
+    "right": 310.7,
+    "left": 301.1,
+    "muted": true,
+    "pip": {
+      "found": 1,
+      "active": true
+    }
+  },
+  "progress": {
+    "writes": [
+      {
+        "status": 200,
+        "body": "{\"animeId\":\"attack-on-titan-p9y2p9\",\"episodeId\":1,\"currentTime\":5.225331,\"duration\":1540.9560000000033,\"server\":\"HD-3\",\"language\":\"dub\"}"
+      },
+      {
+        "status": 200,
+        "body": "{\"animeId\":\"attack-on-titan-p9y2p9\",\"episodeId\":1,\"currentTime\":35.569133,\"duration\":1540.9560000000033,\"server\":\"HD-3\",\"language\":\"dub\"}"
+      }
+    ],
+    "atNav": 503.5,
+    "resumed": 37.5,
+    "storedResume": {
+      "currentTime": 503.365817,
+      "duration": 1540.9560000000033
+    }
+  },
+  "axe": [],
+  "consoleErrors": [
+    "console: Failed to load resource: the server responded with a status of 401 ()",
+    "console: Failed to load resource: the server responded with a status of 401 ()"
+  ],
+  "http>=400": [
+    "401 /api/v1/watchlist",
+    "401 /api/v1/user"
+  ]
+}

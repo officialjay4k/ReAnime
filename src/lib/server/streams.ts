@@ -284,6 +284,8 @@ export interface Playback {
 	error?: string;
 	/** Which providers answered, and which refused the probe. */
 	providers?: { provider: string; verified: boolean; note?: string }[];
+	/** Where the milliseconds went, for the `server-timing` header. */
+	timing?: { store: number; resolve: number };
 }
 
 /**
@@ -306,10 +308,12 @@ export async function resolvePlayback(
 	animeId: string,
 	anilistId: number | string | null | undefined,
 	episode: number | string,
-	lang: 'sub' | 'dub'
+	lang: 'sub' | 'dub',
+	options: { fast?: boolean; slow?: boolean } = {}
 ): Promise<Playback> {
+	const storeStart = Date.now();
 	const owned = await serversFor(animeId, episode, lang);
-	if (owned.length) return { servers: owned };
+	if (owned.length) return { servers: owned, timing: { store: Date.now() - storeStart, resolve: 0 } };
 
 	const { resolveStreams } = await import('./anivexa');
 	const id = String(anilistId ?? '').trim();
@@ -320,12 +324,26 @@ export async function resolvePlayback(
 		};
 	}
 
-	const resolved = await resolveStreams(id, episode, lang);
+	const resolveStart = Date.now();
+	const resolved = await resolveStreams(id, episode, lang, options);
+	const timing = { store: resolveStart - storeStart, resolve: Date.now() - resolveStart };
 	if (!resolved.ok) return { servers: [], error: resolved.reason };
 
+	// Two providers can hand out the same embed name, and two buttons reading the same word
+	// is a coin toss for the viewer. A slot name like "HD-2" says nothing either, so it is
+	// replaced by the provider it came from.
+	const names = new Set<string>();
+	const uniqueLabel = (base: string, provider: string) => {
+		const pretty = provider === 'reanime' ? 'ReAnime' : provider.charAt(0).toUpperCase() + provider.slice(1);
+		const stem = !base || /^HD-\d+$/i.test(base) ? pretty : base;
+		let label = stem;
+		for (let n = 2; names.has(label); n++) label = `${stem} ${n}`;
+		names.add(label);
+		return label;
+	};
 	const servers: ServerOption[] = resolved.sources.map((source, index) => ({
 		id: serverName(index),
-		label: source.server || serverName(index),
+		label: uniqueLabel(source.server || serverName(index), source.provider),
 		quality: 'auto',
 		language: lang,
 		provider: source.provider,
@@ -344,6 +362,7 @@ export async function resolvePlayback(
 		embed: null
 	}));
 	return {
+		timing,
 		servers,
 		provider: resolved.provider,
 		cache: resolved.cache ?? 'miss',

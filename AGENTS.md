@@ -226,6 +226,33 @@ forever, and thirty such rows had accumulated before this rule existed.
   `select jsonb_array_length(doc->'users') from cloudhub.state where id = 'main'`
   — it should be the real members only.
 
+
+## Streaming backend: Render + Upstash (2026-12)
+
+The Anivexa aggregator no longer runs on a Cloudflare Worker. It runs on Render
+(free, Virginia) from `officialjay4k/Anivexa-API`, branch `upstream-2.3.0`
+(tracked to `walterwhite-69/Anivexa-API` 2.3.0, which is the version with the
+`pahenime`/`anihq`/`anizone` routes this app names):
+
+- API: `https://anivexa-api-v8f4.onrender.com`, service `srv-dck0o561egvs73d5bcm0`.
+- Cache: Upstash Redis `key-katydid-75332` (`CACHE_ENABLED=true`,
+  `DEFAULT_REDIS_TTL=3600`).
+- `workers/keeper` (`anivexa-keeper`) runs a `*/10 * * * *` Cron Trigger that
+  GETs `/map/16498`, because Render suspends a free instance after fifteen idle
+  minutes. `wrangler deploy` in that directory re-registers the schedule.
+- `ANIVEXA_API_URL` in `wrangler.toml` points at the Render host, and
+  `anivexa.ts` defaults to the same URL.
+- A resolve asks at most `STREAM_PROVIDER_LIMIT` (3) providers: one
+  `/episodes/<a>/<b>/<c>/<id>` probe decides which three actually carry the
+  episode, and the probe result is cached for ten minutes per isolate. Stream
+  bytes never touch Render — the API returns direct CDN URLs and playback goes
+  through this deployment's own `/api/v1/stream/*` relay.
+
+The document store is Redis-first (`src/lib/server/doc-store.ts`, Lua CAS on
+`reanime:doc:<schema>` plus `…:version`). Postgres remains the source only for
+the one-time migration in `insertDoc`; `probeVersion()` reads the small version
+key, so a request costs one tiny round trip instead of a fourteen-kilobyte read.
+
 ## Local servers and builds (added 2026-12-16)
 
 `node server.js` keeps the SvelteKit manifest in memory, so a server started
@@ -244,3 +271,4 @@ for p in $(pgrep -f "node server.js"); do
 done
 kill <pid>
 ```
+

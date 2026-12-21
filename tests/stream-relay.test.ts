@@ -44,6 +44,34 @@ describe('provider payload decoding', () => {
 		expect(unwrapSegment(ts)).toEqual(ts);
 	});
 
+	it('rebuilds the webp container for a headerless sprite payload', () => {
+		const key = [157, 42, 241, 71, 179, 142, 92, 112, 166, 25, 228, 59, 216, 98, 15, 197];
+		const vp8 = Buffer.concat([Buffer.from('VP8 ', 'latin1'), Buffer.alloc(20, 7)]);
+		const masked = Buffer.from(vp8.map((byte, i) => byte ^ key[i % key.length]));
+		const out = unwrapSegment(masked);
+		expect(out.subarray(0, 4).toString('latin1')).toBe('RIFF');
+		expect(out.subarray(8, 12).toString('latin1')).toBe('WEBP');
+		expect(out.readUInt32LE(4)).toBe(out.length - 8);
+		expect(out.subarray(12)).toEqual(vp8);
+	});
+
+	it('leaves an already valid webp alone', () => {
+		const body = Buffer.concat([
+			Buffer.from('RIFF', 'latin1'),
+			Buffer.from([16, 0, 0, 0]),
+			Buffer.from('WEBPVP8 ', 'latin1'),
+			Buffer.alloc(8, 3)
+		]);
+		expect(unwrapSegment(body).equals(body)).toBe(true);
+	});
+
+	it('decodes a sprite that arrives without any container', () => {
+		const key = [157, 42, 241, 71, 179, 142, 92, 112, 166, 25, 228, 59, 216, 98, 15, 197];
+		const vp8 = Buffer.concat([Buffer.from('VP8L', 'latin1'), Buffer.alloc(12, 9)]);
+		const masked = Buffer.from(vp8.map((byte, i) => byte ^ key[i % key.length]));
+		expect(unwrapSegment(masked).subarray(12)).toEqual(vp8);
+	});
+
 	it('converts SRT to WebVTT', () => {
 		const vtt = toVtt('1\n00:00:01,500 --> 00:00:03,000\nHello\n', 'srt');
 		expect(vtt.startsWith('WEBVTT')).toBe(true);

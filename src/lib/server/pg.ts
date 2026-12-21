@@ -63,7 +63,23 @@ function connectionString(): string {
 	return parsed.toString();
 }
 
+let requestSeq = 0;
+let poolSeq = -1;
+
+/** Workers bind a socket to the request that opened it: a pool left over from an
+ *  earlier request answers with a closed socket, or never answers at all. */
+export const beginRequest = (): void => {
+	requestSeq += 1;
+};
+
 function getPool(): Pool {
+	if (pool && poolSeq === requestSeq) return pool;
+	if (pool) {
+		const stale = pool;
+		pool = null;
+		if (stale.totalCount === stale.idleCount) void stale.end().catch(() => {});
+	}
+	poolSeq = requestSeq;
 	if (!pool) {
 		// Hyperdrive already terminates TLS for the origin; a local or plain socket
 		// connection must not ask for it.
@@ -76,7 +92,7 @@ function getPool(): Pool {
 			idleTimeoutMillis: 10_000,
 			// Workers cancel a request that never answers, so a stalled socket has to fail
 			// on its own timer instead of holding the page open.
-			connectionTimeoutMillis: Number(process.env.PG_CONNECT_TIMEOUT ?? 1_500),
+			connectionTimeoutMillis: Number(process.env.PG_CONNECT_TIMEOUT ?? 3_000),
 			keepAlive: true,
 			statement_timeout: Number(process.env.PG_QUERY_TIMEOUT ?? 8_000),
 			// Client-side guard as well: a pooler that stops answering must not leave the
@@ -189,6 +205,60 @@ updated_at timestamptz not null default now()
 );
 revoke all on schema ${SCHEMA} from public;
 `);
+}
+
+export const stateTable = (): string => `${SCHEMA}.state`;
+
+/**
+ * Rows that must land on their own, without waiting for the document diff.
+ *
+ * A sign-in, a sign-up and a progress tick are each a single row appended to an
+ * array. Sending them as one targeted statement means a concurrent writer can
+ * never win the race and drop them: the diff-based commit reloads the document,
+ * and a row added between the reload and the write would be lost with it.
+ */
+export async function appendRow(list: string, row: unknown, key: string, value: string): Promise<void> {
+	try {
+		await query(
+			`update ${SCHEMA}.state s
+			    set doc = jsonb_set(s.doc, array[$1], (s.doc -> $1) || jsonb_build_array($2::jsonb)),
+			        version = version + 1,
+			        updated_at = now()
+			  where s.id = 'main'
+			    and not exists (select 1 from jsonb_array_elements(s.doc -> $1) r where r ->> $3 = $4)`,
+			[list, JSON.stringify(row), key, value]
+		);
+	} catch (err) {
+		console.error(`[pg] append ${list} failed:`, (err as Error).message);
+	}
+}
+
+/** Replaces a row matched on three columns, appending it when absent. */
+export async function replaceRow(
+	list: string,
+	row: unknown,
+	match: Record<string, string>
+): Promise<void> {
+	const keys = Object.keys(match);
+	const test = keys.map((k, i) => `r ->> $${i + 3} = $${i + 3 + keys.length}`).join(' and ');
+	try {
+		await query(
+			`update ${SCHEMA}.state s
+			    set doc = jsonb_set(
+			            s.doc,
+			            array[$1],
+			            (select coalesce(jsonb_agg(r), '[]'::jsonb)
+			               from jsonb_array_elements(s.doc -> $1) r
+			              where not (${test}))
+			            || jsonb_build_array($2::jsonb)),
+			        version = version + 1,
+			        updated_at = now()
+			  where s.id = 'main'`,
+			[list, JSON.stringify(row), ...keys, ...keys.map((k) => match[k])]
+		);
+	} catch (err) {
+		console.error(`[pg] replace ${list} failed:`, (err as Error).message);
+	}
 }
 
 export async function loadDoc<T>(): Promise<{ doc: T; version: number } | null> {

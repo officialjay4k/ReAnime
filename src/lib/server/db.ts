@@ -4,16 +4,18 @@ import { dirname, join } from 'node:path';
 import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 
 import {
-	pgEnabled,
+	storeEnabled,
 	ensureSchema,
 	loadDoc,
 	writeCollection,
 	writeDoc,
 	insertDoc,
 	currentVersion,
-	schemaName
-} from '$lib/server/pg';
+	schemaName,
+	storeBackend
+} from '$lib/server/doc-store';
 import { getEdgeCache, edgeGet, edgePut } from '$lib/server/edge-cache';
+import { upstashEnabled, putSession, getSession, dropSession } from '$lib/server/upstash';
 
 const STORE_CACHE_KEY = 'https://ch.4kun.top/__store-cache/doc';
 const STORE_VERSION_KEY = 'https://ch.4kun.top/__store-cache/version';
@@ -767,7 +769,7 @@ function hydrate(doc: DB): DB {
 
 // Sync scripts rewrite the db file out of process; reload when the file is newer.
 export function db(): DB {
-	if (cache && pgEnabled()) {
+	if (cache && storeEnabled()) {
 		if (!cache.chat) cache.chat = [];
 		const doc = hydrate(cache);
 		if (promoted) {
@@ -832,6 +834,9 @@ export const storeBytes = (): number => (cache ? JSON.stringify(cache).length : 
  * paints an empty page; the copy is minutes old at worst.
  */
 export async function recoverFromEdge(): Promise<boolean> {
+	// Only for Postgres: Redis is one round trip, so a colo copy can only be
+	// older than the document it would stand in for.
+	if (storeBackend() === 'redis') return false;
 	const edge = getEdgeCache();
 	if (!edge) return false;
 	try {
@@ -871,14 +876,14 @@ export async function initStore(): Promise<void> {
 async function initStoreOnce(): Promise<void> {
 	if (initialised) return;
 	initialised = true;
-	if (!pgEnabled()) return;
+	if (!storeEnabled()) return;
 	lastInit = Date.now();
 	// Schema DDL is only needed the first time the database is used; a cold isolate
 	// that finds the table already there spends its one round trip on the document.
 	// The document is large enough that a cold isolate waiting on Postgres shows up
 	// as a ten-second first paint, so the colo cache is asked first and Postgres only
 	// has to answer when that copy is missing.
-	const edge = getEdgeCache();
+	const edge = storeBackend() === 'redis' ? null : getEdgeCache();
 	if (edge) {
 		try {
 			const hit =
@@ -1009,7 +1014,7 @@ export async function refreshStore(options: { force?: boolean } = {}): Promise<v
 	// A fresh isolate just read the document; a second read in the same breath only
 	// adds a round trip to the first paint.
 	if (!options.force && Date.now() - lastInit < 1000) return;
-	if (!pgEnabled() || !cache) return;
+	if (!storeEnabled() || !cache) return;
 	// Inline mode has no background write to protect, and skipping the check while
 	// dirty left an isolate serving its own stale copy forever.
 	if (!inlineWrites && (dirty || pending)) return;
@@ -1021,13 +1026,13 @@ export async function refreshStore(options: { force?: boolean } = {}): Promise<v
 		try {
 			// A version probe is one small row; the document is 30 kB. Most requests
 			// find the version unchanged and stop here.
-			if (!options.force && (await probeVersion()) <= pgVersion) return;
+			if ((await probeVersion()) <= pgVersion) return;
 			const row = await loadDoc<DB>();
 			// The awaits above are real interleaving points: a handler in this isolate
 			// may have started mutating while the read was in flight.
 			if (!row) return;
 			if (!inlineWrites && (dirty || pending)) return;
-			if (row.version > pgVersion || options.force) {
+			if (row.version > pgVersion) {
 				adopt(dirty && !remoteWins(cache, row.doc) ? mergeDocs(row.doc, cache) : row.doc);
 				// What is committed is the remote copy, so our unsaved rows still diff out.
 				base = cloneDoc(row.doc);
@@ -1281,12 +1286,12 @@ export function save(): void {
 	if (!cache) return;
 	writeEpoch++;
 	pruneDoc(cache);
-	if (pgEnabled() && Buffer.byteLength(JSON.stringify(cache)) > DOC_WARN_BYTES) {
+	if (storeEnabled() && Buffer.byteLength(JSON.stringify(cache)) > DOC_WARN_BYTES) {
 		console.warn(
 			`[db] document is ${(Buffer.byteLength(JSON.stringify(cache)) / 1024 / 1024).toFixed(2)} MB`
 		);
 	}
-	if (!pgEnabled()) {
+	if (!storeEnabled()) {
 		try {
 			const file = dbFile();
 			mkdirSync(dirname(file), { recursive: true });
@@ -1557,8 +1562,77 @@ function schedule(): void {
 		});
 }
 
+/** Sessions this isolate has already handed to Redis, so a page view is not a write. */
+const mirrored = new Set<string>();
+
+/**
+ * Copies sessions created moments ago to Redis.
+ *
+ * Only the last few minutes are considered: older rows are already in Postgres and
+ * will be read from there, while a row from this request may never be committed at
+ * all if the pooler stalls past the flush deadline. Ten is the most one response
+ * waits for, which is more sign-ins than a single request can produce.
+ */
+async function mirrorSessions(): Promise<void> {
+	if (!cache || !upstashEnabled()) return;
+	const since = Date.now() - 5 * 60_000;
+	const fresh = (cache.sessions ?? [])
+		.filter((s) => !mirrored.has(s.token) && (Date.parse(s.created_at) || 0) >= since)
+		.slice(-10);
+	for (const session of fresh) {
+		try {
+			await putSession(session.token, session.user_id, session.created_at);
+			mirrored.add(session.token);
+		} catch (err) {
+			console.warn('[db] session mirror failed:', (err as Error).message);
+			return;
+		}
+	}
+}
+
+/**
+ * Puts a session this copy of the document does not know back into memory.
+ *
+ * Another isolate committed the sign-in, or its commit is still queued behind a
+ * stalled pooler: Redis has the row and the user it names is already here, so the
+ * request can be answered instead of logging the reader out. The row is not marked
+ * dirty; the next save of anything at all writes it out with the rest.
+ */
+export async function restoreSession(sessionToken: string): Promise<boolean> {
+	if (!cache || !sessionToken || !upstashEnabled()) return false;
+	if (cache.sessions.some((s) => s.token === sessionToken)) return true;
+	let row: Awaited<ReturnType<typeof getSession>>;
+	try {
+		row = await getSession(sessionToken);
+	} catch (err) {
+		console.warn('[db] session restore failed:', (err as Error).message);
+		return false;
+	}
+	if (!row || !cache.users.some((u) => u.id === row.user_id)) return false;
+	if (!cache.sessions.some((s) => s.token === sessionToken)) {
+		cache.sessions.push({ token: sessionToken, user_id: row.user_id, created_at: row.created_at });
+		mirrored.add(sessionToken);
+	}
+	return true;
+}
+
+/** Signs a session out of both stores, so a later isolate cannot accept the cookie. */
+export async function revokeSession(sessionToken: string): Promise<void> {
+	if (cache) {
+		cache.sessions = cache.sessions.filter((s) => s.token !== sessionToken);
+		save();
+	}
+	mirrored.delete(sessionToken);
+	try {
+		await dropSession(sessionToken);
+	} catch (err) {
+		console.warn('[db] session revoke failed:', (err as Error).message);
+	}
+}
+
 /** Await any scheduled write. Called before a response leaves the server. */
 export async function flush(): Promise<void> {
+	await mirrorSessions();
 	if (!inlineWrites) {
 		// Wait for the write this request caused, not just the one already in flight:
 		// reading `pending` once let a response leave before its own change committed.
