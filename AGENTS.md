@@ -226,7 +226,6 @@ forever, and thirty such rows had accumulated before this rule existed.
   `select jsonb_array_length(doc->'users') from cloudhub.state where id = 'main'`
   — it should be the real members only.
 
-
 ## Streaming backend: Render + Upstash (2026-12)
 
 The Anivexa aggregator no longer runs on a Cloudflare Worker. It runs on Render
@@ -271,7 +270,6 @@ for p in $(pgrep -f "node server.js"); do
 done
 kill <pid>
 ```
-
 
 ## Typechecking honestly (added 2026-12-21)
 
@@ -337,17 +335,54 @@ capture steps and do not guess at styling.
    report what was extracted, what was built and what still differs.
 
 Rules that come out of this loop:
+
 - No seeded or invented data. Structure is copied; content is real, and empty
   when there is nothing real to show.
 - The player and streaming paths are out of scope; never wire them.
 - `npm run deploy` does not work here (both Cloudflare tokens are rejected).
   Pushing to `main` is the deploy path.
 
-
 ## Noise control (mandatory)
+
 - NEVER run long CI polling loops (`for i in $(seq ...); do ... sleep 30; done`). Check CI once. If it is still running, continue other work and check later.
 - NEVER use multi-line `node -e` scripts. Write the script to `.tmp/<name>.mjs` and run it.
 - If a command fails twice, STOP retrying. Report the exact error and move on.
 - Keep output short: use `tail`, `grep`, and redirect long logs to `.tmp/`.
 - Remove failed or one-off temp scripts after use.
 - Do not leave background dev servers running.
+
+## Hard rule: extract means copy the DOM chain, not the vocabulary (2026-12-16)
+
+Twice a "fix" shipped that looked close but was not the reference. Same cause both
+times: I copied one class string and hand-wrote the wrapper chain around it, so the
+geometry drifted while the card itself looked plausible. The owner's words: "you
+didn't extract anything because it looks nothing like reanime."
+
+The profile watchlist is the worked example. The reference chain, verbatim:
+
+    <div class="mx-auto min-h-screen max-w-7xl pb-12">
+      <div class="animate-fade-in relative z-50 border-b border-white/5 bg-[#0a0a0a]/30 px-4 py-4 sm:px-6 md:px-8">   <- head
+        <div class="flex flex-col gap-4"> ... h2 + folder-embla tabs ... </div>
+      </div>
+      <div class="px-4 pt-6 pb-8 sm:px-6 md:px-8">                        <- grid wrapper
+        <div class="grid grid-cols-2 gap-4 sm:grid-cols-[repeat(auto-fill,minmax(130px,1fr))]
+                    md:grid-cols-[repeat(auto-fill,minmax(150px,1fr))]
+                    xl:grid-cols-[repeat(auto-fill,minmax(165px,1fr))]"> ... cards ...
+      </div>
+    </div>
+
+Both horizontal paddings are load-bearing. Head and grid each carry px-4/6/8, so at
+1366 the grid starts at 64 + 11 + 32 = 107 and `minmax(165px,1fr)` resolves to six
+columns of ~190. Drop either padding and you get seven columns at x=70 — visibly
+wrong beside the reference even though every card is right.
+
+Rules that follow:
+
+- Extract the whole ancestor chain of the element being fixed, not just its own
+  class list. Verify with numbers (x, width, resolved column count) against the
+  reference, never with "looks close".
+- Never patch Svelte markup by matching indentation in a string replace. Tabs vs
+  spaces silently no-oped three edits in this repo. Edit by line number or rewrite
+  the block whole.
+- A branch-precedence change inside a component is not extraction. Report it as
+  what it is.

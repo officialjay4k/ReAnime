@@ -346,8 +346,8 @@
 	</div>
 
 	<div class="mx-auto min-h-screen max-w-7xl pb-12">
-		<section class="border-b border-white/5" aria-labelledby="watchlist-heading">
-			<div class="flex flex-col gap-4 px-4 py-4 sm:px-6 md:px-8">
+		<div class="animate-fade-in relative z-50 border-b border-white/5 bg-[#0a0a0a]/30 px-4 py-4 sm:px-6 md:px-8" aria-labelledby="watchlist-heading">
+			<div class="flex flex-col gap-4">
 				<h2
 					id="watchlist-heading"
 					class="flex w-full items-center justify-between gap-2 text-lg font-bold tracking-tight text-white"
@@ -441,8 +441,9 @@
 					</div>
 				{/if}
 			</div>
+                </div>
 
-			<div class="pt-9 pb-8">
+			<div class="px-4 pt-6 pb-8 sm:px-6 md:px-8">
 				{#if data.watchlistPrivate}
 					<div class="pf-empty">
 						<div class="pf-empty-icon is-private">
@@ -494,9 +495,8 @@
 					</div>
 				{/if}
 			</div>
-		</section>
+        </div>
 	</div>
-</div>
 
 <StatsCard bind:open={cardOpen} username={user?.username ?? ''} level={xp.level} {metrics} />
 

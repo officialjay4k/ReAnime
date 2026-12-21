@@ -376,9 +376,6 @@
   .py-\[2px\] {
     padding-block: 2px;
   }
-  .pt-9 {
-    padding-top: calc(var(--spacing) * 9);
-  }
   .pb-28 {
     padding-bottom: calc(var(--spacing) * 28);
   }
