@@ -6,6 +6,7 @@
  * Route table and evidence for each entry: docs/reanime-notes/ENDPOINTS.md.
  */
 import { json, error, type Cookies } from '@sveltejs/kit';
+import { isAttributed } from '$lib/server/comment-visibility';
 import {
 	serversFor,
 	availabilityFor,
@@ -3028,11 +3029,7 @@ const commentsFor = (
 	const rows = db().comments.filter(
 		// An imported row always names its author in the snapshot; a row with neither that
 		// nor a local account has nobody to attribute it to, so it is not shown as a comment.
-		(c) =>
-			c.target_type === targetType &&
-			c.target_id === targetId &&
-			!c.hidden &&
-			Boolean(c.author_snapshot?.username || c.user_id)
+		(c) => c.target_type === targetType && c.target_id === targetId && !c.hidden && isAttributed(c)
 	);
 	const repliesOf = (id: string) =>
 		rows

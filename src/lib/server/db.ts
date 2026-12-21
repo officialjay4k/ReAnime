@@ -1,4 +1,5 @@
 import { avatarOf } from '$lib/avatar';
+import { attributedOnly } from '$lib/server/comment-visibility';
 import { readFileSync, writeFileSync, mkdirSync, existsSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
@@ -864,7 +865,7 @@ let initPromise: Promise<void> | null = null;
  */
 async function purgeUnattributedComments(doc: DB, version: number): Promise<number> {
 	const rows = (doc.comments ?? []) as { user_id?: string }[];
-	const kept = rows.filter((c) => Boolean(c.user_id));
+	const kept = attributedOnly(rows);
 	if (kept.length === rows.length) return version;
 	(doc as { comments: unknown }).comments = kept;
 	console.log(`[db] dropped ${rows.length - kept.length} unattributed comments`);
