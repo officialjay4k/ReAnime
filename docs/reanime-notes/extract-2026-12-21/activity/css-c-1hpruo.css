@@ -1,0 +1,20 @@
+.bn.c-1hpruo1 { position: fixed; right: 0px; bottom: 0px; left: 0px; z-index: 5000; isolation: isolate; background: rgba(5, 6, 10, 0.78); backdrop-filter: blur(20px) saturate(125%); border-top: 1px solid rgba(255, 255, 255, 0.08); }
+.mod-tab.c-1hpruo1 { position: fixed; top: 50%; left: 0px; z-index: 5001; display: flex; height: 2.75rem; width: 2rem; transform: translateY(-50%); align-items: center; justify-content: center; border-top: 1px solid rgba(255, 255, 255, 0.08); border-right: 1px solid rgba(255, 255, 255, 0.08); border-bottom: 1px solid rgba(255, 255, 255, 0.08); border-radius: 0px 0.5rem 0.5rem 0px; background: rgba(10, 10, 10, 0.94); color: rgb(239, 68, 68); box-shadow: rgba(0, 0, 0, 0.7) 0px 8px 24px -6px; transition: width 0.2s, background-color 0.2s; }
+.mod-tab.c-1hpruo1:active { width: 2.35rem; background: rgba(239, 68, 68, 0.16); }
+@media (min-width: 1024px) {
+  .mod-tab.c-1hpruo1 { display: none; }
+}
+.bn-row.c-1hpruo1 { display: flex; align-items: stretch; justify-content: space-around; padding-top: 0.4rem; padding-right: 0.35rem; padding-left: 0.35rem; padding-bottom: calc(.4rem + env(safe-area-inset-bottom)); }
+.bn-item.c-1hpruo1 { position: relative; display: flex; min-width: 0px; flex: 1 1 0%; flex-direction: column; align-items: center; gap: 0.3rem; padding: 0.5rem 0.25rem 0.42rem; color: rgb(139, 146, 158); transition: color 0.18s; }
+.bn-item.c-1hpruo1::before { content: ""; position: absolute; inset: 0px; z-index: -1; background: rgba(255, 255, 255, 0.06); clip-path: polygon(6px 0px, 100% 0px, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0px 100%, 0px 6px); opacity: 0; }
+.bn-item.c-1hpruo1:hover { color: rgb(255, 255, 255); }
+.bn-item.c-1hpruo1:hover::before { opacity: 1; }
+.bn-item.is-active.c-1hpruo1 { color: var(--primary); }
+.bn-item.is-active.c-1hpruo1::before { opacity: 1; background-color: color-mix(in oklch,var(--primary) 7%,transparent); background-image: repeating-linear-gradient(135deg,color-mix(in oklch,var(--primary) 4%,transparent) 0 1px,transparent 1px 11px); }
+.bn-item.is-active.c-1hpruo1::after { content: ""; position: absolute; top: 0px; left: 50%; width: 18px; height: 3px; background: var(--primary); transform: translate(-50%) skew(-18deg); }
+.bn-icon.c-1hpruo1 { position: relative; display: grid; place-items: center; }
+.bn-badge.c-1hpruo1 { position: absolute; top: -5px; right: -9px; z-index: 10; display: grid; place-items: center; min-width: 15px; height: 15px; padding: 0px 3px; font-size: 9px; font-weight: 800; line-height: 1; color: rgb(4, 20, 10); background: var(--primary); clip-path: polygon(3px 0px, 100% 0px, 100% calc(100% - 3px), calc(100% - 3px) 100%, 0px 100%, 0px 3px); }
+.bn-label.c-1hpruo1 { font-size: 0.6rem; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 380px) {
+  .bn-label.c-1hpruo1 { font-size: 0.55rem; letter-spacing: 0.04em; }
+}

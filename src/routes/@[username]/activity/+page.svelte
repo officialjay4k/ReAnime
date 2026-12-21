@@ -1,587 +1,476 @@
 <script lang="ts">
-	import type { PageData } from './$types';
+        import { DEFAULT_AVATAR } from '$lib/avatar';
+        import '$lib/styles/activity.css';
+        import Heat from '$lib/components/activity/Heat.svelte';
+        import Punchcard from '$lib/components/activity/Punchcard.svelte';
+        import StatusDonut from '$lib/components/activity/StatusDonut.svelte';
+        import WatchTimeBars from '$lib/components/activity/WatchTimeBars.svelte';
+        import ActivityTrace from '$lib/components/activity/ActivityTrace.svelte';
+        import { FOLDER_COLOUR, FOLDER_VERB, KIND_VERB, MONTHS } from '$lib/activity';
+        import type { PageData } from './$types';
+        import type { FeedDay, FeedItem } from '$lib/activity';
 
-	let { data }: { data: PageData } = $props();
+        type Range = '30d' | '90d' | '1y' | 'all';
 
-	const user = $derived(data.user ?? {});
-	const stats = $derived(
-		data.stats ?? { episodesWatched: 0, daysWatched: 0, titlesScored: 0, inList: {} }
-	);
-	const inList = $derived({
-		watching: 0,
-		completed: 0,
-		planned: 0,
-		paused: 0,
-		dropped: 0,
-		total: 0,
-		...(stats.inList ?? {})
-	});
-	const level = $derived(data.xp?.level ?? 1);
-	const into = $derived(data.xp?.xpIntoLevel ?? 0);
-	const cost = $derived(data.xp?.xpLevelCost ?? 22);
-	const listTotal = $derived(inList.total || 0);
-	const pct = (n: number) => (listTotal ? Math.round((n / listTotal) * 100) : 0);
+        let { data }: { data: PageData } = $props();
 
-	/** Where their list stands: the three bands the reference draws in its donut. */
-	const bands = $derived([
-		{ label: 'Watching', value: inList.watching + inList.paused, colour: 'var(--primary)' },
-		{ label: 'Completed', value: inList.completed, colour: '#38bdf8' },
-		{ label: 'Planning', value: inList.planned + inList.dropped, colour: '#f59e0b' }
-	]);
+        const activity = $derived(data.activity);
+        const header = $derived(activity.header);
+        const user = $derived(data.user);
 
-	const donut = $derived.by(() => {
-		const total = bands.reduce((sum, b) => sum + b.value, 0);
-		let at = 0;
-		return bands.map((b) => {
-			const sweep = total ? (b.value / total) * 360 : 0;
-			const seg = { ...b, from: at, to: at + sweep };
-			at += sweep;
-			return seg;
-		});
-	});
-	const arc = (from: number, to: number, r = 30) => {
-		const rad = (deg: number) => ((deg - 90) * Math.PI) / 180;
-		const x1 = 40 + Math.cos(rad(from)) * r;
-		const y1 = 40 + Math.sin(rad(from)) * r;
-		const x2 = 40 + Math.cos(rad(to)) * r;
-		const y2 = 40 + Math.sin(rad(to)) * r;
-		return `M ${x1} ${y1} A ${r} ${r} 0 ${to - from > 180 ? 1 : 0} 1 ${x2} ${y2}`;
-	};
+        let range = $state<Range>('30d');
+        const view = $derived(activity.ranges[range]);
 
-	const ranges = ['30 days', '90 days', '1 year', 'All time'] as const;
-	let range = $state<(typeof ranges)[number]>('30 days');
-	/** We keep no dated history rows, so only the lifetime range can show numbers. */
-	const lifetime = $derived(range === 'All time');
+        const RANGES: { id: Range; label: string }[] = [
+                { id: '30d', label: '30 days' },
+                { id: '90d', label: '90 days' },
+                { id: '1y', label: '1 year' },
+                { id: 'all', label: 'All time' }
+        ];
 
-	const joined = $derived(
-		user.createdAt
-			? new Date(user.createdAt).toLocaleDateString('en-US', {
-					month: 'long',
-					day: 'numeric',
-					year: 'numeric'
-				})
-			: null
-	);
+        const nf = new Intl.NumberFormat('en-US');
+        const xpInto = $derived(nf.format(header.into * 100));
+        const xpNeed = $derived(nf.format(header.need * 100));
+        const xpPct = $derived(
+                header.need ? Math.min(100, Math.round((header.into / header.need) * 100)) : 100
+        );
 
-	const months = [
-		'DEC',
-		'JAN',
-		'FEB',
-		'MAR',
-		'APR',
-		'MAY',
-		'JUN',
-		'JUL',
-		'AUG',
-		'SEP',
-		'OCT',
-		'NOV',
-		'DEC'
-	];
-	const weeks = 53;
-	const cells = $derived(Array.from({ length: weeks * 7 }, () => 0));
+        let days = $state<FeedDay[]>(data.activity.feed.days);
+        let hasMore = $state(data.activity.feed.hasMore);
+        let loading = $state(false);
+
+        const lastTime = () => {
+                const all = days.flatMap((day) => day.items);
+                return all.length ? all[all.length - 1].iso : '';
+        };
+
+        async function loadMore() {
+                if (loading || !hasMore) return;
+                loading = true;
+                try {
+                        const res = await fetch(
+                                `/api/v1/public/${encodeURIComponent(user.username)}/activity?limit=10&before=${encodeURIComponent(lastTime())}`
+                        );
+                        if (!res.ok) throw new Error(String(res.status));
+                        const body = (await res.json()) as {
+                                items: {
+                                        kind: string;
+                                        time: string;
+                                        link: string | null;
+                                        folder?: string;
+                                        anime: { title: string; cover: string } | null;
+                                }[];
+                                has_more: boolean;
+                        };
+                        const incoming: FeedItem[] = body.items.map((item) => {
+                                const at = new Date(item.time);
+                                return {
+                                        time: `${String(at.getUTCHours()).padStart(2, '0')}:${String(at.getUTCMinutes()).padStart(2, '0')}`,
+                                        iso: item.time,
+                                        verb:
+                                                item.kind === 'list'
+                                                        ? (FOLDER_VERB[item.folder ?? ''] ?? 'Updated')
+                                                        : (KIND_VERB[item.kind] ?? 'Updated'),
+                                        colour:
+                                                item.kind === 'episode'
+                                                        ? 'var(--primary)'
+                                                        : (FOLDER_COLOUR[item.folder ?? ''] ?? '#a1a1aa'),
+                                        href: item.link ?? '/',
+                                        title: item.anime?.title ?? '',
+                                        cover: item.anime?.cover ?? ''
+                                };
+                        });
+                        const merged = days.map((day) => ({ ...day, items: [...day.items] }));
+                        for (const item of incoming) {
+                                const date = new Date(item.iso);
+                                const label = `${MONTHS[date.getUTCMonth()]} ${date.getUTCDate()}`;
+                                const bucket = merged.find((day) => day.label === label);
+                                if (bucket) bucket.items.push(item);
+                                else merged.push({ label, items: [item] });
+                        }
+                        days = merged;
+                        hasMore = body.has_more;
+                } finally {
+                        loading = false;
+                }
+        }
 </script>
 
-<div class="ac-page">
-	<a class="ac-back" href="/@{user.username}">
-		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"
-			><path d="M19 12H5M12 19l-7-7 7-7" /></svg
-		>
-		Profile
-	</a>
+<svelte:head>
+        <title>{user.displayName} · Activity · Re:ANIME</title>
+        <meta
+                name="description"
+                content="Watch time, library, genres and recent activity for @{user.username}."
+        />
+</svelte:head>
 
-	<header class="ac-head">
-		<div class="ac-avatar">
-			{#if user.avatar || user.pfp}
-				<img src={user.avatar || user.pfp} alt="" />
-			{:else}
-				<span>{(user.username ?? '?').slice(0, 2).toUpperCase()}</span>
-			{/if}
-		</div>
-		<div class="ac-id">
-			<h1>{user.displayName || user.username}</h1>
-			<p>@{user.username} · Activity</p>
-		</div>
-		<div class="ac-xp">
-			<div class="ac-xp-row">
-				<span>Level {level}</span>
-				<span>{into.toLocaleString()} / {cost.toLocaleString()} XP</span>
-			</div>
-			<div class="ac-bar">
-				<i style="width:{Math.min(100, (into / Math.max(1, cost)) * 100)}%"></i>
-			</div>
-			<p class="ac-streak">
-				<svg
-					viewBox="0 0 24 24"
-					fill="none"
-					stroke="currentColor"
-					stroke-width="2"
-					aria-hidden="true"><path d="M12 3c3 4 6 6 6 10a6 6 0 1 1-12 0c0-4 3-6 6-10z" /></svg
-				>
-				No streak running{joined ? ` · joined ${joined}` : ''}
-			</p>
-		</div>
-	</header>
+<div class="relative sb-bleed-bg min-h-screen bg-[#06070a] text-gray-100">
+        <header class="relative sb-bleed sb-bleed-bg -mt-16 w-full overflow-hidden bg-[#0a0b10] pt-16">
+                <div class="sb-bleed-layer pointer-events-none absolute inset-0 z-0" aria-hidden="true">
+                        <div
+                                class="ac-hero-blur"
+                                style="background-image: url('{user.banner || user.pfp || ''}')"
+                        ></div>
+                        <div
+                                class="absolute inset-0 bg-gradient-to-t from-[#06070a] via-[#06070a]/75 to-[#06070a]/40"
+                        ></div>
+                </div>
+                <div class="relative z-10 mx-auto max-w-7xl px-4 pt-5 pb-4 sm:px-6 sm:pb-7 md:px-8">
+                        <a href="/@{user.username}" class="ac-back">
+                                <svg
+                                        xmlns="http://www.w3.org/2000/svg"
+                                        width="24"
+                                        height="24"
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        stroke-width="2.25"
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                        aria-hidden="true"
+                                        class="h-4 w-4"
+                                >
+                                        <path d="m12 19-7-7 7-7"></path>
+                                        <path d="M19 12H5"></path>
+                                </svg>
+                                Profile
+                        </a>
+                        <div class="ac-id">
+                                <div class="ac-avatar relative h-16 w-16 shrink-0 sm:h-20 sm:w-20">
+                                        {#if user.pfp}
+                                                <img
+                                                        src={user.pfp}
+                                                        alt=""
+                                                        class="relative z-10 h-full w-full rounded-full border-2 border-[#06070a] object-cover"
+                                                />
+                                        {:else}
+                                                <img
+                                                        src={DEFAULT_AVATAR}
+                                                        alt=""
+                                                        class="relative z-10 h-full w-full rounded-full border-2 border-[#06070a] object-cover"
+                                                />
+                                        {/if}
+                                </div>
+                                <div class="ac-name min-w-0">
+                                        <div class="flex min-w-0 flex-wrap items-center gap-2">
+                                                <h1
+                                                        class="truncate text-2xl font-extrabold tracking-tight sm:text-3xl tier-trophy-{user.tier}"
+                                                >
+                                                        {user.displayName}
+                                                </h1>
+                                                <div class="user-badges"></div>
+                                        </div>
+                                        <p class="mt-0.5 truncate text-sm text-gray-400">
+                                                @{user.username}
+                                                <span class="text-gray-500">· Activity</span>
+                                        </p>
+                                </div>
+                                <div class="ac-level">
+                                        <div class="ac-level-row">
+                                                <span class="ac-level-num">Level {header.level}</span>
+                                                <span class="ac-level-xp">
+                                                        {xpInto}
+                                                        <span class="text-gray-500">/ {xpNeed} XP</span>
+                                                </span>
+                                        </div>
+                                        <div class="ac-level-track">
+                                                <div
+                                                        class="h-full rounded-sm progress-{user.tier}"
+                                                        style="width: {xpPct}%"
+                                                ></div>
+                                        </div>
+                                        <div class="ac-streak">
+                                                <svg
+                                                        xmlns="http://www.w3.org/2000/svg"
+                                                        width="24"
+                                                        height="24"
+                                                        viewBox="0 0 24 24"
+                                                        fill="none"
+                                                        stroke="currentColor"
+                                                        stroke-width="2"
+                                                        stroke-linecap="round"
+                                                        stroke-linejoin="round"
+                                                        aria-hidden="true"
+                                                        class="h-3.5 w-3.5 text-gray-600"
+                                                >
+                                                        <path
+                                                                d="M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4"
+                                                        ></path>
+                                                </svg>
+                                                <span>
+                                                        {header.streak
+                                                                ? `${header.streak} day streak`
+                                                                : 'No streak running'}
+                                                </span>
+                                                <span class="text-gray-500">· best {header.bestStreak}</span>
+                                        </div>
+                                </div>
+                        </div>
+                </div>
+        </header>
 
-	<div class="ac-grid">
-		<section class="ac-card ac-card--wide" aria-labelledby="ac-year">
-			<h2 id="ac-year">Past year</h2>
-			<p class="ac-sub">
-				{stats.daysWatched ?? 0} active days · {stats.episodesWatched ?? 0} episodes · 0 comments &amp;
-				posts
-			</p>
-			<div class="ac-heat">
-				<div class="ac-months">
-					{#each months as m}<span>{m}</span>{/each}
-				</div>
-				<div class="ac-cells" style="--weeks:{weeks}">
-					{#each cells as __cell, i (i)}<i class="d0"></i>{/each}
-				</div>
-				<div class="ac-legend">
-					Less <i class="d0"></i><i class="d1"></i><i class="d2"></i><i class="d3"></i> More
-				</div>
-			</div>
-		</section>
+        <div class="mx-auto max-w-7xl px-4 pb-16 sm:px-6 md:px-8">
+                <div class="ac-row has-side">
+                        <section class="ac-card">
+                                <div class="ac-heat is-wide">
+                                        <div class="ac-card-head">
+                                                <h2>Past year</h2>
+                                                <p>{activity.year.summary}</p>
+                                        </div>
+                                        <Heat heat={activity.year} />
+                                </div>
+                                <div class="ac-heat is-narrow">
+                                        <div class="ac-card-head">
+                                                <h2>Past 6 months</h2>
+                                                <p>{activity.half.summary}</p>
+                                        </div>
+                                        <Heat heat={activity.half} />
+                                </div>
+                                <div class="ac-heat-legend" aria-hidden="true">
+                                        <span>Less</span>
+                                        <i class="lv-0"></i>
+                                        <i class="lv-1"></i>
+                                        <i class="lv-2"></i>
+                                        <i class="lv-3"></i>
+                                        <i class="lv-4"></i>
+                                        <span>More</span>
+                                </div>
+                        </section>
 
-		<section class="ac-card" aria-labelledby="ac-lib">
-			<h2 id="ac-lib">Library</h2>
-			<p class="ac-sub">Where their list stands today</p>
-			<div class="ac-lib">
-				<svg viewBox="0 0 80 80" class="ac-donut" role="img" aria-label="Library breakdown">
-					<circle cx="40" cy="40" r="30" class="ac-donut-track" />
-					{#each donut.filter((d) => d.value > 0) as d (d.label)}
-						<path d={arc(d.from, d.to)} stroke={d.colour} class="ac-donut-arc" />
-					{/each}
-					<text x="40" y="45" text-anchor="middle" class="ac-donut-num">{listTotal}</text>
-				</svg>
-				<ul class="ac-lib-list">
-					{#each bands as b (b.label)}
-						<li>
-							<span class="ac-lib-label">{b.label}</span>
-							<span class="ac-lib-bar"
-								><i style="width:{pct(b.value)}%; background:{b.colour}"></i></span
-							>
-							<span class="ac-lib-pct">{pct(b.value)}%</span>
-						</li>
-					{/each}
-				</ul>
-			</div>
-		</section>
-	</div>
+                        <section class="ac-card">
+                                <div class="ac-card-head">
+                                        <h2>Library</h2>
+                                        <p>Where their list stands today</p>
+                                </div>
+                                <div class="ac-fill is-center">
+                                        <StatusDonut
+                                                total={activity.library.total}
+                                                rows={activity.library.rows}
+                                        />
+                                </div>
+                        </section>
+                </div>
 
-	<nav class="ac-ranges" aria-label="Activity range">
-		{#each ranges as r (r)}
-			<button
-				type="button"
-				class:is-on={range === r}
-				aria-pressed={range === r}
-				onclick={() => (range = r)}>{r}</button
-			>
-		{/each}
-	</nav>
+                <div class="ac-bar">
+                        <nav class="ac-tabs" aria-label="Range">
+                                {#each RANGES as option (option.id)}
+                                        <button
+                                                type="button"
+                                                class="ac-tab"
+                                                class:is-active={range === option.id}
+                                                aria-pressed={range === option.id}
+                                                onclick={() => (range = option.id)}
+                                        >
+                                                {option.label}
+                                        </button>
+                                {/each}
+                        </nav>
+                </div>
+                {#if view.note}
+                        <p class="ac-bar-note">{view.note}</p>
+                {/if}
+                <ul class="ac-tiles">
+                        {#each view.tiles as tile (tile.label)}
+                                <li class="ac-tile">
+                                        <span class="ac-tile-head">
+                                                <span class="ac-tile-label">{tile.label}</span>
+                                                {#if tile.delta}
+                                                        <span class="ac-tile-delta is-{tile.delta.dir}"
+                                                                >{tile.delta.text}</span
+                                                        >
+                                                {/if}
+                                        </span>
+                                        <span class="ac-tile-value">
+                                                {tile.value}
+                                                {#if tile.unit}<span class="ac-tile-unit">{tile.unit}</span
+                                                        >{/if}
+                                        </span>
+                                        {#if tile.sub}
+                                                <span class="ac-tile-sub">{tile.sub}</span>
+                                        {/if}
+                                </li>
+                        {/each}
+                </ul>
 
-	{#if range === '30 days'}
-		<p class="ac-cmp">Compared with the 30 days before</p>
-	{/if}
+                <div class="ac-row has-side">
+                        <section class="ac-card">
+                                <div class="ac-card-head">
+                                        <h2>Watch time</h2>
+                                        <p>Per month</p>
+                                </div>
+                                <div class="ac-fill">
+                                        <WatchTimeBars
+                                                n={activity.months.n}
+                                                bars={activity.months.bars}
+                                                yLabels={activity.months.yLabels}
+                                                peak={activity.months.peak}
+                                        />
+                                </div>
+                        </section>
 
-	<div class="ac-tiles">
-		{#each [{ label: 'Watch time', value: lifetime ? '0m' : '0m' }, { label: 'Episodes', value: lifetime ? String(stats.episodesWatched ?? 0) : '0' }, { label: 'Anime', value: lifetime ? String(inList.total ?? 0) : '0' }, { label: 'Completed', value: lifetime ? String(inList.completed ?? 0) : '0' }, { label: 'Comments', value: '0' }, { label: 'Active days', value: lifetime ? String(stats.daysWatched ?? 0) : '0 / 30' }] as tile (tile.label)}
-			<div class="ac-tile">
-				<span>{tile.label}</span>
-				<strong>{tile.value}</strong>
-			</div>
-		{/each}
-	</div>
+                        <section class="ac-card">
+                                <div class="ac-card-head">
+                                        <h2>Top genres</h2>
+                                        <p>By episodes watched</p>
+                                </div>
+                                {#if activity.genres.length}
+                                        <ul class="ac-genres">
+                                                {#each activity.genres as genre (genre.name)}
+                                                        <li>
+                                                                <div class="ac-genre-line">
+                                                                        <span class="ac-genre-name">{genre.name}</span>
+                                                                        <span class="ac-genre-val"
+                                                                                >{genre.episodes}
+                                                                                <span class="text-gray-500"
+                                                                                        >· {genre.pct}%</span
+                                                                                ></span
+                                                                        >
+                                                                </div>
+                                                                <span class="ac-meter"
+                                                                        ><i style="width: {genre.pct}%;"></i
+                                                                        ></span
+                                                                >
+                                                        </li>
+                                                {/each}
+                                        </ul>
+                                {:else}
+                                        <p class="ac-empty">No genres watched yet</p>
+                                {/if}
+                        </section>
+                </div>
 
-	<div class="ac-grid">
-		<section class="ac-card ac-card--wide" aria-labelledby="ac-watch">
-			<h2 id="ac-watch">Watch time</h2>
-			<p class="ac-sub">Per day, active on {stats.daysWatched ?? 0} of 30 days</p>
-			<div class="ac-chart">
-				<div class="ac-axis"><span>15m</span><span>0</span></div>
-				<p class="ac-empty">No episodes watched in this range</p>
-				<div class="ac-xlabels">
-					<span>Nov 26</span><span>Dec 1</span><span>Dec 6</span><span>Dec 11</span><span
-						>Dec 16</span
-					><span>Dec 21</span>
-				</div>
-			</div>
-		</section>
+                <div class="ac-row has-side">
+                        <section class="ac-card">
+                                <div class="ac-card-head">
+                                        <h2>When they watch</h2>
+                                        <p>Episodes by weekday and hour, in UTC</p>
+                                </div>
+                                <Punchcard punch={activity.punch} />
+                        </section>
 
-		<section class="ac-card" aria-labelledby="ac-genres">
-			<h2 id="ac-genres">Top genres</h2>
-			<p class="ac-sub">By episodes watched</p>
-			<p class="ac-empty">Nothing watched in this range</p>
-		</section>
-	</div>
+                        <section class="ac-card">
+                                <div class="ac-card-head">
+                                        <h2>Most watched</h2>
+                                        <p>All time</p>
+                                </div>
+                                {#if activity.top.length}
+                                        <ol class="ac-top">
+                                                {#each activity.top as title (title.slug)}
+                                                        <li>
+                                                                <a class="ac-top-row" href="/anime/{title.slug}">
+                                                                        {#if title.cover}
+                                                                                <img
+                                                                                        alt=""
+                                                                                        loading="lazy"
+                                                                                        class="ac-top-cover"
+                                                                                        src={title.cover}
+                                                                                />
+                                                                        {/if}
+                                                                        <span class="ac-top-text">
+                                                                                <span
+                                                                                        data-anime-title=""
+                                                                                        class="ac-top-title"
+                                                                                        >{title.title}</span
+                                                                                >
+                                                                                <span class="ac-top-sub">{title.sub}</span>
+                                                                        </span>
+                                                                </a>
+                                                        </li>
+                                                {/each}
+                                        </ol>
+                                {:else}
+                                        <p class="ac-empty">Nothing watched yet</p>
+                                {/if}
+                        </section>
+                </div>
 
-	<div class="ac-grid">
-		<section class="ac-card ac-card--wide" aria-labelledby="ac-when">
-			<h2 id="ac-when">When they watch</h2>
-			<p class="ac-sub">Episodes by weekday and hour, in your local time</p>
-			<div class="ac-when">
-				<div class="ac-hours">
-					<span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span>
-				</div>
-				{#each ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as day (day)}
-					<div class="ac-when-row">
-						<span>{day}</span>
-						<div>
-							{#each Array(24) as __h, i (i)}<i></i>{/each}
-						</div>
-					</div>
-				{/each}
-			</div>
-		</section>
+                <div class="ac-row has-side">
+                        <section class="ac-card ac-feed">
+                                <div class="ac-card-head">
+                                        <h2>Recent activity</h2>
+                                        <p>Episodes, ratings, list changes, comments and posts</p>
+                                </div>
+                                {#if days.length}
+                                        <ActivityTrace {days} />
+                                        {#if hasMore}
+                                                <div class="trace-more" style="--i: {days.length}">
+                                                        <span class="trace-more-spine" aria-hidden="true"></span>
+                                                        <button
+                                                                class="trace-more-btn"
+                                                                type="button"
+                                                                disabled={loading}
+                                                                onclick={loadMore}
+                                                        >
+                                                                {loading ? 'Loading' : 'More'}
+                                                        </button>
+                                                </div>
+                                        {/if}
+                                {:else}
+                                        <p class="ac-empty">No activity yet</p>
+                                {/if}
+                        </section>
 
-		<section class="ac-card" aria-labelledby="ac-most">
-			<h2 id="ac-most">Most watched</h2>
-			<p class="ac-sub">Last 30 days</p>
-			<p class="ac-empty">Nothing watched in this range</p>
-		</section>
-	</div>
+                        <div class="ac-stack">
+                                <section class="ac-card">
+                                        <div class="ac-card-head">
+                                                <h2>Season report</h2>
+                                                <p>Last 90 days, scored against other active viewers</p>
+                                        </div>
+                                        {#if activity.season}
+                                                <ul class="ac-season">
+                                                        {#each activity.season.rows as row (row.name)}
+                                                                <li>
+                                                                        <div class="ac-genre-line">
+                                                                                <span class="ac-genre-name">{row.name}</span>
+                                                                                <span class="ac-season-val">{row.value}</span>
+                                                                        </div>
+                                                                        <span class="ac-meter"
+                                                                                ><i style="width: {row.pct}%;"></i
+                                                                        ></span>
+                                                                </li>
+                                                        {/each}
+                                                </ul>
+                                        {:else}
+                                                <p class="ac-empty">No season scores yet</p>
+                                        {/if}
+                                </section>
+
+                                <section class="ac-card">
+                                        <div class="ac-card-head">
+                                                <h2>All time</h2>
+                                        </div>
+                                        <dl class="ac-life">
+                                                <div>
+                                                        <dt>Member since</dt>
+                                                        <dd>{activity.allTime.memberSince}</dd>
+                                                </div>
+                                                <div>
+                                                        <dt>Watch time</dt>
+                                                        <dd>{activity.allTime.watchTime}</dd>
+                                                </div>
+                                                <div>
+                                                        <dt>Episodes</dt>
+                                                        <dd>{activity.allTime.episodes}</dd>
+                                                </div>
+                                                <div>
+                                                        <dt>Anime</dt>
+                                                        <dd>{activity.allTime.anime}</dd>
+                                                </div>
+                                                <div>
+                                                        <dt>Completed</dt>
+                                                        <dd>{activity.allTime.completed}</dd>
+                                                </div>
+                                                <div>
+                                                        <dt>Best streak</dt>
+                                                        <dd>{activity.allTime.bestStreak} days</dd>
+                                                </div>
+                                                <div>
+                                                        <dt>Total XP</dt>
+                                                        <dd>{activity.allTime.xp}</dd>
+                                                </div>
+                                        </dl>
+                                </section>
+                        </div>
+                </div>
+        </div>
 </div>
-
-<style>
-	.ac-page {
-		max-width: 1400px;
-		margin: 0 auto;
-		padding: 12px clamp(12px, 2.4vw, 28px) 64px;
-	}
-	.ac-back {
-		display: inline-flex;
-		align-items: center;
-		gap: 8px;
-		min-height: 44px;
-		font-size: 13px;
-		color: #9ca3af;
-	}
-	.ac-back:hover {
-		color: #fff;
-	}
-	.ac-back svg {
-		width: 15px;
-		height: 15px;
-	}
-	.ac-head {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 16px;
-		padding: 8px 0 24px;
-	}
-	.ac-avatar {
-		display: grid;
-		place-items: center;
-		width: 76px;
-		height: 76px;
-		overflow: hidden;
-		font-size: 1.4rem;
-		font-weight: 800;
-		color: #fff;
-		background: #14151a;
-		border-radius: 14px;
-	}
-	.ac-avatar img {
-		width: 100%;
-		height: 100%;
-		object-fit: cover;
-	}
-	.ac-id h1 {
-		font-size: 1.6rem;
-		font-weight: 800;
-		line-height: 1.15;
-		color: #fff;
-	}
-	.ac-id p {
-		font-size: 0.82rem;
-		color: #8b929e;
-	}
-	.ac-xp {
-		margin-left: auto;
-		min-width: 240px;
-	}
-	.ac-xp-row {
-		display: flex;
-		justify-content: space-between;
-		font-size: 0.75rem;
-		color: #d1d5db;
-	}
-	.ac-bar {
-		height: 6px;
-		margin-top: 6px;
-		overflow: hidden;
-		background: #1b1c21;
-		border-radius: 99px;
-	}
-	.ac-bar i {
-		display: block;
-		height: 100%;
-		background: linear-gradient(90deg, var(--primary), #86efac);
-	}
-	.ac-streak {
-		display: flex;
-		align-items: center;
-		gap: 6px;
-		margin-top: 8px;
-		font-size: 0.72rem;
-		color: #8b929e;
-	}
-	.ac-streak svg {
-		width: 13px;
-		height: 13px;
-	}
-	.ac-grid {
-		display: grid;
-		grid-template-columns: 1fr;
-		gap: 16px;
-		margin-bottom: 16px;
-	}
-	@media (min-width: 900px) {
-		.ac-grid {
-			grid-template-columns: 1.55fr 1fr;
-		}
-	}
-	.ac-card {
-		padding: 18px;
-		background: #0b0c10;
-		border: 1px solid rgb(255 255 255 / 0.06);
-		border-radius: 12px;
-	}
-	.ac-card h2 {
-		font-size: 1rem;
-		font-weight: 800;
-		color: #fff;
-	}
-	.ac-sub {
-		margin-top: 2px;
-		font-size: 0.75rem;
-		color: #8b929e;
-	}
-	.ac-heat {
-		position: relative;
-		margin-top: 14px;
-	}
-	.ac-months {
-		display: grid;
-		grid-template-columns: repeat(13, 1fr);
-		font-size: 9px;
-		letter-spacing: 0.08em;
-		color: #6b7280;
-	}
-	.ac-cells {
-		display: grid;
-		grid-auto-flow: column;
-		grid-template-rows: repeat(7, 1fr);
-		grid-template-columns: repeat(var(--weeks), 1fr);
-		gap: 3px;
-		margin-top: 6px;
-	}
-	.ac-cells i {
-		aspect-ratio: 1;
-		border-radius: 2px;
-	}
-	.d0 {
-		background: #17181d;
-	}
-	.d1 {
-		background: color-mix(in oklch, var(--primary) 30%, #17181d);
-	}
-	.d2 {
-		background: color-mix(in oklch, var(--primary) 62%, #17181d);
-	}
-	.d3 {
-		background: var(--primary);
-	}
-	.ac-legend {
-		display: flex;
-		align-items: center;
-		justify-content: flex-end;
-		gap: 4px;
-		margin-top: 10px;
-		font-size: 10px;
-		color: #6b7280;
-	}
-	.ac-legend i {
-		width: 10px;
-		height: 10px;
-		border-radius: 2px;
-	}
-	.ac-lib {
-		display: flex;
-		align-items: center;
-		gap: 18px;
-		margin-top: 18px;
-	}
-	.ac-donut {
-		width: 96px;
-		flex: none;
-	}
-	.ac-donut-track,
-	.ac-donut-arc {
-		fill: none;
-		stroke-width: 9;
-	}
-	.ac-donut-track {
-		stroke: #1b1c21;
-	}
-	.ac-donut-arc {
-		stroke-linecap: butt;
-	}
-	.ac-donut-num {
-		fill: #fff;
-		font-size: 15px;
-		font-weight: 800;
-	}
-	.ac-lib-list {
-		display: flex;
-		flex: 1;
-		flex-direction: column;
-		gap: 8px;
-	}
-	.ac-lib-list li {
-		display: grid;
-		grid-template-columns: 74px 1fr 34px;
-		align-items: center;
-		gap: 8px;
-		font-size: 0.72rem;
-	}
-	.ac-lib-label {
-		color: #d1d5db;
-	}
-	.ac-lib-bar {
-		height: 5px;
-		overflow: hidden;
-		background: #1b1c21;
-		border-radius: 99px;
-	}
-	.ac-lib-bar i {
-		display: block;
-		height: 100%;
-	}
-	.ac-lib-pct {
-		color: #9ca3af;
-		text-align: right;
-	}
-	.ac-ranges {
-		display: flex;
-		gap: 20px;
-		margin: 8px 0 4px;
-		border-bottom: 1px solid rgb(255 255 255 / 0.07);
-	}
-	.ac-ranges button {
-		min-height: 44px;
-		font-size: 0.86rem;
-		color: #8b929e;
-		border-bottom: 2px solid transparent;
-	}
-	.ac-ranges button.is-on {
-		color: #fff;
-		border-bottom-color: var(--primary);
-	}
-	.ac-cmp {
-		margin: 10px 0 0;
-		font-size: 0.72rem;
-		color: #8b929e;
-	}
-	.ac-tiles {
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-		gap: 12px;
-		margin: 14px 0 16px;
-	}
-	.ac-tile {
-		padding: 12px 14px;
-		background: #0b0c10;
-		border: 1px solid rgb(255 255 255 / 0.06);
-		border-radius: 10px;
-	}
-	.ac-tile span {
-		display: block;
-		font-size: 0.72rem;
-		color: #9ca3af;
-	}
-	.ac-tile strong {
-		display: block;
-		margin-top: 4px;
-		font-size: 1.5rem;
-		font-weight: 800;
-		color: #fff;
-	}
-	.ac-chart {
-		position: relative;
-		display: grid;
-		place-items: center;
-		min-height: 220px;
-		margin-top: 12px;
-		border-top: 1px solid rgb(255 255 255 / 0.05);
-		border-bottom: 1px solid rgb(255 255 255 / 0.05);
-	}
-	.ac-axis {
-		position: absolute;
-		top: 8px;
-		left: 0;
-		display: flex;
-		flex-direction: column;
-		justify-content: space-between;
-		height: calc(100% - 26px);
-		font-size: 10px;
-		color: #6b7280;
-	}
-	.ac-empty {
-		display: grid;
-		place-items: center;
-		min-height: 120px;
-		font-size: 0.82rem;
-		color: #9ca3af;
-		text-align: center;
-	}
-	.ac-xlabels {
-		position: absolute;
-		right: 0;
-		bottom: 6px;
-		left: 26px;
-		display: flex;
-		justify-content: space-between;
-		font-size: 10px;
-		color: #6b7280;
-	}
-	.ac-when {
-		margin-top: 14px;
-	}
-	.ac-hours {
-		display: flex;
-		justify-content: space-between;
-		padding-left: 42px;
-		font-size: 10px;
-		color: #6b7280;
-	}
-	.ac-when-row {
-		display: grid;
-		grid-template-columns: 34px 1fr;
-		align-items: center;
-		gap: 8px;
-		margin-top: 4px;
-		font-size: 10px;
-		color: #6b7280;
-	}
-	.ac-when-row div {
-		display: grid;
-		grid-template-columns: repeat(24, 1fr);
-		gap: 3px;
-	}
-	.ac-when-row i {
-		aspect-ratio: 1;
-		background: #17181d;
-		border-radius: 2px;
-	}
-	@media (max-width: 560px) {
-		.ac-head {
-			gap: 12px;
-		}
-		.ac-xp {
-			margin-left: 0;
-			width: 100%;
-		}
-	}
-</style>

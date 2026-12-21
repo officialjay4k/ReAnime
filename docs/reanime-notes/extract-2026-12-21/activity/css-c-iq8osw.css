@@ -1,0 +1,35 @@
+.sd.c-iq8osw { display: flex; flex-direction: column; min-width: 0px; }
+.sd-title.c-iq8osw { margin-bottom: 0.45rem; font-size: 10px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: rgb(139, 146, 158); }
+.sd-body.c-iq8osw { display: flex; align-items: center; gap: 0.8rem; min-width: 0px; }
+.sd-donut.c-iq8osw { width: 78px; height: 78px; flex-shrink: 0; transform: rotate(-90deg); }
+.sd-track.c-iq8osw { fill: none; stroke: rgba(255, 255, 255, 0.06); stroke-width: 4.2; }
+.sd-slice.c-iq8osw { fill: none; stroke: var(--c); stroke-width: 4.2; stroke-dasharray: 0, 100; stroke-dashoffset: calc(-1 * var(--off)); animation-duration: 0.5s; animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); animation-iteration-count: 1; animation-direction: normal; animation-fill-mode: both; animation-play-state: running; animation-name: c-iq8osw-sd-draw; animation-timeline: auto; animation-range: normal; animation-delay: calc(.12s + var(--i) * 90ms); }
+.sd-total.c-iq8osw { transform: rotate(90deg); transform-origin: 18px 18px; font-size: 7.5px; font-weight: 800; fill: rgb(255, 255, 255); font-variant-numeric: tabular-nums; }
+.sd-legend.c-iq8osw { display: flex; flex-direction: column; gap: 4px; flex: 1 1 0%; min-width: 0px; margin: 0px; padding: 0px; list-style: none; }
+.sd-row.c-iq8osw { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; height: 20px; padding: 0px 7px; overflow: hidden; border-radius: 4px; background: color-mix(in oklch,var(--c) 12%,transparent); animation-duration: 0.35s; animation-timing-function: ease; animation-iteration-count: 1; animation-direction: normal; animation-fill-mode: both; animation-play-state: running; animation-name: c-iq8osw-sd-row; animation-timeline: auto; animation-range: normal; animation-delay: calc(.14s + var(--i) * 70ms); }
+.sd-fill.c-iq8osw { position: absolute; inset: 0px auto 0px 0px; width: calc(var(--pct) * 1%); background: color-mix(in oklch,var(--c) 32%,transparent); transform-origin: left center; animation-duration: 0.6s; animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); animation-iteration-count: 1; animation-direction: normal; animation-fill-mode: both; animation-play-state: running; animation-name: c-iq8osw-sd-fill; animation-timeline: auto; animation-range: normal; animation-delay: calc(.2s + var(--i) * 70ms); }
+.sd-label.c-iq8osw, .sd-pct.c-iq8osw { position: relative; font-size: 11px; font-weight: 700; line-height: 1; white-space: nowrap; }
+.sd-label.c-iq8osw { overflow: hidden; text-overflow: ellipsis; color: rgb(229, 231, 235); }
+.sd-pct.c-iq8osw { color: rgb(255, 255, 255); font-variant-numeric: tabular-nums; }
+@media (max-width: 559px) {
+  .sd-body.c-iq8osw { gap: 0.65rem; }
+  .sd-donut.c-iq8osw { width: 62px; height: 62px; }
+  .sd-legend.c-iq8osw { display: grid; grid-template-columns: repeat(2, minmax(0px, 1fr)); gap: 4px; }
+  .sd-row.c-iq8osw { height: 18px; padding: 0px 6px; }
+  .sd-label.c-iq8osw, .sd-pct.c-iq8osw { font-size: 10.5px; }
+}
+@keyframes c-iq8osw-sd-draw { 
+  100% { stroke-dasharray: var(--pct) 100; }
+}
+@keyframes c-iq8osw-sd-row { 
+  0% { opacity: 0; }
+  100% { opacity: 1; }
+}
+@keyframes c-iq8osw-sd-fill { 
+  0% { transform: scaleX(0); }
+  100% { transform: scaleX(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sd-slice.c-iq8osw { animation: auto ease 0s 1 normal none running none; stroke-dasharray: var(--pct) 100; }
+  .sd-row.c-iq8osw, .sd-fill.c-iq8osw { animation: auto ease 0s 1 normal none running none; opacity: 1; transform: none; }
+}

@@ -1,0 +1,36 @@
+.heat-head.c-6nw786 { display: flex; align-items: baseline; justify-content: space-between; gap: 0.2rem 0.75rem; margin-bottom: 0.45rem; }
+@media (max-width: 559px) {
+  .heat-head.c-6nw786 { flex-wrap: wrap; }
+  .heat-sum.c-6nw786 { flex-basis: 100%; white-space: normal; }
+}
+.heat-title.c-6nw786 { white-space: nowrap; font-size: 10px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: rgb(139, 146, 158); }
+.heat-sum.c-6nw786 { font-size: 11px; font-weight: 600; color: rgb(125, 133, 149); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.heat-months.c-6nw786 { position: relative; width: calc(var(--cols) * (var(--cell) + var(--gap)) - var(--gap)); max-width: 100%; height: 12px; margin-bottom: 2px; }
+.heat-months.c-6nw786 span:where(.c-6nw786) { position: absolute; left: calc(var(--col) * (var(--cell) + var(--gap))); top: 0px; font-size: 9px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: rgb(117, 124, 137); line-height: 12px; }
+.heat-grid.c-6nw786 { display: grid; grid-template-columns: repeat(var(--cols),var(--cell)); grid-template-rows: repeat(7,var(--cell)); gap: var(--gap); }
+.heat-cell.c-6nw786 { grid-column: calc(var(--col) + 1); grid-row: calc(var(--row) + 1); width: var(--cell); height: var(--cell); border-radius: 2px; background: rgba(255, 255, 255, 0.05); opacity: 0; animation-duration: 0.28s; animation-timing-function: ease; animation-iteration-count: 1; animation-direction: normal; animation-fill-mode: both; animation-play-state: running; animation-name: c-6nw786-heat-on; animation-timeline: auto; animation-range: normal; animation-delay: calc(var(--col) * 14ms); }
+.heat-cell.is-1.c-6nw786 { background: color-mix(in oklch,var(--primary) 28%,transparent); }
+.heat-cell.is-2.c-6nw786 { background: color-mix(in oklch,var(--primary) 50%,transparent); }
+.heat-cell.is-3.c-6nw786 { background: color-mix(in oklch,var(--primary) 75%,transparent); }
+.heat-cell.is-4.c-6nw786 { background: var(--primary); box-shadow: 0 0 5px color-mix(in oklch,var(--primary) 50%,transparent); }
+@media (max-width: 559px) {
+  .heat.c-6nw786, .heat-months.c-6nw786 { width: 100%; }
+  .heat-months.c-6nw786 span:where(.c-6nw786) { left: calc(var(--col) / var(--cols) * 100%); }
+  .heat-grid.c-6nw786 { grid-template-columns: repeat(var(--cols),minmax(0,1fr)); grid-template-rows: repeat(7, auto); }
+  .heat-cell.c-6nw786 { width: 100%; height: auto; aspect-ratio: 1 / 1; }
+}
+.heat.is-fluid.c-6nw786, .heat.is-fluid.c-6nw786 .heat-months:where(.c-6nw786) { width: 100%; }
+.heat.is-fluid.c-6nw786 .heat-months:where(.c-6nw786) span:where(.c-6nw786) { left: calc(var(--col) / var(--cols) * 100%); }
+.heat.is-fluid.c-6nw786 .heat-grid:where(.c-6nw786) { grid-template-columns: repeat(var(--cols),minmax(0,1fr)); grid-template-rows: repeat(7, auto); }
+.heat.is-fluid.c-6nw786 .heat-cell:where(.c-6nw786) { width: 100%; height: auto; aspect-ratio: 1 / 1; }
+@media (prefers-reduced-motion: reduce) {
+  .heat-cell.c-6nw786 { animation: auto ease 0s 1 normal none running none; opacity: 1; }
+}
+.ev.c-judn8r, .day.c-judn8r, .trace-more.c-judn8r { display: grid; grid-template-columns: var(--clock-w) var(--spine-w) minmax(0,1fr); align-items: center; }
+.day-spine.c-judn8r, .trace-more-spine.c-judn8r { grid-column: 2; }
+.day-tag.c-judn8r, .trace-more-btn.c-judn8r { grid-column: 3; }
+.trace-more.c-judn8r { margin-top: 0.25rem; }
+.trace-more-spine.c-judn8r { align-self: stretch; height: 28px; background: linear-gradient(rgba(255, 255, 255, 0.14) 0px, rgba(255, 255, 255, 0.14) 40%, transparent 40%, transparent 100%) 50% 0px / 1px 6px repeat-y; }
+.trace-more-btn.c-judn8r { justify-self: start; display: inline-flex; align-items: center; gap: 0.4rem; margin-left: 0.25rem; padding: 0.4rem 0.8rem; font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: rgb(156, 163, 175); background: rgb(20, 20, 20); border: 1px solid rgba(255, 255, 255, 0.1); clip-path: polygon(5px 0px, 100% 0px, 100% calc(100% - 5px), calc(100% - 5px) 100%, 0px 100%, 0px 5px); transition: color 0.15s; }
+.trace-more-btn.c-judn8r:hover { color: rgb(255, 255, 255); }
+.trace-more-btn.c-judn8r:disabled { cursor: default; opacity: 0.6; }

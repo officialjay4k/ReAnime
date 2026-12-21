@@ -7,6 +7,7 @@
  */
 import { json, error, type Cookies } from '@sveltejs/kit';
 import { isAttributed } from '$lib/server/comment-visibility';
+import { activityFeed } from '$lib/server/activity';
 import {
 	serversFor,
 	availabilityFor,
@@ -2276,7 +2277,9 @@ const publicStats: Handler = (ctx) => {
 		? Math.round((scored.reduce((sum, row) => sum + Number(row.score), 0) / scored.length) * 10) /
 			10
 		: null;
-	const count = (status: string) => list.filter((row) => row.status === status).length;
+	const count = (status: string) =>
+	        list.filter((row) => String(row.status ?? '').toLowerCase() === status.toLowerCase())
+	                .length;
 
 	return ok({
 		episodesWatched: progress.length,
@@ -2284,11 +2287,11 @@ const publicStats: Handler = (ctx) => {
 		meanScore: mean,
 		titlesScored: scored.length,
 		inList: {
-			watching: count('watching'),
-			completed: count('completed'),
-			planned: count('planned'),
-			paused: count('paused'),
-			dropped: count('dropped'),
+			watching: count('Watching') + count('Rewatching'),
+			completed: count('Completed'),
+			planned: count('Planning'),
+			paused: count('Paused'),
+			dropped: count('Dropped'),
 			total: list.length
 		}
 	});
@@ -2308,6 +2311,24 @@ const publicXp: Handler = (ctx) => {
 		xpLevelCost: xpForLevel(level)
 	});
 };
+
+/**
+ * The dated trace, one page at a time. `before` is the timestamp of the oldest
+ * row already on screen, so paging never repeats a row that arrived between two
+ * requests. Counts live on the page itself; this endpoint is the feed only.
+ */
+const publicActivity: Handler = (ctx) => {
+        const owner = publicOwner(ctx);
+        if (!owner) return json({ error: 'User not found' }, { status: 404 });
+        const viewerId = viewerOf(ctx);
+        if (!canSee(owner, viewerId, 'watchlistVisibility')) {
+                return json({ error: "This user's activity is private" }, { status: 403 });
+        }
+        const limit = Math.max(1, Math.min(50, pageLimit(ctx.url.searchParams.get('limit'), 5) || 5));
+        const before = ctx.url.searchParams.get('before') ?? undefined;
+        return ok(activityFeed(owner, limit, before));
+};
+
 
 const publicCard: Handler = (ctx) => {
 	const owner = publicOwner(ctx);
@@ -5792,6 +5813,7 @@ const ROUTES: [RegExp, Record<string, Handler>][] = [
 	[/^\/public\/([^/]+)\/stats$/, { GET: publicStats }],
 	[/^\/public\/([^/]+)\/xp$/, { GET: publicXp }],
 	[/^\/public\/([^/]+)\/card$/, { GET: publicCard }],
+	[/^\/public\/([^/]+)\/activity$/, { GET: publicActivity }],
 	[/^\/public\/([^/]+)\/profile$/, { GET: publicProfile }],
 	[/^\/lists$/, { GET: listsIndex, POST: listCreate }],
 	[/^\/lists\/([^/]+)\/items$/, { POST: listItems, DELETE: listItems }],

@@ -318,6 +318,16 @@ export async function resolveAnime(id: string, knownId?: number): Promise<any | 
 	return anime;
 }
 
+/**
+ * A title the mirror already holds under this exact id. Search hands out ids the
+ * catalogue does not carry, and slug matching would answer with a different
+ * season of the same show, so callers that only need a name and a poster read the
+ * cache by id first.
+ */
+export function cachedAnime(id: string): any | null {
+        return loadCache()[id] ?? null;
+}
+
 /** Cast and recommendations for a title the mirror never captured. */
 export function remoteRelated(id: string): RelatedCache[string] | null {
 	return loadRelated()[id] ?? null;

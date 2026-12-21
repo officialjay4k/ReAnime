@@ -102,7 +102,7 @@ describe('/api/v1/public/<name>/stats', () => {
 			row({ anime_id: 'a1', status: 'completed', score: 8 }),
 			row({ anime_id: 'a2', status: 'completed', score: 10 }),
 			row({ anime_id: 'a3', status: 'watching', score: 0 }),
-			row({ anime_id: 'a4', status: 'planned' })
+			row({ anime_id: 'a4', status: 'Planning' })
 		);
 
 		const res = await get(`/api/v1/public/${id}/stats`);
