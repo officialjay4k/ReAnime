@@ -24,6 +24,7 @@
 	import { etDateShort } from '$lib/time';
 	import { session } from '$lib/stores/session.svelte';
 	import { readPlaybackPrefs, writePlaybackPref } from '$lib/settings/device-prefs';
+	import { readEpisodePref, writeEpisodePref, audioFilterKey } from '$lib/utils/episode-prefs';
 
 	const data = $derived(page.data as any);
 	const anime = $derived(data.anime);
@@ -45,22 +46,16 @@
 	const watched = $derived<number[]>((data.watched ?? []) as number[]);
 	const dimWatched = (n: number) => ui.dimWatched && watched.includes(n);
 
-	const storedShield = () => {
-		if (typeof localStorage === 'undefined') return false;
-		try {
-			return localStorage.getItem('project_r_shield') === '1';
-		} catch {
-			return false;
-		}
-	};
+	const storedShield = () => readEpisodePref('spoilerMode') === 'true';
 
 	// The server rows swap the source in place, so the pick outranks the URL.
 	let pickedLang = $state<string | null>(null);
 	let pickedServer = $state<string | null>(null);
-	const server = $derived.by<string>(() =>
-		pickedServer ??
-		(data.serverExplicit ? data.server : (storedPlayback.servers?.[lang] ?? data.server)) ??
-		'HD-2'
+	const server = $derived.by<string>(
+		() =>
+			pickedServer ??
+			(data.serverExplicit ? data.server : (storedPlayback.servers?.[lang] ?? data.server)) ??
+			'HD-2'
 	);
 
 	// The manifest comes from the server: an operator-configured edge (the Cloudflare
@@ -495,9 +490,10 @@
 	const onEmbed = $derived(Boolean(embed) && server === embed.label);
 
 	let query = $state('');
-	let gridView = $state(false);
+	// The panel opens on the box grid unless the viewer left it on the list; the
+	// reference keeps both choices in cookies rather than in component state.
+	let gridView = $state(readEpisodePref('episodeView') !== 'list');
 	let shields = $state(storedShield());
-	const SHIELD_KEY = 'project_r_shield';
 	let theatre = $state(false);
 	let autoplay = $state(prefs.autoPlay);
 	// A failover swaps the source under a viewer who was already watching; the new
@@ -508,7 +504,25 @@
 	let skipIntroOn = $state(prefs.skipIntro);
 	let skipOutroOn = $state(prefs.skipOutro);
 	let autoskip = $state(prefs.skipIntro || prefs.skipOutro);
-	let audioFilter = $state<'all' | 'sub' | 'dub'>('all');
+	let audioFilter = $state<'all' | 'sub' | 'dub'>(
+		(() => {
+			if (typeof localStorage === 'undefined') return 'all';
+			try {
+				const stored = localStorage.getItem(audioFilterKey(String(data.anime?.anime_id ?? '')));
+				return stored === 'sub' || stored === 'dub' ? stored : 'all';
+			} catch {
+				return 'all';
+			}
+		})()
+	);
+	const pickAudio = (next: 'all' | 'sub' | 'dub') => {
+		audioFilter = next;
+		try {
+			localStorage.setItem(audioFilterKey(String(data.anime?.anime_id ?? '')), next);
+		} catch {
+			/* private mode */
+		}
+	};
 	let rangeOpen = $state(false);
 	let recommendations = $state<any[]>([]);
 	// Upstream lists five recs and expands the rest behind a toggle.
@@ -564,18 +578,25 @@
 		if (range && (current < range.from || current > range.to)) rangeIndex = null;
 	});
 
+	// The audio buttons only remember a preference: the reference keeps every episode
+	// on screen whichever of All / Sub / Dub is lit.
 	const filtered = $derived(
 		episodes.filter((ep: any) => {
-			if (audioFilter === 'sub' && !(ep.subbed ?? ep.sub)) return false;
-			if (audioFilter === 'dub' && !ep.dub) return false;
-			return !query.trim() || String(ep.number).includes(query.trim());
+			const needle = query.trim().toLowerCase();
+			return (
+				!needle ||
+				String(ep.number).includes(needle) ||
+				String(ep.title ?? ep.name ?? '')
+					.toLowerCase()
+					.includes(needle)
+			);
 		})
 	);
 	// A search looks through the whole show; otherwise the list shows one block of
 	// a hundred, the way the site breaks long series up.
 	const visible = $derived(
 		query.trim()
-			? filtered
+			? filtered.slice(0, 100)
 			: filtered.filter((ep: any) => {
 					const range = ranges[activeRange];
 					return !range || (ep.number >= range.from && ep.number <= range.to);
@@ -1779,7 +1800,10 @@
 									<span class="relative inline-flex h-1 w-1 bg-primary"></span>
 								</div>
 								<div class="flex items-baseline font-mono tracking-wider">
-									<span style="text-shadow: 0 0 5px color-mix(in oklch, var(--primary) 30%, transparent)" class="text-[11px] font-bold text-primary sm:text-xs">{watchers}</span>
+									<span
+										style="text-shadow: 0 0 5px color-mix(in oklch, var(--primary) 30%, transparent)"
+										class="text-[11px] font-bold text-primary sm:text-xs">{watchers}</span
+									>
 									<span
 										class="ml-1.5 text-[9px] font-semibold text-muted-foreground uppercase sm:text-[10px]"
 										>watching</span
@@ -2078,27 +2102,33 @@
 							<div class="relative">
 								<button
 									type="button"
-									class="inline-flex cursor-pointer items-center gap-1 rounded-md border border-white/[0.07] bg-white/[0.05] py-0.5 pr-1.5 pl-2 text-xs font-semibold text-white/70 transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+									class="flex shrink-0 cursor-pointer items-center gap-1 rounded-md border border-white/[0.08] bg-white/[0.05] px-2 py-1 text-xs font-medium whitespace-nowrap transition-colors hover:bg-white/[0.08] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
 									aria-haspopup="listbox"
 									aria-expanded={rangeOpen}
 									aria-label={`Episode range ${ranges[activeRange]?.label ?? ''}`}
 									onclick={() => (rangeOpen = !rangeOpen)}
 								>
-									{ranges[activeRange]?.label}
+									<span>{ranges[activeRange]?.label}</span>
 									<svg
 										viewBox="0 0 24 24"
 										fill="none"
 										stroke="currentColor"
-										stroke-width="2"
 										aria-hidden="true"
-										class="h-3 w-3 transition-transform duration-200 {rangeOpen
+										class="h-3.5 w-3.5 transform transition-transform {rangeOpen
 											? 'rotate-180'
-											: ''}"><path d="m6 9 6 6 6-6" /></svg
+											: ''}"
 									>
+										<path
+											stroke-linecap="round"
+											stroke-linejoin="round"
+											stroke-width="2"
+											d="M19 9l-7 7-7-7"
+										/>
+									</svg>
 								</button>
 								{#if rangeOpen}
 									<div
-										class="absolute left-0 z-30 mt-1 max-h-60 w-24 overflow-y-auto rounded-md border border-white/10 bg-[#111] py-1 shadow-xl shadow-black/60"
+										class="no-scrollbar absolute top-full z-10 mt-1 max-h-60 w-28 overflow-y-auto rounded-md border border-white/[0.08] bg-black shadow-lg"
 										role="listbox"
 										aria-label="Episode range"
 									>
@@ -2107,10 +2137,10 @@
 												type="button"
 												role="option"
 												aria-selected={index === activeRange}
-												class="block w-full px-3 py-1.5 text-left text-xs font-semibold transition-colors {index ===
+												class="w-full px-3 py-2 text-left text-sm whitespace-nowrap transition-colors hover:bg-white/[0.06] {index ===
 												activeRange
-													? 'bg-primary/20 text-primary'
-													: 'text-white/70 hover:bg-white/5 hover:text-white'}"
+													? 'bg-primary/10 text-primary'
+													: 'text-zinc-300'}"
 												onclick={() => {
 													rangeIndex = index;
 													rangeOpen = false;
@@ -2134,7 +2164,7 @@
 									? 'bg-white/10 text-white'
 									: 'text-zinc-400 hover:text-white'}"
 								title="All episodes"
-								onclick={() => (audioFilter = 'all')}>All</button
+								onclick={() => pickAudio('all')}>All</button
 							>
 							<button
 								class="px-1.5 py-1 transition-colors {audioFilter === 'sub'
@@ -2142,7 +2172,7 @@
 									: 'text-zinc-400 hover:text-white'}"
 								title="Subbed episodes"
 								aria-label="Subbed episodes"
-								onclick={() => (audioFilter = 'sub')}
+								onclick={() => pickAudio('sub')}
 							>
 								<svg
 									viewBox="0 0 24 24"
@@ -2164,7 +2194,7 @@
 									: 'text-zinc-400 hover:text-white'}"
 								title="Dubbed episodes"
 								aria-label="Dubbed episodes"
-								onclick={() => (audioFilter = 'dub')}
+								onclick={() => pickAudio('dub')}
 							>
 								<svg
 									viewBox="0 0 24 24"
@@ -2189,19 +2219,40 @@
 							class="text-zinc-400 transition-colors hover:text-white"
 							aria-label="Toggle episode view"
 							title={gridView ? 'Switch to list view' : 'Switch to grid view'}
-							onclick={() => (gridView = !gridView)}
+							onclick={() => {
+								gridView = !gridView;
+								writeEpisodePref('episodeView', gridView ? 'grid' : 'list');
+							}}
 						>
-							<svg
-								viewBox="0 0 24 24"
-								fill="none"
-								stroke="currentColor"
-								stroke-width="2"
-								class="h-5 w-5"
-								aria-hidden="true"
-								><rect width="18" height="18" x="3" y="3" rx="2" /><path d="M21 9H3" /><path
-									d="M21 15H3"
-								/></svg
-							>
+							{#if gridView}
+								<svg
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="2"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+									class="h-5 w-5"
+									aria-hidden="true"
+									><rect width="18" height="18" x="3" y="3" rx="2" /><path d="M21 9H3" /><path
+										d="M21 15H3"
+									/></svg
+								>
+							{:else}
+								<svg
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="2"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+									class="h-5 w-5"
+									aria-hidden="true"
+									><rect width="18" height="18" x="3" y="3" rx="2" /><path d="M3 9h18" /><path
+										d="M3 15h18"
+									/></svg
+								>
+							{/if}
 						</button>
 						<button
 							class="transition-colors {shields
@@ -2211,11 +2262,7 @@
 							title={shields ? 'Disable spoiler shield' : 'Enable spoiler shield'}
 							onclick={() => {
 								shields = !shields;
-								try {
-									localStorage.setItem(SHIELD_KEY, shields ? '1' : '0');
-								} catch {
-									/* private mode */
-								}
+								writeEpisodePref('spoilerMode', shields ? 'true' : 'false');
 							}}
 						>
 							<svg
@@ -2238,7 +2285,7 @@
 						placeholder="Search episodes..."
 						aria-label="Search episodes"
 						bind:value={query}
-						class="w-full rounded-lg border border-white/[0.08] bg-white/[0.04] px-3 py-2 pr-10 text-xs font-medium text-white transition duration-200 outline-none placeholder-zinc-400 focus:bg-white/[0.06] focus:ring-2"
+						class="w-full rounded-[7.2px] border border-white/[0.08] bg-white/[0.04] px-3 py-2 pr-10 text-xs font-medium text-white placeholder-zinc-400 transition duration-200 outline-none focus:border-primary/50 focus:bg-white/[0.06] focus:ring-2 focus:ring-primary/20"
 						type="text"
 					/>
 					<div class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 transform">
@@ -2256,30 +2303,70 @@
 				<div class="relative flex min-h-[200px] w-full flex-1 flex-col">
 					{#if gridView}
 						<div
-							class="episode-grid no-scrollbar max-h-[26rem] content-start gap-1.5 overflow-y-auto p-0.5 pt-1"
+							class="ep-grid no-scrollbar h-full max-h-[26rem] !w-full !max-w-full overflow-y-auto transition duration-300 content-start gap-1.5 p-0.5 pt-1 lg:max-h-full lg:flex-1"
+							data-episodes-container=""
 						>
 							{#each visible as ep (ep.number)}
 								<a
 									href={link(ep.number)}
 									title={audioTitle(ep)}
 									data-episode={ep.number}
-									class="episode-grid-stagger grid-ep-hover relative flex h-10 w-full items-center justify-center border text-[12px] font-bold tracking-widest {dimWatched(
+									data-no-preload="true"
+									class="grid-ep-hover relative flex h-10 w-full items-center justify-center border text-[12px] font-bold tracking-widest {ep.filler
+										? 'border-amber-500/40 bg-amber-500/10 text-amber-300 hover:border-amber-400/70 hover:bg-amber-500/20 hover:text-amber-200'
+										: ep.number === epNumber
+											? 'episode-playing pointer-events-none border-white/50 bg-primary text-black'
+											: 'border-white/[0.06] bg-black text-zinc-400 hover:border-primary/40 hover:bg-white/[0.04] hover:text-white'} {dimWatched(
 										ep.number
 									)
 										? 'is-watched opacity-50'
-										: ''} {ep.number === epNumber
-										? 'episode-playing pointer-events-none border-primary bg-primary text-black shadow-[0_0_15px_rgba(var(--primary-rgb),0.3)]'
-										: 'border-white/[0.06] bg-black text-zinc-400 hover:border-primary/40 hover:bg-white/[0.04] hover:text-white'}"
+										: ''} {ep.filler ? '' : 'episode-grid-stagger'}"
 									style="clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);"
 								>
 									<div
-										class="absolute top-0 left-0 h-1 w-1 border-t border-l border-black/50"
+										class="absolute top-0 left-0 h-1 w-1 border-t border-l {ep.filler
+											? 'border-amber-500/40'
+											: ep.number === epNumber
+												? 'border-black/50'
+												: 'border-white/20'}"
 									></div>
 									<div
-										class="absolute right-0 bottom-0 h-1 w-1 border-r border-b border-black/50"
+										class="absolute right-0 bottom-0 h-1 w-1 border-r border-b {ep.filler
+											? 'border-amber-500/40'
+											: ep.number === epNumber
+												? 'border-black/50'
+												: 'border-white/20'}"
 									></div>
 									{ep.number}
 								</a>
+							{:else}
+								<div
+									class="col-span-full flex flex-col items-center justify-center py-8 text-center"
+								>
+									<div
+										class="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-zinc-800/30"
+									>
+										<svg
+											class="h-8 w-8 text-zinc-500"
+											fill="none"
+											viewBox="0 0 24 24"
+											stroke="currentColor"
+										>
+											<path
+												stroke-linecap="round"
+												stroke-linejoin="round"
+												stroke-width="2"
+												d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+											/>
+										</svg>
+									</div>
+									<h3 class="mb-2 text-lg font-medium text-white">No episodes found</h3>
+									<p class="mb-4 text-sm text-zinc-400">Try searching with different keywords</p>
+									<button
+										class="rounded-[7.2px] bg-primary/20 px-4 py-2 text-sm font-medium text-primary transition-colors hover:bg-primary/30"
+										onclick={() => (query = '')}>Clear search</button
+									>
+								</div>
 							{/each}
 						</div>
 					{:else}
@@ -2288,7 +2375,7 @@
 							data-episodes-container=""
 						>
 							{#each visible as ep (ep.number)}
-								<div class="ep-collapse episode-stagger w-full shrink-0">
+								<div class="ep-collapse {ep.filler ? '' : 'episode-stagger'} w-full shrink-0">
 									<div class="ep-collapse-inner">
 										<a
 											class="ep-card group mb-2 w-full {ep.number === epNumber
@@ -2296,7 +2383,8 @@
 												: ''} {dimWatched(ep.number) ? 'opacity-50' : ''}"
 											href={link(ep.number)}
 											data-episode={ep.number}
-											title={audioTitle(ep)}
+											data-discover="true"
+											data-no-preload="true"
 										>
 											<div class="ep-scrim"></div>
 											<span class="ep-arc"></span>
@@ -2305,11 +2393,10 @@
 												<div class="ep-thumb">
 													<img
 														alt={ep.title ?? `Episode ${ep.number}`}
-														class="h-full w-full object-cover transition-opacity duration-200 opacity-100 {shields &&
-														ep.number > epNumber
+														class="h-full w-full object-cover transition-opacity duration-200 {shields
 															? 'scale-110 blur-md'
-															: ''}"
-														src={ep.thumbnail ?? anime?.cover_image?.large ?? '/rover.jpg'}
+															: ''} opacity-80 group-hover:opacity-100"
+														src={ep.thumbnail ?? anime?.cover_image?.large ?? '/placeholder.svg'}
 														loading="lazy"
 													/>
 													<div class="ep-play">
@@ -2329,22 +2416,19 @@
 															<span class="ep-title-num">{pad2(ep.number)}.</span>
 															{ep.title ?? `Episode ${ep.number}`}
 														</h3>
+													</div>
+													{#if ep.description}
+														<p class="ep-desc {shields ? 'is-shielded' : ''}">
+															{ep.description}
+														</p>
+													{/if}
+													<div class="ep-foot">
 														<EpisodeTags
-															sub={Boolean(ep.sub)}
-															dub={Boolean(ep.dub)}
+															sub={Boolean(ep.sub ?? ep.subbed)}
+															dub={Boolean(ep.dub ?? ep.dubbed)}
 															filler={Boolean(ep.filler)}
 															recap={Boolean(ep.recap)}
 														/>
-													</div>
-													<p
-														class="ep-desc {ep.description ? '' : 'is-empty'} {shields &&
-														ep.number > epNumber
-															? 'is-shielded'
-															: ''}"
-													>
-														{ep.description || 'No synopsis yet.'}
-													</p>
-													<div class="ep-foot">
 														<span class="ep-aired">{airedLabel(ep.aired_at ?? ep.aired)}</span>
 													</div>
 												</div>
@@ -2353,7 +2437,33 @@
 									</div>
 								</div>
 							{:else}
-								<p class="px-2 py-6 text-center text-xs text-zinc-500">No episodes match.</p>
+								<div
+									class="col-span-full flex flex-col items-center justify-center py-8 text-center"
+								>
+									<div
+										class="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-zinc-800/30"
+									>
+										<svg
+											class="h-8 w-8 text-zinc-500"
+											fill="none"
+											viewBox="0 0 24 24"
+											stroke="currentColor"
+										>
+											<path
+												stroke-linecap="round"
+												stroke-linejoin="round"
+												stroke-width="2"
+												d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+											/>
+										</svg>
+									</div>
+									<h3 class="mb-2 text-lg font-medium text-white">No episodes found</h3>
+									<p class="mb-4 text-sm text-zinc-400">Try searching with different keywords</p>
+									<button
+										class="rounded-[7.2px] bg-primary/20 px-4 py-2 text-sm font-medium text-primary transition-colors hover:bg-primary/30"
+										onclick={() => (query = '')}>Clear search</button
+									>
+								</div>
 							{/each}
 						</div>
 					{/if}
@@ -2514,27 +2624,27 @@
 </div>
 
 <ReportIssueDialog
-        open={reportOpen}
-        animeId={anime?.anime_id ?? ''}
-        animeTitle={title}
-        cover={anime?.cover_image?.large ?? anime?.cover_image?.extra_large ?? ''}
-        episode={epNumber}
-        server={server ? `${server} (${lang === 'dub' ? 'DUB' : 'SUB'})` : ''}
-        onclose={() => (reportOpen = false)}
+	open={reportOpen}
+	animeId={anime?.anime_id ?? ''}
+	animeTitle={title}
+	cover={anime?.cover_image?.large ?? anime?.cover_image?.extra_large ?? ''}
+	episode={epNumber}
+	server={server ? `${server} (${lang === 'dub' ? 'DUB' : 'SUB'})` : ''}
+	onclose={() => (reportOpen = false)}
 />
 
 <CreateRoomDialog
-        open={roomOpen}
-        animeTitle={title}
-        cover={anime?.cover_image?.large ?? anime?.cover_image?.extra_large ?? ''}
-        episode={epNumber}
-        onclose={() => (roomOpen = false)}
-        oncreate={async (payload) => {
-                roomOpen = false;
-                if (!session.user) {
-                        ui.authOpen = true;
-                        return;
-                }
-                await createParty(payload);
-        }}
+	open={roomOpen}
+	animeTitle={title}
+	cover={anime?.cover_image?.large ?? anime?.cover_image?.extra_large ?? ''}
+	episode={epNumber}
+	onclose={() => (roomOpen = false)}
+	oncreate={async (payload) => {
+		roomOpen = false;
+		if (!session.user) {
+			ui.authOpen = true;
+			return;
+		}
+		await createParty(payload);
+	}}
 />

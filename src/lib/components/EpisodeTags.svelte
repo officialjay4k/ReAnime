@@ -52,10 +52,10 @@
 			</span>
 		{/if}
 		{#if filler}
-			<span class="ep-tag filler" title="Filler">Filler</span>
+			<span class="ep-tag filler">Filler</span>
 		{/if}
 		{#if recap}
-			<span class="ep-tag filler" title="Recap">Recap</span>
+			<span class="ep-tag filler">Recap</span>
 		{/if}
 	</div>
 {/if}

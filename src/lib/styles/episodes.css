@@ -391,3 +391,39 @@
 	border-color: color-mix(in oklch, var(--primary) 40%, transparent);
 	box-shadow: rgba(0, 0, 0, 0.55) 0px 10px 26px;
 }
+
+/*
+ * The generated Tailwind sheet defines the base `grid-cols-*` rules unlayered
+ * and the responsive variants inside `@layer utilities`, so the base wins at
+ * every width and the panel would stay five columns wide. Owning the columns
+ * here keeps the five-to-ten step ladder the reference uses.
+ */
+.ep-grid {
+	display: grid;
+	grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+@media (min-width: 40rem) {
+	.ep-grid {
+		grid-template-columns: repeat(6, minmax(0, 1fr));
+	}
+}
+@media (min-width: 48rem) {
+	.ep-grid {
+		grid-template-columns: repeat(7, minmax(0, 1fr));
+	}
+}
+@media (min-width: 64rem) {
+	.ep-grid {
+		grid-template-columns: repeat(8, minmax(0, 1fr));
+	}
+}
+@media (min-width: 80rem) {
+	.ep-grid {
+		grid-template-columns: repeat(9, minmax(0, 1fr));
+	}
+}
+@media (min-width: 96rem) {
+	.ep-grid {
+		grid-template-columns: repeat(10, minmax(0, 1fr));
+	}
+}
