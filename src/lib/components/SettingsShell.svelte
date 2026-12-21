@@ -21,6 +21,31 @@
 	const serverSettings = $derived<Record<string, any>>({ ...(data.settings ?? {}) });
 
 	const sections = ['account', 'preferences', 'sync', 'security'] as const;
+
+	// scroll-spy: the rail marks whichever section the reader is in, not only the
+	// one they clicked last.
+	$effect(() => {
+		if (typeof window === 'undefined') return;
+		const main = document.querySelector<HTMLElement>('.settings-main');
+		if (!main) return;
+		const items = [...document.querySelectorAll<HTMLElement>('.sidebar-nav-item')];
+		const blocks = [...main.querySelectorAll<HTMLElement>('.settings-section')];
+		if (!items.length || !blocks.length) return;
+		const observer = new IntersectionObserver(
+			(entries) => {
+				const shown = entries
+					.filter((entry) => entry.isIntersecting)
+					.sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+				if (!shown) return;
+				const index = blocks.indexOf(shown.target as HTMLElement);
+				if (index < 0) return;
+				items.forEach((item, i) => item.classList.toggle('active', i === index));
+			},
+			{ root: main, threshold: [0.15, 0.4, 0.75] }
+		);
+		for (const block of blocks) observer.observe(block);
+		return () => observer.disconnect();
+	});
 	type Section = (typeof sections)[number];
 	const titles: Record<Section, string> = {
 		account: 'Account',
@@ -918,7 +943,14 @@
 				</div>
 			</div>
 		</aside>
-		<div class="settings-main c-vqvdfg">
+		<div class="settings-main c-vqvdfg" class:is-locked={!signedIn}>
+			{#if !signedIn}
+				<div class="settings-lock c-vqvdfg">
+					<p class="settings-lock-title c-vqvdfg">Sign in required</p>
+					<p class="settings-lock-sub c-vqvdfg">Sign in to change your settings.</p>
+					<a class="settings-lock-btn c-vqvdfg" href="/login">Sign in</a>
+				</div>
+			{/if}
 			<nav
 				class="mobile-tabs c-vqvdfg"
 				aria-label="Settings sections"
@@ -1319,17 +1351,6 @@
 									aria-label="Toggle Anime titles"
 									class="toggle-switch c-vqvdfg"><span class="toggle-thumb c-vqvdfg"></span></button
 								> <span class="pref-label c-vqvdfg">Romaji titles</span>
-							</div>
-						</div>
-						<div class="pref-item pref-guest c-vqvdfg">
-							<div class="pref-desc c-vqvdfg">
-								<h3>Disable Ads</h3>
-								<p>We only show ads to keep the site running.</p>
-							</div>
-							<div class="pref-control c-vqvdfg">
-								<button type="button" aria-label="Toggle Disable Ads" class="toggle-switch c-vqvdfg"
-									><span class="toggle-thumb c-vqvdfg"></span></button
-								> <span class="pref-label c-vqvdfg">Disable Ads</span>
 							</div>
 						</div>
 						<h2 class="pref-group-title c-vqvdfg">Notifications</h2>
@@ -3242,5 +3263,42 @@
 	:global(.override-row) button:hover {
 		border-color: var(--primary);
 		color: var(--primary);
+	}
+
+	.settings-main {
+		position: relative;
+	}
+	.settings-main.is-locked > *:not(.settings-lock) {
+		filter: blur(3px);
+		pointer-events: none;
+		user-select: none;
+	}
+	.settings-lock {
+		position: absolute;
+		inset: 0;
+		display: grid;
+		place-content: center;
+		gap: 6px;
+		text-align: center;
+		z-index: 6;
+	}
+	.settings-lock-title {
+		font-size: 18px;
+		font-weight: 700;
+		color: #fff;
+	}
+	.settings-lock-sub {
+		font-size: 13px;
+		color: #a1a1aa;
+	}
+	.settings-lock-btn {
+		justify-self: center;
+		margin-top: 8px;
+		padding: 8px 16px;
+		border-radius: 8px;
+		background: #ef4444;
+		color: #fff;
+		font-size: 13px;
+		font-weight: 600;
 	}
 </style>

@@ -301,3 +301,44 @@ real render:
 
 All three want a dev server: `npm run dev -- --port 12003` and
 `B=http://127.0.0.1:12003`.
+
+## Page parity workflow (use for every page/component)
+
+This is the loop that has actually worked. Follow it in order; do not skip the
+capture steps and do not guess at styling.
+
+1. **Log in** to reanime.cz with the throwaway account in the browser only
+   (never write the credentials to a file, screenshot, HAR or commit). If the
+   login fails, retry about three times, then stop and report — do not proceed
+   against a signed-out page, because the signed-in markup is the thing being
+   copied.
+2. **Open both pages**: the reference route on reanime.cz and ours on
+   ch.4kun.top. Keep them side by side; every decision below is a comparison.
+3. **Capture everything** before writing any code:
+   - normal state: full-page screenshot plus the DOM, computed CSS, JS and data
+     payloads for the region you are cloning;
+   - Christmas mode on: the same again, since the theme changes artwork,
+     gradients and snow caps;
+   - hover every interactive element: screenshot and the rule that changes;
+   - click every interactive element: record where it navigates or what opens,
+     screenshot the result. If it opens a route we do not have, create the
+     route as an empty shell, go back, and continue. If it opens a modal, menu
+     or drawer, capture that markup too.
+4. **Examine element by element**, find how the pieces connect, then write our
+   own implementation and plug it in. Copy text, artwork and token values
+   verbatim; write the markup ourselves.
+5. **Push to main** and let CI deploy. CI must be green: the deploy job is
+   skipped whenever lint, typecheck or tests fail, so a red run means nothing
+   shipped.
+6. **Verify live** on ch.4kun.top — re-read the served HTML/CSS or measure the
+   element in a browser. A local build is not evidence.
+7. **Repeat steps 2-4 against our page**: capture it the same way, diff it
+   against the reference, fix the differences, then run an end-to-end pass and
+   report what was extracted, what was built and what still differs.
+
+Rules that come out of this loop:
+- No seeded or invented data. Structure is copied; content is real, and empty
+  when there is nothing real to show.
+- The player and streaming paths are out of scope; never wire them.
+- `npm run deploy` does not work here (both Cloudflare tokens are rejected).
+  Pushing to `main` is the deploy path.
