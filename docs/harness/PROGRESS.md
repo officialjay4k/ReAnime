@@ -2,6 +2,38 @@
 
 Living log. Read this first if the session restarts.
 
+## 2026-12-21a — input highlight gone, dub chip back, deploy still blocked
+
+**Input highlight (T1).** The accent ring on every text field came from the
+shared `:focus-visible` rule in `src/app.css`; it is now scoped to
+`a, button, [role=button], summary, [tabindex]`, and inputs, selects and
+textareas get `outline: none !important; box-shadow: none !important` on both
+`:focus` and `:focus-visible`, plus a `:has(> input:focus-visible)` rule for
+wrapper divs. Probed eight routes (login, register, reset, search, contact,
+support, settings, home) in a headless browser, focusing every visible field:
+all report `outline-style: none`, `box-shadow: none`, no accent border.
+
+**Language badges (T2).** Checked the reference signed-in before changing
+anything: watch-page episode tiles are numbered links with
+`title="Sub • Dub"` and no chip, and no shipped chunk contains "Filler". The one
+language badge the site draws is the schedule `Dub` chip. Our home release
+widget was drawing it grey and dimmed to half opacity until hover — it now
+carries the reference's exact sky chip
+(`bg-sky-400/10 … text-sky-300 uppercase`) in a row that no longer waits for
+hover. See `DECISIONS.md`.
+
+**CI.** The verify job had been failing since before this pass: `Hero.svelte`
+still assigned a `paused` variable whose autoplay was removed with the freeze
+fix. Removed the dead handlers (the site's hero does not auto-advance either —
+10 s probe, no slide change). CI is green again on `de93414`.
+
+**Deploy.** `npm run deploy` and the CI deploy job both fail: the environment's
+Cloudflare token is rejected (`Invalid API Token`, `code 1000`) and the repo
+secret is unset. Details and the three ways to unblock it are in
+`docs/harness/DEPLOY_BLOCKER.md`. The live worker therefore still serves the
+build from before these two fixes — which is why the input highlight still shows
+on ch.4kun.top.
+
 ## 2026-12-16j — polish: the card overlay button was 28 px on touch
 
 **#3 e41896b4 polish.** Axe is clean (52/52 route×width, 0 critical, 0 serious,
@@ -3127,7 +3159,6 @@ cannot happen quietly.
 Still open: the Cloudflare deploy, which needs a valid API token; the cutover is
 scripted and documented in `docs/harness/CUTOVER.md`.
 
-
 ## Resolve latency (2026-12-20)
 
 The player's cold resolve spent its time in three places that had nothing to do
@@ -3151,11 +3182,11 @@ Changes, all in the resolve path:
 Measured on live (`ch.4kun.top`), fresh episode numbers so every request missed
 both caches:
 
-| | before | after |
-| --- | --- | --- |
-| cold resolve | 6.3 s / 4.7 s / 5.2 s (8.7 s reported) | 2.4 s / 2.5 s / 3.7 s |
-| warm resolve | 0.84 s | 0.06–0.10 s |
-| next episode (prefetched) | full sweep | 10 ms to first frame |
+|                           | before                                 | after                 |
+| ------------------------- | -------------------------------------- | --------------------- |
+| cold resolve              | 6.3 s / 4.7 s / 5.2 s (8.7 s reported) | 2.4 s / 2.5 s / 3.7 s |
+| warm resolve              | 0.84 s                                 | 0.06–0.10 s           |
+| next episode (prefetched) | full sweep                             | 10 ms to first frame  |
 
 `server-timing: store;dur=…, resolve;dur=…` is now on the resolve response so the
 split can be read straight off a curl.
@@ -3411,7 +3442,7 @@ ours.
 ## 2026-12-16k - CI gate on main, production latency, target-size root cause
 
 - [x] **CI install failure closed on the runner.** `fix(ci): align vitest with
-  the peer range wrangler requires` (7306ef8) is in `c2ef16e`, and the
+the peer range wrangler requires` (7306ef8) is in `c2ef16e`, and the
       dispatched run at that commit (`50648824552`) finished **success**, so
       `npm ci` now resolves cleanly on the runner with npm 12 and npm 10.
 - [x] **main had no push CI at all.** The only workflow was `visual.yml`, and
@@ -3463,7 +3494,7 @@ ours.
       inactive day tabs at 4.48:1 (inherited `#737983` at `opacity:.85`). Both
       overridden in `app.css`, vendored sheets untouched.
 - [x] **a11y is now fully clean**: `AUDIT_BASE=http://127.0.0.1:12000 node
-  scripts/axe-audit.mjs` signed in reports `critical 0 serious 0 all 0` on
+scripts/axe-audit.mjs` signed in reports `critical 0 serious 0 all 0` on
       all **52** route/viewport combinations. The previously documented
       exception on `/profile` is gone.
 - [x] CI green on the runner for `9394307`, `0337100` and `1547c9f` (install,
@@ -3658,7 +3689,7 @@ Four selector faults were masking product behaviour, each fixed at the root:
   now matched by its placeholder;
 - the DM thread composer is an `<input placeholder="Write a message…">`, and the
   first attempt excluded the global chat with `hasNot`, which tests descendants —
-  the chat *is* the textarea, so it always matched. Replaced with
+  the chat _is_ the textarea, so it always matched. Replaced with
   `textarea:not([aria-label="Message"])`; messaging itself was never broken;
 - the community composer's submit is an icon button whose accessible name is
   "Publish post", so a `/^(post|publish)$/` match never found it and the earlier
@@ -3737,7 +3768,7 @@ blind order stood — and that order puts `reanime` and `kaa` (both of which han
 What the menu does now, and only the menu:
 
 - plans eight providers in a latency order — shortlist, then `anipm, animeheaven, pahenime,
-  animegg`, then the rest — instead of three in `PROVIDERS` order;
+animegg`, then the rest — instead of three in `PROVIDERS` order;
 - runs them as a pool of four, because the resolver host queues its own scrapes and eight at
   once made every one of them slower than four at a time;
 - gives each scrape 16 s and the sweep 24 s. Nothing waits on this call: the video is already
@@ -3769,8 +3800,8 @@ menu, so the page kept its single button. Both paths fill now.
 
 ### Dandadan had no servers because the slug landed on a season nobody had aired
 
-`/watch/dandadan-1z3k7q` never reached the resolver's provider list — it reached the *wrong
-anime*. `store.resolveAnime` strips the six-character suffix from a route slug and then takes
+`/watch/dandadan-1z3k7q` never reached the resolver's provider list — it reached the _wrong
+anime_. `store.resolveAnime` strips the six-character suffix from a route slug and then takes
 the first catalogue id that starts with the stem. The catalogue holds `dan-da-dan-67mph9`
 (Dandadan, 171018) and `dandadan-3rd-season-ettr2q` (198966, not yet released); only the
 second one starts with `dandadan-`, so every provider was asked for an id with no episodes
@@ -3800,7 +3831,7 @@ Four things, none of which touch the first frame:
   providers have answered — waiting for the fifth buys nothing. A title only three hosts
   carry stops at the 12 s soft budget; one nobody has still gets the full 24 s.
 - **Latency order for the menu.** `mmani, anikoto, animeheaven, anipm, anihq, pahenime,
-  animegg`, instead of the shortlist first and the productive hosts fourth.
+animegg`, instead of the shortlist first and the productive hosts fourth.
 - **The fast answer seeds the menu.** The cached one-source answer joins the pool as a
   candidate and its provider is not scraped twice, so the fill starts one button ahead.
 - **A switch keeps its buttons.** `refreshStream` used to replace the row with whatever the
