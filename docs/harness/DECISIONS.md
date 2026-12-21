@@ -2064,3 +2064,17 @@ continuous bar across the top of the panel — it read as a rendering bug, not a
 snow. Tabs are navigation, so they are excluded from the cap rule; every action
 button on the page (watch, add to list, alert, share, spoiler toggle, and the
 rest) keeps its cap.
+
+## Two deploys share one worker (2026-12-21)
+
+The deploy job for `19c5938` uploaded and then failed its own verifier: `/`
+referenced two chunks that answered 404. Minutes later the live worker reported
+build `ce5fa3e`, a commit that is not in this repository's history at all. The
+worker `cloudhubv2-app` is shared, so a deploy from another checkout replaced
+ours while the verifier was reading the site, and the mixed asset manifests
+produced the 404s.
+
+Nothing in this change set caused it. The remedy is to re-run the deploy from
+`main` and verify against the build hash the site reports, which is what
+`scripts/verify-deploy.mjs` already does; a future improvement would be to pin
+the worker name per branch so two lanes cannot overwrite each other.

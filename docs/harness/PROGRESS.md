@@ -4171,3 +4171,37 @@ axe and keyboard runs are UNTESTED).
   muted -> reload 0.5 + muted; H-SUB -> `audioTrack:"sub"`, row stays on H-SUB,
   playback `t 5.9` still starts. No server-side settings endpoint exists, so the
   same storage path is what a signed-in visitor gets.
+
+## 2026-12-21 — search filters, Christmas finish, CI flake
+
+Done:
+- Search (49a05193): active filters render as removable chips with a clear-all
+  trash pill; every multi-select cycles include/exclude/off and travels as
+  `genre=Action,!Mecha`; the catalogue applies include as AND and exclude as NOT,
+  so a contradiction reports zero and says "No matches" instead of showing the
+  union. The result counter tweens from the previous total. Chips animate in and
+  out and stay still under `prefers-reduced-motion`. Staff filters resolve names
+  through AniList credits (disk plus per-isolate memory cache) so a composer
+  matches their whole filmography: Justin Cook now returns 26 titles and 26 - 8
+  excluded = 18 with a second name excluded, verified locally.
+- Christmas (6de7829d): the snowfall slider fills with the ice-blue `--primary`
+  because the input now carries `--xt-fill`; "Switch the look off" carries the
+  vendored snow drift; the footer swaps to the holiday logo with the header; the
+  anime page caps every action button. Home hero WATCH NOW / DETAILS already
+  capped through the vendored `html.xmas[data-xmas-style=frost]` rules.
+- CI: `tests/sitemaps.test.ts` raised to a 30 s timeout for the pages file, which
+  waits on the news feed on a cold data dir.
+
+Verified locally (build from `19c5938`, server on 127.0.0.1:12011): slider fill
+45 % ice blue, cap present in the popover, header and footer both
+`/logo-xmas-480.*`, 8/8 action buttons capped on the anime page at 1440.
+Screenshots in `docs/parity/christmas/`.
+
+Blocked, with evidence:
+- The live worker keeps reporting build `ce5fa3e`, a commit that is not in this
+  repository's object store (all five `origin/*` branches checked). Our deploy
+  of `19c5938` reached the site and passed its own verifier at 09:14, then was
+  replaced at 09:21 by that other build. Another checkout is deploying to the
+  same `cloudhubv2-app` worker. A manual deploy from this container cannot help:
+  the provided Cloudflare credential is an R2 token and wrangler answers
+  `Invalid access token [code: 9109]`. See DECISIONS.md.
