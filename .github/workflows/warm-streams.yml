@@ -2,14 +2,14 @@
 #
 # A title nobody has played today has no pin, and the first viewer of it pays its
 # providers' scrape — seconds that no request-time work can hide. This walks the
-# catalog every twenty minutes and resolves episode 1 in both audio tracks, so the
+# catalog every half hour and resolves episode 1 in both audio tracks, so the
 # watch page reads a pin instead of starting a scrape. Direct hosts only: the
 # proxied ones are paid per viewer request and are never pre-fetched.
 name: warm-streams
 
 on:
   schedule:
-    - cron: '*/20 * * * *'
+    - cron: '*/30 * * * *'
   workflow_dispatch:
 
 concurrency:
@@ -29,4 +29,4 @@ jobs:
         env:
           WARM_BASE: https://ch.4kun.top
           WARM_PROVIDERS: mmani,anikoto,reanime
-        run: node scripts/warm-streams.mjs --limit 800 --concurrency 10 --langs sub,dub --eps 1
+        run: node scripts/warm-streams.mjs --limit 800 --concurrency 16 --langs sub,dub --eps 1
