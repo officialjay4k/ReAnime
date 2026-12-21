@@ -270,7 +270,7 @@
 							>
 							<input
 								data-slot="input"
-								class="flex w-full min-w-0 rounded-md border px-3 py-1 text-base shadow-xs outline-none selection:bg-primary selection:text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50 md:text-sm dark:bg-input/30 h-11 border-white/[0.08] bg-[#0a0b10] text-white transition-colors placeholder:text-gray-500 focus:border-primary/60 focus:bg-[#0d0e15] focus:ring-0 c-18rf843"
+								class="flex w-full min-w-0 rounded-md border px-3 py-1 text-base shadow-xs outline-none selection:bg-primary selection:text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50 md:text-sm dark:bg-input/30 h-11 border-white/[0.08] bg-[#0a0b10] text-white transition-colors placeholder:text-gray-500 focus:bg-[#0d0e15] focus:ring-0 c-18rf843"
 								type="text"
 								id="login-email"
 								name="identifier"
@@ -297,7 +297,7 @@
 							<div class="relative c-1l8dgc0">
 								<input
 									data-slot="input"
-									class="flex w-full min-w-0 rounded-md border px-3 py-1 text-base shadow-xs outline-none selection:bg-primary selection:text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50 md:text-sm dark:bg-input/30 h-11 border-white/[0.08] bg-[#0a0b10] pr-10 text-white transition-colors placeholder:text-gray-500 focus:border-primary/60 focus:bg-[#0d0e15] focus:ring-0 c-18rf843"
+									class="flex w-full min-w-0 rounded-md border px-3 py-1 text-base shadow-xs outline-none selection:bg-primary selection:text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50 md:text-sm dark:bg-input/30 h-11 border-white/[0.08] bg-[#0a0b10] pr-10 text-white transition-colors placeholder:text-gray-500 focus:bg-[#0d0e15] focus:ring-0 c-18rf843"
 									type={showPassword ? 'text' : 'password'}
 									id="login-password"
 									name="password"
@@ -389,7 +389,7 @@
 								>Email</label
 							>
 							<input
-								class="h-11 w-full rounded-md border border-white/[0.08] bg-[#0a0b10] px-3 pr-10 text-white placeholder:text-gray-500 focus:border-primary/60 focus:ring-0 c-18rf843"
+								class="h-11 w-full rounded-md border border-white/[0.08] bg-[#0a0b10] px-3 pr-10 text-white placeholder:text-gray-500 focus:ring-0 c-18rf843"
 								type="email"
 								id="reg-email"
 								name="email"
@@ -406,7 +406,7 @@
 								>Username</label
 							>
 							<input
-								class="h-11 w-full rounded-md border border-white/[0.08] bg-[#0a0b10] px-3 pr-10 text-white placeholder:text-gray-500 focus:border-primary/60 focus:ring-0 c-18rf843"
+								class="h-11 w-full rounded-md border border-white/[0.08] bg-[#0a0b10] px-3 pr-10 text-white placeholder:text-gray-500 focus:ring-0 c-18rf843"
 								type="text"
 								id="reg-username"
 								name="username"
@@ -428,7 +428,7 @@
 							>
 							<div class="relative c-1l8dgc0">
 								<input
-									class="h-11 w-full rounded-md border border-white/[0.08] bg-[#0a0b10] px-3 pr-10 text-white placeholder:text-gray-500 focus:border-primary/60 focus:ring-0 c-18rf843"
+									class="h-11 w-full rounded-md border border-white/[0.08] bg-[#0a0b10] px-3 pr-10 text-white placeholder:text-gray-500 focus:ring-0 c-18rf843"
 									type={showRegPassword ? 'text' : 'password'}
 									id="reg-password"
 									name="password"
@@ -470,7 +470,7 @@
 							>
 							<div class="relative c-1l8dgc0">
 								<input
-									class="h-11 w-full rounded-md border border-white/[0.08] bg-[#0a0b10] px-3 pr-10 text-white placeholder:text-gray-500 focus:border-primary/60 focus:ring-0 c-18rf843"
+									class="h-11 w-full rounded-md border border-white/[0.08] bg-[#0a0b10] px-3 pr-10 text-white placeholder:text-gray-500 focus:ring-0 c-18rf843"
 									type={showRegConfirm ? 'text' : 'password'}
 									id="reg-confirm"
 									name="confirm-password"
@@ -513,7 +513,7 @@
 									>Invite code</label
 								>
 								<input
-									class="h-11 w-full rounded-md border border-white/[0.08] bg-[#0a0b10] px-3 text-white placeholder:text-gray-500 focus:border-primary/60 focus:ring-0 c-18rf843"
+									class="h-11 w-full rounded-md border border-white/[0.08] bg-[#0a0b10] px-3 text-white placeholder:text-gray-500 focus:ring-0 c-18rf843"
 									type="text"
 									id="reg-invite"
 									name="invite"

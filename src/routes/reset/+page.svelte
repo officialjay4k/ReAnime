@@ -56,7 +56,7 @@
 					bind:value={password}
 					autocomplete="new-password"
 					required
-					class="mt-1 w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2.5 text-sm text-white outline-none focus:border-primary"
+					class="mt-1 w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2.5 text-sm text-white outline-none"
 				/>
 			</label>
 			<label class="block">
@@ -66,7 +66,7 @@
 					bind:value={confirm}
 					autocomplete="new-password"
 					required
-					class="mt-1 w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2.5 text-sm text-white outline-none focus:border-primary"
+					class="mt-1 w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2.5 text-sm text-white outline-none"
 				/>
 			</label>
 			{#if message}<p class="text-xs text-red-400">{message}</p>{/if}

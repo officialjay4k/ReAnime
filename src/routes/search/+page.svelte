@@ -282,7 +282,7 @@
 									>
 								</div>
 								<input
-									class="search-input c-1lw77zl block w-full rounded-lg border border-white/5 bg-[#141414] px-4 py-2.5 ps-9 text-sm font-medium text-gray-300 placeholder-gray-500 transition-colors focus:border-primary/50 focus:outline-none"
+									class="search-input c-1lw77zl block w-full rounded-lg border border-white/5 bg-[#141414] px-4 py-2.5 ps-9 text-sm font-medium text-gray-300 placeholder-gray-500 transition-colors focus:outline-none"
 									placeholder="Type to search..."
 									autocomplete="off"
 									type="search"

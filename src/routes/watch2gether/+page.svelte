@@ -289,7 +289,7 @@
 					bind:value={name}
 					placeholder="Room name"
 					aria-label="Room name"
-					class="w-56 rounded-full border border-white/10 bg-black/40 px-4 py-2 text-xs text-white outline-none placeholder:text-zinc-500 focus:border-primary/60"
+					class="w-56 rounded-full border border-white/10 bg-black/40 px-4 py-2 text-xs text-white outline-none placeholder:text-zinc-500"
 				/>
 				<button
 					class="rounded-full bg-primary px-4 py-2 text-xs font-bold text-black transition hover:brightness-110"

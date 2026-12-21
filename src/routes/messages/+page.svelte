@@ -90,7 +90,9 @@
 								: 'bg-white/5 text-zinc-200'}"
 						>
 							<p class="whitespace-pre-line">{message.body}</p>
-							<p class="mt-0.5 text-right text-[10px] opacity-60" title={message.time}>{message.clock ?? message.time}</p>
+							<p class="mt-0.5 text-right text-[10px] opacity-60" title={message.time}>
+								{message.clock ?? message.time}
+							</p>
 						</div>
 					</div>
 				{:else}
@@ -108,7 +110,7 @@
 				<input
 					bind:value={text}
 					placeholder="Write a message…"
-					class="min-w-0 flex-1 rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-sm text-white outline-none focus:border-primary/60"
+					class="min-w-0 flex-1 rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-sm text-white outline-none"
 				/>
 				<button
 					class="shrink-0 rounded-lg bg-primary px-4 text-xs font-bold text-black disabled:opacity-40"
@@ -130,7 +132,7 @@
 						bind:value={peerField}
 						placeholder="Username"
 						aria-label="Start a conversation with"
-						class="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-center text-sm text-white outline-none focus:border-primary/60"
+						class="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-center text-sm text-white outline-none"
 					/>
 					<button
 						class="w-full rounded-lg bg-primary px-4 py-2 text-xs font-bold text-black disabled:opacity-40"

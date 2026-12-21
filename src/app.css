@@ -85,26 +85,26 @@ input.custom-radio[type='radio']:checked {
 }
 /* Same scrollbar chrome as the original: a 10px rail with a translucent thumb. */
 ::-webkit-scrollbar {
-width: 10px;
-height: 10px;
+	width: 10px;
+	height: 10px;
 }
 ::-webkit-scrollbar-track {
-background: none;
+	background: none;
 }
 ::-webkit-scrollbar-thumb {
-background: padding-box content-box rgba(255, 255, 255, 0.12);
-border-radius: 10px;
-border: 2px solid transparent;
+	background: padding-box content-box rgba(255, 255, 255, 0.12);
+	border-radius: 10px;
+	border: 2px solid transparent;
 }
 ::-webkit-scrollbar-thumb:hover {
-background: padding-box content-box rgba(255, 255, 255, 0.2);
+	background: padding-box content-box rgba(255, 255, 255, 0.2);
 }
 
 /* 16px between the player and the episode list, matching the reference. */
 @media (min-width: 64rem) {
-.watch-row {
-column-gap: 1rem;
-}
+	.watch-row {
+		column-gap: 1rem;
+	}
 }
 
 /* Upstream draws its own chevron on filter selects; the native one is hidden. */
@@ -141,20 +141,24 @@ header :is(a, button)[aria-label]::after {
 }
 
 /* Tailwind's preflight leaves `:focus` with a transparent outline and a ring
-   variable nothing sets, so nothing in the bar, the cards or the forms shows
-   where focus is. Draw one in the accent colour — the same ring the reference
-   ships — for keyboard focus only. */
-:root :is(a, button, [role='button'], input, select, textarea, summary, [tabindex]):focus-visible {
+   variable nothing sets, so nothing in the bar or the cards shows where focus
+   is. Draw one in the accent colour for keyboard focus only. */
+:root :is(a, button, [role='button'], summary, [tabindex]):focus-visible {
 	outline: 2px solid var(--primary) !important;
 	outline-offset: 2px !important;
 }
 
-/* Field-level rules in the vendor sheet force `outline: none !important` on the
-   inputs themselves at a specificity a plain override cannot beat, so the ring
-   is drawn on the field's own box instead. */
+/* Text fields carry no focus decoration: no ring, no glow, no colour change. The
+   vendor base paints a blue ring on every field's `:focus` and the accent ring
+   above used to land on them as well, which lit up every input on the site. */
+:root :is(input, select, textarea):focus,
+:root :is(input, select, textarea):focus-visible {
+	outline: none !important;
+	box-shadow: none !important;
+}
+
 :root :has(> input:focus-visible, > select:focus-visible, > textarea:focus-visible) {
-	outline: 2px solid var(--primary) !important;
-	outline-offset: 2px !important;
+	outline: none !important;
 }
 
 /* WCAG 2.5.8 asks for a 44 px target. The design draws its header controls and hero
@@ -189,14 +193,14 @@ header :is(a, button)[aria-label]::after {
 	   alone. Player chrome is excluded — those controls sit on the video and the
 	   player sizes them itself. */
 	:where(
-		button,
-		[role='button'],
-		[role='tab'],
-		[role='menuitem'],
-		input:not([type='hidden']),
-		select,
-		textarea
-	):not(.player-shell *):not(.ar-zone) {
+			button,
+			[role='button'],
+			[role='tab'],
+			[role='menuitem'],
+			input:not([type='hidden']),
+			select,
+			textarea
+		):not(.player-shell *):not(.ar-zone) {
 		min-height: 44px !important;
 		min-width: 44px !important;
 	}
@@ -209,17 +213,15 @@ header :is(a, button)[aria-label]::after {
    specificity: a bare `display: inline-block` turned every hero CTA into a stack of
    icon over label on touch input. Only links that are not already flex get a display
    change, and it is `inline-flex` so a leading icon keeps its row. */
-:where(a[href]):not(:where(p, blockquote) a):not(.player-shell *) {
-	min-height: 44px !important;
-	min-width: 44px !important;
-}
+	:where(a[href]):not(:where(p, blockquote) a):not(.player-shell *) {
+		min-height: 44px !important;
+		min-width: 44px !important;
+	}
 
-:where(a[href]):not(:where(p, blockquote) a):not(.player-shell *):not(.flex):not(
-		.inline-flex
-	) {
-	display: inline-flex;
-	align-items: center;
-}
+	:where(a[href]):not(:where(p, blockquote) a):not(.player-shell *):not(.flex):not(.inline-flex) {
+		display: inline-flex;
+		align-items: center;
+	}
 
 	/* A poster's corner action sits inside a 48-60px wide card, so the 44px box
 	   spills past the poster edge and under the neighbouring image. Keep the
@@ -285,7 +287,7 @@ button[aria-label='Hide password'] {
 .xp-axis,
 .xp-gridline span,
 .xp-end {
-color: #767c88 !important;
+	color: #767c88 !important;
 }
 
 /* The schedule day tabs inherit #737983 and fade it to 85%, which composites to
@@ -294,8 +296,8 @@ color: #767c88 !important;
    the selected tab keeps upstream's brighter colour. #7d838d is 5.15:1. */
 .tab-btn[aria-selected='false'] .tab-day,
 .tab-btn[aria-selected='false'] .tab-date {
-color: #7d838d !important;
-opacity: 1 !important;
+	color: #7d838d !important;
+	opacity: 1 !important;
 }
 
 /* Player chrome is a set of icon buttons, and a button keeps the default arrow
@@ -305,5 +307,5 @@ opacity: 1 !important;
 .player-v1-root [role='button'],
 .player-v1-root input[type='range'],
 .player-v1-root .cursor-pointer {
-cursor: pointer;
+	cursor: pointer;
 }

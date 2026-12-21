@@ -103,13 +103,13 @@
 				type="search"
 				bind:value={query}
 				placeholder="Filter titles"
-				class="h-9 w-44 rounded-md border border-white/10 bg-zinc-900 px-3 text-sm text-zinc-200 placeholder:text-zinc-600 focus:border-primary focus:outline-none"
+				class="h-9 w-44 rounded-md border border-white/10 bg-zinc-900 px-3 text-sm text-zinc-200 placeholder:text-zinc-600 focus:outline-none"
 			/>
 			<label class="sr-only" for="watchlist-sort">Sort</label>
 			<select
 				id="watchlist-sort"
 				bind:value={sort}
-				class="h-9 rounded-md border border-white/10 bg-zinc-900 px-2 text-sm text-zinc-200 focus:border-primary focus:outline-none"
+				class="h-9 rounded-md border border-white/10 bg-zinc-900 px-2 text-sm text-zinc-200 focus:outline-none"
 			>
 				<option value="updated">Last updated</option>
 				<option value="title">Title</option>
@@ -307,7 +307,7 @@
 
 						{#if openNotes === row.anime_id}
 							<textarea
-								class="mt-2 w-full rounded border border-white/10 bg-zinc-900 p-2 text-xs text-zinc-200 focus:border-primary focus:outline-none"
+								class="mt-2 w-full rounded border border-white/10 bg-zinc-900 p-2 text-xs text-zinc-200 focus:outline-none"
 								rows="3"
 								placeholder="Why you saved it, where you left off…"
 								value={row.notes}

@@ -205,7 +205,7 @@
 					bind:value={query}
 					oninput={(event) => onQueryInput(event.currentTarget.value)}
 					placeholder={searchPlaceholder}
-					class="search-input c-1lw77zl mb-3 w-full rounded-lg border border-gray-600/50 bg-gray-800/50 px-3 py-2 text-sm text-white placeholder-gray-400 transition-colors duration-200 focus:border-primary/50 focus:outline-none"
+					class="search-input c-1lw77zl mb-3 w-full rounded-lg border border-gray-600/50 bg-gray-800/50 px-3 py-2 text-sm text-white placeholder-gray-400 transition-colors duration-200 focus:outline-none"
 				/>
 				<div class="c-1lw77zl grid max-h-48 grid-cols-2 gap-2 overflow-y-auto sm:grid-cols-3">
 					{#each visible as option, __key (option + ':' + __key)}

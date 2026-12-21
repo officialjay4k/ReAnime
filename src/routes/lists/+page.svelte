@@ -140,7 +140,7 @@
 					bind:value={name}
 					maxlength="60"
 					placeholder="Best of 2026"
-					class="h-9 flex-1 rounded-md border border-white/10 bg-zinc-900 px-3 text-sm text-zinc-200 placeholder:text-zinc-600 focus:border-primary focus:outline-none"
+					class="h-9 flex-1 rounded-md border border-white/10 bg-zinc-900 px-3 text-sm text-zinc-200 placeholder:text-zinc-600 focus:outline-none"
 				/>
 				<label class="flex items-center gap-2 text-xs text-zinc-400">
 					<input type="checkbox" bind:checked={isPublic} class="accent-primary" /> Public

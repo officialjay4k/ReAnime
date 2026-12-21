@@ -219,7 +219,7 @@
 				bind:value={text}
 				placeholder={signedIn ? 'Message…' : 'Sign in to chat'}
 				disabled={!signedIn}
-				class="flex-1 rounded border border-white/10 bg-black/40 px-2 py-1.5 text-xs text-white outline-none focus:border-primary/60 disabled:opacity-50"
+				class="flex-1 rounded border border-white/10 bg-black/40 px-2 py-1.5 text-xs text-white outline-none disabled:opacity-50"
 			/>
 			<button
 				type="submit"

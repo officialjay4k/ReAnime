@@ -294,7 +294,7 @@
 						bind:value={body}
 						rows="3"
 						placeholder="Write your comment..."
-						class="field-sizing-content min-h-16 w-full resize-none rounded-lg border border-white/5 bg-zinc-900/60 px-3 py-2.5 text-sm text-zinc-200 outline-none placeholder:text-zinc-500 focus:border-primary/40 focus:ring-0 focus-visible:ring-0 focus-visible:ring-offset-0"
+						class="field-sizing-content min-h-16 w-full resize-none rounded-lg border border-white/5 bg-zinc-900/60 px-3 py-2.5 text-sm text-zinc-200 outline-none placeholder:text-zinc-500 focus:ring-0 focus-visible:ring-0 focus-visible:ring-offset-0"
 					></textarea>
 					{#if session.user || body.trim()}
 						<div class="mt-2 flex items-center justify-between">
@@ -361,7 +361,9 @@
 											/>
 										</a>
 										<RankTag level={comment.author_level ?? 1} />
-										<span class="text-[11px] text-zinc-500" title={comment.time}>{comment.clock ?? comment.time}</span>
+										<span class="text-[11px] text-zinc-500" title={comment.time}
+											>{comment.clock ?? comment.time}</span
+										>
 										{#if comment.pinned}
 											<span class="text-[11px] text-primary">pinned</span>
 										{/if}

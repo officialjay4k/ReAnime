@@ -42,14 +42,14 @@
 			<span class="mb-1.5 block text-xs font-semibold text-zinc-400">Subject</span>
 			<input
 				bind:value={subject}
-				class="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-sm text-white outline-none focus:border-primary/60"
+				class="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-sm text-white outline-none"
 			/>
 		</label>
 		<label class="block">
 			<span class="mb-1.5 block text-xs font-semibold text-zinc-400">Category</span>
 			<select
 				bind:value={category}
-				class="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-sm text-white outline-none focus:border-primary/60"
+				class="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-sm text-white outline-none"
 			>
 				<option value="bug">Bug report</option>
 				<option value="playback">Playback problem</option>
@@ -63,7 +63,7 @@
 			<textarea
 				bind:value={body}
 				rows="5"
-				class="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-sm text-white outline-none focus:border-primary/60"
+				class="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-sm text-white outline-none"
 			></textarea>
 		</label>
 		<button

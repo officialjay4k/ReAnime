@@ -52,20 +52,20 @@
 			<input
 				bind:value={name}
 				placeholder="Your name"
-				class="rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-sm text-white outline-none focus:border-primary/60"
+				class="rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-sm text-white outline-none"
 			/>
 			<input
 				bind:value={email}
 				type="email"
 				placeholder="you@example.com"
-				class="rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-sm text-white outline-none focus:border-primary/60"
+				class="rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-sm text-white outline-none"
 			/>
 		</div>
 		<textarea
 			bind:value={body}
 			rows="5"
 			placeholder="Message"
-			class="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-sm text-white outline-none focus:border-primary/60"
+			class="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-sm text-white outline-none"
 		></textarea>
 		<button
 			class="w-full rounded-lg bg-primary py-2 text-sm font-bold text-black disabled:opacity-50"

@@ -88,10 +88,10 @@
 			null
 	);
 
-		// What is actually playing: the row the player picked, which is not always the id the
-		// URL named — a title whose named row is absent opens on its first playable source, so
-		// the highlight follows the picture rather than the URL.
-		const activeServerId = $derived<string>(selectedServer?.id ?? server);
+	// What is actually playing: the row the player picked, which is not always the id the
+	// URL named — a title whose named row is absent opens on its first playable source, so
+	// the highlight follows the picture rather than the URL.
+	const activeServerId = $derived<string>(selectedServer?.id ?? server);
 	// A dub the resolver could not fill must not strand the page, so a failed dub
 	// resolution falls back to the sub track.
 	// The catalogue's dub flags are stale (One Piece reports none while the resolver
@@ -293,9 +293,7 @@
 	const markers = $derived.by(() => {
 		const pick =
 			(selectedServer?.intro || selectedServer?.outro ? selectedServer : null) ??
-			servers.find(
-				(row: any) => row.language === lang && (row.intro || row.outro)
-			) ??
+			servers.find((row: any) => row.language === lang && (row.intro || row.outro)) ??
 			servers.find((row: any) => row.intro || row.outro);
 		return pick ? { intro: pick.intro ?? null, outro: pick.outro ?? null } : null;
 	});
@@ -365,9 +363,7 @@
 	// The playlist of the source that will play is known at render time, so the document
 	// names it: the fetch starts while the island is still loading instead of after it
 	// mounts, which is most of the gap between first paint and the first frame.
-	const manifestPreload = $derived(
-		!resolvePreload && STREAM.startsWith('/api/') ? STREAM : null
-	);
+	const manifestPreload = $derived(!resolvePreload && STREAM.startsWith('/api/') ? STREAM : null);
 	// A resolve answer that carried its playlist needs no fetch at all: the player gets a
 	// blob and asks for the first segment on the same tick it mounts. The object URL is
 	// revoked with the source it belongs to, so switching servers cannot leak it.
@@ -978,7 +974,9 @@
 	/** The reference never draws a language chip on an episode: it puts the same
 	 *  text in the link's tooltip, so the grid and the list read alike. */
 	const audioTitle = (ep: any): string => {
-		const langs = [ep.subbed ?? ep.sub ? 'Sub' : '', ep.dubbed ?? ep.dub ? 'Dub' : ''].filter(Boolean);
+		const langs = [(ep.subbed ?? ep.sub) ? 'Sub' : '', (ep.dubbed ?? ep.dub) ? 'Dub' : ''].filter(
+			Boolean
+		);
 		return langs.length ? langs.join(' • ') : 'Episode';
 	};
 
@@ -1024,13 +1022,13 @@
 	const audioRows = $derived<[string, string][]>(
 		hdChoices.length
 			? [
-						['SUB', 'sub'],
-						['DUB', 'dub'],
-						['HD', 'hsub']
+					['SUB', 'sub'],
+					['DUB', 'dub'],
+					['HD', 'hsub']
 				]
 			: [
-						['SUB', 'sub'],
-						['DUB', 'dub']
+					['SUB', 'sub'],
+					['DUB', 'dub']
 				]
 	);
 	const namesFor = (audio: string): ServerChoice[] => {
@@ -1133,7 +1131,10 @@
 							type="button"
 							onclick={() => pickSource(audio, option.id, option.lang)}
 							title={option.provider ? `${option.label} (${option.provider})` : option.label}
-							class="server-btn-enhanced cursor-pointer rounded border px-2 py-0.5 text-[10px] font-bold tracking-wide transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary {isActiveSource(audio, option.id)
+							class="server-btn-enhanced cursor-pointer rounded border px-2 py-0.5 text-[10px] font-bold tracking-wide transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary {isActiveSource(
+								audio,
+								option.id
+							)
 								? 'border-primary/40 bg-primary/15 text-primary'
 								: 'border-white/10 bg-white/5 text-white/45 hover:text-white'}"
 							aria-pressed={isActiveSource(audio, option.id)}
@@ -1152,7 +1153,10 @@
 							type="button"
 							onclick={() => pickSource(audio, option.id, option.lang)}
 							title={option.provider ? `${option.label} (${option.provider})` : option.label}
-							class="server-btn-enhanced cursor-pointer rounded border px-2 py-0.5 text-[10px] font-bold tracking-wide transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary {isActiveSource(audio, option.id)
+							class="server-btn-enhanced cursor-pointer rounded border px-2 py-0.5 text-[10px] font-bold tracking-wide transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary {isActiveSource(
+								audio,
+								option.id
+							)
 								? 'border-primary/40 bg-primary/15 text-primary'
 								: 'border-white/10 bg-white/5 text-white/45 hover:text-white'}"
 							aria-pressed={isActiveSource(audio, option.id)}
@@ -1502,14 +1506,8 @@
 										isMp4={isMp4Source(selectedServer?.kind)}
 										audio={lang === 'dub' ? 'dub' : 'sub'}
 										subtitles={toV1Subtitles(selectedServer?.subtitles ?? [])}
-										intro={selectedServer?.intro ??
-											markers?.intro ??
-											skipSpans.intro ??
-											null}
-										outro={selectedServer?.outro ??
-											markers?.outro ??
-											skipSpans.outro ??
-											null}
+										intro={selectedServer?.intro ?? markers?.intro ?? skipSpans.intro ?? null}
+										outro={selectedServer?.outro ?? markers?.outro ?? skipSpans.outro ?? null}
 										thumbnails={selectedServer?.thumbnails ??
 											servers.find((s: any) => s.thumbnails)?.thumbnails ??
 											''}
@@ -2069,7 +2067,7 @@
 						placeholder="Search episodes..."
 						aria-label="Search episodes"
 						bind:value={query}
-						class="w-full rounded-lg border border-white/[0.08] bg-white/[0.04] px-3 py-2 pr-10 text-xs font-medium text-white transition duration-200 outline-none placeholder-zinc-400 focus:border-primary/50 focus:bg-white/[0.06] focus:ring-2 focus:ring-primary/20"
+						class="w-full rounded-lg border border-white/[0.08] bg-white/[0.04] px-3 py-2 pr-10 text-xs font-medium text-white transition duration-200 outline-none placeholder-zinc-400 focus:bg-white/[0.06] focus:ring-2"
 						type="text"
 					/>
 					<div class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 transform">
