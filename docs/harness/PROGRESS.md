@@ -4630,3 +4630,23 @@ Christmas written up in `docs/parity/COMPONENTS.md`.
 
 Next: remaining investigator notes (carousel autoplay timing, profile tabs) and any new
 deltas the owner reports.
+
+## 2026-12-16 — public profile item (1 of the remaining queue)
+
+Done: all three public-profile surfaces cloned from live captures and deployed.
+- Level crest → `PROFILE STATS` radar card (`GRIND/YAPPER/SUPPORT/BINGE/STREAK`, `▾ value` chips,
+  `USR_ID // @NAME`, dashed rule, footer brand + `DATA_LINK_SECURE / SYS.REPORT`, floating tools).
+- Name row → `Profile options` dropdown (`Also known as #handle`, `Copy Profile URL`) + activity link.
+- XP block → `XP details and daily limits` line under the bar.
+- `/@name/activity` → past-year heatmap, library donut + percentage bars, `30 days | 90 days | 1 year |
+  All time` tabs, six tiles, `Watch time` / `Top genres` / `When they watch` / `Most watched` panels.
+All numbers come from the real `/api/v1/public/<name>/stats` payload; both v2 accounts are empty, so the
+page renders the reference's empty-state wording rather than invented data.
+
+Reference captures kept in `docs/parity/ref-{profile,profile-public,activity,stats-card}-1440.png`,
+our captures in `docs/parity/ours-{profile,stats-card}-*.png` and `ours-activity-1440.png`.
+Note for the next pass: the reference draws the radar's bottom chips further out than ours; ours are
+pulled inside the card to avoid clipping, which is the documented intentional difference.
+
+Next in queue: leaderboard layout re-check, notifications dropdown/page, carousel truncation+drag,
+header EN/JP fade, random full data, W2G per-tab empty states, red-outline inputs, snow placement.
