@@ -1182,6 +1182,12 @@
 		}
 		return out;
 	};
+	// The row ships in the document before any provider answers, so the buttons are
+	// there in the first paint instead of appearing a resolve later. Real sources
+	// replace these the moment the sweep for this episode lands.
+	const PLACEHOLDER_LADDER: ServerChoice[] = ['HD-2', 'HD-1', 'HD-3', 'HD-4', 'HD-5', 'HD-6'].map(
+		(id) => ({ id, label: id, provider: '', lang: '' }) as ServerChoice
+	);
 	// Live viewers come from our own heartbeat; until the first beat lands the
 	// server-rendered count is the best guess.
 	let liveWatching = $state<number | null>(null);
@@ -1240,11 +1246,12 @@
 
 {#snippet serverRows()}
 	{#each audioRows as [label, audio] (audio)}
-		{@const options = audio === 'hsub' ? hdChoices : namesFor(audio)}
+		{@const resolved = audio === 'hsub' ? hdChoices : namesFor(audio)}
 		{@const answered = resolvedByKey.some(
 			(entry) => entry.key === `${anime?.anime_id}:${epNumber}:${audio}`
 		)}
-		{@const empty = (answered && options.length === 0) || (audio === 'dub' && !dubAvailable)}
+		{@const empty = (answered && resolved.length === 0) || (audio === 'dub' && !dubAvailable)}
+		{@const options = resolved.length || answered || empty ? resolved : PLACEHOLDER_LADDER}
 		<div class="flex w-full flex-row items-center gap-3">
 			<span
 				class="flex w-[70px] flex-shrink-0 flex-row items-center gap-1.5 text-xs font-bold tracking-wider whitespace-nowrap text-zinc-400"
