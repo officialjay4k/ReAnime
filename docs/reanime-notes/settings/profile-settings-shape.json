@@ -1,0 +1,421 @@
+{
+ "tabs": [
+  {
+   "t": "Account",
+   "href": "/profile",
+   "cls": "sb-item c-1ivvt36"
+  },
+  {
+   "t": "Preferences",
+   "href": "/profile/preferences",
+   "cls": "sb-item c-1ivvt36"
+  },
+  {
+   "t": "Sync",
+   "href": "/profile/sync",
+   "cls": "sb-item c-1ivvt36"
+  },
+  {
+   "t": "Security",
+   "href": "/profile/security",
+   "cls": "sb-item c-1ivvt36"
+  },
+  {
+   "t": "Home",
+   "href": "/home",
+   "cls": "sb-item c-1ivvt36"
+  },
+  {
+   "t": "Search",
+   "href": "/search",
+   "cls": "sb-item c-1ivvt36"
+  },
+  {
+   "t": "Random",
+   "href": "/random",
+   "cls": "sb-item c-1ivvt36"
+  },
+  {
+   "t": "Schedule",
+   "href": "/schedule",
+   "cls": "sb-item c-1ivvt36"
+  },
+  {
+   "t": "Community 99+",
+   "href": "/community",
+   "cls": "sb-item c-1ivvt36"
+  },
+  {
+   "t": "News",
+   "href": "/news",
+   "cls": "sb-item c-1ivvt36"
+  },
+  {
+   "t": "More",
+   "href": null,
+   "cls": "sb-item sb-more-toggle c-1ivvt36"
+  },
+  {
+   "t": "Watch2gether",
+   "href": "/watch2gether",
+   "cls": "sb-item c-1ivvt36"
+  },
+  {
+   "t": "Leaderboard",
+   "href": "/leaderboard",
+   "cls": "sb-item c-1ivvt36"
+  },
+  {
+   "t": "Requests",
+   "href": "/requests",
+   "cls": "sb-item c-1ivvt36"
+  },
+  {
+   "t": "Guides",
+   "href": "/guides",
+   "cls": "sb-item c-1ivvt36"
+  },
+  {
+   "t": "Support",
+   "href": "/support",
+   "cls": "sb-item c-1ivvt36"
+  },
+  {
+   "t": "Hide sidebar",
+   "href": null,
+   "cls": "sb-item c-1ivvt36"
+  },
+  {
+   "t": "Account",
+   "href": null,
+   "cls": "sidebar-nav-item c-vqvdfg"
+  },
+  {
+   "t": "Preferences",
+   "href": null,
+   "cls": "sidebar-nav-item c-vqvdfg"
+  },
+  {
+   "t": "Sync",
+   "href": null,
+   "cls": "sidebar-nav-item c-vqvdfg"
+  }
+ ],
+ "sections": [
+  "Settings",
+  "Account info",
+  "Settings",
+  "Account Info",
+  "Account",
+  "itzjay4kTV",
+  "Preferences",
+  "Playback",
+  "Auto play",
+  "Auto next episode",
+  "Skip intro automatically",
+  "Skip outro automatically",
+  "Default to Dubbed",
+  "Display",
+  "Show comments",
+  "Dim watched episodes",
+  "Global chat",
+  "Sidebar",
+  "Anime titles",
+  "Disable Ads",
+  "Notifications",
+  "Browser Notifications",
+  "Friend activity",
+  "News",
+  "Episode Notifications",
+  "Privacy",
+  "Who can see your watchlist",
+  "Who can see what you're watching",
+  "Tracking",
+  "Sync threshold",
+  "Sync",
+  "AniList Sync",
+  "Security",
+  "Change Email Address"
+ ],
+ "controls": [
+  {
+   "tag": "BUTTON",
+   "type": "button",
+   "name": null,
+   "ph": null,
+   "val": null,
+   "checked": "false",
+   "label": "EN JP 29"
+  },
+  {
+   "tag": "BUTTON",
+   "type": "button",
+   "name": null,
+   "ph": null,
+   "val": null,
+   "checked": "false",
+   "label": "EN JP 29"
+  },
+  {
+   "tag": "INPUT",
+   "type": "file",
+   "name": null,
+   "ph": null,
+   "val": "",
+   "checked": null,
+   "label": "Synced To Cloud itzjay4kTV Joined July 28, 2"
+  },
+  {
+   "tag": "INPUT",
+   "type": "file",
+   "name": null,
+   "ph": null,
+   "val": "",
+   "checked": null,
+   "label": ""
+  },
+  {
+   "tag": "INPUT",
+   "type": "text",
+   "name": null,
+   "ph": "username",
+   "val": "itzjay4kTV",
+   "checked": null,
+   "label": "Username 3-10 characters, letters and number"
+  },
+  {
+   "tag": "INPUT",
+   "type": "text",
+   "name": null,
+   "ph": "Display Name",
+   "val": "",
+   "checked": null,
+   "label": "Display Name How others see your name. Up to"
+  },
+  {
+   "tag": "TEXTAREA",
+   "type": null,
+   "name": null,
+   "ph": "Write something about yourself...",
+   "val": null,
+   "checked": null,
+   "label": "Bio Tell others a bit about you. 0/500"
+  },
+  {
+   "tag": "INPUT",
+   "type": "url",
+   "name": null,
+   "ph": "https://yoursite.com",
+   "val": "",
+   "checked": null,
+   "label": "Website"
+  },
+  {
+   "tag": "INPUT",
+   "type": "radio",
+   "name": "notifLang",
+   "ph": null,
+   "val": "all",
+   "checked": null,
+   "label": "All (Sub & Dub)"
+  },
+  {
+   "tag": "INPUT",
+   "type": "radio",
+   "name": "notifLang",
+   "ph": null,
+   "val": "sub",
+   "checked": null,
+   "label": "Subbed Only"
+  },
+  {
+   "tag": "INPUT",
+   "type": "radio",
+   "name": "notifLang",
+   "ph": null,
+   "val": "dub",
+   "checked": null,
+   "label": "Dubbed Only"
+  },
+  {
+   "tag": "INPUT",
+   "type": "checkbox",
+   "name": null,
+   "ph": null,
+   "val": "on",
+   "checked": null,
+   "label": "Watching"
+  },
+  {
+   "tag": "INPUT",
+   "type": "checkbox",
+   "name": null,
+   "ph": null,
+   "val": "on",
+   "checked": null,
+   "label": "Rewatching"
+  },
+  {
+   "tag": "INPUT",
+   "type": "checkbox",
+   "name": null,
+   "ph": null,
+   "val": "on",
+   "checked": null,
+   "label": "Planning"
+  },
+  {
+   "tag": "INPUT",
+   "type": "checkbox",
+   "name": null,
+   "ph": null,
+   "val": "on",
+   "checked": null,
+   "label": "Paused"
+  },
+  {
+   "tag": "INPUT",
+   "type": "checkbox",
+   "name": null,
+   "ph": null,
+   "val": "on",
+   "checked": null,
+   "label": "Completed"
+  },
+  {
+   "tag": "INPUT",
+   "type": "checkbox",
+   "name": null,
+   "ph": null,
+   "val": "on",
+   "checked": null,
+   "label": "Dropped"
+  },
+  {
+   "tag": "INPUT",
+   "type": "range",
+   "name": null,
+   "ph": null,
+   "val": "80",
+   "checked": null,
+   "label": "80%"
+  },
+  {
+   "tag": "INPUT",
+   "type": "file",
+   "name": null,
+   "ph": null,
+   "val": "",
+   "checked": null,
+   "label": "Data Management Export your watchlist for ba"
+  },
+  {
+   "tag": "INPUT",
+   "type": "password",
+   "name": null,
+   "ph": "••••••••",
+   "val": "",
+   "checked": null,
+   "label": ""
+  },
+  {
+   "tag": "INPUT",
+   "type": "password",
+   "name": null,
+   "ph": "Min 8 characters",
+   "val": "",
+   "checked": null,
+   "label": ""
+  },
+  {
+   "tag": "INPUT",
+   "type": "password",
+   "name": null,
+   "ph": "••••••••",
+   "val": "",
+   "checked": null,
+   "label": "Confirm New Password Re-enter your new passw"
+  },
+  {
+   "tag": "INPUT",
+   "type": "email",
+   "name": null,
+   "ph": "new-email@example.com",
+   "val": "",
+   "checked": null,
+   "label": "New Email Address"
+  },
+  {
+   "tag": "INPUT",
+   "type": "password",
+   "name": null,
+   "ph": "••••••••",
+   "val": "",
+   "checked": null,
+   "label": ""
+  },
+  {
+   "tag": "TEXTAREA",
+   "type": null,
+   "name": null,
+   "ph": "Say something to the room…",
+   "val": null,
+   "checked": null,
+   "label": ""
+  },
+  {
+   "tag": "BUTTON",
+   "type": null,
+   "name": null,
+   "ph": null,
+   "val": null,
+   "checked": "true",
+   "label": "👍❤️😂😮😭🔥"
+  },
+  {
+   "tag": "BUTTON",
+   "type": null,
+   "name": null,
+   "ph": null,
+   "val": null,
+   "checked": "false",
+   "label": "👍❤️😂😮😭🔥"
+  },
+  {
+   "tag": "BUTTON",
+   "type": null,
+   "name": null,
+   "ph": null,
+   "val": null,
+   "checked": "false",
+   "label": "👍❤️😂😮😭🔥"
+  },
+  {
+   "tag": "BUTTON",
+   "type": null,
+   "name": null,
+   "ph": null,
+   "val": null,
+   "checked": "false",
+   "label": "👍❤️😂😮😭🔥"
+  },
+  {
+   "tag": "BUTTON",
+   "type": null,
+   "name": null,
+   "ph": null,
+   "val": null,
+   "checked": "false",
+   "label": "👍❤️😂😮😭🔥"
+  },
+  {
+   "tag": "BUTTON",
+   "type": null,
+   "name": null,
+   "ph": null,
+   "val": null,
+   "checked": "false",
+   "label": "👍❤️😂😮😭🔥"
+  }
+ ]
+}

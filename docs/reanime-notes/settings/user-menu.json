@@ -1,0 +1,272 @@
+[
+ {
+  "tag": "BUTTON",
+  "href": null,
+  "t": "Search anime... ⌘ S",
+  "cls": "hidden min-w-[260px] items-center gap-3 rounded-xl"
+ },
+ {
+  "tag": "BUTTON",
+  "href": null,
+  "t": "EN JP",
+  "cls": "title-lang mr-1 c-1xr3cp0"
+ },
+ {
+  "tag": "A",
+  "href": "/profile",
+  "t": "Profile",
+  "cls": "group flex w-full items-center gap-2.5 rounded-md "
+ },
+ {
+  "tag": "A",
+  "href": "/@itzjay4kTV",
+  "t": "Public Profile",
+  "cls": "group flex w-full items-center gap-2.5 rounded-md "
+ },
+ {
+  "tag": "A",
+  "href": "/watchlist",
+  "t": "Watchlist",
+  "cls": "group flex w-full items-center gap-2.5 rounded-md "
+ },
+ {
+  "tag": "A",
+  "href": "/lists",
+  "t": "My Lists",
+  "cls": "group flex w-full items-center gap-2.5 rounded-md "
+ },
+ {
+  "tag": "A",
+  "href": "/shop",
+  "t": "Shop",
+  "cls": "group flex w-full items-center gap-2.5 rounded-md "
+ },
+ {
+  "tag": "A",
+  "href": "/friends",
+  "t": "Friends",
+  "cls": "group flex w-full items-center gap-2.5 rounded-md "
+ },
+ {
+  "tag": "A",
+  "href": "/continue-watching",
+  "t": "Continue Watching",
+  "cls": "group flex w-full items-center gap-2.5 rounded-md "
+ },
+ {
+  "tag": "A",
+  "href": "/notifications",
+  "t": "Notifications",
+  "cls": "group flex w-full items-center gap-2.5 rounded-md "
+ },
+ {
+  "tag": "BUTTON",
+  "href": null,
+  "t": "Sign Out",
+  "cls": "group mt-1 flex w-full items-center gap-2.5 rounde"
+ },
+ {
+  "tag": "BUTTON",
+  "href": null,
+  "t": "Watch Now",
+  "cls": "group relative flex -skew-x-12 items-center justif"
+ },
+ {
+  "tag": "BUTTON",
+  "href": null,
+  "t": "Details",
+  "cls": "group relative flex -skew-x-12 items-center justif"
+ },
+ {
+  "tag": "BUTTON",
+  "href": null,
+  "t": "Watch Now",
+  "cls": "group relative flex -skew-x-12 items-center justif"
+ },
+ {
+  "tag": "BUTTON",
+  "href": null,
+  "t": "Details",
+  "cls": "group relative flex -skew-x-12 items-center justif"
+ },
+ {
+  "tag": "BUTTON",
+  "href": null,
+  "t": "Watch Now",
+  "cls": "group relative flex -skew-x-12 items-center justif"
+ },
+ {
+  "tag": "BUTTON",
+  "href": null,
+  "t": "Details",
+  "cls": "group relative flex -skew-x-12 items-center justif"
+ },
+ {
+  "tag": "BUTTON",
+  "href": null,
+  "t": "Watch Now",
+  "cls": "group relative flex -skew-x-12 items-center justif"
+ },
+ {
+  "tag": "BUTTON",
+  "href": null,
+  "t": "Details",
+  "cls": "group relative flex -skew-x-12 items-center justif"
+ },
+ {
+  "tag": "BUTTON",
+  "href": null,
+  "t": "Watch Now",
+  "cls": "group relative flex -skew-x-12 items-center justif"
+ },
+ {
+  "tag": "BUTTON",
+  "href": null,
+  "t": "Details",
+  "cls": "group relative flex -skew-x-12 items-center justif"
+ },
+ {
+  "tag": "BUTTON",
+  "href": null,
+  "t": "Watch Now",
+  "cls": "group relative flex -skew-x-12 items-center justif"
+ },
+ {
+  "tag": "BUTTON",
+  "href": null,
+  "t": "Details",
+  "cls": "group relative flex -skew-x-12 items-center justif"
+ },
+ {
+  "tag": "BUTTON",
+  "href": null,
+  "t": "Watch Now",
+  "cls": "group relative flex -skew-x-12 items-center justif"
+ },
+ {
+  "tag": "BUTTON",
+  "href": null,
+  "t": "Details",
+  "cls": "group relative flex -skew-x-12 items-center justif"
+ },
+ {
+  "tag": "BUTTON",
+  "href": null,
+  "t": "Watch Now",
+  "cls": "group relative flex -skew-x-12 items-center justif"
+ },
+ {
+  "tag": "BUTTON",
+  "href": null,
+  "t": "Details",
+  "cls": "group relative flex -skew-x-12 items-center justif"
+ },
+ {
+  "tag": "BUTTON",
+  "href": null,
+  "t": "Watch Now",
+  "cls": "group relative flex -skew-x-12 items-center justif"
+ },
+ {
+  "tag": "BUTTON",
+  "href": null,
+  "t": "Details",
+  "cls": "group relative flex -skew-x-12 items-center justif"
+ },
+ {
+  "tag": "BUTTON",
+  "href": null,
+  "t": "Watch Now",
+  "cls": "group relative flex -skew-x-12 items-center justif"
+ },
+ {
+  "tag": "BUTTON",
+  "href": null,
+  "t": "Details",
+  "cls": "group relative flex -skew-x-12 items-center justif"
+ },
+ {
+  "tag": "A",
+  "href": "https://reindex.to",
+  "t": "Domain List update Psst!! you know",
+  "cls": "notice-link c-1744olk"
+ },
+ {
+  "tag": "A",
+  "href": "https://discord.com/invite/SMNYA4Q6vD",
+  "t": "Discord",
+  "cls": "notice-cta c-1744olk"
+ },
+ {
+  "tag": "A",
+  "href": "/anime/yuusanchi-from-yuuhachi-dg5p8n",
+  "t": "02:00 Yuusanchi! from Yuuhachi TV_",
+  "cls": "group sched-row relative mx-2 flex h-[40px] items-"
+ },
+ {
+  "tag": "A",
+  "href": "/anime/hello-i-am-a-witch-and-my-crush-wants-me-to-make-a-love-potion-45tppp",
+  "t": "12:31 Hello, I am a Witch and my C",
+  "cls": "group sched-row relative mx-2 flex h-[40px] items-"
+ },
+ {
+  "tag": "A",
+  "href": "/anime/so-what-s-wrong-with-getting-reborn-as-a-goblin-5ykheh",
+  "t": "13:01 So What's Wrong with Getting",
+  "cls": "group sched-row relative mx-2 flex h-[40px] items-"
+ },
+ {
+  "tag": "A",
+  "href": "/anime/psyren-9qpamm",
+  "t": "14:30 PSYREN TV EP 9",
+  "cls": "group sched-row relative mx-2 flex h-[40px] items-"
+ },
+ {
+  "tag": "A",
+  "href": "/anime/psyren-9qpamm",
+  "t": "14:30 PSYREN Dub TV EP 7",
+  "cls": "group sched-row relative mx-2 flex h-[40px] items-"
+ },
+ {
+  "tag": "A",
+  "href": "/anime/magical-girl-raising-project-restart-3de9fa",
+  "t": "17:30 MAGICAL GIRL RAISING PROJECT",
+  "cls": "group sched-row relative mx-2 flex h-[40px] items-"
+ },
+ {
+  "tag": "A",
+  "href": "/anime/chiikawa-8qhjhy",
+  "t": "Delayed 22:40 Chiikawa TV_SHORT EP",
+  "cls": "group sched-row relative mx-2 flex h-[40px] items-"
+ },
+ {
+  "tag": "A",
+  "href": "/community",
+  "t": "View more",
+  "cls": "view-more pb-3 c-g475fm"
+ },
+ {
+  "tag": "BUTTON",
+  "href": null,
+  "t": "EN / JP",
+  "cls": "group flex items-center gap-1 rounded-lg p-1.5 tex"
+ },
+ {
+  "tag": "BUTTON",
+  "href": null,
+  "t": "I agree",
+  "cls": "gc-rules-ok c-87anbi"
+ },
+ {
+  "tag": "BUTTON",
+  "href": null,
+  "t": "Done",
+  "cls": "gc-rules-ok c-87anbi"
+ },
+ {
+  "tag": "BUTTON",
+  "href": null,
+  "t": "Open global chat. ☆𝕋𝕠𝕪𝕚𝕟☆ tha",
+  "cls": "gc-live c-87anbi"
+ }
+]

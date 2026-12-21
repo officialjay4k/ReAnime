@@ -1,0 +1,212 @@
+{
+ "heads": [
+  "Settings",
+  "Account info",
+  "Settings",
+  "Account Info",
+  "Account",
+  "itzjay4kTV",
+  "Preferences",
+  "Playback",
+  "Auto play",
+  "Auto next episode",
+  "Skip intro automatically",
+  "Skip outro automatically",
+  "Default to Dubbed",
+  "Display",
+  "Show comments",
+  "Dim watched episodes",
+  "Global chat",
+  "Sidebar",
+  "Anime titles",
+  "Disable Ads",
+  "Notifications",
+  "Browser Notifications",
+  "Friend activity",
+  "News",
+  "Episode Notifications",
+  "Privacy",
+  "Who can see your watchlist",
+  "Who can see what you're watching",
+  "Tracking",
+  "Sync threshold",
+  "Sync",
+  "AniList Sync",
+  "Security",
+  "Change Email Address"
+ ],
+ "buttons": [
+  "Search anime... ⌘ S",
+  "EN JP",
+  "29",
+  "More",
+  "Hide sidebar",
+  "User ID 6a691ea7b8c0161bead7",
+  "Email itzjay4kyt@gmail.com",
+  "Account",
+  "Preferences",
+  "Sync",
+  "Security",
+  "Account",
+  "Preferences",
+  "Sync",
+  "Security",
+  "Verify Email",
+  "Sign Out",
+  "Save Changes",
+  "Manage",
+  "Everyone",
+  "Friends",
+  "Nobody",
+  "Everyone",
+  "Friends",
+  "Nobody",
+  "AniList",
+  "Connect",
+  "Export",
+  "Import",
+  "Download"
+ ],
+ "fields": [
+  {
+   "type": "file",
+   "ph": null,
+   "val": "",
+   "name": null
+  },
+  {
+   "type": "file",
+   "ph": null,
+   "val": "",
+   "name": null
+  },
+  {
+   "type": "text",
+   "ph": "username",
+   "val": "itzjay4kTV",
+   "name": null
+  },
+  {
+   "type": "text",
+   "ph": "Display Name",
+   "val": "",
+   "name": null
+  },
+  {
+   "type": null,
+   "ph": "Write something about yourself...",
+   "val": "",
+   "name": null
+  },
+  {
+   "type": "url",
+   "ph": "https://yoursite.com",
+   "val": "",
+   "name": null
+  },
+  {
+   "type": "radio",
+   "ph": null,
+   "val": "all",
+   "name": "notifLang"
+  },
+  {
+   "type": "radio",
+   "ph": null,
+   "val": "sub",
+   "name": "notifLang"
+  },
+  {
+   "type": "radio",
+   "ph": null,
+   "val": "dub",
+   "name": "notifLang"
+  },
+  {
+   "type": "checkbox",
+   "ph": null,
+   "val": "on",
+   "name": null
+  },
+  {
+   "type": "checkbox",
+   "ph": null,
+   "val": "on",
+   "name": null
+  },
+  {
+   "type": "checkbox",
+   "ph": null,
+   "val": "on",
+   "name": null
+  },
+  {
+   "type": "checkbox",
+   "ph": null,
+   "val": "on",
+   "name": null
+  },
+  {
+   "type": "checkbox",
+   "ph": null,
+   "val": "on",
+   "name": null
+  },
+  {
+   "type": "checkbox",
+   "ph": null,
+   "val": "on",
+   "name": null
+  },
+  {
+   "type": "range",
+   "ph": null,
+   "val": "80",
+   "name": null
+  },
+  {
+   "type": "file",
+   "ph": null,
+   "val": "",
+   "name": null
+  },
+  {
+   "type": "password",
+   "ph": "••••••••",
+   "val": "",
+   "name": null
+  },
+  {
+   "type": "password",
+   "ph": "Min 8 characters",
+   "val": "",
+   "name": null
+  },
+  {
+   "type": "password",
+   "ph": "••••••••",
+   "val": "",
+   "name": null
+  },
+  {
+   "type": "email",
+   "ph": "new-email@example.com",
+   "val": "",
+   "name": null
+  },
+  {
+   "type": "password",
+   "ph": "••••••••",
+   "val": "",
+   "name": null
+  },
+  {
+   "type": null,
+   "ph": "Say something to the room…",
+   "val": "",
+   "name": null
+  }
+ ],
+ "namePlate": [],
+ "text": "Search anime... ⌘ S EN JP 29 SETTINGS Account Preferences Sync Security Home Search Random Schedule Community 99+ News More Watch2gether Leaderboard Requests Guides Support Hide sidebar ACCOUNT INFO User ID 6a691ea7b8c0161bead7 Email itzjay4kyt@gmail.com Status Unverified Account Synced To Cloud itzjay4kTV Joined July 28, 2026 · 4 months ago Max upload size 1MB (JPEG, PNG, GIF, WEBP) Verify Email Sign Out Username 3-10 characters, letters and numbers only. Display Name How others see your name. Up to 32 characters. Bio Tell others a bit about you. 0/500 Website Save Changes Preferences Playback Auto play Automatically start playing when you navigate to a watch page. Auto play Auto next episode Automatically play the next episode when the current one finishes. Auto next episode Skip intro automatically Automatically skip intro sequences when detected. Skip intro automatically Skip outro automatically Automatically skip outro/ending sequences when detected. Skip outro automatically Default to Dubbed When available, prefer dubbed audio over subbed. Prefer Dub Display Show comments Display the comments section on the watch page. Show comments Dim watched episodes Fade out episodes you'"
+}

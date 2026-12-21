@@ -1,0 +1,22 @@
+[
+ {
+  "url": "/api/v1/notifications/count",
+  "status": 200,
+  "body": "{\"anime\":29,\"community\":0,\"friends\":0,\"success\":true,\"system\":0,\"total\":29}"
+ },
+ {
+  "url": "/api/v1/notifications/count",
+  "status": 200,
+  "body": "{\"anime\":29,\"community\":0,\"friends\":0,\"success\":true,\"system\":0,\"total\":29}"
+ },
+ {
+  "url": "/api/v1/notifications/community?page=1",
+  "status": 200,
+  "body": "{\"current_page\":1,\"has_more\":false,\"next_before\":\"\",\"notifications\":[],\"page\":1,\"success\":true,\"total\":0,\"total_pages\":0,\"type\":\"\"}"
+ },
+ {
+  "url": "/api/v1/notifications/system?page=1",
+  "status": 200,
+  "body": "{\"current_page\":1,\"has_more\":false,\"next_before\":\"\",\"notifications\":[{\"id\":\"6a71b816adf69a5cffa6\",\"message\":\"Your request for \\\"Kuroinu ～The proud saint is stained with white filth～\\\" is now available!\",\"time\":\"4 months ago\",\"link\":\"/anime/kuroinu-the-proud-saint-is-stained-with-white-filth-umy3fz?nid=6a71b816adf69a5cffa6\",\"image\":\"https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/nx11827-d7FVq30k6SU3.jpg\",\"belongs\":\"System\",\"isCommunity\":false,\"isRead\":true},{\"id\":\"6a718a6ff2f91c4730fe\",\"message\":\"Your request for \\\"Mushoku Tensei: Jobless Reincarnation Cour 2 - Eris the Goblin Slayer\\\" is now available!\",\"time\":\"4 months ago\",\"link\":\"/anime/mushoku-tensei-jobless-reincarnation-cour-2-eris-the-goblin-slayer-nff2cy?nid=6a718a6ff2f91c4730fe\",\"image\":\"https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx141534-Tmnlz4mvYhaU.jpg\",\"belongs\":\"System\",\"isCommunity\":false,\"isRead\":true}],\"page\":1,\"success\":true,\"total\":2,\"total_pages\":1,\"type\":\"\"}"
+ }
+]

@@ -1900,3 +1900,27 @@ here: no Upstash or `REDIS_URL` credential is present, and the Worker's own secr
 not readable with the token supplied. It becomes irrelevant the moment the current
 build deploys, because the current code never reads Redis — Postgres is the store, and
 its copy is now clean.
+
+## D — Episode cards carry no language chips
+
+Our episode rows drew `Sub` / `Dub` / `Filler` chips. The reference draws none of
+them anywhere: the watch page's episode cells are numbered tiles whose language
+rides on the link's `title="Sub • Dub"`, the anime page shows only `Subbed` /
+`Dubbed` counters in its Stats block, and the word "Filler" does not appear in
+any of the 133 JavaScript chunks the site ships. `is_filler` and `is_recap`
+exist in `/api/v1/anime/<slug>/episodes` but reach no badge in the UI.
+
+The chips are removed rather than restyled, and the tooltip now carries the
+language on both the grid tile and the list row. Filler rows are no longer
+tinted amber, since the reference leaves every non-current tile neutral.
+Evidence: `docs/reanime-notes/episode-badges/FINDINGS.md`.
+
+## D — A signed-out viewer writes nothing to the store
+
+Continue Watching for guests is rebuilt from this device on every load, from the
+site's own key `project_r_progress:<animeId>:<episodeId>` holding
+`{currentTime,duration,timestamp,episodeNumber,server,language}`. The watch page's
+progress POST and the watch-room presence heartbeat are both skipped when there
+is no session, so a guest visit produces no mutating request at all — verified by
+recording every `POST`/`PUT`/`PATCH`/`DELETE` across home, anime, watch, search
+and schedule.

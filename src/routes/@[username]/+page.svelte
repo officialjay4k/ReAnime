@@ -4,6 +4,7 @@
 	import AnimeCard from '$lib/components/AnimeCard.svelte';
 	import { toasts } from '$lib/stores/app.svelte';
 	import { etDate } from '$lib/time';
+import { tierForLevel } from '$lib/tier';
 
 	const data = $derived(page.data as any);
 	const user = $derived(data.user);
@@ -12,6 +13,7 @@
 	const joined = $derived(user?.joinDate ? etDate(user.joinDate) : '');
 	const into = $derived(Math.max(0, xp.xpIntoLevel ?? 0));
 	const need = $derived(Math.max(1, xp.xpLevelCost ?? 1));
+	const tier = $derived(tierForLevel(xp.level));
 	const intoLabel = $derived((into * 100).toLocaleString('en-US'));
 	const needLabel = $derived((need * 100).toLocaleString('en-US'));
 	const pct = $derived(Math.min(100, (into / need) * 100));
@@ -62,7 +64,7 @@
 
 				<div class="pf-meta">
 					<div class="pf-name-row">
-						<h1 class="pf-name">{user?.displayName || user?.username}</h1>
+						<h1 class="pf-name {tier.nameTrophyClass}">{user?.displayName || user?.username}</h1>
 						<div class="pf-icons">
 							<a href="/support" aria-label="About this profile">
 								<svg
@@ -342,7 +344,6 @@
 		font-size: 30px;
 		line-height: 1.15;
 		font-weight: 800;
-		color: #fff;
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;

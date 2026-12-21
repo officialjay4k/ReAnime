@@ -1,0 +1,24 @@
+[
+ {
+  "t": "Subbed",
+  "cls": "text-xs text-gray-400 c-ri4s1l",
+  "color": "oklch(0.707 0.022 261.325)",
+  "bg": "rgba(0, 0, 0, 0)",
+  "fs": "12px",
+  "fw": "400",
+  "pad": "0px",
+  "r": "0px",
+  "ls": "normal"
+ },
+ {
+  "t": "Dubbed",
+  "cls": "text-xs text-gray-400 c-ri4s1l",
+  "color": "oklch(0.707 0.022 261.325)",
+  "bg": "rgba(0, 0, 0, 0)",
+  "fs": "12px",
+  "fw": "400",
+  "pad": "0px",
+  "r": "0px",
+  "ls": "normal"
+ }
+]

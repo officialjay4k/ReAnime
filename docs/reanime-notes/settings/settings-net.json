@@ -1,0 +1,72 @@
+[
+ {
+  "url": "/api/v1/notifications/count",
+  "status": 200,
+  "body": "{\"anime\":29,\"community\":0,\"friends\":0,\"success\":true,\"system\":0,\"total\":29}"
+ },
+ {
+  "url": "/api/v1/friends/requests",
+  "status": 200,
+  "body": "{\"incoming\":[],\"outgoing\":[],\"success\":true}"
+ },
+ {
+  "url": "/api/v1/user/ws-ticket",
+  "status": 200,
+  "body": "{\"ticket\":\"aXR6amF5NGtUVg|VXNlcg||1797819718|p|f9844f8e9bfe383c03c266f6a3a9704f17336fcf5cb71f719968c498fbc92ef0\"}"
+ },
+ {
+  "url": "/api/v1/user/level-ups",
+  "status": 200,
+  "body": "{\"levels\":[]}"
+ },
+ {
+  "url": "/api/v1/user/settings",
+  "status": 200,
+  "body": "{\"defaultLang\":true,\"skipIntro\":true,\"skipOutro\":true,\"autoNext\":true,\"autoPlay\":false,\"showComments\":false,\"publicWatchlist\":false,\"syncPercentage\":80,\"notifLang\":\"all\",\"notifFolders\":[\"PAUSED\",\"PLANNING\",\"WATCHING\"],\"hideWatching\":false,\"watchingVisibility\":\"public\",\"watchlistVisibility\":\"private\",\"notifFriends\":true,\"notifNews\":true,\"friendActivity\":true}"
+ },
+ {
+  "url": "/api/v1/friends/presence-grant",
+  "status": 200,
+  "body": "{\"expiresAt\":1797820018,\"grant\":\"aXR6amF5NGtUVg|1797820018||362437263b1fa2d29e729b4460f92355d01e58f4676fdb2fdae6a2405d9dc4a4\",\"success\":true,\"usernames\":[]}"
+ },
+ {
+  "url": "/api/v1/community/unread-count",
+  "status": 200,
+  "body": "{\"unread_count\":4166}"
+ },
+ {
+  "url": "/api/v1/friends/presence-grant",
+  "status": 200,
+  "body": "{\"expiresAt\":1797820023,\"grant\":\"aXR6amF5NGtUVg|1797820023||b4c5b097ef57983f69040732cc571b53726efb42813c1f9090c61112282372b2\",\"success\":true,\"usernames\":[]}"
+ },
+ {
+  "url": "/api/v1/notifications/count",
+  "status": 200,
+  "body": "{\"anime\":29,\"community\":0,\"friends\":0,\"success\":true,\"system\":0,\"total\":29}"
+ },
+ {
+  "url": "/api/v1/community/unread-count",
+  "status": 200,
+  "body": "{\"unread_count\":4166}"
+ },
+ {
+  "url": "/api/v1/user/ws-ticket",
+  "status": 200,
+  "body": "{\"ticket\":\"aXR6amF5NGtUVg|VXNlcg||1797819723|p|6b8f74640084f3e0b0fec6efedded766c8fdc2fe251b14eef5f1f79c4edae628\"}"
+ },
+ {
+  "url": "/api/v1/user/level-ups",
+  "status": 200,
+  "body": "{\"levels\":[]}"
+ },
+ {
+  "url": "/api/v1/user/settings",
+  "status": 200,
+  "body": "{\"defaultLang\":true,\"skipIntro\":true,\"skipOutro\":true,\"autoNext\":true,\"autoPlay\":false,\"showComments\":false,\"publicWatchlist\":false,\"syncPercentage\":80,\"notifLang\":\"all\",\"notifFolders\":[\"PAUSED\",\"PLANNING\",\"WATCHING\"],\"hideWatching\":false,\"watchingVisibility\":\"public\",\"watchlistVisibility\":\"private\",\"notifFriends\":true,\"notifNews\":true,\"friendActivity\":true}"
+ },
+ {
+  "url": "/api/v1/friends/requests",
+  "status": 200,
+  "body": "{\"incoming\":[],\"outgoing\":[],\"success\":true}"
+ }
+]

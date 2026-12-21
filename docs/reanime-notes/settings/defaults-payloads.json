@@ -1,0 +1,66 @@
+{
+ "/api/v1/user": {
+  "status": 200,
+  "body": "{\"session\":{\"sessionId\":\"6b288c0c10e59eef162b\",\"userId\":\"6a691ea7b8c0161bead7\"},\"success\":true,\"user\":{\"ago\":\"4 months ago\",\"avatarFrame\":\"\",\"banner\":\"\",\"bio\":\"\",\"displayName\":\"\",\"email\":\"itzjay4kyt@gmail.com\",\"emailVerified\":false,\"id\":\"6a691ea7b8c0161bead7\",\"isPrivate\":false,\"joinDate\":\"2026-07-28T21:27:03.71Z\",\"name\":\"itzjay4kTV\",\"nameplate\":\"\",\"pfp\":\"\",\"profileEffect\":\"\",\"profileEffectOptions\":null,\"role\":\"User\",\"showOnlineStatus\":false,\"timezone\":\"\",\"titleSeen\":\"\",\"username\":\"itzjay4kTV\",\"website\":\"\"}}"
+ },
+ "/api/v1/user/me": {
+  "status": 401,
+  "body": "{\"error\":\"Unauthorized Access\"}"
+ },
+ "/api/v1/user/profile": {
+  "status": 401,
+  "body": "{\"error\":\"Unauthorized Access\"}"
+ },
+ "/api/v1/user/settings": {
+  "status": 200,
+  "body": "{\"defaultLang\":true,\"skipIntro\":true,\"skipOutro\":true,\"autoNext\":true,\"autoPlay\":false,\"showComments\":false,\"publicWatchlist\":false,\"syncPercentage\":80,\"notifLang\":\"all\",\"notifFolders\":[\"PAUSED\",\"PLANNING\",\"WATCHING\"],\"hideWatching\":false,\"watchingVisibility\":\"public\",\"watchlistVisibility\":\"private\",\"notifFriends\":true,\"notifNews\":true,\"friendActivity\":true}"
+ },
+ "/api/v1/user/inventory": {
+  "status": 401,
+  "body": "{\"error\":\"Unauthorized Access\"}"
+ },
+ "/api/v1/shop": {
+  "status": 200,
+  "body": "{\"categories\":[{\"type\":\"frame\",\"seasonId\":\"christmas-2026\",\"name\":\"Christmas 2026\",\"description\":\"Limited-edition animated winter frames for Christmas 2026.\",\"badge\":\"Shop\",\"items\":[{\"type\":\"frame\",\"id\":\"aurora_ice_fox\",\"name\":\"Aurora Ice Fox\",\"description\":\"White fox ears and a tail tipped with aurora light.\",\"price\":100,\"rarity\":\"mythic\",\"claims\":266,\"seasonId\":\"christmas-2026\"},{\"type\":\"frame\",\"id\":\"aurora_icicles\",\"name\":\"Aurora Icicles\",\"description\":\"A ring of blue ice hung with icicles.\",\"price\":100,\"rarity\":\"mythic\",\"claims\":112,\"seasonId\":\"christmas-2026\"},{\"type\":\"frame\",\"id\":\"frost_seraph\",\"name\":\"Frost Seraph\",\"description\":\"A pair of wings whose feathers are blades of ice.\",\"price\":90,\"rarity\":\"mythic\",\"claims\":104,\"seasonId\":\"christmas-2026\"},{\"type\":\"frame\",\"id\":\"marvel_rivals_s5_5\",\"name\":\"Marvel Rivals S5.5\",\"description\":\"A snowdrift, a decorated tree and presents, with a land shark dressed for the cold.\",\"price\":90,\"rarity\":\"mythic\",\"claims\":29,\"seasonId\":\"christmas-2026\"},{\"type\":\"frame\",\"id\":\"lunar_wolf\",\"name\":\"Lunar Wolf\",\"description\":\"White wolf ears and a frost-blue tail.\",\"price\":90,\"rarity\":\"mythic\",\"claims\":66,\"seasonId\":\"christmas-2026\"},{\"type\":\"frame\",\"id\":\"dream_waves_blue\",\"name\":\"Dream Waves (Blue)\",\"description\":\"Curtains of blue light and stars, like the northern lights.\",\"price\":75,\"rarity\":\"legendary\",\"claims\":66,\"seasonId\":\"christmas-2026\"},{\"type\":\"frame\",\"id\":\"dream_waves_white\",\"name\":\"Dream Waves (White)\",\"description\":\"Curtains of white light and stars, like falling frost.\",\"price\":75,\"rarity\":\"legendary\",\"claims\":58,\"seasonId\":\"christmas-2026\"},{\"type\":\"frame\",\"id\":\"dream_waves_green\",\"name\":\"Dream Waves (Green)\",\"description\":\"Curtains of green light and stars, like the northern lights.\",\"price\":75,\"rarity\":\"legendary\",\"claims\":31,\"seasonId\":\"christmas-2026\"},{\"type\":\"frame\",\"id\":\"snow_leopard\",\"name\":\"Snow Leopard\",\"description\":\"Snow leopard ears and a spotted tail.\",\"price\":75,\"rarity\":\"legendary\",\"claims\":82,\"seasonId\":\"christmas-2026\"},{\"type\":\"frame\",\"id\":\"masters_santiago_dan\",\"name\":\"Masters Santiago Dan\",\"description\":\"A penguin in a knit hat, wrapped round you.\",\"price\":75,\"rarity\":\"legendary\",\"claims\":20,\"seasonId\":\"christmas-2026\"},{\"type\":\"frame\",\"id\":\"black_phone_2\",\"name\":\"Black Phone 2\",\"description\":\"A ring of rough frost with two horns.\",\"price\":65,\"rarity\":\"legendary\",\"claims\":35,\"seasonId\":\"christmas-2026\"},{\"type\":\"frame\",\"id\":\"frosty_helmet\",\"name\":\"Frosty Helmet\",\"description\":\"A helmet and goggles crusted with frost.\",\"price\":65,\"rarity\":\"legendary\",\"claims\":40,\"seasonId\":\"christmas-2026\"},{\"type\":\"frame\",\"id\":\"electric_aura_icy\",\"name\":\"Electric Aura (Icy)\",\"description\":\"A thin ring of crackling pale light.\",\"price\":65,\"rarity\":\"legendary\",\"claims\":65,\"seasonId\":\"christmas-2026\"},{\"type\":\"frame\",\"id\":\"ambient_ripples_arctic\",\"name\":\"Ambient Ripples (Arctic)\",\"description\":\"A soft ring of arctic blue that ripples outward.\",\"price\":50,\"rarity\":\"rare\",\"claims\":71,\"seasonId\":\"ch"
+ },
+ "/api/v1/shop/catalog": {
+  "status": 401,
+  "body": "{\"error\":\"Unauthorized Access\"}"
+ },
+ "/api/v1/shop/items": {
+  "status": 401,
+  "body": "{\"error\":\"Unauthorized Access\"}"
+ },
+ "/api/v1/user/quests": {
+  "status": 401,
+  "body": "{\"error\":\"Unauthorized Access\"}"
+ },
+ "/api/v1/quests": {
+  "status": 401,
+  "body": "{\"error\":\"Unauthorized Access\"}"
+ },
+ "/api/v1/user/daily": {
+  "status": 401,
+  "body": "{\"error\":\"Unauthorized Access\"}"
+ },
+ "/api/v1/user/level-ups": {
+  "status": 200,
+  "body": "{\"levels\":[]}"
+ },
+ "/api/v1/user/cosmetics": {
+  "status": 401,
+  "body": "{\"error\":\"Unauthorized Access\"}"
+ },
+ "/api/v1/cosmetics": {
+  "status": 401,
+  "body": "{\"error\":\"Unauthorized Access\"}"
+ },
+ "/api/v1/user/name-plate": {
+  "status": 401,
+  "body": "{\"error\":\"Unauthorized Access\"}"
+ },
+ "/api/v1/user/decor": {
+  "status": 401,
+  "body": "{\"error\":\"Unauthorized Access\"}"
+ }
+}

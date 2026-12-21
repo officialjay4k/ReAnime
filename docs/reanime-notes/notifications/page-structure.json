@@ -1,0 +1,22 @@
+{
+ "tabs": [
+  {
+   "t": "",
+   "cls": "tab-rail pointer-events-none absolute inset-x-1.5 bottom-1.5 h-0.5 c-1p94apl",
+   "sel": null
+  },
+  {
+   "t": "",
+   "cls": "tab-line  c-1p94apl",
+   "sel": null
+  }
+ ],
+ "heads": [
+  {
+   "t": "Notifications",
+   "cls": "mb-1 text-3xl font-extrabold tracking-tight text-white drop-shadow-md sm:text-4x"
+  }
+ ],
+ "rows": [],
+ "mainCls": "flex-1 pt-16 pb-0 c-1fpe2v8"
+}

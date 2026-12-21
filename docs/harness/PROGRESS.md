@@ -3948,3 +3948,13 @@ Nine reported faults, each fixed and then measured against the live worker
 Server-rendered provider buttons survive: the HTML for ep 604 carries all four SUB
 sources plus H-SUB and the `HD:` row, TTFB 1.39 s. Mobile 390 has no horizontal
 overflow. `svelte-check` 0 errors, 519 tests pass, `build:cf` + `wrangler deploy` clean.
+
+## Guest Continue Watching and episode language
+
+Done: the signed-out home rail is rebuilt from `project_r_progress:` entries in
+localStorage (one card per anime, newest first, top ten), removal deletes only
+this device's entries, and a guest session issues no mutating API call. Episode
+rows lost their invented `Sub`/`Dub`/`Filler` chips in favour of the reference's
+`title="Sub • Dub"` tooltip, and filler tiles are neutral again.
+
+Next: the red-outline P0 list, then Settings and notifications.

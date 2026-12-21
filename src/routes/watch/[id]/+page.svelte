@@ -969,6 +969,12 @@
 						? autoskip
 						: false;
 
+	/** The reference never draws a language chip on an episode: it puts the same
+	 *  text in the link's tooltip, so the grid and the list read alike. */
+	const audioTitle = (ep: any): string => {
+		const langs = [ep.subbed ?? ep.sub ? 'Sub' : '', ep.dubbed ?? ep.dub ? 'Dub' : ''].filter(Boolean);
+		return langs.length ? langs.join(' • ') : 'Episode';
+	};
 
 	// Each button carries one provider's own name, so the row reads as distinct
 	// sources rather than anonymous HD slots. The id stays the switch key.
@@ -2078,21 +2084,15 @@
 							{#each visible as ep (ep.number)}
 								<a
 									href={link(ep.number)}
+									title={audioTitle(ep)}
 									data-episode={ep.number}
-									title={(ep.subbed ?? ep.sub) && (ep.dubbed ?? ep.dub)
-										? 'Sub • Dub'
-										: (ep.dubbed ?? ep.dub)
-											? 'Dub'
-											: 'Sub'}
 									class="episode-grid-stagger grid-ep-hover relative flex h-10 w-full items-center justify-center border text-[12px] font-bold tracking-widest {dimWatched(
 										ep.number
 									)
 										? 'is-watched opacity-50'
 										: ''} {ep.number === epNumber
 										? 'episode-playing pointer-events-none border-primary bg-primary text-black shadow-[0_0_15px_rgba(var(--primary-rgb),0.3)]'
-										: ep.filler
-											? 'border-amber-500/40 bg-amber-500/10 text-amber-300 hover:border-amber-400/70 hover:bg-amber-500/20 hover:text-amber-200'
-											: 'border-white/[0.06] bg-black text-zinc-400 hover:border-primary/40 hover:bg-white/[0.04] hover:text-white'}"
+										: 'border-white/[0.06] bg-black text-zinc-400 hover:border-primary/40 hover:bg-white/[0.04] hover:text-white'}"
 									style="clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);"
 								>
 									<div
@@ -2119,6 +2119,7 @@
 												: ''} {dimWatched(ep.number) ? 'opacity-50' : ''}"
 											href={link(ep.number)}
 											data-episode={ep.number}
+											title={audioTitle(ep)}
 										>
 											<div class="ep-scrim"></div>
 											<span class="ep-arc"></span>
@@ -2161,16 +2162,6 @@
 														{ep.description || 'No synopsis yet.'}
 													</p>
 													<div class="ep-foot">
-														<div class="ep-tags">
-															{#if ep.subbed ?? ep.sub}
-																<span class="ep-tag sub" title="Subbed">Sub</span>
-															{/if}
-															{#if ep.dub}
-																<span class="ep-tag dub" title="Dubbed">Dub</span>
-															{/if}
-															{#if ep.filler}<span class="ep-tag sub" title="Filler">Filler</span
-																>{/if}
-														</div>
 														<span class="ep-aired">{airedLabel(ep.aired_at ?? ep.aired)}</span>
 													</div>
 												</div>

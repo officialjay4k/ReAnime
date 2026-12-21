@@ -1,0 +1,13 @@
+[
+ "200 GET /api/v1/notifications/count",
+ "200 GET /api/v1/community/top-posts?limit=5",
+ "200 GET /api/v1/friends/requests",
+ "200 GET /api/v1/schedule?tz=UTC&week=0",
+ "200 GET /api/v1/community/unread-count",
+ "200 GET /api/v1/watch/continue?limit=10",
+ "200 GET /api/v1/top/anime?period=today&limit=10",
+ "200 GET /api/v1/user/settings",
+ "200 GET /api/v1/friends/presence-grant",
+ "200 GET /api/v1/user/ws-ticket",
+ "200 GET /api/v1/user/level-ups"
+]

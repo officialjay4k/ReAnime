@@ -1,0 +1,66 @@
+[
+ {
+  "tag": "BUTTON",
+  "href": null,
+  "aria": "Navigation menu",
+  "cls": "hud-menu-btn c-1xr3cp0",
+  "text": "",
+  "html": "<button class=\"hud-menu-btn c-1xr3cp0\" aria-label=\"Navigation menu\" aria-expanded=\"false\"><span class=\"hud-glyph c-1xr3cp0\"><span class=\"c-1xr3cp0\"></span> <span class=\"c-1xr3cp0\"></span> <span class=\"c-1xr3cp0\"></span></span></button>"
+ },
+ {
+  "tag": "A",
+  "href": "/home",
+  "aria": null,
+  "cls": "group -mr-2 flex shrink-0 items-center lg:-ml-3 c-1xr3cp0",
+  "text": "",
+  "html": "<a href=\"/home\" class=\"group -mr-2 flex shrink-0 items-center lg:-ml-3 c-1xr3cp0\"><picture class=\"c-1xr3cp0\"><source srcset=\"/logo-480.webp\" type=\"image/webp\" class=\"c-1xr3cp0\"> <img src=\"/logo-480.png\" alt=\"Re:ANIME\" width=\"480\" height=\"174\" decoding=\"async\" "
+ },
+ {
+  "tag": "BUTTON",
+  "href": null,
+  "aria": null,
+  "cls": "hidden min-w-[260px] items-center gap-3 rounded-xl border border-white",
+  "text": "Search anime... ⌘ S",
+  "html": "<button class=\"hidden min-w-[260px] items-center gap-3 rounded-xl border border-white/20 bg-black/40 px-4 py-2.5 text-left text-gray-300 backdrop-blur-sm transition-[border-color,background-color,color] duration-300 hover:border-white/40 hover:bg-black/60 hove"
+ },
+ {
+  "tag": "BUTTON",
+  "href": null,
+  "aria": "Search",
+  "cls": "group p-2 text-gray-400 transition-colors duration-300 hover:text-prim",
+  "text": "",
+  "html": "<button class=\"group p-2 text-gray-400 transition-colors duration-300 hover:text-primary sm:hidden c-1xr3cp0\" aria-label=\"Search\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width="
+ },
+ {
+  "tag": "BUTTON",
+  "href": null,
+  "aria": "EN JP: anime titles in English. Switch to Japanese (romaji)",
+  "cls": "title-lang mr-1 c-1xr3cp0",
+  "text": "EN JP",
+  "html": "<button type=\"button\" class=\"title-lang mr-1 c-1xr3cp0\" aria-pressed=\"false\" aria-label=\"EN JP: anime titles in English. Switch to Japanese (romaji)\" title=\"Titles: English\"><span class=\"title-lang-thumb c-1xr3cp0\" aria-hidden=\"true\"></span> <span class=\"title"
+ },
+ {
+  "tag": "BUTTON",
+  "href": null,
+  "aria": "Switch the Christmas look on",
+  "cls": "xt c-hqtvcl",
+  "text": "",
+  "html": "<button type=\"button\" class=\"xt c-hqtvcl\" aria-pressed=\"false\" aria-label=\"Switch the Christmas look on\" title=\"Christmas look: off\"><span class=\"xt-halo c-hqtvcl\" aria-hidden=\"true\"></span> <svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBo"
+ },
+ {
+  "tag": "BUTTON",
+  "href": null,
+  "aria": null,
+  "cls": "group relative p-2 text-gray-400 transition-colors duration-300 outlin",
+  "text": "29",
+  "html": "<button class=\"group relative p-2 text-gray-400 transition-colors duration-300 outline-none hover:text-primary c-1xr3cp0\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stro"
+ },
+ {
+  "tag": "BUTTON",
+  "href": null,
+  "aria": "User Menu",
+  "cls": "flex items-center gap-2 px-1 py-1 transition-opacity duration-200 hove",
+  "text": "",
+  "html": "<button class=\"flex items-center gap-2 px-1 py-1 transition-opacity duration-200 hover:opacity-80 c-1xr3cp0\" aria-label=\"User Menu\" aria-expanded=\"false\"><span class=\"relative block size-7 shrink-0 c-1xr3cp0\"><img src=\"/rover.jpg\" alt=\"itzjay4kTV\" class=\"size-"
+ }
+]

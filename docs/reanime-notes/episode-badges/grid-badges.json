@@ -1,0 +1,28 @@
+[
+ {
+  "t": "H-SUB",
+  "cls": "flex items-center justify-center gap-1 c-179w6pp",
+  "bg": "rgba(0, 0, 0, 0)",
+  "color": "oklch(0.705 0.015 286.067)",
+  "bd": "0px solid oklch(0.705 0.015 286.067)",
+  "fs": "11px",
+  "fw": "600",
+  "pad": "0px",
+  "r": "0px",
+  "tt": "none",
+  "ls": "0.275px"
+ },
+ {
+  "t": "H-SUB",
+  "cls": "flex items-center gap-1 c-179w6pp",
+  "bg": "rgba(0, 0, 0, 0)",
+  "color": "oklch(0.705 0.015 286.067)",
+  "bd": "0px solid oklch(0.705 0.015 286.067)",
+  "fs": "12px",
+  "fw": "600",
+  "pad": "0px",
+  "r": "0px",
+  "tt": "none",
+  "ls": "0.3px"
+ }
+]

@@ -1,0 +1,42 @@
+[
+ {
+  "url": "/api/v1/notifications/count",
+  "status": 200,
+  "body": "{\"anime\":29,\"community\":0,\"friends\":0,\"success\":true,\"system\":0,\"total\":29}"
+ },
+ {
+  "url": "/api/v1/community/unread-count",
+  "status": 200,
+  "body": "{\"unread_count\":4166}"
+ },
+ {
+  "url": "/api/v1/friends/requests",
+  "status": 200,
+  "body": "{\"incoming\":[],\"outgoing\":[],\"success\":true}"
+ },
+ {
+  "url": "/api/v1/public/itzjay4kTV/card",
+  "status": 200,
+  "body": "{\"issueNo\":52039,\"issuedAt\":\"2026-11-26T15:22:57.946Z\",\"status\":\"issued\"}"
+ },
+ {
+  "url": "/api/v1/public/itzjay4kTV/xp",
+  "status": 200,
+  "body": "{\"bestStreak\":3,\"level\":23,\"maxLevel\":100,\"streakDays\":0,\"xp\":1095,\"xpIntoLevel\":48,\"xpLevelCost\":75}"
+ },
+ {
+  "url": "/api/v1/friends/presence-grant",
+  "status": 200,
+  "body": "{\"expiresAt\":1797820128,\"grant\":\"aXR6amF5NGtUVg|1797820128||11381207d51c2f8d8dea9f7033808b22cbed62bdbcb9a264e28db541212d52f1\",\"success\":true,\"usernames\":[]}"
+ },
+ {
+  "url": "/api/v1/user/settings",
+  "status": 200,
+  "body": "{\"defaultLang\":true,\"skipIntro\":true,\"skipOutro\":true,\"autoNext\":true,\"autoPlay\":false,\"showComments\":false,\"publicWatchlist\":false,\"syncPercentage\":80,\"notifLang\":\"all\",\"notifFolders\":[\"PAUSED\",\"PLANNING\",\"WATCHING\"],\"hideWatching\":false,\"watchingVisibility\":\"public\",\"watchlistVisibility\":\"private\",\"notifFriends\":true,\"notifNews\":true,\"friendActivity\":true}"
+ },
+ {
+  "url": "/api/v1/user/level-ups",
+  "status": 200,
+  "body": "{\"levels\":[]}"
+ }
+]
