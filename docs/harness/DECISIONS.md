@@ -2119,3 +2119,28 @@ answer for that request is now the same five rows in the same order.
 `newest` and `title` falling through to the default is also measured, but it is
 only reachable by hand-written URLs: the page's sort menu sends `popularity_desc`,
 `score_desc` or `year_desc`.
+
+## D67 A new account owns nothing and owes nothing
+
+The signup handler had carried `selenite: 250` and `badges: ['newcomer']` since
+the demo-account era. Both are inventions: the reference treats Selenite as
+`aura − spent` with an earn table of 1–2 per action, and `newcomer` is not a
+string in any reference bundle. A new account now starts with `selenite: 0` and
+`badges: []`, which is also what makes the shop's "Balance: 0" and the
+`402 Not enough Selenite` refusal the honest first state. The shop and equip
+tests fund their fixtures explicitly through `topUp()` in `tests/helpers/api.ts`
+so they still exercise the purchase path.
+
+## D68 "Friends can see it" is the one unmeasured label
+
+The privacy controls print a chip under the three-way tier. Measured on the
+reference: `public` → "Anyone can see it", `private` → "Only you". Nothing in the
+capture answered `friends`, so that chip reuses the same sentence shape. Replace
+it the moment the reference can be observed in that state.
+
+## D69 The watchlist toolbar wraps
+
+At 390 the filter input, sort select and list/grid switch add up to 401 px in a
+358 px content box, so the page scrolled sideways by 27 px. The reference's
+watchlist at 390 measures 380 with no overflow. The toolbar wraps and the search
+field spans the row on phones; nothing else on the page changed.

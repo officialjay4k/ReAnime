@@ -97,14 +97,14 @@
 				{counts.All ?? 0} titles saved. Statuses sync with AniList and MyAnimeList when connected.
 			</p>
 		</div>
-		<div class="flex items-center gap-2">
+		<div class="flex w-full flex-wrap items-center gap-2 sm:w-auto">
 			<label class="sr-only" for="watchlist-search">Search your watchlist</label>
 			<input
 				id="watchlist-search"
 				type="search"
 				bind:value={query}
 				placeholder="Filter titles"
-				class="h-9 w-44 rounded-md border border-white/10 bg-zinc-900 px-3 text-sm text-zinc-200 placeholder:text-zinc-600 focus:outline-none"
+				class="h-9 w-full rounded-md border border-white/10 bg-zinc-900 px-3 text-sm text-zinc-200 placeholder:text-zinc-600 focus:outline-none sm:w-44"
 			/>
 			<label class="sr-only" for="watchlist-sort">Sort</label>
 			<select

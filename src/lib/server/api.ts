@@ -600,7 +600,9 @@ const signup: Handler = async (ctx) => {
 		created_at: new Date().toISOString(),
 		xp: 0,
 		level: 1,
-		selenite: 250,
+		// Selenite is earned, never granted: the reference wallet is `aura - spent`
+		// and a new account has no earnings yet.
+		selenite: 0,
 		pfp: '',
 		banner: '',
 		bio: '',
@@ -611,7 +613,7 @@ const signup: Handler = async (ctx) => {
 		isPrivate: false,
 		showOnlineStatus: false,
 		settings: defaultSettings(),
-		badges: ['newcomer'],
+		badges: [],
 		streak: 0,
 		last_claim: null,
 		claimed_quests: [],

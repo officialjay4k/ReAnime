@@ -7,6 +7,33 @@ is gone. Next: the Sub/Dub filter buttons in the episode list header.
 
 # Harness progress
 
+## 2026-12-21f — A brand-new account, end to end
+
+**4b9ac0ef.** Created a real account on a throwaway store
+(`HUMAN_CHECK=off ALLOW_TEST_EMAILS=1`) and loaded 28 routes at 390 and 1440 —
+56 loads, each checked for status, console errors, failed requests, text length
+and sideways scroll. Result: `probed 56 | flagged 0` after one fix.
+
+Two things a new account was given that it should not have had:
+
+* **250 Selenite at signup.** The handler inherited the number from the
+  demo-account era; the reference pays Selenite per action (1–2) and its wallet
+  is `aura − spent`, so a first account owes nothing. Now `selenite: 0` — the
+  shop reads "Balance: 0" and a claim answers `402 Not enough Selenite`. Tests
+  that need a funded wallet credit it through `topUp()` in `tests/helpers/api.ts`.
+* **a `newcomer` badge.** Not a string in any reference bundle. Now `badges: []`.
+
+One layout bug: `/watchlist` at 390 scrolled 27 px sideways — the filter input,
+sort select and list/grid switch needed 401 px inside a 358 px box and would not
+wrap. The reference at that width measures 380 with no overflow; ours now does
+too.
+
+The empty states of ten member pages are recorded verbatim in
+`docs/reanime-notes/new-user/BUILD-WALK.md` with screenshots in
+`docs/parity/newuser/`, and the decisions are D67–D69. Gates: svelte-check 0
+errors, eslint 0 errors, 540 tests, build ✔.
+
+
 ## 2026-12-21e — Settings FULL: privacy, overrides, sync lock
 
 **0ff02463 / 4b9ac0ef, phase 2.** Audited every `.pref-item` on

@@ -1,6 +1,6 @@
 import './isolate-data-dir';
 import { describe, expect, it } from 'vitest';
-import { call, signup } from './helpers/api';
+import { call, signup, topUp } from './helpers/api';
 
 /**
  * A purchase moves money and grants an item in one handler. The case that matters
@@ -23,6 +23,7 @@ const shop = async (token: string) => {
 describe('shop purchases', () => {
 	it('charges once and owns the item', async () => {
 		const user = await signup();
+		topUp(user.token, 250);
 		const res = await buy(user.token, 'aurora_ice_fox');
 
 		expect(res.status).toBe(200);
@@ -33,6 +34,7 @@ describe('shop purchases', () => {
 
 	it('refuses to charge twice for an item already owned', async () => {
 		const user = await signup();
+		topUp(user.token, 250);
 		await buy(user.token, 'aurora_ice_fox');
 		const again = await buy(user.token, 'aurora_ice_fox');
 
@@ -44,6 +46,7 @@ describe('shop purchases', () => {
 
 	it('keeps exactly one claim for one item', async () => {
 		const user = await signup();
+		topUp(user.token, 250);
 		await buy(user.token, 'aurora_ice_fox');
 		await buy(user.token, 'aurora_ice_fox');
 		await buy(user.token, 'aurora_ice_fox');
@@ -55,6 +58,7 @@ describe('shop purchases', () => {
 
 	it('refuses a purchase the balance cannot cover, and charges nothing', async () => {
 		const user = await signup();
+		topUp(user.token, 250);
 		await buy(user.token, 'aurora_ice_fox');
 		const tooExpensive = await buy(user.token, 'streak_restore');
 

@@ -3,6 +3,8 @@ import { expect } from 'vitest';
 import type { Cookies } from '@sveltejs/kit';
 import { dispatch } from '../../src/lib/server/api';
 import { challenge, issueToken } from '../../src/lib/server/human';
+import { db } from '../../src/lib/server/db';
+import { applyAura } from '../../src/lib/server/store';
 import { TOKEN_COOKIE } from '../../src/lib/server/store';
 
 /**
@@ -36,6 +38,18 @@ export const call = async (
 	});
 	const response = await dispatch(request, url, jar(token));
 	return { status: response.status, headers: response.headers, body: await response.json() };
+};
+
+/**
+ * Fund a fixture account. The shop tests need a wallet, and Selenite is earned in
+ * production rather than granted at signup, so the balance is credited here the
+ * way `applyAura` credits it: a ledger row plus the wallet it pays into.
+ */
+export const topUp = (token: string, amount: number): void => {
+        const session = db().sessions.find((row) => row.token === token);
+        const user = db().users.find((row) => row.id === session?.user_id);
+        if (!user) throw new Error('topUp called before signup');
+        applyAura(user, { amount, reason: 'Test fixture funding', key: `test:topup:${token}` });
 };
 
 let seq = 0;
