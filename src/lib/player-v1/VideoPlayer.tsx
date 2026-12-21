@@ -375,6 +375,10 @@ export default function VideoPlayer({
     return !!target && (document.fullscreenElement === target || isNativeVideoFullscreen(artRef.current?.video));
   });
   const [isLoading, setIsLoading] = useState(true);
+  // What the spinner is waiting on. A generic "Loading" says nothing when a source takes
+  // four seconds: the manifest fetch, the subtitle tracks and the first buffer are three
+  // different waits and only one of them is slow at a time.
+  const [stage, setStage] = useState<'manifest' | 'subtitles' | 'buffering'>('manifest');
   const [error, setError] = useState<string | null>(null);
   
   const [currentTime, setCurrentTime] = useState(initialTime || 0);
@@ -736,7 +740,10 @@ export default function VideoPlayer({
               myHls.on(window.Hls.Events.AUDIO_TRACKS_UPDATED, applyAudio);
 
               myHls.on(window.Hls.Events.MANIFEST_PARSED, (event: any, data: any) => {
-                if (isMounted) setIsLoading(false);
+                if (isMounted) {
+                  setStage(subtitles.length ? 'subtitles' : 'buffering');
+                  setIsLoading(false);
+                }
                 applyAudio();
 
                 // ABR alone opens a multi-rendition source at its lowest level and then
@@ -961,6 +968,10 @@ export default function VideoPlayer({
           onEndedRef.current?.(position, duration);
         });
         art.on('video:error', () => { setError('Video error'); setIsLoading(false); onError?.(); });
+        // `waiting` is the browser saying it ran dry mid-playback: that is buffering, not
+        // a manifest fetch, and the label should say so.
+        art.on('video:waiting', () => { if (isMounted) { setStage('buffering'); setIsLoading(true); } });
+        art.on('video:playing', () => { if (isMounted) setIsLoading(false); });
       } catch (err) {
         console.error('Player init failed:', err);
         setError('Failed to initialize video player.');
@@ -1805,6 +1816,20 @@ export default function VideoPlayer({
             <span className="absolute text-[7px] md:text-[10px] font-bold mt-0.5">10</span>
           </button>
         </div>
+
+        {isLoading && !error && (
+          <p
+            role="status"
+            aria-live="polite"
+            className="absolute inset-x-0 bottom-[4.5rem] md:bottom-20 flex justify-center pointer-events-none text-[11px] md:text-xs font-semibold tracking-wide text-white/85 drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]"
+          >
+            {stage === 'manifest'
+              ? 'Fetching manifest…'
+              : stage === 'subtitles'
+                ? 'Loading subtitles…'
+                : 'Buffering…'}
+          </p>
+        )}
 
         <div className="p-2 md:p-6 bg-gradient-to-t from-black/80 to-transparent flex flex-col gap-2 md:gap-4 relative pointer-events-none">
           <div className="absolute bottom-[4.5rem] md:bottom-20 right-2 md:right-6 z-[10000] flex items-end gap-2 md:gap-3 pointer-events-auto">

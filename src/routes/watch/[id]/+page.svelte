@@ -99,7 +99,26 @@ import { mergeServers } from '$lib/server-menu';
 	// the DUB row are decided before the first paint and never wait on a resolve.
 	const epDub = $derived(Boolean((episode as any)?.dub));
 	const dubCount = $derived(episodes.filter((ep: any) => ep.dub).length);
-	const dubAvailable = $derived(dubCount > 0);
+	// Providers answer with their own episode lists, which is the only honest source for
+	// "is there a dub here": AniList's series flag says the show has one somewhere, and a
+	// resolve that has not finished yet says nothing at all. The row renders from this
+	// before any stream is asked for.
+	let audioCounts = $state<{ sub: number; dub: number } | null>(null);
+	$effect(() => {
+		const id = anime?.anime_id;
+		if (!id) return;
+		let live = true;
+		fetch(`/api/v1/stream/availability?anime=${encodeURIComponent(id)}`)
+			.then((res) => (res.ok ? res.json() : null))
+			.then((body) => {
+				if (live && body?.episodes) audioCounts = body.episodes;
+			})
+			.catch(() => {});
+		return () => {
+			live = false;
+		};
+	});
+	const dubAvailable = $derived((audioCounts?.dub ?? 0) > 0 || dubCount > 0);
 	const dubEmpty = $derived(
 		resolvedByKey.find((entry) => entry.key === `${anime?.anime_id}:${epNumber}:dub`)?.servers
 			.length === 0
@@ -936,7 +955,7 @@ import { mergeServers } from '$lib/server-menu';
 		{@const answered = resolvedByKey.some(
 			(entry) => entry.key === `${anime?.anime_id}:${epNumber}:${audio}`
 		)}
-		{@const empty = (answered && options.length === 0) || (audio === 'dub' && !epDub)}
+		{@const empty = (answered && options.length === 0) || (audio === 'dub' && !dubAvailable)}
 		<div class="flex w-full flex-row items-center gap-3">
 			<span
 				class="flex w-[70px] flex-shrink-0 flex-row items-center gap-1.5 text-xs font-bold tracking-wider whitespace-nowrap text-zinc-400"
@@ -975,6 +994,10 @@ import { mergeServers } from '$lib/server-menu';
 					>
 				{/if}
 				{label}:
+				{#if audioCounts && (audio === 'sub' || audio === 'dub')}
+					{@const count = audio === 'sub' ? audioCounts.sub : audioCounts.dub}
+					<span class="text-[10px] font-normal text-zinc-500" title="{count} episode(s) on the providers that answered">{count}</span>
+				{/if}
 			</span>
 			{#if pills}
 				<div class="flex flex-1 flex-row flex-wrap items-center gap-2">
@@ -1414,9 +1437,9 @@ import { mergeServers } from '$lib/server-menu';
 							<div class="grid h-full place-items-center overflow-y-auto px-6 py-8">
 								<div class="max-w-md text-center">
 									{#if resolving}
-										<p class="text-base font-bold text-white">Finding a source…</p>
+										<p class="text-base font-bold text-white">Resolving source…</p>
 										<p class="mt-1 text-xs leading-relaxed text-zinc-400">
-											Resolving episode {epNumber} from the providers.
+											Asking every provider that carries episode {epNumber} — the first to answer opens the player.
 										</p>
 										<div class="mx-auto mt-4 h-1 w-40 overflow-hidden rounded-full bg-white/10">
 											<div class="h-full w-1/2 animate-pulse rounded-full bg-primary"></div>

@@ -25,6 +25,7 @@ import {
 	MEDIA_HEADERS
 } from '$lib/server/anivexa';
 import { b64, signQuery, unb64, verifyQuery } from '$lib/server/stream-token';
+import { providerAvailability, type ProviderAvailability } from '$lib/server/provider-meta';
 import { clearartFor } from '$lib/hero-art';
 import { isThrowawayEmail } from '$lib/server/email-guard';
 import { getEdgeCache } from '$lib/server/edge-cache';
@@ -5178,6 +5179,29 @@ const streamResolve: Handler = async (ctx) => {
 	return ok({ ...primary, variants: { sub: shape(sub), dub: dub ? shape(dub) : NO_DUB } });
 };
 
+/**
+ * Per-provider episode counts for one title, so the audio row can say what actually
+ * exists before any stream is asked for. Cheap (the hosts answer with their own list),
+ * cached for half an hour, and answered with an empty list rather than an error when a
+ * provider stays quiet: a badge is an improvement, not a requirement.
+ */
+const streamAvailability: Handler = async (ctx) => {
+const slug = ctx.url.searchParams.get('anime') ?? ctx.url.searchParams.get('id') ?? '';
+const anime = slug ? (resolveAnime(slug) ?? animeFor(slug) ?? undefined) : undefined;
+const anilist = ctx.url.searchParams.get('anilist') ?? anime?.anilist_id ?? null;
+if (!anilist) return json({ success: false, providers: [], error: 'Unknown title.' }, { status: 404 });
+const providers = await providerAvailability(String(anilist));
+const peak = (key: 'sub' | 'dub') =>
+providers.reduce((best: number, row: ProviderAvailability) => (row[key] > best ? row[key] : best), 0);
+return ok({
+success: true,
+anilist: String(anilist),
+providers,
+episodes: { sub: peak('sub'), dub: peak('dub') },
+audio: { sub: peak('sub') > 0, dub: peak('dub') > 0 }
+});
+};
+
 /** Where the resolver points and whether it answers. */
 const streamStatus: Handler = async () => {
 	const up = await isUp();
@@ -5387,6 +5411,7 @@ const ROUTES: [RegExp, Record<string, Handler>][] = [
 	[/^\/stream\/providers$/, { GET: streamProviders }],
 	[/^\/stream\/probe$/, { GET: streamProbe }],
 	[/^\/stream\/resolve$/, { GET: streamResolve }],
+	[/^\/stream\/availability$/, { GET: streamAvailability }],
 	[/^\/stream\/status$/, { GET: streamStatus }],
 	[/^\/stream\/manifest$/, { GET: streamManifest }],
 	[/^\/stream\/segment$/, { GET: streamSegment }],
