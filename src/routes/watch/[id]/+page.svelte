@@ -1084,7 +1084,13 @@
 			const id = String(entry.id ?? entry.label ?? '');
 			if (!id || seen.has(id)) continue;
 			seen.add(id);
-			out.push({ id, label: String(entry.label ?? id), provider: String(entry.provider ?? '') });
+			// The row reads like the site's own list: HD-2, HD-1, HD-3, HD-4… in the order the
+			// providers answered, with the provider's name kept in the tooltip.
+			out.push({
+				id,
+				label: /^HD-\d+$/i.test(id) ? id.toUpperCase() : String(entry.label ?? id),
+				provider: String(entry.provider ?? '')
+			});
 		}
 		return out;
 	};
@@ -1176,11 +1182,8 @@
 							type="button"
 							onclick={() => pickSource(audio, option.id, option.lang)}
 							title={option.provider ? `${option.label} (${option.provider})` : option.label}
-							class="server-btn-enhanced cursor-pointer rounded border px-2 py-0.5 text-[10px] font-bold tracking-wide transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary {isActiveSource(
-								audio,
-								option.id
-							)
-								? 'border-primary/40 bg-primary/15 text-primary'
+							class="server-btn-enhanced inline-flex h-[30px] min-w-[74px] cursor-pointer items-center justify-center rounded-lg border px-2 text-[11px] font-semibold tracking-wide transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary {isActiveSource(audio, option.id)
+                                                                								? 'border-primary/40 bg-primary/15 text-primary'
 								: 'border-white/10 bg-white/5 text-white/45 hover:text-white'}"
 							aria-pressed={isActiveSource(audio, option.id)}
 							aria-label="Switch to {option.label} server">{option.label}</button
@@ -1198,11 +1201,8 @@
 							type="button"
 							onclick={() => pickSource(audio, option.id, option.lang)}
 							title={option.provider ? `${option.label} (${option.provider})` : option.label}
-							class="server-btn-enhanced cursor-pointer rounded border px-2 py-0.5 text-[10px] font-bold tracking-wide transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary {isActiveSource(
-								audio,
-								option.id
-							)
-								? 'border-primary/40 bg-primary/15 text-primary'
+							class="server-btn-enhanced inline-flex h-[30px] min-w-[74px] cursor-pointer items-center justify-center rounded-lg border px-2 text-[11px] font-semibold tracking-wide transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary {isActiveSource(audio, option.id)
+                                                                								? 'border-primary/40 bg-primary/15 text-primary'
 								: 'border-white/10 bg-white/5 text-white/45 hover:text-white'}"
 							aria-pressed={isActiveSource(audio, option.id)}
 							aria-label="Switch to {option.label} server">{option.label}</button

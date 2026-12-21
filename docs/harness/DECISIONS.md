@@ -1993,3 +1993,11 @@ per-tab token (`sessionStorage`), the episode number and nothing else, so a gues
 is a number in a counter, not an identity. The displayed count also floors at one,
 because the person reading the page is watching it. Position still lives in
 localStorage for guests; presence is the only write.
+
+## Server chips read HD-n (2026-12-18)
+
+The reference's server row is a line of compact chips — `HD-2`, `HD-1`, `HD-3`,
+then one per extra provider — 74×30, 11px semibold, 8px radius. Ours printed the
+provider's name (`ReAnime`, `Vidstream-1`), which read as a different control.
+Labels now follow the reference's numbering and the provider name moved to the
+`title` tooltip, so nothing is lost and the row matches.
