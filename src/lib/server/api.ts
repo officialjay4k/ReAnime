@@ -27,6 +27,7 @@ import {
 import { b64, signQuery, unb64, verifyQuery } from '$lib/server/stream-token';
 import { providerAvailability, type ProviderAvailability } from '$lib/server/provider-meta';
 import { flattenManifest, upstreamOfRelay } from '$lib/server/flat-manifest';
+import { pinKey, readPin, writePin } from '$lib/server/resolve-cache';
 import { clearartFor } from '$lib/hero-art';
 import { isThrowawayEmail } from '$lib/server/email-guard';
 import { getEdgeCache } from '$lib/server/edge-cache';
@@ -2441,7 +2442,27 @@ const watchData: Handler = async (ctx) => {
 		eps.find((e) => Number(e.number) === Number(ep)) ??
 		eps[0];
 	const episodeNumber = episode?.number ?? Number(ep);
-	const servers = await serversFor(card.anime_id, episodeNumber, lang);
+	const uploaded = await serversFor(card.anime_id, episodeNumber, lang);
+	// The pins are what make the menu instant: the sweep already asked both languages
+	// for this episode, so the buttons and the first source ride along in the document
+	// instead of waiting for a resolve the viewer would watch spin. Uploads still win,
+	// because they are the operator's own copy.
+	let servers = uploaded;
+	if (!uploaded.length) {
+		// A pin is a shortcut, not a dependency: if the pool is busy the page must still
+		// paint, so the read gets a deadline and a miss falls back to a resolve.
+		const deadline = <T>(work: Promise<T>, ms: number) =>
+			Promise.race([work, new Promise<null>((resolve) => setTimeout(() => resolve(null), ms))]);
+		const [subPin, dubPin] = await Promise.all([
+			deadline(readPin(pinKey(String(card.anime_id), episodeNumber, 'sub')), 300),
+			deadline(readPin(pinKey(String(card.anime_id), episodeNumber, 'dub')), 300)
+		]);
+		const pinned = [
+			...((subPin?.servers ?? []) as typeof uploaded),
+			...((dubPin?.servers ?? []) as typeof uploaded)
+		];
+		if (pinned.length) servers = pinned;
+	}
 	const links = (animeFor(card.anime_id)?.external_links ?? anime.external_links ?? []) as {
 		site?: string;
 		url?: string;
@@ -5137,13 +5158,33 @@ const streamResolve: Handler = async (ctx) => {
 	if (!wantBoth) {
 		if (lang === 'dub' && !dubOffered()) return ok(NO_DUB);
 		const wantFast = ctx.url.searchParams.get('fast') === '1';
-		const playback = await resolvePlayback(id, anilist, ep, lang, {
-			// `fast` returns the first playable source so the video starts; the default sweep
-			// answers with the whole menu; `slow` asks the hosts that need half a minute, on a
-			// third call the player makes once the menu is already on screen.
-			fast: wantFast,
-			slow: ctx.url.searchParams.get('slow') === '1'
-		});
+		// A cold title costs its providers' first scrape, which is seconds and cannot be
+		// optimised away at request time. The sweep pins the answer ahead of the viewer,
+		// so a first visit reads one row instead of waiting on a scrape.
+		const pinId = pinKey(String(id), ep, lang);
+		const pinned = wantFast ? await readPin(pinId) : null;
+		const playback: Awaited<ReturnType<typeof resolvePlayback>> = pinned
+			? {
+					servers: pinned.servers as never[],
+					provider: pinned.provider ?? undefined,
+					cache: 'pinned',
+					error: undefined,
+					providers: undefined
+				}
+			: await resolvePlayback(id, anilist, ep, lang, {
+					// `fast` returns the first playable source so the video starts; the default sweep
+					// answers with the whole menu; `slow` asks the hosts that need half a minute, on a
+					// third call the player makes once the menu is already on screen.
+					fast: wantFast,
+					slow: ctx.url.searchParams.get('slow') === '1'
+				});
+		// A live answer is worth pinning so the next viewer skips the sweep entirely.
+		if (wantFast && !pinned && playback.servers.length)
+			void writePin(pinId, {
+				servers: playback.servers,
+				provider: playback.provider ?? null,
+				at: Date.now()
+			});
 		// The master and its variant are two round trips the browser would otherwise make
 		// before it can ask for a single segment, each waiting for the last. Both are one
 		// CDN request for us, so the first-frame answer carries the variant already

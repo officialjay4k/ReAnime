@@ -279,7 +279,7 @@ export function officialEmbed(
 export interface Playback {
 	servers: ServerOption[];
 	provider?: string;
-	cache?: 'memory' | 'edge' | 'miss';
+	cache?: 'memory' | 'edge' | 'miss' | 'pinned';
 	/** Human-readable reason the player has nothing to show. */
 	error?: string;
 	/** Which providers answered, and which refused the probe. */
