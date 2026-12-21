@@ -581,6 +581,11 @@
 						><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg
 					></a
 				>
+
+				<!-- Crawler-only language row: the reference hides it the same way. -->
+				<div style="display:none">
+					<a href="/">en</a><a href="/it/">it</a><a href="/si/">si</a>
+				</div>
 			</div>
 			<div
 				class="relative mx-auto h-[360px] w-full overflow-hidden rounded-3xl border border-white/5 bg-[#0a0a0a]/30 shadow-2xl md:h-[420px] c-w9o47p"

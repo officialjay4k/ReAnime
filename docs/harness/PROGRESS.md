@@ -16,12 +16,12 @@ and sideways scroll. Result: `probed 56 | flagged 0` after one fix.
 
 Two things a new account was given that it should not have had:
 
-* **250 Selenite at signup.** The handler inherited the number from the
+- **250 Selenite at signup.** The handler inherited the number from the
   demo-account era; the reference pays Selenite per action (1–2) and its wallet
   is `aura − spent`, so a first account owes nothing. Now `selenite: 0` — the
   shop reads "Balance: 0" and a claim answers `402 Not enough Selenite`. Tests
   that need a funded wallet credit it through `topUp()` in `tests/helpers/api.ts`.
-* **a `newcomer` badge.** Not a string in any reference bundle. Now `badges: []`.
+- **a `newcomer` badge.** Not a string in any reference bundle. Now `badges: []`.
 
 One layout bug: `/watchlist` at 390 scrolled 27 px sideways — the filter input,
 sort select and list/grid switch needed 401 px inside a 358 px box and would not
@@ -33,7 +33,6 @@ The empty states of ten member pages are recorded verbatim in
 `docs/parity/newuser/`, and the decisions are D67–D69. Gates: svelte-check 0
 errors, eslint 0 errors, 540 tests, build ✔.
 
-
 ## 2026-12-21e — Settings FULL: privacy, overrides, sync lock
 
 **0ff02463 / 4b9ac0ef, phase 2.** Audited every `.pref-item` on
@@ -41,14 +40,14 @@ errors, eslint 0 errors, 540 tests, build ✔.
 and recorded the storage and request it caused. The five items the extraction
 said we still owed are closed:
 
-* device answers sit under `project_r_prefs` (one key at a time, `defaultLang`
+- device answers sit under `project_r_prefs` (one key at a time, `defaultLang`
   is `"english"`/`"japanese"`) and the scalar keys `project_r_dim_watched`,
   `project_r_global_chat`, `project_r_sidebar`, `project_r_romaji_titles` — each
   click writes exactly the key the reference writes;
-* account answers PATCH one key at a time: `{"autoPlay":true}`,
+- account answers PATCH one key at a time: `{"autoPlay":true}`,
   `{"showComments":true}`, `{"notifNews":true}`, `{"defaultLang":false}`;
-* the row list now matches the reference's nineteen rows, with no `Friend
-  requests` row of our own.
+- the row list now matches the reference's nineteen rows, with no `Friend
+requests` row of our own.
 
 Three defects found and fixed in this pass:
 
@@ -79,7 +78,6 @@ once in `settings-wiring.ts`); the component's version — which also rolls back
 a failed save — is now the only one. `svelte-check` 0 errors, 540 unit tests
 pass.
 
-
 ## 2026-12-21d — the Score sort actually sorts by score
 
 **Search (49a05193).** The sort menu offers Popularity, Score and Year, and the
@@ -87,12 +85,12 @@ Score option was doing nothing: `search()` in `src/lib/server/store.ts` sent
 `score_desc` down the popularity branch, with a comment claiming the reference
 returns the same order for both. It does not. Measured on the live API:
 
-* `sort=score_desc` → 100, 91, 91, 90, 90 (score order), while
+- `sort=score_desc` → 100, 91, 91, 90, 90 (score order), while
   `sort=popularity_desc` → 1018025, 962587, 893546 (popularity order);
-* `sort=score_asc` → the unscored tail; `year_asc` → the zero-year rows;
-* `sort=score`, `sort=popularity`, `sort=newest`, `sort=title`, `sort=az` → the
+- `sort=score_asc` → the unscored tail; `year_asc` → the zero-year rows;
+- `sort=score`, `sort=popularity`, `sort=newest`, `sort=title`, `sort=az` → the
   plain catalogue order, so only `<field>_<dir>` counts;
-* `q=naruto&sort=score_desc` → Shippuuden (82, 590165), ROAD OF NARUTO (82,
+- `q=naruto&sort=score_desc` → Shippuuden (82, 590165), ROAD OF NARUTO (82,
   20186), NARUTO (80), THE LAST (76), ROAD TO NINJA (74), so equal scores fall
   back to popularity descending.
 
@@ -121,7 +119,6 @@ Shippuuden (82), ROAD OF NARUTO (82), NARUTO (80), THE LAST (76) and ROAD TO
 NINJA (74) — the reference's five rows in the reference's order — and `/shop`
 reads 0 broken images over 99, with 17 frame overlays loaded.
 
-
 ## 2026-12-21c — the shop stops asking for art that does not exist
 
 **Shop tile (found while diffing the worker against the node build).** Every tile
@@ -139,26 +136,25 @@ and the broken-image count is zero.
 and through the local node build, 1440, same wait, text length / image count /
 broken images:
 
-| route | prod | local | verdict |
-|---|---|---|---|
-| `/home` | 7156 / 54 | 7422 / 45 | text differs (hero rotation + continue-watching rows) |
-| `/search?q=naruto` | 2812 / 32 | 2821 / 32 | match |
-| `/search` | 2572 / 38 | 2572 / 38 | match |
-| `/schedule` | 1224 / 9 | 1224 / 9 | match |
-| `/news` | 3845 / 67 | 3517 / 59 | feed grew between the two reads |
-| `/community` | 1069 / 4 | 1077 / 4 | match |
-| `/watch2gether` | 532 / 2 | 532 / 2 | match |
-| `/leaderboard` | 1078 / 5 | 1740 / 8 | empty-state copy differs on a store with no activity |
-| `/shop` | 6003 / 100 | 6003 / 100 | match (same one broken image, now fixed) |
-| `/xp` | 568 / 2 | 568 / 2 | match |
-| `/guides` | 1283 / 2 | 1283 / 2 | match |
-| `/anime/naruto-bjfend` | 3129 / 16 | 3129 / 16 | match |
-| `/random` | 1887 / 8 | 2871 / 7 | the die rolls a different title |
+| route                  | prod       | local      | verdict                                               |
+| ---------------------- | ---------- | ---------- | ----------------------------------------------------- |
+| `/home`                | 7156 / 54  | 7422 / 45  | text differs (hero rotation + continue-watching rows) |
+| `/search?q=naruto`     | 2812 / 32  | 2821 / 32  | match                                                 |
+| `/search`              | 2572 / 38  | 2572 / 38  | match                                                 |
+| `/schedule`            | 1224 / 9   | 1224 / 9   | match                                                 |
+| `/news`                | 3845 / 67  | 3517 / 59  | feed grew between the two reads                       |
+| `/community`           | 1069 / 4   | 1077 / 4   | match                                                 |
+| `/watch2gether`        | 532 / 2    | 532 / 2    | match                                                 |
+| `/leaderboard`         | 1078 / 5   | 1740 / 8   | empty-state copy differs on a store with no activity  |
+| `/shop`                | 6003 / 100 | 6003 / 100 | match (same one broken image, now fixed)              |
+| `/xp`                  | 568 / 2    | 568 / 2    | match                                                 |
+| `/guides`              | 1283 / 2   | 1283 / 2   | match                                                 |
+| `/anime/naruto-bjfend` | 3129 / 16  | 3129 / 16  | match                                                 |
+| `/random`              | 1887 / 8   | 2871 / 7   | the die rolls a different title                       |
 
 Nine exact matches, three explained by live data or a different random roll, and
 one — the shop's dead 404 — turned into a fix. The worker is not rendering a
 different document from the node build.
-
 
 ## 2026-12-21b — new user sees "today", not "1 day ago"
 
@@ -195,7 +191,6 @@ purpose — the reference binds ⌘S, not ⌘K.
 
 Done with the first two FAST cards; next in this list is the CF-rendering card
 (5cb9e05b) and the egress card (70da7fd8), then the USER list.
-
 
 Living log. Read this first if the session restarts.
 
@@ -4271,34 +4266,35 @@ the remote's deploy wrapper (`build:cf` keeps the gap step).
   Verified: idle crop brightness 12.0 -> 64.6, still removed on play, paused
   frame after playback 73.3 (real frame kept).
 - HD chip snow cap: the reference runs the JS cap branch (`dark xmas xf-caps`)
-  and caps the *active* `button.server-btn-enhanced` with an `<i class="xf-cap">`
+  and caps the _active_ `button.server-btn-enhanced` with an `<i class="xf-cap">`
   (`top:-8px;height:17px`, 74x17 snow path, inline `clip-path: inset(-16px 0 0
-  round 0 0 5.76px 5.76px)`). Ours now does the same; verified live with the
+round 0 0 5.76px 5.76px)`). Ours now does the same; verified live with the
   cookie: cap `w 72`, `-7px` above a 74x30 chip, data-URI background.
 - Provider squish: the row is the reference's enhanced form - track
   `flex flex-1 flex-wrap items-center gap-2`, label `w-[70px]` (the episode count
   that overflowed it is gone), chips content-sized `px-5 py-1.5 text-xs`
   (74x30 `HD-2`, 72x30 `HD-1`, 84x30 `H-SUB`). Verified at 1440 and 390: 9
   chips, `flex-wrap: wrap`, label 70px unclipped, row `scrollWidth ==
-  clientWidth` (no overflow), server box `min-w-0` and the "You are Watching"
+clientWidth` (no overflow), server box `min-w-0` and the "You are Watching"
   panel `shrink-0` so a long ladder wraps instead of squeezing the side text.
 - Tests: 75 files / 519 tests passing; svelte-check 0 errors.
 
 ### Playback restored (blank player, 2026-12-21)
+
 - Reported: `/watch/one-piece-xamk74?ep=1&lang=sub&server=HD-2` rendered the
   episode list, servers and About panel, but the player stayed black and never
   played.
 - Root cause: the "paused first frame" prime added in `cd60822` called
   `video.play()` muted and paused again two rAFs later, plus a 4s `stop()` on a
   timer. Every playback was cut ~1.5s in (live trace: `currentTime 1.52,
-  paused:true`, still already dropped because `started` was set by the prime),
+paused:true`, still already dropped because `started` was set by the prime),
   and a click that arrived during that window was cancelled by the pending
   `stop()`. Removed.
 - Second cause: a click on the stage before the stream could start was swallowed
   by the loading spinner and forgotten. The player now remembers the intent and
   honours it on `canplay`.
 - Third cause: the 8s stall watchdog fired on a cold proxy start while the player
-  sat *paused*, swapped servers and reset the video under the viewer. It now only
+  sat _paused_, swapped servers and reset the video under the viewer. It now only
   diagnoses a source that is actually trying to play, waits 20s, and a failover
   resumes playback (`resumeAfterFailover`) instead of dropping to a paused player.
 - Verified live (build `f3df669`): ep1 sub `0.9→8.0`, ep1 dub `0.9→8.0`, ep98
@@ -4313,6 +4309,7 @@ the remote's deploy wrapper (`build:cf` keeps the gap step).
 ## 2026-12-21 — the imported threads are gone, and the document got small
 
 Done:
+
 - Deleted `scripts/fetch-reference-comments.mjs` and `scripts/import-comments.ts`,
   the pair that put 1,316 reference-site threads into the store with an inline
   `author_snapshot` and no local account behind them.
@@ -4334,6 +4331,7 @@ leaderboard `top_comments 0` parts, `/api/v1/health` reports `bytes 35659`
 (was ~739,700), `database postgres`, edge `hits 37 / misses 7`.
 
 Skipped, with reasons:
+
 - H-SUB in the audio toggle: no hardsub flag or stream exists in our data; a row
   that cannot play is invented data (DECISIONS.md).
 - `/parties` answers 404 on purpose — upstream has no parties surface, and the
@@ -4346,6 +4344,7 @@ browser pass (Playwright browsers are still not installed in this container, so
 axe and keyboard runs are UNTESTED).
 
 ### Player prefs for a signed-out visitor (2026-12-21)
+
 - `pickSource` only wrote the audio and the server into the URL, so any link
   without `?lang`/`?server` reopened on SUB/HD-2: `project_r_prefs` stayed empty.
 - Now the pick writes `defaultLang`, `servers[lang]` (a per-audio map, because an
@@ -4356,7 +4355,7 @@ axe and keyboard runs are UNTESTED).
 - Volume/mute already lived in `ch_volume`/`ch_muted` and were read
   synchronously; verified they survive a reload, not just a re-render.
 - Verified live (build `1a722c5`, signed out, cold): pick DUB -> `{"defaultLang":
-  "english","servers":{"dub":"HD-2"}}` -> reload DUB; a fresh `?ep=2` link opens
+"english","servers":{"dub":"HD-2"}}` -> reload DUB; a fresh `?ep=2` link opens
   DUB; pick HD-6 -> `servers.sub="HD-6"` -> reload highlights HD-6; volume 0.5 +
   muted -> reload 0.5 + muted; H-SUB -> `audioTrack:"sub"`, row stays on H-SUB,
   playback `t 5.9` still starts. No server-side settings endpoint exists, so the
@@ -4365,6 +4364,7 @@ axe and keyboard runs are UNTESTED).
 ## 2026-12-21 — search filters, Christmas finish, CI flake
 
 Done:
+
 - Search (49a05193): active filters render as removable chips with a clear-all
   trash pill; every multi-select cycles include/exclude/off and travels as
   `genre=Action,!Mecha`; the catalogue applies include as AND and exclude as NOT,
@@ -4429,7 +4429,7 @@ points a scratch `REANIME_DATA_DIR` server at a second port.
   Firefox 162 and WebKit 27 all answer 200 and paint text with no console or
   page errors. Firefox and WebKit had never run in this container — the
   browsers and their GStreamer/GTK4 dependencies are installed now (`npx
-  playwright install firefox webkit`, `sudo npx playwright install-deps webkit`),
+playwright install firefox webkit`, `sudo npx playwright install-deps webkit`),
   which is what unblocks the WebKit half of the quality bar.
 - One difference worth naming: `/anime/<id>` paints 3150 characters of text in
   Chromium and about 2030 in Firefox and WebKit at the same two-second mark, so
@@ -4441,11 +4441,11 @@ points a scratch `REANIME_DATA_DIR` server at a second port.
 Same three routes read through the worker at `ch.4kun.top` and through the local
 node build, both at 1440:
 
-| route                   | prod text | local text | images | broken |
-|-------------------------|-----------|------------|--------|--------|
-| `/home`                 | 7594      | 7594       | 45     | 0      |
-| `/search?q=naruto`      | 2886      | 2886       | 32     | 0      |
-| `/anime/naruto-bjfend`  | 3150      | 3150       | 16     | 0      |
+| route                  | prod text | local text | images | broken |
+| ---------------------- | --------- | ---------- | ------ | ------ |
+| `/home`                | 7594      | 7594       | 45     | 0      |
+| `/search?q=naruto`     | 2886      | 2886       | 32     | 0      |
+| `/anime/naruto-bjfend` | 3150      | 3150       | 16     | 0      |
 
 Identical character counts, identical image counts, no image that failed to
 decode, and no console or page error on either side. The worker serves the same
@@ -4454,6 +4454,7 @@ for; the earlier suspicion that the edge build renders a different page is not
 supported by this reading.
 
 ### Watch page chrome and the two dialogs (2026-12-21)
+
 Cloned from the reference rather than re-drawn: the CSS for both dialogs was
 regenerated from the reference stylesheet with its `@media` blocks intact, so
 `report-dialog.css` (87 rules) and `create-room-dialog.css` (154 rules) are the
@@ -4493,6 +4494,7 @@ conversation, and headless playback does not write progress, so our own rail
 never appeared either. Logged as UNKNOWN, not as verified.
 
 ### Provider row in the server-rendered document (2026-12-21)
+
 The chips used to exist only after the first resolve answered, so the row was
 empty in the HTML a crawler or a cold viewer received. `PLACEHOLDER_LADDER`
 (HD-2, HD-1, HD-3..HD-6) now renders whenever the episode has no answer yet, so
@@ -4509,6 +4511,7 @@ after a resolve the row shows the providers that answered.
 ## 2026-12-21 — episode panel measured to the reference
 
 Done:
+
 - Card, grid and header metrics read off the live reference with Playwright and
   applied: a twenty-property diff of `.ep-card` in both the idle and the playing
   state now returns no differences (10 px radius, 94.9 px tall, 112×63 thumb,
@@ -4557,7 +4560,7 @@ Reference pass on `reanime.cz/search` (Playwright, 1440 + 390) plus the app's ow
 - Counter tween measured on the reference: 21,969 → 5,773 in ≈604 ms, stepping almost
   linearly. Ours was `min(900, 220 + Δ·1.2)` with easeOutCubic; now 600 ms linear.
 - Filters AND across facets on the reference (`q=zzz…` alone and `q=zzz… + Action` both
-  give 0) and each facet carries include *and* exclude lists. Ours already did; the
+  give 0) and each facet carries include _and_ exclude lists. Ours already did; the
   captured state shape is now written down in `COMPONENT-search.md`.
 - Under-matching fixed at the data layer: staff/character/studio membership came only
   from the 223-title detail snapshot. `scripts/harvest-people.mjs` pulls per-title
@@ -4599,8 +4602,8 @@ below was re-measured after `git rebase origin/main` and a deploy that
 
 - **Stars** are 12x24 px in ten half-star zones at x=764…897, matching the reference
   to the pixel (`12x24@764 … @897`). The 24x48 reading was the stale build.
-- **Toolbar state** was inverted: the reference's fresh guest reads *Disable* Auto
-  Play and *Disable* Auto Next, so both switches ship **on**; Auto Skip stays off.
+- **Toolbar state** was inverted: the reference's fresh guest reads _Disable_ Auto
+  Play and _Disable_ Auto Next, so both switches ship **on**; Auto Skip stays off.
   `PLAYBACK_DEFAULTS` and `tests/device-prefs.test.ts` now assert that.
 - **Rating** toast is one line, `Rated 7/10`, and the tag becomes
   `Your rating · 7/10` — identical strings to the reference.
@@ -4614,3 +4617,16 @@ number is inside the 2 s budget; the cold one is the isolate's Postgres connect 
 is logged here as the remaining gap.
 
 `vitest` 544 passed, `svelte-check` 0 errors, `npm run build` exit 0.
+
+## 2026-12-21 — search gaps closed, component sweep
+
+Done: same-facet AND for repeated keys (`?staff=A&staff=B` was reading only A); full staff
+harvest rebuilt from AniList's unsorted first page plus name aliases (Ledford 519 against the
+reference's 517, Cook 359/355, Clinkenbeard 53/52, Tsuruoka 302/301); deploy verification now
+polls the edge instead of failing while a fresh upload propagates; snow shower reproduced
+from the reference's own markup; `/en` `/it` `/si` plus the hidden language row; investigator
+pass over profile, leaderboard, notifications, carousel, header, random, W2G, focus ring and
+Christmas written up in `docs/parity/COMPONENTS.md`.
+
+Next: remaining investigator notes (carousel autoplay timing, profile tabs) and any new
+deltas the owner reports.
