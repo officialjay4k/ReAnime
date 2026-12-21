@@ -86,7 +86,31 @@ export async function ensureSchema(): Promise<void> {
 	if (pgEnabled()) await pgEnsureSchema();
 }
 
+/**
+ * A copy of the document kept for the life of the isolate.
+ *
+ * A page asks for the document several times over (shell, catalogue, the viewer's
+ * own rows), and every ask was a store round trip -- on a busy edge that is the
+ * request volume the database bills for. The copy is short-lived on purpose: a write
+ * from another isolate has to appear quickly, and this isolate's own writes drop it.
+ */
+const MEMO_MS = 3000;
+let memo: { doc: unknown; version: number; at: number } | null = null;
+
+export function forgetDoc() {
+	memo = null;
+}
+
 export async function loadDoc<T>(): Promise<{ doc: T; version: number } | null> {
+	if (memo && Date.now() - memo.at < MEMO_MS) {
+		return { doc: memo.doc as T, version: memo.version };
+	}
+	const row = await readDocFromStore<T>();
+	if (row) memo = { doc: row.doc, version: row.version, at: Date.now() };
+	return row;
+}
+
+async function readDocFromStore<T>(): Promise<{ doc: T; version: number } | null> {
 	if (!upstashEnabled()) return pgLoadDoc<T>();
 	const raw = await redis<string>(['GET', docKey()]);
 	if (!raw) return null;
@@ -96,6 +120,7 @@ export async function loadDoc<T>(): Promise<{ doc: T; version: number } | null> 
 }
 
 export async function writeDoc(doc: unknown, expectedVersion: number): Promise<number | null> {
+	forgetDoc();
 	if (!upstashEnabled()) return pgWriteDoc(doc, expectedVersion);
 	const payload = JSON.stringify({ version: expectedVersion, doc });
 	return versionOf(
@@ -108,6 +133,7 @@ export async function writeCollection(
 	rows: unknown[],
 	expectedVersion: number
 ): Promise<number | null> {
+	forgetDoc();
 	if (!upstashEnabled()) return pgWriteCollection(collection, rows, expectedVersion);
 	return versionOf(
 		await redis([

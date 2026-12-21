@@ -855,17 +855,47 @@ let initPromise: Promise<void> | null = null;
  * instead of each racing a null store, and a failed load falls back to the colo
  * copy rather than leaving the isolate empty.
  */
+/**
+ * Drops comments that were carried in from the reference rather than written here.
+ *
+ * An imported row names its author in a snapshot and has no local account behind it,
+ * so the words are not this site's own. They are removed once per isolate and the
+ * cleaned collection is written back, which makes every later read smaller.
+ */
+async function purgeUnattributedComments(doc: DB, version: number): Promise<number> {
+	const rows = (doc.comments ?? []) as { user_id?: string }[];
+	const kept = rows.filter((c) => Boolean(c.user_id));
+	if (kept.length === rows.length) return version;
+	(doc as { comments: unknown }).comments = kept;
+	console.log(`[db] dropped ${rows.length - kept.length} unattributed comments`);
+	return (await writeCollection('comments', kept, version).catch(() => null)) ?? version;
+}
+
+let purged = false;
+
+async function purgeOnce(): Promise<void> {
+	if (purged || !cache) return;
+	purged = true;
+	try {
+		pgVersion = await purgeUnattributedComments(cache, pgVersion);
+	} catch (err) {
+		console.error('[db] purge failed:', (err as Error).message);
+	}
+}
+
 export async function initStore(): Promise<void> {
 	if (initPromise) return initPromise;
-	initPromise = initStoreOnce().catch(async (err) => {
-		console.error('[db] init failed:', (err as Error).message);
-		const recovered = await recoverFromEdge();
-		if (!recovered) {
-			// Nothing cached: allow a later request to try the database again.
-			initialised = false;
-			initPromise = null;
-		}
-	});
+	initPromise = initStoreOnce()
+		.then(purgeOnce)
+		.catch(async (err) => {
+			console.error('[db] init failed:', (err as Error).message);
+			const recovered = await recoverFromEdge();
+			if (!recovered) {
+				// Nothing cached: allow a later request to try the database again.
+				initialised = false;
+				initPromise = null;
+			}
+		});
 	return initPromise;
 }
 
