@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { AnimeCardData } from '$lib/api';
 	import AnimeCard from './AnimeCard.svelte';
+	import { dragScroll } from '$lib/actions/drag-scroll';
 
 	let {
 		title,
@@ -94,6 +95,7 @@
 	{:else}
 		<div
 			class="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth px-4 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+			use:dragScroll
 			bind:this={track}
 			onscroll={measure}
 			role="region"
