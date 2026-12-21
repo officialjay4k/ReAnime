@@ -1,3 +1,4 @@
+import { getEdgeCache } from './edge-cache';
 import { pgEnabled, query, stateTable } from './pg';
 
 /**
@@ -36,7 +37,16 @@ const ensureTable = async (): Promise<void> => {
 export const pinKey = (anime: string, ep: number | string, lang: string): string =>
 	`${anime}:${ep}:${lang}`;
 
-export async function readPin(key: string): Promise<PinnedResolve | null> {
+/**
+ * A pin is read on the request path, so the colo keeps its own copy for a minute:
+ * one Postgres round trip per colo per key per minute, every other read a few
+ * milliseconds off the edge cache. The row stays authoritative and a write replaces
+ * the copy, so the worst case is a viewer served a pin that expired seconds ago.
+ */
+const edgeKey = (key: string): string => `https://ch.4kun.top/__pin/${encodeURIComponent(key)}`;
+const EDGE_TTL = 60;
+
+const readPinRow = async (key: string): Promise<PinnedResolve | null> => {
 	if (!pgEnabled()) return null;
 	try {
 		const rows = await query<{ payload: PinnedResolve }>(
@@ -47,23 +57,70 @@ export async function readPin(key: string): Promise<PinnedResolve | null> {
 	} catch {
 		return null;
 	}
+};
+
+export async function readPin(key: string): Promise<PinnedResolve | null> {
+	const edge = getEdgeCache();
+	if (edge) {
+		try {
+			const hit = await edge.match(edgeKey(key));
+			if (hit) return (await hit.json()) as PinnedResolve;
+		} catch {
+			/* a cache miss is not an error */
+		}
+	}
+	const row = await readPinRow(key);
+	if (row && edge) {
+		try {
+			await edge.put(
+				edgeKey(key),
+				new Response(JSON.stringify(row), {
+					headers: {
+						'content-type': 'application/json',
+						'cache-control': `public, max-age=${EDGE_TTL}`
+					}
+				})
+			);
+		} catch {
+			/* the next read pays the row again */
+		}
+	}
+	return row;
 }
 
 export async function writePin(key: string, payload: PinnedResolve): Promise<void> {
-	if (!pgEnabled()) return;
+	if (pgEnabled()) {
+		try {
+			await ensureTable();
+			await query(
+				`insert into ${TABLE} (key, payload, created_at) values ($1, $2::jsonb, now())
+				 on conflict (key) do update set payload = $2::jsonb, created_at = now()`,
+				[key, JSON.stringify(payload)]
+			);
+		} catch {
+			/* a pin that cannot be written only costs the next viewer the cold path */
+		}
+	}
+	const edge = getEdgeCache();
+	if (!edge) return;
 	try {
-		await ensureTable();
-		await query(
-			`insert into ${TABLE} (key, payload, created_at) values ($1, $2::jsonb, now())
-			 on conflict (key) do update set payload = $2::jsonb, created_at = now()`,
-			[key, JSON.stringify(payload)]
+		await edge.put(
+			edgeKey(key),
+			new Response(JSON.stringify(payload), {
+				headers: {
+					'content-type': 'application/json',
+					'cache-control': `public, max-age=${EDGE_TTL}`
+				}
+			})
 		);
 	} catch {
-		/* a pin that cannot be written only costs the next viewer the cold path */
+		/* the row still carries it */
 	}
 }
 
 export async function clearPin(key: string): Promise<void> {
+	const edge = getEdgeCache();
+	if (edge) await edge.delete(edgeKey(key)).catch(() => undefined);
 	if (!pgEnabled()) return;
 	try {
 		await query(`delete from ${TABLE} where key = $1`, [key]);

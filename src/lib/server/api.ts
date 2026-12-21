@@ -2533,9 +2533,11 @@ const watchData: Handler = async (ctx) => {
 		// paint, so the read gets a deadline and a miss falls back to a resolve.
 		const deadline = <T>(work: Promise<T>, ms: number) =>
 			Promise.race([work, new Promise<null>((resolve) => setTimeout(() => resolve(null), ms))]);
+		// 800ms covers a cold Postgres connection; the edge copy makes every read after the
+		// first a few milliseconds, so the budget is only spent once per colo.
 		const [subPin, dubPin] = await Promise.all([
-			deadline(readPin(pinKey(String(card.anime_id), episodeNumber, 'sub')), 300),
-			deadline(readPin(pinKey(String(card.anime_id), episodeNumber, 'dub')), 300)
+			deadline(readPin(pinKey(String(card.anime_id), episodeNumber, 'sub')), 800),
+			deadline(readPin(pinKey(String(card.anime_id), episodeNumber, 'dub')), 800)
 		]);
 		const pinned = [
 			...((subPin?.servers ?? []) as typeof uploaded),

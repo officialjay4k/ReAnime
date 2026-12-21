@@ -142,6 +142,19 @@ export const handle: Handle = async ({ event, resolve }) => {
 			})() as Promise<void>
 		);
 	}
+	// The detail page is the step before the player, so its request resolves episode 1
+	// in the background. The first viewer pays the provider scrape here, once, instead
+	// of on the watch page where it would delay the video.
+	if (event.request.method === 'GET' && /^\/anime\/[^/]+\/?$/.test(event.url.pathname)) {
+		const slug = decodeURIComponent(event.url.pathname.split('/')[2] ?? '');
+		if (slug)
+			event.platform?.ctx?.waitUntil(
+				(async () => {
+					const { warmEpisode } = await import('$lib/server/warm');
+					await warmEpisode(slug, 1);
+				})() as Promise<void>
+			);
+	}
 	if (binding?.connectionString) setInlineWrites(true);
 	if (binding?.connectionString)
 		setInlineFeeds(true, (work) => event.platform?.ctx?.waitUntil(work as Promise<void>));
