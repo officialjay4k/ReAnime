@@ -43,22 +43,46 @@
 		});
 	});
 
+	/** The sheet breaks into 46 irregular panes: one Voronoi cell per seed, each
+	 *  clipped out of the viewport, so the shards tile the screen exactly once. */
+	const SHARDS = 46;
+
+	type Pt = { x: number; y: number };
+
+	/** Keep the half of a convex polygon that is nearer `seed` than `other`. */
+	const clipCell = (poly: Pt[], seed: Pt, other: Pt): Pt[] => {
+		const nx = other.x - seed.x;
+		const ny = other.y - seed.y;
+		const limit = (other.x * other.x + other.y * other.y - seed.x * seed.x - seed.y * seed.y) / 2;
+		const inside = (p: Pt) => nx * p.x + ny * p.y <= limit;
+		const out: Pt[] = [];
+		for (let i = 0; i < poly.length; i++) {
+			const a = poly[i];
+			const b = poly[(i + 1) % poly.length];
+			const aIn = inside(a);
+			const bIn = inside(b);
+			if (aIn) out.push(a);
+			if (aIn !== bIn) {
+				const da = nx * a.x + ny * a.y - limit;
+				const db = nx * b.x + ny * b.y - limit;
+				const t = da / (da - db);
+				out.push({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
+			}
+		}
+		return out;
+	};
+
 	const shards = $derived.by(() => {
 		const r = rand(97);
-		const cols = 8;
-		const rows = 6;
 		const w = size.w;
 		const h = size.h;
-		const pts: { x: number; y: number }[][] = [];
-		for (let y = 0; y <= rows; y++) {
-			const row: { x: number; y: number }[] = [];
-			for (let x = 0; x <= cols; x++) {
-				const jx = x === 0 || x === cols ? 0 : (r() - 0.5) * (w / cols) * 0.8;
-				const jy = y === 0 || y === rows ? 0 : (r() - 0.5) * (h / rows) * 0.8;
-				row.push({ x: (x / cols) * w + jx, y: (y / rows) * h + jy });
-			}
-			pts.push(row);
-		}
+		const seeds: Pt[] = Array.from({ length: SHARDS }, () => ({ x: r() * w, y: r() * h }));
+		const frame: Pt[] = [
+			{ x: 0, y: 0 },
+			{ x: w, y: 0 },
+			{ x: w, y: h },
+			{ x: 0, y: h }
+		];
 		const list: {
 			left: number;
 			top: number;
@@ -75,49 +99,38 @@
 			t: number;
 			grad: string;
 		}[] = [];
-		for (let y = 0; y < rows; y++) {
-			for (let x = 0; x < cols; x++) {
-				const a = pts[y][x];
-				const b = pts[y][x + 1];
-				const c = pts[y + 1][x + 1];
-				const d = pts[y + 1][x];
-				const tris =
-					r() > 0.5
-						? [
-								[a, b, c],
-								[a, c, d]
-							]
-						: [
-								[a, b, d],
-								[b, c, d]
-							];
-				for (const tri of tris) {
-					const minX = Math.min(...tri.map((p) => p.x));
-					const minY = Math.min(...tri.map((p) => p.y));
-					const maxX = Math.max(...tri.map((p) => p.x));
-					const maxY = Math.max(...tri.map((p) => p.y));
-					const local = tri
-						.map((p) => `${(p.x - minX).toFixed(1)}px ${(p.y - minY).toFixed(1)}px`)
-						.join(', ');
-					const ang = Math.round(r() * 360);
-					list.push({
-						left: minX,
-						top: minY,
-						width: maxX - minX,
-						height: maxY - minY,
-						poly: local,
-						dx: (r() - 0.5) * 320,
-						dy: (r() - 0.3) * 420,
-						dz: 180 + r() * 320,
-						rx: (r() - 0.5) * 220,
-						ry: (r() - 0.5) * 220,
-						rz: (r() - 0.5) * 90,
-						d: Math.round(r() * 90),
-						t: Math.round(780 + r() * 620),
-						grad: `linear-gradient(${ang}deg, rgba(255,255,255,${(0.25 + r() * 0.3).toFixed(2)}), rgba(70,130,195,${(0.14 + r() * 0.2).toFixed(2)}))`
-					});
-				}
+		for (const seed of seeds) {
+			let cell = frame;
+			for (const other of seeds) {
+				if (other === seed) continue;
+				cell = clipCell(cell, seed, other);
+				if (cell.length < 3) break;
 			}
+			if (cell.length < 3) continue;
+			const xs = cell.map((p) => p.x);
+			const ys = cell.map((p) => p.y);
+			const minX = Math.min(...xs);
+			const minY = Math.min(...ys);
+			const maxX = Math.max(...xs);
+			const maxY = Math.max(...ys);
+			const local = cell.map((p) => `${(p.x - minX).toFixed(1)}px ${(p.y - minY).toFixed(1)}px`).join(', ');
+			const ang = Math.round(r() * 360);
+			list.push({
+				left: minX,
+				top: minY,
+				width: maxX - minX,
+				height: maxY - minY,
+				poly: local,
+				dx: (r() - 0.5) * 320,
+				dy: (r() - 0.3) * 420,
+				dz: 180 + r() * 320,
+				rx: (r() - 0.5) * 220,
+				ry: (r() - 0.5) * 220,
+				rz: (r() - 0.5) * 90,
+				d: Math.round(r() * 90),
+				t: Math.round(780 + r() * 620),
+				grad: `linear-gradient(${ang}deg, rgba(255,255,255,${(0.25 + r() * 0.3).toFixed(2)}), rgba(70,130,195,${(0.14 + r() * 0.2).toFixed(2)}))`
+			});
 		}
 		return list;
 	});

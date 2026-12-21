@@ -12,37 +12,14 @@ const TARGETS = [
 'button.group.relative'
 ].join(',');
 
-function blob(width: number, height: number): string {
-let seed = Math.round(width * 13 + height * 7);
-const rand = () => {
-seed = (seed * 1664525 + 1013904223) >>> 0;
-return seed / 4294967296;
-};
-const steps = Math.max(3, Math.round(width / 14));
-const top: string[] = [];
-for (let i = 0; i <= steps; i++) {
-const x = (width * i) / steps;
-const y = 2 + rand() * (height * 0.42);
-top.push(`${x.toFixed(1)} ${y.toFixed(1)}`);
-}
-const path = `M0 ${height} L${top.join(' L')} L${width} ${height} Z`;
-const dots: string[] = [];
-for (let i = 0; i < Math.max(2, Math.round(width / 26)); i++) {
-const cx = 3 + rand() * (width - 6);
-const cy = height * (0.2 + rand() * 0.5);
-const r = 1 + rand() * 2.2;
-dots.push(`<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r.toFixed(1)}"/>`);
-}
-const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><path d="${path}" fill="white" fill-opacity=".94"/><g fill="white" fill-opacity=".8">${dots.join('')}</g></svg>`;
-return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
-}
-
 const caps = new WeakMap<HTMLElement, HTMLElement>();
 
 function addCap(el: HTMLElement) {
 if (caps.has(el)) return;
 const style = getComputedStyle(el);
-if (style.position === 'static') return;
+// The theme makes the same call for these controls when it draws the cap itself:
+// a cap is positioned, so the control has to be a containing block.
+if (style.position === 'static') el.style.position = 'relative';
 const rect = el.getBoundingClientRect();
 if (rect.width < 18) return;
 const span = document.createElement('span');
@@ -51,10 +28,11 @@ const height = 15 + Math.min(9, Math.round(rect.width / 40));
 const top = -(height * 0.55);
 span.style.top = `${top.toFixed(0)}px`;
 span.style.height = `${height}px`;
-span.style.left = '';
-span.style.right = '-3px';
+	span.style.right = '-3px';
+	span.style.left = '3px';
 span.style.left = '3px';
-span.style.backgroundImage = blob(Math.round(rect.width), height);
+	// The theme's own cap art: the wide drift for a button, the short one for a chip.
+	span.style.backgroundImage = rect.width < 96 ? 'var(--xf-snow-sm)' : 'var(--xf-snow)';
 el.appendChild(span);
 caps.set(el, span);
 }

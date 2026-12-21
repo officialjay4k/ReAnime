@@ -6,6 +6,7 @@
 const THEME_COOKIE = 'xmasTheme';
 const THEME_KEY = 'project_r_xmas_theme';
 const AMOUNT_KEY = 'project_r_xmas_amount';
+const STYLE_KEY = 'project_r_xmas_style';
 const HINT_KEY = 'project_r_xmas_hint';
 
 export const FREEZE = { snow: 3450, swap: 1640, crack: 1900, shatter: 2250, end: 3700 } as const;
@@ -25,6 +26,7 @@ class XmasState {
 enabled = $state(false);
 amount = $state(100);
 hintSeen = $state(false);
+style = $state('frost');
 phase = $state<'freeze' | 'thaw' | null>(null);
 origin = $state<{ x: number; y: number } | null>(null);
 arriving = $state(false);
@@ -42,6 +44,8 @@ const stored = localStorage.getItem(THEME_KEY);
 const rawAmount = Number(localStorage.getItem(AMOUNT_KEY));
 this.hintSeen = localStorage.getItem(HINT_KEY) !== null;
 if (Number.isFinite(rawAmount)) this.amount = Math.min(100, Math.max(0, rawAmount));
+const storedStyle = localStorage.getItem(STYLE_KEY);
+if (storedStyle) this.style = storedStyle;
 const chosen = cookie !== null || stored !== null;
 // The original ships the Christmas look as an opt-in, so a fresh visitor in
 // December still gets the default green theme.
@@ -51,6 +55,12 @@ this.enabled = false;
 }
 if (this.enabled && this.amount <= 0) this.amount = 100;
 this.apply();
+// A reload lands on the theme already on, with no swap to wait for: the caps
+// still arrive about a second later, exactly as they do after a toggle.
+if (this.enabled) this.later(() => {
+this.caps = true;
+this.apply();
+}, 1000);
 }
 
 private apply() {
@@ -58,7 +68,7 @@ if (typeof document === 'undefined') return;
 const root = document.documentElement;
 root.classList.toggle('xmas', this.enabled);
 root.classList.toggle('xf-caps', this.enabled && this.caps);
-if (this.enabled) root.setAttribute('data-xmas-style', 'frost');
+if (this.enabled) root.setAttribute('data-xmas-style', this.style);
 else root.removeAttribute('data-xmas-style');
 }
 
@@ -66,6 +76,7 @@ private persist() {
 try {
 writeCookie(THEME_COOKIE, this.enabled ? '1' : '0');
 localStorage.setItem(THEME_KEY, this.enabled ? '1' : '0');
+localStorage.setItem(STYLE_KEY, this.style);
 } catch {}
 }
 
@@ -107,11 +118,11 @@ if (on) this.later(() => this.triggerArrival(), FREEZE.snow);
 this.later(() => {
 this.phase = null;
 this.origin = null;
-if (on) {
+}, endAt);
+if (on) this.later(() => {
 this.caps = true;
 this.apply();
-}
-}, endAt);
+}, swapAt + 1000);
 }
 
 toggle(origin?: { x: number; y: number } | null) {

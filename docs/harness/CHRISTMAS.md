@@ -1,0 +1,84 @@
+# Christmas mode
+
+The site ships a December theme: an ice palette, snow on the cards and buttons,
+a snowfall layer, and a freeze/thaw overlay when it is switched. Everything here
+is measured from the reference; the CSS is the reference's own file
+(`src/lib/vendor/bundle.css`, section `html.xmas`), so there is no re-drawn
+artwork anywhere.
+
+## What turns it on
+
+| Thing | Where | Value |
+| --- | --- | --- |
+| `html.xmas` | root class | the theme layer, the palette swap and every snow rule hang off it |
+| `html.xmas-swap` | root class, ~1.6s during a toggle | kills every transition so the palette flips in one frame |
+| `html.xmas-arrive` | root class, ~5.7s | lets the flurry layer play once |
+| `html.xf-caps` | root class, ~1s after `xmas` | swaps the CSS-drawn snow caps for real `.xf-cap` elements |
+| `data-xmas-style` | root attribute | `frost`, the only style the reference ships |
+
+Persisted the same way the reference does it: cookie `xmasTheme=1` (10 years,
+`path=/`, `SameSite=Lax`), `localStorage.project_r_xmas_theme`,
+`project_r_xmas_style`, `project_r_xmas_amount`, and `project_r_xmas_hint` once
+the first-visit tip has been shown. A fresh visitor gets the theme off; the
+header's snowflake button switches it on with a freeze overlay.
+
+## The snow layer (`src/lib/components/XmasSnow.svelte`)
+
+Three tiled drifting sheets, `snow-far.webp` / `snow-mid.webp` /
+`snow-near.webp`, each on a tilted wrapper (4°, 8°, 12°) and each falling on its
+own loop: 30s, 20s, 16s. The layer is `position: fixed; inset: 0 0 38%` at
+`z-index: 45`, pointer-transparent, `contain: strict`, and masked so the top is
+solid and the bottom third fades out.
+
+The amount slider maps to a peak opacity and to a set of thresholds:
+
+| Amount | Peak | Classes |
+| --- | --- | --- |
+| 100 | 1 | no `xs-showers`, so the sheets loop continuously |
+| 70–95 | 0.865–0.978 | `xs-deep` (adds the near sheet), `xs-showers` |
+| 25–65 | 0.663–0.843 | `xs-showers` |
+| ≤ 20 | 0.55–0.64 | `xs-thin` (drops the mid sheet), `xs-showers` |
+
+`--xs-peak` is `min(1, 0.55 + 0.0045 × amount)`. Below Full the layer is a
+shower, not a constant: `xs-on` is added for `--xs-len` (9s) and removed again,
+so the snow arrives, holds and clears, then rests ~26s. On a touch device the
+far and mid sheets switch to `steps()` timing, and under
+`prefers-reduced-motion` the whole layer is `display: none`.
+
+`/watch` is the one route that keeps the theme and drops the snow.
+
+## The caps (`src/lib/xmas-caps.ts`)
+
+While `xf-caps` is absent, the theme draws a snowcap on primary buttons with a
+`:before` pseudo-element. A second after the theme lands, the client appends a
+`.xf-cap` span to each capped control instead — same two assets (`--xf-snow` for
+a button, `--xf-snow-sm` under 96px), same 15–24px height, positioned just above
+the control, and the pseudo-element stops. The spans are re-scanned on DOM
+mutation and on resize, so a control that appears later still gets one.
+
+## The freeze / thaw overlay (`src/lib/components/XmasArrival.svelte`)
+
+Timed from the reference: wash and two rings at 0, the frost bands at 60ms and
++300ms, gusts during the first second, the ice sheet covers at 1.05s, the
+crystal and the fifteen letters of MERRY CHRISTMAS at 1.08s, the shake at 1.9s,
+then the sheet breaks at 2.25s into 46 shards that fly apart over ~1s. The thaw
+is the short version: cover at 0.38s, out at 2.18s.
+
+The shards are 46 Voronoi cells of the viewport (one seed each, clipped by the
+perpendicular bisector against every other seed), so they tile the screen once
+with irregular edges instead of a grid of triangles. Each one carries the ice
+texture at the right offset, a lit gradient and its own 3D throw.
+
+## Reduced motion
+
+`prefers-reduced-motion` gets the theme and the caps, no overlay, no snow.
+
+## Verified in the browser (Playwright, 1440×900)
+
+* toggle from `/anime`: `html.dark.xmas.xf-caps`, `data-xmas-style=frost`,
+  cookie `xmasTheme=1`, `project_r_xmas_theme=1`, `project_r_xmas_style=frost`
+* `.xs` at amount 100: `z-index: 45`, `--xs-peak: 1.000`, `--xs-len: 9000ms`,
+  background resolving to `/xmas/snow-far.webp` (200)
+* two `.xf-cap` elements on the page, using `var(--xf-snow-sm)`
+* `/watch/1` after reload: `dark xmas xf-caps`, zero `.xs`, two caps
+* reduced motion: `.xs` computes `display: none`

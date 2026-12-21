@@ -3,9 +3,6 @@
 	import '../app.css';
 	import '$lib/vendor/app-extras.css';
 	import '$lib/styles/search.css';
-	import '$lib/styles/xmas.css';
-	import '$lib/vendor/XmasSnow.CE40TLT0.css';
-	import '$lib/vendor/XmasSwitchOverlay.CQ8gEXe-.css';
 	import { page } from '$app/state';
 	import Header from '$lib/components/Header.svelte';
 	import Sidebar from '$lib/components/Sidebar.svelte';
