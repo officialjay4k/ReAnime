@@ -1076,8 +1076,15 @@ export default function VideoPlayer({
       // the same instance, and stopping the timer on the first healthy source is what left a
       // dead one un-diagnosed for the rest of the session.
       if (video.readyState === 0) {
+        // An idle player is not a dead server: only a source that was asked to play
+        // and still has nothing after 20s is worth abandoning. The old 8s window
+        // fired on a cold proxy start and reset the player mid-click.
+        if (video.paused) {
+          stallSince = 0;
+          return;
+        }
         if (!stallSince) stallSince = Date.now();
-        if (Date.now() - stallSince > 8000) {
+        if (Date.now() - stallSince > 20000) {
           stallSince = 0;
           setAudioNotice('This server is not answering — switching to another');
           void onError?.();

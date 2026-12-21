@@ -317,6 +317,7 @@
 		// One sweep per failure: a player that fires several errors must not fan out into
 		// overlapping probes.
 		if (failingOver) return;
+		if (playedOnce) resumeAfterFailover = true;
 		// The source that just failed is the one on screen, which is not always the id the
 		// URL named, so both the blacklist and the sweep read the playing row.
 		failedServers = [...new Set([...failedServers, activeServerId])];
@@ -481,6 +482,10 @@
 	const SHIELD_KEY = 'project_r_shield';
 	let theatre = $state(false);
 	let autoplay = $state(prefs.autoPlay);
+	// A failover swaps the source under a viewer who was already watching; the new
+	// player has to start on its own or the swap looks like the video dying.
+	let resumeAfterFailover = $state(false);
+	let playedOnce = false;
 	let autonext = $state(prefs.autoNext);
 	let skipIntroOn = $state(prefs.skipIntro);
 	let skipOutroOn = $state(prefs.skipOutro);
@@ -1593,7 +1598,7 @@
 										thumbnails={selectedServer?.thumbnails ??
 											servers.find((s: any) => s.thumbnails)?.thumbnails ??
 											''}
-										autoPlay={autoplay}
+										autoPlay={autoplay || resumeAfterFailover}
 										autoSkip={autoskip}
 										autoNext={autonext}
 										initialTime={data.resume?.currentTime ??
@@ -1602,7 +1607,13 @@
 										maxHeight={data.user ? undefined : 480}
 										poster={episode?.thumbnail || anime?.banner_image || anime?.cover_image?.large || ''}
 										onProgress={saveFromPlayer}
-										onTimeUpdate={(t: number, d: number) => (playerDuration = d)}
+										onTimeUpdate={(t: number, d: number) => {
+											playerDuration = d;
+											if (t > 0.5) {
+												playedOnce = true;
+												if (resumeAfterFailover) resumeAfterFailover = false;
+											}
+										}}
 										onEnded={() => {
 											if (autonext && epNumber < episodes.length)
 												location.href = link(epNumber + 1);
