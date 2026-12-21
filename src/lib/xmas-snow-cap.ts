@@ -22,7 +22,9 @@ export function snowCap(width = 74): string {
 		`<path d='${PATH}' transform='translate(0 1.8)' fill='#08305f' fill-opacity='.36'/>` +
 		`<path d='${PATH}' fill='url(#g)'/>` +
 		'</svg>';
-	return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+	// `encodeURIComponent` leaves quotes alone, and a raw `'` would end the
+	// `url('...')` it is pasted into.
+	return `data:image/svg+xml,${encodeURIComponent(svg).replace(/'/g, '%27')}`;
 }
 
 export const SNOW_CAP = snowCap();
