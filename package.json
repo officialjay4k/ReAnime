@@ -27,7 +27,7 @@
 		"users:purge": "node scripts/qa-cleanup.mjs --apply",
 		"users:watch": "node scripts/purge-watch.mjs --schema reanime --every 120",
 		"a11y:sweep": "node scripts/axe-audit.mjs",
-		"build:cf": "ADAPTER=cloudflare vite build && node scripts/patch-worker-scheduled.mjs",
+		"build:cf": "node scripts/build-gap-css.mjs && ADAPTER=cloudflare vite build && node scripts/patch-worker-scheduled.mjs",
 		"deploy": "node scripts/deploy.mjs"
 	},
 	"devDependencies": {
