@@ -45,6 +45,15 @@
 		'Skip outro automatically': 'skipOutro',
 		'Default to Dubbed': 'defaultLang'
 	};
+	/** The line each device row prints, in [on, off] order, taken from the site. */
+	const DEVICE_TOAST: Record<string, [string, string]> = {
+		sidebar: ['Sidebar is on', 'Sidebar is off'],
+		romaji: ['Titles in romaji', 'Titles in English'],
+		globalChat: ['Global chat is on', 'Global chat is hidden'],
+		dimWatched: ['Watched episodes will be dimmed', 'Watched episodes will stay at full brightness']
+	};
+	/** Only these three rows refuse a visitor; the rest answer locally. */
+	const GUEST_DENIED = new Set(['pushNotifications', 'friendActivity', 'notifNews']);
 	const account: Record<string, string> = {
 		'Show comments': 'showComments',
 		'Friend activity': 'friendActivity',
@@ -167,19 +176,10 @@
 	}
 
 	async function saveAccount(key: string): Promise<boolean> {
-		if (!signedIn) {
-			toasts.push('Settings', 'Sign in to keep this preference on your account.', 'error');
-			return false;
-		}
-		const body = { [key]: accountState[key] };
-		const saved = (await postSetting(body)) || (await postSetting(body));
-		if (!saved) {
-			toasts.push('Settings', 'Could not save that preference.', 'error');
-			return false;
-		}
-		toasts.push('Settings', 'Setting updated', 'success');
-		if (playbackKeys.has(key)) saveDevice();
-		return true;
+		if (!signedIn) return false;
+		const saved = await postSetting({ [key]: accountState[key] });
+		if (saved && playbackKeys.has(key)) saveDevice();
+		return saved;
 	}
 
 	/** One PATCH with a hard deadline. A stalled instance used to hold the reply for
@@ -221,10 +221,22 @@
 			if (box.dataset.wired) continue;
 			box.dataset.wired = '1';
 			box.addEventListener('change', () => {
+				if (!signedIn) {
+					toasts.push('You must be logged in to change notification preferences', undefined, 'error');
+					box.checked = true;
+					return;
+				}
 				const previous = [...(accountState.notifFolders as string[])];
-				accountState.notifFolders = current();
+				const next = current();
+				if (!next.length) {
+					toasts.push('You must have at least one folder enabled', undefined, 'error');
+					box.checked = true;
+					return;
+				}
+				accountState.notifFolders = next;
 				void saveAccount('notifFolders').then((saved) => {
-					if (saved) return;
+					if (saved) return toasts.push('Notification folders updated', undefined, 'success');
+					toasts.push('Failed to update preference', undefined, 'error');
 					accountState.notifFolders = previous;
 					box.checked = previous.includes(box.dataset.folder ?? '');
 				});
@@ -252,53 +264,49 @@
 			button.querySelector('.toggle-thumb')?.classList.toggle('active', on);
 			button.addEventListener('click', () => {
 				const next = !button.classList.contains('active');
-				// Account preferences need a session; the reference leaves the switch
-				// where it is for a visitor who has none, without a message.
-				if (!isDevice && !isPlayback && !signedIn) return;
 				const paint = (on: boolean) => {
 					button.classList.toggle('active', on);
 					button.setAttribute('aria-pressed', String(on));
 					button.querySelector('.toggle-thumb')?.classList.toggle('active', on);
 				};
 				paint(next);
+				// Each device row toasts its own line, the same one a guest and a member see.
 				if (isDevice) {
 					deviceState[key] = next;
 					saveDevice();
-				} else if (isPlayback) {
-					// The dub row keeps its switch state under preferDub, its stored key is
-					// defaultLang.
-					const stateKey = key === 'defaultLang' ? 'preferDub' : key;
-					const previous = deviceState[stateKey];
-					deviceState[stateKey] = next;
-					// This browser stores the dub answer as a language; the account PATCH
-					// below keeps it as a boolean, as the reference does.
-					const store = (on: boolean) => {
-						if (key === 'defaultLang') writePlaybackPref('defaultLang', on ? 'english' : 'japanese');
-						else writePlaybackPref(key as 'autoPlay', on);
-					};
-					store(next);
-					if (!signedIn) return;
-					void postSetting({ [key]: next }).then((saved) => {
-						if (saved) return;
-						deviceState[stateKey] = previous;
-						store(previous);
-						paint(previous);
-						toasts.push('Settings', 'Could not save that preference.', 'error');
-					});
-				} else {
-					const previous = Boolean(accountState[key]);
-					accountState[key] = next;
-					// The player reads the mirrored device state first.
-					if (key === 'defaultLang') deviceState.preferDub = next;
-					else if (key in deviceState) deviceState[key] = next;
-					void saveAccount(key).then((saved) => {
-						if (saved) return;
-						accountState[key] = previous;
-						if (key === 'defaultLang') deviceState.preferDub = previous;
-						else if (key in deviceState) deviceState[key] = previous;
-						paint(previous);
-					});
+					const line = DEVICE_TOAST[key]?.[next ? 0 : 1];
+					if (line) toasts.push(line, undefined, 'success');
+					return;
 				}
+				const mirror = (on: boolean) => {
+					if (key === 'defaultLang') writePlaybackPref('defaultLang', on ? 'english' : 'japanese');
+					else if (isPlayback) writePlaybackPref(key as 'autoPlay', on);
+				};
+				if (isPlayback) deviceState[key === 'defaultLang' ? 'preferDub' : key] = next;
+				else accountState[key] = next;
+				if (isPlayback) mirror(next);
+				const revert = () => {
+					paint(!next);
+					if (isPlayback) {
+						deviceState[key === 'defaultLang' ? 'preferDub' : key] = !next;
+						mirror(!next);
+					} else accountState[key] = !next;
+				};
+				if (!signedIn) {
+					// Three rows need a session; every other row answers locally and says so.
+					if (GUEST_DENIED.has(key)) {
+						toasts.push('You must be logged in to change this setting', undefined, 'error');
+						revert();
+						return;
+					}
+					toasts.push('Setting updated (locally)', undefined, 'success');
+					return;
+				}
+				void postSetting({ [key]: next }).then((saved) => {
+					if (saved) return toasts.push('Setting updated', undefined, 'success');
+					toasts.push('Failed to update setting', undefined, 'error');
+					revert();
+				});
 			});
 		}
 		// Push permission is the browser's, so the toggle mirrors Notification.permission.
@@ -410,8 +418,24 @@
 			input.checked = String(accountState[input.name] ?? 'all') === input.value;
 			input.addEventListener('change', () => {
 				if (!input.checked) return;
+				if (!signedIn) {
+					toasts.push('You must be logged in to change notification preferences', undefined, 'error');
+					return;
+				}
+				const language = input.name === 'notifLang';
+				const previous = String(accountState[input.name] ?? 'all');
 				accountState[input.name] = input.value;
-				void saveAccount(input.name);
+				void saveAccount(input.name).then((saved) => {
+					if (saved)
+						return toasts.push(
+							language ? 'Notification language updated' : 'Setting updated',
+							undefined,
+							'success'
+						);
+					toasts.push(language ? 'Failed to update preference' : 'Failed to update setting', undefined, 'error');
+					accountState[input.name] = previous;
+					input.checked = true;
+				});
 			});
 		}
 	}
