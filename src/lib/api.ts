@@ -57,13 +57,15 @@ export interface AnimeCardData {
 	rank?: number;
 }
 
-export const titleOf = (anime: AnimeCardData, romaji = false): string =>
-	(romaji
-		? anime.title.romaji
-		: anime.title.english ||
-			anime.title.romaji ||
-			anime.title.native ||
-			anime.title.user_preferred) || 'Untitled';
+// Both modes walk the same chain; JP only reorders it, so a title that ships
+// without a romaji still renders instead of an empty label.
+export const titleOf = (anime: AnimeCardData, romaji = false): string => {
+	const t = anime.title;
+	const chain = romaji
+		? [t.romaji, t.user_preferred, t.english, t.native]
+		: [t.english, t.user_preferred, t.romaji, t.native];
+	return chain.find((v) => typeof v === 'string' && v.trim()) ?? 'Untitled';
+};
 
 export const hrefFor = (anime: AnimeCardData) => `/anime/${anime.anime_id}`;
 export const watchHrefFor = (anime: AnimeCardData) => `/watch/${anime.anime_id}`;

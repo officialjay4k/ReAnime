@@ -40,12 +40,15 @@
 		onsearch
 	}: { user: any; unread?: number; onsearch?: () => void } = $props();
 
-	let scrolled = $state(false);
+	// The reference ramps the bar over the first 150px of scroll instead of flipping
+	// a switch: the black layer fades in, the two side gradients fade out, and the
+	// hairline reaches 5% white.
+	let depth = $state(0);
 	let menuOpen = $state(false);
 	let userMenu = $state(false);
 
 	$effect(() => {
-		const onScroll = () => (scrolled = window.scrollY > 12);
+		const onScroll = () => (depth = Math.min(1, Math.max(0, window.scrollY) / 150));
 		onScroll();
 		window.addEventListener('scroll', onScroll, { passive: true });
 		return () => window.removeEventListener('scroll', onScroll);
@@ -151,23 +154,19 @@
 
 <header
 	class="hdr fixed top-0 right-0 left-0 z-[10000] border-b c-1xr3cp0 with-rail"
-	style="--hdr-line: rgba(255, 255, 255, {scrolled ? 0.08 : 0}); --hdr-rail: 4rem;"
+	style="--hdr-line: rgba(255, 255, 255, {0.05 * depth}); --hdr-rail: 4rem;"
 >
 	<div
 		class="absolute inset-0 z-[-1] bg-black/80 backdrop-blur-2xl c-1xr3cp0"
-		style="opacity: {scrolled ? 1 : 0};"
+		style="opacity: {depth};"
 	></div>
 	<div
 		class="pointer-events-none absolute inset-y-0 left-0 z-[-2] w-64 bg-gradient-to-r from-black/80 to-transparent md:w-[400px] c-1xr3cp0"
-		style="opacity: {scrolled
-			? 0
-			: 1}; -webkit-mask-image: linear-gradient(to bottom, black 50%, transparent 100%); mask-image: linear-gradient(to bottom, black 50%, transparent 100%);"
+		style="opacity: {1 - depth}; -webkit-mask-image: linear-gradient(to bottom, black 50%, transparent 100%); mask-image: linear-gradient(to bottom, black 50%, transparent 100%);"
 	></div>
 	<div
 		class="pointer-events-none absolute inset-y-0 right-0 z-[-2] w-48 bg-gradient-to-l from-black/80 to-transparent md:w-64 c-1xr3cp0"
-		style="opacity: {scrolled
-			? 0
-			: 1}; -webkit-mask-image: linear-gradient(to bottom, black 50%, transparent 100%); mask-image: linear-gradient(to bottom, black 50%, transparent 100%);"
+		style="opacity: {1 - depth}; -webkit-mask-image: linear-gradient(to bottom, black 50%, transparent 100%); mask-image: linear-gradient(to bottom, black 50%, transparent 100%);"
 	></div>
 
 	<div
@@ -325,7 +324,7 @@
 				title={ui.romajiTitles ? 'Titles: Japanese (romaji)' : 'Titles: English'}
 				onclick={toggleRomaji}
 			>
-				<span class="title-lang-thumb c-1xr3cp0" aria-hidden="true"></span>
+				<span class="title-lang-thumb c-1xr3cp0" class:is-jp={ui.romajiTitles} aria-hidden="true"></span>
 				<span class="title-lang-opt c-1xr3cp0" class:on={!ui.romajiTitles}>EN</span>
 				<span class="title-lang-opt c-1xr3cp0" class:on={ui.romajiTitles}>JP</span>
 			</button>

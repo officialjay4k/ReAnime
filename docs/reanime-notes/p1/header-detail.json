@@ -1,0 +1,258 @@
+{
+ "top": {
+  "hdrCls": "hdr fixed top-0 right-0 left-0 z-[10000] border-b c-1xr3cp0 with-rail",
+  "hdrHtml": "<header class=\"hdr fixed top-0 right-0 left-0 z-[10000] border-b c-1xr3cp0 with-rail\" style=\"--hdr-line: rgba(255, 255, 255, 0); --hdr-rail: 4rem;\"><div class=\"absolute inset-0 z-[-1] bg-black/80 backdrop-blur-2xl c-1xr3cp0\" style=\"opacity: 0;\"></div> <div class=\"pointer-events-none absolute inset-y-0 left-0 z-[-2] w-64 bg-gradient-to-r from-black/80 to-transparent md:w-[400px] c-1xr3cp0\" style=\"opacity: 1; -webkit-mask-image: linear-gradient(to bottom, black 50%, transparent 100%); mask-image: ",
+  "hdrBg": "rgba(0, 0, 0, 0)",
+  "kids": [
+   {
+    "tag": "div",
+    "cls": "absolute inset-0 z-[-1] bg-black/80 backdrop-blur-2xl c-1xr3cp0",
+    "bg": "oklab(0 0 0 / 0.8)",
+    "op": "0",
+    "bf": "rgba(0, 0, 0, 0)",
+    "bfOp": "1"
+   },
+   {
+    "tag": "div",
+    "cls": "pointer-events-none absolute inset-y-0 left-0 z-[-2] w-64 bg-gradient-",
+    "bg": "rgba(0, 0, 0, 0)",
+    "op": "1",
+    "bf": "rgba(0, 0, 0, 0)",
+    "bfOp": "1"
+   },
+   {
+    "tag": "div",
+    "cls": "pointer-events-none absolute inset-y-0 right-0 z-[-2] w-48 bg-gradient",
+    "bg": "rgba(0, 0, 0, 0)",
+    "op": "1",
+    "bf": "rgba(0, 0, 0, 0)",
+    "bfOp": "1"
+   },
+   {
+    "tag": "div",
+    "cls": "relative z-10 flex w-full items-center justify-between py-3 pr-4 pl-4 ",
+    "bg": "rgba(0, 0, 0, 0)",
+    "op": "1",
+    "bf": "rgba(0, 0, 0, 0)",
+    "bfOp": "1"
+   },
+   {
+    "tag": "div",
+    "cls": "flex items-center gap-2 sm:gap-3 lg:gap-3 c-1xr3cp0",
+    "bg": "rgba(0, 0, 0, 0)",
+    "op": "1",
+    "bf": "rgba(0, 0, 0, 0)",
+    "bfOp": "1"
+   },
+   {
+    "tag": "div",
+    "cls": "hdr-menu-slot relative shrink-0 c-1xr3cp0 is-away",
+    "bg": "rgba(0, 0, 0, 0)",
+    "op": "1",
+    "bf": "rgba(0, 0, 0, 0)",
+    "bfOp": "1"
+   },
+   {
+    "tag": "button",
+    "cls": "hud-menu-btn c-1xr3cp0",
+    "bg": "rgba(0, 0, 0, 0)",
+    "op": "0",
+    "bf": "rgba(0, 0, 0, 0)",
+    "bfOp": "1"
+   },
+   {
+    "tag": "span",
+    "cls": "hud-glyph c-1xr3cp0",
+    "bg": "rgba(0, 0, 0, 0)",
+    "op": "1",
+    "bf": "rgba(0, 0, 0, 0)",
+    "bfOp": "1"
+   },
+   {
+    "tag": "span",
+    "cls": "c-1xr3cp0",
+    "bg": "oklch(0.768 0.233 130.85)",
+    "op": "1",
+    "bf": "rgba(0, 0, 0, 0)",
+    "bfOp": "1"
+   },
+   {
+    "tag": "span",
+    "cls": "c-1xr3cp0",
+    "bg": "rgb(156, 163, 175)",
+    "op": "1",
+    "bf": "rgba(0, 0, 0, 0)",
+    "bfOp": "1"
+   },
+   {
+    "tag": "span",
+    "cls": "c-1xr3cp0",
+    "bg": "rgb(156, 163, 175)",
+    "op": "1",
+    "bf": "rgba(0, 0, 0, 0)",
+    "bfOp": "1"
+   },
+   {
+    "tag": "a",
+    "cls": "group -mr-2 flex shrink-0 items-center lg:-ml-3 c-1xr3cp0",
+    "bg": "rgba(0, 0, 0, 0)",
+    "op": "1",
+    "bf": "rgba(0, 0, 0, 0)",
+    "bfOp": "1"
+   }
+  ],
+  "opts": [
+   {
+    "t": "EN",
+    "cls": "title-lang-opt c-1xr3cp0 on",
+    "color": "rgb(255, 255, 255)",
+    "bg": "rgba(0, 0, 0, 0)",
+    "radius": "0px",
+    "shadow": "none",
+    "pad": "0px 7px"
+   },
+   {
+    "t": "JP",
+    "cls": "title-lang-opt c-1xr3cp0",
+    "color": "rgb(156, 163, 175)",
+    "bg": "rgba(0, 0, 0, 0)",
+    "radius": "0px",
+    "shadow": "none",
+    "pad": "0px 7px"
+   }
+  ],
+  "wrapBg": "rgba(0, 0, 0, 0)",
+  "wrapHtml": "<button type=\"button\" class=\"title-lang mr-1 c-1xr3cp0\" aria-pressed=\"false\" aria-label=\"EN JP: anime titles in English. Switch to Japanese (romaji)\" title=\"Titles: English\"><span class=\"title-lang-thumb c-1xr3cp0\" aria-hidden=\"true\"></span> <span class=\"title-lang-opt c-1xr3cp0 on\">EN</span> <span class=\"title-lang-opt c-1xr3cp0\">JP</span></button>"
+ },
+ "scrolled": {
+  "hdrCls": "hdr fixed top-0 right-0 left-0 z-[10000] border-b c-1xr3cp0 with-rail",
+  "hdrHtml": "<header class=\"hdr fixed top-0 right-0 left-0 z-[10000] border-b c-1xr3cp0 with-rail\" style=\"--hdr-line: rgba(255, 255, 255, 0.05); --hdr-rail: 4rem;\"><div class=\"absolute inset-0 z-[-1] bg-black/80 backdrop-blur-2xl c-1xr3cp0\" style=\"opacity: 1;\"></div> <div class=\"pointer-events-none absolute inset-y-0 left-0 z-[-2] w-64 bg-gradient-to-r from-black/80 to-transparent md:w-[400px] c-1xr3cp0\" style=\"opacity: 0; mask-image: linear-gradient(black 50%, transparent 100%);\"></div> <div class=\"pointer-",
+  "hdrBg": "rgba(0, 0, 0, 0)",
+  "kids": [
+   {
+    "tag": "div",
+    "cls": "absolute inset-0 z-[-1] bg-black/80 backdrop-blur-2xl c-1xr3cp0",
+    "bg": "oklab(0 0 0 / 0.8)",
+    "op": "1",
+    "bf": "rgba(0, 0, 0, 0)",
+    "bfOp": "1"
+   },
+   {
+    "tag": "div",
+    "cls": "pointer-events-none absolute inset-y-0 left-0 z-[-2] w-64 bg-gradient-",
+    "bg": "rgba(0, 0, 0, 0)",
+    "op": "0",
+    "bf": "rgba(0, 0, 0, 0)",
+    "bfOp": "1"
+   },
+   {
+    "tag": "div",
+    "cls": "pointer-events-none absolute inset-y-0 right-0 z-[-2] w-48 bg-gradient",
+    "bg": "rgba(0, 0, 0, 0)",
+    "op": "0",
+    "bf": "rgba(0, 0, 0, 0)",
+    "bfOp": "1"
+   },
+   {
+    "tag": "div",
+    "cls": "relative z-10 flex w-full items-center justify-between py-3 pr-4 pl-4 ",
+    "bg": "rgba(0, 0, 0, 0)",
+    "op": "1",
+    "bf": "rgba(0, 0, 0, 0)",
+    "bfOp": "1"
+   },
+   {
+    "tag": "div",
+    "cls": "flex items-center gap-2 sm:gap-3 lg:gap-3 c-1xr3cp0",
+    "bg": "rgba(0, 0, 0, 0)",
+    "op": "1",
+    "bf": "rgba(0, 0, 0, 0)",
+    "bfOp": "1"
+   },
+   {
+    "tag": "div",
+    "cls": "hdr-menu-slot relative shrink-0 c-1xr3cp0 is-away",
+    "bg": "rgba(0, 0, 0, 0)",
+    "op": "1",
+    "bf": "rgba(0, 0, 0, 0)",
+    "bfOp": "1"
+   },
+   {
+    "tag": "button",
+    "cls": "hud-menu-btn c-1xr3cp0",
+    "bg": "rgba(0, 0, 0, 0)",
+    "op": "0",
+    "bf": "rgba(0, 0, 0, 0)",
+    "bfOp": "1"
+   },
+   {
+    "tag": "span",
+    "cls": "hud-glyph c-1xr3cp0",
+    "bg": "rgba(0, 0, 0, 0)",
+    "op": "1",
+    "bf": "rgba(0, 0, 0, 0)",
+    "bfOp": "1"
+   },
+   {
+    "tag": "span",
+    "cls": "c-1xr3cp0",
+    "bg": "oklch(0.768 0.233 130.85)",
+    "op": "1",
+    "bf": "rgba(0, 0, 0, 0)",
+    "bfOp": "1"
+   },
+   {
+    "tag": "span",
+    "cls": "c-1xr3cp0",
+    "bg": "rgb(156, 163, 175)",
+    "op": "1",
+    "bf": "rgba(0, 0, 0, 0)",
+    "bfOp": "1"
+   },
+   {
+    "tag": "span",
+    "cls": "c-1xr3cp0",
+    "bg": "rgb(156, 163, 175)",
+    "op": "1",
+    "bf": "rgba(0, 0, 0, 0)",
+    "bfOp": "1"
+   },
+   {
+    "tag": "a",
+    "cls": "group -mr-2 flex shrink-0 items-center lg:-ml-3 c-1xr3cp0",
+    "bg": "rgba(0, 0, 0, 0)",
+    "op": "1",
+    "bf": "rgba(0, 0, 0, 0)",
+    "bfOp": "1"
+   }
+  ],
+  "opts": [
+   {
+    "t": "EN",
+    "cls": "title-lang-opt c-1xr3cp0 on",
+    "color": "rgb(255, 255, 255)",
+    "bg": "rgba(0, 0, 0, 0)",
+    "radius": "0px",
+    "shadow": "none",
+    "pad": "0px 7px"
+   },
+   {
+    "t": "JP",
+    "cls": "title-lang-opt c-1xr3cp0",
+    "color": "rgb(156, 163, 175)",
+    "bg": "rgba(0, 0, 0, 0)",
+    "radius": "0px",
+    "shadow": "none",
+    "pad": "0px 7px"
+   }
+  ],
+  "wrapBg": "rgba(0, 0, 0, 0)",
+  "wrapHtml": "<button type=\"button\" class=\"title-lang mr-1 c-1xr3cp0\" aria-pressed=\"false\" aria-label=\"EN JP: anime titles in English. Switch to Japanese (romaji)\" title=\"Titles: English\"><span class=\"title-lang-thumb c-1xr3cp0\" aria-hidden=\"true\"></span> <span class=\"title-lang-opt c-1xr3cp0 on\">EN</span> <span class=\"title-lang-opt c-1xr3cp0\">JP</span></button>"
+ },
+ "reqs": [
+  "/api/v1/community/unread-count",
+  "/api/v1/top/anime?period=today&limit=10",
+  "/api/v1/schedule?tz=UTC&week=0",
+  "/api/v1/community/top-posts?limit=5"
+ ]
+}

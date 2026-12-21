@@ -1,0 +1,8 @@
+{
+ "headerCls": "hdr fixed top-0 right-0 left-0 z-[10000] border-b c-1xr3cp0 with-rail",
+ "bg": "rgba(0, 0, 0, 0)",
+ "backdrop": "none",
+ "toggles": [],
+ "indicator": null,
+ "wrapHtml": null
+}
