@@ -62,3 +62,26 @@ The reference answers `/en`, `/it` and `/si` with the landing page (200, English
 `/xx/` → 308 `/xx`) and keeps a `display:none` row of `en it si` links in the hero. We now
 do the same: three routes render the landing component and the hidden row sits after
 `Explore the Catalog`.
+
+## Home carousel
+
+There is no carousel to copy. `/home` on both sites opens with the same `h1` ("Watch the
+latest anime episodes free on Re:ANIME") and the same section order — `Latest Episodes`,
+then `New on Site` — laid out as grids: zero horizontal scrollers and zero indicator dots on
+either page. The rows differ only in which titles are newest at the moment of the capture.
+
+## Profile
+
+`/@HEALER` there against `/@J5rdyn` here:
+
+|               | reference                       | ours                              |
+| ------------- | ------------------------------- | --------------------------------- |
+| heading       | `ADORABLE HEALER`, 30 px / 800  | display name, 30 px / 800         |
+| level chip    | `LV 80` beside the name         | `LV n` beside the name (`.pf-lv`) |
+| first section | `Watchlist`                     | `Watchlist`                       |
+| account nav   | `EN / JP` title-language toggle | the same toggle                   |
+
+The reference's heading is simply the display name it stores (no `text-transform`); ours
+falls back to the username when an account has no display name, which is why the local
+capture reads `J5rdyn`. Both accounts here are real and neither has filled a display name,
+so nothing needs changing — and nothing will be seeded to make it look busier.
