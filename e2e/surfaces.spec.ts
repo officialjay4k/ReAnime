@@ -20,7 +20,7 @@ for (const viewport of WIDTHS) {
                 test.use({ viewport: { width: viewport.width, height: viewport.height } });
 
                 // Each describe pins its own width, so it runs once, in the project of that name.
-                test.beforeEach(({}, testInfo) => {
+                test.beforeEach((_fixtures, testInfo) => {
                         test.skip(!testInfo.project.name.startsWith(viewport.name));
                 });
 

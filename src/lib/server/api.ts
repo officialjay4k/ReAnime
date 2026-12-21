@@ -5256,7 +5256,7 @@ const streamResolve: Handler = async (ctx) => {
 		// CDN request for us, so the first-frame answer carries the variant already
 		// rewritten to our relay and the player starts buffering immediately.
 		let manifest: string | null = null;
-		let flat = false;
+		const flat = false;
 		if (wantFast && playback.servers.length) {
 			const relay = String((playback.servers[0] as { hls?: string }).hls ?? '');
 			const upstream = relay.includes('?') ? upstreamOfRelay(relay) : null;

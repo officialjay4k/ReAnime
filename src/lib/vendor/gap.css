@@ -467,6 +467,10 @@
       --tw-translate-x: var(--spacing);
       translate: var(--tw-translate-x) var(--tw-translate-y);
     }
+    :is(:where(.group):hover .group-hover\:translate-x-\[150\%\]) {
+      --tw-translate-x: 150%;
+      translate: var(--tw-translate-x) var(--tw-translate-y);
+    }
     :is(:where(.group):hover .group-hover\:-translate-y-1\/2) {
       --tw-translate-y: calc(calc(1 / 2 * 100%) * -1);
       translate: var(--tw-translate-x) var(--tw-translate-y);
@@ -1250,6 +1254,9 @@
     }
     .\32 xl\:w-\[clamp\(220px\,calc\(20vw_\/_var\(--vz\)\)\,320px\)\] {
       width: clamp(220px, calc(20vw / var(--vz)), 320px);
+    }
+    .\32 xl\:w-\[clamp\(300px\,calc\(28vw_\/_var\(--vz\)\)\,420px\)\] {
+      width: clamp(300px, calc(28vw / var(--vz)), 420px);
     }
     .\32 xl\:grid-cols-5 {
       grid-template-columns: repeat(5, minmax(0, 1fr));

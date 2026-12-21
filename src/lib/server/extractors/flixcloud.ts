@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/ban-ts-comment -- vendored decoder, typed loosely on purpose */
 // @ts-nocheck
 // Vendored from the Anivexa fork (extractors/flixcloud.js). Flixcloud obfuscates the
 // manifest with a per-embed seed; this is the decoder, unchanged apart from the crypto
