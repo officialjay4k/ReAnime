@@ -12,7 +12,7 @@ import { pgEnabled, query, stateTable } from './pg';
  * cheap for us and pinning it would pin an expiring CDN token into the database.
  */
 const TABLE = stateTable().replace(/\.state$/, '.stream_pin');
-const TTL_MINUTES = 60;
+const TTL_MINUTES = 1440;
 
 export interface PinnedResolve {
 	servers: unknown[];
@@ -44,7 +44,7 @@ export const pinKey = (anime: string, ep: number | string, lang: string): string
  * the copy, so the worst case is a viewer served a pin that expired seconds ago.
  */
 const edgeKey = (key: string): string => `https://ch.4kun.top/__pin/${encodeURIComponent(key)}`;
-const EDGE_TTL = 60;
+const EDGE_TTL = 600;
 
 const readPinRow = async (key: string): Promise<PinnedResolve | null> => {
 	if (!pgEnabled()) return null;
