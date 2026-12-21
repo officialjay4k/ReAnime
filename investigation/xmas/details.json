@@ -1,0 +1,20 @@
+{
+ "off": {
+  "header": true,
+  "hero_buttons": true,
+  "card": true,
+  "section_h": true,
+  "sidebar": true,
+  "trending": true
+ },
+ "on": {
+  "header": true,
+  "hero_buttons": true,
+  "card": true,
+  "section_h": true,
+  "sidebar": true,
+  "trending": true
+ },
+ "fps_on": 60,
+ "fps_off": 60
+}

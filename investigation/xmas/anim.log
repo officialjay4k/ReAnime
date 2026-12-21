@@ -1,0 +1,13 @@
+before {"html": "dark", "style": "frost", "xo": null, "run": false, "clipOn": false, "clipNear": false, "xoNodes": 0, "xs": null, "xsNodes": 0, "caption": null}
+button {"aria": "Switch the Christmas look on", "title": "Christmas look: off", "text": "", "cls": "xt c-hqtvcl"}
+on_0 {"html": "dark", "style": "frost", "xo": null, "run": false, "clipOn": false, "clipNear": false, "xoNodes": 0, "xs": null, "xsNodes": 0, "caption": null}
+on_160 {"html": "dark", "style": "frost", "xo": "xo c-7l82dr xo-run", "run": true, "clipOn": false, "clipNear": false, "xoNodes": 363, "xs": null, "xsNodes": 0, "caption": "MERRY CHRISTMAS"}
+on_520 {"html": "dark", "style": "frost", "xo": "xo c-7l82dr xo-run", "run": true, "clipOn": false, "clipNear": false, "xoNodes": 363, "xs": null, "xsNodes": 0, "caption": "MERRY CHRISTMAS"}
+on_1100 {"html": "dark xmas xf-caps", "style": "frost", "xo": "xo c-7l82dr xo-run xo-clip-near", "run": true, "clipOn": false, "clipNear": true, "xoNodes": 363, "xs": null, "xsNodes": 0, "caption": "MERRY CHRISTMAS"}
+on_1700 {"html": "dark xmas xf-caps", "style": "frost", "xo": "xo c-7l82dr xo-run xo-clip-near xo-clip-on", "run": true, "clipOn": true, "clipNear": true, "xoNodes": 363, "xs": null, "xsNodes": 0, "caption": "MERRY CHRISTMAS"}
+on_2400 {"html": "dark xmas xf-caps xmas-arrive", "style": "frost", "xo": null, "run": false, "clipOn": false, "clipNear": false, "xoNodes": 0, "xs": "xs c-1lu0cs7 xs-showers xs-deep xs-on", "xsNodes": 8, "caption": null}
+on_3300 {"html": "dark xmas xf-caps xmas-arrive", "style": "frost", "xo": null, "run": false, "clipOn": false, "clipNear": false, "xoNodes": 0, "xs": "xs c-1lu0cs7 xs-showers xs-deep xs-on", "xsNodes": 8, "caption": null}
+off_0 {"html": "dark xmas xf-caps xmas-arrive", "style": "frost", "xo": null, "run": false, "clipOn": false, "clipNear": false, "xoNodes": 0, "xs": "xs c-1lu0cs7 xs-showers xs-deep xs-on", "xsNodes": 8, "caption": null}
+off_360 {"html": "dark xmas xf-caps xmas-arrive", "style": "frost", "xo": null, "run": false, "clipOn": false, "clipNear": false, "xoNodes": 0, "xs": "xs c-1lu0cs7 xs-showers xs-deep xs-on", "xsNodes": 8, "caption": null}
+off_900 {"html": "dark xmas xf-caps xmas-arrive", "style": "frost", "xo": null, "run": false, "clipOn": false, "clipNear": false, "xoNodes": 0, "xs": "xs c-1lu0cs7 xs-showers xs-deep xs-on", "xsNodes": 8, "caption": null}
+xo_vars: null

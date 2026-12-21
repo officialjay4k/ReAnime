@@ -1,0 +1,49 @@
+{
+ "findings": [
+  {
+   "finding_key": "xmas-snow-one-shot-per-load",
+   "title": "Christmas snow runs one ~7.5\u201310.5s shower per page load, then rests (no repeat in 90s)",
+   "page": "all except /watch",
+   "viewport": "390, 768, 1440, 1920",
+   "state": "xmas, populated",
+   "severity": "P2",
+   "lane": "extraction",
+   "classification": "unknown",
+   "expected_v1": "`.xs` mounts with xs-on for --xs-len (7500\u201310500ms), then xs-on is removed and the layer is display:none; 90s sampler saw display:block only at 0\u20138s",
+   "actual_v2": "v2 has no Christmas mode (see xmas-mode-rendering)",
+   "evidence": "investigation/xmas/snowlong.json; capture4.json snow_cycle",
+   "repro": "Set xmasTheme=1, load /home, sample getComputedStyle(document.querySelector('.xs')).display every 2s",
+   "suggested_fix": "For a v2 port decide between one-shot (current v1) and continuous (v1 slider=100 drops xs-showers)."
+  },
+  {
+   "finding_key": "xmas-watch-route-no-snow",
+   "title": "Christmas mode omits snow on /watch/:slug \u2014 theme applies but no .xs node is created",
+   "page": "/watch/:slug",
+   "viewport": "390, 768, 1440",
+   "state": "xmas",
+   "severity": "P2",
+   "lane": "streaming",
+   "classification": "intentional",
+   "expected_v1": "/watch gets `dark xmas xf-caps` but document.querySelector('.xs') === null (no snow); all other 18 routes get snow",
+   "actual_v2": "no Christmas mode at all",
+   "evidence": "investigation/xmas/pages.json + variants.json watch",
+   "repro": "Open /watch/<slug> with xmasTheme=1 and query .xs",
+   "suggested_fix": "Confirm the player opt-out is deliberate; replicate it if v2 adds the theme."
+  },
+  {
+   "finding_key": "xmas-style-none-variant",
+   "title": "?xmas_style=none keeps the blue theme but drops snow, xf-caps and frost decorations",
+   "page": "all",
+   "viewport": "1440",
+   "state": "xmas, variant",
+   "severity": "P2",
+   "lane": "extraction",
+   "classification": "intentional",
+   "expected_v1": "data-xmas-style=none \u2192 html 'dark xmas' (no xf-caps), no .xs node, --primary still oklch(.76 .14 236)",
+   "actual_v2": "no style variants (no Christmas mode)",
+   "evidence": "investigation/xmas/variants.json none_off/none_on; shots/style_none_on.jpg",
+   "repro": "Open /home?xmas_style=none then toggle the look on",
+   "suggested_fix": "Document the variant; it is the cheapest 'theme only' mode for low-end devices."
+  }
+ ]
+}

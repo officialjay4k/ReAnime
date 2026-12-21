@@ -1,0 +1,397 @@
+<!doctype html>
+
+<!-- color-scheme is declared here, in the HTML, and nowhere else: the site is
+     dark only, and setting it from script after load changes the root's default
+     text colour mid-page (see the note in ui/sonner/sonner.app). -->
+<html
+	lang="en"
+	dir="ltr"
+	class="dark"
+	style="background: #000; color-scheme: dark"
+>
+	<head>
+		<meta charset="utf-8" />
+		<script>
+			// The Christmas look is a class on this element. The server sets it from
+			// the cookie; this covers a browser that still has the setting stored
+			// but no longer sends the cookie, before anything is painted.
+			(function () {
+				try {
+					var m = document.cookie.match(/(?:^|;\s*)xmasTheme=([01])/);
+					var on = m ? m[1] === '1' : localStorage.getItem('project_r_xmas_theme') === '1';
+					document.documentElement.classList.toggle('xmas', on);
+				} catch (e) {}
+				// TRIAL, to be removed once one is chosen: the Christmas look's
+				// detail styles are being tried one at a time. `?xmas_style=frost`
+				// (or `none`) in the address picks one and it is remembered; the
+				// styles themselves are src/lib/xmas/style-*.css.
+				try {
+					var asked = new URLSearchParams(location.search).get('xmas_style');
+					if (asked) localStorage.setItem('project_r_xmas_style', asked);
+					document.documentElement.setAttribute(
+						'data-xmas-style',
+						localStorage.getItem('project_r_xmas_style') || 'frost'
+					);
+				} catch (e) {}
+			})();
+		</script>
+
+		<script>
+			// Ladybird draws the whole view again for every change on the page, a
+			// scroll included, and in that redraw each backdrop blur, blend mode
+			// and drop-shadow filter is a pass of its own: the site scrolled at
+			// half the frame rate there. `fx-lite` takes those off for it
+			// (src/lib/fx-lite.css says what was measured and what is kept).
+			// Decided here, from the browser's own name and before anything is
+			// painted, so the server sends everyone the same page.
+			(function () {
+				try {
+					if (/\bLadybird\//.test(navigator.userAgent)) {
+						document.documentElement.classList.add('fx-lite');
+					}
+				} catch (e) {}
+			})();
+		</script>
+
+		<meta
+			name="viewport"
+			content="width=device-width, initial-scale=1"
+		/>
+		<script>
+			// The tag above allows zoom, which the accessibility audit asks for
+			// (user-scalable=no / maximum-scale=1 fail meta-viewport). iOS is the
+			// one platform that read maximum-scale=1 as "do not zoom into a focused
+			// field under 16px", while ignoring it for pinch since iOS 10, so put it
+			// back there only: iPhones behave exactly as before, everyone else can
+			// zoom.
+			(function () {
+				var ios =
+					/iPhone|iPad|iPod/.test(navigator.userAgent) ||
+					(navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+				if (!ios) return;
+				var m = document.querySelector('meta[name="viewport"]');
+				if (m) m.setAttribute('content', m.getAttribute('content') + ', maximum-scale=1');
+			})();
+		</script>
+
+		<link rel="icon" href="/favicon.ico" sizes="any" />
+		<link rel="icon" href="/favicon-32x32.png" type="image/png" sizes="32x32" />
+		<link rel="icon" href="/favicon-16x16.png" type="image/png" sizes="16x16" />
+		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+		<link rel="manifest" href="/manifest.json" />
+		<meta name="theme-color" content="#000000" />
+		<!-- The site is dark already: tell Dark Reader not to repaint it (it
+		     darkened the light gradient fills of nameplates into unreadable names). -->
+		<meta name="darkreader-lock" />
+		<link rel="preconnect" href="https://s4.anilist.co" crossorigin />
+		<link rel="dns-prefetch" href="https://image.tmdb.org" />
+
+
+		<script>
+		// Polyfills for pre-2022 engines (Safari <15.4, old TV/embedded Chromium):
+		// dependencies in the bundle call Array#at / findLast and crash without them.
+		(function () {
+			function at(n) {
+				n = Math.trunc(n) || 0;
+				if (n < 0) n += this.length;
+				if (n < 0 || n >= this.length) return undefined;
+				return this[n];
+			}
+			if (!Array.prototype.at)
+				Object.defineProperty(Array.prototype, 'at', { value: at, writable: true, configurable: true });
+			if (!String.prototype.at)
+				Object.defineProperty(String.prototype, 'at', { value: at, writable: true, configurable: true });
+			if (!Array.prototype.findLast)
+				Object.defineProperty(Array.prototype, 'findLast', {
+					value: function (fn, thisArg) {
+						for (var i = this.length - 1; i >= 0; i--) {
+							if (fn.call(thisArg, this[i], i, this)) return this[i];
+						}
+						return undefined;
+					},
+					writable: true,
+					configurable: true
+				});
+			if (!Array.prototype.findLastIndex)
+				Object.defineProperty(Array.prototype, 'findLastIndex', {
+					value: function (fn, thisArg) {
+						for (var i = this.length - 1; i >= 0; i--) {
+							if (fn.call(thisArg, this[i], i, this)) return i;
+						}
+						return -1;
+					},
+					writable: true,
+					configurable: true
+				});
+		})();
+		</script>
+
+		<!-- Analytics: self-hosted Plausible at stats.reanime.to. /pv.js is that
+		     instance's generated tracker (/js/pa-xBFwgBTzxvmVMGhQMulnY.js) vendored
+		     so it is served first-party; the init options below override whatever is
+		     baked into it, so re-vendoring is only needed on a Plausible upgrade. -->
+		<script async src="/pv.js"></script>
+		<script>
+		window.plausible=window.plausible||function(){(plausible.q=plausible.q||[]).push(arguments)},plausible.init=plausible.init||function(i){plausible.o=i||{}};
+		plausible.init({
+			endpoint: 'https://stats.reanime.to/api/event',
+			// Outbound-link clicks are worth a goal; form submissions and file
+			// downloads would only be noise on this site.
+			formSubmissions: false,
+			fileDownloads: false
+		});
+
+		// JS errors as a Plausible custom event ("JS Error" goal, props message/file).
+		// Plausible has no error tracker of its own; this keeps the message-level
+		// counting we had before. Noise filters, errors thrown by code we don't ship:
+		// - '.data.split': Samsung Tizen TVs inject a message handler that
+		//   throws on every object postMessage from the player bridge
+		//   (~90% of raw error volume).
+		// - cross-origin frame access: the ad tag's injected inline script
+		//   poking its own ad iframes (our code only uses postMessage,
+		//   which never throws this).
+		// - the rest: browser-extension / in-app-browser injections.
+		(function () {
+			var noise = [
+				'.data.split is not a function',
+				'Blocked a frame with origin',
+				'Permission denied to access property',
+				'__firefox__',
+				'window.ethereum',
+				'redefine property: ethereum',
+				'_AutofillCallbackHandler',
+				'DarkReader',
+				'window.VSC.',
+				// Benign: fired when a ResizeObserver callback outlasts a frame.
+				// No user impact, and unactionable from application code.
+				'ResizeObserver loop'
+			];
+			var sent = 0;
+			window.addEventListener('error', function (e) {
+				var msg = (e && e.message) || '';
+				for (var i = 0; i < noise.length; i++) {
+					if (msg.indexOf(noise[i]) !== -1) return;
+				}
+				// Anything thrown from an extension's own script bundle.
+				var file = (e && e.filename) || '';
+				if (file.indexOf('-extension://') !== -1) return;
+				// A page stuck in an error loop must not flood the ingest.
+				if (++sent > 20) return;
+				window.plausible('JS Error', {
+					props: { message: msg.slice(0, 300), file: file.slice(0, 300) }
+				});
+			});
+		})();
+		</script>
+
+		<!--12qhfyh--><!----><!--1uha8ag--><link rel="canonical" href="https://reanime.cz/" class="c-w9o47p"/> <meta name="description" content="Watch free anime online in HD. Stream the latest seasonal hits, classic series, and everything in between — with no ads, no clutter, just anime." class="c-w9o47p"/> <meta property="og:type" content="website" class="c-w9o47p"/> <meta property="og:site_name" content="Re:ANIME" class="c-w9o47p"/> <meta property="og:title" content="Re:ANIME — Stream Anime Free Online" class="c-w9o47p"/> <meta property="og:description" content="Watch free anime online in HD. Stream the latest seasonal hits, classic series, and everything in between — with no ads, no clutter, just anime." class="c-w9o47p"/> <meta property="og:image" content="/og.png" class="c-w9o47p"/> <meta property="og:image:type" content="image/png" class="c-w9o47p"/> <meta property="og:image:width" content="1200" class="c-w9o47p"/> <meta property="og:image:height" content="630" class="c-w9o47p"/> <meta property="og:image:alt" content="Re:ANIME — Stream Anime Free Online" class="c-w9o47p"/> <meta name="twitter:card" content="summary_large_image" class="c-w9o47p"/> <meta name="twitter:title" content="Re:ANIME — Stream Anime Free Online" class="c-w9o47p"/> <meta name="twitter:description" content="Watch free anime online in HD. Stream the latest seasonal hits, classic series, and everything in between — with no ads, no clutter, just anime." class="c-w9o47p"/> <meta name="twitter:image" content="/og.png" class="c-w9o47p"/> <meta name="twitter:image:alt" content="Re:ANIME — Stream Anime Free Online" class="c-w9o47p"/> <!--[-1--><!--]--><!----><title>Re:ANIME — Stream Anime Free Online</title>
+		<link href="./assets/immutable/assets/AvatarFrame.BkaCuedQ.css" rel="stylesheet">
+		<link href="./assets/immutable/assets/OnlineStatsTip.DKiBbJ0m.css" rel="stylesheet">
+		<link href="./assets/immutable/assets/RankTag.CniCcU_k.css" rel="stylesheet">
+		<link href="./assets/immutable/assets/input.DXi4jqmH.css" rel="stylesheet">
+		<link href="./assets/immutable/assets/sonner.D36gStct.css" rel="stylesheet">
+		<link href="./assets/immutable/assets/RankedName.BGe71cyZ.css" rel="stylesheet">
+		<link href="./assets/immutable/assets/UserBadges.f3dXazyx.css" rel="stylesheet">
+		<link href="./assets/immutable/assets/FriendButton.C030xA7i.css" rel="stylesheet">
+		<link href="./assets/immutable/assets/0.D4djxAG8.css" rel="stylesheet">
+		<link href="./assets/immutable/assets/XmasSwitchOverlay.CQ8gEXe-.css" rel="stylesheet">
+		<link href="./assets/immutable/assets/XmasSnow.CE40TLT0.css" rel="stylesheet">
+		<link href="./assets/immutable/assets/TitleDecree.DkuUCenU.css" rel="stylesheet">
+		<link href="./assets/immutable/assets/ModPanel.BRy2f8-x.css" rel="stylesheet">
+		<link href="./assets/immutable/assets/nodes_7.B0GSezOv.css" rel="stylesheet">
+	</head>
+
+	<body style="background: #000" data-appkit-preload-data="hover">
+		<div id="app" class="flex min-h-[calc(100dvh_/_var(--vz))] flex-col"><!--[--><!--[0--><!--[--><!--[-1--><!--]--> <div class="flex min-h-[calc(100dvh_/_var(--vz))] flex-col   c-1fpe2v8"><!--[-1--><!--]--> <main class="flex-1  c-1fpe2v8"><!----><!--[-1--><!--[--><div class="relative flex min-h-screen flex-col overflow-hidden bg-[#050505] font-sans text-zinc-400 selection:bg-primary/30 selection:text-white c-w9o47p"><main class="relative z-[100] mx-auto mt-[calc(8vh_/_var(--vz))] flex w-full max-w-4xl flex-1 flex-col items-center justify-center px-6 pt-24 pb-16 c-w9o47p"><div class="animate-fade-in pointer-events-none absolute inset-0 z-[-1] opacity-30 select-none md:opacity-40 c-w9o47p" style="mask-image: radial-gradient(ellipse at center, black 0%, transparent 75%); -webkit-mask-image: radial-gradient(ellipse at center, black 0%, transparent 75%);"><img src="/collage-blur.webp" alt="" fetchpriority="high" class="h-full w-full scale-110 object-cover blur-[15px] md:blur-[20px] c-w9o47p"/> <div class="absolute inset-0 bg-[#050505]/40 md:bg-[#050505]/30 c-w9o47p"></div></div> <picture class="c-w9o47p"><source srcset="/logo-480.webp" type="image/webp" class="c-w9o47p"/> <img src="/logo-480.png" alt="Re:ANIME Logo" width="480" height="174" class="animate-fade-in mb-8 h-12 w-auto md:h-16 lg:h-20 c-w9o47p"/></picture> <h1 class="animate-slide-up mb-8 text-center text-3xl font-medium text-white md:text-4xl c-w9o47p" style="animation-delay: 0.1s;">Watch Free Anime Online</h1> <div class="animate-slide-up relative z-50 mb-6 w-full c-w9o47p" style="animation-delay: 0.15s;"><form class="relative w-full c-w9o47p"><div class="search-container relative flex items-center overflow-hidden rounded-xl border border-white/10 bg-black/50 shadow-2xl shadow-black/50 backdrop-blur-xl transition focus-within:border-white/30 focus-within:bg-black/70 c-w9o47p"><div class="pl-4 text-zinc-500 c-w9o47p"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide-icon lucide lucide-search"><!--[--><!----><path d="m21 21-4.34-4.34"><!----></path><!----><!----><circle cx="11" cy="11" r="8"><!----></circle><!----><!--]--><!--[--><!--[--><!--]--><!--]--></svg><!----></div> <input type="text" id="landing-search-input" value="" placeholder="Search anime" class="w-full border-none bg-transparent py-4 pr-28 pl-3 text-base text-white shadow-none placeholder:text-zinc-600 focus:ring-0 focus:outline-none c-w9o47p" autocomplete="off"/> <!--[-1--><!--]--> <button type="submit" class="absolute top-1/2 right-2 flex -translate-y-1/2 items-center gap-2 rounded bg-primary px-4 py-2 text-sm font-semibold text-black transition hover:brightness-110 c-w9o47p">Filter <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide-icon lucide lucide-funnel"><!--[--><!----><path d="M10 20a1 1 0 0 0 .553.895l2 1A1 1 0 0 0 14 21v-7a2 2 0 0 1 .517-1.341L21.74 4.67A1 1 0 0 0 21 3H3a1 1 0 0 0-.742 1.67l7.225 7.989A2 2 0 0 1 10 14z"><!----></path><!----><!--]--><!--[--><!--[--><!--]--><!--]--></svg><!----></button></div></form> <!--[-1--><!--]--></div> <div class="animate-slide-up mb-8 max-w-lg text-center text-[13px] leading-relaxed text-zinc-500 c-w9o47p" style="animation-delay: 0.2s;">Suggestion: <!--[--><a href="/search?q=One Piece" class="ml-1 inline-block transition-colors hover:text-primary c-w9o47p">One Piece </a><a href="/search?q=Solo Leveling" class="ml-1 inline-block transition-colors hover:text-primary c-w9o47p">Solo Leveling </a><a href="/search?q=Jujutsu Kaisen" class="ml-1 inline-block transition-colors hover:text-primary c-w9o47p">Jujutsu Kaisen </a><a href="/search?q=Oshi No Ko" class="ml-1 inline-block transition-colors hover:text-primary c-w9o47p">Oshi No Ko </a><a href="/search?q=Mashle" class="ml-1 inline-block transition-colors hover:text-primary c-w9o47p">Mashle</a><!--]--></div> <div class="animate-slide-up flex w-full flex-row items-center justify-center gap-2.5 px-2 sm:gap-4 c-w9o47p" style="animation-delay: 0.25s;"><a href="/home" class="flex max-w-[160px] flex-1 items-center justify-center gap-1.5 rounded-lg bg-primary px-3 py-3 text-sm font-semibold whitespace-nowrap text-black shadow-[0_0_15px_rgba(var(--primary-rgb),0.2)] transition hover:scale-102 active:scale-95 sm:max-w-none sm:flex-none sm:gap-2 sm:px-8 sm:py-3.5 sm:text-base c-w9o47p"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide-icon lucide lucide-play ml-[-2px] shrink-0"><!--[--><!----><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"><!----></path><!----><!--]--><!--[--><!--[--><!--]--><!--]--></svg><!----> Watch now</a> <a href="/schedule" class="flex max-w-[160px] flex-1 items-center justify-center gap-1.5 rounded-lg border border-white/10 bg-[#0a0a0a] px-3 py-3 text-sm font-semibold whitespace-nowrap text-white transition hover:scale-102 hover:border-white/20 hover:bg-white/5 active:scale-95 sm:max-w-none sm:flex-none sm:gap-2.5 sm:px-8 sm:py-3.5 sm:text-base c-w9o47p"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide-icon lucide lucide-calendar shrink-0 text-zinc-400"><!--[--><!----><path d="M8 2v4"><!----></path><!----><!----><path d="M16 2v4"><!----></path><!----><!----><rect width="18" height="18" x="3" y="4" rx="2"><!----></rect><!----><!----><path d="M3 10h18"><!----></path><!----><!--]--><!--[--><!--[--><!--]--><!--]--></svg><!----> <span class="hidden sm:inline c-w9o47p">View Schedule</span> <span class="sm:hidden c-w9o47p">Schedule</span></a></div></main> <section class="animate-slide-up relative z-10 mx-auto w-full max-w-5xl px-6 py-16 lg:py-24 c-w9o47p" style="animation-delay: 0.3s;"><div class="grid items-center gap-16 md:grid-cols-[1fr_1fr] lg:gap-24 c-w9o47p"><div class="c-w9o47p"><h2 class="mb-4 text-xs font-black tracking-[0.3em] text-primary uppercase c-w9o47p">About Re:ANIME</h2> <p class="mb-8 text-2xl leading-tight font-light text-white lg:text-3xl c-w9o47p">A quiet, high-performance portal that <span class="font-medium text-primary c-w9o47p">respects the medium</span> and the viewer.</p> <p class="mb-5 text-sm leading-relaxed text-zinc-400 c-w9o47p">Anime is more than entertainment — it's a gateway to worlds full of emotion, creativity,
+					and storytelling. From intense battles to unforgettable romantic moments, anime has become
+					essential for millions of fans worldwide.</p> <p class="text-sm leading-relaxed text-zinc-400 c-w9o47p">Re:ANIME was built because the Internet has become too loud. Anime sites have become a
+					minefield of ads, pop-ups, and clutter. We don't want your data. We don't want your
+					attention for anything other than the show you came to watch.</p></div> <!--[0--><div class="relative mx-auto h-[360px] w-full max-w-[300px] md:ml-auto md:h-[420px] c-w9o47p"><div class="absolute top-0 right-0 aspect-[3/4] w-[55%] overflow-hidden rounded-xl border border-white/5 shadow-2xl shadow-black/60 c-w9o47p" style="transform: rotate(4deg);"><img src="https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx195604-tSZcfKbVqSEG.jpg" alt="" class="h-full w-full object-cover c-w9o47p" loading="lazy"/></div> <div class="absolute bottom-0 left-0 aspect-[3/4] w-[55%] overflow-hidden rounded-xl border border-white/5 shadow-2xl shadow-black/60 c-w9o47p" style="transform: rotate(-5deg);"><img src="https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx21-ELSYx3yMPcKM.jpg" alt="" class="h-full w-full object-cover c-w9o47p" loading="lazy"/></div> <div class="absolute top-1/2 left-1/2 z-10 aspect-[3/4] w-[50%] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-xl border border-primary/30 shadow-2xl shadow-black/80 c-w9o47p"><img src="https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx205896-ElrV8oVAsuax.jpg" alt="" class="h-full w-full object-cover c-w9o47p" loading="lazy"/></div> <div class="absolute top-4 left-4 h-2 w-2 rounded-full bg-primary c-w9o47p"></div> <div class="absolute right-4 bottom-4 h-2 w-2 rounded-full bg-primary/60 c-w9o47p"></div></div><!--]--></div></section> <section class="animate-slide-up relative z-10 mx-auto w-full max-w-5xl px-6 py-16 lg:py-24 c-w9o47p" style="animation-delay: 0.4s;"><div class="grid items-center gap-16 md:grid-cols-[1fr_1fr] lg:gap-24 c-w9o47p"><!--[0--><div class="relative order-2 mx-auto flex h-[380px] w-full items-center justify-center md:order-1 md:h-[460px] c-w9o47p"><div class="absolute inset-0 rounded-full bg-primary/20 opacity-60 blur-[80px] c-w9o47p"></div> <div class="absolute z-20 h-[300px] w-[180px] overflow-hidden rounded-[2rem] border border-white/10 shadow-2xl shadow-black/80 transition-transform duration-500 hover:scale-105 md:h-[360px] md:w-[220px] c-w9o47p"><img src="https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx206814-PVVzRbf1IQpe.jpg" alt="" class="h-full w-full object-cover c-w9o47p" loading="lazy"/></div> <div class="absolute top-[5%] left-4 z-10 h-[170px] w-[130px] overflow-hidden rounded-2xl border border-white/10 opacity-80 shadow-xl transition-transform duration-500 hover:scale-105 hover:opacity-100 md:-left-4 c-w9o47p" style="transform: rotate(-12deg);"><img src="https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx186541-caYpLsLmbCh7.jpg" alt="" class="h-full w-full object-cover c-w9o47p" loading="lazy"/></div> <div class="absolute right-4 bottom-[5%] z-30 h-[110px] w-[150px] overflow-hidden rounded-2xl border border-white/10 opacity-90 shadow-xl transition-transform duration-500 hover:scale-105 hover:opacity-100 md:-right-4 c-w9o47p" style="transform: rotate(8deg);"><img src="https://image.tmdb.org/t/p/w780/94GLmulA9qVGsuo9kLpVKi01E2Z.jpg" alt="" class="h-full w-full object-cover c-w9o47p" loading="lazy"/></div> <div class="absolute top-[20%] -right-4 z-40 flex items-center gap-3 rounded-2xl border border-white/20 bg-black/60 p-4 shadow-2xl backdrop-blur-xl md:-right-12 c-w9o47p"><div class="flex h-10 w-10 items-center justify-center rounded-full bg-primary/20 text-primary c-w9o47p"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide-icon lucide lucide-star"><!--[--><!----><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"><!----></path><!----><!--]--><!--[--><!--[--><!--]--><!--]--></svg><!----></div> <div class="c-w9o47p"><div class="mb-0.5 text-xs font-medium text-zinc-400 c-w9o47p">Top Rated</div> <div class="text-sm font-bold text-white c-w9o47p">1080p Quality</div></div></div></div><!--]--> <div class="order-1 md:order-2 c-w9o47p"><h2 class="mb-4 text-xs font-black tracking-[0.3em] text-primary uppercase c-w9o47p">Why Re:ANIME?</h2> <p class="mb-10 text-2xl leading-tight font-light text-white lg:text-3xl c-w9o47p">Engineered for <span class="font-medium text-primary c-w9o47p">performance</span> and pure enjoyment.</p> <div class="grid gap-6 c-w9o47p"><!--[--><div class="group flex gap-4 c-w9o47p"><div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-zinc-400 transition-colors group-hover:border-primary/30 group-hover:bg-primary/10 group-hover:text-primary c-w9o47p"><!--[--><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide-icon lucide lucide-zap"><!--[--><!----><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"><!----></path><!----><!--]--><!--[--><!--[--><!--]--><!--]--></svg><!--]--></div> <div class="c-w9o47p"><h3 class="mb-1 font-medium text-white c-w9o47p">AV1 Support</h3> <p class="text-sm leading-relaxed text-zinc-500 c-w9o47p">We will let you choose AV1 streaming when available on compatible devices.</p></div></div><div class="group flex gap-4 c-w9o47p"><div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-zinc-400 transition-colors group-hover:border-primary/30 group-hover:bg-primary/10 group-hover:text-primary c-w9o47p"><!--[--><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide-icon lucide lucide-shield"><!--[--><!----><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"><!----></path><!----><!--]--><!--[--><!--[--><!--]--><!--]--></svg><!--]--></div> <div class="c-w9o47p"><h3 class="mb-1 font-medium text-white c-w9o47p">Secure Stream</h3> <p class="text-sm leading-relaxed text-zinc-500 c-w9o47p">No ad trackers. Optional AniList sync with client-side encrypted tokens.</p></div></div><div class="group flex gap-4 c-w9o47p"><div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-zinc-400 transition-colors group-hover:border-primary/30 group-hover:bg-primary/10 group-hover:text-primary c-w9o47p"><!--[--><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide-icon lucide lucide-hash"><!--[--><!----><line x1="4" x2="20" y1="9" y2="9"><!----></line><!----><!----><line x1="4" x2="20" y1="15" y2="15"><!----></line><!----><!----><line x1="10" x2="8" y1="3" y2="21"><!----></line><!----><!----><line x1="16" x2="14" y1="3" y2="21"><!----></line><!----><!--]--><!--[--><!--[--><!--]--><!--]--></svg><!--]--></div> <div class="c-w9o47p"><h3 class="mb-1 font-medium text-white c-w9o47p">Deep Index</h3> <p class="text-sm leading-relaxed text-zinc-500 c-w9o47p">Complete catalog from 1970 onwards with rich, accurate metadata.</p></div></div><div class="group flex gap-4 c-w9o47p"><div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-zinc-400 transition-colors group-hover:border-primary/30 group-hover:bg-primary/10 group-hover:text-primary c-w9o47p"><!--[--><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide-icon lucide lucide-tv"><!--[--><!----><path d="m17 2-5 5-5-5"><!----></path><!----><!----><rect width="20" height="15" x="2" y="7" rx="2"><!----></rect><!----><!--]--><!--[--><!--[--><!--]--><!--]--></svg><!--]--></div> <div class="c-w9o47p"><h3 class="mb-1 font-medium text-white c-w9o47p">HD Quality</h3> <p class="text-sm leading-relaxed text-zinc-500 c-w9o47p">Stream in pristine 1080p with minimal buffering on any device, anywhere.</p></div></div><!--]--></div></div></div></section> <section class="animate-slide-up relative z-10 mx-auto w-full max-w-5xl px-6 py-16 lg:py-24 c-w9o47p" style="animation-delay: 0.5s;"><div class="grid items-center gap-16 md:grid-cols-[1fr_1fr] lg:gap-24 c-w9o47p"><div class="c-w9o47p"><h2 class="mb-4 text-xs font-black tracking-[0.3em] text-primary uppercase c-w9o47p">Infinite Library</h2> <p class="mb-8 text-2xl leading-tight font-light text-white lg:text-3xl c-w9o47p">Every genre, every era. <span class="font-medium text-primary c-w9o47p">All in one place.</span></p> <p class="mb-8 text-sm leading-relaxed text-zinc-400 c-w9o47p">Whether you're looking for the latest seasonal hits airing right now in Japan, or a
+					nostalgic classic from the 90s, our deep index has you covered. Everything is meticulously
+					organized with rich metadata and instant streaming availability.</p> <a href="/search" class="group inline-flex items-center gap-2 text-sm font-semibold text-white transition-colors hover:text-primary c-w9o47p">Explore the Catalog <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide-icon lucide lucide-arrow-right transition-transform group-hover:translate-x-1"><!--[--><!----><path d="M5 12h14"><!----></path><!----><!----><path d="m12 5 7 7-7 7"><!----></path><!----><!--]--><!--[--><!--[--><!--]--><!--]--></svg><!----></a></div> <!--[0--><div class="relative mx-auto h-[360px] w-full overflow-hidden rounded-3xl border border-white/5 bg-[#0a0a0a]/30 shadow-2xl md:h-[420px] c-w9o47p"><div class="pointer-events-none absolute inset-0 z-10 bg-gradient-to-b from-[#050505] via-transparent to-[#050505] c-w9o47p"></div> <div class="pointer-events-none absolute inset-0 z-10 bg-gradient-to-r from-[#050505] via-transparent to-transparent opacity-50 c-w9o47p"></div> <div class="pointer-events-none absolute top-1/2 left-1/2 flex w-[160%] -translate-x-1/2 -translate-y-1/2 rotate-[-12deg] justify-center gap-3 md:gap-4 c-w9o47p"><div class="flex -translate-y-12 flex-col gap-3 md:gap-4 c-w9o47p"><img src="https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx195604-tSZcfKbVqSEG.jpg" alt="" class="h-[140px] w-[100px] rounded-xl object-cover opacity-40 grayscale md:h-[180px] md:w-[130px] c-w9o47p"/> <img src="https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx21-ELSYx3yMPcKM.jpg" alt="" class="h-[140px] w-[100px] rounded-xl object-cover opacity-70 md:h-[180px] md:w-[130px] c-w9o47p"/> <img src="https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx205896-ElrV8oVAsuax.jpg" alt="" class="h-[140px] w-[100px] rounded-xl object-cover opacity-40 grayscale md:h-[180px] md:w-[130px] c-w9o47p"/></div> <div class="flex translate-y-8 flex-col gap-3 md:gap-4 c-w9o47p"><img src="https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx206814-PVVzRbf1IQpe.jpg" alt="" class="h-[170px] w-[120px] rounded-xl object-cover shadow-2xl md:h-[220px] md:w-[160px] c-w9o47p"/> <img src="https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx186541-caYpLsLmbCh7.jpg" alt="" class="z-20 h-[170px] w-[120px] rounded-xl border border-primary/30 object-cover shadow-[0_0_40px_rgba(var(--primary-rgb),0.3)] md:h-[220px] md:w-[160px] c-w9o47p"/> <img src="https://image.tmdb.org/t/p/w780/94GLmulA9qVGsuo9kLpVKi01E2Z.jpg" alt="" class="h-[170px] w-[120px] rounded-xl object-cover shadow-2xl md:h-[220px] md:w-[160px] c-w9o47p"/></div> <div class="flex -translate-y-4 flex-col gap-3 md:gap-4 c-w9o47p"><img src="https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx211877-yWQ2r7XmWvG6.jpg" alt="" class="h-[140px] w-[100px] rounded-xl object-cover opacity-60 md:h-[180px] md:w-[130px] c-w9o47p"/> <img src="https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx195516-MJpUZlOberqH.jpg" alt="" class="h-[140px] w-[100px] rounded-xl object-cover opacity-80 md:h-[180px] md:w-[130px] c-w9o47p"/> <img src="https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx1735-kGfVm0YqCPcu.png" alt="" class="h-[140px] w-[100px] rounded-xl object-cover opacity-40 grayscale md:h-[180px] md:w-[130px] c-w9o47p"/></div> <div class="flex translate-y-12 flex-col gap-3 md:gap-4 c-w9o47p"><img src="https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx97940-fyh8o7gNbha0.png" alt="" class="h-[140px] w-[100px] rounded-xl object-cover opacity-30 grayscale md:h-[180px] md:w-[130px] c-w9o47p"/> <img src="https://image.tmdb.org/t/p/w600_and_h900_face/xD8bCXGlwC98mFq8mDyB15grUts.jpg" alt="" class="h-[140px] w-[100px] rounded-xl object-cover opacity-50 md:h-[180px] md:w-[130px] c-w9o47p"/> <img src="https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx269-d2GmRkJbMopq.png" alt="" class="h-[140px] w-[100px] rounded-xl object-cover opacity-30 grayscale md:h-[180px] md:w-[130px] c-w9o47p"/></div></div></div><!--]--></div></section> <!--[-1--><!--]--></div><!--]--><!--]--><!----><!----></main> <!--[-1--><!--]--></div> <!--[-1--><!--]--> <!--[-1--><!--]--> <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true" focusable="false"><symbol id="pr-icon-star" viewBox="0 0 24 24"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"></path></symbol><symbol id="pr-icon-play" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"></path></symbol><symbol id="pr-icon-subtitles" viewBox="0 0 24 24"><rect width="18" height="14" x="3" y="5" rx="2" ry="2"></rect><path d="M7 15h4M15 15h2M7 11h2M13 11h4"></path></symbol><symbol id="pr-icon-mic" viewBox="0 0 24 24"><path d="M12 19v3"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><rect x="9" y="2" width="6" height="13" rx="3"></rect></symbol><symbol id="pr-icon-list-video" viewBox="0 0 24 24"><path d="M21 5H3"></path><path d="M10 12H3"></path><path d="M10 19H3"></path><path d="M15 12.003a1 1 0 0 1 1.517-.859l4.997 2.997a1 1 0 0 1 0 1.718l-4.997 2.997a1 1 0 0 1-1.517-.86z"></path></symbol><symbol id="pr-icon-plus" viewBox="0 0 24 24"><path d="M5 12h14"></path><path d="M12 5v14"></path></symbol><symbol id="pr-icon-pencil" viewBox="0 0 24 24"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path><path d="m15 5 4 4"></path></symbol><symbol id="pr-icon-x" viewBox="0 0 24 24"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></symbol><symbol id="pr-icon-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"></path></symbol><symbol id="pr-icon-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></symbol><symbol id="pr-icon-pause" viewBox="0 0 24 24"><rect x="14" y="4" width="4" height="16" rx="1"></rect><rect x="6" y="4" width="4" height="16" rx="1"></rect></symbol><symbol id="pr-icon-repeat" viewBox="0 0 24 24"><path d="m17 2 4 4-4 4"></path><path d="M3 11v-1a4 4 0 0 1 4-4h14"></path><path d="m7 22-4-4 4-4"></path><path d="M21 13v1a4 4 0 0 1-4 4H3"></path></symbol><symbol id="pr-icon-loader" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-6.219-8.56"></path></symbol></svg><!----> <!--[-1--><!--]--> <!----><!--[-1--><!--]--><!----> <!--[-1--><!--]--> <section aria-label="Notifications alt+T" tabindex="-1" aria-live="polite" aria-relevant="additions text" aria-atomic="false" class="c-tppj9g"><!--[-1--><!--]--></section><!----> <!--[-1--><!--]--> <!--[-1--><!--]--><!----> <!--[-1--><!--]--> <!----> <!--[-1--><!--]--><!----> <!--[-1--><!--]--> <!--[-1--><!--]--> <div style="display:none" class="c-1fpe2v8"><!--[--><a href="/" class="c-1fpe2v8">en</a><a href="/it/" class="c-1fpe2v8">it</a><a href="/si/" class="c-1fpe2v8">si</a><!--]--></div><!--]--><!--]--> <!--[-1--><!--]--><!--]-->
+			
+			<script>
+				{
+					__pr_hzb6tw = {
+						base: new URL(".", location).pathname.slice(0, -1)
+					};
+
+					const element = document.currentScript.parentElement;
+
+					Promise.all([
+						import("./assets/immutable/entry_start.BwVS4DbJ.js"),
+						import("./assets/immutable/entry_app.BcXY_nCD.js")
+					]).then(([kit, app]) => {
+						kit.start(app, element, {
+							node_ids: [0, 7],
+							data: [{type:"data",data:{globalChatOff:false,sidebarOff:false,sidebarHidden:false,dockPosition:null,romajiTitles:false,xmasTheme:false,isAuthed:false,sessionUser:null},uses:{}},{type:"data",data:{trending:[{anime_id:"black-clover-season-2-pj578y",title:{english:"Black Clover Season 2",native:"ブラッククローバー 第2期",romaji:"Black Clover 2nd Season",user_preferred:"Black Clover 2nd Season"},cover_image:{color:"#f1a143",extra_large:"https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx195604-tSZcfKbVqSEG.jpg",large:"https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx195604-tSZcfKbVqSEG.jpg",medium:"https://s4.anilist.co/file/anilistcdn/media/anime/cover/small/bx195604-tSZcfKbVqSEG.jpg"},banner_image:"https://image.tmdb.org/t/p/original/qu9epTZh29fGUkY7ZYc9PVsv0Ig.jpg",clearart:"https://image.tmdb.org/t/p/w500/kujoFVeajvCrhlpqhW48s9EYIgm.png",description:"As tyranny engulfs the Clover Kingdom, Asta and the Magic Knights launch a desperate raid on the Spade Kingdom to rescue their squad captains from the Dark Triad. But their mission leads them into a brutal battle against forces beyond anything they’ve ever faced. Now, Asta must r",format:"TV",status:"Releasing",genres:["Action","Fantasy"],season:"FALL",season_year:2026,episodes:13,duration:"24m",subbed:12,dubbed:10,average_score:88,rating:"PG-13 - Teens 13 or older",can_watch:true,can_request:false},{anime_id:"one-piece-xamk74",title:{english:"ONE PIECE",native:"ONE PIECE",romaji:"ONE PIECE",user_preferred:"ONE PIECE"},cover_image:{color:"#e49335",extra_large:"https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx21-ELSYx3yMPcKM.jpg",large:"https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx21-ELSYx3yMPcKM.jpg",medium:"https://s4.anilist.co/file/anilistcdn/media/anime/cover/small/bx21-ELSYx3yMPcKM.jpg"},banner_image:"https://image.tmdb.org/t/p/w1280/2rmK7mnchw9Xr3XdiTFSxTTLXqv.jpg",clearart:"https://image.tmdb.org/t/p/w500/9F7daAmibx8ZHTE17CdM5FAwiHE.png",description:"Gold Roger was known as the Pirate King, the strongest and most infamous being to have sailed the Grand Line. The capture and death of Roger by the World Government brought a change throughout the world. His last words before his death revealed the location of the greatest treasu",format:"TV",status:"Releasing",genres:["Action","Adventure","Comedy","Drama","Fantasy"],season:"FALL",season_year:1999,episodes:0,duration:"24m",subbed:1180,dubbed:1164,average_score:87,rating:"PG-13 - Teens 13 or older",can_watch:true,can_request:false},{anime_id:"full-clearing-another-world-under-a-goddess-with-zero-believers-9gtske",title:{english:"Full Clearing Another World under a Goddess with Zero Believers",native:"信者ゼロの女神サマと始める異世界攻略",romaji:"Shinja Zero no Megami-sama to Hajimeru Isekai Kouryaku",user_preferred:"Shinja Zero no Megami-sama to Hajimeru Isekai Kouryaku"},cover_image:{color:"#5dbbe4",extra_large:"https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx205896-ElrV8oVAsuax.jpg",large:"https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx205896-ElrV8oVAsuax.jpg",medium:"https://s4.anilist.co/file/anilistcdn/media/anime/cover/small/bx205896-ElrV8oVAsuax.jpg"},banner_image:"https://image.tmdb.org/t/p/w1280/4hKtdyTXt4O2hy4zqadlENY1qpM.jpg",description:"RPG player Makoto Takatsuki is hurled into another world with awful skills and stats. But he soon meets a goddess named Noah, who asks him to become her 1st believer in return for blessings.\n\n(Source: J-Novel Club)",format:"TV",status:"Releasing",genres:["Adventure","Fantasy"],season:"FALL",season_year:2026,episodes:0,subbed:11,dubbed:9,average_score:65,rating:"",can_watch:true,can_request:false},{anime_id:"dragon-ball-super-beerus-h6nckc",title:{english:"Dragon Ball Super: Beerus",native:"ドラゴンボール超 ビルス",romaji:"Dragon Ball Super: Beerus",user_preferred:"Dragon Ball Super: Beerus"},cover_image:{color:"#e48643",extra_large:"https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx206814-PVVzRbf1IQpe.jpg",large:"https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx206814-PVVzRbf1IQpe.jpg",medium:"https://s4.anilist.co/file/anilistcdn/media/anime/cover/small/bx206814-PVVzRbf1IQpe.jpg"},banner_image:"https://image.tmdb.org/t/p/w1280/Y7spHx4ckxwYNppq3Qlvvtf5Qd.jpg",clearart:"https://image.tmdb.org/t/p/w500/aFlyMKCE5hAR0OyUSMSbihFHgif.png",description:"Several years have passed since the fierce battle against Majin Buu, and Earth has finally regained a brief moment of peace. At the same time, Beerus, the God of Destruction, awakens from his long, deep sleep.\nEven Kai and Supreme Kai, aware of Beerus's overwhelming power to dest",format:"TV",status:"Releasing",genres:["Action","Adventure","Sci-Fi"],season:"FALL",season_year:2026,episodes:0,duration:"23m",subbed:11,dubbed:6,average_score:80,rating:"PG-13 - Teens 13 or older",can_watch:true,can_request:false},{anime_id:"reborn-as-a-space-mercenary-i-woke-up-piloting-the-strongest-starship-7ckbqc",title:{english:"Reborn as a Space Mercenary: I Woke Up Piloting the Strongest Starship!",native:"目覚めたら最強装備と宇宙船持ちだったので、一戸建て目指して傭兵として自由に生きたい",romaji:"Mezametara Saikyou Soubi to Uchuusen-mochi datta node, Ikkodate Mezashite Youhei to shite Jiyuu ni Ikitai",user_preferred:"Mezametara Saikyou Soubi to Uchuusen-mochi datta node, Ikkodate Mezashite Youhei to shite Jiyuu ni Ikitai"},cover_image:{color:"#d6bb78",extra_large:"https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx186541-caYpLsLmbCh7.jpg",large:"https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx186541-caYpLsLmbCh7.jpg",medium:"https://s4.anilist.co/file/anilistcdn/media/anime/cover/small/bx186541-caYpLsLmbCh7.jpg"},banner_image:"https://image.tmdb.org/t/p/w1280/xqil5t29q1k6reedUlMy4nYd9f7.jpg",clearart:"https://image.tmdb.org/t/p/w500/bRWmUTL323KFh3umGoVMxpClbUK.png",description:"Sato Takahiro was an ordinary office worker and hobbyist gamer until the day he woke up on a spaceship–one that strangely resembled a craft from a favorite space-shooter game. With a decked-out ship, a crew full of babes, and a fantastic universe to explore, he's going to make th",format:"TV",status:"Releasing",genres:["Action","Comedy","Drama","Mecha","Romance","Sci-Fi"],season:"FALL",season_year:2026,episodes:13,duration:"24m",subbed:12,dubbed:12,average_score:68,rating:"",can_watch:true,can_request:false},{anime_id:"overgeared-vc4j78",title:{english:"Overgeared",native:"テムパル～アイテムの力～",romaji:"Tempal: Item no Chikara",user_preferred:"Tempal: Item no Chikara"},cover_image:{color:"#f19335",extra_large:"https://image.tmdb.org/t/p/w780/94GLmulA9qVGsuo9kLpVKi01E2Z.jpg",large:"https://image.tmdb.org/t/p/w780/94GLmulA9qVGsuo9kLpVKi01E2Z.jpg",medium:"https://image.tmdb.org/t/p/w780/94GLmulA9qVGsuo9kLpVKi01E2Z.jpg"},banner_image:"https://image.tmdb.org/t/p/w1280/y599yjmKJoPEVGgUTyuHgixRbmV.jpg",clearart:"https://image.tmdb.org/t/p/w500/ki2DwqPbI2LcWeOQrq7dtaDIHFB.png",description:"Sin Yeong-U (a.k.a. Grid), an unlucky man in life and a low-level player in the popular VR game “Satisfy,” finds a powerful item that earns him a rare legendary class title: “Pagma’s Successor.” He’s now a skilled blacksmith who can forge unique weapons and equip the game’s most ",format:"ONA",status:"Finished",genres:["Action","Adventure","Comedy","Fantasy"],season:"FALL",season_year:2026,episodes:12,duration:"24m",subbed:12,dubbed:12,average_score:79,rating:"",can_watch:true,can_request:false},{anime_id:"my-girlfriend-s-friend-ew6fk3",title:{english:"My Girlfriend's Friend",native:"彼女の友達",romaji:"Kanojo no Tomodachi",user_preferred:"Kanojo no Tomodachi"},cover_image:{color:"#f1a15d",extra_large:"https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx211877-yWQ2r7XmWvG6.jpg",large:"https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx211877-yWQ2r7XmWvG6.jpg",medium:"https://s4.anilist.co/file/anilistcdn/media/anime/cover/small/bx211877-yWQ2r7XmWvG6.jpg"},banner_image:"https://image.tmdb.org/t/p/w1280/7CSqPaizCugNAznzmUUVQKbj6KO.jpg",description:"For the first time in my life, I have a girlfriend. But her friend tempts me with a body that's so seductive... What would you do if your girlfriend's friend came on to you like this? \n\n(Source: Yanmaga, translated)",format:"TV_SHORT",status:"Releasing",genres:["Drama","Ecchi","Romance"],season:"FALL",season_year:2026,episodes:12,duration:"12m",subbed:12,dubbed:1,average_score:47,rating:"",can_watch:true,can_request:false},{anime_id:"the-apothecary-diaries-season-3-nkpfux",title:{english:"The Apothecary Diaries Season 3",native:"薬屋のひとりごと 第3期",romaji:"Kusuriya no Hitorigoto 3rd Season",user_preferred:"Kusuriya no Hitorigoto 3rd Season"},cover_image:{color:"#e4a128",extra_large:"https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx195516-MJpUZlOberqH.jpg",large:"https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx195516-MJpUZlOberqH.jpg",medium:"https://s4.anilist.co/file/anilistcdn/media/anime/cover/small/bx195516-MJpUZlOberqH.jpg"},banner_image:"https://image.tmdb.org/t/p/w1280/gffVOVZ2Y9cmVIZ26Gt9ByMGCYH.jpg",clearart:"https://image.tmdb.org/t/p/w500/6JpmIe9cJcbG6hecyN6ml8AG6RC.png",description:"In the aftermath of the Shi Clan’s rebellion, things have finally settled down, and Maomao has returned to her old life as a pharmacist in the pleasure district.\n\nOne day, triggered by a breakfast served at the Verdigris House, Maomao senses an anomaly and begins investigating it",format:"TV",status:"Finished",genres:["Drama","Mystery"],season:"FALL",season_year:2026,episodes:12,duration:"24m",subbed:12,dubbed:10,average_score:85,rating:"PG-13 - Teens 13 or older",can_watch:true,can_request:false},{anime_id:"naruto-shippuden-rtyjpy",title:{english:"Naruto: Shippuden",native:"NARUTO -ナルト- 疾風伝",romaji:"NARUTO: Shippuuden",user_preferred:"NARUTO: Shippuuden"},cover_image:{color:"#e4865d",extra_large:"https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx1735-kGfVm0YqCPcu.png",large:"https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx1735-kGfVm0YqCPcu.png",medium:"https://s4.anilist.co/file/anilistcdn/media/anime/cover/small/bx1735-kGfVm0YqCPcu.png"},banner_image:"https://image.tmdb.org/t/p/w1280/z0YhJvomqedHF85bplUJEotkN5l.jpg",clearart:"https://image.tmdb.org/t/p/w500/mAybxG37oAfGSnmJyBKfqbIHEec.png",description:"Naruto: Shippuuden is the continuation of the original animated TV series Naruto. The story revolves around an older and slightly more matured Uzumaki Naruto and his quest to save his friend Uchiha Sasuke from the grips of the snake-like Shinobi, Orochimaru. After 2 and a half ye",format:"TV",status:"Finished",genres:["Action","Adventure","Comedy","Drama","Fantasy","Supernatural"],season:"WINTER",season_year:2007,episodes:500,duration:"23m",subbed:500,dubbed:500,average_score:82,rating:"",can_watch:true,can_request:false},{anime_id:"black-clover-a3mdqg",title:{english:"Black Clover",native:"ブラッククローバー",romaji:"Black Clover",user_preferred:"Black Clover"},cover_image:{color:"#d6c96b",extra_large:"https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx97940-fyh8o7gNbha0.png",large:"https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx97940-fyh8o7gNbha0.png",medium:"https://s4.anilist.co/file/anilistcdn/media/anime/cover/small/bx97940-fyh8o7gNbha0.png"},banner_image:"https://image.tmdb.org/t/p/w1280/pA4iDXdD79mnwjoo4AkWYwpWKsq.jpg",clearart:"https://image.tmdb.org/t/p/w500/kujoFVeajvCrhlpqhW48s9EYIgm.png",description:"In a world where magic is everything, Asta and Yuno are both found abandoned at a church on the same day. While Yuno is gifted with exceptional magical powers, Asta is the only one in this world without any. At the age of fifteen, both receive grimoires, magic books that amplify ",format:"TV",status:"FINISHED",genres:["Action","Adventure","Comedy","Fantasy"],season:"FALL",season_year:2017,episodes:170,duration:"24m",subbed:170,dubbed:170,average_score:79,rating:"PG-13 - Teens 13 or older",can_watch:true,can_request:false},{anime_id:"i-m-dating-a-dark-summoner-zxn3gz",title:{english:"I'm Dating a Dark Summoner",native:"ダークサモナーとデキている",romaji:"Dark Summoner to Dekiteiru",user_preferred:"Dark Summoner to Dekiteiru"},cover_image:{color:"#fff1ae",extra_large:"https://image.tmdb.org/t/p/w600_and_h900_face/xD8bCXGlwC98mFq8mDyB15grUts.jpg",large:"https://image.tmdb.org/t/p/w600_and_h900_face/xD8bCXGlwC98mFq8mDyB15grUts.jpg",medium:"https://image.tmdb.org/t/p/w600_and_h900_face/xD8bCXGlwC98mFq8mDyB15grUts.jpg"},banner_image:"https://image.tmdb.org/t/p/w1280/jQH34zH8CYenyeJmlXfdwXLRaJc.jpg",clearart:"https://image.tmdb.org/t/p/w500/1lW0lhq7v53uqPDXRhY5R0NY1Uc.png",description:"Amona’s a dark summoner with demonic powers. Roni’s a devout priest who’s way too uptight. By all rights, they should hate each other. Instead, they end up fast-tracking their enemies-to-lovers arc with a one-night stand that somehow insists on becoming a recurring event. Now the",format:"TV_SHORT",status:"Releasing",genres:["Comedy","Ecchi","Fantasy","Romance"],season:"FALL",season_year:2026,episodes:12,duration:"12m",subbed:12,dubbed:0,average_score:66,rating:"",can_watch:true,can_request:false},{anime_id:"bleach-p76y5k",title:{english:"Bleach",native:"BLEACH",romaji:"BLEACH",user_preferred:"BLEACH"},cover_image:{color:"#f1a150",extra_large:"https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx269-d2GmRkJbMopq.png",large:"https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx269-d2GmRkJbMopq.png",medium:"https://s4.anilist.co/file/anilistcdn/media/anime/cover/small/bx269-d2GmRkJbMopq.png"},banner_image:"https://image.tmdb.org/t/p/w1280/o0NsbcIvsllg6CJX0FBFY8wWbsn.jpg",clearart:"https://image.tmdb.org/t/p/w500/b4y5PKqoW21tjv4N0ZbzyGwzxJn.png",description:"Ichigo Kurosaki is a rather normal high school student apart from the fact he has the ability to see ghosts. This ability never impacted his life in a major way until the day he encounters the Shinigami Kuchiki Rukia, who saves him and his family's lives from a Hollow, a corrupt ",format:"TV",status:"Finished",genres:["Action","Adventure","Supernatural"],season:"FALL",season_year:2004,episodes:366,duration:"24m",subbed:366,dubbed:366,average_score:79,rating:"PG-13 - Teens 13 or older",can_watch:true,can_request:false},{anime_id:"aoashi-season-2-w2wfmh",title:{english:"Aoashi Season 2",native:"アオアシ 第2期",romaji:"Aoashi 2nd Season",user_preferred:"Aoashi 2nd Season"},cover_image:{color:"#e4ae50",extra_large:"https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx191788-XC6F24LdX6a4.jpg",large:"https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx191788-XC6F24LdX6a4.jpg",medium:"https://s4.anilist.co/file/anilistcdn/media/anime/cover/small/bx191788-XC6F24LdX6a4.jpg"},banner_image:"https://image.tmdb.org/t/p/w1280/cZU4g7QCsqyrsbvSirv2PTWVhEN.jpg",clearart:"https://image.tmdb.org/t/p/w500/rR0GYptHmoHxbRWXNT5wK7pg4IY.png",description:"Aoi Ashito’s game has now earned him a spot on the A team, but he is quickly overwhelmed by his harsh new reality. Surrounded by elite players like Kuribayashi and Akutsu, practices are just as merciless as the matches. In this U-18 Premier League of powerhouse talent, Ashito mus",format:"TV",status:"Finished",genres:["Sports"],season:"FALL",season_year:2026,episodes:12,duration:"24m",subbed:12,dubbed:10,average_score:82,rating:"PG-13 - Teens 13 or older",can_watch:true,can_request:false},{anime_id:"renegade-immortal-f7cdsg",title:{english:"Renegade Immortal",native:"仙逆",romaji:"Xian Ni",user_preferred:"Xian Ni"},cover_image:{color:"#f19350",extra_large:"https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx137653-1wHbCVvABGOr.png",large:"https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx137653-1wHbCVvABGOr.png",medium:"https://s4.anilist.co/file/anilistcdn/media/anime/cover/small/bx137653-1wHbCVvABGOr.png"},banner_image:"https://image.tmdb.org/t/p/w1280/crn53sSGWRZ8wAtEGso52nepEkz.jpg",description:"It tells the story of Wang Lin, an ordinary young man in the countryside, who is moved by his heart and cultivates against immortality. His pursuit is not only for longevity, but also for getting rid of the ants behind it. He firmly believed in human beings and entered the path o",format:"ONA",status:"Releasing",genres:["Action","Adventure","Drama","Fantasy"],season:"FALL",season_year:2023,episodes:180,duration:"23m",subbed:172,dubbed:0,average_score:83,rating:"",can_watch:true,can_request:false},{anime_id:"from-far-away-2zcgzs",title:{english:"From Far Away",native:"彼方から",romaji:"Kanata Kara",user_preferred:"Kanata Kara"},cover_image:{color:"#5d6be4",extra_large:"https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx209463-Yxk2q10RXgg8.jpg",large:"https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx209463-Yxk2q10RXgg8.jpg",medium:"https://s4.anilist.co/file/anilistcdn/media/anime/cover/small/bx209463-Yxk2q10RXgg8.jpg"},banner_image:"https://image.tmdb.org/t/p/w1280/inwM4LXqXYYauU1eJkfJ6uDkV11.jpg",description:"On her way home from school one day, Noriko is unexpectedly plunged into a strange and extraordinary fantasy world. Her troubles compound exponentially when she is rescued and befriended by a handsome young man by the name of Izark. He may be brave and courageous, but inside Izar",format:"TV",status:"Releasing",genres:["Adventure","Fantasy","Romance"],season:"FALL",season_year:2026,episodes:0,subbed:12,dubbed:0,average_score:70,rating:"",can_watch:true,can_request:false},{anime_id:"even-the-student-council-has-its-holes-6ayeba",title:{english:"Even the Student Council Has Its Holes!",native:"生徒会にも穴はある！",romaji:"Seitokai ni mo Ana wa Aru!",user_preferred:"Seitokai ni mo Ana wa Aru!"},cover_image:{color:"#5dbbe4",extra_large:"https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx191656-xFHtxM8SUTdU.png",large:"https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx191656-xFHtxM8SUTdU.png",medium:"https://s4.anilist.co/file/anilistcdn/media/anime/cover/small/bx191656-xFHtxM8SUTdU.png"},banner_image:"https://image.tmdb.org/t/p/w1280/resxhSoQ0kJkZWyAKv2Cci4ux6a.jpg",description:"This is Fujinasu Academy, a private high school with top-achieving students located on the outskirts of town.\n\nHigh School 1st-Year Ume Mizunoe has excellent grades in Japanese language class and has received multiple literary awards.\nHowever, his terrible grades in the sciences ",format:"TV",status:"Releasing",genres:["Comedy","Ecchi","Slice of Life"],season:"FALL",season_year:2026,episodes:12,duration:"24m",subbed:11,dubbed:8,average_score:75,rating:"",can_watch:true,can_request:false},{anime_id:"mob-psycho-100-ajnuvm",title:{english:"Mob Psycho 100",native:"モブサイコ100",romaji:"Mob Psycho 100",user_preferred:"Mob Psycho 100"},cover_image:{color:"#d65d1a",extra_large:"https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx21507-6YUSbh2m0N1p.jpg",large:"https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx21507-6YUSbh2m0N1p.jpg",medium:"https://s4.anilist.co/file/anilistcdn/media/anime/cover/small/bx21507-6YUSbh2m0N1p.jpg"},banner_image:"https://image.tmdb.org/t/p/w1280/kP5duNJEbTfXpBs6CITsaZ88pQi.jpg",clearart:"https://image.tmdb.org/t/p/w500/o9cBMm3au1g37EHwPcj81JYAPSg.png",description:"The story revolves around \"Mob,\" a boy who will explode if his emotional capacity reaches 100%. This boy with psychic powers earned his nickname \"Mob\" because he does not stand out among other people. He keeps his psychic powers bottled up so he can live normally, but if his emot",format:"TV",status:"Finished",genres:["Action","Comedy","Drama","Psychological","Slice of Life","Supernatural"],season:"SUMMER",season_year:2016,episodes:12,duration:"24m",subbed:12,dubbed:12,average_score:84,rating:"",can_watch:true,can_request:false},{anime_id:"tank-chair-k5rhp2",title:{english:"TANK CHAIR",native:"TANK CHAIR-戦車椅子-",romaji:"TANK CHAIR: Sensha Isu",user_preferred:"TANK CHAIR: Sensha Isu"},cover_image:{color:"#e4c95d",extra_large:"https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx209499-S0sWFrCpft85.jpg",large:"https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx209499-S0sWFrCpft85.jpg",medium:"https://s4.anilist.co/file/anilistcdn/media/anime/cover/small/bx209499-S0sWFrCpft85.jpg"},banner_image:"https://image.tmdb.org/t/p/w1280/cFxouAuLIa54PEwYlCFdJwCm0lc.jpg",description:"Shizuka takes on the most dangerous of assassin jobs, but she's not the one doing the killing. Rather, it's her brother, Nagi, a strong assassin who took a bullet to protect his sister, leaving him in a comatose state and having to use a wheelchair. However, Shizuka has figured o",format:"TV",status:"Finished",genres:["Action","Sci-Fi"],season:"FALL",season_year:2026,episodes:12,duration:"25m",subbed:12,dubbed:12,average_score:61,rating:"",can_watch:true,can_request:false},{anime_id:"the-exiled-heavy-knight-knows-how-to-game-the-system-fx3zx4",title:{english:"The Exiled Heavy Knight Knows How to Game the System",native:"追放された転生重騎士はゲーム知識で無双する",romaji:"Tsuihou Sareta Tensei Juukishi wa Game Chishiki de Musou Suru",user_preferred:"Tsuihou Sareta Tensei Juukishi wa Game Chishiki de Musou Suru"},cover_image:{color:"#50c9fe",extra_large:"https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx180136-gtMTCRlOD4OE.jpg",large:"https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx180136-gtMTCRlOD4OE.jpg",medium:"https://s4.anilist.co/file/anilistcdn/media/anime/cover/small/bx180136-gtMTCRlOD4OE.jpg"},banner_image:"https://image.tmdb.org/t/p/w1280/3Ku9HXFDzpohlL2rgGSOugeNP0a.jpg",clearart:"https://image.tmdb.org/t/p/w500/pwlVxhX2ReQPXK4vu64vQROAmCY.png",description:"Born into a prestigious family of master swordsmen, Elymas Edvaughn’s future shatters when he awakens the so-called “defective” Heavy Knight class. Disowned and cast out, he regains memories of another life—and realizes this world mirrors a VR game he once mastered. Armed with kn",format:"TV",status:"Releasing",genres:["Action","Fantasy"],season:"SUMMER",season_year:2026,episodes:26,duration:"24m",subbed:25,dubbed:23,average_score:68,rating:"R - 17+ (violence & profanity)",can_watch:true,can_request:false},{anime_id:"blue-box-season-2-3m552p",title:{english:"Blue Box Season 2",native:"アオのハコ Season２",romaji:"Ao no Hako Season 2",user_preferred:"Ao no Hako Season 2"},cover_image:{color:"#e4ae50",extra_large:"https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx189123-0secXELIhkIW.jpg",large:"https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx189123-0secXELIhkIW.jpg",medium:"https://s4.anilist.co/file/anilistcdn/media/anime/cover/small/bx189123-0secXELIhkIW.jpg"},banner_image:"https://image.tmdb.org/t/p/w1280/A6NTPRctAYKEHyxX4IvbqTANkyW.jpg",clearart:"https://image.tmdb.org/t/p/w500/ubw6k78dv5SU9y9JoHRkBW8pGuN.png",description:"The second season of Ao no Hako.\n\nAs Taiki and Chinatsu navigate their evolving feelings, a fractured friendship from the past and fierce competition cloud the road to nationals.\n\n(Source: Netflix, edited)",format:"TV",status:"Releasing",genres:["Romance","Slice of Life","Sports"],season:"FALL",season_year:2026,episodes:12,duration:"24m",subbed:11,dubbed:11,average_score:83,rating:"PG-13 - Teens 13 or older",can_watch:true,can_request:false}],latestAired:[{anime_id:"little-shark-s-day-out-season-2-dqxhjb",anilist_id:204269,title:{english:"Little Shark's Day Out Season 2",native:"おでかけ子ザメ シーズン2",romaji:"Odekake Kozame Season 2",user_preferred:"Odekake Kozame Season 2"},cover_image:{color:"#50bbfe",extra_large:"https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx204269-fTR4iyVjTHiC.png",large:"https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx204269-fTR4iyVjTHiC.png",medium:"https://s4.anilist.co/file/anilistcdn/media/anime/cover/small/bx204269-fTR4iyVjTHiC.png"},format:"TV_SHORT",status:"Releasing",genres:["Slice of Life"],season:"SPRING",season_year:2026,episodes:72,duration:"2m",subbed:36,dubbed:1,average_score:0,mal_score:0,popularity:711,episode:{episode_number:36,title:"Episode 36",thumbnail:"",aired:"2026-12-21T00:05:30.863Z",playable:true},rating:"G - All Ages",can_watch:true,can_request:false},{anime_id:"i-m-dating-a-dark-summoner-zxn3gz",anilist_id:208025,title:{english:"I'm Dating a Dark Summoner",native:"ダークサモナーとデキている",romaji:"Dark Summoner to Dekiteiru",user_preferred:"Dark Summoner to Dekiteiru"},cover_image:{color:"#fff1ae",extra_large:"https://image.tmdb.org/t/p/w600_and_h900_face/xD8bCXGlwC98mFq8mDyB15grUts.jpg",large:"https://image.tmdb.org/t/p/w600_and_h900_face/xD8bCXGlwC98mFq8mDyB15grUts.jpg",medium:"https://image.tmdb.org/t/p/w600_and_h900_face/xD8bCXGlwC98mFq8mDyB15grUts.jpg"},clearart:"https://image.tmdb.org/t/p/w500/1lW0lhq7v53uqPDXRhY5R0NY1Uc.png",format:"TV_SHORT",status:"Releasing",genres:["Comedy","Ecchi","Fantasy","Romance"],season:"FALL",season_year:2026,episodes:12,duration:"12m",subbed:12,dubbed:0,average_score:66,mal_score:0,popularity:36303,episode:{episode_number:12,title:"Episode 12",thumbnail:"https://image.tmdb.org/t/p/w780/cjqgJFx8iLLmGbkaI8a0jVGaNxl.jpg",aired:"2026-12-20T16:29:00.911Z",playable:true},rating:"",can_watch:true,can_request:false},{anime_id:"renegade-immortal-f7cdsg",anilist_id:137653,title:{english:"Renegade Immortal",native:"仙逆",romaji:"Xian Ni",user_preferred:"Xian Ni"},cover_image:{color:"#f19350",extra_large:"https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx137653-1wHbCVvABGOr.png",large:"https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx137653-1wHbCVvABGOr.png",medium:"https://s4.anilist.co/file/anilistcdn/media/anime/cover/small/bx137653-1wHbCVvABGOr.png"},format:"ONA",status:"Releasing",genres:["Action","Adventure","Drama","Fantasy"],season:"FALL",season_year:2023,episodes:180,duration:"23m",subbed:172,dubbed:0,average_score:83,mal_score:0,popularity:7078,episode:{episode_number:172,title:"Episode 172",thumbnail:"https://image.tmdb.org/t/p/w780/tC1QEjVPpgrzGEG8eEPefl7ZmCV.jpg",aired:"2026-12-20T16:24:03.879Z",playable:true},rating:"",can_watch:true,can_request:false},{anime_id:"my-girlfriend-s-friend-ew6fk3",anilist_id:211877,title:{english:"My Girlfriend's Friend",native:"彼女の友達",romaji:"Kanojo no Tomodachi",user_preferred:"Kanojo no Tomodachi"},cover_image:{color:"#f1a15d",extra_large:"https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx211877-yWQ2r7XmWvG6.jpg",large:"https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx211877-yWQ2r7XmWvG6.jpg",medium:"https://s4.anilist.co/file/anilistcdn/media/anime/cover/small/bx211877-yWQ2r7XmWvG6.jpg"},format:"TV_SHORT",status:"Releasing",genres:["Drama","Ecchi","Romance"],season:"FALL",season_year:2026,episodes:12,duration:"12m",subbed:12,dubbed:1,average_score:47,mal_score:0,popularity:16469,episode:{episode_number:12,title:"Episode 12",thumbnail:"https://image.tmdb.org/t/p/w780/qLiEIaLbEd5HaP0EzBA5fVWfa3e.jpg",aired:"2026-12-20T16:15:27.297Z",playable:true},rating:"",can_watch:true,can_request:false},{anime_id:"from-far-away-2zcgzs",anilist_id:209463,title:{english:"From Far Away",native:"彼方から",romaji:"Kanata Kara",user_preferred:"Kanata Kara"},cover_image:{color:"#5d6be4",extra_large:"https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx209463-Yxk2q10RXgg8.jpg",large:"https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx209463-Yxk2q10RXgg8.jpg",medium:"https://s4.anilist.co/file/anilistcdn/media/anime/cover/small/bx209463-Yxk2q10RXgg8.jpg"},format:"TV",status:"Releasing",genres:["Adventure","Fantasy","Romance"],season:"FALL",season_year:2026,episodes:0,subbed:12,dubbed:0,average_score:70,mal_score:0,popularity:7113,episode:{episode_number:12,title:"Episode 12",thumbnail:"https://image.tmdb.org/t/p/w780/eUR7hlkJz5pzHByDGKN2rcSpdDW.jpg",aired:"2026-12-20T16:09:01.866Z",playable:true},rating:"",can_watch:true,can_request:false},{anime_id:"dragon-ball-super-beerus-h6nckc",anilist_id:206814,title:{english:"Dragon Ball Super: Beerus",native:"ドラゴンボール超 ビルス",romaji:"Dragon Ball Super: Beerus",user_preferred:"Dragon Ball Super: Beerus"},cover_image:{color:"#e48643",extra_large:"https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx206814-PVVzRbf1IQpe.jpg",large:"https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx206814-PVVzRbf1IQpe.jpg",medium:"https://s4.anilist.co/file/anilistcdn/media/anime/cover/small/bx206814-PVVzRbf1IQpe.jpg"},clearart:"https://image.tmdb.org/t/p/w500/aFlyMKCE5hAR0OyUSMSbihFHgif.png",format:"TV",status:"Releasing",genres:["Action","Adventure","Sci-Fi"],season:"FALL",season_year:2026,episodes:0,duration:"23m",subbed:11,dubbed:6,average_score:80,mal_score:0,popularity:35414,episode:{episode_number:11,title:"Climax 'F'",thumbnail:"",aired:"2026-12-20T15:58:38.732Z",playable:true},rating:"PG-13 - Teens 13 or older",can_watch:true,can_request:false},{anime_id:"hotel-inhumans-season-2-33x8zs",anilist_id:199426,title:{english:"HOTEL INHUMANS Season 2",native:"ホテル・インヒューマンズ 第2期",romaji:"Hotel Inhumans 2nd Season",user_preferred:"Hotel Inhumans 2nd Season"},cover_image:{color:"#e45d78",extra_large:"https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx199426-0nBgTV9BrcJn.jpg",large:"https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx199426-0nBgTV9BrcJn.jpg",medium:"https://s4.anilist.co/file/anilistcdn/media/anime/cover/small/bx199426-0nBgTV9BrcJn.jpg"},clearart:"https://image.tmdb.org/t/p/w500/kfp8LJ7K5ay237K9lfvBFWIylbY.png",format:"TV",status:"Releasing",genres:["Action","Drama"],season:"FALL",season_year:2026,episodes:13,duration:"23m",subbed:12,dubbed:0,average_score:61,mal_score:0,popularity:4299,episode:{episode_number:12,title:"Birthday Song (3)",thumbnail:"https://image.tmdb.org/t/p/w780/tpmeuOsXD0dhJklsLvgYn5ISjxr.jpg",aired:"2026-12-20T15:26:12.809Z",playable:true},rating:"PG-13 - Teens 13 or older",can_watch:true,can_request:false},{anime_id:"even-though-i-m-a-super-timid-noble-girl-i-accepted-the-bet-from-my-cunning-fianc-68ejev",anilist_id:200455,title:{english:"Even Though I'm a Super Timid Noble Girl, I Accepted the Bet From My Cunning Fiancé",native:"弱気MAX令嬢なのに、辣腕婚約者様の賭けに乗ってしまった",romaji:"Yowaki MAX Reijou Nano ni, Ratsuwan Konyakusha-sama no Kake ni Notte Shimatta",user_preferred:"Yowaki MAX Reijou Nano ni, Ratsuwan Konyakusha-sama no Kake ni Notte Shimatta"},cover_image:{color:"#e45d35",extra_large:"https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx200455-P3XStRQMJ7Di.png",large:"https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx200455-P3XStRQMJ7Di.png",medium:"https://s4.anilist.co/file/anilistcdn/media/anime/cover/small/bx200455-P3XStRQMJ7Di.png"},clearart:"https://image.tmdb.org/t/p/w500/vuetBPAN3TGi4XsRSsgiM6GV2F8.png",format:"TV",status:"Releasing",genres:["Comedy","Fantasy","Romance"],season:"FALL",season_year:2026,episodes:12,duration:"24m",subbed:12,dubbed:0,average_score:66,mal_score:0,popularity:17027,episode:{episode_number:12,title:"A Non-Otome Game Happy Ending",thumbnail:"https://image.tmdb.org/t/p/w780/6a1Y8haJE7cy1NBNO9bSbO6qm8T.jpg",aired:"2026-12-20T15:02:08.203Z",playable:true},rating:"",can_watch:true,can_request:false},{anime_id:"full-clearing-another-world-under-a-goddess-with-zero-believers-9gtske",anilist_id:205896,title:{english:"Full Clearing Another World under a Goddess with Zero Believers",native:"信者ゼロの女神サマと始める異世界攻略",romaji:"Shinja Zero no Megami-sama to Hajimeru Isekai Kouryaku",user_preferred:"Shinja Zero no Megami-sama to Hajimeru Isekai Kouryaku"},cover_image:{color:"#5dbbe4",extra_large:"https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx205896-ElrV8oVAsuax.jpg",large:"https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx205896-ElrV8oVAsuax.jpg",medium:"https://s4.anilist.co/file/anilistcdn/media/anime/cover/small/bx205896-ElrV8oVAsuax.jpg"},format:"TV",status:"Releasing",genres:["Adventure","Fantasy"],season:"FALL",season_year:2026,episodes:0,subbed:11,dubbed:9,average_score:65,mal_score:0,popularity:31045,episode:{episode_number:11,title:"Makoto Takatsuki Attends a Party",thumbnail:"https://image.tmdb.org/t/p/w780/4Ds6lygubjJoaMOaqhRNVRqjinb.jpg",aired:"2026-12-20T14:48:31.257Z",playable:true},rating:"",can_watch:true,can_request:false},{anime_id:"tank-chair-k5rhp2",anilist_id:209499,title:{english:"TANK CHAIR",native:"TANK CHAIR-戦車椅子-",romaji:"TANK CHAIR: Sensha Isu",user_preferred:"TANK CHAIR: Sensha Isu"},cover_image:{color:"#e4c95d",extra_large:"https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx209499-S0sWFrCpft85.jpg",large:"https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx209499-S0sWFrCpft85.jpg",medium:"https://s4.anilist.co/file/anilistcdn/media/anime/cover/small/bx209499-S0sWFrCpft85.jpg"},format:"TV",status:"Finished",genres:["Action","Sci-Fi"],season:"FALL",season_year:2026,episodes:12,duration:"25m",subbed:12,dubbed:12,average_score:61,mal_score:0,popularity:11019,episode:{episode_number:12,title:"Episode 12",thumbnail:"https://image.tmdb.org/t/p/w780/hZ3v9hfsW2nUSJMLXs6tXcUZsqP.jpg",aired:"2026-12-20T14:46:32.196Z",playable:true},rating:"",can_watch:true,can_request:false},{anime_id:"reborn-as-a-space-mercenary-i-woke-up-piloting-the-strongest-starship-7ckbqc",anilist_id:186541,title:{english:"Reborn as a Space Mercenary: I Woke Up Piloting the Strongest Starship!",native:"目覚めたら最強装備と宇宙船持ちだったので、一戸建て目指して傭兵として自由に生きたい",romaji:"Mezametara Saikyou Soubi to Uchuusen-mochi datta node, Ikkodate Mezashite Youhei to shite Jiyuu ni Ikitai",user_preferred:"Mezametara Saikyou Soubi to Uchuusen-mochi datta node, Ikkodate Mezashite Youhei to shite Jiyuu ni Ikitai"},cover_image:{color:"#d6bb78",extra_large:"https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx186541-caYpLsLmbCh7.jpg",large:"https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx186541-caYpLsLmbCh7.jpg",medium:"https://s4.anilist.co/file/anilistcdn/media/anime/cover/small/bx186541-caYpLsLmbCh7.jpg"},clearart:"https://image.tmdb.org/t/p/w500/bRWmUTL323KFh3umGoVMxpClbUK.png",format:"TV",status:"Releasing",genres:["Action","Comedy","Drama","Mecha","Romance","Sci-Fi"],season:"FALL",season_year:2026,episodes:13,duration:"24m",subbed:12,dubbed:12,average_score:68,mal_score:0,popularity:36846,episode:{episode_number:12,title:"What Happens Twice Happens Thrice",thumbnail:"https://image.tmdb.org/t/p/w780/cCYKFRZms3yNlyc7BX8TSNTvEI4.jpg",aired:"2026-12-20T14:14:32.347Z",playable:true},rating:"",can_watch:true,can_request:false},{anime_id:"uncle-s-obsession-with-cute-things-mrb3kg",anilist_id:202079,title:{english:"Uncle's Obsession with Cute Things",native:"おじさんはカワイイものがお好き。",romaji:"Oji-san wa Kawaii Mono ga Osuki.",user_preferred:"Oji-san wa Kawaii Mono ga Osuki."},cover_image:{color:"#f1ae35",extra_large:"https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx202079-nwBpDUms0Bab.png",large:"https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx202079-nwBpDUms0Bab.png",medium:"https://s4.anilist.co/file/anilistcdn/media/anime/cover/small/bx202079-nwBpDUms0Bab.png"},format:"TV",status:"Releasing",genres:["Comedy","Slice of Life"],season:"FALL",season_year:2026,episodes:12,duration:"24m",subbed:12,dubbed:0,average_score:63,mal_score:0,popularity:7193,episode:{episode_number:12,title:"Episode 12",thumbnail:"",aired:"2026-12-20T14:11:59.017Z",playable:true},rating:"",can_watch:true,can_request:false}]},uses:{}}],
+							form: null,
+							error: null
+						});
+					});
+				}
+			</script>
+		</div>
+		<script>
+			// Ad tag: injected only after the page has loaded and the main thread
+			// is idle, so it never competes with hydration or the first images.
+			// Falls back to a fixed delay where requestIdleCallback is missing
+			// (Safari). Never on the landing page or the profile pages.
+			// The disable_ads localStorage read also waits for idle: synchronous
+			// localStorage access during parse is a small but real main-thread hit.
+			//
+			// window.__project_r_ads re-runs the check and is called by the root
+			// layout after every in-app navigation. Without it a visitor who entered
+			// through the landing page (where there are no ads) never got the tag at
+			// all: links from there are client-side, and this script runs once per
+			// full page load.
+			(function () {
+				// Which pop network a device gets: 'monetag', 'admaven', 'adcash', or
+				// 'split'. 'monetag' again since 2026-11-16; the other two tags are kept
+				// as fallbacks. 'split' assigns each device one of the networks once, at
+				// random, and keeps it, so all of them see the same days and the same
+				// mix of traffic. Every tag honours the ad-free areas: Monetag through
+				// window.onClickExcludes plus the guard below, AdMaven through the
+				// exclusion class and Adcash through the doskip attribute, both set in
+				// $lib/utils/ad-free.ts.
+				var AD_NETWORK = 'monetag';
+				var TAGS = {
+					monetag: function (s) {
+						s.dataset.zone = '11123362';
+						s.src = 'https://llvpn.com/tag.min.js';
+					},
+					admaven: function (s) {
+						s.setAttribute('data-cfasync', 'false');
+						// Zone 1500352. AdMaven hands out several domains for the same
+						// zone; d3q5i0g1zfzd69.cloudfront.net/?zgiqd=1500352 serves the
+						// identical tag but was already in EasyList on 2026-10-12, this
+						// one was not. Swap the domain when this one gets listed too.
+						s.src = 'https://d2f9q8zryik75d.cloudfront.net/?rzqfd=1500352';
+					},
+					adcash: function (s) {
+						// Zone 12440702, pop-under. aclib.js is the library; runPop loads
+						// the pop script (suv5.js) and starts the zone.
+						//
+						// Keep targetElementsCssSelector even though the ad-free areas are
+						// really excluded by the doskip attribute (see ad-free.ts). Its
+						// presence is what puts the pop script in its light mode: it only
+						// covers iframes and videos. Without a selector it lays one
+						// click-catching overlay over the whole page and watches every DOM
+						// change to keep it on top. Measured 2026-11-12 with the selector:
+						// no added idle cost, about 3 ms per tap on a slow phone.
+						s.id = 'aclib';
+						s.src = 'https://acscdn.com/script/aclib.js';
+						s.onload = function () {
+							try {
+								window.aclib.runPop({
+									zoneId: '12440702',
+									targetElementsCssSelector: '[data-ad-free]',
+									triggerOnTargetElementsClick: false
+								});
+							} catch (e) {}
+						};
+					}
+				};
+				function network() {
+					if (AD_NETWORK !== 'split') return AD_NETWORK;
+					try {
+						var key = 'project_r_ad_net';
+						var v = localStorage.getItem(key);
+						if (!TAGS[v]) {
+							var names = Object.keys(TAGS);
+							v = names[Math.floor(Math.random() * names.length)];
+							localStorage.setItem(key, v);
+						}
+						return v;
+					} catch (e) {
+						return 'monetag';
+					}
+				}
+				var injected = false;
+				var waiting = false;
+				function eligible() {
+					var p = window.location.pathname;
+					// Not on the chess pages either: a pop-under takes the tab's
+					// focus, and at a table that is logged as leaving it.
+					return p !== '/' && !p.startsWith('/profile') && !p.startsWith('/chess');
+				}
+				function inject() {
+					waiting = false;
+					// Re-checked here: the visitor may have navigated while we waited.
+					if (injected || !eligible()) return;
+					injected = true;
+					try {
+						if (localStorage.getItem('disable_ads') === 'true') return;
+					} catch (e) {}
+					var s = document.createElement('script');
+					TAGS[network()](s);
+					(document.body || document.documentElement).appendChild(s);
+				}
+				function afterLoad() {
+					if ('requestIdleCallback' in window) window.requestIdleCallback(inject, { timeout: 6000 });
+					else setTimeout(inject, 3000);
+				}
+				function schedule() {
+					if (injected || waiting || !eligible()) return;
+					waiting = true;
+					if (document.readyState === 'complete') afterLoad();
+					else window.addEventListener('load', afterLoad, { once: true });
+				}
+				window.__project_r_ads = schedule;
+				schedule();
+
+				// Keeps taps on ad-free areas (window.onClickExcludes, filled by the
+				// adFree action) from opening a popunder.
+				//
+				// The tag lays a click-catching overlay over the whole page: a div
+				// appended to <html> whose pieces sit at the top z-index. It cuts holes
+				// for excluded elements by their bounding box, and the global chat has
+				// none: its root is a zero-size wrapper around position:fixed children.
+				// So a tap on the chat lands on the overlay, the tag sees the overlay as
+				// the target, and the exclusion never matches.
+				//
+				// Registered here so it runs before the tag's own listeners (same
+				// target, same phase, earlier registration). When the element under the
+				// overlay belongs to an excluded node, the overlay piece is excluded for
+				// this one event and the click is handed down to the real element.
+				function guard(e) {
+					try {
+						var ex = window.onClickExcludes;
+						var t = e.target;
+						if (!ex || !ex.length || !t || t.nodeType !== 1) return;
+						// Anything inside <body> is a real target the tag can judge itself.
+						if (t === document.documentElement || document.body.contains(t)) return;
+						var p = (e.changedTouches && e.changedTouches[0]) || e;
+						var stack = document.elementsFromPoint(p.clientX, p.clientY);
+						var under = null;
+						for (var i = 0; i < stack.length; i++) {
+							if (document.body.contains(stack[i])) {
+								under = stack[i];
+								break;
+							}
+						}
+						if (!under) return;
+						for (var j = 0; j < ex.length; j++) {
+							if (!ex[j].contains(under)) continue;
+							ex.push(t);
+							setTimeout(function () {
+								var list = window.onClickExcludes || [];
+								var k = list.indexOf(t);
+								if (k !== -1) list.splice(k, 1);
+							}, 0);
+							if (e.type === 'click') {
+								under.dispatchEvent(
+									new MouseEvent('click', { bubbles: true, cancelable: true, view: window, clientX: p.clientX, clientY: p.clientY })
+								);
+							}
+							return;
+						}
+					} catch (err) {}
+				}
+				['mousedown', 'mouseup', 'click', 'touchstart', 'touchend'].forEach(function (type) {
+					window.addEventListener(type, guard, true);
+				});
+			})();
+		</script>
+	</body>
+</html>
