@@ -854,6 +854,13 @@
 
 	async function setWatchStatus(status: string) {
 		if (!anime) return;
+		if (!session.user) {
+			// A signed-out visitor gets the sign-in dialog here, the way every other
+			// write on the site asks, instead of a failed request reported as an error.
+			wlOpen = false;
+			window.location.assign('/?auth=login');
+			return;
+		}
 		wlBusy = true;
 		try {
 			await post('/api/v1/watchlist', { anime_id: anime.anime_id, status });
