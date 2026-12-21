@@ -1838,7 +1838,7 @@ export default function VideoPlayer({
       {!hideChrome && showSkipBtn && !isLoading && (
         <button 
           onClick={() => { if(artRef.current?.video) artRef.current.video.currentTime = showSkipBtn.time; setShowSkipBtn(null); }}
-          className="absolute bottom-24 md:bottom-28 right-4 md:right-8 z-[10000] glass px-4 md:px-6 py-2 md:py-3 rounded-xl md:rounded-2xl text-white font-bold text-xs md:text-sm flex items-center gap-2 hover:bg-white/30 transition-all shadow-2xl"
+          className="absolute bottom-24 md:bottom-28 left-4 md:left-8 z-[10000] glass px-4 md:px-6 py-2 md:py-3 rounded-xl md:rounded-2xl text-white font-bold text-xs md:text-sm flex items-center gap-2 hover:bg-white/30 transition-all shadow-2xl max-w-[calc(100%-2rem)]"
         >
           {showSkipBtn.label} <SkipForward size={14} className="md:w-4 md:h-4" />
         </button>
