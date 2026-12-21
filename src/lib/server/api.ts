@@ -26,6 +26,7 @@ import {
 } from '$lib/server/anivexa';
 import { b64, signQuery, unb64, verifyQuery } from '$lib/server/stream-token';
 import { providerAvailability, type ProviderAvailability } from '$lib/server/provider-meta';
+import { flattenManifest, upstreamOfRelay } from '$lib/server/flat-manifest';
 import { clearartFor } from '$lib/hero-art';
 import { isThrowawayEmail } from '$lib/server/email-guard';
 import { getEdgeCache } from '$lib/server/edge-cache';
@@ -1641,7 +1642,6 @@ const slimEpisode = (e: Record<string, unknown>) => {
 		out.cover_image = { large: cover.large ?? cover.medium, medium: cover.medium ?? cover.large };
 	return out;
 };
-
 
 /**
  * The schedule as the reference API names it: one array of days, each holding
@@ -5136,13 +5136,48 @@ const streamResolve: Handler = async (ctx) => {
 	};
 	if (!wantBoth) {
 		if (lang === 'dub' && !dubOffered()) return ok(NO_DUB);
+		const wantFast = ctx.url.searchParams.get('fast') === '1';
 		const playback = await resolvePlayback(id, anilist, ep, lang, {
 			// `fast` returns the first playable source so the video starts; the default sweep
 			// answers with the whole menu; `slow` asks the hosts that need half a minute, on a
 			// third call the player makes once the menu is already on screen.
-			fast: ctx.url.searchParams.get('fast') === '1',
+			fast: wantFast,
 			slow: ctx.url.searchParams.get('slow') === '1'
 		});
+		// The master and its variant are two round trips the browser would otherwise make
+		// before it can ask for a single segment, each waiting for the last. Both are one
+		// CDN request for us, so the first-frame answer carries the variant already
+		// rewritten to our relay and the player starts buffering immediately.
+		let manifest: string | null = null;
+		let flat = false;
+		if (wantFast && playback.servers.length) {
+			const relay = String((playback.servers[0] as { hls?: string }).hls ?? '');
+			const upstream = relay.includes('?') ? upstreamOfRelay(relay) : null;
+			const query = new URLSearchParams(relay.slice(relay.indexOf('?') + 1));
+			const key = query.get('k') ? unb64(query.get('k') as string) : undefined;
+			const referer = query.get('r') ? unb64(query.get('r') as string) : undefined;
+			if (upstream) {
+				try {
+					const flattened = await flattenManifest(upstream, key, referer);
+					// The player hands this text to hls.js as a blob, and a blob has no base URL:
+					// every relative line, and every URI="" attribute, has to name its origin or
+					// the player resolves it against `blob:` and never loads a segment.
+					const origin = ctx.url.origin;
+					const abs = (value: string) =>
+						value.startsWith('http') ? value : new URL(value, origin).toString();
+					manifest = flattened.manifest
+						.split(/\r?\n/)
+						.map((line) =>
+							line && !line.startsWith('#')
+								? abs(line.trim())
+								: line.replace(/URI="([^"]+)"/g, (_match, uri: string) => `URI="${abs(uri)}"`)
+						)
+						.join('\n');
+				} catch {
+					// A playlist we cannot flatten still plays through the relay.
+				}
+			}
+		}
 		// Where the milliseconds went, so a slow resolve can be read straight off a curl.
 		const timing = playback.timing
 			? `store;dur=${playback.timing.store}, resolve;dur=${playback.timing.resolve}`
@@ -5152,6 +5187,8 @@ const streamResolve: Handler = async (ctx) => {
 				success: playback.servers.length > 0,
 				provider: playback.provider ?? null,
 				servers: playback.servers,
+				manifest,
+				flat,
 				cache: playback.cache ?? 'miss',
 				providers: playback.providers ?? null,
 				error: playback.error ?? null
@@ -5186,20 +5223,24 @@ const streamResolve: Handler = async (ctx) => {
  * provider stays quiet: a badge is an improvement, not a requirement.
  */
 const streamAvailability: Handler = async (ctx) => {
-const slug = ctx.url.searchParams.get('anime') ?? ctx.url.searchParams.get('id') ?? '';
-const anime = slug ? (resolveAnime(slug) ?? animeFor(slug) ?? undefined) : undefined;
-const anilist = ctx.url.searchParams.get('anilist') ?? anime?.anilist_id ?? null;
-if (!anilist) return json({ success: false, providers: [], error: 'Unknown title.' }, { status: 404 });
-const providers = await providerAvailability(String(anilist));
-const peak = (key: 'sub' | 'dub') =>
-providers.reduce((best: number, row: ProviderAvailability) => (row[key] > best ? row[key] : best), 0);
-return ok({
-success: true,
-anilist: String(anilist),
-providers,
-episodes: { sub: peak('sub'), dub: peak('dub') },
-audio: { sub: peak('sub') > 0, dub: peak('dub') > 0 }
-});
+	const slug = ctx.url.searchParams.get('anime') ?? ctx.url.searchParams.get('id') ?? '';
+	const anime = slug ? (resolveAnime(slug) ?? animeFor(slug) ?? undefined) : undefined;
+	const anilist = ctx.url.searchParams.get('anilist') ?? anime?.anilist_id ?? null;
+	if (!anilist)
+		return json({ success: false, providers: [], error: 'Unknown title.' }, { status: 404 });
+	const providers = await providerAvailability(String(anilist));
+	const peak = (key: 'sub' | 'dub') =>
+		providers.reduce(
+			(best: number, row: ProviderAvailability) => (row[key] > best ? row[key] : best),
+			0
+		);
+	return ok({
+		success: true,
+		anilist: String(anilist),
+		providers,
+		episodes: { sub: peak('sub'), dub: peak('dub') },
+		audio: { sub: peak('sub') > 0, dub: peak('dub') > 0 }
+	});
 };
 
 /** Where the resolver points and whether it answers. */
@@ -5247,11 +5288,29 @@ const streamSegment: Handler = async (ctx) => {
 	if (!signed(ctx)) return json({ success: false, message: 'Bad stream token' }, { status: 403 });
 	const url = upstreamOf(ctx);
 	if (!url) return json({ success: false, message: 'Missing segment url' }, { status: 400 });
+	// A segment is immutable and identical for every viewer of that episode, so the
+	// edge keeps it: the first viewer pays the origin fetch, everyone after reads the
+	// copy. Range requests bypass the cache, because a partial body must not be stored
+	// as the whole segment.
+	const edge = getEdgeCache();
+	const ranged = Boolean(ctx.request.headers.get('range'));
+	const cacheKey = new Request(ctx.request.url, { method: 'GET' });
+	if (edge && !ranged) {
+		try {
+			const hit = await edge.match(cacheKey);
+			if (hit) return hit;
+		} catch {
+			// A cache miss is not an error.
+		}
+	}
 	try {
 		const { body, stream, type } = await fetchSegment(url, refererOf(ctx));
 		// A playable segment goes out as it arrives; only a wrapped one is buffered.
-		if (stream) return mediaStream(stream, type, 'public, max-age=86400, immutable');
-		return mediaResponse(body ?? new Uint8Array(), type, 'public, max-age=86400, immutable');
+		const response = stream
+			? mediaStream(stream, type, 'public, max-age=86400, immutable')
+			: mediaResponse(body ?? new Uint8Array(), type, 'public, max-age=86400, immutable');
+		if (edge && !ranged) void edge.put(cacheKey, response.clone()).catch(() => {});
+		return response;
 	} catch (err) {
 		const message = err instanceof Error ? err.message : 'Segment failed';
 		// A signed link that has aged out answers 403/404 forever; drop the cached

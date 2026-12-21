@@ -5,15 +5,15 @@
 	import AnimeRating from '$lib/components/AnimeRating.svelte';
 	import CommentsSection from '$lib/components/CommentsSection.svelte';
 	import Player from '$lib/components/Player.svelte';
-import PlayerIsland from '$lib/player-v1/PlayerIsland.svelte';
-import {
-	createProgressSaver,
-	readLocalProgress,
-	shouldPrefetchNext,
-	writeLocalProgress
-} from '$lib/player-v1/progress';
-import { toV1Subtitles, isMp4Source } from '$lib/player-v1/adapt';
-import { mergeServers } from '$lib/server-menu';
+	import PlayerIsland from '$lib/player-v1/PlayerIsland.svelte';
+	import {
+		createProgressSaver,
+		readLocalProgress,
+		shouldPrefetchNext,
+		writeLocalProgress
+	} from '$lib/player-v1/progress';
+	import { toV1Subtitles, isMp4Source } from '$lib/player-v1/adapt';
+	import { mergeServers } from '$lib/server-menu';
 	import { titleOf, post, get, del } from '$lib/api';
 	import { ui, toasts } from '$lib/stores/app.svelte';
 	import { etDateShort } from '$lib/time';
@@ -159,6 +159,11 @@ import { mergeServers } from '$lib/server-menu';
 				);
 				rows = res?.servers ?? [];
 				reason = res?.error || '';
+				// The answer already carries the variant playlist, so the player starts on a
+				// blob instead of spending two more round trips on playlists before the first
+				// segment.
+				if (rows.length && typeof res?.manifest === 'string' && res.manifest)
+					rows[0] = { ...rows[0], manifest: res.manifest };
 			}
 			resolvedByKey = [
 				...resolvedByKey.filter((entry) => entry.key !== key),
@@ -244,7 +249,8 @@ import { mergeServers } from '$lib/server-menu';
 	const markers = $derived.by(() => {
 		const entry = resolvedByKey.find((row) => row.key === `${anime?.anime_id}:${epNumber}:${lang}`);
 		const rows = (entry?.servers ?? []) as any[];
-		const pick = rows.find((row) => row.label === server) ?? rows.find((row) => row.intro || row.outro);
+		const pick =
+			rows.find((row) => row.label === server) ?? rows.find((row) => row.intro || row.outro);
 		return pick ? { intro: pick.intro ?? null, outro: pick.outro ?? null } : null;
 	});
 
@@ -255,7 +261,9 @@ import { mergeServers } from '$lib/server-menu';
 		intro: { start: number; end: number } | null;
 		outro: { start: number; end: number } | null;
 	}>({ intro: null, outro: null });
-	const skipLength = $derived(Math.round(playerDuration) || Number((episode as any)?.duration) || 0);
+	const skipLength = $derived(
+		Math.round(playerDuration) || Number((episode as any)?.duration) || 0
+	);
 	$effect(() => {
 		const mal = (anime as any)?.mal_id;
 		const ep = epNumber;
@@ -301,7 +309,28 @@ import { mergeServers } from '$lib/server-menu';
 		const other = lang === 'dub' ? 'sub' : 'dub';
 		if (other === 'sub' || epDub) void resolveLang(other);
 	});
+	// The first source request, named here so the document can preload it.
+	const resolvePreload = $derived(
+		anime?.anime_id && !(data.servers ?? []).length
+			? `/api/v1/stream/resolve?anime=${encodeURIComponent(anime.anime_id)}&ep=${epNumber}&lang=${lang}&fast=1`
+			: null
+	);
 	const STREAM = $derived(selectedServer?.hls ?? data.hls ?? data.hlsFallback ?? '');
+	// A resolve answer that carried its playlist needs no fetch at all: the player gets a
+	// blob and asks for the first segment on the same tick it mounts. The object URL is
+	// revoked with the source it belongs to, so switching servers cannot leak it.
+	let blobStream = $state<string | null>(null);
+	$effect(() => {
+		const text = (selectedServer as { manifest?: string } | null)?.manifest;
+		if (!text) {
+			blobStream = null;
+			return;
+		}
+		const url = URL.createObjectURL(new Blob([text], { type: 'application/vnd.apple.mpegurl' }));
+		blobStream = url;
+		return () => URL.revokeObjectURL(url);
+	});
+	const STREAM_URL = $derived(blobStream ?? STREAM);
 	const STREAM_FALLBACK = $derived(data.hlsFallback ?? '');
 
 	// Provider links carry a signature with a short life. When the player dies on a
@@ -322,7 +351,8 @@ import { mergeServers } from '$lib/server-menu';
 			// shorter one would drop buttons the viewer just saw.
 			const before = resolvedByKey.find((entry) => entry.key === key)?.servers ?? [];
 			const kept = before.filter(
-				(row) => !rows.some((fresh: any) => fresh.label === row.label || fresh.provider === row.provider)
+				(row) =>
+					!rows.some((fresh: any) => fresh.label === row.label || fresh.provider === row.provider)
 			);
 			resolvedByKey = [
 				...resolvedByKey.filter((entry) => entry.key !== key),
@@ -526,26 +556,26 @@ import { mergeServers } from '$lib/server-menu';
 			.catch(() => {});
 	});
 
-        // Payouts are decided from this lease, not from the numbers posted below: the
-        // server counts the time the player has been open. A failed lease still saves
-        // progress, it just does not pay.
-        let lease = $state<string | null>(null);
-        let leaseFor = '';
-        async function ensureLease() {
-                if (!anime) return;
-                const key = `${anime.anime_id}:${epNumber}`;
-                if (lease && leaseFor === key) return;
-                try {
-                        const res = await post<{ lease?: string }>('/api/v1/watch/lease', {
-                                animeId: anime.anime_id,
-                                episodeId: epNumber
-                        });
-                        lease = res?.lease ?? null;
-                        leaseFor = key;
-                } catch {
-                        lease = null;
-                }
-        }
+	// Payouts are decided from this lease, not from the numbers posted below: the
+	// server counts the time the player has been open. A failed lease still saves
+	// progress, it just does not pay.
+	let lease = $state<string | null>(null);
+	let leaseFor = '';
+	async function ensureLease() {
+		if (!anime) return;
+		const key = `${anime.anime_id}:${epNumber}`;
+		if (lease && leaseFor === key) return;
+		try {
+			const res = await post<{ lease?: string }>('/api/v1/watch/lease', {
+				animeId: anime.anime_id,
+				episodeId: epNumber
+			});
+			lease = res?.lease ?? null;
+			leaseFor = key;
+		} catch {
+			lease = null;
+		}
+	}
 	// The v1 player reports position only; duration arrives through onTimeUpdate.
 	const progressSaver = createProgressSaver({
 		target: () =>
@@ -588,9 +618,9 @@ import { mergeServers } from '$lib/server-menu';
 		if (!shouldPrefetchNext(time, playerDuration || 0, hasNext, prefetched.has(next), saveData))
 			return;
 		prefetched.add(next);
-		void get(`/api/v1/stream/resolve?anime=${encodeURIComponent(id)}&ep=${next}&lang=${lang}`).catch(
-			() => {}
-		);
+		void get(
+			`/api/v1/stream/resolve?anime=${encodeURIComponent(id)}&ep=${next}&lang=${lang}`
+		).catch(() => {});
 	}
 	// The race returns the first provider that can play, which on a cold title is one
 	// button. Once the episode is actually running, the sweep is asked again for the whole
@@ -937,6 +967,9 @@ import { mergeServers } from '$lib/server-menu';
 
 <svelte:head>
 	<title>Watch {title} Episode {epNumber} Online Free | ReAnime</title>
+	{#if resolvePreload}
+		<link rel="preload" as="fetch" crossorigin="anonymous" href={resolvePreload} />
+	{/if}
 	<meta
 		name="description"
 		content="Watch {title} episode {epNumber} online in HD, subbed and dubbed, on ReAnime."
@@ -948,9 +981,7 @@ import { mergeServers } from '$lib/server-menu';
 {#snippet serverRows(pills: boolean)}
 	{#each audioRows as [label, audio] (audio)}
 		{@const options =
-			audio === 'hsub'
-				? [{ id: 'H-SUB', label: 'H-SUB', provider: '' }]
-				: namesFor(audio)}
+			audio === 'hsub' ? [{ id: 'H-SUB', label: 'H-SUB', provider: '' }] : namesFor(audio)}
 		{@const answered = resolvedByKey.some(
 			(entry) => entry.key === `${anime?.anime_id}:${epNumber}:${audio}`
 		)}
@@ -995,7 +1026,10 @@ import { mergeServers } from '$lib/server-menu';
 				{label}:
 				{#if audioCounts && (audio === 'sub' || audio === 'dub')}
 					{@const count = audio === 'sub' ? audioCounts.sub : audioCounts.dub}
-					<span class="text-[10px] font-normal text-zinc-500" title="{count} episode(s) on the providers that answered">{count}</span>
+					<span
+						class="text-[10px] font-normal text-zinc-500"
+						title="{count} episode(s) on the providers that answered">{count}</span
+					>
 				{/if}
 			</span>
 			{#if pills}
@@ -1372,12 +1406,20 @@ import { mergeServers } from '$lib/server-menu';
 							{#if data.features?.playerV1}
 								{#key `${epNumber}-${lang}`}
 									<PlayerIsland
-										streamUrl={STREAM}
+										streamUrl={STREAM_URL}
 										isMp4={isMp4Source(selectedServer?.kind)}
 										audio={lang === 'dub' ? 'dub' : 'sub'}
 										subtitles={toV1Subtitles(selectedServer?.subtitles ?? [])}
-										intro={selectedServer?.intro ?? (markers?.intro ?? null) ?? skipSpans.intro ?? null}
-										outro={selectedServer?.outro ?? (markers?.outro ?? null) ?? skipSpans.outro ?? null}
+										intro={selectedServer?.intro ??
+											markers?.intro ??
+											null ??
+											skipSpans.intro ??
+											null}
+										outro={selectedServer?.outro ??
+											markers?.outro ??
+											null ??
+											skipSpans.outro ??
+											null}
 										thumbnails={selectedServer?.thumbnails ??
 											servers.find((s: any) => s.thumbnails)?.thumbnails ??
 											''}
@@ -1391,54 +1433,56 @@ import { mergeServers } from '$lib/server-menu';
 										onProgress={saveFromPlayer}
 										onTimeUpdate={(t: number, d: number) => (playerDuration = d)}
 										onEnded={() => {
-											if (autonext && epNumber < episodes.length) location.href = link(epNumber + 1);
+											if (autonext && epNumber < episodes.length)
+												location.href = link(epNumber + 1);
 										}}
 										onError={fallbackFromError}
 									/>
 								{/key}
 							{:else}
-							<Player
-								src={STREAM}
-								forceSubs={lang === 'hsub'}
-								autoPlay={autoplay}
-								skipIntro={autoskip && skipIntroOn}
-								skipOutro={autoskip && skipOutroOn}
-								intro={selectedServer?.intro ?? (markers?.intro ?? null) ?? skipSpans.intro ?? null}
-								outro={selectedServer?.outro ?? (markers?.outro ?? null) ?? skipSpans.outro ?? null}
-								chapters={selectedServer?.chapters ?? []}
-								thumbnails={selectedServer?.thumbnails ??
-									servers.find((s: any) => s.thumbnails)?.thumbnails ??
-									resolvedByKey
-										.flatMap((entry) => entry.servers ?? [])
-										.find((s: any) => s.thumbnails)?.thumbnails ??
-									''}
-								kind={selectedServer?.kind ?? 'hls'}
-								tracks={selectedServer?.subtitles ?? []}
-								fallback={STREAM_FALLBACK !== STREAM ? STREAM_FALLBACK : ''}
-								resolveFresh={refreshStream}
-								poster={episode?.thumbnail || anime.banner_image || anime.cover_image?.large}
-								title="{title} episode {epNumber}"
-								onprogress={save}
-								onended={() => {
-									if (autonext && epNumber < episodes.length) location.href = link(epNumber + 1);
-								}}
-								hasNext={epNumber < episodes.length}
-								onnext={() => {
-									if (epNumber < episodes.length) location.href = link(epNumber + 1);
-								}}
-								onprev={() => {
-									if (epNumber > 1) location.href = link(epNumber - 1);
-								}}
-								ontheater={() => (theatre = !theatre)}
-							/>
-						{/if}
+								<Player
+									src={STREAM}
+									forceSubs={lang === 'hsub'}
+									autoPlay={autoplay}
+									skipIntro={autoskip && skipIntroOn}
+									skipOutro={autoskip && skipOutroOn}
+									intro={selectedServer?.intro ?? markers?.intro ?? null ?? skipSpans.intro ?? null}
+									outro={selectedServer?.outro ?? markers?.outro ?? null ?? skipSpans.outro ?? null}
+									chapters={selectedServer?.chapters ?? []}
+									thumbnails={selectedServer?.thumbnails ??
+										servers.find((s: any) => s.thumbnails)?.thumbnails ??
+										resolvedByKey
+											.flatMap((entry) => entry.servers ?? [])
+											.find((s: any) => s.thumbnails)?.thumbnails ??
+										''}
+									kind={selectedServer?.kind ?? 'hls'}
+									tracks={selectedServer?.subtitles ?? []}
+									fallback={STREAM_FALLBACK !== STREAM ? STREAM_FALLBACK : ''}
+									resolveFresh={refreshStream}
+									poster={episode?.thumbnail || anime.banner_image || anime.cover_image?.large}
+									title="{title} episode {epNumber}"
+									onprogress={save}
+									onended={() => {
+										if (autonext && epNumber < episodes.length) location.href = link(epNumber + 1);
+									}}
+									hasNext={epNumber < episodes.length}
+									onnext={() => {
+										if (epNumber < episodes.length) location.href = link(epNumber + 1);
+									}}
+									onprev={() => {
+										if (epNumber > 1) location.href = link(epNumber - 1);
+									}}
+									ontheater={() => (theatre = !theatre)}
+								/>
+							{/if}
 						{:else}
 							<div class="grid h-full place-items-center overflow-y-auto px-6 py-8">
 								<div class="max-w-md text-center">
 									{#if resolving}
 										<p class="text-base font-bold text-white">Resolving source…</p>
 										<p class="mt-1 text-xs leading-relaxed text-zinc-400">
-											Asking every provider that carries episode {epNumber} — the first to answer opens the player.
+											Asking every provider that carries episode {epNumber} — the first to answer opens
+											the player.
 										</p>
 										<div class="mx-auto mt-4 h-1 w-40 overflow-hidden rounded-full bg-white/10">
 											<div class="h-full w-1/2 animate-pulse rounded-full bg-primary"></div>
@@ -1560,7 +1604,7 @@ import { mergeServers } from '$lib/server-menu';
 											<div
 												class="grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-1.5 text-xs whitespace-nowrap text-zinc-300"
 											>
-												{#each SHORTCUTS as row (row.keys.join("+"))}
+												{#each SHORTCUTS as row (row.keys.join('+'))}
 													<span>
 														{#each row.keys as key, i (key)}
 															{#if i > 0}<span class="text-zinc-600">{row.sep ?? ' '}</span
