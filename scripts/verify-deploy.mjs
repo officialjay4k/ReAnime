@@ -55,17 +55,26 @@ const getAsset = async (path, tries = 6, waitMs = 1500) => {
 	return res;
 };
 
-// 1. The health answer says which build is serving.
+// 1. The health answer says which build is serving. A fresh upload reaches every edge
+// over a couple of minutes, so a health answer that still names the previous commit is
+// polled, not failed: the deploy at 542b01e went green only after this window.
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 let health = null;
-try {
-	const res = await get('/api/v1/health?fresh=1');
-	health = await res.json();
-	notes.push(
-		`health ${res.status}: database=${health.database} build=${health.build?.commit ?? 'unknown'}`
-	);
+for (let attempt = 0; attempt < 20; attempt++) {
+	try {
+		const res = await get('/api/v1/health?fresh=1');
+		health = await res.json();
+	} catch (err) {
+		health = null;
+	}
+	if (!localCommit || health?.build?.commit === localCommit || attempt === 19) break;
+	if (attempt === 0) notes.push(`waiting for the edge to serve ${localCommit}`);
+	await sleep(15000);
+}
+if (!health) failures.push('health unreachable');
+else {
+	notes.push(`health: database=${health.database} build=${health.build?.commit ?? 'unknown'}`);
 	if (health.status !== 'UP') failures.push(`health reports ${health.status}`);
-} catch (err) {
-	failures.push(`health unreachable: ${err.message}`);
 }
 
 if (health && !health.build?.commit) {
