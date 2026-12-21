@@ -26,6 +26,8 @@ export interface PlayerV1Props {
 	initialTime?: number;
 	userId?: string;
 	maxHeight?: number;
+	/** Still shown under the chrome until playback starts. */
+	poster?: string;
 	onProgress?: (time: number, immediate?: boolean) => void;
 	onTimeUpdate?: (time: number, duration: number) => void;
 	onEnded?: (position: number, duration: number) => void;

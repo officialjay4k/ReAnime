@@ -75,6 +75,8 @@ interface VideoPlayerProps {
    * The immersive watch page draws its own transport bar through `playerRef`.
    */
   hideChrome?: boolean;
+  /** Still shown under the chrome until playback starts. */
+  poster?: string;
   /** Guests are capped below 1080p to keep anonymous playback cheap. */
   maxHeight?: number;
   onError?: () => void;
@@ -265,7 +267,7 @@ function safeCss(value: unknown, property: string, fallback: string): string {
 
 export default function VideoPlayer({ 
   streamUrl, isMp4, isIframe, audio = 'sub', subtitles = [], intro, outro,
-  autoPlay, autoSkip, autoNext, pauseOnHidden, initialTime, userId, thumbnails, onProgress, onTimeUpdate, onEnded, onHeartbeat, onWatchMinute, episodeSwitcher, hideChrome = false, fullscreenTargetRef, maxHeight, onError, partySync, partySyncFloorMs = 0, onPlaybackStateChange, subtitleSync, onSubtitleChange, playbackLocked = false, playerRef
+  autoPlay, autoSkip, autoNext, pauseOnHidden, initialTime, userId, thumbnails, onProgress, onTimeUpdate, onEnded, onHeartbeat, onWatchMinute, episodeSwitcher, hideChrome = false, poster, fullscreenTargetRef, maxHeight, onError, partySync, partySyncFloorMs = 0, onPlaybackStateChange, subtitleSync, onSubtitleChange, playbackLocked = false, playerRef
 }: VideoPlayerProps) {
   const artContainerRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -423,6 +425,10 @@ export default function VideoPlayer({
   mutedRef.current = isMuted;
 
   const [showControls, setShowControls] = useState(true);
+  // A paused player is not a black rectangle: the episode still stays over the
+  // video until someone presses play, because a stream often opens on a black
+  // fade and browsers decode no frame until playback starts.
+  const [started, setStarted] = useState(false);
   const controlsTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const showSubsMenuRef = useRef(false);
   const showQualityMenuRef = useRef(false);
@@ -1060,7 +1066,10 @@ export default function VideoPlayer({
         // `waiting` is the browser saying it ran dry mid-playback: that is buffering, not
         // a manifest fetch, and the label should say so.
         art.on('video:waiting', () => { if (isMounted) { setStage('buffering'); setIsLoading(true); } });
-        art.on('video:playing', () => { if (isMounted) setIsLoading(false); });
+        art.on('video:playing', () => {
+          if (isMounted) setIsLoading(false);
+          if (!primingRef.current) setStarted(true);
+        });
         // `canplay` also clears it: an autoplay-blocked tab never fires `playing`, and
         // the spinner must not sit on top of a play button that is waiting for a click.
         art.on('video:canplay', () => { if (isMounted) setIsLoading(false); });
@@ -1854,6 +1863,16 @@ export default function VideoPlayer({
       onMouseMove={handleMouseMove}
     >
       <div ref={artContainerRef} className="absolute inset-0 z-0" />
+
+      {poster && !started && (
+        <img
+          src={poster}
+          alt=""
+          aria-hidden="true"
+          draggable={false}
+          className="pointer-events-none absolute inset-0 z-[1] h-full w-full object-cover"
+        />
+      )}
 
       {!isPlaying && !isLoading && (
         <div className="absolute inset-0 bg-black/40 z-10 pointer-events-none transition-opacity duration-300" />

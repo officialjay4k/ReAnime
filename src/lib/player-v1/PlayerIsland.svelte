@@ -16,6 +16,7 @@
 		initialTime = 0,
 		userId = undefined,
 		maxHeight = undefined,
+		poster = undefined,
 		onProgress,
 		onTimeUpdate,
 		onEnded,
@@ -49,6 +50,7 @@ let root: ReactRoot | null = null;
 			initialTime,
 			userId,
 			maxHeight,
+			poster,
 			onProgress,
 			onTimeUpdate,
 			onEnded,
@@ -87,7 +89,7 @@ let root: ReactRoot | null = null;
 	// v1 keeps autoplay/auto-next/auto-skip in refs refreshed from props, so a
 	// toggle while the player is mounted only needs a re-render, not a remount.
 	$effect(() => {
-		void [streamUrl, isMp4, audio, subtitles, intro, outro, thumbnails, autoPlay, autoSkip, autoNext, maxHeight];
+		void [streamUrl, isMp4, audio, subtitles, intro, outro, thumbnails, autoPlay, autoSkip, autoNext, maxHeight, poster];
 		if (root && libs) root.render(element());
 	});
 
