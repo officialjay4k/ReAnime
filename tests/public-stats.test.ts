@@ -31,7 +31,7 @@ const addMember = (id: string, extra: Record<string, unknown> = {}) => {
 		xp: 0,
 		created_at: new Date().toISOString(),
 		...extra
-	} as (typeof store.users)[number]);
+	} as unknown as (typeof store.users)[number]);
 	return store;
 };
 
@@ -97,7 +97,7 @@ describe('/api/v1/public/<name>/stats', () => {
 				is_private: false,
 				added_at: '2026-01-01T00:00:00.000Z',
 				...over
-			}) as (typeof store.watchlist)[number];
+			}) as unknown as (typeof store.watchlist)[number];
 		store.watchlist.push(
 			row({ anime_id: 'a1', status: 'completed', score: 8 }),
 			row({ anime_id: 'a2', status: 'completed', score: 10 }),
