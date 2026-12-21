@@ -75,3 +75,54 @@ here are kept only when a probe shows the win.
 - Prefetch the media playlist and the AES key from the watch page's head so the
   player's chain starts during JavaScript download.
 - Rotate the warm slice so the whole catalog is covered inside one pin lifetime.
+
+## Second pass: first frame
+
+The first pass left the first frame at 3.0–5.0 s. Four changes moved it:
+
+1. **Pins live a day, not an hour** (`TTL_MINUTES` 1440, `EDGE_TTL` 600). The
+   sweep cannot actually run every twenty minutes, so hour-long pins left most of
+   the catalog cold and every viewer paid a resolve.
+2. **The pin read starts before the store load.** The pin table is independent of
+   the document, so the two now share one Postgres handshake instead of paying it
+   twice in series, and the deadline grew to two seconds so a cold colo still puts
+   servers in the first paint.
+3. **The playlist chain is walked at parse time.** The document already preloaded
+   the master; an inline script in the head now follows it through the first
+   variant's media playlist to its AES key and opening fragment. The player's own
+   requests for those hit the HTTP cache instead of the network.
+4. **The player libraries load with the chunk.** React, react-dom and the player
+   were fetched in series after hydration; they now start when the chunk is
+   evaluated and the stylesheets load beside them.
+
+Twelve probe runs on one title, both audio tracks, cold browser context each:
+
+| run | first frame | TTFB    | DOM     |
+| --- | ----------- | ------- | ------- |
+| 1   | 1122 ms     | 94 ms   | 366 ms  |
+| 2   | 1154 ms     | 179 ms  | 338 ms  |
+| 3   | 1211 ms     | 158 ms  | 318 ms  |
+| 4   | 1238 ms     | 165 ms  | 349 ms  |
+| 5   | 1385 ms     | 219 ms  | 598 ms  |
+| 6   | 1411 ms     | 256 ms  | 532 ms  |
+| 7   | 1823 ms     | 219 ms  | 464 ms  |
+| 8   | 1878 ms     | 801 ms  | 1156 ms |
+| 9   | 1879 ms     | 306 ms  | 760 ms  |
+| 10  | 1900 ms     | 211 ms  | 514 ms  |
+| 11  | 2757 ms     | 1157 ms | 1342 ms |
+| 12  | 3122 ms     | 1798 ms | 2325 ms |
+
+Median 1.6 s, ten of twelve under two seconds, floor 1.1 s.
+
+**The floor.** 1.1–1.2 s is what a warm isolate gives: 0.1–0.3 s to first byte,
+then about 0.8 s of player work. The runs that miss two seconds are the ones
+where first byte is 0.8–1.8 s because the isolate is cold and reads the 56 KB
+document from Postgres. Nothing in the player explains them, and no client-side
+work can hide a first byte that arrives at 1.8 s.
+
+**What is left.** Skipping the document read for anonymous watch requests would
+take the cold path to roughly 0.3 s of first byte, but the page renders settings,
+progress and the watching count from that document, and an empty store falls back
+to a filesystem/seed read. That is a real change to the request path, not a
+tuning knob, so it needs its own pass with the anonymous and signed-in states
+checked side by side.
