@@ -4093,3 +4093,29 @@ the remote's deploy wrapper (`build:cf` keeps the gap step).
   clientWidth` (no overflow), server box `min-w-0` and the "You are Watching"
   panel `shrink-0` so a long ladder wraps instead of squeezing the side text.
 - Tests: 75 files / 519 tests passing; svelte-check 0 errors.
+
+### Playback restored (blank player, 2026-12-21)
+- Reported: `/watch/one-piece-xamk74?ep=1&lang=sub&server=HD-2` rendered the
+  episode list, servers and About panel, but the player stayed black and never
+  played.
+- Root cause: the "paused first frame" prime added in `cd60822` called
+  `video.play()` muted and paused again two rAFs later, plus a 4s `stop()` on a
+  timer. Every playback was cut ~1.5s in (live trace: `currentTime 1.52,
+  paused:true`, still already dropped because `started` was set by the prime),
+  and a click that arrived during that window was cancelled by the pending
+  `stop()`. Removed.
+- Second cause: a click on the stage before the stream could start was swallowed
+  by the loading spinner and forgotten. The player now remembers the intent and
+  honours it on `canplay`.
+- Third cause: the 8s stall watchdog fired on a cold proxy start while the player
+  sat *paused*, swapped servers and reset the video under the viewer. It now only
+  diagnoses a source that is actually trying to play, waits 20s, and a failover
+  resumes playback (`resumeAfterFailover`) instead of dropping to a paused player.
+- Verified live (build `f3df669`): ep1 sub `0.9→8.0`, ep1 dub `0.9→8.0`, ep98
+  sub/dub play, ep3/ep5 play; four consecutive ep1 runs sub+dub all advanced past
+  5s with frames at mean 117 (not black). The three earlier fixes still hold:
+  idle still mean 68.6, paused-after-play frame mean 70.8, active `HD-2` chip
+  74x30 with a 17px `i.xf-cap` (`top:-8px`), server row 30px high with
+  `scrollWidth == clientWidth`.
+- Harness note: `.player-v1-root video` also matches the 1px scrub-preview video;
+  measure the widest video (`.art-video`) or the readings are meaningless.
