@@ -4456,7 +4456,7 @@ reference's own declarations with only the `.c-xxxx` scope suffix stripped.
   `· N votes`, matching the reference's `.ar-avg` / `.ar-votes` split.
 
 Parity evidence: `docs/parity/e2e/ref-modals/` and `.../our-modals/` (report and
-room dialogs, 1440x900). Live at build `34a82b6`.
+room dialogs, 1440x900). Live at build `36a2f8b`.
 
 Next / blocked: the "Remove from Continue Watching?" confirm exists on the home
 page (`ConfirmDialog` with the reference's exact title and body) but could not
