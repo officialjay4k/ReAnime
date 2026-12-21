@@ -1,0 +1,129 @@
+Search anime...
+⌘
+S
+EN
+JP
+29
+SETTINGS
+Account
+Preferences
+Sync
+Security
+Home
+Search
+Random
+Schedule
+Community
+99+
+News
+More
+Watch2gether
+Leaderboard
+Requests
+Guides
+Support
+Hide sidebar
+ACCOUNT INFO
+User ID
+6a691ea7b8c0161bead7
+Email
+<redacted>
+Status
+Unverified
+Account
+
+Synced To Cloud
+
+itzjay4kTV
+Joined July 28, 2026
+· 4 months ago
+Max upload size 1MB (JPEG, PNG, GIF, WEBP)
+Verify Email
+Sign Out
+Username
+
+3-10 characters, letters and numbers only.
+
+Display Name
+
+How others see your name. Up to 32 characters.
+
+Bio
+
+Tell others a bit about you.
+
+0/500
+Website
+Save Changes
+Preferences
+Playback
+Auto play
+
+Automatically start playing when you navigate to a watch page.
+
+Auto play
+Auto next episode
+
+Automatically play the next episode when the current one finishes.
+
+Auto next episode
+Skip intro automatically
+
+Automatically skip intro sequences when detected.
+
+Skip intro automatically
+Skip outro automatically
+
+Automatically skip outro/ending sequences when detected.
+
+Skip outro automatically
+Default to Dubbed
+
+When available, prefer dubbed audio over subbed.
+
+Prefer Dub
+Display
+Show comments
+
+Display the comments section on the watch page.
+
+Show comments
+Dim watched episodes
+
+Fade out episodes you've finished in the episode list. Applies to this device only.
+
+Dim watched episodes
+Global chat
+
+Show the chat bar at the bottom of every page, with the room and radio. Applies to this device only.
+
+Show global chat
+Sidebar
+
+Show the navigation sidebar on the left of the screen on desktop. Applies to this device only.
+
+Show sidebar
+Anime titles
+
+Show anime titles in Japanese (romaji) instead of English. Applies to this device only.
+
+Romaji titles
+Disable Ads
+
+We only show ads to keep the site running.
+
+Disable Ads
+Notifications
+Browser Notifications
+
+Receive alerts when new episodes air or any community activities happen.
+
+Enable Push Notifications
+Friend activity
+
+Friend requests, room invites and friend post alerts.
+
+Friend activity
+News
+
+Alerts when news is posted a

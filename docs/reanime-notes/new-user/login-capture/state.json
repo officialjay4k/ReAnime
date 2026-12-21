@@ -1,0 +1,35 @@
+{
+  "state": {
+    "url": "https://reanime.cz/",
+    "lsKeys": [
+      "project_r_auth",
+      "project_r_guest"
+    ],
+    "auth": {
+      "userId": "6a691ea7b8c0161bead7",
+      "username": "itzjay4kTV",
+      "pfp": "",
+      "frame": null,
+      "plate": null,
+      "role": "User"
+    }
+  },
+  "cookies": [
+    {
+      "name": "APP_LOCALE",
+      "path": "/",
+      "httpOnly": false,
+      "secure": false,
+      "sameSite": "Lax",
+      "len": 2
+    },
+    {
+      "name": "project_r_token",
+      "path": "/",
+      "httpOnly": true,
+      "secure": true,
+      "sameSite": "Lax",
+      "len": 74
+    }
+  ]
+}

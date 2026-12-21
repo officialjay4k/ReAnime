@@ -5,7 +5,7 @@ account and the live client bundle, then compared with what this build stores an
 renders. "Sink" is where the value lives: `server` is `PATCH /api/v1/user/settings`,
 `device` is `localStorage`.
 
-Evidence: the settings screen of the live account (`itzjay4kyt@gmail.com`, joined
+Evidence: the settings screen of the live account (the throwaway account, joined
 2026-07-28), the live `DEFAULT_PREFS` object inside the client bundle, and the
 `localStorage`/`cookie` keys the bundle reads. Credentials are never stored here;
 the extraction notes hold only what the payload and the DOM contained.

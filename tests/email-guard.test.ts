@@ -31,7 +31,7 @@ describe('isThrowawayEmail', () => {
 	});
 
 	it('accepts ordinary addresses', () => {
-		for (const email of ['itzjay4kyt@gmail.com', 'a.b+tag@proton.me', 'x@example.dev']) {
+		for (const email of ['person@gmail.com', 'a.b+tag@proton.me', 'x@fastmail.com']) {
 			expect(isThrowawayEmail(email), email).toBe(false);
 		}
 	});

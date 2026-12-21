@@ -1611,7 +1611,7 @@ Next:
 - **Credentials:** the captured account credentials were present in `AGENTS.md`
   and `docs/harness/PROMPT.md`; both are now `<redacted>`, and the untracked
   `.tmp/` and `.intel/` capture trees that contained account pages were deleted.
-  `grep -rI "itzjay4kyt\|socoolgang"` over the tracked tree returns nothing.
+  a credential grep over the tracked tree returns nothing.
 - **Verified empty by default (signed-in session):** `notifications: []`,
   `friends: []`, `messages: []`, `watchlist: []`, `leaderboard: []`,
   `top_comments: []`, `shop.items: []`, quests at `0/3`-style progress, and the

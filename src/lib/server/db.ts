@@ -34,8 +34,9 @@ const scopedKey = (key: string): string => `${key}/${encodeURIComponent(schemaNa
 export type Role = 'User' | 'Mod' | 'Admin';
 
 export interface Settings {
-	/** Audio to prefer: `english` is the dub, `japanese` the sub. */
-	defaultLang: 'english' | 'japanese';
+	/** Prefer the English dub. The device key `project_r_prefs.defaultLang` holds
+	 *  the same answer as a language string; the account keeps the boolean. */
+	defaultLang: boolean;
 	skipIntro: boolean;
 	skipOutro: boolean;
 	autoNext: boolean;
@@ -523,7 +524,7 @@ export const mergeSettings = (current: Partial<Settings> | undefined, patch: unk
 };
 
 export const defaultSettings = (): Settings => ({
-	defaultLang: 'japanese',
+	defaultLang: false,
 	skipIntro: false,
 	skipOutro: false,
 	autoNext: false,
@@ -728,16 +729,6 @@ function hydrate(doc: DB): DB {
 	if (!doc.news_views) doc.news_views = [];
 	if (!Array.isArray(doc.news_cache)) doc.news_cache = [];
 	const migrations = (doc.site.migrations ??= {});
-	// `defaultLang` was a boolean before it became the reference's language string.
-	if (!migrations.defaultLangString) {
-		for (const user of doc.users ?? []) {
-			const held = (user.settings as unknown as Record<string, unknown> | undefined)?.defaultLang;
-			if (typeof held !== 'boolean') continue;
-			user.settings = { ...(user.settings ?? {}), defaultLang: held ? 'english' : 'japanese' } as typeof user.settings;
-		}
-		migrations.defaultLangString = 1;
-		promoted = true;
-	}
 	// A document with members but no admin is unreachable: nobody can open the
 	// shop, quests or site settings. The oldest account takes the role.
 	if (doc.users?.length && !doc.users.some((u) => u.role === 'Admin')) {

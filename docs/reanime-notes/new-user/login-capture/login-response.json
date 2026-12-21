@@ -1,0 +1,11 @@
+{
+  "status": 200,
+  "body": {
+    "message": "Logged in successfully",
+    "private_key": "<redacted>",
+    "role": "User",
+    "session_id": "<redacted>",
+    "token": "<redacted>",
+    "user_id": "6a691ea7b8c0161bead7"
+  }
+}

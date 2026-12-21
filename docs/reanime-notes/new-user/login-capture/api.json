@@ -1,0 +1,821 @@
+[
+  {
+    "method": "POST",
+    "path": "/api/v1/auth/login",
+    "status": 200,
+    "shape": [
+      "message",
+      "private_key",
+      "role",
+      "session_id",
+      "token",
+      "user_id"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/user/level-ups",
+    "status": 200,
+    "shape": [
+      "levels"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/user/ws-ticket",
+    "status": 200,
+    "shape": [
+      "ticket"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/user",
+    "status": 200,
+    "shape": [
+      "session",
+      "success",
+      "user"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/user/settings",
+    "status": 200,
+    "shape": [
+      "defaultLang",
+      "skipIntro",
+      "skipOutro",
+      "autoNext",
+      "autoPlay",
+      "showComments",
+      "publicWatchlist",
+      "syncPercentage",
+      "notifLang",
+      "notifFolders",
+      "hideWatching",
+      "watchingVisibility",
+      "watchlistVisibility",
+      "notifFriends",
+      "notifNews",
+      "friendActivity"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/user/level-ups",
+    "status": 200,
+    "shape": [
+      "levels"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/friends/presence-grant",
+    "status": 200,
+    "shape": [
+      "expiresAt",
+      "grant",
+      "success",
+      "usernames"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/user/ws-ticket",
+    "status": 200,
+    "shape": [
+      "ticket"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/friends/requests",
+    "status": 200,
+    "shape": [
+      "incoming",
+      "outgoing",
+      "success"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/notifications/count",
+    "status": 200,
+    "shape": [
+      "anime",
+      "community",
+      "friends",
+      "success",
+      "system",
+      "total"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/top/anime?period=today&limit=10",
+    "status": 200,
+    "shape": [
+      "cached",
+      "data",
+      "period"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/community/top-posts?limit=5",
+    "status": 200,
+    "shape": [
+      "posts",
+      "window"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/watch/continue?limit=10",
+    "status": 200,
+    "shape": [
+      "data",
+      "limit",
+      "offset",
+      "total",
+      "totalPages"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/user/settings",
+    "status": 200,
+    "shape": [
+      "defaultLang",
+      "skipIntro",
+      "skipOutro",
+      "autoNext",
+      "autoPlay",
+      "showComments",
+      "publicWatchlist",
+      "syncPercentage",
+      "notifLang",
+      "notifFolders",
+      "hideWatching",
+      "watchingVisibility",
+      "watchlistVisibility",
+      "notifFriends",
+      "notifNews",
+      "friendActivity"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/user/level-ups",
+    "status": 200,
+    "shape": [
+      "levels"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/friends/presence-grant",
+    "status": 200,
+    "shape": [
+      "expiresAt",
+      "grant",
+      "success",
+      "usernames"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/user/ws-ticket",
+    "status": 200,
+    "shape": [
+      "ticket"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/community/unread-count",
+    "status": 200,
+    "shape": [
+      "unread_count"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/schedule?tz=UTC&week=0",
+    "status": 200,
+    "shape": [
+      "schedule",
+      "timezone",
+      "week",
+      "week_end",
+      "week_start",
+      "year"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/notifications/count",
+    "status": 200,
+    "shape": [
+      "anime",
+      "community",
+      "friends",
+      "success",
+      "system",
+      "total"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/friends/requests",
+    "status": 200,
+    "shape": [
+      "incoming",
+      "outgoing",
+      "success"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/community/unread-count",
+    "status": 200,
+    "shape": [
+      "unread_count"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/user/anilist/info",
+    "status": 404,
+    "shape": [
+      "error"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/site/config",
+    "status": 200,
+    "shape": [
+      "email_verification_enabled",
+      "require_verified_email_chat",
+      "require_verified_email_community",
+      "require_verified_email_episode_comments"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/user/mal/info",
+    "status": 404,
+    "shape": [
+      "error"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/user/notification-overrides?limit=1",
+    "status": 200,
+    "shape": [
+      "nextCursor",
+      "overrides",
+      "total"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/user/settings",
+    "status": 200,
+    "shape": [
+      "defaultLang",
+      "skipIntro",
+      "skipOutro",
+      "autoNext",
+      "autoPlay",
+      "showComments",
+      "publicWatchlist",
+      "syncPercentage",
+      "notifLang",
+      "notifFolders",
+      "hideWatching",
+      "watchingVisibility",
+      "watchlistVisibility",
+      "notifFriends",
+      "notifNews",
+      "friendActivity"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/friends/presence-grant",
+    "status": 200,
+    "shape": [
+      "expiresAt",
+      "grant",
+      "success",
+      "usernames"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/user/level-ups",
+    "status": 200,
+    "shape": [
+      "levels"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/user/ws-ticket",
+    "status": 200,
+    "shape": [
+      "ticket"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/user/settings",
+    "status": 200,
+    "shape": [
+      "defaultLang",
+      "skipIntro",
+      "skipOutro",
+      "autoNext",
+      "autoPlay",
+      "showComments",
+      "publicWatchlist",
+      "syncPercentage",
+      "notifLang",
+      "notifFolders",
+      "hideWatching",
+      "watchingVisibility",
+      "watchlistVisibility",
+      "notifFriends",
+      "notifNews",
+      "friendActivity"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/community/unread-count",
+    "status": 200,
+    "shape": [
+      "unread_count"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/friends/requests",
+    "status": 200,
+    "shape": [
+      "incoming",
+      "outgoing",
+      "success"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/notifications/count",
+    "status": 200,
+    "shape": [
+      "anime",
+      "community",
+      "friends",
+      "success",
+      "system",
+      "total"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/site/config",
+    "status": 200,
+    "shape": [
+      "email_verification_enabled",
+      "require_verified_email_chat",
+      "require_verified_email_community",
+      "require_verified_email_episode_comments"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/user/mal/info",
+    "status": 404,
+    "shape": [
+      "error"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/user/anilist/info",
+    "status": 404,
+    "shape": [
+      "error"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/friends/presence-grant",
+    "status": 200,
+    "shape": [
+      "expiresAt",
+      "grant",
+      "success",
+      "usernames"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/user/ws-ticket",
+    "status": 200,
+    "shape": [
+      "ticket"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/user/settings",
+    "status": 200,
+    "shape": [
+      "defaultLang",
+      "skipIntro",
+      "skipOutro",
+      "autoNext",
+      "autoPlay",
+      "showComments",
+      "publicWatchlist",
+      "syncPercentage",
+      "notifLang",
+      "notifFolders",
+      "hideWatching",
+      "watchingVisibility",
+      "watchlistVisibility",
+      "notifFriends",
+      "notifNews",
+      "friendActivity"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/user/level-ups",
+    "status": 200,
+    "shape": [
+      "levels"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/user/notification-overrides?limit=1",
+    "status": 200,
+    "shape": [
+      "nextCursor",
+      "overrides",
+      "total"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/user/settings",
+    "status": 200,
+    "shape": [
+      "defaultLang",
+      "skipIntro",
+      "skipOutro",
+      "autoNext",
+      "autoPlay",
+      "showComments",
+      "publicWatchlist",
+      "syncPercentage",
+      "notifLang",
+      "notifFolders",
+      "hideWatching",
+      "watchingVisibility",
+      "watchlistVisibility",
+      "notifFriends",
+      "notifNews",
+      "friendActivity"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/notifications/count",
+    "status": 200,
+    "shape": [
+      "anime",
+      "community",
+      "friends",
+      "success",
+      "system",
+      "total"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/community/unread-count",
+    "status": 200,
+    "shape": [
+      "unread_count"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/friends/requests",
+    "status": 200,
+    "shape": [
+      "incoming",
+      "outgoing",
+      "success"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/user/level-ups",
+    "status": 200,
+    "shape": [
+      "levels"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/user/settings",
+    "status": 200,
+    "shape": [
+      "defaultLang",
+      "skipIntro",
+      "skipOutro",
+      "autoNext",
+      "autoPlay",
+      "showComments",
+      "publicWatchlist",
+      "syncPercentage",
+      "notifLang",
+      "notifFolders",
+      "hideWatching",
+      "watchingVisibility",
+      "watchlistVisibility",
+      "notifFriends",
+      "notifNews",
+      "friendActivity"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/friends/presence-grant",
+    "status": 200,
+    "shape": [
+      "expiresAt",
+      "grant",
+      "success",
+      "usernames"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/user/ws-ticket",
+    "status": 200,
+    "shape": [
+      "ticket"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/notifications/count",
+    "status": 200,
+    "shape": [
+      "anime",
+      "community",
+      "friends",
+      "success",
+      "system",
+      "total"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/community/unread-count",
+    "status": 200,
+    "shape": [
+      "unread_count"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/friends/requests",
+    "status": 200,
+    "shape": [
+      "incoming",
+      "outgoing",
+      "success"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/friends/presence-grant",
+    "status": 200,
+    "shape": [
+      "expiresAt",
+      "grant",
+      "success",
+      "usernames"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/user/level-ups",
+    "status": 200,
+    "shape": [
+      "levels"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/user/settings",
+    "status": 200,
+    "shape": [
+      "defaultLang",
+      "skipIntro",
+      "skipOutro",
+      "autoNext",
+      "autoPlay",
+      "showComments",
+      "publicWatchlist",
+      "syncPercentage",
+      "notifLang",
+      "notifFolders",
+      "hideWatching",
+      "watchingVisibility",
+      "watchlistVisibility",
+      "notifFriends",
+      "notifNews",
+      "friendActivity"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/user/ws-ticket",
+    "status": 200,
+    "shape": [
+      "ticket"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/notifications/count",
+    "status": 200,
+    "shape": [
+      "anime",
+      "community",
+      "friends",
+      "success",
+      "system",
+      "total"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/friends/requests",
+    "status": 200,
+    "shape": [
+      "incoming",
+      "outgoing",
+      "success"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/community/unread-count",
+    "status": 200,
+    "shape": [
+      "unread_count"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/friends/presence-grant",
+    "status": 200,
+    "shape": [
+      "expiresAt",
+      "grant",
+      "success",
+      "usernames"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/user/settings",
+    "status": 200,
+    "shape": [
+      "defaultLang",
+      "skipIntro",
+      "skipOutro",
+      "autoNext",
+      "autoPlay",
+      "showComments",
+      "publicWatchlist",
+      "syncPercentage",
+      "notifLang",
+      "notifFolders",
+      "hideWatching",
+      "watchingVisibility",
+      "watchlistVisibility",
+      "notifFriends",
+      "notifNews",
+      "friendActivity"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/user/level-ups",
+    "status": 200,
+    "shape": [
+      "levels"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/user/ws-ticket",
+    "status": 200,
+    "shape": [
+      "ticket"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/user",
+    "status": 200,
+    "shape": [
+      "session",
+      "success",
+      "user"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/user/settings",
+    "status": 200,
+    "shape": [
+      "defaultLang",
+      "skipIntro",
+      "skipOutro",
+      "autoNext",
+      "autoPlay",
+      "showComments",
+      "publicWatchlist",
+      "syncPercentage",
+      "notifLang",
+      "notifFolders",
+      "hideWatching",
+      "watchingVisibility",
+      "watchlistVisibility",
+      "notifFriends",
+      "notifNews",
+      "friendActivity"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/notifications/count",
+    "status": 200,
+    "shape": [
+      "anime",
+      "community",
+      "friends",
+      "success",
+      "system",
+      "total"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/user/level-ups",
+    "status": 200,
+    "shape": [
+      "levels"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/friends/requests",
+    "status": 200,
+    "shape": [
+      "incoming",
+      "outgoing",
+      "success"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/user/anilist/info",
+    "status": 404,
+    "shape": [
+      "error"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/user/mal/info",
+    "status": 404,
+    "shape": [
+      "error"
+    ]
+  }
+]

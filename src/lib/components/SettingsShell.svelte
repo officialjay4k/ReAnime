@@ -276,15 +276,15 @@
 					const stateKey = key === 'defaultLang' ? 'preferDub' : key;
 					const previous = deviceState[stateKey];
 					deviceState[stateKey] = next;
-					// The dub row stores a language; the other rows store a boolean.
+					// This browser stores the dub answer as a language; the account PATCH
+					// below keeps it as a boolean, as the reference does.
 					const store = (on: boolean) => {
 						if (key === 'defaultLang') writePlaybackPref('defaultLang', on ? 'english' : 'japanese');
 						else writePlaybackPref(key as 'autoPlay', on);
-						return key === 'defaultLang' ? (on ? 'english' : 'japanese') : on;
 					};
-					const stored = store(next);
+					store(next);
 					if (!signedIn) return;
-					void postSetting({ [key]: stored }).then((saved) => {
+					void postSetting({ [key]: next }).then((saved) => {
 						if (saved) return;
 						deviceState[stateKey] = previous;
 						store(previous);
