@@ -40,6 +40,7 @@
 	];
 
 	let messages = $state<ChatMessage[]>([]);
+	let settled = $state(false);
 	let online = $state(0);
 	let rulesOpen = $state(false);
 	let draft = $state('');
@@ -64,6 +65,8 @@
 				}
 			} catch {
 				/* offline, retry on the next tick */
+			} finally {
+				settled = true;
 			}
 			if (!stopped) timer = setTimeout(tick, 4000);
 		};
@@ -125,8 +128,8 @@
 			const res = await fetch('/api/v1/radio');
 			if (!res.ok) return;
 			const state = (await res.json()) as RadioState;
-			// An empty station (nobody has requested anything yet) renders no player.
-			radio = state.now ? state : null;
+			// The shell always renders; an idle station shows OFF AIR instead of vanishing.
+			radio = state;
 			elapsed = state.now?.elapsed ?? 0;
 		} catch {
 			/* offline */
@@ -264,7 +267,7 @@
 						</button>
 					</span>
 				</div>
-				{#if radio}
+				{#if radio?.now}
 					<section aria-label="Radio" class="rd-mini c-87anbi" class:is-tuned={tuned}>
 						<div class="rd-mini-art c-87anbi" style="background:{radio.now!.art}"></div>
 						<div class="rd-mini-meta c-87anbi">
@@ -315,6 +318,11 @@
 							<i class="rd-dial-ticks c-87anbi"></i>
 						</div>
 					</section>
+				{:else if radio}
+					<section aria-label="Radio" class="rd-mini is-off c-87anbi">
+						<span class="rd-mini-title c-87anbi"><i class="rd-mini-dot c-87anbi"></i>OFF AIR</span>
+						<span class="rd-mini-sub c-87anbi">Nothing queued — request a track</span>
+					</section>
 				{/if}
 			</div>
 
@@ -343,9 +351,14 @@
 									<p class="gc-text c-87anbi">{m.text}</p>
 								</div>
 							</div>
-						{:else}
-							<p class="gc-idle c-87anbi">Connecting to the room…</p>
 						{/each}
+						{#if !messages.length}
+							<p class="gc-idle c-87anbi">
+								{settled
+									? 'No messages yet — say something to start the room.'
+									: 'Connecting to the room…'}
+							</p>
+						{/if}
 					</div>
 
 					<div class="gc-compose c-87anbi">
@@ -557,6 +570,15 @@
 {/if}
 
 <style>
+	.rd-mini.is-off {
+		opacity: 0.75;
+		gap: 8px;
+		padding-left: 12px;
+	}
+	.rd-mini.is-off .rd-mini-dot {
+		background: #52525b;
+	}
+
 	/* The bar rides just above the mobile bottom nav, as it does on the original. */
 	:global(.gc-root.c-87anbi) {
 		--gc-bar-offset: 0px;
