@@ -167,13 +167,11 @@
 						: 'text-zinc-200 group-hover:text-white'}">{titleText(row.title)}</span
 			>
 		</div>
-		<div
-			class="ml-4 flex shrink-0 items-center gap-2 transition-opacity duration-300 opacity-50 group-hover:opacity-100"
-		>
+		<div class="ml-4 flex shrink-0 items-center gap-2 transition-opacity duration-300">
 			{#if row.dub}
 				<span
-					class="rounded-md bg-white/5 px-1.5 py-0.5 text-[9px] font-bold tracking-wider text-zinc-400 uppercase transition-colors duration-300 group-hover:text-zinc-300"
-					>DUB</span
+					class="rounded-md bg-sky-400/10 px-1.5 py-0.5 text-[9px] font-bold tracking-wider text-sky-300 uppercase"
+					>Dub</span
 				>
 			{/if}
 			<span

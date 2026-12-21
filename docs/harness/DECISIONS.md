@@ -1924,6 +1924,7 @@ progress POST and the watch-room presence heartbeat are both skipped when there
 is no session, so a guest visit produces no mutating request at all — verified by
 recording every `POST`/`PUT`/`PATCH`/`DELETE` across home, anime, watch, search
 and schedule.
+
 ## Watch document stays uncached (2026-12-21)
 
 The watch page costs ~0.8 s of server work per view (scrape + DB) and sends
@@ -1950,7 +1951,7 @@ PIECE`). Three things are copied from it, and one is not:
 
 - The slide title is an `h1` with the reference's exact classes
   (`mb-4 line-clamp-1 text-2xl leading-tight font-bold text-white sm:text-4xl
-  lg:text-5xl`). It was a `p` here before; the reference has always used `h1`.
+lg:text-5xl`). It was a `p` here before; the reference has always used `h1`.
 - The dot row (one elongated active bar, nine dots) is how the carousel is
   navigated. The extra prev/next pair at the top right was invented here and
   is gone; the reference shows no arrows, and the `‹ ›` visible on its home
@@ -1967,3 +1968,20 @@ The brand is `Re:ANIME`, not `ReAnime` — logo `alt`, the sr-only hero
 sentence, the `<title>` suffixes and the OG site name all spell it that way.
 The sr-only sentence and the `/guides` title separator (`Guides | Re:ANIME`)
 were the two places still out of step.
+
+## Where the site's language badges actually live (2026-12-21)
+
+Asked to bring back the sub/dub/filler chips on episode cards. Re-checked the
+reference signed-in before changing anything: the watch page draws 100 numbered
+tiles for One Piece, each with `title="Sub • Dub"` and no chip, no filler tint,
+and no sub/dub tabs; `Filler` appears in no shipped chunk. The one language
+badge the site draws is the schedule card's `Dub` chip — `.dub-badge` on
+`/schedule` and the sky Tailwind chip on the home widget's release rows.
+
+So the fix went to the surface that really has badges. The home widget's chip
+was grey (`bg-white/5 text-zinc-400`) inside an `opacity-50` container, which
+read as "removed"; it now carries the reference's exact
+`rounded-md bg-sky-400/10 px-1.5 py-0.5 text-[9px] font-bold tracking-wider
+text-sky-300 uppercase` chip, text `Dub`, in an undimmed row. Episode tiles keep
+the upstream tooltip-only language, as recorded in
+`docs/reanime-notes/episode-badges/FINDINGS.md`.
