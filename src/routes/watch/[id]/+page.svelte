@@ -973,7 +973,7 @@
 
 	const tip = (id: string) => {
 		if (id === 'theater') return theatre ? 'Disable Theater Mode' : 'Enable Theater Mode';
-		if (id === 'w2g') return 'Create Watch Party';
+		if (id === 'w2g') return 'Create Watch2Gether Room';
 		if (id === 'autoplay') return autoplay ? 'Disable Auto Play' : 'Enable Auto Play';
 		if (id === 'autonext') return autonext ? 'Disable Auto Next' : 'Enable Auto Next';
 		if (id === 'autoskip') return autoskip ? 'Disable Auto Skip' : 'Enable Auto Skip';
