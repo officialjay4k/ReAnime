@@ -67,8 +67,8 @@
 	>
 		<div class="sc-shell" role="dialog" aria-modal="true" aria-labelledby="sc-title">
 			<div class="sc-card">
-				<i class="sc-corner is-tl"></i><i class="sc-corner is-tr"></i>
-				<i class="sc-corner is-bl"></i><i class="sc-corner is-br"></i>
+				<span class="sc-arc" aria-hidden="true"></span>
+				<span class="sc-dots" aria-hidden="true"></span>
 				<header class="sc-head">
 					<h2 id="sc-title"><i></i>PROFILE STATS</h2>
 					<span class="sc-level">LV {level}</span>
@@ -167,47 +167,42 @@
 	}
 	.sc-card {
 		position: relative;
-		width: 380px;
-		padding: 18px 18px 14px;
+		width: 360px;
+		padding: 30px 28px 22px;
 		background: #0a0b0a;
 		border: 1px solid rgb(255 255 255 / 0.08);
 		border-radius: 10px;
+		overflow: hidden;
 		box-shadow: 0 30px 80px rgb(0 0 0 / 0.7);
 	}
-	.sc-corner {
+	.sc-arc {
 		position: absolute;
-		width: 34px;
-		height: 34px;
-		border: 2px solid var(--primary);
-		opacity: 0.5;
+		top: -78px;
+		right: -64px;
+		width: 220px;
+		height: 220px;
+		border: 1px solid color-mix(in oklch, var(--primary) 40%, transparent);
+		border-radius: 50%;
+		opacity: 0.55;
+		pointer-events: none;
 	}
-	.sc-corner.is-tl {
-		top: -1px;
-		left: -1px;
-		border-right: 0;
-		border-bottom: 0;
-		border-radius: 10px 0 0 0;
+	.sc-arc::after {
+		content: '';
+		position: absolute;
+		inset: 24px;
+		border: 1px solid rgb(255 255 255 / 0.06);
+		border-radius: 50%;
 	}
-	.sc-corner.is-tr {
-		top: -1px;
-		right: -1px;
-		border-left: 0;
-		border-bottom: 0;
-		border-radius: 0 10px 0 0;
-	}
-	.sc-corner.is-bl {
-		bottom: -1px;
-		left: -1px;
-		border-right: 0;
-		border-top: 0;
-		border-radius: 0 0 0 10px;
-	}
-	.sc-corner.is-br {
-		right: -1px;
-		bottom: -1px;
-		border-left: 0;
-		border-top: 0;
-		border-radius: 0 0 10px 0;
+	.sc-dots {
+		position: absolute;
+		right: 8px;
+		bottom: 8px;
+		width: 72px;
+		height: 36px;
+		background-image: radial-gradient(rgb(255 255 255 / 0.2) 1px, transparent 1px);
+		background-size: 8px 8px;
+		mask-image: linear-gradient(to left, #000 35%, transparent);
+		pointer-events: none;
 	}
 	.sc-head {
 		display: flex;
@@ -247,10 +242,27 @@
 		color: #6b7280;
 	}
 	.sc-rule {
+		position: relative;
 		margin: 10px 0 6px;
+		height: 1px;
+		background: rgb(255 255 255 / 0.09);
+	}
+	.sc-rule::before,
+	.sc-rule::after {
+		content: '';
+		position: absolute;
+		top: -1px;
 		height: 2px;
-		background: repeating-linear-gradient(90deg, var(--primary) 0 14px, transparent 14px 22px);
-		opacity: 0.8;
+		transform: skewX(-8deg);
+		background: var(--primary);
+	}
+	.sc-rule::before {
+		left: 0;
+		width: 34px;
+	}
+	.sc-rule::after {
+		left: 36px;
+		width: 8px;
 	}
 	.sc-radar-wrap {
 		position: relative;
@@ -268,7 +280,7 @@
 		stroke-width: 0.5;
 	}
 	.sc-shape {
-		fill: color-mix(in oklch, var(--primary) 26%, transparent);
+		fill: color-mix(in oklch, var(--primary) 18%, transparent);
 		stroke: var(--primary);
 		stroke-width: 1.2;
 	}
@@ -338,13 +350,13 @@
 	.sc-tools {
 		display: flex;
 		flex-direction: column;
-		gap: 8px;
+		gap: 12px;
 	}
 	.sc-tools button {
 		display: grid;
 		place-items: center;
-		width: 40px;
-		height: 40px;
+		width: 44px;
+		height: 44px;
 		color: #d1d5db;
 		background: #15161a;
 		border: 1px solid rgb(255 255 255 / 0.12);
