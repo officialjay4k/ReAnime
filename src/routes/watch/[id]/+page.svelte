@@ -174,7 +174,13 @@
 		const id = anime?.anime_id;
 		if (!id) return;
 		const key = `${id}:${epNumber}:${target}`;
-		if (done.has(key) || inflight.has(key)) return;
+		if (done.has(key)) {
+			// The row is already on screen, but a row is not the menu: the background sweep is
+			// what puts every other provider's chip there, and it is idempotent per track.
+			void sweepProviders(key, target);
+			return;
+		}
+		if (inflight.has(key)) return;
 		if (((data.servers ?? []) as any[]).some((entry) => entry.language === target && entry.hls)) {
 			done.add(key);
 			return;
