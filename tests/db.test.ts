@@ -42,31 +42,31 @@ describe('level curve', () => {
 });
 
 describe('settings defaults', () => {
-	// Extracted from the live client bundle: the object the preferences screen seeds
-	// itself with before the account payload arrives. A new account must land on these.
-	const upstreamDefaults: Record<string, unknown> = {
-		defaultLang: false,
-		skipIntro: false,
-		skipOutro: false,
-		autoNext: false,
+	// Measured from GET /api/v1/user/settings on an untouched signed-in account:
+	// playback defaults are on, the watchlist starts private, and friend activity is
+	// on. The client seed the preferences screen paints before that payload arrives
+	// is a different object and stays all-off, because it is the guest view.
+	const accountDefaults: Record<string, unknown> = {
+		defaultLang: true,
+		skipIntro: true,
+		skipOutro: true,
+		autoNext: true,
 		autoPlay: false,
-		// Off for a new account, as the guest seed says. Their watch page renders
-		// the thread anyway, so the switch stores the answer without gating it.
 		showComments: false,
 		publicWatchlist: false,
 		syncPercentage: 80,
 		notifLang: 'all',
-		notifFolders: ['WATCHING', 'REWATCHING', 'PLANNING', 'PAUSED'],
-		watchlistVisibility: 'public',
+		notifFolders: ['PAUSED', 'PLANNING', 'WATCHING'],
+		watchlistVisibility: 'private',
 		watchingVisibility: 'public',
 		notifFriends: true,
-		friendActivity: false,
+		friendActivity: true,
 		notifNews: true
 	};
 
-	it('matches the upstream default for every preference', () => {
+	it('matches the measured account default for every preference', () => {
 		const settings = defaultSettings() as unknown as Record<string, unknown>;
-		for (const [key, value] of Object.entries(upstreamDefaults)) {
+		for (const [key, value] of Object.entries(accountDefaults)) {
 			expect(settings[key], key).toEqual(value);
 		}
 	});
@@ -147,7 +147,7 @@ describe('settings writes', () => {
                 expect(merged).not.toHaveProperty('role');
                 expect(merged).not.toHaveProperty('xp');
                 expect(merged.autoPlay).toBe(false);
-                expect(merged.notifFolders).toEqual(['WATCHING', 'REWATCHING', 'PLANNING', 'PAUSED']);
+                expect(merged.notifFolders).toEqual(['PAUSED', 'PLANNING', 'WATCHING']);
         });
 });
 

@@ -523,23 +523,27 @@ export const mergeSettings = (current: Partial<Settings> | undefined, patch: unk
 	return base as unknown as Settings;
 };
 
+// Measured from an untouched signed-in account on the reference: playback
+// defaults are on (dub, skip intro/outro, auto next), the watchlist starts
+// private while the "now watching" line starts public, and friend activity is
+// on. A guest sees every playback toggle off, because those are per device.
 export const defaultSettings = (): Settings => ({
-	defaultLang: false,
-	skipIntro: false,
-	skipOutro: false,
-	autoNext: false,
+	defaultLang: true,
+	skipIntro: true,
+	skipOutro: true,
+	autoNext: true,
 	autoPlay: false,
 	showComments: false,
 	publicWatchlist: false,
 	syncPercentage: 80,
 	notifLang: 'all',
-	notifFolders: ['WATCHING', 'REWATCHING', 'PLANNING', 'PAUSED'],
+	notifFolders: ['PAUSED', 'PLANNING', 'WATCHING'],
 	hideWatching: false,
 	watchingVisibility: 'public',
-	watchlistVisibility: 'public',
+	watchlistVisibility: 'private',
 	notifFriends: true,
 	notifNews: true,
-	friendActivity: false
+	friendActivity: true
 });
 
 /**

@@ -1,0 +1,189 @@
+{
+ "rows": [
+  {
+   "h": "Auto play",
+   "on": false,
+   "note": "Automatically start playing when you navigate to a watch pag"
+  },
+  {
+   "h": "Auto next episode",
+   "on": true,
+   "note": "Automatically play the next episode when the current one fin"
+  },
+  {
+   "h": "Skip intro automatically",
+   "on": true,
+   "note": "Automatically skip intro sequences when detected."
+  },
+  {
+   "h": "Skip outro automatically",
+   "on": true,
+   "note": "Automatically skip outro/ending sequences when detected."
+  },
+  {
+   "h": "Default to Dubbed",
+   "on": true,
+   "note": "When available, prefer dubbed audio over subbed."
+  },
+  {
+   "h": "Show comments",
+   "on": false,
+   "note": "Display the comments section on the watch page."
+  },
+  {
+   "h": "Dim watched episodes",
+   "on": true,
+   "note": "Fade out episodes you've finished in the episode list. Appli"
+  },
+  {
+   "h": "Global chat",
+   "on": true,
+   "note": "Show the chat bar at the bottom of every page, with the room"
+  },
+  {
+   "h": "Sidebar",
+   "on": true,
+   "note": "Show the navigation sidebar on the left of the screen on des"
+  },
+  {
+   "h": "Anime titles",
+   "on": false,
+   "note": "Show anime titles in Japanese (romaji) instead of English. A"
+  },
+  {
+   "h": "Disable Ads",
+   "on": false,
+   "note": "We only show ads to keep the site running."
+  },
+  {
+   "h": "Browser Notifications",
+   "on": false,
+   "note": "Receive alerts when new episodes air or any community activi"
+  },
+  {
+   "h": "Friend activity",
+   "on": true,
+   "note": "Friend requests, room invites and friend post alerts."
+  },
+  {
+   "h": "News",
+   "on": true,
+   "note": "Alerts when news is posted about an anime on your list."
+  },
+  {
+   "h": "(unnamed)",
+   "on": false,
+   "note": ""
+  },
+  {
+   "h": "(unnamed)",
+   "on": false,
+   "note": ""
+  },
+  {
+   "h": "(unnamed)",
+   "on": false,
+   "note": ""
+  },
+  {
+   "h": "Who can see your watchlist",
+   "on": false,
+   "note": "Shown on your profile. Friends means people you have added."
+  },
+  {
+   "h": "Who can see what you're watching",
+   "on": false,
+   "note": "Your live \"now watching\" line on your profile and on the Fri"
+  },
+  {
+   "h": "Sync threshold",
+   "on": false,
+   "note": "The watch percentage required to mark an episode as watched "
+  }
+ ],
+ "radios": [
+  {
+   "v": "all",
+   "c": true
+  },
+  {
+   "v": "sub",
+   "c": false
+  },
+  {
+   "v": "dub",
+   "c": false
+  }
+ ],
+ "tiers": [
+  {
+   "label": "Who can see your watchlist",
+   "active": "Nobody"
+  },
+  {
+   "label": "Who can see what you're watching",
+   "active": "Everyone"
+  }
+ ],
+ "folders": [
+  {
+   "name": "on",
+   "on": true
+  },
+  {
+   "name": "on",
+   "on": false
+  },
+  {
+   "name": "on",
+   "on": true
+  },
+  {
+   "name": "on",
+   "on": true
+  },
+  {
+   "name": "on",
+   "on": false
+  },
+  {
+   "name": "on",
+   "on": false
+  }
+ ],
+ "slider": {
+  "v": "80",
+  "d": true
+ },
+ "storage": {
+  "syncDate": "1797818030419",
+  "project_r_xmas_hint": "1",
+  "syncFsa": "080413460f494c60eb6f93f0b060dbe9:1797818",
+  "syncId": "080413460f494c60eb6f93f0b060dbe9",
+  "project_r_auth": "{\"token\":\"httpOnly\",\"userId\":\"6a691ea7b8",
+  "project_r_guest": "f1554003-48a5-4af3-a6e8-659a42c1e55e",
+  "syncOrigin": "gidrator"
+ },
+ "headings": [
+  "Settings",
+  "Account info",
+  "Settings",
+  "Account Info",
+  "Account",
+  "itzjay4kTV",
+  "Preferences",
+  "Playback",
+  "Auto play",
+  "Auto next episode",
+  "Skip intro automatically",
+  "Skip outro automatically",
+  "Default to Dubbed",
+  "Display",
+  "Show comments",
+  "Dim watched episodes",
+  "Global chat",
+  "Sidebar",
+  "Anime titles",
+  "Disable Ads"
+ ]
+}

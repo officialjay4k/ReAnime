@@ -10,9 +10,10 @@ Evidence: the settings screen of the live account (the throwaway account, joined
 `localStorage`/`cookie` keys the bundle reads. Credentials are never stored here;
 the extraction notes hold only what the payload and the DOM contained.
 
-## New-account defaults (source of truth)
+## Two default objects, and they differ
 
-The bundle seeds the screen with this object before the account payload arrives:
+The client seeds the screen with this object before the account payload arrives.
+It is what a signed-out visitor sees, so every playback toggle is off:
 
 ```
 defaultLang:false, skipIntro:false, skipOutro:false, autoNext:false, autoPlay:false,
@@ -22,8 +23,33 @@ watchlistVisibility:"public", watchingVisibility:"public",
 notifFriends:true, friendActivity:false, notifNews:true, pushNotifications:false
 ```
 
-That object is also the exact shape of `GET /api/v1/user/settings` for this
-account: sixteen keys, no `pushNotifications`, no `preferDub`.
+The account's own defaults are a different object. Measured on 2026-12-16 by
+logging into the reference account and reading `GET /api/v1/user/settings`:
+
+```
+defaultLang:true, skipIntro:true, skipOutro:true, autoNext:true, autoPlay:false,
+showComments:false, publicWatchlist:false, syncPercentage:80, notifLang:"all",
+notifFolders:["PAUSED","PLANNING","WATCHING"],
+watchlistVisibility:"private", watchingVisibility:"public",
+notifFriends:true, notifNews:true, friendActivity:true
+```
+
+`src/lib/server/db.ts#defaultSettings` returns that account object, so a new
+account here starts where a new account on the reference starts. The screen's
+client seed stays all-off, because it is the guest view. `tests/db.test.ts`
+asserts both the key set and the account values.
+
+Two details from the same capture:
+
+* `defaultLang` is a **boolean** in the account payload ("prefer the dub"), while
+  the device blob stores the language name (`english` / `japanese`). Reading the
+  account flag with `=== 'english'` is always false; the shell now coerces it.
+* The sync-threshold slider renders at 80 and is `disabled` for this account —
+  the value is account state, not a device dial. It is not disabled because of
+  the privacy tiers: those two `tier-control` rows are separate and stay live.
+
+The payload shape is unchanged — sixteen keys, no `pushNotifications`, no
+`preferDub`:
 
 ```
 GET /api/v1/user/settings  →  {
@@ -33,9 +59,17 @@ GET /api/v1/user/settings  →  {
 }
 ```
 
-`src/lib/server/db.ts#defaultSettings` returns exactly those keys.
 `projectSettings()` trims anything else a stored row may still hold, and
 `tests/db.test.ts` asserts the key set, so the payload cannot drift silently.
+
+The rendered screen for the signed-in account (20 `.pref-item` rows, in order):
+Auto play, Auto next episode, Skip intro automatically, Skip outro automatically,
+Default to Dubbed, Show comments, Dim watched episodes, Global chat, Sidebar,
+Anime titles, Disable Ads, Browser Notifications, Friend activity, News, then the
+watchlist tier, the watching tier and the sync threshold. Tier values read
+"Nobody" and "Everyone"; the language radios read `all` / `sub` / `dub` with
+`all` selected; the six folder checkboxes carry three ticks
+(`PAUSED`, `PLANNING`, `WATCHING`).
 
 Things the screen shows that are *not* account keys, and where they live instead:
 
@@ -49,6 +83,9 @@ Things the screen shows that are *not* account keys, and where they live instead
 | Tracker connections | `user.sync` behind `GET/POST /api/v1/user/sync` |
 | Player zoom / christmas look | device state (`--vz`, `xmasTheme` cookie) |
 | Local playback mirror | `localStorage.project_r_settings` |
+
+The capture itself is under `docs/reanime-notes/member-capture/` (payloads with
+the account's identity fields replaced by placeholders, plus the two screenshots).
 
 ## Playback
 

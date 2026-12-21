@@ -69,7 +69,8 @@
 		autoNext: hasPlaybackAnswer ? storedPlayback.autoNext : Boolean(serverSettings.autoNext),
 		skipIntro: hasPlaybackAnswer ? storedPlayback.skipIntro : Boolean(serverSettings.skipIntro),
 		skipOutro: hasPlaybackAnswer ? storedPlayback.skipOutro : Boolean(serverSettings.skipOutro),
-		preferDub: hasPlaybackAnswer ? storedPlayback.defaultLang === 'english' : serverSettings.defaultLang === 'english',
+		// The account payload carries a boolean here; the device blob carries the language name.
+		preferDub: hasPlaybackAnswer ? storedPlayback.defaultLang === 'english' : Boolean(serverSettings.defaultLang),
 		dimWatched: ui.dimWatched,
 		globalChat: ui.chatVisible,
 		sidebar: !ui.sidebarHidden,

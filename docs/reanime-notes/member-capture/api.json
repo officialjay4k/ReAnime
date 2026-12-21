@@ -1,0 +1,556 @@
+{
+ "/api/v1/user": {
+  "status": 200,
+  "body": {
+   "session": "<redacted>",
+   "success": true,
+   "user": {
+    "ago": "4 months ago",
+    "avatarFrame": "",
+    "banner": "",
+    "bio": "",
+    "displayName": "<redacted:0>",
+    "email": "<redacted:20>",
+    "emailVerified": false,
+    "id": "<redacted:20>",
+    "isPrivate": false,
+    "joinDate": "2026-07-28T21:27:03.71Z",
+    "name": "itzjay4kTV",
+    "nameplate": "",
+    "pfp": "",
+    "profileEffect": "",
+    "profileEffectOptions": null,
+    "role": "User",
+    "showOnlineStatus": false,
+    "timezone": "",
+    "titleSeen": "",
+    "username": "<redacted:10>",
+    "website": ""
+   }
+  }
+ },
+ "/api/v1/user/settings": {
+  "status": 200,
+  "body": {
+   "defaultLang": true,
+   "skipIntro": true,
+   "skipOutro": true,
+   "autoNext": true,
+   "autoPlay": false,
+   "showComments": false,
+   "publicWatchlist": false,
+   "syncPercentage": 80,
+   "notifLang": "all",
+   "notifFolders": [
+    "PAUSED",
+    "PLANNING",
+    "WATCHING"
+   ],
+   "hideWatching": false,
+   "watchingVisibility": "public",
+   "watchlistVisibility": "private",
+   "notifFriends": true,
+   "notifNews": true,
+   "friendActivity": true
+  }
+ },
+ "/api/v1/user/level-ups": {
+  "status": 200,
+  "body": {
+   "levels": []
+  }
+ },
+ "/api/v1/watch/continue?limit=10": {
+  "status": 200,
+  "body": {
+   "data": [
+    {
+     "anime": {
+      "anime_id": "black-clover-season-2-pj578y",
+      "title": {
+       "english": "Black Clover Season 2",
+       "native": "ブラッククローバー 第2期",
+       "romaji": "Black Clover 2nd Season",
+       "user_preferred": "Black Clover 2nd Season"
+      },
+      "cover_image": {
+       "color": "#f1a143",
+       "extra_large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx195604-tSZcfKbVqSEG.jpg",
+       "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx195604-tSZcfKbVqSEG.jpg",
+       "medium": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/small/bx195604-tSZcfKbVqSEG.jpg"
+      },
+      "banner_image": "https://image.tmdb.org/t/p/original/qu9epTZh29fGUkY7ZYc9PVsv0Ig.jpg",
+      "format": "TV",
+      "status": "Releasing",
+      "genres": [
+       "Action",
+       "Fantasy"
+      ],
+      "season": "FALL",
+      "season_year": 2026,
+      "episodes": 13,
+      "duration": "24m",
+      "subbed": 12,
+      "dubbed": 10,
+      "average_score": 88,
+      "mal_score": 0,
+      "popularity": 121598,
+      "rating": "PG-13 - Teens 13 or older",
+      "can_watch": true,
+      "can_request": false
+     },
+     "animeId": "black-clover-season-2-pj578y",
+     "continueId": "6b0b6183a4802a844941",
+     "currentTime": 145.303027,
+     "duration": 1430.019000000002,
+     "episodeId": "1",
+     "language": "dub",
+     "lastUpdated": "2026-11-28T23:20:51.373Z",
+     "progress": 10.160915833985406,
+     "server": "HD-2"
+    },
+    {
+     "anime": {
+      "anime_id": "overgeared-vc4j78",
+      "title": {
+       "english": "Overgeared",
+       "native": "テムパル～アイテムの力～",
+       "romaji": "Tempal: Item no Chikara",
+       "user_preferred": "Tempal: Item no Chikara"
+      },
+      "cover_image": {
+       "color": "#f19335",
+       "extra_large": "https://image.tmdb.org/t/p/w780/94GLmulA9qVGsuo9kLpVKi01E2Z.jpg",
+       "large": "https://image.tmdb.org/t/p/w780/94GLmulA9qVGsuo9kLpVKi01E2Z.jpg",
+       "medium": "https://image.tmdb.org/t/p/w780/94GLmulA9qVGsuo9kLpVKi01E2Z.jpg"
+      },
+      "banner_image": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/212888-ZsnNegBCKXQq.jpg",
+      "format": "ONA",
+      "status": "Finished",
+      "genres": [
+       "Action",
+       "Adventure",
+       "Comedy",
+       "Fantasy"
+      ],
+      "season": "FALL",
+      "season_year": 2026,
+      "episodes": 12,
+      "duration": "24m",
+      "subbed": 12,
+      "dubbed": 12,
+      "average_score": 79,
+      "mal_score": 0,
+      "popularity": 87381,
+      "rating": "",
+      "can_watch": true,
+      "can_request": false
+     },
+     "animeId": "overgeared-vc4j78",
+     "continueId": "6b0b23fe9e28c59c83ce",
+     "currentTime": 56.559283,
+     "duration": 1419.976000000002,
+     "episodeId": "1",
+     "language": "dub",
+     "lastUpdated": "2026-11-28T19:07:20.945Z",
+     "progress": 3.9831154188521443,
+     "server": "HD-2"
+    },
+    {
+     "anime": {
+      "anime_id": "lovely-6wkttz",
+      "title": {
+       "english": "",
+       "native": "らぶりー♡",
+       "romaji": "Lovely ♡",
+       "user_preferred": "Lovely ♡"
+      },
+      "cover_image": {
+       "color": "#e45078",
+       "extra_large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx110336-71hlUTOKvukp.jpg",
+       "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx110336-71hlUTOKvukp.jpg",
+       "medium": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/small/bx110336-71hlUTOKvukp.jpg"
+      },
+      "banner_image": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/110336-mbvqgLTzace8.jpg",
+      "format": "OVA",
+      "status": "Finished",
+      "genres": [
+       "Hentai"
+      ],
+      "season": "FALL",
+      "season_year": 2019,
+      "episodes": 2,
+      "duration": "15m",
+      "subbed": 2,
+      "dubbed": 0,
+      "average_score": 68,
+      "mal_score": 0,
+      "popularity": 4850,
+      "rating": "",
+      "can_watch": true,
+      "can_request": false
+     },
+     "animeId": "lovely-6wkttz",
+     "continueId": "6a6da328e949b23f8085",
+     "currentTime": 902,
+     "duration": 903.03362,
+     "episodeId": "2",
+     "language": "sub",
+     "lastUpdated": "2026-11-26T17:17:31.606Z",
+     "progress": 99.8855391452646,
+     "server": "HD-2"
+    },
+    {
+     "anime": {
+      "anime_id": "the-world-s-finest-assassin-gets-reincarnated-in-another-world-as-an-aristocrat-6juk5m",
+      "title": {
+       "english": "The World's Finest Assassin Gets Reincarnated in Another World as an Aristocrat",
+       "native": "世界最高の暗殺者、異世界貴族に転生する",
+       "romaji": "Sekai Saikou no Ansatsusha, Isekai Kizoku ni Tensei suru",
+       "user_preferred": "Sekai Saikou no Ansatsusha, Isekai Kizoku ni Tensei suru"
+      },
+      "cover_image": {
+       "color": "#f1a15d",
+       "extra_large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx129898-FRUzDtPhRigt.jpg",
+       "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx129898-FRUzDtPhRigt.jpg",
+       "medium": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/small/bx129898-FRUzDtPhRigt.jpg"
+      },
+      "banner_image": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/129898-Qp41lxD3wU9e.jpg",
+      "format": "TV",
+      "status": "Finished",
+      "genres": [
+       "Action",
+       "Adventure",
+       "Drama",
+       "Fantasy",
+       "Mystery",
+       "Romance"
+      ],
+      "season": "FALL",
+      "season_year": 2021,
+      "episodes": 12,
+      "duration": "24m",
+      "subbed": 12,
+      "dubbed": 12,
+      "average_score": 72,
+      "mal_score": 0,
+      "popularity": 181572,
+      "rating": "",
+      "can_watch": true,
+      "can_request": false
+     },
+     "animeId": "the-world-s-finest-assassin-gets-reincarnated-in-another-world-as-an-aristocrat-6juk5m",
+     "continueId": "6a89acf6e9f7b8d2e67e",
+     "currentTime": 609.153487,
+     "duration": 1421.086,
+     "episodeId": "12",
+     "language": "dub",
+     "lastUpdated": "2026-11-26T17:12:53.656Z",
+     "progress": 42.865349950671536,
+     "server": "HD-2"
+    },
+    {
+     "anime": {
+      "anime_id": "the-reincarnation-of-the-strongest-exorcist-in-another-world-kqye4v",
+      "title": {
+       "english": "The Reincarnation of the Strongest Exorcist in Another World",
+       "native": "最強陰陽師の異世界転生記",
+       "romaji": "Saikyou Onmyouji no Isekai Tenseiki",
+       "user_preferred": "Saikyou Onmyouji no Isekai Tenseiki"
+      },
+      "cover_image": {
+       "color": "#5daef1",
+       "extra_large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx144553-Q5M7iNLHMuCl.jpg",
+       "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx144553-Q5M7iNLHMuCl.jpg",
+       "medium": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/small/bx144553-Q5M7iNLHMuCl.jpg"
+      },
+      "banner_image": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/144553-V8iUimFSq5mO.jpg",
+      "format": "TV",
+      "status": "Finished",
+      "genres": [
+       "Action",
+       "Adventure",
+       "Fantasy",
+       "Romance",
+       "Supernatural"
+      ],
+      "season": "WINTER",
+      "season_year": 2023,
+      "episodes": 13,
+      "duration": "24m",
+      "subbed": 13,
+      "dubbed": 13,
+      "average_score": 70,
+      "mal_score": 0,
+      "popularity": 87274,
+      "rating": "PG-13 - Teens 13 or older",
+      "can_watch": true,
+      "can_request": false
+     },
+     "animeId": "the-reincarnation-of-the-strongest-exorcist-in-another-world-kqye4v",
+     "continueId": "6a89dfa753d2667580ad",
+     "currentTime": 884.334468,
+     "duration": 1422.0044470000023,
+     "episodeId": "6",
+     "language": "dub",
+     "lastUpdated": "2026-08-22T17:56:18.33Z",
+     "progress": 62.18928990452015,
+     "server": "HD-2"
+    },
+    {
+     "anime": {
+      "anime_id": "your-lie-in-april-g7ced7",
+      "title": {
+       "english": "Your lie in April",
+       "native": "四月は君の嘘",
+       "romaji": "Shigatsu wa Kimi no Uso",
+       "user_preferred": "Shigatsu wa Kimi no Uso"
+      },
+      "cover_image": {
+       "color": "#e4bb50",
+       "extra_large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx20665-TLgkL8T8IRFd.png",
+       "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx20665-TLgkL8T8IRFd.png",
+       "medium": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/small/bx20665-TLgkL8T8IRFd.png"
+      },
+      "banner_image": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/20665-j4kSsfhfkM24.jpg",
+      "format": "TV",
+      "status": "Finished",
+      "genres": [
+       "Drama",
+       "Music",
+       "Romance",
+       "Slice of Life"
+      ],
+      "season": "FALL",
+      "season_year": 2014,
+      "episodes": 22,
+      "duration": "23m",
+      "subbed": 22,
+      "dubbed": 22,
+      "average_score": 84,
+      "mal_score": 0,
+      "popularity": 594894,
+      "rating": "",
+      "can_watch": true,
+      "can_request": false
+     },
+     "animeId": "your-lie-in-april-g7ced7",
+     "continueId": "6a811c4eae5abc012f88",
+     "currentTime": 1147.077526,
+     "duration": 1373.0639999999967,
+     "episodeId": "1",
+     "language": "dub",
+     "lastUpdated": "2026-08-16T02:33:20.093Z",
+     "progress": 83.54144642929994,
+     "server": "HD-2"
+    },
+    {
+     "anime": {
+      "anime_id": "kuroinu-the-proud-saint-is-stained-with-white-filth-umy3fz",
+      "title": {
+       "english": "Kuroinu ～The proud saint is stained with white filth～",
+       "native": "黒獣 ～気高き聖女は白濁に染まる～",
+       "romaji": "Kuroinu: Kedakaki Seijo wa Hakudaku ni Somaru",
+       "user_preferred": "Kuroinu: Kedakaki Seijo wa Hakudaku ni Somaru"
+      },
+      "cover_image": {
+       "color": "#e45d5d",
+       "extra_large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/nx11827-d7FVq30k6SU3.jpg",
+       "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/nx11827-d7FVq30k6SU3.jpg",
+       "medium": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/small/nx11827-d7FVq30k6SU3.jpg"
+      },
+      "banner_image": "",
+      "format": "OVA",
+      "status": "Finished",
+      "genres": [
+       "Action",
+       "Fantasy",
+       "Hentai"
+      ],
+      "season": "WINTER",
+      "season_year": 2012,
+      "episodes": 6,
+      "duration": "30m",
+      "subbed": 6,
+      "dubbed": 0,
+      "average_score": 67,
+      "mal_score": 0,
+      "popularity": 8984,
+      "rating": "Rx - Hentai",
+      "can_watch": true,
+      "can_request": false
+     },
+     "animeId": "kuroinu-the-proud-saint-is-stained-with-white-filth-umy3fz",
+     "continueId": "6a7e9e18abee7d2c855c",
+     "currentTime": 787.685392,
+     "duration": 1769.3010000000056,
+     "episodeId": "1",
+     "language": "sub",
+     "lastUpdated": "2026-08-14T05:06:57.196Z",
+     "progress": 44.51958100967543,
+     "server": "HD-2"
+    },
+    {
+     "anime": {
+      "anime_id": "seven-mortal-sins-9y8xha",
+      "title": {
+       "english": "Seven Mortal Sins",
+       "native": "sin 七つの大罪",
+       "romaji": "sin: Nanatsu no Taizai",
+       "user_preferred": "sin: Nanatsu no Taizai"
+      },
+      "cover_image": {
+       "color": "#f15d43",
+       "extra_large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx20705-X2uRDZWD6xGn.jpg",
+       "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx20705-X2uRDZWD6xGn.jpg",
+       "medium": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/small/bx20705-X2uRDZWD6xGn.jpg"
+      },
+      "banner_image": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/20705-BD0QCm8eyzr5.png",
+      "format": "TV",
+      "status": "Finished",
+      "genres": [
+       "Action",
+       "Ecchi",
+       "Fantasy"
+      ],
+      "season": "SPRING",
+      "season_year": 2017,
+      "episodes": 12,
+      "duration": "24m",
+      "subbed": 12,
+      "dubbed": 12,
+      "average_score": 52,
+      "mal_score": 0,
+      "popularity": 42824,
+      "rating": "R+ - Mild Nudity",
+      "can_watch": true,
+      "can_request": false
+     },
+     "animeId": "seven-mortal-sins-9y8xha",
+     "continueId": "6a7e9885d783f582743c",
+     "currentTime": 1337.544629,
+     "duration": 1418.910000000002,
+     "episodeId": "1",
+     "language": "dub",
+     "lastUpdated": "2026-08-14T04:46:47.693Z",
+     "progress": 94.26564257070555,
+     "server": "HD-2"
+    },
+    {
+     "anime": {
+      "anime_id": "interspecies-reviewers-rnbmaf",
+      "title": {
+       "english": "Interspecies Reviewers",
+       "native": "異種族レビュアーズ",
+       "romaji": "Ishuzoku Reviewers",
+       "user_preferred": "Ishuzoku Reviewers"
+      },
+      "cover_image": {
+       "color": "#e4935d",
+       "extra_large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx110270-4NVRRcffK70k.jpg",
+       "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx110270-4NVRRcffK70k.jpg",
+       "medium": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/small/bx110270-4NVRRcffK70k.jpg"
+      },
+      "banner_image": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/110270-NIVO37S631oB.jpg",
+      "format": "TV",
+      "status": "Finished",
+      "genres": [
+       "Comedy",
+       "Ecchi",
+       "Fantasy"
+      ],
+      "season": "WINTER",
+      "season_year": 2020,
+      "episodes": 12,
+      "duration": "24m",
+      "subbed": 12,
+      "dubbed": 0,
+      "average_score": 72,
+      "mal_score": 0,
+      "popularity": 104037,
+      "rating": "R+ - Mild Nudity",
+      "can_watch": true,
+      "can_request": false
+     },
+     "animeId": "interspecies-reviewers-rnbmaf",
+     "continueId": "6a7e93268cffaecabff2",
+     "currentTime": 1375.5,
+     "duration": 1411.8750000000002,
+     "episodeId": "3",
+     "language": "sub",
+     "lastUpdated": "2026-08-14T04:21:41.851Z",
+     "progress": 97.42363877822044,
+     "server": "HD-2"
+    },
+    {
+     "anime": {
+      "anime_id": "classroom-of-the-elite-4th-season-second-year-first-semester-3pt54n",
+      "title": {
+       "english": "Classroom of the Elite 4th Season: Second Year, First Semester",
+       "native": "ようこそ実力至上主義の教室へ 4th Season 2年生編1学期",
+       "romaji": "Youkoso Jitsuryoku Shijou Shugi no Kyoushitsu e 4th Season 2-nensei-hen Ichi Gakki",
+       "user_preferred": "Youkoso Jitsuryoku Shijou Shugi no Kyoushitsu e 4th Season 2-nensei-hen Ichi Gakki"
+      },
+      "cover_image": {
+       "color": "#aec9e4",
+       "extra_large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx180745-OEZaBeEdWozn.png",
+       "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx180745-OEZaBeEdWozn.png",
+       "medium": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/small/bx180745-OEZaBeEdWozn.png"
+      },
+      "banner_image": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/180745-Iicz1F6Kuj4e.jpg",
+      "format": "TV",
+      "status": "Finished",
+      "genres": [
+       "Drama",
+       "Psychological"
+      ],
+      "season": "SPRING",
+      "season_year": 2026,
+      "episodes": 16,
+      "duration": "24m",
+      "subbed": 16,
+      "dubbed": 16,
+      "average_score": 78,
+      "mal_score": 0,
+      "popularity": 106835,
+      "rating": "PG-13 - Teens 13 or older",
+      "can_watch": true,
+      "can_request": false
+     },
+     "animeId": "classroom-of-the-elite-4th-season-second-year-first-semester-3pt54n",
+     "continueId": "6a7e7bb98479f162388f",
+     "currentTime": 1417.5,
+     "duration": 1430.012,
+     "episodeId": "16",
+     "language": "dub",
+     "lastUpdated": "2026-08-14T02:43:45.168Z",
+     "progress": 99.12504230733728,
+     "server": "HD-2"
+    }
+   ],
+   "limit": 10,
+   "offset": 0,
+   "total": 29,
+   "totalPages": 3
+  }
+ },
+ "/api/v1/friends/requests": {
+  "status": 200,
+  "body": {
+   "incoming": [],
+   "outgoing": [],
+   "success": true
+  }
+ },
+ "/api/v1/notifications/count": {
+  "status": 200,
+  "body": {
+   "anime": 29,
+   "community": 0,
+   "friends": 0,
+   "success": true,
+   "system": 0,
+   "total": 29
+  }
+ }
+}
