@@ -3966,3 +3966,9 @@ Next: the red-outline P0 list, then Settings and notifications.
 (55% white, ~4.0:1 at 12px) and the sync-service name (30% white). Both lifted
 in the component's own style block to 72% and 78%; the audit is now clean on
 every route in the sweep, on both the dev server and the built worker.
+
+**Live check after deploy `f59efe6f`** (1440, ep 604): one spinner at every 250 ms
+sample through the cold start, HD row present, active source pressed on the SUB
+ReAnime row, `cursor: pointer` on Play, one marker bar plus Skip Intro, subtitles on
+(English), Space starts playback (t=1.43 s, not paused), no page errors. Document TTFB
+0.94 s with the playlist preload named in the head.
