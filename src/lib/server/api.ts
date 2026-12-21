@@ -3499,6 +3499,63 @@ const notificationsRead: Handler = (ctx) => {
 	return ok({ success: true });
 };
 
+/** The push keypair lives in the store so a deploy keeps the key a browser
+ *  subscribed against. WebCrypto hands back the uncompressed point as `raw`,
+ *  which is exactly what `applicationServerKey` wants once base64url'd. */
+async function ensurePushKeys() {
+        const store = db() as any;
+        if (store.push_keys?.publicKey) return store.push_keys;
+        const pair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, [
+                'sign',
+                'verify'
+        ]);
+        const raw = new Uint8Array(await crypto.subtle.exportKey('raw', pair.publicKey));
+        const jwk = await crypto.subtle.exportKey('jwk', pair.privateKey);
+        const publicKey = btoa(String.fromCharCode(...raw))
+                .replace(/\+/g, '-')
+                .replace(/\//g, '_')
+                .replace(/=+$/, '');
+        store.push_keys = { publicKey, privateKey: String(jwk.d ?? '') };
+        save();
+        return store.push_keys;
+}
+
+const vapidPublicKey: Handler = async () => {
+        const keys = await ensurePushKeys();
+        return ok({ publicKey: keys.publicKey });
+};
+
+const pushSubscribe: Handler = async (ctx) => {
+        const user = authed(ctx);
+        const body = await ctx.request.json().catch(() => null);
+        if (!body?.endpoint) return ok({ success: false, error: 'Missing subscription' }, 400);
+        const store = db() as any;
+        store.push_subscriptions = (store.push_subscriptions ?? []).filter(
+                (row: any) => !(row.user_id === user.id && row.endpoint === body.endpoint)
+        );
+        store.push_subscriptions.push({
+                id: crypto.randomUUID(),
+                user_id: user.id,
+                endpoint: body.endpoint,
+                keys: body.keys ?? null,
+                created_at: new Date().toISOString()
+        });
+        save();
+        return ok({ success: true });
+};
+
+const pushUnsubscribe: Handler = (ctx) => {
+        const user = authed(ctx);
+        const endpoint = ctx.url.searchParams.get('endpoint') ?? '';
+        const store = db() as any;
+        const before = (store.push_subscriptions ?? []).length;
+        store.push_subscriptions = (store.push_subscriptions ?? []).filter(
+                (row: any) => !(row.user_id === user.id && row.endpoint === endpoint)
+        );
+        if (store.push_subscriptions.length !== before) save();
+        return ok({ success: true });
+};
+
 const notificationDelete: Handler = async (ctx) => {
 	const user = authed(ctx);
 	const body = await ctx.request.json().catch(() => ({}));
@@ -5622,6 +5679,9 @@ const ROUTES: [RegExp, Record<string, Handler>][] = [
 	[/^\/news\/([^/]+)\/comments$/, { GET: newsComments }],
 	[/^\/news\/([^/]+)$/, { GET: newsDetail }],
 	[/^\/notifications\/count$/, { GET: notificationCount }],
+	[/^\/notifications\/vapid-public-key$/, { GET: vapidPublicKey }],
+	[/^\/notifications\/subscribe$/, { POST: pushSubscribe }],
+	[/^\/notifications\/unsubscribe$/, { DELETE: pushUnsubscribe }],
 	[/^\/invites$/, { GET: inviteMine }],
 	[/^\/invites\/claim$/, { POST: inviteClaim }],
 	[/^\/invites$/, { GET: inviteMine }],

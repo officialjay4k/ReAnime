@@ -309,33 +309,70 @@
 				});
 			});
 		}
-		// Push permission is the browser's, so the toggle mirrors Notification.permission.
+		// The reference's switch mirrors a real push subscription, not the permission:
+		// it asks the service worker's push manager on mount, and on click it
+		// subscribes through /notifications/vapid-public-key or unsubscribes.
 		const pushItem = Array.from(shell.querySelectorAll<HTMLElement>('.pref-item')).find(
 			(item) => item.querySelector('.pref-desc h3')?.textContent?.trim() === 'Browser Notifications'
 		);
 		const pushButton = pushItem?.querySelector<HTMLButtonElement>('.toggle-switch');
 		if (pushButton && !pushButton.dataset.permission) {
 			pushButton.dataset.permission = '1';
-			const supported = typeof window !== 'undefined' && 'Notification' in window;
+			const supported =
+				typeof navigator !== 'undefined' && 'serviceWorker' in navigator && 'PushManager' in window;
 			const setPush = (on: boolean) => {
 				pushButton.classList.toggle('active', on);
 				pushButton.setAttribute('aria-pressed', String(on));
 				pushButton.querySelector('.toggle-thumb')?.classList.toggle('active', on);
 			};
-			setPush(supported && Notification.permission === 'granted');
+			const keyBytes = (base64: string) => {
+				const padded = (base64 + '='.repeat((4 - (base64.length % 4)) % 4)).replace(/-/g, '+').replace(/_/g, '/');
+				const raw = atob(padded);
+				return Uint8Array.from(raw, (char) => char.charCodeAt(0));
+			};
+			if (supported) {
+				navigator.serviceWorker.ready
+					.then((registration) => registration.pushManager.getSubscription())
+					.then((subscription) => setPush(Boolean(subscription)))
+					.catch(() => setPush(false));
+			} else setPush(false);
 			pushButton.addEventListener('click', async () => {
 				if (!supported) return;
-				if (Notification.permission === 'granted') {
-					setPush(false);
+				if (!signedIn) {
+					toasts.push('You must be logged in to enable push notifications', undefined, 'error');
 					return;
 				}
-				let granted = false;
 				try {
-					granted = (await Notification.requestPermission()) === 'granted';
+					const registration = await navigator.serviceWorker.ready;
+					const existing = await registration.pushManager.getSubscription();
+					if (existing) {
+						await existing.unsubscribe();
+						await fetch(
+							`/api/v1/notifications/unsubscribe?endpoint=${encodeURIComponent(existing.endpoint)}`,
+							{ method: 'DELETE', credentials: 'include' }
+						);
+						setPush(false);
+						toasts.push('Push notifications disabled', undefined, 'success');
+						return;
+					}
+					if ((await Notification.requestPermission()) !== 'granted') return;
+					const keyResponse = await fetch('/api/v1/notifications/vapid-public-key');
+					const { publicKey } = await keyResponse.json();
+					const created = await registration.pushManager.subscribe({
+						userVisibleOnly: true,
+						applicationServerKey: keyBytes(publicKey)
+					});
+					await fetch('/api/v1/notifications/subscribe', {
+						method: 'POST',
+						credentials: 'include',
+						headers: { 'content-type': 'application/json' },
+						body: JSON.stringify(created.toJSON())
+					});
+					setPush(true);
+					toasts.push('Push notifications enabled', undefined, 'success');
 				} catch {
-					granted = false;
+					toasts.push('Failed to enable push notifications', undefined, 'error');
 				}
-				setPush(granted);
 			});
 		}
 
