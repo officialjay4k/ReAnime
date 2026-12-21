@@ -156,21 +156,69 @@ key that never existed.
   reflects `Notification.permission` and requests it, but never fires a push.
   The live account payload has no push key, so there is nothing to persist.
 
+## Row behaviour, as measured (2026-12-16)
+
+Each row was clicked on the live screen as a visitor and as the member, with the
+network log and `localStorage` read before and after. The wording below is the
+toast text the site shows; it is the same string this build pushes.
+
+| # | Row | Sink | Visitor | Member | Line shown |
+|---|-----|------|---------|--------|------------|
+| 1 | Auto play | device + account | paints, writes the blob, no request | PATCH `{autoPlay}`, writes the blob | `Setting updated (locally)` / `Setting updated` |
+| 2 | Auto next episode | device + account | as above | PATCH `{autoNext}` | same pair |
+| 3 | Skip intro | device + account | as above | PATCH `{skipIntro}` | same pair |
+| 4 | Skip outro | device + account | as above | PATCH `{skipOutro}` | same pair |
+| 5 | Default to Dubbed | device + account | as above, blob holds `english`/`japanese` | PATCH `{defaultLang}` as a boolean | same pair |
+| 6 | Show comments | account | paints and says so, stores nothing | PATCH `{showComments}` | `Setting updated (locally)` / `Setting updated` |
+| 7 | Dim watched episodes | device (`project_r_dim_watched`) | paints and toasts | paints and toasts, no request | `Watched episodes will be dimmed` / `…will stay at full brightness` |
+| 8 | Global chat | device (`project_r_global_chat`) | paints and toasts | same | `Global chat is on` / `Global chat is hidden` |
+| 9 | Sidebar | device (`project_r_sidebar`, mirrored by `project_r_sidebar_hidden`) | paints and toasts | same | `Sidebar is on` / `Sidebar is off` |
+| 10 | Anime titles | device (`project_r_romaji_titles`) | paints and toasts | same | `Titles in romaji` / `Titles in English` |
+| 11 | Disable Ads | none | switch does not move, nothing written | same | none |
+| 12 | Browser Notifications | `Notification.permission` | mirrors the browser, never a request | same | none (the browser owns it) |
+| 13 | Friend activity | account | refuses and falls back | PATCH `{friendActivity}` | `You must be logged in to change this setting` |
+| 14 | Friend requests | account (`notifFriends`) | refuses and falls back | PATCH `{notifFriends}` | same refusal |
+| 15 | News | account (`notifNews`) | refuses and falls back | PATCH `{notifNews}` | same refusal |
+| 16 | Language preference | account (`notifLang`) | refuses, radio stays where it landed | PATCH `{notifLang}` | `Notification language updated` |
+| 17 | Watchlist folders | account (`notifFolders`) | refuses and re-ticks the box | PATCH `{notifFolders}`; refuses an empty set | `Notification folders updated` / `You must have at least one folder enabled` |
+| 18 | Per-anime overrides | server, separate endpoint | dialog only for a member | `POST /api/v1/notifications/overrides` | `INFERRED` shape |
+| 19 | Who can see your watchlist | account | refuses | PATCH `{watchlistVisibility}`, mirrors `publicWatchlist` | `Setting updated` |
+| 20 | Who can see what you're watching | account | refuses | PATCH `{watchingVisibility}`, broadcasts `hideWatching` | `Setting updated` |
+| 21 | Sync threshold | device + account | slider disabled with no tracker | PATCH `{syncPercentage}`, blob holds the number | `Setting updated` |
+
+Three keys are the only ones a visitor is refused: `pushNotifications`,
+`friendActivity`, `notifNews`. Everything else answers locally and says
+`Setting updated (locally)`. The build's toggle handler, folder guard, radio
+wording and toast strings were rewritten to that model; a failed write reverts
+the control and says `Failed to update setting` (`Failed to update preference`
+for the notification rows).
+
+## Where the client bundle settled open questions
+
+The `nodes_37` chunk on the live site holds the screen's own code, and reading it
+resolved four things the DOM alone could not:
+
+* `notifFolders` seeds with four folders, not the three the account had saved.
+* `syncPercentage` is one of six answers mirrored into `project_r_prefs`, and the
+  screen reads the blob back over the account on load.
+* `$o()` (the visibility writer) also sets `publicWatchlist` locally and posts
+  `hideWatching` on a `project_r_settings` broadcast channel.
+* The device rows never call the API at all — they are store writes plus a toast.
+
 ## Verified pass (2026-12-16)
 
 `scripts/audit-settings.mjs` drives every control in the live shell, re-reads
 `GET /api/v1/user/settings`, and puts the value back. 20/20 checks pass.
 
-What the pass changed, and why the table above needed it:
+What the pass changed, and why:
 
 | Finding | Fix |
 |---|---|
 | Privacy tiers are `role=radio` buttons inside `.tier-control`, so the wiring that looked for `input[name="watchlistVisibility"]` matched nothing and both groups were inert | the groups are wired by their `aria-label`, painted from `accountState`, and saved through `PATCH /user/settings` |
-| `Disable Ads` wrote `deviceState.disableAds`, a key `UiState` did not have, so `disable_ads` never changed | `UiState.disableAds` exists, is read from `disable_ads` (`"true"`/`"false"` strings), and is written by `persist()` |
-| The sync threshold slider shipped `disabled` with no handler | enabled while a tracker is linked, `syncPercentage` saved on release, label and fill follow the value |
+| The sync threshold slider shipped `disabled` with no handler | enabled while a tracker is linked, `syncPercentage` saved on release and mirrored into the blob, label and fill follow the value |
 | `notifFriends` had no control (the payload key and the wiring map both existed, the row did not) | `Friend requests` row added beside `Friend activity` |
 | `SettingsSections.svelte` was an older, smaller duplicate of the settings screen that nothing imported | deleted; `SettingsShell.svelte` is the only settings surface |
-| "Global chat" sink was documented as `project_r_global_chat` | the toggle drives `project_r_chat_visible` (what the chat bar reads); `project_r_global_chat` remains the dock's open state |
+| The ad row painted and wrote a `disable_ads` key the site never writes | the row is inert and the legacy key is read-only |
 
 `Dim watched episodes`, `Global chat`, `Anime titles` and `Disable Ads` were
 re-checked across a reload, because they are device state, not account state.
