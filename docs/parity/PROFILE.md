@@ -38,3 +38,37 @@ Screenshots: `docs/reanime-notes/profile-1440.png`, `profile-390.png`,
 Ours is a real account with one real watchlist row, so empty-state spacing is exercised
 on our side and not on the reference's. Every number on both pages comes from the
 account it belongs to; nothing is seeded.
+
+
+## Measured pass, 2026-12-21 (1366 × 668, reference signed in)
+
+Both pages measured with `getBoundingClientRect()` at scroll 0, and both screenshots
+taken in the same browser so the numbers compare directly.
+
+| Element | Reference | Ours | Verdict |
+|---|---|---|---|
+| Banner box | `[64, 0, 1292, 384]` | `[64, 0, 1292, 384]` | identical |
+| Banner texture | 20px dot matrix, `rgba(255,255,255,.12)`, layer `opacity .4` | same | identical |
+| Banner light | two circles: primary 32×28rem `0.30` blur 90, indigo 34×30rem `0.25` blur 100 | same sizes and opacities | identical |
+| Avatar | 144px, 4px `#070707` ring, top at 306 | 144px, same ring, top at 306 | identical |
+| Level crest | 38×44 at x 155 | 38×44 at x 155 | identical |
+| Name | 30px/800, tier plate, y 300 | 30px/800, tier plate, y 306 | 6px lower |
+| Handle | 14px/600, zinc-200 | 14px/600, zinc-200 | identical |
+| Stats counts | 30px/700 at y 397 | 30px/700 at y 397 | identical |
+| Stats labels | 10px/700, 0.5px tracking, zinc-300, drop shadow | same | identical |
+| Stats columns | 67 / 59 / 58 wide, 48px apart | 67 wide, 48px apart | identical |
+| Rail items | 13, including `Support` | 13, same order | identical |
+
+What still differs, and why:
+
+- **Name colour.** The reference account is level 23 (silver plate); ours is level 1
+  (basic, green). Same CSS class, different tier — data, not layout.
+- **Rail badges.** Their `Community` shows `99+` and the bell shows `28` because that
+  account has unread items. Ours has none, so no badge renders. Faking one would break
+  the no-fake-data rule.
+- **Radio widget** in the bottom bar is a deliberate addition, not on the reference.
+- **Snow.** Both sites only draw it when the Christmas theme is on. A fresh context on
+  either site shows no snow; the flakes in an earlier comparison came from our own
+  browser having the theme switched on for `ch.4kun.top`.
+- **Christmas tooltip** appears once per browser; the reference screenshot had it
+  dismissed.
