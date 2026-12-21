@@ -39,6 +39,14 @@ export default ts.config(
 		languageOptions: { parserOptions: { parser: ts.parser } }
 	},
 	{
+		// Upstream's server modules, copied verbatim; they carry @ts-nocheck there too.
+		files: ['src/lib/server/v1/**/*.js'],
+		rules: {
+			'@typescript-eslint/ban-ts-comment': 'off',
+			'no-control-regex': 'off'
+		}
+	},
+	{
 		languageOptions: { globals: { ...globals.browser, ...globals.node } },
 		rules: {
 			'no-undef': 'off',

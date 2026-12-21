@@ -212,7 +212,7 @@
 </svelte:head>
 
 <div class="-mt-16 pb-8 text-white">
-	<h1 class="sr-only">Watch the latest anime episodes free on ReAnime</h1>
+	<h1 class="sr-only">Watch the latest anime episodes free on Re:ANIME</h1>
 
 	<Hero slides={data.homeData?.trending ?? []} />
 

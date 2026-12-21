@@ -7,7 +7,6 @@
 	let { slides = [] }: { slides: AnimeCardData[] } = $props();
 
 	let index = $state(0);
-	let paused = $state(false);
 
 	const backdrop = (slide: AnimeCardData | undefined) =>
 		tmdb(slide?.banner_image, 'w1280') || slide?.cover_image?.extra_large || '';
@@ -23,12 +22,6 @@
 		if (n < 2) return true;
 		return i === index || i === (index + 1) % n || i === (index - 1 + n) % n;
 	};
-
-	$effect(() => {
-		if (paused || slides.length < 2) return;
-		const id = setInterval(() => (index = (index + 1) % slides.length), 6000);
-		return () => clearInterval(id);
-	});
 </script>
 
 {#if slides.length}
@@ -102,9 +95,19 @@
 								class="clearart-shadow mx-auto mb-4 h-auto max-h-16 w-auto max-w-full object-contain sm:mx-0 sm:max-h-20 lg:max-h-24"
 							/>
 						{:else}
-							<p class="mb-4 line-clamp-1 text-2xl leading-tight font-bold text-white sm:text-4xl lg:text-5xl">
-								{titleOf(slide, ui.romajiTitles)}
-							</p>
+							{#if i === index}
+								<h1
+									class="mb-4 line-clamp-1 text-2xl leading-tight font-bold text-white sm:text-4xl lg:text-5xl"
+								>
+									{titleOf(slide, ui.romajiTitles)}
+								</h1>
+							{:else}
+								<p
+									class="mb-4 line-clamp-1 text-2xl leading-tight font-bold text-white sm:text-4xl lg:text-5xl"
+								>
+									{titleOf(slide, ui.romajiTitles)}
+								</p>
+							{/if}
 						{/if}
 
 						{#if slide.description}
@@ -190,47 +193,6 @@
 						</div>
 					</div>
 				{/each}
-			</div>
-
-			<div class="absolute top-20 right-4 z-40 flex gap-2">
-				<button
-					aria-label="Previous slide"
-					class="rounded border border-white/10 bg-black/60 p-2 text-white backdrop-blur-sm transition-colors duration-200 hover:bg-black/80"
-					onclick={() => (index = (index - 1 + slides.length) % slides.length)}
-				>
-					<svg
-						xmlns="http://www.w3.org/2000/svg"
-						width="24"
-						height="24"
-						viewBox="0 0 24 24"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="2"
-						stroke-linecap="round"
-						stroke-linejoin="round"
-						aria-hidden="true"
-						class="size-5"><path d="m15 18-6-6 6-6"></path></svg
-					>
-				</button>
-				<button
-					aria-label="Next slide"
-					class="rounded border border-white/10 bg-black/60 p-2 text-white backdrop-blur-sm transition-colors duration-200 hover:bg-black/80"
-					onclick={() => (index = (index + 1) % slides.length)}
-				>
-					<svg
-						xmlns="http://www.w3.org/2000/svg"
-						width="24"
-						height="24"
-						viewBox="0 0 24 24"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="2"
-						stroke-linecap="round"
-						stroke-linejoin="round"
-						aria-hidden="true"
-						class="size-5"><path d="m9 18 6-6-6-6"></path></svg
-					>
-				</button>
 			</div>
 
 			<div

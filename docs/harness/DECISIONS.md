@@ -1940,3 +1940,30 @@ loading rather than after it mounts. Measured readiness (`readyState >= 3`) on e
 from a fresh browser context: 1.97 s, 2.93 s, 2.07 s; click → first frame 25–46 ms.
 The variance is the first fragment coming off the upstream CDN, not our worker: the
 manifest proxy answers in 49–60 ms and every `_app` chunk lands inside 110 ms.
+
+## E — Hero markup, brand spelling and the home h1
+
+The reference's home hero mounts every featured title at once and stacks them
+at the same coordinates, so its own inactive slide bleeds through the active
+one (`★ 8.8 TV 2026` and half a clearart show under `★ 8.7 TV 1999 / ONE
+PIECE`). Three things are copied from it, and one is not:
+
+- The slide title is an `h1` with the reference's exact classes
+  (`mb-4 line-clamp-1 text-2xl leading-tight font-bold text-white sm:text-4xl
+  lg:text-5xl`). It was a `p` here before; the reference has always used `h1`.
+- The dot row (one elongated active bar, nine dots) is how the carousel is
+  navigated. The extra prev/next pair at the top right was invented here and
+  is gone; the reference shows no arrows, and the `‹ ›` visible on its home
+  page belong to the CHRISTMAS LOOK notice strip.
+- The carousel does not auto-advance. Sampling the reference for thirty
+  seconds kept the same two headings and the same active dot; the six-second
+  timer here was invented and is removed.
+- Not copied: the overlap. Only the active slide renders as `h1`, the others
+  stay in the DOM as `p` so the crossfade keeps its neighbours warm. The
+  reference ships three `h1` on its home page through the bug; ours ships the
+  sr-only sentence plus the active title.
+
+The brand is `Re:ANIME`, not `ReAnime` — logo `alt`, the sr-only hero
+sentence, the `<title>` suffixes and the OG site name all spell it that way.
+The sr-only sentence and the `/guides` title separator (`Guides | Re:ANIME`)
+were the two places still out of step.
