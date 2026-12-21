@@ -192,6 +192,16 @@
 					><b class="c-87anbi">{(online || 0).toLocaleString()}</b> here</span
 				>
 			</button>
+
+			{#if radio?.now}
+				<button class="gc-radio c-87anbi" title="Open the radio" onclick={() => toggle(true)}>
+					<span class="gc-radio-dot c-87anbi"></span>
+					<span class="gc-radio-label c-87anbi">ON AIR</span>
+					<span class="gc-radio-track c-87anbi">{radio.now.title}</span>
+					<span class="gc-radio-artist c-87anbi">{radio.now.artist}</span>
+					<span class="gc-radio-live c-87anbi">LIVE</span>
+				</button>
+			{/if}
 		</div>
 
 		<div class="gc-floor c-87anbi" class:is-open={open}>
@@ -612,5 +622,58 @@
 		:global(.gc-root.c-87anbi) {
 			--gc-bar-offset: 67px;
 		}
+	}
+
+	.gc-radio {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		min-width: 0;
+		margin-left: 10px;
+		padding: 6px 10px;
+		border-radius: 8px;
+		background: rgb(255 255 255 / 0.04);
+		color: #e4e4e7;
+		font-size: 12px;
+	}
+	.gc-radio:hover {
+		background: rgb(255 255 255 / 0.07);
+	}
+	.gc-radio-dot {
+		width: 6px;
+		height: 6px;
+		flex: none;
+		border-radius: 9999px;
+		background: #ef4444;
+	}
+	.gc-radio-label {
+		font-size: 9px;
+		font-weight: 700;
+		letter-spacing: 0.1em;
+		color: #f87171;
+	}
+	.gc-radio-track {
+		max-width: 220px;
+		overflow: hidden;
+		white-space: nowrap;
+		text-overflow: ellipsis;
+		font-weight: 600;
+		color: #fff;
+	}
+	.gc-radio-artist {
+		max-width: 160px;
+		overflow: hidden;
+		white-space: nowrap;
+		text-overflow: ellipsis;
+		color: #a1a1aa;
+	}
+	.gc-radio-live {
+		padding: 1px 4px;
+		border-radius: 3px;
+		background: rgb(239 68 68 / 0.18);
+		color: #f87171;
+		font-size: 8px;
+		font-weight: 700;
+		letter-spacing: 0.08em;
 	}
 </style>

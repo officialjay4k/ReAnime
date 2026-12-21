@@ -676,3 +676,58 @@
 		</div>
 	</div>
 </header>
+
+<style>
+	/* The menu artwork is intrinsic-sized by default, which is how the avatar
+	 * and the icons blew the panel open. */
+	.user-menu-head {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		padding: 10px 12px 8px;
+	}
+	.user-menu-avatar {
+		width: 40px;
+		height: 40px;
+		flex: none;
+		border-radius: 9999px;
+		object-fit: cover;
+	}
+	.user-menu-id {
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+		line-height: 1.3;
+	}
+	.user-menu-name,
+	.user-menu-email {
+		overflow: hidden;
+		white-space: nowrap;
+		text-overflow: ellipsis;
+	}
+	.user-menu-name {
+		font-size: 14px;
+		font-weight: 600;
+		color: #fff;
+	}
+	.user-menu-email {
+		font-size: 12px;
+		color: #a1a1aa;
+	}
+	.user-menu-joined {
+		font-size: 11px;
+		color: #71717a;
+	}
+	.user-menu-item {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		padding: 7px 12px;
+		font-size: 13px;
+	}
+	.user-menu-item svg {
+		width: 16px;
+		height: 16px;
+		flex: none;
+	}
+</style>
