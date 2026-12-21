@@ -99,7 +99,7 @@
 	// resolver is still filling the others: `?server=HD-6` highlights HD-6 the moment that row
 	// exists. Only when the named id never appears does the highlight follow the picture, so a
 	// title missing its named row still marks what is playing.
-	const namedServerId = $derived<string>(pickedServer ?? data.server ?? '');
+	const namedServerId = $derived<string>(server ?? '');
 	const activeServerId = $derived<string>(
 		(namedServerId &&
 		servers.some(
