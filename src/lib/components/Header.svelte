@@ -9,6 +9,7 @@
 	import SnowCap from '$lib/components/SnowCap.svelte';
 	import { ui } from '$lib/stores/app.svelte';
 	import { icons } from '$lib/icons';
+	import NotificationsMenu from '$lib/components/NotificationsMenu.svelte';
 
 	const menuGroups = [
 		{
@@ -47,6 +48,7 @@
 	let depth = $state(0);
 	let menuOpen = $state(false);
 	let userMenu = $state(false);
+	let notifMenu = $state(false);
 
 	$effect(() => {
 		const onScroll = () => (depth = Math.min(1, Math.max(0, window.scrollY) / 150));
@@ -482,8 +484,10 @@
 
 			{#if user}
 				<div class="relative mr-2 flex items-center c-1xr3cp0">
-					<a
-						href="/notifications"
+					<button
+						type="button"
+						onclick={() => (notifMenu = !notifMenu)}
+						aria-expanded={notifMenu}
 						class="group relative p-2 text-gray-400 transition-colors duration-300 outline-none hover:text-primary c-1xr3cp0"
 						aria-label={`${unread > 0 ? `${unread} unread ` : ''}Notifications alt+T`}
 					>
@@ -509,7 +513,10 @@
 								>{unread}</span
 							>
 						{/if}
-					</a>
+					</button>
+					{#if notifMenu}
+						<NotificationsMenu bind:open={notifMenu} onClose={() => (notifMenu = false)} />
+					{/if}
 				</div>
 
 				<div class="relative c-1xr3cp0 drts">
