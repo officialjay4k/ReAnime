@@ -1088,6 +1088,31 @@
 					['DUB', 'dub']
 				]
 	);
+	// The reference lists the playing source's own tracks and tells the viewer to switch
+	// server when it has none. A source that ships none is common (the hardsub row), and a
+	// menu that opens empty is not a menu, so the same language's tracks from the other
+	// providers stand in — labelled with the provider that carries them, and only when the
+	// playing row is bare, so a source with its own tracks never shows another's.
+	const tracksForPlayer = $derived.by(() => {
+		const own = (selectedServer?.subtitles ?? []) as any[];
+		if (own.length) return own;
+		const out: any[] = [];
+		const seen = new Set<string>();
+		for (const row of servers as any[]) {
+			if ((row.language ?? 'sub') !== lang) continue;
+			for (const track of (row.subtitles ?? []) as any[]) {
+				const url = String(track?.url ?? '');
+				if (!url || seen.has(url)) continue;
+				seen.add(url);
+				out.push({
+					...track,
+					label: `${track.label ?? track.lang ?? 'Subtitles'} · ${row.provider ?? row.id}`
+				});
+			}
+		}
+		return out;
+	});
+
 	const namesFor = (audio: string): ServerChoice[] => {
 		const seen = new Set<string>();
 		const out: ServerChoice[] = [];
@@ -1563,7 +1588,7 @@
 										streamUrl={STREAM_URL}
 										isMp4={isMp4Source(selectedServer?.kind)}
 										audio={lang === 'dub' ? 'dub' : 'sub'}
-										subtitles={toV1Subtitles(selectedServer?.subtitles ?? [])}
+										subtitles={toV1Subtitles(tracksForPlayer)}
 										intro={selectedServer?.intro ?? markers?.intro ?? skipSpans.intro ?? null}
 										outro={selectedServer?.outro ?? markers?.outro ?? skipSpans.outro ?? null}
 										thumbnails={selectedServer?.thumbnails ??
