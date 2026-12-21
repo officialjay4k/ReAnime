@@ -152,12 +152,6 @@
 		ui.dimWatched = deviceState.dimWatched;
 		ui.disableAds = deviceState.disableAds;
 		ui.persist();
-		try {
-			// Playback answers belong to project_r_prefs now; a stale copy in this
-			// blob would outvote them on the next read.
-			const { autoPlay, autoNext, skipIntro, skipOutro, preferDub, ...rest } = deviceState;
-			localStorage.setItem('project_r_settings', JSON.stringify(rest));
-		} catch {}
 	}
 
 	// The button only renders once an account has a picture, so the listener lives
@@ -1208,7 +1202,7 @@
 							<div class="pref-control c-vqvdfg">
 								<button
 									type="button"
-									aria-label="Toggle sidebar"
+									aria-label="Toggle Sidebar"
 									class="toggle-switch active c-vqvdfg"
 									><span class="toggle-thumb active c-vqvdfg"></span></button
 								> <span class="pref-label c-vqvdfg">Show sidebar</span>
@@ -1225,7 +1219,7 @@
 							<div class="pref-control c-vqvdfg">
 								<button
 									type="button"
-									aria-label="Toggle romaji titles"
+									aria-label="Toggle Anime titles"
 									class="toggle-switch c-vqvdfg"><span class="toggle-thumb c-vqvdfg"></span></button
 								> <span class="pref-label c-vqvdfg">Romaji titles</span>
 							</div>

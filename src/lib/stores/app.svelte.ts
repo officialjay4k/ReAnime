@@ -49,11 +49,12 @@ const DEFAULTS: Record<string, unknown> = {
 	sidebar_more: false,
 	romaji_titles: false,
 	theater_mode: false,
-	global_chat: false,
-	chat_visible: true,
+	global_chat: true,
+	sidebar: true,
 	zoom: 1,
 	xmas_theme: false,
 	dim_watched: true,
+	ep_lang_filter: { sub: true, dub: true }
 };
 
 const write = (key: string, value: unknown) => {
@@ -90,12 +91,13 @@ const guestId = (): string => {
 
 class UiState {
 	guest = $state(guestId());
-	sidebarHidden = $state(read('sidebar_hidden', false));
+	sidebarHidden = $state(read<boolean>('sidebar_hidden', false) || read<boolean>('sidebar', true) === false);
 	sidebarMore = $state(read('sidebar_more', false));
 	romajiTitles = $state(read('romaji_titles', false));
 	theaterMode = $state(read('theater_mode', false));
-	chatOpen = $state(read('global_chat', false));
-	chatVisible = $state(read('chat_visible', true));
+	/** The bar's expanded state is session-only; the reference stores one chat key. */
+	chatOpen = $state(false);
+	chatVisible = $state(read('global_chat', true));
 	zoom = $state(read('zoom', 1));
 	xmasTheme = $state(read('xmas_theme', false));
 	dimWatched = $state(read('dim_watched', true));
@@ -109,15 +111,19 @@ class UiState {
 	persist() {
 		const keep = (key: string, value: unknown) => {
 			if (!browser) return;
-			if (value === DEFAULTS[key] && localStorage.getItem(`project_r_${key}`) === null) return;
+			const same = JSON.stringify(value) === JSON.stringify(DEFAULTS[key]);
+			if (same && localStorage.getItem(`project_r_${key}`) === null) return;
 			write(key, value);
 		};
-		keep('sidebar_hidden', this.sidebarHidden);
+		// The site keeps the answer in project_r_sidebar and mirrors it into
+		// project_r_sidebar_hidden, which the layout reads.
+		keep('sidebar', !this.sidebarHidden);
+		if (!this.sidebarHidden && localStorage.getItem('project_r_sidebar') !== null)
+			write('sidebar_hidden', false);
 		keep('sidebar_more', this.sidebarMore);
 		keep('romaji_titles', this.romajiTitles);
 		keep('theater_mode', this.theaterMode);
-		keep('global_chat', this.chatOpen);
-		keep('chat_visible', this.chatVisible);
+		keep('global_chat', this.chatVisible);
 		keep('zoom', this.zoom);
 		keep('xmas_theme', this.xmasTheme);
 		keep('dim_watched', this.dimWatched);
