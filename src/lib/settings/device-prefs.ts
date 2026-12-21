@@ -1,0 +1,93 @@
+/**
+ * Playback preferences live in one JSON object under `project_r_prefs`, one key
+ * at a time, and an absent key means the switch is off. The shape is the one
+ * reanime.cz writes, so a browser that has visited both sites keeps its answer.
+ *
+ * `project_r_settings` is this build's older single blob. It is read as a
+ * fallback and rewritten alongside, so a device that answered before the split
+ * does not lose its choices.
+ */
+
+export interface PlaybackPrefs {
+        autoPlay: boolean;
+        autoNext: boolean;
+        skipIntro: boolean;
+        skipOutro: boolean;
+        defaultLang: 'english' | 'japanese';
+}
+
+export const PLAYBACK_DEFAULTS: PlaybackPrefs = {
+        autoPlay: false,
+        autoNext: false,
+        skipIntro: false,
+        skipOutro: false,
+        defaultLang: 'english'
+};
+
+const PREFS_KEY = 'project_r_prefs';
+const LEGACY_KEY = 'project_r_settings';
+
+type LegacyBlob = Partial<{
+        autoPlay: boolean;
+        autoNext: boolean;
+        skipIntro: boolean;
+        skipOutro: boolean;
+        preferDub: boolean;
+}>;
+
+function readJson<T>(key: string): T | null {
+        if (typeof localStorage === 'undefined') return null;
+        try {
+                const raw = localStorage.getItem(key);
+                return raw ? (JSON.parse(raw) as T) : null;
+        } catch {
+                return null;
+        }
+}
+
+function writeJson(key: string, value: unknown) {
+        if (typeof localStorage === 'undefined') return;
+        try {
+                localStorage.setItem(key, JSON.stringify(value));
+        } catch {}
+}
+
+/** The reference stores the dub answer as a language, the old blob as a boolean. */
+function fromLegacy(blob: LegacyBlob | null): Partial<PlaybackPrefs> {
+        if (!blob) return {};
+        const out: Partial<PlaybackPrefs> = {};
+        for (const key of ['autoPlay', 'autoNext', 'skipIntro', 'skipOutro'] as const) {
+                if (typeof blob[key] === 'boolean') out[key] = blob[key] as boolean;
+        }
+        if (typeof blob.preferDub === 'boolean') out.defaultLang = blob.preferDub ? 'japanese' : 'english';
+        return out;
+}
+
+/** Only the keys a visitor answered; a key that was never touched stays absent. */
+function answered(): Partial<PlaybackPrefs> {
+        const stored = readJson<Partial<PlaybackPrefs>>(PREFS_KEY);
+        if (stored) return stored;
+        return fromLegacy(readJson<LegacyBlob>(LEGACY_KEY));
+}
+
+/** Lifts answers out of the old single blob once, so the next read has one home. */
+export function migrateLegacyPlayback() {
+        if (typeof localStorage === 'undefined') return;
+        if (localStorage.getItem(PREFS_KEY) !== null) return;
+        const legacy = fromLegacy(readJson<LegacyBlob>(LEGACY_KEY));
+        if (Object.keys(legacy).length) writeJson(PREFS_KEY, legacy);
+}
+
+export function readPlaybackPrefs(): PlaybackPrefs {
+        return { ...PLAYBACK_DEFAULTS, ...answered() };
+}
+
+export function writePlaybackPref<K extends keyof PlaybackPrefs>(key: K, value: PlaybackPrefs[K]) {
+        const next = { ...answered(), [key]: value };
+        writeJson(PREFS_KEY, next);
+        const legacy = readJson<LegacyBlob>(LEGACY_KEY) ?? {};
+        if (key === 'defaultLang') legacy.preferDub = value === 'japanese';
+        else legacy[key as 'autoPlay' | 'autoNext' | 'skipIntro' | 'skipOutro'] = value as boolean;
+        writeJson(LEGACY_KEY, legacy);
+        return next;
+}

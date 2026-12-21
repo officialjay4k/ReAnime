@@ -18,6 +18,7 @@ import { mergeServers } from '$lib/server-menu';
 	import { ui, toasts } from '$lib/stores/app.svelte';
 	import { etDateShort } from '$lib/time';
 	import { session } from '$lib/stores/session.svelte';
+	import { readPlaybackPrefs } from '$lib/settings/device-prefs';
 
 	const data = $derived(page.data as any);
 	const anime = $derived(data.anime);
@@ -25,24 +26,17 @@ import { mergeServers } from '$lib/server-menu';
 	const episodes = $derived<any[]>(data.episodes ?? []);
 	const epNumber = $derived(Number(data.ep) || 1);
 	const episode = $derived(episodes.find((e: any) => e.number === epNumber) ?? episodes[0]);
-	// The settings shell writes device preferences to localStorage; they are read
-	// synchronously so the player knows about them before it mounts.
-	const DEFAULT_PREFS = {
-		autoPlay: true,
-		autoNext: true,
-		skipIntro: true,
-		skipOutro: true,
-		preferDub: false
+	// Every playback switch starts off for a visitor who has not answered, which is
+	// what the reference does; the answer lives in project_r_prefs and is read
+	// synchronously so the player knows about it before it mounts.
+	const storedPlayback = readPlaybackPrefs();
+	const prefs = {
+		autoPlay: storedPlayback.autoPlay,
+		autoNext: storedPlayback.autoNext,
+		skipIntro: storedPlayback.skipIntro,
+		skipOutro: storedPlayback.skipOutro,
+		preferDub: storedPlayback.defaultLang === 'japanese'
 	};
-	const storedPrefs = (): Partial<typeof DEFAULT_PREFS> => {
-		if (typeof localStorage === 'undefined') return {};
-		try {
-			return JSON.parse(localStorage.getItem('project_r_settings') ?? '{}') ?? {};
-		} catch {
-			return {};
-		}
-	};
-	const prefs = { ...DEFAULT_PREFS, ...storedPrefs() };
 	const watched = $derived<number[]>((data.watched ?? []) as number[]);
 	const showComments = $derived<boolean>(data.settings?.showComments !== false);
 	const dimWatched = (n: number) => ui.dimWatched && watched.includes(n);
