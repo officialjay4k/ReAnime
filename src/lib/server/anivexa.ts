@@ -20,6 +20,8 @@ import { getEdgeCache } from '$lib/server/edge-cache';
 import { Buffer } from 'node:buffer';
 import { b64, signQuery } from '$lib/server/stream-token';
 import { reanimeRows } from './reanime';
+import { resolveInProcess } from './v1/race';
+import { catalog } from '$lib/server/store';
 
 const DEFAULT_BASE = 'https://anivexa-api-v8f4.onrender.com';
 
@@ -730,6 +732,74 @@ export async function resolveStreams(
 			}
 		} catch {
 			/* an edge miss is not an error */
+		}
+	}
+
+	// The reference player's own resolver, in our process. It answers a cold title in one to
+	// two seconds for sub and under one for dub, because there is no API hop and no cold
+	// start — the provider code runs here, each host on its own deadline, and the first
+	// answer is the one the viewer gets. The remote catalogue is the fallback for hosts this
+	// module does not carry, not the first thing we ask.
+	const hosted = new Set(['reanime', 'kaa', 'anikoto']);
+	const usable = allow ? [...allow].filter((p) => hosted.has(p)) : [...hosted];
+	if (usable.length) {
+		try {
+			const row = catalog().anime.find((a) => String(a.anilist_id ?? '') === String(id));
+			const media = row
+				? {
+						id: Number(row.anilist_id),
+						idMal: Number(row.mal_id) || null,
+						title: {
+							english: row.title?.english || null,
+							romaji: row.title?.romaji || null,
+							native: row.title?.native || null
+						},
+						status: row.raw_status || row.status,
+						format: row.format,
+						episodes: row.episodes,
+						seasonYear: row.season_year,
+						genres: row.genres,
+						synonyms: []
+					}
+				: null;
+			const local = await resolveInProcess(id, String(ep), language, {
+				all: !fast,
+				capMs: fast ? 3_200 : 6_000,
+				media
+			});
+			console.log(
+				`[v1] ${id}/${ep}/${language} ${local.ms}ms answers=${local.answers.map((a) => `${a.provider}:${a.ms}`).join(',') || 'none'} failures=${local.failures.map((f) => `${f.provider}:${f.error.slice(0, 50)}`).join(',') || 'none'}`
+			);
+			const sources: StreamSource[] = [];
+			for (const answer of local.answers) {
+				if (!usable.includes(answer.provider)) continue;
+				for (const stream of answer.streams) {
+					const source = toSource(stream, answer.provider, language);
+					if (source) sources.push(source);
+				}
+			}
+			if (sources.length) {
+				const value: ResolveResult = { ok: true, provider: sources[0].provider, sources };
+				cache.set(cacheKey, { at: Date.now(), value });
+				if (edge) {
+					try {
+						await edge.put(
+							edgeKey,
+							new Response(JSON.stringify(value), {
+								headers: {
+									'content-type': 'application/json',
+									'cache-control': 'public, max-age=180'
+								}
+							})
+						);
+					} catch {
+						/* a failed write is only a missed shortcut */
+					}
+				}
+				return { ...value, cache: 'memory' };
+			}
+		} catch {
+			/* a broken host must not cost the remote fallback its turn */
 		}
 	}
 

@@ -3876,3 +3876,34 @@ The late pass is scheduled from the page rather than from `fillMenu`, because th
 often built by the player island: eighteen seconds after mount, if the row exists, the slow
 call goes out and whatever it finds is merged into it. Verified in a browser on a cold
 episode: `fast 6.5 s`, `menu 27.7 s (4 servers)`, `slow 63.7 s (1 server)`, first frame 7.9 s.
+
+## Player bug round (4 owner-reported issues)
+
+Fixed and verified on the live deploy (`ch.4kun.top`):
+
+1. **Silence on a working picture.** Audio is delivered: HD-1's master carries two
+   `#EXT-X-MEDIA` audio renditions (`Native` jpn, `English`) whose playlists and
+   segments all answer `200` through `/api/v1/stream/{manifest,segment,key}` — measured
+   `webkitAudioDecodedByteCount` 344 KB and WebAudio peak RMS 0.03–0.06 on HD-1 sub.
+   A source that ships video with no usable audio still cannot be told apart from a
+   slow one by any HLS event, so the island now measures it: if playback advances and
+   the decoder has produced **no** sample for 5 s it switches to the other audio
+   rendition, and at 11 s it shows "No sound on this server — switching to another"
+   and hands off to the next provider. A plateau (buffer full) is not treated as a
+   fault, only zero decoded audio.
+2. **Buffering showed text.** The `Fetching manifest… / Loading subtitles… / Buffering…`
+   line is gone. A spinner (ring + `Loader2`) now sits outside the fading chrome, so it
+   stays visible with the controls hidden; the status string remains as `sr-only` text
+   for screen readers.
+3. **Progress lost on provider switch (signed out).** The island's resume target was
+   captured at mount only, so a switch rebuilt the player and restarted at zero.
+   The init effect now re-arms the resume from `latestPositionRef`, so the new source
+   seeks to where the old one was. Measured: play to 9.9 s → switch server → 9.7 s.
+4. Loading no longer leaves the play button over a black frame: `isLoading` is held
+   until `canplay`/`playing` instead of clearing at `MANIFEST_PARSED`, and the centre
+   play/rewind/forward group is withdrawn while loading.
+
+**Deploy trap found:** `npm run build` is `vite build` with the default adapter and does
+**not** refresh `.svelte-kit/cloudflare`. `npx wrangler deploy` alone therefore uploads
+the previous build's assets. Always `npm run deploy` (= `build:cf` + `wrangler deploy`);
+the live chunk hash is the check (`/_app/immutable/chunks/<hash>.js` must exist).

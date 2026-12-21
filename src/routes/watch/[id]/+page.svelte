@@ -160,7 +160,12 @@
 				// was still scraping when the first attempt gave up is cached by the time the next
 				// one lands, so the source arrives without the player hanging.
 				try {
-					const res = await get<any>(url, { signal: AbortSignal.timeout(1900) });
+					// A cold title pays its host's first scrape, and that scrape lands at
+					// roughly two seconds: a tighter first window turns the answer into a
+					// retry, and five retries are what the viewer feels as ten seconds.
+					const res = await get<any>(url, {
+						signal: AbortSignal.timeout(attempt === 0 ? 3400 : 1900)
+					});
 					rows = res?.servers ?? [];
 					reason = res?.error || '';
 					// The answer already carries the variant playlist, so the player starts on a

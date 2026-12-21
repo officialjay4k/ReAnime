@@ -380,6 +380,12 @@ export default function VideoPlayer({
   // different waits and only one of them is slow at a time.
   const [stage, setStage] = useState<'manifest' | 'subtitles' | 'buffering'>('manifest');
   const [error, setError] = useState<string | null>(null);
+  const [audioNotice, setAudioNotice] = useState<string | null>(null);
+  useEffect(() => {
+    if (!audioNotice) return;
+    const timer = window.setTimeout(() => setAudioNotice(null), 6000);
+    return () => window.clearTimeout(timer);
+  }, [audioNotice]);
   
   const [currentTime, setCurrentTime] = useState(initialTime || 0);
   const [duration, setDuration] = useState(0);
@@ -611,6 +617,15 @@ export default function VideoPlayer({
     // until it succeeds or the grace period runs out.
     const resumeDeadline = Date.now() + 20000;
 
+    // A provider switch tears the player down and builds a new media element, so
+    // the position has to be carried into the new source by hand: otherwise the
+    // episode restarts at zero and the switch reads as lost progress.
+    const carried = latestPositionRef.current;
+    if (carried > 0.5) {
+      resumeTargetRef.current = carried;
+      resumePendingRef.current = true;
+    }
+
     function tryResume(video: HTMLVideoElement | null | undefined) {
       if (!video || !resumePendingRef.current) return;
       const target = resumeTargetRef.current;
@@ -740,10 +755,10 @@ export default function VideoPlayer({
               myHls.on(window.Hls.Events.AUDIO_TRACKS_UPDATED, applyAudio);
 
               myHls.on(window.Hls.Events.MANIFEST_PARSED, (event: any, data: any) => {
-                if (isMounted) {
-                  setStage(subtitles.length ? 'subtitles' : 'buffering');
-                  setIsLoading(false);
-                }
+                // The spinner stays up until the first frame plays: a parsed manifest
+                // still has a fragment to fetch, and dropping the overlay here put the
+                // play button back over a black screen.
+                if (isMounted) setStage(subtitles.length ? 'subtitles' : 'buffering');
                 applyAudio();
 
                 // ABR alone opens a multi-rendition source at its lowest level and then
@@ -972,6 +987,9 @@ export default function VideoPlayer({
         // a manifest fetch, and the label should say so.
         art.on('video:waiting', () => { if (isMounted) { setStage('buffering'); setIsLoading(true); } });
         art.on('video:playing', () => { if (isMounted) setIsLoading(false); });
+        // `canplay` also clears it: an autoplay-blocked tab never fires `playing`, and
+        // the spinner must not sit on top of a play button that is waiting for a click.
+        art.on('video:canplay', () => { if (isMounted) setIsLoading(false); });
       } catch (err) {
         console.error('Player init failed:', err);
         setError('Failed to initialize video player.');
@@ -981,8 +999,63 @@ export default function VideoPlayer({
 
     initPlayer();
 
+    // Some renditions ship video with a silent or unreachable audio group: the
+    // picture plays and the decoder never produces a sample. Nothing in the HLS
+    // events reports that, so it is measured here — the other audio rendition is
+    // tried first, and a source that stays silent hands off to the next server.
+    let silencePoll: number | null = null;
+    let silentSince = 0;
+    let triedOtherTrack = false;
+    const decodedAudio = (video: HTMLVideoElement | null | undefined): number | null => {
+      if (!video) return null;
+      const el = video as any;
+      if (typeof el.webkitAudioDecodedByteCount === 'number') return el.webkitAudioDecodedByteCount;
+      if (typeof el.mozHasAudio === 'boolean') return el.mozHasAudio ? 1 : 0;
+      return null;
+    };
+    silencePoll = window.setInterval(() => {
+      if (!isMounted) return;
+      const video = artRef.current?.video;
+      const bytes = decodedAudio(video);
+      if (bytes === null || !video) {
+        if (silencePoll !== null) window.clearInterval(silencePoll);
+        silencePoll = null;
+        return;
+      }
+      // Only "no sample at all" counts as broken: a healthy stream stops decoding
+      // once the buffer ahead is full, and a plateau is not a fault.
+      if (bytes > 0) {
+        if (silencePoll !== null) window.clearInterval(silencePoll);
+        silencePoll = null;
+        return;
+      }
+      if (video.paused || video.currentTime < 2 || video.muted || video.volume === 0) {
+        silentSince = 0;
+        return;
+      }
+      if (!silentSince) {
+        silentSince = Date.now();
+        return;
+      }
+      const silentFor = Date.now() - silentSince;
+      const hls = hlsRef.current;
+      if (!triedOtherTrack && silentFor > 5000 && (hls?.audioTracks?.length ?? 0) > 1) {
+        triedOtherTrack = true;
+        silentSince = Date.now();
+        hls.audioTrack = (hls.audioTrack + 1) % hls.audioTracks.length;
+        return;
+      }
+      if (silentFor > 11000) {
+        if (silencePoll !== null) window.clearInterval(silencePoll);
+        silencePoll = null;
+        setAudioNotice('No sound on this server — switching to another');
+        void onError?.();
+      }
+    }, 1500);
+
     return () => {
       isMounted = false;
+      if (silencePoll !== null) window.clearInterval(silencePoll);
       progressFlushCleanup?.();
       if (playerRef) playerRef.current = null;
       try {
@@ -1699,10 +1772,29 @@ export default function VideoPlayer({
         <div className="absolute inset-0 bg-black/40 z-10 pointer-events-none transition-opacity duration-300" />
       )}
 
-      {/* Buffering dims the video but shows no spinner of its own: the centre
-          play/pause button becomes the spinner so there is a single indicator. */}
+      {/* One indicator, always on screen: the spinner sits outside the fading
+          chrome so it stays visible while the controls are hidden, and the
+          centre play button is withdrawn so nothing invites a click mid-load. */}
       {isLoading && !error && (
-        <div className="absolute inset-0 bg-black/50 z-20 pointer-events-none" />
+        <div className="absolute inset-0 bg-black/50 z-20 flex items-center justify-center pointer-events-none">
+          <div className="relative flex h-14 w-14 md:h-16 md:w-16 items-center justify-center">
+            <span className="absolute inset-0 rounded-full border-2 border-white/15" />
+            <span className="absolute inset-0 animate-spin rounded-full border-2 border-transparent border-t-white/90 border-r-white/40" />
+            <Loader2 size={22} className="md:h-7 md:w-7 animate-spin text-white/70" aria-hidden="true" />
+          </div>
+          <span role="status" aria-live="polite" className="sr-only">
+            {stage === 'manifest' ? 'Fetching manifest' : stage === 'subtitles' ? 'Loading subtitles' : 'Buffering'}
+          </span>
+        </div>
+      )}
+
+      {audioNotice && (
+        <div className="pointer-events-none absolute inset-x-0 top-3 z-[10001] flex justify-center px-3">
+          <p className="flex items-center gap-2 rounded-full bg-black/75 px-4 py-2 text-[11px] md:text-xs font-semibold text-white shadow-lg backdrop-blur">
+            <VolumeX size={14} className="shrink-0" />
+            {audioNotice}
+          </p>
+        </div>
       )}
 
       {error && (
@@ -1799,36 +1891,22 @@ export default function VideoPlayer({
           </div>
         </div>
 
+        {isLoading && !error ? null : (
         <div className="flex-1 flex items-center justify-center gap-4 md:gap-8 pointer-events-none">
           <button onClick={() => skipTime(-10)} disabled={playbackLocked} className="w-12 h-12 md:w-16 md:h-16 rounded-full glass pointer-events-auto hover:bg-white/20 active:bg-white/30 transition-all flex items-center justify-center text-white relative disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-transparent">
             <RotateCcw size={18} className="md:w-[26px] md:h-[26px]" />
             <span className="absolute text-[7px] md:text-[10px] font-bold mt-0.5">10</span>
           </button>
           <button onClick={togglePlay} disabled={playbackLocked} aria-label={isPlaying ? 'Pause' : 'Play'} className="w-16 h-16 md:w-24 md:h-24 rounded-full glass pointer-events-auto hover:bg-white/20 active:bg-white/30 transition-all flex items-center justify-center text-white shadow-[0_0_30px_rgba(255,255,255,0.15)] disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-transparent">
-            {isLoading && !error
-              ? <Loader2 size={24} className="md:w-10 md:h-10 animate-spin" />
-              : isPlaying
-                ? <Pause size={24} className="md:w-10 md:h-10" fill="currentColor" />
-                : <Play size={24} className="md:w-10 md:h-10 ml-1 md:ml-2" fill="currentColor" />}
+            {isPlaying
+              ? <Pause size={24} className="md:w-10 md:h-10" fill="currentColor" />
+              : <Play size={24} className="md:w-10 md:h-10 ml-1 md:ml-2" fill="currentColor" />}
           </button>
           <button onClick={() => skipTime(10)} disabled={playbackLocked} className="w-12 h-12 md:w-16 md:h-16 rounded-full glass pointer-events-auto hover:bg-white/20 active:bg-white/30 transition-all flex items-center justify-center text-white relative disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-transparent">
             <RotateCw size={18} className="md:w-[26px] md:h-[26px]" />
             <span className="absolute text-[7px] md:text-[10px] font-bold mt-0.5">10</span>
           </button>
         </div>
-
-        {isLoading && !error && (
-          <p
-            role="status"
-            aria-live="polite"
-            className="absolute inset-x-0 bottom-[4.5rem] md:bottom-20 flex justify-center pointer-events-none text-[11px] md:text-xs font-semibold tracking-wide text-white/85 drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]"
-          >
-            {stage === 'manifest'
-              ? 'Fetching manifest…'
-              : stage === 'subtitles'
-                ? 'Loading subtitles…'
-                : 'Buffering…'}
-          </p>
         )}
 
         <div className="p-2 md:p-6 bg-gradient-to-t from-black/80 to-transparent flex flex-col gap-2 md:gap-4 relative pointer-events-none">
