@@ -18,7 +18,7 @@ import { mergeServers } from '$lib/server-menu';
 	import { ui, toasts } from '$lib/stores/app.svelte';
 	import { etDateShort } from '$lib/time';
 	import { session } from '$lib/stores/session.svelte';
-	import { readPlaybackPrefs } from '$lib/settings/device-prefs';
+	import { readPlaybackPrefs, writePlaybackPref } from '$lib/settings/device-prefs';
 
 	const data = $derived(page.data as any);
 	const anime = $derived(data.anime);
@@ -823,14 +823,23 @@ import { mergeServers } from '$lib/server-menu';
 		}
 	}
 
-	// The menu writes straight through to the device profile: the settings shell
-	// reads the same key on the next visit, so a toggle here survives a reload.
-	function persistPrefs(patch: Partial<typeof DEFAULT_PREFS>) {
+	// The menu writes through the same module the settings shell uses, so a toggle
+	// here and a toggle there land on one key and survive a reload.
+	function persistPrefs(patch: {
+		autoPlay?: boolean;
+		autoNext?: boolean;
+		skipIntro?: boolean;
+		skipOutro?: boolean;
+		preferDub?: boolean;
+	}) {
 		try {
-			// Defaults first: the stored object only holds the keys already
-			// changed, so writing it alone would drop every untouched preference.
-			const merged = { ...DEFAULT_PREFS, ...storedPrefs(), ...patch };
-			localStorage.setItem('project_r_settings', JSON.stringify(merged));
+			for (const key of ['autoPlay', 'autoNext', 'skipIntro', 'skipOutro'] as const) {
+				const value = patch[key];
+				if (typeof value === 'boolean') writePlaybackPref(key, value);
+			}
+			if (typeof patch.preferDub === 'boolean') {
+				writePlaybackPref('defaultLang', patch.preferDub ? 'japanese' : 'english');
+			}
 		} catch {
 			// Private mode still toggles for this session.
 		}
