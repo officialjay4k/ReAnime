@@ -6,6 +6,7 @@
 
 	import { page } from '$app/state';
 	import { xmas } from '$lib/stores/xmas.svelte';
+	import SnowCap from '$lib/components/SnowCap.svelte';
 	import { ui } from '$lib/stores/app.svelte';
 	import { icons } from '$lib/icons';
 
@@ -399,6 +400,8 @@
 								max="100"
 								step="5"
 								value={xmas.amount}
+								style="--xt-fill: {xmas.amount}%"
+								aria-label="Snowfall"
 								oninput={(e) => xmas.setAmount(Number((e.currentTarget as HTMLInputElement).value))}
 							/>
 						</label>
@@ -407,11 +410,11 @@
 						</p>
 						<button
 							type="button"
-							class="xt-off c-hqtvcl"
+							class="xt-off c-hqtvcl relative"
 							onclick={() => {
 								popOpen = false;
 								xmas.setEnabled(false, xmasOrigin);
-							}}>Switch the look off</button
+							}}>Switch the look off<SnowCap /></button
 						>
 					</div>
 				{/if}

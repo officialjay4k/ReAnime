@@ -2055,3 +2055,12 @@ flags it; until then the row is absent on purpose.
 
 Aired also stays a single year: the watch payload carries `season_year` but not the
 run dates, and the year is what the reference prints when it has no run dates either.
+
+## Christmas caps skip tabs (card 6de7829d)
+
+The card asks for snow over every button on an anime page. Tabs are buttons in
+the markup and sit edge to edge, so capping them merged four caps into one
+continuous bar across the top of the panel — it read as a rendering bug, not as
+snow. Tabs are navigation, so they are excluded from the cap rule; every action
+button on the page (watch, add to list, alert, share, spoiler toggle, and the
+rest) keeps its cap.

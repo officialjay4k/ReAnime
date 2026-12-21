@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { ui } from '$lib/stores/app.svelte';
+	import { xmas } from '$lib/stores/xmas.svelte';
 </script>
 
 <footer
@@ -8,9 +9,9 @@
 	<div class="relative w-full px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
 		<div class="max-w-2xl">
 			<picture
-				><source srcset="/logo-256.webp" type="image/webp" />
+				><source srcset={xmas.enabled ? '/logo-xmas-480.webp' : '/logo-256.webp'} type="image/webp" />
 				<img
-					src="/logo-480.png"
+					src={xmas.enabled ? '/logo-xmas-480.png' : '/logo-480.png'}
 					alt="ReAnime"
 					width="480"
 					height="174"

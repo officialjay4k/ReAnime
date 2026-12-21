@@ -370,7 +370,7 @@ import { dragScroll } from '$lib/actions/drag-scroll';
 
 {#if anime}
 	<div
-		class="relative -mt-16 flex min-h-screen w-full flex-col items-center gap-5 px-4 pt-16 md:px-12"
+		class="xmas-caps relative -mt-16 flex min-h-screen w-full flex-col items-center gap-5 px-4 pt-16 md:px-12"
 	>
 		<div class="sb-bleed-layer animate-fade-in absolute top-0 left-0 w-full">
 			<div
