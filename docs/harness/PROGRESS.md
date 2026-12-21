@@ -4586,3 +4586,31 @@ and home/search screenshots at 1440 and 390 were re-taken to confirm nothing els
 
 Deploy check: the push at 3f9fed7 built and deployed (worker 11.3 MB gz) and
 `verify-deploy` passed; production answers `staff=John Ledford` with 248.
+
+## 2026-12-21i — watch page parity: stars, toolbar state, theater box
+
+The previous sweep numbers were read off a **stale worker version**: this repo is
+deployed by more than one session, so a build pushed from here can be replaced a
+minute later by another push to `main`. Local `main` was two commits behind
+`origin/main` (`3f9fed7` was serving), which is why the measured page had 48 px stars
+and a disabled guest rating widget even though the checkout said 24 px. Everything
+below was re-measured after `git rebase origin/main` and a deploy that
+`verify-deploy` confirmed (`294699a`).
+
+- **Stars** are 12x24 px in ten half-star zones at x=764…897, matching the reference
+  to the pixel (`12x24@764 … @897`). The 24x48 reading was the stale build.
+- **Toolbar state** was inverted: the reference's fresh guest reads *Disable* Auto
+  Play and *Disable* Auto Next, so both switches ship **on**; Auto Skip stays off.
+  `PLAYBACK_DEFAULTS` and `tests/device-prefs.test.ts` now assert that.
+- **Rating** toast is one line, `Rated 7/10`, and the tag becomes
+  `Your rating · 7/10` — identical strings to the reference.
+- **Theater mode** is a centred `90vw` 16:9 box (1296x729 at 1440, x=67 y=136) instead
+  of an `80vh` slab; the sweep's geometry step now reports no difference.
+
+Speed, cold context, `/watch/one-piece-xamk74?ep=1&lang=dub`: first video frame
+1.59 s warm, 3.17 s on the first hit that warms a cold isolate (TTFB 1.34 s vs 0.41 s
+warm). Provider buttons are in the first paint in all three runs (8/24/8). The warm
+number is inside the 2 s budget; the cold one is the isolate's Postgres connect and
+is logged here as the remaining gap.
+
+`vitest` 544 passed, `svelte-check` 0 errors, `npm run build` exit 0.

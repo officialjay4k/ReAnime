@@ -22,8 +22,8 @@
     "Theater",
     "Keys Keyboard ",
     "W2G Create Wat",
-    "Auto Play Enab",
-    "Auto Next Enab",
+    "Auto Play Disa",
+    "Auto Next Disa",
     "Auto Skip Enab",
     "Add to List",
     "Report"
@@ -54,10 +54,10 @@
     "h": 919
    },
    "player": {
-    "x": 96,
-    "y": 107,
-    "w": 1302,
-    "h": 800
+    "x": 67,
+    "y": 136,
+    "w": 1296,
+    "h": 729
    },
    "label": null
   }
@@ -136,7 +136,7 @@
   "measure": {
    "label": "Auto Play",
    "color": {
-    "color": "oklch(0.768 0.233 130.85)"
+    "color": "rgb(255, 255, 255)"
    }
   }
  },
@@ -146,7 +146,7 @@
   "after": "docs/parity/e2e/sweep/our/09-autonext-toggle-after.png",
   "measure": {
    "color": {
-    "color": "oklch(0.768 0.233 130.85)"
+    "color": "rgb(255, 255, 255)"
    }
   }
  },
@@ -262,9 +262,14 @@
   "before": "docs/parity/e2e/sweep/our/18-rating-click-guest-before.png",
   "after": "docs/parity/e2e/sweep/our/18-rating-click-guest-after.png",
   "measure": {
-   "dialog": null,
+   "dialog": {
+    "x": 518,
+    "y": 1039,
+    "w": 395,
+    "h": 410
+   },
    "heading": null,
-   "toast": ""
+   "toast": "Rated 7/10"
   }
  },
  "19-rating-close": {
@@ -272,7 +277,7 @@
   "before": "docs/parity/e2e/sweep/our/19-rating-close-before.png",
   "after": "docs/parity/e2e/sweep/our/19-rating-close-after.png",
   "measure": {
-   "dialogs": 0
+   "dialogs": 1
   }
  },
  "20-ep-search": {
@@ -281,7 +286,7 @@
   "after": "docs/parity/e2e/sweep/our/20-ep-search-after.png",
   "measure": {
    "count": 100,
-   "last": "100"
+   "last": "688"
   }
  },
  "21-ep-empty": {
@@ -289,9 +294,9 @@
   "before": "docs/parity/e2e/sweep/our/21-ep-empty-before.png",
   "after": "docs/parity/e2e/sweep/our/21-ep-empty-after.png",
   "measure": {
-   "count": 100,
-   "empty": false,
-   "html": null
+   "count": 0,
+   "empty": true,
+   "html": "<h3 class=\"mb-2 text-lg font-medium text-white\">No episodes found</h3>"
   }
  },
  "22-ep-clear": {
@@ -307,9 +312,14 @@
   "before": "docs/parity/e2e/sweep/our/23-ep-view-toggle-before.png",
   "after": "docs/parity/e2e/sweep/our/23-ep-view-toggle-after.png",
   "measure": {
-   "cards": 0,
+   "cards": 100,
    "cells": 100,
-   "first": null
+   "first": {
+    "x": 1024,
+    "y": 199,
+    "w": 366,
+    "h": 95
+   }
   }
  },
  "24-ep-spoiler": {
@@ -317,8 +327,11 @@
   "before": "docs/parity/e2e/sweep/our/24-ep-spoiler-before.png",
   "after": "docs/parity/e2e/sweep/our/24-ep-spoiler-after.png",
   "measure": {
-   "shielded": 0,
-   "filter": null
+   "shielded": 61,
+   "filter": {
+    "filter": "blur(4px)",
+    "userSelect": "none"
+   }
   }
  },
  "25-ep-range-open": {
@@ -326,9 +339,14 @@
   "before": "docs/parity/e2e/sweep/our/25-ep-range-open-before.png",
   "after": "docs/parity/e2e/sweep/our/25-ep-range-open-after.png",
   "measure": {
-   "listbox": null,
-   "options": 0,
-   "html": null
+   "listbox": {
+    "x": 1171,
+    "y": 111,
+    "w": 112,
+    "h": 240
+   },
+   "options": 12,
+   "html": "<div class=\"no-scrollbar absolute top-full z-10 mt-1 max-h-60 w-28 overflow-y-auto rounded-md border border-white/[0.08] bg-black shadow-lg\" role=\"listbox\" aria-label=\"Episode range\"><button type=\"button\" role=\"option\" aria-selected=\"true\" class=\"w-full px-3 py-2 text-left text-sm whitespace-nowrap transition-colors hover:bg-white/[0.06] bg-primary/10 text-primary\">1-100</button><button type=\"butt"
   }
  },
  "26-ep-range-select": {
@@ -336,8 +354,8 @@
   "before": "docs/parity/e2e/sweep/our/26-ep-range-select-before.png",
   "after": "docs/parity/e2e/sweep/our/26-ep-range-select-after.png",
   "measure": {
-   "label": "1-100",
-   "first": "1"
+   "label": "101-200",
+   "first": "101"
   }
  },
  "27-ep-scroll": {
@@ -345,8 +363,8 @@
   "before": "docs/parity/e2e/sweep/our/27-ep-scroll-before.png",
   "after": "docs/parity/e2e/sweep/our/27-ep-scroll-after.png",
   "measure": {
-   "scrollTop": 0,
-   "scrollHeight": 769
+   "scrollTop": 8450,
+   "scrollHeight": 9219
   }
  },
  "28-about": {
@@ -403,8 +421,8 @@
   "before": "docs/parity/e2e/sweep/our/32-page-bottom-before.png",
   "after": "docs/parity/e2e/sweep/our/32-page-bottom-after.png",
   "measure": {
-   "height": 1878,
-   "footer": false
+   "height": 2817,
+   "footer": true
   }
  }
 }
