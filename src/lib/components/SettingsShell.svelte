@@ -1455,9 +1455,9 @@
 							<label>Per-Anime Overrides</label>
 							<div class="pref-control c-vqvdfg" style="justify-content: space-between; gap: 16px;">
 								<span
+									data-overrides-summary
 									style="flex: 1; min-width: 0; font-size: 12px; font-weight: 500; color: rgba(255, 255, 255, 0.62);"
-									>1 anime ignores the rules above with its own setting.</span
-								>
+								></span>
 								<button
 									class="btn-primary c-vqvdfg"
 									style="flex-shrink: 0; padding: 6px 14px; font-size: 12px; white-space: nowrap;"
@@ -1541,7 +1541,6 @@
 										> Nobody</button
 									>
 								</div>
-								<span class="pref-label tier-note c-vqvdfg">Only you</span>
 							</div>
 						</div>
 						<div class="pref-item c-vqvdfg">

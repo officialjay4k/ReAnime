@@ -41,7 +41,9 @@ const post = async (path: string, body?: unknown) =>
 function wireNotifFolders(deps: SettingsDeps) {
 	const root = section('preferences');
 	if (!once(root, 'wiredFolders')) return;
-	for (const box of root!.querySelectorAll<HTMLInputElement>('input[type="checkbox"].custom-checkbox')) {
+	for (const box of root!.querySelectorAll<HTMLInputElement>(
+		'input[type="checkbox"].custom-checkbox'
+	)) {
 		const label = box.closest('label')?.textContent?.trim().toUpperCase() ?? '';
 		if (!label) continue;
 		box.checked = (deps.state.notifFolders as string[]).includes(label);
@@ -128,7 +130,12 @@ export function applySyncUi(sync: SyncState): void {
 		// The label is the trailing text node after the icon.
 		const text = [...button.childNodes].reverse().find((node) => node.nodeType === Node.TEXT_NODE);
 		if (text) text.nodeValue = connected ? ' Disconnect' : ' Connect';
-		button.setAttribute('title', connected ? `Disconnect ${mal ? 'MyAnimeList' : 'AniList'}` : `Connect ${mal ? 'MyAnimeList' : 'AniList'}`);
+		button.setAttribute(
+			'title',
+			connected
+				? `Disconnect ${mal ? 'MyAnimeList' : 'AniList'}`
+				: `Connect ${mal ? 'MyAnimeList' : 'AniList'}`
+		);
 	}
 }
 
@@ -149,8 +156,7 @@ function wireSyncService(deps: SettingsDeps) {
 				connected: !connected
 			});
 			const body = res && res.ok ? await res.json() : null;
-			if (!body?.success)
-				return toasts.push('Sync', 'Could not reach the sync service.', 'error');
+			if (!body?.success) return toasts.push('Sync', 'Could not reach the sync service.', 'error');
 			deps.sync.mal = Boolean(body.mal);
 			deps.sync.anilist = Boolean(body.anilist);
 			paint();
@@ -179,7 +185,11 @@ function wireSyncService(deps: SettingsDeps) {
 		menu.hidden = true;
 		paint();
 		await post('/api/v1/user/sync', { service: deps.sync.service, connected: true });
-		toasts.push('Sync', `${deps.sync.service === 'mal' ? 'MyAnimeList' : 'AniList'} selected.`, 'success');
+		toasts.push(
+			'Sync',
+			`${deps.sync.service === 'mal' ? 'MyAnimeList' : 'AniList'} selected.`,
+			'success'
+		);
 		location.reload();
 	});
 }
@@ -239,6 +249,13 @@ function wireOverrides() {
 			)
 		: undefined;
 	if (!button || !once(button, 'wired')) return;
+	const summary = button
+		.closest('.pref-control')
+		?.querySelector<HTMLElement>('[data-overrides-summary]');
+	const count = (n: number) =>
+		n === 0
+			? 'No overrides yet — set one from any anime page with the bell button.'
+			: `${n} anime ${n === 1 ? 'ignores' : 'ignore'} the rules above with its own setting.`;
 	const panel = document.createElement('div');
 	panel.className = 'overrides-panel form-field pref-full';
 	panel.hidden = true;
@@ -248,6 +265,7 @@ function wireOverrides() {
 		const body = res?.ok ? await res.json() : null;
 		const prefs = (body?.prefs ?? {}) as Record<string, string>;
 		const rows = Object.entries(prefs).filter(([, mode]) => mode !== 'off');
+		if (summary) summary.textContent = count(rows.length);
 		panel.innerHTML = rows.length
 			? `<label>Per-anime overrides</label>${rows
 					.map(
