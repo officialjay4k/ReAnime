@@ -28,18 +28,23 @@
 	let results = $state<AnimeHit[]>([]);
 	let users = $state<UserHit[]>([]);
 	let trending = $state<AnimeHit[]>([]);
+	let recents = $state<string[]>([]);
 	let active = $state(-1);
 	let input: HTMLInputElement | undefined = $state();
 
-	const rows: (AnimeHit | UserHit)[] = $derived(
-		tab === 'anime' ? (query.trim().length >= 2 ? results : trending) : users
-	);
+	// One character is enough to search: the reference filters its catalogue on every
+	// keystroke, and a two-character floor made a single letter look like a dead panel.
+	const MIN_QUERY = 1;
+
+	const animeRows: AnimeHit[] = $derived(query.trim() ? results : trending);
+	const rows: (AnimeHit | UserHit)[] = $derived(tab === 'anime' ? animeRows : users);
 
 	$effect(() => {
 		if (!open) return;
 		query = '';
 		results = [];
 		users = [];
+		recents = readRecents();
 		active = 0;
 		const id = setTimeout(() => input?.focus(), 30);
 		cachedGet(
@@ -56,7 +61,7 @@
 	$effect(() => {
 		const q = query.trim();
 		clearTimeout(timer);
-		if (q.length < 2) {
+		if (q.length < MIN_QUERY) {
 			results = [];
 			users = [];
 			active = -1;
@@ -94,7 +99,63 @@
 		}, 200);
 	});
 
+	// Recents live in localStorage for everyone, signed in or not: the palette is a
+	// device-local convenience, not an account feature.
+	const RECENTS_KEY = 'ra:recent-searches';
+	const RECENTS_MAX = 4;
+
+	function readRecents(): string[] {
+		if (typeof localStorage === 'undefined') return [];
+		try {
+			const raw = JSON.parse(localStorage.getItem(RECENTS_KEY) ?? '[]');
+			return Array.isArray(raw)
+				? raw.filter((v): v is string => typeof v === 'string').slice(0, RECENTS_MAX)
+				: [];
+		} catch {
+			return [];
+		}
+	}
+
+	function remember(term: string) {
+		const value = term.trim();
+		if (!value) return;
+		try {
+			const next = [
+				value,
+				...readRecents().filter((v) => v.toLowerCase() !== value.toLowerCase())
+			].slice(0, RECENTS_MAX);
+			localStorage.setItem(RECENTS_KEY, JSON.stringify(next));
+			recents = next;
+		} catch {
+			// Storage disabled: the palette still searches, it just forgets.
+		}
+	}
+
+	function clearRecents() {
+		try {
+			localStorage.removeItem(RECENTS_KEY);
+		} catch {
+			// ignore
+		}
+		recents = [];
+	}
+
+	function recallTerm(term: string) {
+		remember(term);
+		query = term;
+		input?.focus();
+	}
+
+	function searchAll() {
+		const q = query.trim();
+		if (!q) return;
+		remember(q);
+		open = false;
+		goto(`/search?q=${encodeURIComponent(q)}`);
+	}
+
 	function go(hit: AnimeHit | UserHit) {
+		remember(query);
 		open = false;
 		if ('anime_id' in hit) goto(`/anime/${hit.anime_id}`);
 		else goto(`/@${hit.username}`);
@@ -103,18 +164,16 @@
 	function onkey(e: KeyboardEvent) {
 		if (e.key === 'ArrowDown') {
 			e.preventDefault();
-			active = Math.min(rows.length - 1, active + 1);
+			if (!rows.length) return;
+			active = Math.min(rows.length - 1, Math.max(0, active) + 1);
 		} else if (e.key === 'ArrowUp') {
 			e.preventDefault();
 			active = Math.max(0, active - 1);
 		} else if (e.key === 'Enter') {
 			e.preventDefault();
-			const q = query.trim();
-			if (rows[active]) go(rows[active]);
-			else if (q) {
-				open = false;
-				goto(`/search?q=${encodeURIComponent(q)}`);
-			}
+			const hit = rows[Math.min(Math.max(active, 0), rows.length - 1)];
+			if (hit) go(hit);
+			else searchAll();
 		}
 	}
 
@@ -216,7 +275,7 @@
 					</div>
 				</div>
 
-				{#if rows.length}
+				{#if rows.length || query.trim() || tab === 'users'}
 					<div class="search-panel relative mt-2 overflow-hidden c-pxvrwf">
 						<div class="pointer-events-none absolute inset-0 z-0">
 							<div class="search-arc c-pxvrwf"></div>
@@ -224,7 +283,45 @@
 						<ul
 							class="scrollbar-thin relative z-10 flex max-h-[calc(50dvh_/_var(--vz))] flex-col overflow-y-auto pb-1 c-pxvrwf"
 						>
-							{#if tab === 'anime' && query.trim().length < 2}
+							{#if tab === 'anime' && !query.trim() && recents.length}
+								<li
+									class="search-label flex items-center justify-between gap-2 px-4 pt-3 pb-1 c-pxvrwf"
+								>
+									<span>Recent searches</span>
+									<button
+										type="button"
+										class="text-[10px] font-bold tracking-[0.14em] text-gray-500 uppercase transition-colors hover:text-white"
+										onclick={clearRecents}>Clear</button
+									>
+								</li>
+								{#each recents as term (term)}
+									<li
+										role="option"
+										tabindex="0"
+										aria-selected="false"
+										class="search-row flex cursor-pointer items-center gap-3 px-4 py-2 text-sm text-gray-300 c-pxvrwf"
+										onclick={() => recallTerm(term)}
+										onkeydown={(e) => e.key === 'Enter' && recallTerm(term)}
+									>
+										<svg
+											xmlns="http://www.w3.org/2000/svg"
+											width="16"
+											height="16"
+											viewBox="0 0 24 24"
+											fill="none"
+											stroke="currentColor"
+											stroke-width="2"
+											stroke-linecap="round"
+											stroke-linejoin="round"
+											aria-hidden="true"
+											class="lucide-icon lucide size-4 shrink-0 text-gray-500"
+											>{@html icons.clock}</svg
+										>
+										<span class="truncate">{term}</span>
+									</li>
+								{/each}
+							{/if}
+							{#if tab === 'anime' && !query.trim()}
 								<li class="search-label px-4 pt-3 pb-1 c-pxvrwf">Trending now</li>
 								{#each trending as anime, i}
 									<li
@@ -312,6 +409,16 @@
 										</div>
 									</li>
 								{/each}
+								{#if query.trim() && !results.length}
+									<li class="px-4 py-6 text-center text-sm text-gray-400">
+										No anime matches “{query.trim()}”.
+										<button
+											type="button"
+											class="mt-2 block w-full text-primary transition-colors hover:text-white"
+											onclick={() => searchAll()}>Search the full catalogue</button
+										>
+									</li>
+								{/if}
 							{:else}
 								{#each users as user, i}
 									<li
@@ -355,6 +462,12 @@
 										</div>
 									</li>
 								{/each}
+								{#if !users.length}
+									<li class="px-4 py-6 text-center text-sm text-gray-400">
+										{#if query.trim()}No users match “{query.trim()}”.{:else}Type a name to find
+											people.{/if}
+									</li>
+								{/if}
 							{/if}
 						</ul>
 					</div>

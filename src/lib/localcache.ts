@@ -75,6 +75,11 @@ export async function cachedGet<T>(
 	const hit = read<T>(key);
 	if (hit && Date.now() - hit.at < maxAge) return hit.v;
 	const value = await fetcher();
-	write(key, value);
+	// An empty list is how a cold or failing upstream answers, and caching it pins
+	// the blank panel for the whole TTL even once the upstream recovers.
+	const empty =
+		Array.isArray((value as { results?: unknown })?.results) &&
+		(value as { results: unknown[] }).results.length === 0;
+	if (!empty) write(key, value);
 	return value;
 }
