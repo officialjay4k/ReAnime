@@ -42,10 +42,10 @@
 	const playback: Record<string, string> = {
 		'Auto play': 'autoPlay',
 		'Auto next episode': 'autoNext',
-		'Skip intro automatically': 'skipIntro'
+		'Skip intro automatically': 'skipIntro',
+		'Skip outro automatically': 'skipOutro'
 	};
 	const account: Record<string, string> = {
-		'Skip outro automatically': 'skipOutro',
 		'Default to Dubbed': 'defaultLang',
 		'Show comments': 'showComments',
 		'Friend activity': 'friendActivity',
@@ -61,7 +61,7 @@
 		autoPlay: hasPlaybackAnswer ? storedPlayback.autoPlay : Boolean(serverSettings.autoPlay),
 		autoNext: hasPlaybackAnswer ? storedPlayback.autoNext : Boolean(serverSettings.autoNext),
 		skipIntro: hasPlaybackAnswer ? storedPlayback.skipIntro : Boolean(serverSettings.skipIntro),
-		skipOutro: Boolean(serverSettings.skipOutro),
+		skipOutro: hasPlaybackAnswer ? storedPlayback.skipOutro : Boolean(serverSettings.skipOutro),
 		preferDub: Boolean(serverSettings.defaultLang),
 		dimWatched: ui.dimWatched,
 		globalChat: ui.chatVisible,
