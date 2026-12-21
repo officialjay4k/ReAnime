@@ -4211,3 +4211,21 @@ read a different build than the one just uploaded. Nothing here can stop that
 from inside this container (the supplied Cloudflare credential is an R2 token,
 `Invalid access token [code: 9109]`), and a per-branch worker name would fix it
 for good. See DECISIONS.md.
+
+### End-to-end pass after the Christmas work (2026-12-21)
+
+Signed-out sweep over `/`, `/home`, `/search`, `/schedule`, `/community`,
+`/news`, `/watch2gether` at 1440 and 390 against the local build: fourteen loads,
+every one 200, no console error, no failed request, no horizontal overflow
+(`scrollWidth - clientWidth` is -10 at both widths), and each page renders its
+`h1`. Signed-out coverage only.
+
+Signed in is UNTESTED, and the reason is not the browser: this container runs
+against the shared Postgres store, which holds exactly the two real accounts
+(`J5rdyn`, `owner`). Creating a sweep account there would put a user into the
+live dataset that the owner never created, and the signup form's human check
+cannot be answered headlessly (the API answers `Complete the human check and try
+again`). The signed-in console pass and the axe/keyboard runs therefore stay
+UNTESTED until the owner either supplies a throwaway account in that store or
+points a scratch `REANIME_DATA_DIR` server at a second port.
+

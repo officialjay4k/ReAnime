@@ -2078,3 +2078,13 @@ Nothing in this change set caused it. The remedy is to re-run the deploy from
 `main` and verify against the build hash the site reports, which is what
 `scripts/verify-deploy.mjs` already does; a future improvement would be to pin
 the worker name per branch so two lanes cannot overwrite each other.
+
+## No sweep account in the live store (2026-12-21)
+
+The signed-in end-to-end pass has no account it may use. The store the local
+server talks to is the production Postgres one, so `scripts/create-user.ts`
+would add a synthetic user to the dataset the owner curates by hand; the signup
+form cannot be completed headlessly because of the human check, and the API
+answers 400 without it. The pass is recorded as UNTESTED rather than faked with
+a seeded account, and the unblock is a throwaway account the owner creates in
+that store or a second server pointed at a scratch data dir.
