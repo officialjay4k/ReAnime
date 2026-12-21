@@ -4229,3 +4229,20 @@ again`). The signed-in console pass and the axe/keyboard runs therefore stay
 UNTESTED until the owner either supplies a throwaway account in that store or
 points a scratch `REANIME_DATA_DIR` server at a second port.
 
+### Accessibility and cross-browser, same build (2026-12-21)
+
+- axe over 24 routes (public plus the signed-out renditions of the account
+  pages): 0 critical, 0 serious, 0 of any impact on every route. The run is
+  `scripts/axe-audit.mjs`, so a later change that breaks a rule shows up as a
+  non-zero count rather than a claim.
+- Cross-browser smoke (`scripts/cross-browser.mjs`, 7 routes): Chromium,
+  Firefox 162 and WebKit 27 all answer 200 and paint text with no console or
+  page errors. Firefox and WebKit had never run in this container — the
+  browsers and their GStreamer/GTK4 dependencies are installed now (`npx
+  playwright install firefox webkit`, `sudo npx playwright install-deps webkit`),
+  which is what unblocks the WebKit half of the quality bar.
+- One difference worth naming: `/anime/<id>` paints 3150 characters of text in
+  Chromium and about 2030 in Firefox and WebKit at the same two-second mark, so
+  a section arrives later in those engines. It is a timing difference in what
+  has loaded, not a missing component, and the console stays clean in all three.
+
