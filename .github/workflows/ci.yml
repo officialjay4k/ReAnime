@@ -56,6 +56,9 @@ jobs:
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # The token lives in the Production environment, and a job only sees an
+    # environment's secrets when it names that environment.
+    environment: Production
     permissions:
       contents: read
     steps:

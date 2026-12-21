@@ -30,10 +30,16 @@ export const storeBackend = (): StoreBackend =>
 
 export const storeEnabled = (): boolean => storeBackend() !== 'none';
 
-const docKey = (): string => `reanime:doc:${schemaName()}`;
+/**
+ * Bumped when a cache entry has to be abandoned rather than edited. The value
+ * carries a squashed epoch so the reader simply misses the poisoned key and
+ * refills from Postgres, which is what a stale document cannot do on its own.
+ */
+const DOC_EPOCH = 'e2';
+const docKey = (): string => `reanime:doc:${schemaName()}:${DOC_EPOCH}`;
 /** The version alone, so a request can tell whether the document moved without
  * pulling fourteen kilobytes to find out. */
-const versionKey = (): string => `reanime:doc:${schemaName()}:version`;
+const versionKey = (): string => `reanime:doc:${schemaName()}:${DOC_EPOCH}:version`;
 
 interface StoredDoc<T> {
 	version: number;
