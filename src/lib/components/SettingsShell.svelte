@@ -5,6 +5,7 @@
 	import { session } from '$lib/stores/session.svelte';
 	import { toasts, ui } from '$lib/stores/app.svelte';
 	import { wireSettings, loadSyncState, requestVerification } from '$lib/settings-wiring';
+	import { migrateLegacyPlayback, readPlaybackPrefs, writePlaybackPref } from '$lib/settings/device-prefs';
 	import { etDate } from '$lib/time';
 
 	let { initial = 'account' }: { initial?: 'account' | 'preferences' | 'sync' | 'security' } =
@@ -35,8 +36,13 @@
 	};
 	// Playback preferences belong to the account so they follow the user between
 	// devices; they are mirrored into the player's localStorage fast path.
+	// Playback rows are device answers that the account also keeps a copy of. The
+	// reference writes project_r_prefs on every click and PATCHes only with a
+	// session, which is why a guest can still set them.
+	const playback: Record<string, string> = {
+		'Auto play': 'autoPlay'
+	};
 	const account: Record<string, string> = {
-		'Auto play': 'autoPlay',
 		'Auto next episode': 'autoNext',
 		'Skip intro automatically': 'skipIntro',
 		'Skip outro automatically': 'skipOutro',
@@ -48,8 +54,11 @@
 	};
 	const playbackKeys = new Set(['autoPlay', 'autoNext', 'skipIntro', 'skipOutro', 'preferDub']);
 
+	const storedPlayback = readPlaybackPrefs();
+	const hasPlaybackAnswer =
+		typeof localStorage !== 'undefined' && localStorage.getItem('project_r_prefs') !== null;
 	const deviceState = $state<Record<string, boolean>>({
-		autoPlay: Boolean(serverSettings.autoPlay),
+		autoPlay: hasPlaybackAnswer ? storedPlayback.autoPlay : Boolean(serverSettings.autoPlay),
 		autoNext: Boolean(serverSettings.autoNext),
 		skipIntro: Boolean(serverSettings.skipIntro),
 		skipOutro: Boolean(serverSettings.skipOutro),
@@ -97,6 +106,7 @@
 		try {
 			const raw = localStorage.getItem('project_r_settings');
 			if (raw) Object.assign(deviceState, JSON.parse(raw));
+			migrateLegacyPlayback();
 		} catch {}
 		// The player reads the device mirror, so seed it with the account's
 		// playback preferences the first time this device opens settings.
@@ -143,7 +153,10 @@
 		ui.disableAds = deviceState.disableAds;
 		ui.persist();
 		try {
-			localStorage.setItem('project_r_settings', JSON.stringify(deviceState));
+			// Playback answers belong to project_r_prefs now; a stale copy in this
+			// blob would outvote them on the next read.
+			const { autoPlay, autoNext, skipIntro, skipOutro, preferDub, ...rest } = deviceState;
+			localStorage.setItem('project_r_settings', JSON.stringify(rest));
 		} catch {}
 	}
 
@@ -231,13 +244,14 @@
 		if (!shell) return;
 		for (const item of shell.querySelectorAll<HTMLElement>('.pref-item')) {
 			const title = item.querySelector('.pref-desc h3')?.textContent?.trim() ?? '';
-			const key = device[title] ?? account[title];
+			const key = device[title] ?? playback[title] ?? account[title];
 			if (!key) continue;
 			const isDevice = title in device;
+			const isPlayback = title in playback;
 			const button = item.querySelector<HTMLButtonElement>('.toggle-switch');
 			if (!button || button.dataset.wired) continue;
 			button.dataset.wired = '1';
-			const on = isDevice ? deviceState[key] : Boolean(accountState[key]);
+			const on = isDevice || isPlayback ? deviceState[key] : Boolean(accountState[key]);
 			button.classList.toggle('active', on);
 			button.setAttribute('aria-pressed', String(on));
 			button.querySelector('.toggle-thumb')?.classList.toggle('active', on);
@@ -252,6 +266,18 @@
 				if (isDevice) {
 					deviceState[key] = next;
 					saveDevice();
+				} else if (isPlayback) {
+					const previous = deviceState[key];
+					deviceState[key] = next;
+					writePlaybackPref(key as 'autoPlay', next);
+					if (!signedIn) return;
+					void postSetting({ [key]: next }).then((saved) => {
+						if (saved) return;
+						deviceState[key] = previous;
+						writePlaybackPref(key as 'autoPlay', previous);
+						paint(previous);
+						toasts.push('Settings', 'Could not save that preference.', 'error');
+					});
 				} else {
 					const previous = Boolean(accountState[key]);
 					accountState[key] = next;
