@@ -25,7 +25,7 @@
                 }) => Promise<void>;
         } = $props();
 
-        let title = $state('');
+        let title = $state('Watch Together Room');
         let visibility = $state('public');
         let start = $state('now');
         let voice = $state('off');
@@ -33,7 +33,7 @@
 
         $effect(() => {
                 if (!open) return;
-                title = '';
+                title = 'Watch Together Room';
                 visibility = 'public';
                 start = 'now';
                 voice = 'off';

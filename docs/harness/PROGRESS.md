@@ -4426,3 +4426,41 @@ document the node build renders, which is what the CF-rendering item was asking
 for; the earlier suspicion that the edge build renders a different page is not
 supported by this reading.
 
+### Watch page chrome and the two dialogs (2026-12-21)
+Cloned from the reference rather than re-drawn: the CSS for both dialogs was
+regenerated from the reference stylesheet with its `@media` blocks intact, so
+`report-dialog.css` (87 rules) and `create-room-dialog.css` (154 rules) are the
+reference's own declarations with only the `.c-xxxx` scope suffix stripped.
+
+- `src/lib/components/watch/ReportIssueDialog.svelte` — report flow: five reasons
+  as a two-column radio group, "Attach to report" stamp (unchecked by default,
+  like the reference), 500-char textarea, the Cloudflare verify strip in both of
+  its states, Cancel / Submit. Submit posts to the new `POST /api/v1/reports`
+  (stored on the same store as the rest of the writes) and swaps in a
+  confirmation stage.
+- `src/lib/components/watch/CreateRoomDialog.svelte` — Watch Together room
+  form: title defaulting to "Watch Together Room", public / link-only /
+  friends, start now / schedule later, voice off / enabled, room-feature list,
+  Create Room. It posts through `createParty`, which now carries the dialog's
+  title and visibility.
+- Toolbar: Report is a button opening the dialog (it was an `/support` link),
+  Watch2Gether opens the room form for guests too and only asks for sign-in at
+  submit, and Watchlist asks a signed-out visitor to sign in instead of opening
+  a menu whose rows would all fail — which is what the reference does.
+- Breadcrumb dropped to the reference's `text-[11px]`, toolbar labels to
+  `text-[9px]/[10px] uppercase`, icons to `size-4`, the related list lost its
+  `related-list` class, and relation anchors that point at the open title are
+  no longer clickable.
+- `AnimeRating`: the stars are disabled for a signed-out visitor and the caption
+  only shows the hover preview while hovering, otherwise the average plus
+  `· N votes`, matching the reference's `.ar-avg` / `.ar-votes` split.
+
+Parity evidence: `docs/parity/e2e/ref-modals/` and `.../our-modals/` (report and
+room dialogs, 1440x900). Live at build `34a82b6`.
+
+Next / blocked: the "Remove from Continue Watching?" confirm exists on the home
+page (`ConfirmDialog` with the reference's exact title and body) but could not
+be exercised this session — the reference's continue-watching rail only renders
+for a signed-in account, the owner's reanime.cz credential is not present in this
+conversation, and headless playback does not write progress, so our own rail
+never appeared either. Logged as UNKNOWN, not as verified.
