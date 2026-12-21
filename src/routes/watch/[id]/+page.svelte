@@ -247,15 +247,22 @@
 				`/api/v1/stream/resolve?anime=${encodeURIComponent(id)}&ep=${epNumber}&lang=${target}&all=1`,
 				{ signal: AbortSignal.timeout(12_000) }
 			);
-			const have = resolvedByKey.find((entry) => entry.key === key)?.servers ?? [];
+			const merged = resolvedByKey.find((entry) => entry.key === key);
+			const have: any[] =
+				merged?.servers ??
+				((data.servers ?? []) as any[]).filter(
+					(entry) => (entry.language ?? 'sub') === target && entry.hls
+				);
 			const seen = new Set(have.map((row: any) => `${row.id}:${row.language ?? 'sub'}`));
 			const extra = ((res?.servers ?? []) as any[]).filter(
 				(row) => row?.hls && !seen.has(`${row.id}:${row.language ?? 'sub'}`)
 			);
 			if (!extra.length) return;
-			resolvedByKey = resolvedByKey.map((entry) =>
-				entry.key === key ? { ...entry, servers: [...entry.servers, ...extra] } : entry
-			);
+			resolvedByKey = merged
+				? resolvedByKey.map((entry) =>
+						entry.key === key ? { ...entry, servers: [...entry.servers, ...extra] } : entry
+					)
+				: [...resolvedByKey, { key, servers: extra }];
 		} catch {
 			// The fast ladder is already playing; a slow provider is not an error.
 		}
