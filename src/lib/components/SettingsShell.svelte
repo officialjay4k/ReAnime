@@ -185,6 +185,7 @@
 			toasts.push('Settings', 'Could not save that preference.', 'error');
 			return false;
 		}
+		toasts.push('Settings', 'Setting updated', 'success');
 		if (playbackKeys.has(key)) saveDevice();
 		return true;
 	}
@@ -257,6 +258,9 @@
 			button.querySelector('.toggle-thumb')?.classList.toggle('active', on);
 			button.addEventListener('click', () => {
 				const next = !button.classList.contains('active');
+				// Account preferences need a session; the reference leaves the switch
+				// where it is for a visitor who has none, without a message.
+				if (!isDevice && !isPlayback && !signedIn) return;
 				const paint = (on: boolean) => {
 					button.classList.toggle('active', on);
 					button.setAttribute('aria-pressed', String(on));

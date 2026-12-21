@@ -45,7 +45,7 @@ describe('settings defaults', () => {
 	// Extracted from the live client bundle: the object the preferences screen seeds
 	// itself with before the account payload arrives. A new account must land on these.
 	const upstreamDefaults: Record<string, unknown> = {
-		defaultLang: false,
+		defaultLang: 'japanese',
 		skipIntro: false,
 		skipOutro: false,
 		autoNext: false,
@@ -123,7 +123,7 @@ describe('settings writes', () => {
                 const merged = mergeSettings(undefined, {
                         autoPlay: true,
                         skipIntro: true,
-                        defaultLang: true,
+                        defaultLang: 'english',
                         notifNews: false,
                         notifLang: 'dub',
                         notifFolders: ['WATCHING', 'COMPLETED'],
@@ -131,7 +131,7 @@ describe('settings writes', () => {
                 });
                 expect(merged.autoPlay).toBe(true);
                 expect(merged.skipIntro).toBe(true);
-                expect(merged.defaultLang).toBe(true);
+                expect(merged.defaultLang).toBe('english');
                 expect(merged.notifNews).toBe(false);
                 expect(merged.notifLang).toBe('dub');
                 expect(merged.notifFolders).toEqual(['WATCHING', 'COMPLETED']);

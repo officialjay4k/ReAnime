@@ -34,7 +34,8 @@ const scopedKey = (key: string): string => `${key}/${encodeURIComponent(schemaNa
 export type Role = 'User' | 'Mod' | 'Admin';
 
 export interface Settings {
-	defaultLang: boolean;
+	/** Audio to prefer: `english` is the dub, `japanese` the sub. */
+	defaultLang: 'english' | 'japanese';
 	skipIntro: boolean;
 	skipOutro: boolean;
 	autoNext: boolean;
@@ -522,12 +523,12 @@ export const mergeSettings = (current: Partial<Settings> | undefined, patch: unk
 };
 
 export const defaultSettings = (): Settings => ({
-	defaultLang: false,
+	defaultLang: 'japanese',
 	skipIntro: false,
 	skipOutro: false,
 	autoNext: false,
 	autoPlay: false,
-	showComments: true,
+	showComments: false,
 	publicWatchlist: false,
 	syncPercentage: 80,
 	notifLang: 'all',
@@ -726,15 +727,15 @@ let lastRefresh = 0;
 function hydrate(doc: DB): DB {
 	if (!doc.news_views) doc.news_views = [];
 	if (!Array.isArray(doc.news_cache)) doc.news_cache = [];
-	// "Show comments" used to ship with a false default that nothing read, so every
-	// account carries an off value it never chose. Turn the section on once; the
-	// toggle owns it from here.
 	const migrations = (doc.site.migrations ??= {});
-	if (!migrations.showCommentsDefault) {
+	// `defaultLang` was a boolean before it became the reference's language string.
+	if (!migrations.defaultLangString) {
 		for (const user of doc.users ?? []) {
-			user.settings = { ...defaultSettings(), ...(user.settings ?? {}), showComments: true };
+			const held = (user.settings as unknown as Record<string, unknown> | undefined)?.defaultLang;
+			if (typeof held !== 'boolean') continue;
+			user.settings = { ...(user.settings ?? {}), defaultLang: held ? 'english' : 'japanese' } as typeof user.settings;
 		}
-		migrations.showCommentsDefault = 1;
+		migrations.defaultLangString = 1;
 		promoted = true;
 	}
 	// A document with members but no admin is unreachable: nobody can open the

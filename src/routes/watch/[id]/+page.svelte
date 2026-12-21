@@ -38,7 +38,6 @@ import { mergeServers } from '$lib/server-menu';
 		preferDub: storedPlayback.defaultLang === 'english'
 	};
 	const watched = $derived<number[]>((data.watched ?? []) as number[]);
-	const showComments = $derived<boolean>(data.settings?.showComments !== false);
 	const dimWatched = (n: number) => ui.dimWatched && watched.includes(n);
 
 	const storedShield = () => {
@@ -2080,14 +2079,12 @@ import { mergeServers } from '$lib/server-menu';
 		<div class="my-5 border-t border-solid border-gray-300/10"></div>
 		<div class="mt-6 grid gap-6 lg:grid-cols-[1fr_360px] xl:grid-cols-[1fr_440px]">
 			<div class="min-w-0">
-				{#if showComments}
-					<CommentsSection
+						<CommentsSection
 						targetType="episode"
 						targetId={String(anime.anime_id)}
 						episode={epNumber}
 						title="Comments"
-					/>
-				{/if}
+				/>
 			</div>
 
 			{#if relations.length || recommendations.length}
