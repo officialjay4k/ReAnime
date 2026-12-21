@@ -39,12 +39,32 @@ const writeAds = (value: boolean) => {
 	}
 };
 
+/**
+ * What a visitor who has never touched a switch gets. A key still holding its
+ * default is not written, so a fresh browser carries no preference keys at all,
+ * which is what the reference leaves behind.
+ */
+const DEFAULTS: Record<string, unknown> = {
+	sidebar_hidden: false,
+	sidebar_more: false,
+	romaji_titles: false,
+	theater_mode: false,
+	global_chat: false,
+	chat_visible: true,
+	zoom: 1,
+	xmas_theme: false,
+	dim_watched: true,
+};
+
 const write = (key: string, value: unknown) => {
 	if (!browser) return;
 	try {
 		const name = `project_r_${key}`;
+		// The site writes "1" and "0" rather than deleting the key; an absent key
+		// means the flag's default, so deleting a switch that defaults to on would
+		// read back as on.
 		if (value === true) localStorage.setItem(name, '1');
-		else if (value === false) localStorage.removeItem(name);
+		else if (value === false) localStorage.setItem(name, '0');
 		else localStorage.setItem(name, JSON.stringify(value));
 	} catch {
 		/* storage full or blocked: the preference is just not remembered */
@@ -87,17 +107,22 @@ class UiState {
 	authTab = $state<'login' | 'register' | 'forgot'>('login');
 
 	persist() {
-		write('sidebar_hidden', this.sidebarHidden);
-		write('sidebar_more', this.sidebarMore);
-		write('romaji_titles', this.romajiTitles);
-		write('theater_mode', this.theaterMode);
-		write('global_chat', this.chatOpen);
-		write('chat_visible', this.chatVisible);
-		write('zoom', this.zoom);
-		write('xmas_theme', this.xmasTheme);
-		write('dim_watched', this.dimWatched);
+		const keep = (key: string, value: unknown) => {
+			if (!browser) return;
+			if (value === DEFAULTS[key] && localStorage.getItem(`project_r_${key}`) === null) return;
+			write(key, value);
+		};
+		keep('sidebar_hidden', this.sidebarHidden);
+		keep('sidebar_more', this.sidebarMore);
+		keep('romaji_titles', this.romajiTitles);
+		keep('theater_mode', this.theaterMode);
+		keep('global_chat', this.chatOpen);
+		keep('chat_visible', this.chatVisible);
+		keep('zoom', this.zoom);
+		keep('xmas_theme', this.xmasTheme);
+		keep('dim_watched', this.dimWatched);
 		writeAds(this.disableAds);
-		write('ep_lang_filter', this.epLangFilter);
+		keep('ep_lang_filter', this.epLangFilter);
 	}
 }
 
