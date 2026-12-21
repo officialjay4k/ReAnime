@@ -1,0 +1,32 @@
+# Keeps the pinned resolve table warm.
+#
+# A title nobody has played today has no pin, and the first viewer of it pays its
+# providers' scrape — seconds that no request-time work can hide. This walks the
+# catalog every twenty minutes and resolves episode 1 in both audio tracks, so the
+# watch page reads a pin instead of starting a scrape. Direct hosts only: the
+# proxied ones are paid per viewer request and are never pre-fetched.
+name: warm-streams
+
+on:
+  schedule:
+    - cron: '*/20 * * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: warm-streams
+  cancel-in-progress: false
+
+jobs:
+  warm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Warm the pins
+        env:
+          WARM_BASE: https://ch.4kun.top
+          WARM_PROVIDERS: mmani,anikoto,reanime
+        run: node scripts/warm-streams.mjs --limit 60 --concurrency 5 --langs sub,dub --eps 1
