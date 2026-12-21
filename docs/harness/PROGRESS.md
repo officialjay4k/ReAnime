@@ -4246,3 +4246,20 @@ points a scratch `REANIME_DATA_DIR` server at a second port.
   a section arrives later in those engines. It is a timing difference in what
   has loaded, not a missing component, and the console stays clean in all three.
 
+### Cloudflare rendering against the node build (2026-12-21)
+
+Same three routes read through the worker at `ch.4kun.top` and through the local
+node build, both at 1440:
+
+| route                   | prod text | local text | images | broken |
+|-------------------------|-----------|------------|--------|--------|
+| `/home`                 | 7594      | 7594       | 45     | 0      |
+| `/search?q=naruto`      | 2886      | 2886       | 32     | 0      |
+| `/anime/naruto-bjfend`  | 3150      | 3150       | 16     | 0      |
+
+Identical character counts, identical image counts, no image that failed to
+decode, and no console or page error on either side. The worker serves the same
+document the node build renders, which is what the CF-rendering item was asking
+for; the earlier suspicion that the edge build renders a different page is not
+supported by this reading.
+
