@@ -2060,7 +2060,7 @@
 									class="inline-flex cursor-pointer items-center gap-1 rounded-md border border-white/[0.07] bg-white/[0.05] py-0.5 pr-1.5 pl-2 text-xs font-semibold text-white/70 transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
 									aria-haspopup="listbox"
 									aria-expanded={rangeOpen}
-									aria-label="Episode range"
+									aria-label={`Episode range ${ranges[activeRange]?.label ?? ''}`}
 									onclick={() => (rangeOpen = !rangeOpen)}
 								>
 									{ranges[activeRange]?.label}

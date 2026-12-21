@@ -310,3 +310,24 @@ button[aria-label='Hide password'] {
 .player-v1-root .cursor-pointer {
 	cursor: pointer;
 }
+
+/* A locked pane already says "sign in to use this": dimming its controls twice
+   drops the label contrast under AA, and the pane is inert anyway. */
+[inert] .tier-seg:has(.tier-btn:disabled) {
+opacity: 1;
+}
+[inert] .tier-btn {
+color: #ffffffa6;
+}
+
+/* The selected tier sits on the lime thumb, so its ink has to be dark: the
+   theme's foreground token is a pale green and only reaches 1.4:1 up there. */
+.tier-seg .tier-btn.active {
+color: #0b1400;
+}
+
+/* The thumb is positioned by --i even when nothing is selected, which paints
+   lime behind a label nobody clicked. Show it only when a tier is really on. */
+.tier-seg.is-set:not(:has(.tier-btn.active)) .tier-thumb {
+display: none;
+}

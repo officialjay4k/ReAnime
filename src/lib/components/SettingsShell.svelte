@@ -921,10 +921,10 @@
 				class="settings-section c-vqvdfg"
 				style="position: relative;"
 			>
-				<div class="section-inner c-vqvdfg" class:blur-content={!signedIn}>
-					<h2 class="section-heading animate-fade-in-up c-vqvdfg" style="animation-delay: 100ms;">
+				<div class="section-inner c-vqvdfg" class:blur-content={!signedIn} inert={!signedIn} aria-hidden={!signedIn}>
+					<h1 class="section-heading animate-fade-in-up c-vqvdfg" style="animation-delay: 100ms;">
 						Account
-					</h2>
+					</h1>
 					<div class="user-card animate-fade-in-up c-vqvdfg" style="animation-delay: 150ms;">
 						<input
 							type="file"
@@ -1146,11 +1146,11 @@
 				class="settings-section c-vqvdfg"
 			>
 				<div class="section-inner c-vqvdfg">
-					<h2 class="section-heading animate-fade-in-up c-vqvdfg" style="animation-delay: 100ms;">
+					<h1 class="section-heading animate-fade-in-up c-vqvdfg" style="animation-delay: 100ms;">
 						Preferences
-					</h2>
+					</h1>
 					<div class="pref-grid animate-fade-in-up c-vqvdfg" style="animation-delay: 150ms;">
-						<h3 class="pref-group-title pref-guest c-vqvdfg">Playback</h3>
+						<h2 class="pref-group-title pref-guest c-vqvdfg">Playback</h2>
 						<div class="pref-item pref-guest c-vqvdfg">
 							<div class="pref-desc c-vqvdfg">
 								<h3>Auto play</h3>
@@ -1218,7 +1218,7 @@
 								> <span class="pref-label c-vqvdfg">Prefer Dub</span>
 							</div>
 						</div>
-						<h3 class="pref-group-title c-vqvdfg">Display</h3>
+						<h2 class="pref-group-title c-vqvdfg">Display</h2>
 						<div class="pref-item c-vqvdfg">
 							<div class="pref-desc c-vqvdfg">
 								<h3>Show comments</h3>
@@ -1311,7 +1311,7 @@
 								> <span class="pref-label c-vqvdfg">Disable Ads</span>
 							</div>
 						</div>
-						<h3 class="pref-group-title c-vqvdfg">Notifications</h3>
+						<h2 class="pref-group-title c-vqvdfg">Notifications</h2>
 						<div class="pref-item c-vqvdfg">
 							<div class="pref-desc c-vqvdfg">
 								<h3>Browser Notifications</h3>
@@ -1465,7 +1465,7 @@
 								>
 							</div>
 						</div>
-						<h3 class="pref-group-title c-vqvdfg">Privacy</h3>
+						<h2 class="pref-group-title c-vqvdfg">Privacy</h2>
 						<div class="pref-item c-vqvdfg">
 							<div class="pref-desc c-vqvdfg">
 								<h3>Who can see your watchlist</h3>
@@ -1621,7 +1621,7 @@
 								<span class="pref-label tier-note c-vqvdfg">Anyone can see it</span>
 							</div>
 						</div>
-						<h3 class="pref-group-title c-vqvdfg">Tracking</h3>
+						<h2 class="pref-group-title c-vqvdfg">Tracking</h2>
 						<div class="pref-item pref-full c-vqvdfg" style="position: relative;">
 							<div class="lock-overlay animate-in duration-300 fade-in c-vqvdfg">
 								<div class="lock-overlay-content c-vqvdfg">
@@ -1666,9 +1666,9 @@
 				class="settings-section c-vqvdfg"
 				style="position: relative;"
 			>
-				<div class="section-inner c-vqvdfg" class:blur-content={!signedIn}>
+				<div class="section-inner c-vqvdfg" class:blur-content={!signedIn} inert={!signedIn} aria-hidden={!signedIn}>
 					<div class="sync-heading-row animate-fade-in-up c-vqvdfg" style="animation-delay: 100ms;">
-						<h2 class="section-heading c-vqvdfg" style="margin-bottom: 0;">Sync</h2>
+						<h1 class="section-heading c-vqvdfg" style="margin-bottom: 0;">Sync</h1>
 						<div class="relative inline-block c-vqvdfg">
 							<button class="sync-service-trigger c-vqvdfg" title="Switch sync service"
 								><img src="/anilist.svg" alt="" class="sync-service-logo c-vqvdfg" />
@@ -1990,10 +1990,10 @@
 				class="settings-section c-vqvdfg"
 				style="position: relative;"
 			>
-				<div class="section-inner c-vqvdfg" class:blur-content={!signedIn}>
-					<h2 class="section-heading animate-fade-in-up c-vqvdfg" style="animation-delay: 100ms;">
+				<div class="section-inner c-vqvdfg" class:blur-content={!signedIn} inert={!signedIn} aria-hidden={!signedIn}>
+					<h1 class="section-heading animate-fade-in-up c-vqvdfg" style="animation-delay: 100ms;">
 						Security
-					</h2>
+					</h1>
 					<form class="profile-form animate-fade-in-up c-vqvdfg" style="animation-delay: 150ms;">
 						<div class="form-field c-vqvdfg">
 							<label for="current-pw">Current Password</label>
