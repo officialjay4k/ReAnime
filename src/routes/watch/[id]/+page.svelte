@@ -437,6 +437,36 @@
 	// names it: the fetch starts while the island is still loading instead of after it
 	// mounts, which is most of the gap between first paint and the first frame.
 	const manifestPreload = $derived(!resolvePreload && STREAM.startsWith('/api/') ? STREAM : null);
+
+// Walks the playlist chain the player is about to walk, starting at parse time:
+// master, then the first variant's media playlist, then its key and its opening
+// fragment. The player's own requests for those land in the HTTP cache instead of
+// on the network, which is most of the gap between first paint and first frame.
+const STREAM_BOOT = `function boot(url){
+function get(u){return fetch(u,{credentials:'same-origin'}).then(function(r){return r.ok?r.text():'';}).catch(function(){return '';});}
+get(url).then(function(master){
+if(!master) return;
+var lines=master.split('\\n'), variant='';
+for(var i=0;i<lines.length;i++){
+var line=lines[i].trim();
+if(line && line.charAt(0)!=='#' && line.indexOf('/api/')===0){variant=line;break;}
+}
+if(!variant) return;
+return get(variant).then(function(media){
+if(!media) return;
+var rows=media.split('\\n'), seg='', key='';
+for(var j=0;j<rows.length;j++){
+var row=rows[j].trim();
+if(row.indexOf('#EXT-X-KEY')===0){
+var m=row.match(/URI="([^"]+)"/);
+if(m) key=m[1];
+} else if(row && row.charAt(0)!=='#'){ seg=row; break; }
+}
+if(key) fetch(key,{credentials:'same-origin'}).catch(function(){});
+if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
+});
+}).catch(function(){});
+}`;
 	// A resolve answer that carried its playlist needs no fetch at all: the player gets a
 	// blob and asks for the first segment on the same tick it mounts. The object URL is
 	// revoked with the source it belongs to, so switching servers cannot leak it.
@@ -1238,6 +1268,7 @@
 		<link rel="preload" as="fetch" crossorigin="anonymous" href={resolvePreload} />
 	{:else if manifestPreload}
 		<link rel="preload" as="fetch" href={manifestPreload} />
+		{@html `<script>(${STREAM_BOOT})(${JSON.stringify(manifestPreload)})</script>`}
 	{/if}
 	<meta
 		name="description"
