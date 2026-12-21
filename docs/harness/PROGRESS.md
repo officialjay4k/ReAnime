@@ -4634,14 +4634,15 @@ deltas the owner reports.
 ## 2026-12-16 — public profile item (1 of the remaining queue)
 
 Done: all three public-profile surfaces cloned from live captures and deployed.
+
 - Level crest → `PROFILE STATS` radar card (`GRIND/YAPPER/SUPPORT/BINGE/STREAK`, `▾ value` chips,
   `USR_ID // @NAME`, dashed rule, footer brand + `DATA_LINK_SECURE / SYS.REPORT`, floating tools).
 - Name row → `Profile options` dropdown (`Also known as #handle`, `Copy Profile URL`) + activity link.
 - XP block → `XP details and daily limits` line under the bar.
 - `/@name/activity` → past-year heatmap, library donut + percentage bars, `30 days | 90 days | 1 year |
-  All time` tabs, six tiles, `Watch time` / `Top genres` / `When they watch` / `Most watched` panels.
-All numbers come from the real `/api/v1/public/<name>/stats` payload; both v2 accounts are empty, so the
-page renders the reference's empty-state wording rather than invented data.
+All time` tabs, six tiles, `Watch time` / `Top genres` / `When they watch` / `Most watched` panels.
+  All numbers come from the real `/api/v1/public/<name>/stats` payload; both v2 accounts are empty, so the
+  page renders the reference's empty-state wording rather than invented data.
 
 Reference captures kept in `docs/parity/ref-{profile,profile-public,activity,stats-card}-1440.png`,
 our captures in `docs/parity/ours-{profile,stats-card}-*.png` and `ours-activity-1440.png`.
@@ -4698,3 +4699,30 @@ later. A follow-up push re-runs the check.
   (`pb-28`, `lg:pb-16`), so the footer is no longer covered.
 - Verified live on `5e856fb`: banner 384/208, avatar 144/96, watchlist title left and count
   right, stats card 360×399 with `LVL 1`, a 1px rule, the arc and dot texture and 44px tools.
+
+## Watch-page latency pass (2026-12-21, evening)
+
+**Done.** The watch payload now reports its own phase costs (`timing`), the pin
+store keeps entries for an hour, the catalog sweep runs every half hour with 16
+workers, and the deploy check retries a chunk 404 instead of failing on the
+window where a deploy has replaced the asset set but not every PoP's document.
+
+**Measured on the live worker.** `/api/v1/watch` spends 0.19–0.38 s in the pin
+read; hydration and the catalog lookup report 0 ms inside the handler because
+the store is initialised at module scope, so a fresh isolate pays ~1 s before
+any handler runs. Warm isolates answer the page in 0.35 s, cold ones in
+1.09–1.40 s. The relay is not the problem: master 0.16 s, video playlist 0.20 s
+and a 1.5 MB segment 0.38 s, all edge-cached.
+
+**First frame** is 3.0–5.0 s in the probe (one run in four loses the frame to a
+provider hiccup). Opening playback on the smallest rung was tried and reverted:
+it produced no measurable gain and two frameless runs.
+
+**Next.** Make the document cache hit inside the worker (`edge.hits` stays 0),
+then prefetch the media playlist and the AES key from the watch page head so the
+player's chain starts during JavaScript download. Details in
+`docs/WATCH_LATENCY.md`.
+
+**Skipped.** The Notion page: the workspace has no ReAnime page (search for
+`ReAnime` and `anime` returns nothing) and the CloudHub tree is out of scope for
+this repo, so the findings live in `docs/WATCH_LATENCY.md`.
