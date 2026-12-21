@@ -1557,7 +1557,7 @@ const facetList =
 	(ctx) =>
 		ok({ values: facetValues(kind, ctx.url.searchParams.get('q') ?? '') });
 
-const getRadio: Handler = () => ok(radio.state);
+const getRadio: Handler = async () => ok(await radio.state());
 
 const searchFilters: Handler = () => ok({ success: true, ...filterVocabulary() });
 

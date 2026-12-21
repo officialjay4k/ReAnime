@@ -104,6 +104,9 @@
 		requester: string | null;
 		art: string;
 		duration: number;
+		album?: string;
+		stream?: string;
+		live?: boolean;
 	}
 	interface RadioState {
 		now: (Track & { elapsed: number; listeners: number }) | null;
@@ -273,8 +276,13 @@
 						<div class="rd-mini-meta c-87anbi">
 							<div class="rd-mini-title c-87anbi">
 								<i class="rd-mini-dot c-87anbi"></i>{radio.now!.title}
+								{#if radio.now!.live}<span class="rd-mini-live c-87anbi">LIVE</span>{/if}
 							</div>
-							<div class="rd-mini-sub c-87anbi">{radio.now!.artist} · {radio.now!.source}</div>
+							<div class="rd-mini-sub c-87anbi">
+								{radio.now!.artist}{radio.now!.album
+									? ` · ${radio.now!.album}`
+									: ` · ${radio.now!.source}`}
+							</div>
 						</div>
 						<span class="rd-mini-time c-87anbi" aria-hidden="true">{fmt(radio.now!.duration)}</span>
 						<div aria-hidden="true" class="rd-eq rd-mini-eq c-87anbi">
@@ -464,7 +472,12 @@
 								<span class="rd-tune-hint c-87anbi">live</span>
 							</button>
 						</div>
-						<audio bind:this={audio} src="/audio/radio-preview.wav" loop preload="none"></audio>
+						<audio
+							bind:this={audio}
+							src={radio?.now?.stream ?? '/audio/radio-preview.wav'}
+							loop
+							preload="none"
+						></audio>
 					</section>
 
 					<section class="sd-sec sd-tracks c-87anbi">
@@ -570,6 +583,17 @@
 {/if}
 
 <style>
+	.rd-mini-live {
+		margin-left: 6px;
+		padding: 1px 4px;
+		border-radius: 3px;
+		background: rgb(239 68 68 / 0.18);
+		color: #f87171;
+		font-size: 8px;
+		font-weight: 700;
+		letter-spacing: 0.08em;
+	}
+
 	.rd-mini.is-off {
 		opacity: 0.75;
 		gap: 8px;
