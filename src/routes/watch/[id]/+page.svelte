@@ -1,4 +1,5 @@
 <script lang="ts">
+	import EpisodeTags from '$lib/components/EpisodeTags.svelte';
 	import { page } from '$app/state';
 	import { cleanText } from '$lib/utils/text';
 	import { etDateTime } from '$lib/format/time';
@@ -95,11 +96,11 @@
 	const namedServerId = $derived<string>(pickedServer ?? data.server ?? '');
 	const activeServerId = $derived<string>(
 		(namedServerId &&
-			servers.some(
-				(s: any) =>
-					String(s.id) === namedServerId &&
-					((s.language ?? 'sub') === lang || /^h-?sub$/i.test(String(s.label ?? '').trim()))
-			)
+		servers.some(
+			(s: any) =>
+				String(s.id) === namedServerId &&
+				((s.language ?? 'sub') === lang || /^h-?sub$/i.test(String(s.label ?? '').trim()))
+		)
 			? namedServerId
 			: '') ||
 			selectedServer?.id ||
@@ -1220,8 +1221,11 @@
 							type="button"
 							onclick={() => pickSource(audio, option.id, option.lang)}
 							title={option.provider ? `${option.label} (${option.provider})` : option.label}
-							class="server-btn-enhanced inline-flex h-[30px] min-w-[74px] cursor-pointer items-center justify-center rounded-lg border px-2 text-[11px] font-semibold tracking-wide transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary {isActiveSource(audio, option.id)
-                                                                								? 'border-primary/40 bg-primary/15 text-primary'
+							class="server-btn-enhanced inline-flex h-[30px] min-w-[74px] cursor-pointer items-center justify-center rounded-lg border px-2 text-[11px] font-semibold tracking-wide transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary {isActiveSource(
+								audio,
+								option.id
+							)
+								? 'border-primary/40 bg-primary/15 text-primary'
 								: 'border-white/10 bg-white/5 text-white/45 hover:text-white'}"
 							aria-pressed={isActiveSource(audio, option.id)}
 							aria-label="Switch to {option.label} server">{option.label}</button
@@ -1239,8 +1243,11 @@
 							type="button"
 							onclick={() => pickSource(audio, option.id, option.lang)}
 							title={option.provider ? `${option.label} (${option.provider})` : option.label}
-							class="server-btn-enhanced inline-flex h-[30px] min-w-[74px] cursor-pointer items-center justify-center rounded-lg border px-2 text-[11px] font-semibold tracking-wide transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary {isActiveSource(audio, option.id)
-                                                                								? 'border-primary/40 bg-primary/15 text-primary'
+							class="server-btn-enhanced inline-flex h-[30px] min-w-[74px] cursor-pointer items-center justify-center rounded-lg border px-2 text-[11px] font-semibold tracking-wide transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary {isActiveSource(
+								audio,
+								option.id
+							)
+								? 'border-primary/40 bg-primary/15 text-primary'
 								: 'border-white/10 bg-white/5 text-white/45 hover:text-white'}"
 							aria-pressed={isActiveSource(audio, option.id)}
 							aria-label="Switch to {option.label} server">{option.label}</button
@@ -2241,6 +2248,12 @@
 															<span class="ep-title-num">{pad2(ep.number)}.</span>
 															{ep.title ?? `Episode ${ep.number}`}
 														</h3>
+														<EpisodeTags
+															sub={Boolean(ep.sub)}
+															dub={Boolean(ep.dub)}
+															filler={Boolean(ep.filler)}
+															recap={Boolean(ep.recap)}
+														/>
 													</div>
 													<p
 														class="ep-desc {ep.description ? '' : 'is-empty'} {shields &&

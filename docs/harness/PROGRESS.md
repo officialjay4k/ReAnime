@@ -1,3 +1,10 @@
+## Phase pass — episode tags restored
+
+Done: sub/dub/filler chips back on episode cards, driven by per-episode flags,
+CSS copied from the reference (see DECISIONS). Text fields now have no focus
+highlight at all — the settings rule that recoloured the border to the accent
+is gone. Next: the Sub/Dub filter buttons in the episode list header.
+
 # Harness progress
 
 Living log. Read this first if the session restarts.
@@ -4038,16 +4045,16 @@ Tests: 519 pass, `svelte-check` 0 errors.
 
 `?ep=98&lang=sub&server=HD-6`, 1440, guest, 15 s after load:
 
-| check | result |
-| --- | --- |
-| SUB row | `HD-2, HD-1, HD-4, HD-5, HD-6*, HD-7` — named server pressed |
-| DUB row | `HD-2, HD-1, HD-3, HD-4, HD-5, HD-6` — nothing pressed (sub is playing) |
-| HD row | `H-SUB` |
-| chip size | 74×30 on every chip, 11 px semibold |
-| presence | `1 WATCHING` for a signed-out tab |
-| subtitle menu | Off, English ×4, Portuguese, Spanish, Arabic, Subtitle Settings |
-| playback | `readyState 4`, `paused` — the reference's stored default is `autoPlay:false`, so this is parity, not a stall |
-| page errors | none |
+| check         | result                                                                                                        |
+| ------------- | ------------------------------------------------------------------------------------------------------------- |
+| SUB row       | `HD-2, HD-1, HD-4, HD-5, HD-6*, HD-7` — named server pressed                                                  |
+| DUB row       | `HD-2, HD-1, HD-3, HD-4, HD-5, HD-6` — nothing pressed (sub is playing)                                       |
+| HD row        | `H-SUB`                                                                                                       |
+| chip size     | 74×30 on every chip, 11 px semibold                                                                           |
+| presence      | `1 WATCHING` for a signed-out tab                                                                             |
+| subtitle menu | Off, English ×4, Portuguese, Spanish, Arabic, Subtitle Settings                                               |
+| playback      | `readyState 4`, `paused` — the reference's stored default is `autoPlay:false`, so this is parity, not a stall |
+| page errors   | none                                                                                                          |
 
 Note for the next session: `scripts/verify-deploy.mjs` can report `FAILED … 404 chunk`
 and `live build is <old>` in the seconds right after an upload, because the edge is

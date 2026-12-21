@@ -1985,6 +1985,7 @@ read as "removed"; it now carries the reference's exact
 text-sky-300 uppercase` chip, text `Dub`, in an undimmed row. Episode tiles keep
 the upstream tooltip-only language, as recorded in
 `docs/reanime-notes/episode-badges/FINDINGS.md`.
+
 ## Guests are counted in presence (2026-12-18)
 
 The page used to skip the presence beat for signed-out viewers, so a guest saw
@@ -2009,3 +2010,36 @@ No 5-second seek, frame step, T or N/P exists in it, so none was added: our
 handler already matches that set and only adds keys the reference leaves free
 (j/l, volume arrows, Home/End, i, speed, digits). Adding more would be a
 deviation, not parity.
+
+## Episode tags: the badges were real, my earlier check was wrong
+
+An earlier round removed the `Sub` / `Dub` / `Filler` chips after a DOM sweep
+found none. That sweep only looked at leaf text nodes matching `^(sub|dub)$`,
+and the real chip always carries an SVG, so it has children and never matched.
+The badges do exist; the check was broken, not the site.
+
+Reference markup, observed on `/watch/magical-girl-raising-project-restart-3de9fa`:
+
+```html
+<div class="ep-tags">
+	<span class="ep-tag sub" title="Subbed"
+		><svg class="lucide-captions h-2.5 w-2.5">…</svg> Sub</span
+	>
+	<span class="ep-tag dub" title="Dubbed"><svg class="lucide-mic h-2.5 w-2.5">…</svg> Dub</span>
+</div>
+```
+
+Cards there hold exactly one language chip: `sub` when the episode is subbed
+(even if it is also dubbed — ep 4 of that series is both and still shows only
+`Sub`), `dub` only when the episode is dub-only (ep 5). Filler is additive and
+its own colour. CSS copied verbatim: `.ep-tag` is a 0.16rem x 0.42rem chip with
+`clip-path: polygon(4px 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%, 0 4px)`,
+`0.56rem` / `800` / `0.08em`, `.sub` = `rgb(63 63 70)` on `rgb(228 228 231)`,
+`.dub` = `var(--primary)` on `rgb(4 20 10)`, `.filler` = `rgb(245 158 11)` on
+`rgb(26 18 5)`.
+
+`EpisodeTags.svelte` renders it from the episode payload (`sub`, `dub`,
+`filler`, `recap`) and skips itself when there is nothing to say. Verified in
+the browser: cards 01-04 read `ep-tag sub`, card 05 reads `ep-tag dub`, and the
+computed chip is `rgb(63, 63, 70)` / `8.96px` / `polygon(4px 0px, …)`, matching
+the reference.
