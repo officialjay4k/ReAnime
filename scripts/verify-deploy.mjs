@@ -40,6 +40,21 @@ const get = async (path) => {
 	return res;
 };
 
+/**
+ * A brand-new asset can answer 404 for a few seconds after the deploy: the Worker
+ * already serves the new document while the asset store is still handing the file
+ * to every colo. That window used to fail the deploy job even though the site was
+ * fine a minute later, so chunk lookups retry with a short backoff.
+ */
+const getAsset = async (path, tries = 6, waitMs = 1500) => {
+	let res = await get(path);
+	for (let i = 1; i < tries && res.status === 404; i++) {
+		await new Promise((resolve) => setTimeout(resolve, waitMs * i));
+		res = await get(path);
+	}
+	return res;
+};
+
 // 1. The health answer says which build is serving.
 let health = null;
 try {
@@ -94,7 +109,7 @@ for (const page of pages) {
 	for (const ref of refs) {
 		if (seen.has(ref)) continue;
 		seen.add(ref);
-		const res = await get(ref);
+		const res = await getAsset(ref);
 		if (res.status !== 200) missing.push(`${res.status} ${ref}`);
 	}
 	if (missing.length) {
