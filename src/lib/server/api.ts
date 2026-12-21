@@ -109,6 +109,7 @@ import {
 	newOnSitePayload,
 	upcomingPayload
 } from '$lib/server/home';
+import { topAnimeLive } from '$lib/server/top-live';
 import { bumpViews, feedArticle, feedArticles, flushViews } from '$lib/server/news-feed';
 import {
 	addRequest,
@@ -1288,11 +1289,14 @@ const statusBoard: Handler = () => {
 	});
 };
 
-const topAnime: Handler = (ctx) => {
+const topAnime: Handler = async (ctx) => {
 	const period = ctx.url.searchParams.get('period') ?? 'today';
 	const limit = pageLimit(ctx.url.searchParams.get('limit'), 10);
-	// Ranking is derived from the catalogue snapshot on every request; nothing is
-	// pinned to an editorial order captured from another site.
+	// The reference ranks the same AniList shelf it shows: currently releasing
+	// shows by trending. Asking AniList live keeps the front page on today's list
+	// instead of a snapshot of somebody's older one.
+	const live = await topAnimeLive(limit);
+	if (live.length) return ok({ cached: true, period, data: live });
 	return ok({ cached: false, period, data: ranked(periodBucket(period), limit).map(cardShape) });
 };
 

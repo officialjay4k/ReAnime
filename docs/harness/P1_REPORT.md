@@ -3,6 +3,33 @@
 Each item: what the reference does, measured from the live site on 2026-12-16,
 and what changed here. Raw measurements live in `docs/reanime-notes/p1/`.
 
+## 1. Carousel — the same shelf, and the same truncation
+
+**Reference.** The hero title is `mb-4 line-clamp-1 text-2xl leading-tight font-bold
+text-white sm:text-4xl lg:text-5xl` — one line at every width, 60 px tall at 1440
+with a 48 px font, and the clamp's own ellipsis when the title runs long. Rail
+cards use `py-1 text-[13px] font-medium whitespace-nowrap text-white truncate`
+(`text-overflow: ellipsis`, measured at 132 px).
+
+The shelf itself is AniList's trending shelf of currently releasing shows. Their
+`GET /api/v1/top/anime?period=today&limit=10` opens with **Black Clover Season 2**
+(popularity 121598), then ONE PIECE, Black Clover, The Apothecary Diaries Season 3,
+Overgeared. AniList `Page.media(type:ANIME, status:RELEASING, sort:TRENDING_DESC)`
+returns Black Clover Season 2 first at popularity 122092 — the same show, the same
+order, the numbers drifting only as AniList's counters move. `period=week|month|all`
+return the same shelf with rank 3 swapping, so one live query serves all four.
+
+**This build.** `src/lib/server/top-live.ts` asks that query once a minute (30 rows,
+60 s cache, 5 s timeout) and maps it to the card shape; `/api/v1/top/anime` serves
+it and only falls back to the local ranking when AniList cannot answer. The hero
+title now carries the reference's class string verbatim. Verified: our `/home` hero
+opens with the same ten titles in the same order, one line tall at 390 px.
+
+The ids the shelf mints are `slug-<base36 id padded to 6>`, the shape the detail
+resolver already strips, so every slide opens. `/anime/<id>` used to 404 on any slug
+the mirror had not captured; it now resolves through AniList and only 404s when the
+resolver finds nothing (checked both ways).
+
 ## 6. Header — language switch, JP fallback, scroll fade
 
 **Reference.** The switch is one `<button class="title-lang" aria-pressed>` with a

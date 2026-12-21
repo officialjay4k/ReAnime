@@ -80,10 +80,11 @@ function seoFor(anime: any, slug: string, origin: string) {
  * relations and recommendation ids the preview page needs.
  */
 export const load: PageServerLoad = async ({ params, cookies, url }) => {
+	// A slug the mirror never captured is still a real title: the resolver below
+	// reaches AniList for it, so an unknown slug is not a 404 by itself.
 	const canonical = canonicalSlug(params.id);
-	if (!canonical) throw error(404, 'Anime not found');
 	// Legacy mirror ids move to the id the original site serves, keeping the query.
-	if (canonical !== params.id) throw redirect(308, `/anime/${canonical}${url.search}`);
+	if (canonical && canonical !== params.id) throw redirect(308, `/anime/${canonical}${url.search}`);
 
 	const mirrored = detailFor(params.id);
 	let detail = mirrored ? await withSynopsis(mirrored) : null;
