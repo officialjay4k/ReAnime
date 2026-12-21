@@ -123,7 +123,7 @@
 
 				<div class="pf-meta">
 					<div class="pf-name-row">
-						<h1 class="pf-name {tier.nameTrophyClass}">{user?.displayName || user?.username}</h1>
+						<h1 class="pf-name">{user?.displayName || user?.username}</h1>
 						<div class="pf-icons">
 							<div class="pf-options">
 								<button
@@ -241,7 +241,7 @@
 						><span class="font-bold text-white tabular-nums">{items.length}</span> anime</span
 					>
 				</h2>
-				{#if !data.watchlistPrivate && items.length}
+				{#if !data.watchlistPrivate}
 					<div class="folder-embla overflow-hidden">
 						<div class="flex gap-2">
 							{#each TABS as entry (entry.name)}
@@ -372,27 +372,26 @@
 	.pf-banner {
 		height: 330px;
 		position: relative;
-		background: linear-gradient(#0a0b12, #0d0f1a, #07080c);
+		background: #070708;
 	}
 	.pf-banner::before {
 		content: '';
 		position: absolute;
 		inset: 0;
-		background-image: radial-gradient(rgba(255, 255, 255, 0.12) 1px, transparent 1px);
-		background-size: 12px 12px;
-		opacity: 0.5;
+		background-image:
+			radial-gradient(1.5px 1.5px at 18% 32%, rgb(255 255 255 / 0.3), transparent 100%),
+			radial-gradient(1px 1px at 63% 18%, rgb(255 255 255 / 0.22), transparent 100%),
+			radial-gradient(1.5px 1.5px at 42% 62%, rgb(255 255 255 / 0.16), transparent 100%),
+			radial-gradient(1px 1px at 82% 48%, rgb(255 255 255 / 0.24), transparent 100%),
+			radial-gradient(1px 1px at 9% 76%, rgb(255 255 255 / 0.18), transparent 100%),
+			radial-gradient(1px 1px at 74% 82%, rgb(255 255 255 / 0.14), transparent 100%);
+		background-repeat: no-repeat;
 	}
 	.pf-banner::after {
 		content: '';
 		position: absolute;
 		inset: 0;
-		background:
-			radial-gradient(
-				60% 50% at 50% 100%,
-				color-mix(in oklab, var(--primary) 40%, transparent) 0%,
-				transparent 80%
-			),
-			radial-gradient(100% 80% at 50% 30%, transparent 50%, rgba(5, 6, 9, 0.75) 100%);
+		background: linear-gradient(transparent 45%, #070708 100%);
 	}
 	.pf-wrap {
 		position: relative;

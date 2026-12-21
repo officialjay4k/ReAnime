@@ -50,6 +50,18 @@
 	let userMenu = $state(false);
 	let notifMenu = $state(false);
 
+	/** The dropdown greets with "Joined 4 months ago", so the shell does the maths. */
+	function joinedAgo(iso?: string) {
+		if (!iso) return 'recently';
+		const days = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 86400000));
+		if (days < 1) return 'today';
+		if (days < 30) return `${days} day${days === 1 ? '' : 's'} ago`;
+		const months = Math.round(days / 30);
+		if (months < 12) return `${months} month${months === 1 ? '' : 's'} ago`;
+		const years = Math.max(1, Math.round(months / 12));
+		return `${years} year${years === 1 ? '' : 's'} ago`;
+	}
+
 	$effect(() => {
 		const onScroll = () => (depth = Math.min(1, Math.max(0, window.scrollY) / 150));
 		onScroll();
@@ -536,20 +548,106 @@
 					</button>
 					{#if userMenu}
 						<div class="user-menu c-1xr3cp0">
-							<div class="px-3 py-2">
-								<div class="text-sm font-semibold text-white">{user.username}</div>
-								<div class="text-[11px] text-gray-500">
-									Level {user.level} · {user.selenite} Selenite
+							<div class="user-menu-head">
+								<img src={user.pfp || '/rover.jpg'} alt="" class="user-menu-avatar" />
+								<div class="user-menu-id">
+									<span class="user-menu-name">{user.name || user.username}</span>
+									<span class="user-menu-email">{user.email ?? ''}</span>
+									<span class="user-menu-joined">Joined {joinedAgo(user.joinDate)}</span>
 								</div>
 							</div>
-							<a class="user-menu-item" href="/profile">Profile</a>
-							<a class="user-menu-item" href="/@{user.username}">Public Profile</a>
-							<a class="user-menu-item" href="/watchlist">Watchlist</a>
-							<a class="user-menu-item" href="/lists">My Lists</a>
-							<a class="user-menu-item" href="/shop">Shop</a>
-							<a class="user-menu-item" href="/friends">Friends</a>
-							<a class="user-menu-item" href="/continue-watching">Continue Watching</a>
-							<a class="user-menu-item" href="/notifications">Notifications</a>
+							<a class="user-menu-item" href="/profile"
+								><svg
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="2"
+									aria-hidden="true"
+									><path
+										d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"
+									/></svg
+								><span>Profile</span></a
+							>
+							<a class="user-menu-item" href="/@{user.username}"
+								><svg
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="2"
+									aria-hidden="true"
+									><path
+										d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14 21 3"
+									/></svg
+								><span>Public Profile</span></a
+							>
+							<a class="user-menu-item" href="/watchlist"
+								><svg
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="2"
+									aria-hidden="true"
+									><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" /></svg
+								><span>Watchlist</span></a
+							>
+							<a class="user-menu-item" href="/lists"
+								><svg
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="2"
+									aria-hidden="true"
+									><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" /></svg
+								><span>My Lists</span></a
+							>
+							<a class="user-menu-item" href="/shop"
+								><svg
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="2"
+									aria-hidden="true"
+									><path
+										d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0"
+									/></svg
+								><span>Shop</span></a
+							>
+							<a class="user-menu-item" href="/friends"
+								><svg
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="2"
+									aria-hidden="true"
+									><path
+										d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 7a4 4 0 1 0 0 8 4 4 0 0 0 0-8M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"
+									/></svg
+								><span>Friends</span></a
+							>
+							<a class="user-menu-item" href="/continue-watching"
+								><svg
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="2"
+									aria-hidden="true"
+									><path
+										d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"
+									/></svg
+								><span>Continue Watching</span></a
+							>
+							<a class="user-menu-item" href="/notifications"
+								><svg
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="2"
+									aria-hidden="true"
+									><path
+										d="M10.268 21a2 2 0 0 0 3.464 0M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"
+									/></svg
+								><span>Notifications</span></a
+							>
 							<button class="user-menu-item w-full text-left" type="button" onclick={signOut}
 								>Sign out</button
 							>
