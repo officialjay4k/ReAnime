@@ -2496,11 +2496,12 @@ const watchData: Handler = async (ctx) => {
 	// Titles outside the 292-row snapshot are synthesised from the search catalogue,
 	// so the watch page has to read the same source the detail page does.
 	const t0 = Date.now();
-	await initStore();
-	const hydrate = Date.now() - t0;
 	const tCatalog = Date.now();
 	const anime = resolveAnime(ctx.params.slug) ?? animeFor(ctx.params.slug) ?? undefined;
-	if (!anime) return ok({ success: true, anime: null, episodes: [], servers: [], subtitles: [] });
+	if (!anime) {
+		await initStore();
+		return ok({ success: true, anime: null, episodes: [], servers: [], subtitles: [] });
+	}
 	const eps = episodesFor(anime);
 	// The counter is the number of rows this list marks as dubbed, so the header and
 	// the per-episode badges cannot disagree.
@@ -2508,6 +2509,21 @@ const watchData: Handler = async (ctx) => {
 	const user = currentUser(ctx.cookies)?.user;
 	const lang = ctx.url.searchParams.get('lang') === 'dub' ? 'dub' : 'sub';
 	const requested = ctx.params.episode ?? ctx.url.searchParams.get('ep');
+	// Pins live in their own table, so the read does not need the document. Starting it
+	// before the store loads makes a cold isolate pay the Postgres handshake once, in
+	// parallel with the document read, instead of twice in series.
+	const earlyDeadline = <T>(work: Promise<T>, ms: number) =>
+		Promise.race([work, new Promise<null>((resolve) => setTimeout(() => resolve(null), ms))]);
+	const earlyEp =
+		requested && requested !== 'latest' ? String(requested) : String(eps[0]?.episode_id ?? '1');
+	const earlyNumber = Number(eps.find((e) => String(e.episode_id) === earlyEp)?.number ?? earlyEp);
+	const earlyPins = Promise.all([
+		earlyDeadline(readPin(pinKey(String(anime.anime_id), earlyNumber, 'sub')), 2_000),
+		earlyDeadline(readPin(pinKey(String(anime.anime_id), earlyNumber, 'dub')), 2_000)
+	]).catch(() => [null, null] as [null, null]);
+	const tHydrate = Date.now();
+	await initStore();
+	const hydrate = Date.now() - tHydrate;
 	// No episode in the URL means "resume": the newest progress row wins, and a
 	// viewer with no history starts at the first episode. `ep=latest` follows the
 	// airing order, which is what the "latest episode" cards link to.
@@ -2535,16 +2551,15 @@ const watchData: Handler = async (ctx) => {
 	let servers = uploaded;
 	const tPin = Date.now();
 	if (!uploaded.length) {
-		// A pin is a shortcut, not a dependency: if the pool is busy the page must still
-		// paint, so the read gets a deadline and a miss falls back to a resolve.
-		const deadline = <T>(work: Promise<T>, ms: number) =>
-			Promise.race([work, new Promise<null>((resolve) => setTimeout(() => resolve(null), ms))]);
-		// The first read in a colo pays the Postgres handshake (PG_CONNECT_TIMEOUT is
-		// 1500ms); every read after it comes off the colo cache in a few milliseconds.
-		const [subPin, dubPin] = await Promise.all([
-			deadline(readPin(pinKey(String(card.anime_id), episodeNumber, 'sub')), 1200),
-			deadline(readPin(pinKey(String(card.anime_id), episodeNumber, 'dub')), 1200)
-		]);
+		// The read started before the store loaded, so it is already in flight. Only a
+		// resume that moved the episode pays a second round trip.
+		const [subPin, dubPin] =
+			episodeNumber === earlyNumber
+				? await earlyPins
+				: await Promise.all([
+						earlyDeadline(readPin(pinKey(String(card.anime_id), episodeNumber, 'sub')), 2_000),
+						earlyDeadline(readPin(pinKey(String(card.anime_id), episodeNumber, 'dub')), 2_000)
+					]);
 		const pinned = [
 			...((subPin?.servers ?? []) as typeof uploaded),
 			...((dubPin?.servers ?? []) as typeof uploaded)
