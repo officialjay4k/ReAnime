@@ -1254,6 +1254,13 @@
       padding-inline: calc(var(--spacing) * 3);
     }
   }
+  @media (width >= 96rem) {
+    @container (width >= 1040px) {
+      .\32 xl\:\@\[1040px\]\:gap-3 {
+        gap: calc(var(--spacing) * 3);
+      }
+    }
+  }
   .rtl\:rotate-180:where(:dir(rtl), [dir="rtl"], [dir="rtl"] *) {
     rotate: 180deg;
   }

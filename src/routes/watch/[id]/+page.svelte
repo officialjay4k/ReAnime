@@ -1947,11 +1947,12 @@
 						</div>
 
 						<div class="tb-slot relative flex">
-							<a
-								href="/support"
+							<button
+								type="button"
 								class="tb-btn bg-card-background flex items-center justify-center gap-1 rounded-md px-2 py-1 text-zinc-300 transition-colors hover:bg-card-background/80 sm:px-2.5"
 								title="Report an Issue"
 								aria-label="Report an Issue"
+								onclick={() => (reportOpen = true)}
 							>
 								<svg
 									viewBox="0 0 24 24"
@@ -1965,7 +1966,7 @@
 									class="tb-label hidden text-[11px] leading-none font-semibold tracking-tight uppercase @[920px]:inline"
 									>Report</span
 								>
-							</a>
+							</button>
 						</div>
 					</div>
 				</div>
@@ -2524,7 +2525,11 @@
         episode={epNumber}
         onclose={() => (roomOpen = false)}
         oncreate={async (payload) => {
-                await createParty(payload);
                 roomOpen = false;
+                if (!session.user) {
+                        ui.authOpen = true;
+                        return;
+                }
+                await createParty(payload);
         }}
 />
