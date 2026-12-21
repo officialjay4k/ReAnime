@@ -226,9 +226,12 @@ export const GENRES = [
 ];
 
 interface PeopleMembership {
-	staff?: Record<string, number[]>;
-	characters?: Record<string, number[]>;
-	studios?: Record<string, number[]>;
+	/** 2 when the payload stores hex positions into `ids` instead of raw ids. */
+	v?: number;
+	ids?: number[];
+	staff?: Record<string, number[] | string>;
+	characters?: Record<string, number[] | string>;
+	studios?: Record<string, number[] | string>;
 }
 
 let peopleCache: {
@@ -246,10 +249,20 @@ let peopleCache: {
 function peopleIndex() {
 	if (!peopleCache) {
 		const data = loadSnapshot<PeopleMembership>('people-membership.json.gz');
-		const toMap = (src?: Record<string, number[]>) => {
+		const table = data.ids ?? [];
+		const toMap = (src?: Record<string, number[] | string>) => {
 			const out = new Map<string, Set<number>>();
-			for (const [name, ids] of Object.entries(src ?? {}))
+			for (const [name, value] of Object.entries(src ?? {})) {
+				// The harvest stores "4f,83,1a2": positions into the id table, because a
+				// million credits as JSON numbers would not fit in the Worker.
+				const ids = Array.isArray(value)
+					? value
+					: String(value)
+							.split(',')
+							.map((at) => table[Number.parseInt(at, 16)])
+							.filter((id) => typeof id === 'number');
 				out.set(name.toLowerCase(), new Set(ids));
+			}
 			return out;
 		};
 		const anilistBySlug = new Map<string, number>();

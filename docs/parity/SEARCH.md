@@ -44,3 +44,38 @@ reference does. With `Genres=Action` selected there, the chip row is the same
 78 px wide, and the counter still reads 5,767. The chip is 44 px tall under
 `(pointer: coarse)` because of the touch-target rule in `app.css`; the reference
 draws 28 px there too.
+
+### Whole-catalogue staff credits (2026-12-21)
+
+The staff filter used to match about half of what the reference matches: John Ledford
+248 against the reference's 517. Two mistakes in the harvest caused it, and both were
+in the AniList query rather than in the filter.
+
+1. `perPage: 50` on the nested `staff`/`characters` connections. AniList caps those
+   connections at 25 rows and answers without complaint, so only each title's first
+   page was ever stored. A deeper pagination loop looked like the fix, but the sizes
+   did not add up (a first page of 25 does not grow to 517 by paging a second page).
+2. `sort: RELEVANCE`. The reference stores AniList's *default* order: its own payload
+   for Akame ga Kill begins `Hozumi Gouda, Taku Iwasaki, Masahiro Gotou, Makoto Uezu,
+   John Ledford`, which is exactly what an unsorted `staff(perPage: 25)` returns;
+   sorting by relevance pushed the dub producer to slot 25+ and out of the index.
+
+`scripts/harvest-people-full.py` now takes one unsorted page per title (25 staff, 25
+cast, every studio) plus AniList's `name.alternative` list, because the site indexes
+people under the name it first ingested: the man credited as "Justin Cook" everywhere
+on the reference is "Justin Ryan Cook" on AniList today, and without the alias his
+count stayed at 26 against the reference's 355.
+
+Measured on the rebuilt blob (`data/people-membership.json.gz`, 1.9 MB gzip over 19,380
+titles, 43,545 staff names, 99,527 cast names, 2,331 studios):
+
+| staff | reference | ours |
+| --- | --- | --- |
+| John Ledford | 517 | 519 |
+| Justin Cook | 355 | 359 |
+| Colleen Clinkenbeard | 52 | 53 |
+| Youta Tsuruoka | 301 | 302 |
+
+The remaining difference is one to four titles per name: our catalogue holds a few
+titles the reference does not, so a name can pick up a credit there. `?staff=Justin+Cook`
+together with `?staff=Youta+Tsuruoka` answers 0 on both sites.
