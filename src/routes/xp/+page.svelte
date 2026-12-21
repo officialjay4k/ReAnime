@@ -668,5 +668,6 @@
 </div>
 
 <svelte:head>
+	<meta name="robots" content="noindex" />
 	<title>XP &amp; Level - Re:ANIME</title>
 </svelte:head>

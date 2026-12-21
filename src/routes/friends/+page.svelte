@@ -79,6 +79,7 @@
 </script>
 
 <svelte:head>
+	<meta name="robots" content="noindex" />
 	<title>Friends · Re:ANIME</title>
 	<meta name="description" content="Manage your ReAnime friends, requests and blocked accounts." />
 </svelte:head>

@@ -25,6 +25,7 @@ import { initSentry, captureError } from '$lib/server/sentry';
 import { feedArticles, setInlineFeeds } from '$lib/server/news-feed';
 import { edge as edgeApi } from '$lib/server/edge/app';
 import { harden } from '$lib/server/security-headers';
+import { sitemapRoute } from '$lib/server/sitemaps';
 
 /** Resolve `work`, or give up after `ms` so a stalled dependency cannot hang the request. */
 async function deadline<T>(work: Promise<T>, label: string, ms: number): Promise<T | undefined> {
@@ -203,6 +204,17 @@ export const handle: Handle = async ({ event, resolve }) => {
 	// The interface-locale cookie is written from `app.html` instead of from here:
 	// a `set-cookie` on every document stops every edge cache from storing the page,
 	// and the document is the only thing that carries the marker.
+	// Sitemaps: an index, the pages file and the community shards. The shard URLs
+	// carry their number in the filename, which a route parameter cannot express,
+	// so they are answered here and share the same response hardening.
+	if (event.request.method === 'GET' || event.request.method === 'HEAD') {
+		const sitemap = await sitemapRoute(event.url.pathname, event.url.origin);
+		if (sitemap) {
+			const sent =
+				event.platform || compressesUpstream() ? sitemap : await compress(event.request, sitemap);
+			return harden(sent, event.url);
+		}
+	}
 	const response = await resolve(event);
 	await deadline(flush(), 'flush', 8_000);
 	// Workers drop a `content-encoding` a Worker sets while keeping the compressed

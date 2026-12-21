@@ -166,6 +166,10 @@
 
 <svelte:head>
 	<title>Search Anime | Re:ANIME</title>
+	<meta
+		name="description"
+		content="Search thousands of anime by title, genre, season and year on Re:ANIME, then filter by format, status and episode count."
+	/>
 </svelte:head>
 
 <div class="c-1lw77zl min-h-screen bg-black text-white">

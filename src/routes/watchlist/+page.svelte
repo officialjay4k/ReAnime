@@ -85,6 +85,7 @@
 </script>
 
 <svelte:head>
+	<meta name="robots" content="noindex" />
 	<title>Watchlist | Re:ANIME</title>
 </svelte:head>
 

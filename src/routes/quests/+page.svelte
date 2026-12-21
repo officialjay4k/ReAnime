@@ -39,6 +39,7 @@
 </script>
 
 <svelte:head>
+	<meta name="robots" content="noindex" />
 	<title>Quests &amp; Rewards — ReAnime</title>
 </svelte:head>
 

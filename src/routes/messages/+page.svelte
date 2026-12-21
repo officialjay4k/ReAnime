@@ -30,6 +30,7 @@
 </script>
 
 <svelte:head>
+	<meta name="robots" content="noindex" />
 	<title>Messages — ReAnime</title>
 </svelte:head>
 

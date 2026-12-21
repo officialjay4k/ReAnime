@@ -49,7 +49,8 @@ const staticAsset = (req, res, next) => {
 	if (!stat.isFile()) return next();
 	const immutable = url.startsWith('/_app/immutable/');
 	res.setHeader('content-type', lookup(path) || 'application/octet-stream');
-	res.setHeader('content-length', stat.size);
+	// No `content-length`: this response is written under `compress` below, and a
+	// length declared before framing stops the middleware from framing at all.
 	res.setHeader('etag', `W/"${stat.size.toString(16)}-${Math.floor(stat.mtimeMs).toString(16)}"`);
 	res.setHeader(
 		'cache-control',
@@ -97,10 +98,12 @@ const server = http.createServer((req, res) => {
 	res.on('error', fail);
 	req.on('error', fail);
 	try {
-		staticAsset(req, res, (err) => {
-			if (err) return fail(err);
-			compress(req, res, (err2) => {
-				if (err2) return fail(err2);
+		// Compression wraps the asset branch, not the other way round: an asset
+		// piped straight to the socket never reaches a middleware that runs after it.
+		compress(req, res, (err2) => {
+			if (err2) return fail(err2);
+			staticAsset(req, res, (err) => {
+				if (err) return fail(err);
 				const pending = handler(req, res);
 				if (pending && typeof pending.catch === 'function') pending.catch(fail);
 			});

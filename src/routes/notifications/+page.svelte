@@ -69,6 +69,7 @@ import { dragScroll } from '$lib/actions/drag-scroll';
 </script>
 
 <svelte:head>
+	<meta name="robots" content="noindex" />
 	<title>Notifications | Re:ANIME</title>
 </svelte:head>
 

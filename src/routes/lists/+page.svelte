@@ -56,6 +56,7 @@
 </script>
 
 <svelte:head>
+	<meta name="robots" content="noindex" />
 	<title>My Lists · Re:ANIME</title>
 </svelte:head>
 

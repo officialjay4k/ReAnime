@@ -2031,9 +2031,9 @@
 										class="block truncate text-[8px] font-bold tracking-widest text-primary drop-shadow-lg"
 										>{rel.format}</span
 									>
-									<h4 class="mt-0.5 line-clamp-1 text-[11px] font-semibold text-zinc-100">
+									<h3 class="mt-0.5 line-clamp-1 text-[11px] font-semibold text-zinc-100">
 										{titleOf(rel, ui.romajiTitles)}
-									</h4>
+									</h3>
 								</div>
 							</a>
 						{/each}

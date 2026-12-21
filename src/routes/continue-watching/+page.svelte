@@ -17,6 +17,7 @@
 </script>
 
 <svelte:head>
+	<meta name="robots" content="noindex" />
 	<title>Continue Watching | Re:ANIME</title>
 </svelte:head>
 
