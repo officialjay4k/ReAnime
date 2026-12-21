@@ -2494,6 +2494,7 @@ const watchData: Handler = async (ctx) => {
 		return json({ error: 'could not extract anime ID from identifier' }, { status: 400 });
 	// Titles outside the 292-row snapshot are synthesised from the search catalogue,
 	// so the watch page has to read the same source the detail page does.
+	const tCatalog = Date.now();
 	const anime = resolveAnime(ctx.params.slug) ?? animeFor(ctx.params.slug) ?? undefined;
 	if (!anime) return ok({ success: true, anime: null, episodes: [], servers: [], subtitles: [] });
 	const eps = episodesFor(anime);
@@ -2528,6 +2529,7 @@ const watchData: Handler = async (ctx) => {
 	// instead of waiting for a resolve the viewer would watch spin. Uploads still win,
 	// because they are the operator's own copy.
 	let servers = uploaded;
+	const tPin = Date.now();
 	if (!uploaded.length) {
 		// A pin is a shortcut, not a dependency: if the pool is busy the page must still
 		// paint, so the read gets a deadline and a miss falls back to a resolve.
@@ -2579,7 +2581,10 @@ const watchData: Handler = async (ctx) => {
 		next: eps.find((e) => e.number === Number(ep) + 1) ?? null,
 		prev: eps.find((e) => e.number === Number(ep) - 1) ?? null,
 		// Episode numbers the viewer has finished, so the list can dim them.
-		watched: watchedEpisodes(anime.anime_id, user)
+		watched: watchedEpisodes(anime.anime_id, user),
+		// Phase costs for a speed probe: the catalog lookup and the pin read are the
+		// only two pieces of work between the request and a playable answer.
+		timing: { catalog: tPin - tCatalog, pin: Date.now() - tPin }
 	});
 };
 
