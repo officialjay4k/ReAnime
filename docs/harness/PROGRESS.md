@@ -7,6 +7,52 @@ is gone. Next: the Sub/Dub filter buttons in the episode list header.
 
 # Harness progress
 
+## 2026-12-21e — Settings FULL: privacy, overrides, sync lock
+
+**0ff02463 / 4b9ac0ef, phase 2.** Audited every `.pref-item` on
+`/profile/preferences` as a guest and as a member, clicked each unlocked toggle
+and recorded the storage and request it caused. The five items the extraction
+said we still owed are closed:
+
+* device answers sit under `project_r_prefs` (one key at a time, `defaultLang`
+  is `"english"`/`"japanese"`) and the scalar keys `project_r_dim_watched`,
+  `project_r_global_chat`, `project_r_sidebar`, `project_r_romaji_titles` — each
+  click writes exactly the key the reference writes;
+* account answers PATCH one key at a time: `{"autoPlay":true}`,
+  `{"showComments":true}`, `{"notifNews":true}`, `{"defaultLang":false}`;
+* the row list now matches the reference's nineteen rows, with no `Friend
+  requests` row of our own.
+
+Three defects found and fixed in this pass:
+
+1. **Privacy lied to a visitor.** Both rows defaulted to `public`, so a guest
+   saw "Everyone" selected on one row and the hard-coded chip "Anyone can see
+   it" on the other, while the reference leaves all three tiers unselected and
+   prints no chip until an account answers. The defaults are unset now, the
+   thumb only appears once a tier is chosen (`is-set`), and the chip is painted
+   from the value — "Anyone can see it" for `public`, "Only you" for `private`,
+   both measured on the reference. `friends` has no measured wording, so it
+   borrows "Friends can see it"; noted in `DECISIONS.md`.
+2. **The overrides summary was blank.** `wireOverrides` only filled it after
+   Manage was pressed, so the line read nothing where the reference says "No
+   overrides yet — set one from any anime page with the bell button." The
+   sentence is in the markup now and the member path repaints it after the
+   fetch.
+3. **The sync threshold was unlocked underneath its lock.** A second, older
+   wiring (`wireSyncSlider`) forced `disabled = false` and dropped `opacity-20`
+   on a row the reference keeps covered by "AniList or MyAnimeList connection
+   required", so a keyboard user could change a threshold that meant nothing —
+   and after connecting a tracker the overlay never lifted. The duplicate
+   wiring is gone; `applySyncUi` owns the gate. Measured: `Not Connected` →
+   slider disabled, dimmed, overlay `flex`; after Connect → enabled, overlay
+   `none`, status `Connected`; after Disconnect → locked again.
+
+The same double-wiring existed for the privacy tiers (once in the component,
+once in `settings-wiring.ts`); the component's version — which also rolls back
+a failed save — is now the only one. `svelte-check` 0 errors, 540 unit tests
+pass.
+
+
 ## 2026-12-21d — the Score sort actually sorts by score
 
 **Search (49a05193).** The sort menu offers Popularity, Score and Year, and the

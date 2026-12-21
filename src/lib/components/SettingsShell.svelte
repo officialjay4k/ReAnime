@@ -89,8 +89,10 @@
 		notifNews: true,
 		notifFriends: true,
 		notifFolders: ['WATCHING', 'REWATCHING', 'PLANNING', 'PAUSED'],
-		watchlistVisibility: 'public',
-		watchingVisibility: 'public',
+		// Unset until an account answers: the reference selects no tier and shows no
+		// chip for a guest.
+		watchlistVisibility: '',
+		watchingVisibility: '',
 		syncPercentage: 80,
 		...serverSettings
 	});
@@ -438,33 +440,45 @@
 			if (!key || group.dataset.wired) continue;
 			group.dataset.wired = '1';
 			const buttons = Array.from(group.querySelectorAll<HTMLButtonElement>('button[role="radio"]'));
+			// The chip is the sentence under the control in the reference: measured as
+			// "Anyone can see it" for `public` and "Only you" for `private`. No answer yet
+			// means no chip; "friends" is unmeasured and borrows the wording.
+			const notes: Record<string, string> = {
+				public: 'Anyone can see it',
+				friends: 'Friends can see it',
+				private: 'Only you'
+			};
+			let chip = group.querySelector<HTMLElement>('.tier-note');
+			if (!chip) {
+				chip = document.createElement('span');
+				chip.className = 'pref-label tier-note c-vqvdfg';
+				group.append(chip);
+			}
+			const seg = group.querySelector<HTMLElement>('.tier-seg');
 			const paint = () => {
-				// A visitor has no answer to show: the reference leaves all three tiers
-				// unselected rather than guessing "Everyone".
-				if (!signedIn) {
-					buttons.forEach((button) => {
-						button.classList.remove('active');
-						button.setAttribute('aria-checked', 'false');
-					});
-					return;
-				}
-				const current = String(accountState[key] ?? 'public');
-				let index = 0;
+				// A visitor has no answer to show: the reference leaves all three tiers unselected
+				// rather than guessing "Everyone", and the thumb appears only once one is chosen.
+				const current = signedIn ? String(accountState[key] ?? '') : '';
+				const index = buttons.findIndex(
+					(button) => tierValue(button.textContent?.trim() ?? '') === current
+				);
 				buttons.forEach((button, i) => {
-					const on = tierValue(button.textContent?.trim() ?? '') === current;
-					if (on) index = i;
-					button.classList.toggle('active', on);
-					button.setAttribute('aria-checked', String(on));
+					button.classList.toggle('active', i === index);
+					button.setAttribute('aria-checked', String(i === index));
 				});
-				// The thumb is the selection: the markup's fixed index put the green pill
-				// under "Nobody" whatever the user chose, so the active label sat on the dark
-				// track at 2.3:1 and an inactive one on the pill at 1.4:1.
-				group.querySelector<HTMLElement>('.tier-seg')?.style.setProperty('--i', String(index));
+				seg?.classList.toggle('is-set', index >= 0);
+				if (index >= 0) {
+					// The thumb is the selection: the markup's fixed index put the green pill under
+					// "Nobody" whatever the user chose, so the active label sat on the dark track at
+					// 2.3:1 and an inactive one on the pill at 1.4:1.
+					seg?.style.setProperty('--i', String(index));
+				}
+				if (chip) chip.textContent = (current && notes[current]) || '';
 			};
 			paint();
 			for (const button of buttons) {
 				button.addEventListener('click', () => {
-					const previous = String(accountState[key] ?? 'public');
+					const previous = String(accountState[key] ?? '');
 					accountState[key] = tierValue(button.textContent?.trim() ?? '');
 					paint();
 					void saveAccount(key).then((saved) => {
@@ -923,7 +937,12 @@
 				class="settings-section c-vqvdfg"
 				style="position: relative;"
 			>
-				<div class="section-inner c-vqvdfg" class:blur-content={!signedIn} inert={!signedIn} aria-hidden={!signedIn}>
+				<div
+					class="section-inner c-vqvdfg"
+					class:blur-content={!signedIn}
+					inert={!signedIn}
+					aria-hidden={!signedIn}
+				>
 					<h1 class="section-heading animate-fade-in-up c-vqvdfg" style="animation-delay: 100ms;">
 						Account
 					</h1>
@@ -1459,7 +1478,8 @@
 								<span
 									data-overrides-summary
 									style="flex: 1; min-width: 0; font-size: 12px; font-weight: 500; color: rgba(255, 255, 255, 0.62);"
-								></span>
+									>No overrides yet — set one from any anime page with the bell button.</span
+								>
 								<button
 									class="btn-primary c-vqvdfg"
 									style="flex-shrink: 0; padding: 6px 14px; font-size: 12px; white-space: nowrap;"
@@ -1620,7 +1640,6 @@
 										> Nobody</button
 									>
 								</div>
-								<span class="pref-label tier-note c-vqvdfg">Anyone can see it</span>
 							</div>
 						</div>
 						<h2 class="pref-group-title c-vqvdfg">Tracking</h2>
@@ -1668,7 +1687,12 @@
 				class="settings-section c-vqvdfg"
 				style="position: relative;"
 			>
-				<div class="section-inner c-vqvdfg" class:blur-content={!signedIn} inert={!signedIn} aria-hidden={!signedIn}>
+				<div
+					class="section-inner c-vqvdfg"
+					class:blur-content={!signedIn}
+					inert={!signedIn}
+					aria-hidden={!signedIn}
+				>
 					<div class="sync-heading-row animate-fade-in-up c-vqvdfg" style="animation-delay: 100ms;">
 						<h1 class="section-heading c-vqvdfg" style="margin-bottom: 0;">Sync</h1>
 						<div class="relative inline-block c-vqvdfg">
@@ -1992,7 +2016,12 @@
 				class="settings-section c-vqvdfg"
 				style="position: relative;"
 			>
-				<div class="section-inner c-vqvdfg" class:blur-content={!signedIn} inert={!signedIn} aria-hidden={!signedIn}>
+				<div
+					class="section-inner c-vqvdfg"
+					class:blur-content={!signedIn}
+					inert={!signedIn}
+					aria-hidden={!signedIn}
+				>
 					<h1 class="section-heading animate-fade-in-up c-vqvdfg" style="animation-delay: 100ms;">
 						Security
 					</h1>

@@ -16,12 +16,6 @@ export type SettingsDeps = {
 	sync: SyncState;
 };
 
-const TIERS = ['public', 'friends', 'private'] as const;
-const TIER_TITLES = {
-	'Who can see your watchlist': 'watchlistVisibility',
-	"Who can see what you're watching": 'watchingVisibility'
-} as const;
-
 const section = (id: string) => document.querySelector<HTMLElement>(`#section-${id}`);
 
 const once = (element: HTMLElement | null | undefined, flag: string): boolean => {
@@ -57,57 +51,6 @@ function wireNotifFolders(deps: SettingsDeps) {
 	}
 }
 
-/** Three buttons behind a sliding thumb, so the active index is the value. */
-function wirePrivacyTiers(deps: SettingsDeps) {
-	const root = section('preferences');
-	if (!once(root, 'wiredTiers')) return;
-	for (const item of root!.querySelectorAll<HTMLElement>('.pref-item')) {
-		const title = item.querySelector('.pref-desc h3')?.textContent?.trim() ?? '';
-		const key = TIER_TITLES[title as keyof typeof TIER_TITLES];
-		if (!key) continue;
-		const buttons = [...item.querySelectorAll<HTMLButtonElement>('.tier-btn')];
-		const seg = item.querySelector<HTMLElement>('.tier-seg');
-		if (!buttons.length) continue;
-		const apply = (index: number) => {
-			buttons.forEach((button, i) => {
-				button.classList.toggle('active', i === index);
-				button.setAttribute('aria-checked', String(i === index));
-			});
-			seg?.style.setProperty('--i', String(index));
-		};
-		apply(TIERS.indexOf(deps.state[key] as (typeof TIERS)[number]));
-		buttons.forEach((button, index) =>
-			button.addEventListener('click', () => {
-				apply(index);
-				deps.state[key] = TIERS[index];
-				deps.save(key);
-			})
-		);
-	}
-}
-
-/** The threshold slider ships disabled in the original markup; it is live here. */
-function wireSyncSlider(deps: SettingsDeps) {
-	const root = section('preferences');
-	const slider = root?.querySelector<HTMLInputElement>('.sync-slider');
-	if (!once(slider, 'wired')) return;
-	const value = root?.querySelector<HTMLElement>('.sync-value');
-	const paint = () => {
-		const pct = ((Number(slider!.value) - 50) / 50) * 100;
-		slider!.style.background = `linear-gradient(to right, var(--primary) ${pct}%, rgba(255,255,255,0.1) ${pct}%)`;
-		if (value) value.textContent = `${slider!.value}%`;
-	};
-	slider!.disabled = false;
-	slider!.closest('.sync-control')?.classList.remove('opacity-20');
-	slider!.value = String(deps.state.syncPercentage ?? 80);
-	paint();
-	slider!.addEventListener('input', paint);
-	slider!.addEventListener('change', () => {
-		deps.state.syncPercentage = Number(slider!.value);
-		deps.save('syncPercentage');
-	});
-}
-
 const connectButton = () =>
 	[...document.querySelectorAll<HTMLButtonElement>('#section-sync button')].find((candidate) =>
 		/Connect|Disconnect/.test(candidate.textContent ?? '')
@@ -123,6 +66,14 @@ export function applySyncUi(sync: SyncState): void {
 	const logo = trigger?.querySelector<HTMLImageElement>('.sync-service-logo');
 	if (label) label.textContent = mal ? 'MyAnimeList' : 'AniList';
 	if (logo) logo.src = mal ? '/mal.svg' : '/anilist.svg';
+	// The threshold slider is only live behind a linked tracker: until then the
+	// reference keeps it dimmed and covered by "…connection required".
+	const control = document.querySelector<HTMLElement>('.sync-control');
+	const slider = control?.querySelector<HTMLInputElement>('.sync-slider');
+	if (slider) slider.disabled = !connected;
+	control?.classList.toggle('opacity-20', !connected);
+	const overlay = slider?.closest('.pref-item')?.querySelector<HTMLElement>('.lock-overlay');
+	if (overlay) overlay.style.display = connected ? 'none' : '';
 	const stats = document.querySelector<HTMLElement>('.anilist-stats-text');
 	if (stats) stats.textContent = connected ? 'Connected' : 'Not Connected';
 	const button = connectButton();
@@ -285,6 +236,8 @@ function wireOverrides() {
 		panel.hidden = !panel.hidden;
 		if (!panel.hidden) await render();
 	});
+	// The reference shows the empty sentence before anything is pressed.
+	void render();
 }
 
 /** Send the confirmation link for the signed-in address. */
@@ -310,8 +263,6 @@ export async function loadSyncState(sync: SyncState): Promise<void> {
 
 export function wireSettings(deps: SettingsDeps): void {
 	wireNotifFolders(deps);
-	wirePrivacyTiers(deps);
-	wireSyncSlider(deps);
 	wireSyncService(deps);
 	wirePasswordToggles();
 	wireAvatar();
