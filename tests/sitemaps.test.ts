@@ -26,7 +26,9 @@ describe('sitemaps', () => {
 		expect(xml).toContain(`${ORIGIN}/sitemap-community-1.xml`);
 	});
 
-	it('carries the six static routes in the pages file', async () => {
+	// The pages file also lists the news articles, so on a cold cache this one
+	// waits on the feed fetch the way a first request in production does.
+	it('carries the six static routes in the pages file', { timeout: 30000 }, async () => {
 		const xml = await body('/sitemap-pages.xml');
 		for (const path of ['/', '/home', '/search', '/community', '/news', '/watch2gether']) {
 			expect(xml).toContain(`<loc>${ORIGIN}${path}</loc>`);
