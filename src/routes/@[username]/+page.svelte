@@ -837,7 +837,7 @@
 			grid-template-columns: repeat(3, minmax(0, 1fr));
 		}
 		.pf-stats {
-			gap: 5rem;
+			gap: 3rem;
 		}
 	}
 	@media (min-width: 1024px) {
