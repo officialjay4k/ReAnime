@@ -3026,7 +3026,13 @@ const commentsFor = (
 	parentId = ''
 ) => {
 	const rows = db().comments.filter(
-		(c) => c.target_type === targetType && c.target_id === targetId && !c.hidden
+		// An imported row always names its author in the snapshot; a row with neither that
+		// nor a local account has nobody to attribute it to, so it is not shown as a comment.
+		(c) =>
+			c.target_type === targetType &&
+			c.target_id === targetId &&
+			!c.hidden &&
+			Boolean(c.author_snapshot?.username || c.user_id)
 	);
 	const repliesOf = (id: string) =>
 		rows

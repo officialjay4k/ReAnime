@@ -28,7 +28,8 @@
 					/></svg
 				> Sub
 			</span>
-		{:else if dub}
+		{/if}
+		{#if dub}
 			<span class="ep-tag dub" title="Dubbed">
 				<svg
 					xmlns="http://www.w3.org/2000/svg"
