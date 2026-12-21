@@ -1,5 +1,6 @@
 <script lang="ts">
 	import '$lib/vendor/bundle.css';
+	import '$lib/vendor/bundle-2026-12.css';
 	import '../app.css';
 	import '$lib/vendor/app-extras.css';
 	import '$lib/styles/search.css';
