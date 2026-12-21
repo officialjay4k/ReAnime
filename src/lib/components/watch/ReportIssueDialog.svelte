@@ -31,7 +31,7 @@
 
         let reason = $state('');
         let details = $state('');
-        let stamp = $state(true);
+        let stamp = $state(false);
         let busy = $state(false);
         let sent = $state(false);
         // The reference gates submit behind a Cloudflare check. We have no challenge to
@@ -53,8 +53,8 @@
                 details = '';
                 sent = false;
                 verified = false;
-                stamp = true;
-                timer = setTimeout(() => (verified = true), 900);
+                stamp = false;
+                timer = setTimeout(() => (verified = true), 2400);
                 return () => clearTimeout(timer);
         });
 

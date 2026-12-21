@@ -1046,19 +1046,14 @@
 
 	function toggle(id: string) {
 		if (id === 'theater') theatre = !theatre;
-		else if (id === 'w2g') {
-			if (!session.user) {
-				ui.authOpen = true;
-				return;
-			}
-			roomOpen = true;
-		} else if (id === 'watchlist') {
+		else if (id === 'w2g') roomOpen = true;
+		else if (id === 'report') reportOpen = true;
+		else if (id === 'watchlist') {
 			// The reference asks a signed-out visitor to sign in instead of opening a
 			// menu whose every row would fail.
 			if (!session.user) ui.authOpen = true;
 			else wlOpen = !wlOpen;
-		} else if (id === 'report') reportOpen = true;
-		else if (id === 'autoplay') {
+		} else if (id === 'autoplay') {
 			autoplay = !autoplay;
 			persistPrefs({ autoPlay: autoplay });
 		} else if (id === 'autonext') {
@@ -1871,7 +1866,10 @@
 									title="Add to Watchlist"
 									aria-label="Add to Watchlist"
 									aria-expanded={wlOpen}
-									onclick={() => (wlOpen = !wlOpen)}
+									onclick={() => {
+										if (!session.user) ui.authOpen = true;
+										else wlOpen = !wlOpen;
+									}}
 								>
 									<svg
 										viewBox="0 0 24 24"
@@ -2514,7 +2512,7 @@
         animeTitle={title}
         cover={anime?.cover_image?.large ?? anime?.cover_image?.extra_large ?? ''}
         episode={epNumber}
-        server={server ?? ''}
+        server={server ? `${server} (${lang === 'dub' ? 'DUB' : 'SUB'})` : ''}
         onclose={() => (reportOpen = false)}
 />
 
