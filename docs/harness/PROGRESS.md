@@ -4033,3 +4033,30 @@ an error, and the poll that watches for it lives for the player's lifetime inste
 of stopping on the first healthy source.
 
 Tests: 519 pass, `svelte-check` 0 errors.
+
+### Verified on the merged build (`43269be`, worker version `c91f7afe`)
+
+`?ep=98&lang=sub&server=HD-6`, 1440, guest, 15 s after load:
+
+| check | result |
+| --- | --- |
+| SUB row | `HD-2, HD-1, HD-4, HD-5, HD-6*, HD-7` — named server pressed |
+| DUB row | `HD-2, HD-1, HD-3, HD-4, HD-5, HD-6` — nothing pressed (sub is playing) |
+| HD row | `H-SUB` |
+| chip size | 74×30 on every chip, 11 px semibold |
+| presence | `1 WATCHING` for a signed-out tab |
+| subtitle menu | Off, English ×4, Portuguese, Spanish, Arabic, Subtitle Settings |
+| playback | `readyState 4`, `paused` — the reference's stored default is `autoPlay:false`, so this is parity, not a stall |
+| page errors | none |
+
+Note for the next session: `scripts/verify-deploy.mjs` can report `FAILED … 404 chunk`
+and `live build is <old>` in the seconds right after an upload, because the edge is
+still serving the previous document. Re-running it a minute later reported
+`OK: the live worker serves this build and every file it names`. Do not redeploy on
+that first message.
+
+The round also required a rebase: `origin/main` had three commits from another
+session (snow caps, the `scripts/deploy.mjs` token wrapper, hero pause handlers).
+Conflicts were in `activeServerId`, the chip classes, the subtitle attribute,
+`DECISIONS.md` and `package.json`; all resolved toward this round's behaviour plus
+the remote's deploy wrapper (`build:cf` keeps the gap step).
