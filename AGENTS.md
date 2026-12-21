@@ -272,3 +272,32 @@ done
 kill <pid>
 ```
 
+
+## Typechecking honestly (added 2026-12-21)
+
+`npm run check` starts `svelte-kit sync` and then `svelte-check`. A stale
+`.svelte-kit` can make `svelte-check` miss errors that CI (which syncs fresh on a
+clean checkout) then catches — a green local run and a red pipeline on the same
+commit, twice in one evening. Before believing a clean result, run the two steps
+the runner runs:
+
+```bash
+npx svelte-kit sync && npx svelte-check --tsconfig ./tsconfig.json
+```
+
+## Browser checks (added 2026-12-21)
+
+Playwright's Chromium is installed in this container (`npx playwright install
+chromium` once, then it persists). Three scripts cover the audits that need a
+real render:
+
+- `scripts/axe-audit.mjs` — every route at 390 and 1440, printed per-route and
+  totalled by rule. Its own CSS override forces `opacity: 1`, so anything hidden
+  by opacity will still be judged; hide with `display: none` instead.
+- `scripts/parity-shots.mjs` — our build at 390/768/1440/1920, asserting each
+  page fits its viewport and writing `docs/parity/2026-12-16/REPORT.md`.
+- `scripts/axe-probe.mjs` / `scripts/fail-requests.mjs` — one route, either the
+  axe nodes with their colours or the non-200 requests.
+
+All three want a dev server: `npm run dev -- --port 12003` and
+`B=http://127.0.0.1:12003`.

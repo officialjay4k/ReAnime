@@ -1,0 +1,70 @@
+# Parity sweep
+
+Signed in: no. Base http://127.0.0.1:12003.
+
+- ok   390px /
+- ok   390px /home
+- ok   390px /search?q=naruto
+- ok   390px /anime/naruto-bjfend
+- ok   390px /watch/naruto-bjfend
+- ok   390px /community
+- ok   390px /schedule
+- ok   390px /news
+- ok   390px /profile/preferences
+- ok   390px /shop
+- ok   390px /xp
+- ok   390px /messages
+- ok   390px /notifications, 1 console error(s): Failed to load resource: the server responded with a status of 401 (Unauthorized)
+- ok   390px /friends, 1 console error(s): Failed to load resource: the server responded with a status of 401 (Unauthorized)
+- ok   390px /leaderboard
+- ok   390px /watch2gether
+- ok   768px /
+- ok   768px /home
+- ok   768px /search?q=naruto
+- ok   768px /anime/naruto-bjfend
+- ok   768px /watch/naruto-bjfend, 1 console error(s): Failed to load resource: the server responded with a status of 502 (Bad Gateway)
+- ok   768px /community, 1 console error(s): Failed to load resource: the server responded with a status of 502 (Bad Gateway)
+- ok   768px /schedule
+- ok   768px /news
+- ok   768px /profile/preferences
+- ok   768px /shop
+- ok   768px /xp
+- ok   768px /messages
+- ok   768px /notifications, 1 console error(s): Failed to load resource: the server responded with a status of 401 (Unauthorized)
+- ok   768px /friends, 1 console error(s): Failed to load resource: the server responded with a status of 401 (Unauthorized)
+- ok   768px /leaderboard
+- ok   768px /watch2gether
+- ok   1440px /
+- ok   1440px /home
+- ok   1440px /search?q=naruto
+- ok   1440px /anime/naruto-bjfend
+- ok   1440px /watch/naruto-bjfend, 2 console error(s): Failed to load resource: the server responded with a status of 502 (Bad Gateway)
+- ok   1440px /community
+- ok   1440px /schedule
+- ok   1440px /news
+- ok   1440px /profile/preferences
+- ok   1440px /shop
+- ok   1440px /xp
+- ok   1440px /messages
+- ok   1440px /notifications, 1 console error(s): Failed to load resource: the server responded with a status of 401 (Unauthorized)
+- ok   1440px /friends, 1 console error(s): Failed to load resource: the server responded with a status of 401 (Unauthorized)
+- ok   1440px /leaderboard
+- ok   1440px /watch2gether
+- ok   1920px /
+- ok   1920px /home
+- ok   1920px /search?q=naruto
+- ok   1920px /anime/naruto-bjfend
+- ok   1920px /watch/naruto-bjfend, 2 console error(s): Failed to load resource: the server responded with a status of 502 (Bad Gateway)
+- ok   1920px /community
+- ok   1920px /schedule
+- ok   1920px /news
+- ok   1920px /profile/preferences
+- ok   1920px /shop
+- ok   1920px /xp
+- ok   1920px /messages
+- ok   1920px /notifications, 1 console error(s): Failed to load resource: the server responded with a status of 401 (Unauthorized)
+- ok   1920px /friends, 1 console error(s): Failed to load resource: the server responded with a status of 401 (Unauthorized)
+- ok   1920px /leaderboard
+- ok   1920px /watch2gether
+
+No page overflows its viewport.
