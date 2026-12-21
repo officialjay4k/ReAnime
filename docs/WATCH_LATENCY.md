@@ -126,3 +126,21 @@ progress and the watching count from that document, and an empty store falls bac
 to a filesystem/seed read. That is a real change to the request path, not a
 tuning knob, so it needs its own pass with the anonymous and signed-in states
 checked side by side.
+
+## Warm and cold titles
+
+The first frame now splits cleanly on whether a pin exists.
+
+| Title state | First frame | What happens                                                          |
+| ----------- | ----------- | --------------------------------------------------------------------- |
+| pinned      | 1.1–1.5 s   | servers in the document, master preloaded, chain walked at parse time |
+| unpinned    | 1.9–3.9 s   | the page falls back to a client resolve, which waits on the provider  |
+
+The pinned path meets the two-second target. The unpinned one cannot: the
+provider scrape is between the viewer and the first frame, and no client-side
+work removes it. The remedy is coverage, not tuning — a pin now lasts a day, so a
+sweep that finishes the catalog keeps it pinned all day.
+
+The pin deadline is 900 ms. A pin that exists answers in 200–400 ms; the only
+reads that ever reached a longer deadline were titles with no pin, where waiting
+longer delayed the fallback without changing its outcome.
