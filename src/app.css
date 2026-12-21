@@ -168,6 +168,7 @@ header :is(a, button)[aria-label]::after {
 	.hdr button,
 	.hdr a[href],
 	.hero-cta,
+	button.-skew-x-12,
 	.skip-link,
 	.sb-item,
 	.user-menu-item {

@@ -5,7 +5,11 @@
 	import { session } from '$lib/stores/session.svelte';
 	import { toasts, ui } from '$lib/stores/app.svelte';
 	import { wireSettings, loadSyncState, requestVerification } from '$lib/settings-wiring';
-	import { migrateLegacyPlayback, readPlaybackPrefs, writePlaybackPref } from '$lib/settings/device-prefs';
+	import {
+		migrateLegacyPlayback,
+		readPlaybackPrefs,
+		writePlaybackPref
+	} from '$lib/settings/device-prefs';
 	import { etDate } from '$lib/time';
 
 	let { initial = 'account' }: { initial?: 'account' | 'preferences' | 'sync' | 'security' } =
@@ -70,7 +74,9 @@
 		skipIntro: hasPlaybackAnswer ? storedPlayback.skipIntro : Boolean(serverSettings.skipIntro),
 		skipOutro: hasPlaybackAnswer ? storedPlayback.skipOutro : Boolean(serverSettings.skipOutro),
 		// The account payload carries a boolean here; the device blob carries the language name.
-		preferDub: hasPlaybackAnswer ? storedPlayback.defaultLang === 'english' : Boolean(serverSettings.defaultLang),
+		preferDub: hasPlaybackAnswer
+			? storedPlayback.defaultLang === 'english'
+			: Boolean(serverSettings.defaultLang),
 		dimWatched: ui.dimWatched,
 		globalChat: ui.chatVisible,
 		sidebar: !ui.sidebarHidden,
@@ -222,7 +228,11 @@
 			box.dataset.wired = '1';
 			box.addEventListener('change', () => {
 				if (!signedIn) {
-					toasts.push('You must be logged in to change notification preferences', undefined, 'error');
+					toasts.push(
+						'You must be logged in to change notification preferences',
+						undefined,
+						'error'
+					);
 					box.checked = true;
 					return;
 				}
@@ -258,7 +268,10 @@
 			const button = item.querySelector<HTMLButtonElement>('.toggle-switch');
 			if (!button || button.dataset.wired) continue;
 			button.dataset.wired = '1';
-			const on = isDevice || isPlayback ? deviceState[key === 'defaultLang' ? 'preferDub' : key] : Boolean(accountState[key]);
+			const on =
+				isDevice || isPlayback
+					? deviceState[key === 'defaultLang' ? 'preferDub' : key]
+					: Boolean(accountState[key]);
 			button.classList.toggle('active', on);
 			button.setAttribute('aria-pressed', String(on));
 			button.querySelector('.toggle-thumb')?.classList.toggle('active', on);
@@ -326,7 +339,9 @@
 				pushButton.querySelector('.toggle-thumb')?.classList.toggle('active', on);
 			};
 			const keyBytes = (base64: string) => {
-				const padded = (base64 + '='.repeat((4 - (base64.length % 4)) % 4)).replace(/-/g, '+').replace(/_/g, '/');
+				const padded = (base64 + '='.repeat((4 - (base64.length % 4)) % 4))
+					.replace(/-/g, '+')
+					.replace(/_/g, '/');
 				const raw = atob(padded);
 				return Uint8Array.from(raw, (char) => char.charCodeAt(0));
 			};
@@ -383,7 +398,9 @@
 			slider.dataset.wired = '1';
 			const linked = Boolean(sync.anilist || sync.mal);
 			slider.disabled = !linked;
-			const value = hasPlaybackAnswer ? storedPlayback.syncPercentage : Number(accountState.syncPercentage ?? 80);
+			const value = hasPlaybackAnswer
+				? storedPlayback.syncPercentage
+				: Number(accountState.syncPercentage ?? 80);
 			slider.value = String(value);
 			const paintSlider = (n: number) => {
 				const pct = ((n - 50) / 50) * 100;
@@ -466,7 +483,11 @@
 			input.addEventListener('change', () => {
 				if (!input.checked) return;
 				if (!signedIn) {
-					toasts.push('You must be logged in to change notification preferences', undefined, 'error');
+					toasts.push(
+						'You must be logged in to change notification preferences',
+						undefined,
+						'error'
+					);
 					return;
 				}
 				const language = input.name === 'notifLang';
@@ -479,7 +500,11 @@
 							undefined,
 							'success'
 						);
-					toasts.push(language ? 'Failed to update preference' : 'Failed to update setting', undefined, 'error');
+					toasts.push(
+						language ? 'Failed to update preference' : 'Failed to update setting',
+						undefined,
+						'error'
+					);
 					accountState[input.name] = previous;
 					input.checked = true;
 				});
@@ -757,7 +782,7 @@
 		wireNav();
 		wireScrollSpy();
 		wireToggles();
-			wireFolders();
+		wireFolders();
 		if (signedIn) wireSettings({ state: accountState, save: saveAccount, sync });
 		if (!signedIn) wireGuest();
 	});
@@ -3104,12 +3129,6 @@
 	}
 	.settings-main textarea {
 		resize: none;
-	}
-	.settings-main input:focus,
-	.settings-main textarea:focus,
-	.settings-main select:focus {
-		border-color: var(--primary);
-		box-shadow: 0 0 0 2px color-mix(in oklch, var(--primary) 15%, transparent);
 	}
 	.settings-main input::placeholder,
 	.settings-main textarea::placeholder {
