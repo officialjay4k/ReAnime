@@ -21,7 +21,7 @@ export const PLAYBACK_DEFAULTS: PlaybackPrefs = {
         autoNext: false,
         skipIntro: false,
         skipOutro: false,
-        defaultLang: 'english'
+        defaultLang: 'japanese'
 };
 
 const PREFS_KEY = 'project_r_prefs';
@@ -52,14 +52,15 @@ function writeJson(key: string, value: unknown) {
         } catch {}
 }
 
-/** The reference stores the dub answer as a language, the old blob as a boolean. */
+/** `defaultLang` names the audio to prefer: english is the dub, japanese the sub.
+ *  The old blob stored the same answer as a "prefer dub" boolean. */
 function fromLegacy(blob: LegacyBlob | null): Partial<PlaybackPrefs> {
         if (!blob) return {};
         const out: Partial<PlaybackPrefs> = {};
         for (const key of ['autoPlay', 'autoNext', 'skipIntro', 'skipOutro'] as const) {
                 if (typeof blob[key] === 'boolean') out[key] = blob[key] as boolean;
         }
-        if (typeof blob.preferDub === 'boolean') out.defaultLang = blob.preferDub ? 'japanese' : 'english';
+        if (typeof blob.preferDub === 'boolean') out.defaultLang = blob.preferDub ? 'english' : 'japanese';
         return out;
 }
 
@@ -86,7 +87,7 @@ export function writePlaybackPref<K extends keyof PlaybackPrefs>(key: K, value: 
         const next = { ...answered(), [key]: value };
         writeJson(PREFS_KEY, next);
         const legacy = readJson<LegacyBlob>(LEGACY_KEY) ?? {};
-        if (key === 'defaultLang') legacy.preferDub = value === 'japanese';
+        if (key === 'defaultLang') legacy.preferDub = value === 'english';
         else legacy[key as 'autoPlay' | 'autoNext' | 'skipIntro' | 'skipOutro'] = value as boolean;
         writeJson(LEGACY_KEY, legacy);
         return next;
