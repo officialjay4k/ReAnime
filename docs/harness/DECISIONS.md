@@ -1985,3 +1985,11 @@ read as "removed"; it now carries the reference's exact
 text-sky-300 uppercase` chip, text `Dub`, in an undimmed row. Episode tiles keep
 the upstream tooltip-only language, as recorded in
 `docs/reanime-notes/episode-badges/FINDINGS.md`.
+## Guests are counted in presence (2026-12-18)
+
+The page used to skip the presence beat for signed-out viewers, so a guest saw
+"0 watching" while watching. The beat now runs for everyone: it carries a random
+per-tab token (`sessionStorage`), the episode number and nothing else, so a guest
+is a number in a counter, not an identity. The displayed count also floors at one,
+because the person reading the page is watching it. Position still lives in
+localStorage for guests; presence is the only write.

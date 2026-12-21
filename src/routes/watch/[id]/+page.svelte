@@ -587,9 +587,10 @@
 	};
 
 	$effect(() => {
-		// Signed-out viewers never touch the store: presence is a write, and a guest
-		// only owns this device. They keep their position in localStorage instead.
-		if (!anime || !data.user) return;
+		// Guests count too: the beat carries a random per-tab token and nothing else, so a
+		// signed-out viewer is a number in a counter rather than an identity, and the page
+		// stops reporting "0 watching" to the person who is watching it.
+		if (!anime) return;
 		const token =
 			sessionStorage.getItem('watch-viewer') ??
 			(() => {
@@ -1092,7 +1093,9 @@
 	let liveWatching = $state<number | null>(null);
 	const watchers = $derived(
 		(() => {
-			const n = Math.max(0, liveWatching ?? Number(data.watching ?? 0));
+			// This viewer is watching the page they are reading, so the count never reads
+			// zero; the heartbeat only adds everyone else.
+			const n = Math.max(1, liveWatching ?? Number(data.watching ?? 0));
 			return n >= 1000 ? `${(n / 1000).toFixed(1)}K` : String(n);
 		})()
 	);
