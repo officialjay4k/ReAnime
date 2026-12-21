@@ -4650,3 +4650,41 @@ pulled inside the card to avoid clipping, which is the documented intentional di
 
 Next in queue: leaderboard layout re-check, notifications dropdown/page, carousel truncation+drag,
 header EN/JP fade, random full data, W2G per-tab empty states, red-outline inputs, snow placement.
+
+## 2026-12-21 — public profile, measured pass against a signed-in capture
+
+Signed in to the reference with the owner-provided throwaway account through
+`POST /api/v1/auth/login` (the header's Sign In is a button whose forms stay inert until a
+modal opens, and every `/login` path 404s). The returned `project_r_token` cookie was set
+on the capture context, so everything below was measured on the signed-in page.
+
+Fixed, each verified live at 1440 and 390:
+
+- Banner: 208/256/320/384px by breakpoint with the two blurred light fields, a 48px
+  micro-grid and a vignette. It used to be a flat 330px panel with star dots.
+- Avatar: 96/112/144px with the 4px `#070707` ring.
+- Level badge: hexagon crest (36×42, silver gradient, cyan stroke, LV over the number),
+  hover scale 1.03. It used to be a 28px rounded pill.
+- Stats row: the reference's three columns (Completed / Watching / Planning). The
+  Episode and Day columns we had added do not exist upstream.
+- Watchlist header: title left, count right. The bookmark stays with the title.
+- Card grid: 2/3/4/5/6 columns instead of auto-fill, which had drifted to 8 at 1440.
+  Cards lift 4px over 200ms, as upstream.
+- Stats card: 360px panel, 30/28/22 padding, hairline divider with a 34px skew accent and
+  an 8px tail, 44px tool column, arc bleeding off the top-right over a dot field, `LVL`
+  prefix on the level tag.
+- Layout: the page reserves 64px under its content so the chat bar no longer sits on the
+  footer.
+
+Documents: `docs/reanime-notes/PROFILE-SESSION.md` (structure, interactions, modal,
+Christmas mode), `docs/parity/PROFILE.md` (matched vs still different), the auth row in
+`docs/reanime-notes/ENDPOINTS.md`, and the auth-API decision in
+`docs/harness/DECISIONS.md`.
+
+Known gap, recorded rather than hidden: the reference's Christmas toggle freezes the page
+and covers the viewport with a winter card (frost fronds, snowflake, `MERRY CHRISTMAS`)
+plus falling snow. We ship the snow only.
+
+CI note: the deploy for `caf8b77` reported 7 chunk 404s from `scripts/verify-deploy.mjs`
+while the edge was still rolling over; the same commit served every chunk 200 a minute
+later. A follow-up push re-runs the check.

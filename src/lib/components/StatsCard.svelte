@@ -71,7 +71,7 @@
 				<span class="sc-dots" aria-hidden="true"></span>
 				<header class="sc-head">
 					<h2 id="sc-title"><i></i>PROFILE STATS</h2>
-					<span class="sc-level">LV {level}</span>
+					<span class="sc-level"><span class="sc-level-k">LVL</span> {level}</span>
 				</header>
 				<p class="sc-id">USR_ID // @{username.toUpperCase()}</p>
 				<div class="sc-rule"></div>
@@ -233,6 +233,12 @@
 		color: #000;
 		background: var(--primary);
 		transform: skewX(-8deg);
+	}
+	.sc-level-k {
+		font-size: 8px;
+		font-weight: 700;
+		opacity: 0.8;
+		margin-right: 3px;
 	}
 	.sc-id {
 		margin-top: 4px;

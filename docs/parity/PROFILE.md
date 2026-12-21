@@ -20,7 +20,7 @@ Screenshots: `docs/reanime-notes/profile-1440.png`, `profile-390.png`,
 | Card grid | 2 / 3 / 4 / 5 / 6 columns | auto-fill minmax(130px) → 8 columns at 1440 | explicit breakpoint columns |
 | Card hover | `-translate-y-1`, 200ms | none | same |
 | Tabs | 6px 12px, radius 5.76px, 12px/500, gap 6px | already matched | verified unchanged |
-| Stats modal panel | 360px, p-8, 1px rule with skew accent | 380px, dashed rule | 360px, accent rule, 44px tools |
+| Stats modal panel | 360px, p-8, 1px rule with skew accent, arc + dot texture, `LVL` tag | 380px, dashed rule, bracket corners, `LV` tag | 360px, accent rule, 44px tools, arc + dots, `LVL` |
 | Footer clearance | chat bar sits above the footer | bar overlapped footer | page reserves 64px |
 
 ## Still different, and why
@@ -29,7 +29,7 @@ Screenshots: `docs/reanime-notes/profile-1440.png`, `profile-390.png`,
 |---|---|---|---|
 | Christmas mode | freezes the page and covers the viewport with a winter card (frost fronds, snowflake, `MERRY CHRISTMAS`) plus falling snow | falling snow only | not built; the winter card art is a reference asset and the freeze needs a page snapshot |
 | Name treatment | `tier-trophy-silver` gradient on the h1 for Silver tier | flat white | tier classes exist for some tiers, not wired to the h1 |
-| Radar values | `T-0` chips with a filled pentagon | `▾ n` chips, faint fill | chips differ in glyph; values are real for both |
+| Radar values | `T-0` chips with a filled pentagon | `▾ n` chips, faint fill | glyph differs; values are real for both |
 | Rail | floating rail, 4rem, active item pill | same structure | visually equivalent |
 | Watchlist content | 9 anime, 2 watching, 6 planning | 1 anime (real account) | data difference, not layout |
 
