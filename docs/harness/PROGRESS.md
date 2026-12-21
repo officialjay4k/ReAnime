@@ -4688,3 +4688,13 @@ plus falling snow. We ship the snow only.
 CI note: the deploy for `caf8b77` reported 7 chunk 404s from `scripts/verify-deploy.mjs`
 while the edge was still rolling over; the same commit served every chunk 200 a minute
 later. A follow-up push re-runs the check.
+
+### Follow-up on the same pass
+
+- The wrapper pulled up 250px at every width, which slid the identity block under the header
+  on a phone. It now follows the reference's -48 / -56 / -96px, so the avatar overlaps the
+  banner edge as upstream does.
+- The page reserves room under the footer for the mobile bottom nav plus the chat bar
+  (`pb-28`, `lg:pb-16`), so the footer is no longer covered.
+- Verified live on `5e856fb`: banner 384/208, avatar 144/96, watchlist title left and count
+  right, stats card 360×399 with `LVL 1`, a 1px rule, the arc and dot texture and 44px tools.
