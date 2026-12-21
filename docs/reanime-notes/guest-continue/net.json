@@ -1,0 +1,6 @@
+[
+ "GET /api/v1/community/unread-count",
+ "GET /api/v1/top/anime?period=today&limit=10",
+ "GET /api/v1/schedule?tz=UTC&week=0",
+ "GET /api/v1/community/top-posts?limit=5"
+]

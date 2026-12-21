@@ -1,0 +1,1 @@
+{id:"basic",label:"Basic",badgeBg:"bg-primary",badgeText:"text-black",cardBorder:"border-white/10",cardBg:"bg-black/70",cardShadow:"shadow-[0_4px_12px_rgba(0,0,0,0.8)]",accentBg:"bg-primary shadow-[0_0_8px_currentColor]",accentText:"text-primary drop-shadow-[0_0_4px_currentColor]",nameTrophyClass:"tier-trophy-basic",progressClass:"progress-basic",colorHex:"#a3e635"}

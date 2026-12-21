@@ -8,6 +8,8 @@
 	import { titleOf } from '$lib/api';
 	import { tmdb } from '$lib/img';
 	import { ui } from '$lib/stores/app.svelte';
+	import { onMount } from 'svelte';
+	import { allLocalProgress, clearLocalProgress } from '$lib/player-v1/progress';
 
 	const data = $derived(page.data as any);
 
@@ -55,6 +57,17 @@
 	const watching = $derived(
 		(data.watching ?? []).filter((row: any) => !removed.includes(row.continueId))
 	);
+
+	/** Empty `lang`/`server` are left off: the watch page fills them from its own defaults. */
+	const continueHref = (row: any) => {
+		const q = new URLSearchParams({ ep: String(row.episodeId) });
+		if (row.language) q.set('lang', row.language);
+		if (row.server) q.set('server', row.server);
+		return `/watch/${row.animeId}?${q.toString()}`;
+	};
+
+	/** Signed in reads the server rows; signed out reads this device. */
+	const continueRows = $derived(watching.length ? watching : guestWatching);
 
 	const step = async (
 		pages: Row[],
@@ -112,7 +125,57 @@
 		latestIndex = 0;
 	};
 
+	/**
+	 * Signed-out viewers have no server row to read, so the rail is rebuilt from this
+	 * device: every `project_r_progress:` entry, newest first, one per anime.
+	 */
+	let guestWatching = $state<
+		{ continueId: string; animeId: string; episodeId: string; language?: string; server?: string; progress: number; anime: any }[]
+	>([]);
+
+	onMount(() => {
+		if (data.user) return;
+		const seen = new Set<string>();
+		const rows = allLocalProgress().filter((row) => {
+			if (seen.has(row.animeId)) return false;
+			seen.add(row.animeId);
+			return true;
+		});
+		if (!rows.length) return;
+		void Promise.all(
+			rows.slice(0, 10).map(async (row) => {
+				const res = await fetch(`/api/v1/anime/${encodeURIComponent(row.animeId)}`).catch(() => null);
+				if (!res?.ok) return null;
+				const payload = await res.json().catch(() => null);
+				const anime = payload?.anime ?? payload;
+				if (!anime?.title) return null;
+				const pct =
+					row.duration > 0 ? Math.min(100, (row.currentTime / row.duration) * 100) : 0;
+				return {
+					continueId: `guest:${row.animeId}`,
+					animeId: row.animeId,
+					episodeId: row.episodeId,
+					language: row.language,
+					server: row.server,
+					progress: pct,
+					currentTime: row.currentTime,
+					duration: row.duration,
+					anime
+				};
+			})
+		).then((built) => {
+			guestWatching = built.filter(Boolean) as typeof guestWatching;
+		});
+	});
+
 	async function removeContinue(id: string) {
+		if (id.startsWith('guest:')) {
+			const animeId = id.slice('guest:'.length);
+			clearLocalProgress(animeId);
+			guestWatching = guestWatching.filter((row) => row.animeId !== animeId);
+			removed = [...removed, id];
+			return;
+		}
 		removed = [...removed, id];
 		await fetch(`/api/v1/watch/progress?id=${id}`, { method: 'DELETE' }).catch(() => {});
 	}
@@ -157,7 +220,7 @@
 		<div class="space-y-8 lg:col-span-8 xl:col-span-9">
 			<NoticeBanner notice={data.notice} />
 
-			{#if data.watching && data.watching.length}
+			{#if continueRows.length}
 				<section>
 					<div class="mb-5 flex items-center justify-between">
 						<div class="flex items-center gap-3">
@@ -175,14 +238,14 @@
 						>
 					</div>
 
-					{#if watching.length}
+					{#if continueRows.length}
 						<div
 							class="-mx-4 flex gap-4 overflow-x-auto px-4 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
 						>
-							{#each watching as row, __key (row.continueId + ':' + __key)}
+							{#each continueRows as row, __key (row.continueId + ':' + __key)}
 								<div class="w-[48%] shrink-0 sm:w-[48%] md:w-1/3 lg:w-1/4">
 									<a
-										href="/watch/{row.animeId}?ep={row.episodeId}&lang={row.language}&server={row.server}"
+										href={continueHref(row)}
 										class="group/cw relative block select-none"
 									>
 										<div class="relative cursor-pointer">

@@ -542,7 +542,9 @@
 	};
 
 	$effect(() => {
-		if (!anime) return;
+		// Signed-out viewers never touch the store: presence is a write, and a guest
+		// only owns this device. They keep their position in localStorage instead.
+		if (!anime || !data.user) return;
 		const token =
 			sessionStorage.getItem('watch-viewer') ??
 			(() => {

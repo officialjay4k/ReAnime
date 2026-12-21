@@ -1,0 +1,54 @@
+project_r_global_chat
+project_r_sidebar
+project_r_side_dock
+project_r_sidebar_hidden
+project_r_romaji_titles
+project_r_xmas_theme
+CALL f
+CALL f,t
+CALL t,o
+CALL a.storageKey
+CALL t
+project_r_auth
+CALL t,JSON.stringify(l
+CALL t,JSON.stringify(p
+CALL t,JSON.stringify(n
+project_r_meta_cache
+project_r_ws_host
+CALL A
+CALL A,new URL(b(
+project_r_xmas_snow
+CALL o
+CALL o,String(n
+project_r_guest
+CALL v
+CALL v,n
+project_r_progress:
+CALL d
+project_r_pending_levelups
+CALL a
+CALL a,JSON.stringify(t
+project_r_xmas_clip
+project_r_xmas_hint
+project_r_sidebar_more
+project_r_friends_toast
+project_r_global_chat_leader
+project_r_chat_reacted
+project_r_chat_quick_reactions
+project_r_chat
+project_r_radio_delay
+project_r_chat_rules
+project_r_decree_seen
+CALL "project_r_xmas_theme"
+CALL m
+CALL m,"1"
+CALL de,e(be
+CALL de
+CALL Dc
+CALL Dc,JSON.stringify(p
+CALL Pc
+CALL Pc,JSON.stringify(r
+CALL Jc
+CALL Jc,String(ts
+CALL Xt
+CALL Xt,e(ca
