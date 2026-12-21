@@ -13,6 +13,7 @@
   }
   .-m-2 {
     margin: calc(var(--spacing) * -2);
+  }
   .bottom-\[4\.5rem\] {
     bottom: 4.5rem;
   }
