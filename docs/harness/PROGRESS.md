@@ -42,6 +42,12 @@ open slots 2 and 3, and `No comments this week yet.` with no horizontal overflow
 at 390 and 1440. Profile: `/@<user>` resolves for the throwaway account.
 Christmas snow: the `TRY IT` affordance and the snow layer are present on `/home`.
 
+**Deployed and confirmed on `ch.4kun.top`.** The worker picked up `def0fbd` nine
+polls after the push. Production now answers `q=naruto&sort=score_desc` with
+Shippuuden (82), ROAD OF NARUTO (82), NARUTO (80), THE LAST (76) and ROAD TO
+NINJA (74) — the reference's five rows in the reference's order — and `/shop`
+reads 0 broken images over 99, with 17 frame overlays loaded.
+
 
 ## 2026-12-21c — the shop stops asking for art that does not exist
 
