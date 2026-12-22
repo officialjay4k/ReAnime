@@ -8,7 +8,7 @@ DOM. The reference draws two variants of this card: the one below the player fro
 
 | part | reference | ours before | ours now |
 | --- | --- | --- | --- |
-| card | 912 × ~343, `rounded-lg border-white/5 bg-zinc-900/40 p-5` | 912 × 345 | 912 × 345 |
+| card | 912 × 345 at (96, 909) | 912 × 345 | 912 × 345 at (96, 910) |
 | poster | 142 × 214, `aspect-[2/3] lg:w-36` | same | same |
 | title | `text-base lg:text-xl font-bold leading-tight line-clamp-2`, `data-anime-title` | same, plus an extra romaji line | same, romaji line gone, attribute added |
 | chips | three skewed `-skew-x-12` bars, `px-2 py-0.5`, `text-[10px]` | same | same |
@@ -36,3 +36,19 @@ has rated the title and their database has 7720 votes on it. Our card shows `RAT
 seeded, so there is no vote count to draw.
 
 Screenshots: `ref-about-card.png` (reference), `ours-about-card.png` (ours).
+
+## Read on live `d83f113`
+
+Both pages at 1440, same title:
+
+```
+REF   card 912x345 at (96,909)  btn 295x40 at (689,1193) r=0  rating 300x216 at (687,930)
+      stars 5  caption "9.6 · 7722 votes"  tag "Your rating · 7/10"
+      desc bold yes  data-anime-title yes  romaji line no
+OURS  card 912x345 at (96,910)  btn 295x40 at (689,1194) r=0  rating 300x216 at (687,931)
+      stars 5  caption "8.7"              tag "Rate this anime"
+      desc bold yes  data-anime-title yes  romaji line no
+```
+
+The card is the same box in both; the caption and the tag differ because our server has no votes on
+this title and this account has not rated it.
