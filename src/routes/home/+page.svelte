@@ -641,6 +641,7 @@
 																			name={item.author}
 																			color={item.author_rn_color || rankColor(item.author_level)}
 																			cls={item.author_plate ? `rn-th-${item.author_plate}` : ''}
+																			delay={item.author_rn_delay}
 																		/></span
 																	></span
 													>
