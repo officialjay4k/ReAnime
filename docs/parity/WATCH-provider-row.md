@@ -37,11 +37,39 @@ duplicate, and our card keeps it.
   or not the episode carries one.
 - `publishRows` still merges answers monotonically, so a row can gain buttons and never lose them.
 
-## Measured
+## Measured live
 
-`/watch/one-piece-xamk74?ep=1` (dub badge `DUB 1164`), local build:
+Live build `40da7d3`, read 2026-12-22.
+
+`GET /api/v1/watch/one-piece-xamk74` — 2 rows, 2 distinct playlists:
+
+```
+sub | ReAnime   | reanime | fetch8.flixcloud.cc/_v8/X26L-…/master.m3u8
+sub | ReAnime 2 | reanime | fetch9.flixcloud.cc/_v7/9e1ecb9f-…/master.m3u8
+```
+
+The dub pair the endpoint used to carry was those same two files under the dub key; it is gone.
+
+`GET /api/v1/watch/another-rrbqmz` — 4 rows, 4 distinct playlists, and its dub is a real dub:
+
+```
+sub | MMani R-HD   | mmani   | play.anien.top/hls/mmani3/…
+sub | MMani SR     | mmani   | play.anien.top/hls/mmani3/…
+dub | Vidstream-2  | anikoto | fetch1.nexabloom.top/anime/fe51510c…/92acb0d6…/master.m3u8
+dub | VidPlay      | anikoto | fetch1.nexabloom.top/anime/fe51510c…/…
+```
+
+Watch page, `one-piece-xamk74?ep=1`, badges `SUB 1180` and `DUB 1164`:
 
 | viewport | SUB chips | DUB chips | resolve calls | row scroll |
 | --- | --- | --- | --- | --- |
-| 1440 | HD-2, HD-1, HD-3, HD-6 | HD-1, HD-3, HD-6 | `lang=sub`, `lang=dub` | fits |
-| 390 | same | same | `lang=sub`, `lang=dub` | 652 / 260, scrolls to 220 |
+| 1440 | HD-2, HD-1, HD-3, HD-6 | HD-3, HD-6 | `lang=sub`, then `lang=dub` ×4 | fits |
+| 390 | same | same | same | 321 / 250, scrolls |
+
+Picking `DUB HD-3 (anikoto)` plays `fetch1.nexabloom.top/anime/f899139d…/master.m3u8`; picking the
+sub chip plays `play.anien.top`. On `another-rrbqmz`, picking `DUB HD-2 (anikoto)` plays
+`fetch1.nexabloom.top/…/92acb0d6…/master.m3u8` while the sub plays `play.anien.top/hls/mmani3/…`:
+different file, so the dub chip is not the sub in disguise.
+
+Screenshots: `watch-providers-onepiece-1440.png`, `-onepiece-390.png`, `-another-1440.png`,
+`-another-390.png`.
