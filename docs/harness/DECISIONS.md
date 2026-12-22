@@ -2401,3 +2401,14 @@ composer at `y=972` and never showed. Moving it inside `.gc-inner` — where the
 reference keeps it — lets the copied flex rules do their job: the message column
 measures 1090px and the rail 340px beside it, which matches the reference's
 `1090 + 340` split exactly.
+
+## The hero turns over on a 45-minute clock
+
+The carousel already drew from the airing schedule, but its lead was pinned to
+"the episode that started within the last 45 minutes", so between airings it kept
+showing one title. The reference does not hold a title that long: it led with ONE
+PIECE at 12:13 and with a different airing show at 12:57. The schedule's airing
+list is now turned by `floor(now / 45min) % len` before slicing, so the lead
+advances on the same cadence while every slide stays in the airing population.
+`tests/hero.test.ts` pins the turnover, the full-cycle repeat and the one-slide-
+per-anime rule.

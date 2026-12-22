@@ -3,8 +3,10 @@
  *
  * `/home` used to hand `trending` to the carousel, which is ordered by score, so
  * the same handful of titles led the page on every visit. The schedule already
- * knows what is airing and when, and the reference leads with whichever episode
- * is next up, so the carousel is built from that instead.
+ * knows what is airing and when, so the carousel is built from that. The lead
+ * slide advances on a 45-minute rotation through those airing titles, the cadence
+ * the reference shows: it led with ONE PIECE at 12:13 and a different airing
+ * title at 12:57.
  */
 
 export type ScheduleEpisode = {
@@ -27,6 +29,9 @@ export type ScheduleDay = { date?: string; episodes?: ScheduleEpisode[] };
 /** An episode that started this long ago still counts as "on now". */
 const ON_NOW = 45 * 60 * 1000;
 
+/** How long the lead slide holds before the week's airing list turns over. */
+const ROTATION = 45 * 60 * 1000;
+
 /**
  * One slide per anime, soonest airing first, wrapped so the list never runs dry.
  * A title can appear twice in a day (a sub and a dub air a minute apart), so the
@@ -48,9 +53,10 @@ export function airingHero(days: ScheduleDay[], size = 12, now = Date.now()): Sc
 
 	const ordered = [...soonest.values()].sort((a, b) => a.at - b.at);
 	if (ordered.length === 0) return [];
-
 	const start = ordered.findIndex((entry) => entry.at >= now - ON_NOW);
 	const from = start === -1 ? 0 : start;
-	const rotated = [...ordered.slice(from), ...ordered.slice(0, from)];
+	const onNow = [...ordered.slice(from), ...ordered.slice(0, from)];
+	const turn = Math.floor(now / ROTATION) % onNow.length;
+	const rotated = [...onNow.slice(turn), ...onNow.slice(0, turn)];
 	return rotated.slice(0, size).map((entry) => entry.ep);
 }
