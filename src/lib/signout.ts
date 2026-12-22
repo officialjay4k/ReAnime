@@ -1,3 +1,5 @@
+import { invalidateAll } from '$app/navigation';
+
 /**
  * One sign-out for every button on the site.
  *
@@ -43,7 +45,8 @@ function overlay(): HTMLElement {
 
 export async function signOut(): Promise<void> {
 	if (typeof document === 'undefined') return;
-	overlay();
+	const node = overlay();
 	await fetch('/api/v1/auth/logout', { method: 'POST', credentials: 'include' }).catch(() => null);
-	window.location.href = '/';
+	await invalidateAll();
+	node.remove();
 }
