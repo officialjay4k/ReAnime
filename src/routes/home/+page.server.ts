@@ -1,6 +1,6 @@
 import type { PageServerLoad } from './$types';
 import { apiJson } from '$lib/server/ssr';
-import { spotlightHero } from '$lib/hero';
+import { topHero } from '$lib/hero';
 
 type Bundle = {
 	latest_aired: any[];
@@ -38,9 +38,9 @@ const empty: Bundle = {
 export const load: PageServerLoad = async ({ cookies }) => {
 	const bundle = await apiJson<Bundle>(cookies, '/api/v1/home', empty);
 	return {
-		// The carousel draws on every rail the page already holds and leads with the
-		// most-tracked title; the rails below it keep their own order.
-		hero: spotlightHero([bundle.trending, bundle.new_on_site, bundle.latest_aired]),
+		// The carousel leads with the best-rated title in the catalogue, ties broken
+		// by popularity; the rails below it keep their own order.
+		hero: topHero(bundle.trending ?? []),
 		homeData: {
 			latest_aired: bundle.latest_aired,
 			latest_aired_cursor: bundle.latest_aired_cursor,

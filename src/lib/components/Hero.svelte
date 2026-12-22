@@ -8,20 +8,6 @@
 	let { slides = [] }: { slides: AnimeCardData[] } = $props();
 
 	let index = $state(0);
-	let hold = $state(false);
-	let calm = $state(false);
-
-	// The reference advances every five seconds and keeps going while the pointer is
-	// over it. Ours never advanced at all, so the lead slide was the only one anyone
-	// saw. Focus pauses it so a keyboard user's place is not stolen mid-read.
-	$effect(() => {
-		calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-	});
-	$effect(() => {
-		if (slides.length < 2 || hold || calm) return;
-		const timer = setInterval(() => (index = (index + 1) % slides.length), 5000);
-		return () => clearInterval(timer);
-	});
 
 	const backdrop = (slide: AnimeCardData | undefined) =>
 		tmdb(slide?.banner_image, 'original') ||
@@ -52,14 +38,12 @@
 		>
 			{#each slides as anime, i}
 				<div
-					class="hero-art hero-art--desktop sb-bleed-layer absolute inset-0"
+					class="hero-art hero-art--desktop sb-bleed-layer absolute inset-0 bg-cover"
 					style="--art: {warm(i) ? `url(${backdrop(anime)})` : 'none'}; opacity: {i === index
 						? 1
 						: 0}; transition: opacity 700ms ease-in-out;"
 					aria-hidden={i !== index}
 				>
-					<span class="hero-fill" aria-hidden="true"></span>
-					<span class="hero-band" aria-hidden="true"></span>
 					<div
 						class="absolute inset-0 bg-gradient-to-t from-black via-black/60 to-transparent"
 					></div>
@@ -292,43 +276,8 @@
 		}
 		.hero-art--desktop {
 			display: block;
-		}
-		/* AniList banners are 1900x400. Stretched to a 70vh hero with `cover` they
-		   upscale by half again and go soft, so the banner is drawn at its own aspect
-		   (always a downscale, always sharp) and the space under it is filled with a
-		   blurred copy of the same frame. */
-		.hero-fill,
-		.hero-band {
-			position: absolute;
-			inset: 0;
-			background-image: var(--art);
-			background-repeat: no-repeat;
-		}
-		.hero-fill {
 			background-position: center 25%;
-			background-size: cover;
-			filter: blur(26px) brightness(0.55) saturate(1.1);
-			transform: scale(1.12);
-		}
-		.hero-band {
-			/* The band is exactly as tall as the banner it draws (AniList ships
-			   1900x400), so the fade speaks in that height: a percentage of a layer
-			   taller than the picture would have faded below the picture's edge. */
-			--band: calc(100vw / 4.75);
-			background-position: center top;
-			background-size: 100% auto;
-			mask-image: linear-gradient(
-				to bottom,
-				#000 0,
-				#000 calc(var(--band) * 0.55),
-				transparent calc(var(--band) * 0.96)
-			);
-			-webkit-mask-image: linear-gradient(
-				to bottom,
-				#000 0,
-				#000 calc(var(--band) * 0.55),
-				transparent calc(var(--band) * 0.96)
-			);
+			background-image: var(--art);
 		}
 	}
 </style>

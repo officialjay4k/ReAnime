@@ -1,11 +1,10 @@
 /**
- * The hero carousel leads with the catalogue's most-tracked title.
+ * The hero carousel leads with the catalogue's best-known titles.
  *
- * It used to lead with whatever aired next, and then with the highest-rated
- * title, which both put a show on screen that the reference site never leads
- * with. The reference leads with ONE PIECE — the title the catalogue tracks
- * most — and reads on through its other big names, so popularity decides the
- * order here and rating only breaks a tie.
+ * It used to lead with whatever aired next, which on a quiet hour meant a show
+ * nobody had heard of at the top of the page. Score decides now: the lead slide
+ * is the highest-rated title, ties broken by popularity, so the first thing a
+ * visitor sees is the show the catalogue itself ranks first.
  */
 
 export type HeroAnime = {
@@ -16,30 +15,22 @@ export type HeroAnime = {
 	season_year?: number;
 };
 
-/** Rank order for the carousel: how many people track it, then its rating. */
-function rankOf(row: HeroAnime): number {
-	return Number(row?.popularity ?? 0) * 1e3 + Number(row?.average_score ?? 0);
-}
-
-/** One slide per anime, in rank order, across every rail the home page holds. */
-export function spotlightHero<T extends HeroAnime>(
-	rails: (T[] | null | undefined)[],
-	size = 12
-): T[] {
+/** Rank order for the carousel: rating first, then how many people track it. */
+export function topHero<T extends HeroAnime>(rows: T[] | null | undefined, size = 12): T[] {
 	const seen = new Set<string>();
 	const unique: { row: T; at: number }[] = [];
 
-	for (const rail of rails) {
-		for (const row of rail ?? []) {
-			const id = String(row?.anime_id ?? '');
-			if (!id || seen.has(id)) continue;
-			seen.add(id);
-			unique.push({ row, at: unique.length });
-		}
-	}
+	(rows ?? []).forEach((row) => {
+		const id = String(row?.anime_id ?? '');
+		if (!id || seen.has(id)) return;
+		seen.add(id);
+		unique.push({ row, at: unique.length });
+	});
+
+	const rank = (row: T) => Number(row?.average_score ?? 0) * 1e6 + Number(row?.popularity ?? 0);
 
 	return unique
-		.sort((a, b) => rankOf(b.row) - rankOf(a.row) || a.at - b.at)
+		.sort((a, b) => rank(b.row) - rank(a.row) || a.at - b.at)
 		.slice(0, size)
 		.map((entry) => entry.row);
 }

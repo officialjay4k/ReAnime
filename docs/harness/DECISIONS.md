@@ -2458,6 +2458,7 @@ back (only ever visible as pixels, never in a payload) stays a stable username
 hash, and `Member_Since` prints the account's own `createdAt` — ours is
 2026.12.20 against the reference account's 2026.07.28, which is data, not layout.
 
+
 ## The carousel: it never turned, and its art was upscaled
 
 The reopened report — "the anime in the carousel is always the same" — was literal:
@@ -2513,3 +2514,10 @@ One bug fell out of the rewrite: `.md-body` was a flex column, so an inline
 spoiler became a full-width row and broke the sentence around it. It is a block
 with `pre-wrap` now, which keeps the line breaks the reference keeps and lets
 inline markup stay inline.
+
+**Reverted on the owner's report.** The banner art is a 1900x400 still; drawn at its own
+aspect over a blurred fill it leaked a strip of the frame below the hero, and the
+five-second timer moved the page while people were reading. `6fe12bf` is undone, so the
+carousel is back to a single lead slide with the art cropped to fill, and there is no
+timer, no blur fill and no art upscaling.
+
