@@ -152,15 +152,23 @@ const episodesOf = (events: Event[], from: number, to: number): Event[] =>
 
 /** The same progress row is repeated by its session rows; count each episode once. */
 function uniqueEpisodes(rows: Event[]): Event[] {
-        const seen = new Set<string>();
-        const out: Event[] = [];
+        const byKey = new Map<string, Event>();
         for (const row of rows) {
                 const key = `${row.animeId}|${row.episode}`;
-                if (seen.has(key)) continue;
-                seen.add(key);
-                out.push(row);
+                const seen = byKey.get(key);
+                if (!seen) {
+                        byKey.set(key, { ...row });
+                        continue;
+                }
+                // A progress row and the credited session are the same episode; only the
+                // session carries the seconds, so keep the earlier watch and the pay.
+                byKey.set(key, {
+                        ...seen,
+                        at: seen.at <= row.at ? seen.at : row.at,
+                        seconds: Math.max(seen.seconds ?? 0, row.seconds ?? 0)
+                });
         }
-        return out;
+        return [...byKey.values()];
 }
 
 const secondsOf = (rows: Event[]): number => rows.reduce((sum, r) => sum + (r.seconds ?? 0), 0);
