@@ -2390,3 +2390,14 @@ two names, `+page.ts` normalises once: `cover` falls back through
 `hero`/`image`, `date` is formatted from `published_at`, `read` from
 `read_minutes`, and the byline falls back to `source`, which is why a feed
 article is attributed to "Anime Corner" instead of a user.
+
+## The dock's radio rail was outside the row that lays it out
+
+`activity`-style class names aside, the global chat's ON AIR card and UP NEXT
+list existed but sat in the wrong place in the tree: the `<aside class="gc-side">`
+was a child of `.gc-floor`, while the message column lives in `.gc-inner`. As a
+sibling of the row instead of a member of it, the rail wrapped below the
+composer at `y=972` and never showed. Moving it inside `.gc-inner` — where the
+reference keeps it — lets the copied flex rules do their job: the message column
+measures 1090px and the rail 340px beside it, which matches the reference's
+`1090 + 340` split exactly.

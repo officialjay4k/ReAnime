@@ -458,102 +458,102 @@
 						</div>
 					</div>
 				</div>
-			</div>
 
-			<div class="gc-side-fade c-87anbi" aria-hidden="true"></div>
+				<div class="gc-side-fade c-87anbi" aria-hidden="true"></div>
 
-			{#if radio}
-				<aside class="gc-side c-87anbi" aria-label="Radio and people">
-					<section class="rd c-87anbi" aria-label="Radio">
-						<div class="rd-bg c-87anbi"></div>
-						<div class="rd-glass c-87anbi"></div>
-						<div class="rd-top c-87anbi">
-							<span class="rd-onair c-87anbi"><i class="c-87anbi"></i> On air</span>
-						</div>
-						<div class="rd-track c-87anbi">
-							<div class="rd-art c-87anbi" style="background:{radio.now!.art}"></div>
-							<div class="rd-meta c-87anbi">
-								<div class="rd-title c-87anbi">{radio.now!.title}</div>
-								<div class="rd-artist c-87anbi">{radio.now!.artist}</div>
-								<div class="rd-source c-87anbi">{radio.now!.source}</div>
+				{#if radio}
+					<aside class="gc-side c-87anbi" aria-label="Radio and people">
+						<section class="rd c-87anbi" aria-label="Radio">
+							<div class="rd-bg c-87anbi"></div>
+							<div class="rd-glass c-87anbi"></div>
+							<div class="rd-top c-87anbi">
+								<span class="rd-onair c-87anbi"><i class="c-87anbi"></i> On air</span>
 							</div>
-							<div class="rd-eq c-87anbi" class:is-on={tuned}>
-								<i class="c-87anbi"></i><i class="c-87anbi"></i><i class="c-87anbi"></i><i
-									class="c-87anbi"
-								></i>
+							<div class="rd-track c-87anbi">
+								<div class="rd-art c-87anbi" style="background:{radio.now!.art}"></div>
+								<div class="rd-meta c-87anbi">
+									<div class="rd-title c-87anbi">{radio.now!.title}</div>
+									<div class="rd-artist c-87anbi">{radio.now!.artist}</div>
+									<div class="rd-source c-87anbi">{radio.now!.source}</div>
+								</div>
+								<div class="rd-eq c-87anbi" class:is-on={tuned}>
+									<i class="c-87anbi"></i><i class="c-87anbi"></i><i class="c-87anbi"></i><i
+										class="c-87anbi"
+									></i>
+								</div>
 							</div>
-						</div>
-						<div class="rd-prog c-87anbi">
-							<div class="rd-prog-fill c-87anbi" style="width:{pct}%"></div>
-						</div>
-						<div class="rd-times c-87anbi">
-							<span class="c-87anbi">{fmt(elapsed)}</span>
-							<span class="rd-req c-87anbi">{radio.now!.requester ?? 'AutoDJ'}</span>
-							<span class="c-87anbi">{fmt(radio.now!.duration)}</span>
-						</div>
-						<div class="rd-controls c-87anbi">
-							<button class="rd-tune c-87anbi" type="button" onclick={toggleTune}>
-								<svg
-									viewBox="0 0 16 16"
-									width="12"
-									height="12"
-									fill="currentColor"
-									aria-hidden="true"
-									class="c-87anbi"><path d="M4 2.6v10.8L13 8z" class="c-87anbi"></path></svg
+							<div class="rd-prog c-87anbi">
+								<div class="rd-prog-fill c-87anbi" style="width:{pct}%"></div>
+							</div>
+							<div class="rd-times c-87anbi">
+								<span class="c-87anbi">{fmt(elapsed)}</span>
+								<span class="rd-req c-87anbi">{radio.now!.requester ?? 'AutoDJ'}</span>
+								<span class="c-87anbi">{fmt(radio.now!.duration)}</span>
+							</div>
+							<div class="rd-controls c-87anbi">
+								<button class="rd-tune c-87anbi" type="button" onclick={toggleTune}>
+									<svg
+										viewBox="0 0 16 16"
+										width="12"
+										height="12"
+										fill="currentColor"
+										aria-hidden="true"
+										class="c-87anbi"><path d="M4 2.6v10.8L13 8z" class="c-87anbi"></path></svg
+									>
+									<span class="c-87anbi">{tuned ? 'Tuned in' : 'Tune in'}</span>
+									<span class="rd-tune-hint c-87anbi">live</span>
+								</button>
+							</div>
+							<audio
+								bind:this={audio}
+								src={radio?.now?.stream ?? '/audio/radio-preview.wav'}
+								loop
+								preload="none"
+							></audio>
+						</section>
+
+						<section class="sd-sec sd-tracks c-87anbi">
+							<header class="sd-h c-87anbi">
+								<span class="c-87anbi">Up next</span>
+								<button
+									class="sd-req-btn c-87anbi"
+									type="button"
+									onclick={() =>
+										toasts.push('Request', 'Track requests are not open yet.', 'default')}
+									>Request</button
 								>
-								<span class="c-87anbi">{tuned ? 'Tuned in' : 'Tune in'}</span>
-								<span class="rd-tune-hint c-87anbi">live</span>
-							</button>
-						</div>
-						<audio
-							bind:this={audio}
-							src={radio?.now?.stream ?? '/audio/radio-preview.wav'}
-							loop
-							preload="none"
-						></audio>
-					</section>
-
-					<section class="sd-sec sd-tracks c-87anbi">
-						<header class="sd-h c-87anbi">
-							<span class="c-87anbi">Up next</span>
-							<button
-								class="sd-req-btn c-87anbi"
-								type="button"
-								onclick={() =>
-									toasts.push('Request', 'Track requests are not open yet.', 'default')}
-								>Request</button
-							>
-						</header>
-						<ol class="sd-queue c-87anbi is-clipped">
-							{#each radio.queue as track}
-								<li class="sd-q c-87anbi">
-									<span class="sd-q-art c-87anbi" style="background:{track.art}"></span>
-									<span class="sd-q-meta c-87anbi">
-										<span class="sd-q-title c-87anbi">{track.title}</span>
-										<span class="sd-q-sub c-87anbi">{track.artist}</span>
-									</span>
-									<span class="sd-q-by c-87anbi" class:sd-q-auto={!track.requester}
-										>{track.requester ?? 'AutoDJ'}</span
-									>
-								</li>
-							{/each}
-							<li class="sd-divider c-87anbi">Just played</li>
-							{#each radio.played as track}
-								<li class="sd-q is-played c-87anbi">
-									<span class="sd-q-art c-87anbi" style="background:{track.art}"></span>
-									<span class="sd-q-meta c-87anbi">
-										<span class="sd-q-title c-87anbi">{track.title}</span>
-										<span class="sd-q-sub c-87anbi">{track.artist}</span>
-									</span>
-									<span class="sd-q-by c-87anbi" class:sd-q-auto={!track.requester}
-										>{track.requester ?? 'AutoDJ'}</span
-									>
-								</li>
-							{/each}
-						</ol>
-					</section>
-				</aside>
-			{/if}
+							</header>
+							<ol class="sd-queue c-87anbi is-clipped">
+								{#each radio.queue as track}
+									<li class="sd-q c-87anbi">
+										<span class="sd-q-art c-87anbi" style="background:{track.art}"></span>
+										<span class="sd-q-meta c-87anbi">
+											<span class="sd-q-title c-87anbi">{track.title}</span>
+											<span class="sd-q-sub c-87anbi">{track.artist}</span>
+										</span>
+										<span class="sd-q-by c-87anbi" class:sd-q-auto={!track.requester}
+											>{track.requester ?? 'AutoDJ'}</span
+										>
+									</li>
+								{/each}
+								<li class="sd-divider c-87anbi">Just played</li>
+								{#each radio.played as track}
+									<li class="sd-q is-played c-87anbi">
+										<span class="sd-q-art c-87anbi" style="background:{track.art}"></span>
+										<span class="sd-q-meta c-87anbi">
+											<span class="sd-q-title c-87anbi">{track.title}</span>
+											<span class="sd-q-sub c-87anbi">{track.artist}</span>
+										</span>
+										<span class="sd-q-by c-87anbi" class:sd-q-auto={!track.requester}
+											>{track.requester ?? 'AutoDJ'}</span
+										>
+									</li>
+								{/each}
+							</ol>
+						</section>
+					</aside>
+				{/if}
+			</div>
 
 			<div class="gc-rules c-87anbi" class:is-open={rulesOpen}>
 				<div

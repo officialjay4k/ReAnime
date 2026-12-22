@@ -5160,3 +5160,20 @@ end` and the rail hides overflow, so one extra row (Mod Panel) pushed Status out
   and the empty week.
 - Parity shot: `docs/parity/local-home-hero-1440.png` next to
   `docs/parity/ref-home-hero-1440.png`.
+
+## Activity punchcard, sidebar timing, news articles, chat dock (this pass)
+
+- The "When they watch" cells now render the card's own tooltip element with the
+  weekday, hour and episode count, instead of leaning on the native title.
+- Sidebar collapse: the wrapper keeps its gutter for 340ms, matching the rail's
+  own 340ms transform, so content and rail finish together.
+- News articles render their full body (32 paragraphs on the first article) plus
+  the hero figure, date and read time; feed articles are attributed to their
+  source rather than to a user.
+- The global chat dock found its radio rail: the ON AIR card, UP NEXT and JUST
+  PLAYED now sit at the right of the message column at the reference's 1090/340
+  split.
+
+Still open / unverified: the staff-only Status row needs a staff sign-in to see
+end to end; the reference's "Watch history is private" lock is not modelled
+(would need a schema change).
