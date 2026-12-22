@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { signOut } from '$lib/signout';
 	import { FRAME_ART } from '$lib/cosmetics';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
@@ -786,13 +787,7 @@
 		].find((b) => /Sign Out/.test(b.textContent ?? ''));
 		if (!button || button.dataset.wired) return;
 		button.dataset.wired = '1';
-		button.addEventListener('click', () => {
-			const form = document.createElement('form');
-			form.method = 'POST';
-			form.action = '/logout';
-			document.body.appendChild(form);
-			form.submit();
-		});
+		button.addEventListener('click', () => void signOut());
 		const verify = [
 			...document.querySelectorAll<HTMLButtonElement>('#section-account button')
 		].find((b) => /Verify Email/.test(b.textContent ?? ''));
