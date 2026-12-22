@@ -3,7 +3,26 @@
 	animation: wp-fade-up 0.5s var(--ease-spring, cubic-bezier(0.22, 1, 0.36, 1)) 0.3s backwards;
 }
 .episode-stagger {
-	animation: ep-slide-in 0.35s var(--ease-spring, cubic-bezier(0.22, 1, 0.36, 1)) backwards;
+	animation: ep-slide-in 0.35s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+/*
+ * Measured off the reference: the box view pops each cell in from 0.85 scale on a
+ * back-out curve, and hovering lifts a shadow onto it without moving the cell.
+ */
+.episode-grid-stagger {
+	animation: ep-grid-pop 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) backwards;
+}
+.grid-ep-hover {
+	transition:
+		transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275),
+		box-shadow 0.2s,
+		background-color 0.2s,
+		border-color 0.2s,
+		color 0.2s;
+}
+.grid-ep-hover:hover,
+.grid-ep-hover:focus-visible {
+	box-shadow: rgba(0, 0, 0, 0.55) 0px 10px 26px;
 }
 .episode-stagger:nth-child(1),
 .episode-grid-stagger:nth-child(1) {
@@ -425,5 +444,15 @@
 @media (min-width: 96rem) {
 	.ep-grid {
 		grid-template-columns: repeat(10, minmax(0, 1fr));
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.episode-stagger,
+	.episode-grid-stagger {
+		animation: none;
+	}
+	.grid-ep-hover {
+		transition: none;
 	}
 }

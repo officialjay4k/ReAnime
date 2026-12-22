@@ -4779,3 +4779,22 @@ under all three. Gates: tsc clean, lint 0 errors, 84 files / 564 tests, build OK
 **Next.** The episode range menu (queue 6d) and the box/list animations (6e) are
 still extracts we do not have; both need the reference captured in the other view
 mode first.
+
+## Watch page episode panel — motion and filler colour
+
+**Done.** The episode panel's keyframes and stair delays were already in
+`src/lib/styles/episodes.css`, but nothing applied them in the box view and
+`grid-ep-hover` had no rules at all, so the box grid appeared with no entrance and
+no hover lift. Measured the live values instead of guessing: `ep-slide-in`
+350 ms and `ep-grid-pop` 300 ms, both on a 40 ms + 30 ms × index stair, with
+`cubic-bezier(0.16, 1, 0.3, 1)` on the slide and
+`cubic-bezier(0.175, 0.885, 0.32, 1.275)` on the pop, plus a
+`rgba(0, 0, 0, 0.55) 0 10px 26px` hover shadow on the cells. Ours now reports the
+same names, durations, delays, fills and keyframes back from `getAnimations()`.
+
+Also closed two stale queue rows: the amber filler cell (checked on Naruto episode
+157 on both sites) and the episode range menu (`1-100` / `101-200` / `201-220`),
+which our panel already labelled and paged identically.
+
+**Next.** The panel header's remaining chrome is matched; what is left on the watch
+page is the player chrome states (idle, buffering, error) and the mobile sheet.

@@ -101,3 +101,37 @@ Differences left: the header's third empty-state cause (an episode *range* with
 nothing in it) does not exist upstream because the range menu was never extracted;
 our copy for it (`Nothing in this block of episodes` / `Show every episode`) is our
 own wording.
+
+## Episode panel motion, measured rather than guessed
+
+Read out of `element.getAnimations()` on the live page at 1440 and saved under
+`docs/reanime-notes/extract-2026-12-21/episodes/`:
+
+| view | animation | duration | delay | easing | keyframes |
+| --- | --- | --- | --- | --- | --- |
+| list (`ep-collapse`) | `ep-slide-in` | 350 ms | 40 ms + 30 ms × index | `cubic-bezier(0.16, 1, 0.3, 1)` | `translate(12px)`, opacity 0 → `translate(0)`, opacity 1 |
+| boxes (`episode-grid-stagger`) | `ep-grid-pop` | 300 ms | 40 ms + 30 ms × index | `cubic-bezier(0.175, 0.885, 0.32, 1.275)` | `scale(0.85)`, opacity 0 → `scale(1)`, opacity 1 |
+
+Both fill `backwards`. The box hover is a shadow lift, not a transform:
+`box-shadow: rgba(0, 0, 0, 0.55) 0px 10px 26px`, border `primary/40`, text white,
+with `transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275),
+box-shadow 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s`. A list
+row transitions only `border-color`, `box-shadow` and `opacity` at 0.2 s.
+
+The wrapper's own transition is `grid-template-rows 0.3s, opacity 0.25s,
+visibility linear`, which is what animates a row opening and closing.
+
+Two details worth keeping: the reference drops `episode-stagger` from the row
+class list after the entrance has played (a re-range visit shows plain
+`ep-collapse`), and the box view's orange filler cell is `border border-amber-500/40
+bg-amber-500/10 text-amber-300` with `hover:border-amber-400/70 hover:bg-amber-500/20
+hover:text-amber-200`, which is what our grid already renders for a
+`filler` episode (Naruto episode 157 on both sites).
+
+Ours previously had the keyframes and the delays, but nothing applied them in the
+box view and `grid-ep-hover` had no rules at all, so boxes appeared statically and
+had no hover lift. Both are wired now, with a `prefers-reduced-motion` escape that
+drops the entrance and the hover transition. Verified by reading the same
+`getAnimations()` values back on our build: identical names, durations, delays,
+fills and keyframes, and the hover shadow computes to
+`rgba(0, 0, 0, 0.55) 0px 10px 26px 0px`.

@@ -1,0 +1,21 @@
+{
+ "rowAnim": {
+  "name": "c-179w6pp-ep-slide-in",
+  "dur": "0.35s",
+  "delay": "0.04s",
+  "easing": "cubic-bezier(0.16, 1, 0.3, 1)",
+  "fill": "backwards",
+  "iter": "1"
+ },
+ "innerAnim": {
+  "name": "none",
+  "dur": "0s",
+  "delay": "0s",
+  "easing": "ease"
+ },
+ "innerCls": "ep-collapse-inner c-179w6pp",
+ "childTag": "DIV",
+ "transition": "grid-template-rows 0.3s, opacity 0.25s, visibility linear",
+ "innerTransition": "all",
+ "hoverShadowRule": []
+}

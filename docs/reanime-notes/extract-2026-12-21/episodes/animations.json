@@ -1,0 +1,104 @@
+{
+ "listAnims": [
+  {
+   "i": 0,
+   "target": "episode-grid-stagger grid-ep-hover relative flex h-10 w-full",
+   "name": "c-179w6pp-ep-grid-pop",
+   "dur": 300,
+   "delay": 40,
+   "fill": "backwards",
+   "easing": "linear",
+   "frames": [
+    {
+     "offset": 0,
+     "transform": "scale(0.85)",
+     "opacity": "0",
+     "easing": "cubic-bezier(0.175, 0.885, 0.32, 1.275)"
+    },
+    {
+     "offset": 1,
+     "transform": "scale(1)",
+     "opacity": "1",
+     "easing": "cubic-bezier(0.175, 0.885, 0.32, 1.275)"
+    }
+   ]
+  },
+  {
+   "i": 1,
+   "target": "episode-grid-stagger grid-ep-hover relative flex h-10 w-full",
+   "name": "c-179w6pp-ep-grid-pop",
+   "dur": 300,
+   "delay": 70,
+   "fill": "backwards",
+   "easing": "linear",
+   "frames": [
+    {
+     "offset": 0,
+     "transform": "scale(0.85)",
+     "opacity": "0",
+     "easing": "cubic-bezier(0.175, 0.885, 0.32, 1.275)"
+    },
+    {
+     "offset": 1,
+     "transform": "scale(1)",
+     "opacity": "1",
+     "easing": "cubic-bezier(0.175, 0.885, 0.32, 1.275)"
+    }
+   ]
+  },
+  {
+   "i": 2,
+   "target": "episode-grid-stagger grid-ep-hover relative flex h-10 w-full",
+   "name": "c-179w6pp-ep-grid-pop",
+   "dur": 300,
+   "delay": 100,
+   "fill": "backwards",
+   "easing": "linear",
+   "frames": [
+    {
+     "offset": 0,
+     "transform": "scale(0.85)",
+     "opacity": "0",
+     "easing": "cubic-bezier(0.175, 0.885, 0.32, 1.275)"
+    },
+    {
+     "offset": 1,
+     "transform": "scale(1)",
+     "opacity": "1",
+     "easing": "cubic-bezier(0.175, 0.885, 0.32, 1.275)"
+    }
+   ]
+  },
+  {
+   "i": 3,
+   "target": "episode-grid-stagger grid-ep-hover relative flex h-10 w-full",
+   "name": "c-179w6pp-ep-grid-pop",
+   "dur": 300,
+   "delay": 130,
+   "fill": "backwards",
+   "easing": "linear",
+   "frames": [
+    {
+     "offset": 0,
+     "transform": "scale(0.85)",
+     "opacity": "0",
+     "easing": "cubic-bezier(0.175, 0.885, 0.32, 1.275)"
+    },
+    {
+     "offset": 1,
+     "transform": "scale(1)",
+     "opacity": "1",
+     "easing": "cubic-bezier(0.175, 0.885, 0.32, 1.275)"
+    }
+   ]
+  }
+ ],
+ "gridAnims": [],
+ "hoverState": {
+  "transform": "none",
+  "boxShadow": "rgba(0, 0, 0, 0.55) 0px 10px 26px 0px",
+  "bg": "rgb(0, 0, 0)",
+  "border": "oklch(0.768 0.233 130.85 / 0.4)",
+  "color": "rgb(255, 255, 255)"
+ }
+}

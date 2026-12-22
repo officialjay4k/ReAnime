@@ -2395,7 +2395,7 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 									title={audioTitle(ep)}
 									data-episode={ep.number}
 									data-no-preload="true"
-									class="grid-ep-hover relative flex h-10 w-full items-center justify-center border text-[12px] font-bold tracking-widest {ep.filler
+									class="episode-grid-stagger grid-ep-hover relative flex h-10 w-full items-center justify-center border text-[12px] font-bold tracking-widest {ep.filler
 										? 'border-amber-500/40 bg-amber-500/10 text-amber-300 hover:border-amber-400/70 hover:bg-amber-500/20 hover:text-amber-200'
 										: ep.number === epNumber
 											? 'episode-playing pointer-events-none border-white/50 bg-primary text-black'
@@ -2432,7 +2432,7 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 							data-episodes-container=""
 						>
 							{#each visible as ep (ep.number)}
-								<div class="ep-collapse {ep.filler ? '' : 'episode-stagger'} w-full shrink-0">
+								<div class="ep-collapse episode-stagger w-full shrink-0">
 									<div class="ep-collapse-inner">
 										<a
 											class="ep-card group mb-2 w-full {ep.number === epNumber
