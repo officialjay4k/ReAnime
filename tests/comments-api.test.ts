@@ -156,3 +156,28 @@ describe('post votes', () => {
 		expect(res.status).toBe(404);
 	});
 });
+
+describe('comment replies', () => {
+it('files a reply under its parent and serves it from the parent thread', async () => {
+const anna = await signup();
+const parent = await post(anna.token, {
+targetType: 'episode',
+targetId: 'reply-anime:1',
+body: 'parent row'
+});
+const reply = await post(anna.token, {
+targetType: 'episode',
+targetId: 'reply-anime:1',
+parentId: parent,
+body: 'child row'
+});
+
+const roots = await call(anna.token, '/anime/comments/reply-anime/1');
+const row = (roots.body.comments as any[]).find((c) => c.id === parent);
+expect(row.replies.map((r: any) => r.id)).toEqual([reply]);
+expect(row.reply_count).toBe(1);
+
+const thread = await call(anna.token, `/anime/comments/reply-anime/1?parent_id=${parent}`);
+expect((thread.body.comments as any[]).map((c) => c.id)).toEqual([reply]);
+});
+});

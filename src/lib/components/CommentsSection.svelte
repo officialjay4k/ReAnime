@@ -183,6 +183,7 @@
 		}
 		if (!body.trim()) return;
 		sending = true;
+		const parent = replyingTo;
 		try {
 			const res = await post<{ comment: any }>('/api/v1/anime/comment', {
 				targetType,
@@ -190,13 +191,29 @@
 				// The list endpoint filters by episode, so the write has to name it or
 				// the comment is filed where nothing reads.
 				episode: targetType === 'episode' ? Number(episode) : undefined,
+				parentId: parent ?? undefined,
 				body: body.trim(),
 				spoiler
 			});
-			items = [res.comment, ...items];
-			total += 1;
+			if (parent) {
+				// The list nests replies under their parent, so a reply joins that thread
+				// rather than appearing as a new top-level row.
+				items = items.map((c) =>
+					c.id === parent
+						? {
+								...c,
+								reply_count: (c.reply_count ?? 0) + 1,
+								replies: [...(c.replies ?? []), res.comment]
+							}
+						: c
+				);
+			} else {
+				items = [res.comment, ...items];
+				total += 1;
+			}
 			body = '';
 			spoiler = false;
+			replyingTo = null;
 		} catch {
 			toasts.push('Comment', 'Could not post that.', 'error');
 		} finally {
@@ -307,6 +324,25 @@
 					</span>
 				</a>
 				<div class="relative flex-1">
+					{#if replyingTo}
+						{@const target =
+							items.find((c) => c.id === replyingTo) ??
+							items.flatMap((c) => c.replies ?? []).find((r: any) => r.id === replyingTo)}
+						<div class="mb-2 flex items-center gap-2 text-xs text-zinc-400">
+							<span>
+								Replying to
+								<span class="font-bold text-primary"
+									>@{target?.author_name ?? target?.author_username ?? 'this comment'}</span
+								>
+							</span>
+							<button
+								type="button"
+								class="text-zinc-500 transition-colors hover:text-white"
+								aria-label="Cancel reply"
+								onclick={() => (replyingTo = null)}>✕</button
+							>
+						</div>
+					{/if}
 					<textarea
 						data-slot="textarea"
 						bind:this={area}
@@ -551,7 +587,10 @@
 										</div>
 										<button
 											class="flex items-center gap-1 text-xs font-bold text-zinc-400 transition-colors hover:text-zinc-200"
-											onclick={() => (replyingTo = comment.id)}
+											onclick={() => {
+												replyingTo = replyingTo === comment.id ? null : comment.id;
+												area?.focus();
+											}}
 										>
 											Reply
 										</button>
