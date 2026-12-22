@@ -9,7 +9,13 @@ import { portal } from '$lib/actions/portal';
 		open = $bindable(false),
 		signedIn,
 		tabRequest = null
-	}: { open: boolean; signedIn: boolean; tabRequest?: 'login' | 'register' | null } = $props();
+	}: {
+		open: boolean;
+		signedIn: boolean;
+		// The store also carries `forgot` for the reset flow; this panel only has the two
+		// doorways, so anything else opens on the sign-in tab.
+		tabRequest?: 'login' | 'register' | 'forgot' | null;
+	} = $props();
 
 	type Tab = 'login' | 'register';
 	let tab = $state<Tab>('login');
@@ -155,7 +161,7 @@ import { portal } from '$lib/actions/portal';
 	});
 
 	$effect(() => {
-		if (open && tabRequest) tab = tabRequest;
+		if (open && tabRequest) tab = tabRequest === 'register' ? 'register' : 'login';
 	});
 
 	const fail = (text: string) => {
