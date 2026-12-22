@@ -4869,3 +4869,18 @@ Live `/home` renders the reference rows `12:55, 13:30, 14:30, 14:30, 14:31`; liv
 
 Standing rule from here: `/api/v1/health` is the only proof of a deploy. `npm run
 check` is the only proof of a typecheck.
+
+**Christmas surface (2026-12-22).** `data-xcap` now caps the link CTAs the
+reference's button-only rule cannot reach (landing `Watch now`, `View Schedule`,
+settings lock `Sign in`); the landing logo switches to `/logo-xmas-480.png`; zero
+snow keeps the theme; `XmasArrival` precomputes its textures. Verified live on
+`23c09da` (`/api/v1/health`) with `xmasTheme=1`: three 18px crests, the Christmas
+logo, and `xmas` still on `html` at amount 0. Details in `CHRISTMAS.md`.
+
+**Also fixed (2026-12-22).** `uniqueEpisodes` kept whichever row came first, so a
+progress row (no seconds) shadowed its credited session and watch time read `0m`
+on every account with progress. The merge keeps the earlier watch and the larger
+credit; `tests/activity.test.ts` is deterministic across five clean-store runs.
+
+**Next.** The home widget's delayed day still prints three `Delayed` strings
+against four on the reference (#13 residual).

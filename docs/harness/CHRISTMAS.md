@@ -153,3 +153,28 @@ the cap is not clipped. Measured live on `ch.4kun.top` with `xmasTheme=1`:
 `dark xmas`, chip 74x30, cap `top:-8px;height:17px;width:72` at `-7px` above the
 chip, `background-image: url("data:image/svg+xml,...")`; without the cookie the
 same chip has no cap and no clip-path.
+
+## The rest of the surface, capped (2026-12-22)
+
+The reference wraps a container in `xmas-caps` and lets one rule reach every
+`button` inside it. Three of our primary calls to action are links, so the rule
+could never touch them: the landing `Watch now`, its `View Schedule` sibling and
+the settings lock's `Sign in`. They opt in with `data-xcap`, and a rule in
+`src/app.css` paints the same `--xf-snow` crest (z 30, `top:-9px`, 18px tall,
+`-3px` bleed) under `html.xmas[data-xmas-style='frost'] .xmas-caps`. `Filter` sits
+in a `<button>` and was already covered.
+
+Measured live with `xmasTheme=1` + `project_r_xmas_*` cookies: all three landing
+controls report `content:""`, `height:18px`, background = the snow SVG; the logo
+`<img src>` is `/logo-xmas-480.png`; the settings lock link reports the same 18px
+crest. With `project_r_xmas_amount=0` the root still carries `xmas` and the frost
+look, with no flakes drawn. Screenshots: `docs/parity/xmas-landing-1440.png`,
+`xmas-landing-390.png`, `xmas-settings-1440.png`.
+
+Two other gaps closed the same day. Dragging the snow amount to zero no longer
+flips the whole theme off — `enabled` and `amount` are independent, so zero snow
+is a choice rather than a way to lose the decorations. And `XmasArrival` now
+builds its ice and frost textures before the first frame instead of inside the
+effect that the phase change triggers, with `will-change: transform, opacity;
+backface-visibility: hidden` on the 46 shards, so the swap does not paint a
+frame of unstyled panes.
