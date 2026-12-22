@@ -71,3 +71,19 @@ describe('renderMarkdown escaping', () => {
 		expect(html).toContain('<code>code</code>');
 	});
 });
+
+describe('inline spoilers', () => {
+it('marks a spoiler with the class the theme repaints in December', () => {
+const html = renderMarkdown('before ||the twist|| after');
+
+expect(html).toContain('group-spoiler');
+expect(html).toContain('text-transparent');
+expect(html).toContain('the twist');
+});
+
+it('does not let a spoiler swallow the rest of the line', () => {
+const html = renderMarkdown('||one|| and ||two||');
+
+expect(html.match(/group-spoiler/g)).toHaveLength(2);
+});
+});

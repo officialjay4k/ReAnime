@@ -40,7 +40,7 @@ const inline = (text: string) =>
 		.replace(/`([^`]+)`/g, '<code>$1</code>')
 		.replace(
 			/\|\|([^|]+)\|\|/g,
-			'<span class="cursor-pointer rounded bg-zinc-800 text-transparent transition-colors hover:text-zinc-300">$1</span>'
+			'<span class="group-spoiler cursor-pointer rounded bg-zinc-800 text-transparent transition-colors hover:text-zinc-300">$1</span>'
 		)
 		.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
 		.replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<em>$2</em>');

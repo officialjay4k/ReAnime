@@ -13,7 +13,10 @@
 	const inline = (raw: string) =>
 		escape(raw)
 			.replace(/!\[[^\]]*\]\(([^)\s]+)\)/g, (match, src) => (safeUrl(src) ? '' : match))
-			.replace(/\|\|(.+?)\|\|/g, '<button type="button" class="spoiler" data-spoiler>$1</button>')
+			.replace(
+				/\|\|(.+?)\|\|/g,
+				'<button type="button" class="spoiler group-spoiler" data-spoiler>$1</button>'
+			)
 			.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (match, label, href) => {
 				const url = safeUrl(href);
 				return url
@@ -62,9 +65,7 @@
 
 <style>
 	.md-body {
-		display: flex;
-		flex-direction: column;
-		gap: 0.75rem;
+		display: block;
 		white-space: pre-wrap;
 		overflow-wrap: anywhere;
 	}
@@ -86,25 +87,44 @@
 		padding: 0.1rem 0.3rem;
 		font-size: 0.85em;
 	}
+	/*
+	 * The reference draws an inline spoiler as a rounded chip on zinc-800 with the
+	 * words transparent; hovering peeks at them and a click drops the chip. Its
+	 * text is bold once revealed, and December repaints the chip green.
+	 */
 	.md-body :global(.spoiler) {
 		border-radius: 4px;
-		background: #20222c;
+		background: #27272a;
 		color: transparent;
+		font-weight: 600;
 		cursor: pointer;
 		padding: 0 4px;
 		user-select: none;
-		transition: background-color 0.15s ease;
+		transition:
+			background-color 0.15s ease,
+			color 0.15s ease;
 	}
 	.md-body :global(.spoiler:hover),
 	.md-body :global(.spoiler:focus-visible) {
-		background: #2a2d3a;
+		color: #a1a1aa;
 		outline: none;
 	}
 	.md-body :global(.spoiler.is-open) {
 		background: rgb(255 255 255 / 0.06);
-		color: inherit;
+		color: #fff;
 		cursor: text;
 		user-select: text;
+	}
+	:global(html.xmas) .md-body :global(.spoiler) {
+		background: color-mix(in oklch, #a3e635 46%, #06120a);
+	}
+	:global(html.xmas) .md-body :global(.spoiler:hover),
+	:global(html.xmas) .md-body :global(.spoiler:focus-visible) {
+		color: color-mix(in oklch, #d9f99d 85%, #fff);
+	}
+	:global(html.xmas) .md-body :global(.spoiler.is-open) {
+		background: color-mix(in oklch, #a3e635 18%, transparent);
+		color: color-mix(in oklch, #ecfccb 90%, #fff);
 	}
 	.md-img {
 		max-width: 100%;

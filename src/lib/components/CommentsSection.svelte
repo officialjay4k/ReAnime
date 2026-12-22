@@ -87,6 +87,30 @@
 		});
 	}
 
+	/**
+	 * The reference puts "Insert Image" between the inline spoiler and the
+	 * whole-comment toggle. It leaves the address selected so the next paste lands
+	 * where the picture belongs.
+	 */
+	function insertImage() {
+		const el = area;
+		if (!el) return;
+		const start = el.selectionStart ?? body.length;
+		const end = el.selectionEnd ?? start;
+		const stub = '![](https://)';
+		body = `${body.slice(0, start)}${stub}${body.slice(end)}`;
+		requestAnimationFrame(() => {
+			el.focus();
+			el.setSelectionRange(start + 4, start + 12);
+		});
+	}
+
+	function cancelDraft() {
+		body = '';
+		spoiler = false;
+		preview = false;
+	}
+
 	function startEdit(comment: any) {
 		editingId = comment.id;
 		editBody = comment.body;
@@ -409,9 +433,52 @@
 								<button
 									type="button"
 									class="tb-btn"
+									class:is-on={marked('||')}
+									aria-label="Inline Spoiler"
+									title="Inline Spoiler"
+									onclick={() => wrap('||')}
+								>
+									<svg
+										viewBox="0 0 24 24"
+										fill="none"
+										stroke="currentColor"
+										stroke-width="2"
+										stroke-linecap="round"
+										stroke-linejoin="round"
+										aria-hidden="true"
+										><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z" /><path
+											d="m4 20 16-16"
+										/></svg
+									>
+								</button>
+								<button
+									type="button"
+									class="tb-btn"
+									aria-label="Insert Image"
+									title="Insert Image"
+									onclick={insertImage}
+								>
+									<svg
+										viewBox="0 0 24 24"
+										fill="none"
+										stroke="currentColor"
+										stroke-width="2"
+										stroke-linecap="round"
+										stroke-linejoin="round"
+										aria-hidden="true"
+										><rect width="18" height="18" x="3" y="3" rx="2" /><circle
+											cx="9"
+											cy="9"
+											r="2"
+										/><path d="m21 15-4.5-4.5L7 20" /></svg
+									>
+								</button>
+								<button
+									type="button"
+									class="tb-btn"
 									class:is-on={spoiler}
-									aria-label="Mark as spoiler"
-									title="Mark as spoiler"
+									aria-label="Whole Comment Spoiler"
+									title="Whole Comment Spoiler"
 									aria-pressed={spoiler}
 									onclick={() => (spoiler = !spoiler)}
 								>
@@ -432,21 +499,44 @@
 									type="button"
 									class="tb-btn tb-text"
 									class:is-on={preview}
-									aria-label="Preview"
-									title="Preview"
+									aria-label="Toggle Preview"
+									title="Toggle Preview"
 									aria-pressed={preview}
 									onclick={() => (preview = !preview)}
 								>
 									Preview
 								</button>
 							</div>
-							<button
-								class="rounded bg-primary px-3 py-1.5 text-xs font-bold text-black transition hover:brightness-110 disabled:opacity-50"
-								disabled={sending || !body.trim()}
-								onclick={send}
-							>
-								{sending ? 'Posting…' : 'Post'}
-							</button>
+							<div class="flex items-center gap-2">
+								{#if body.trim() || spoiler}
+									<button
+										type="button"
+										class="rounded px-2 py-1.5 text-xs font-bold text-zinc-400 transition hover:text-zinc-200"
+										onclick={cancelDraft}
+									>
+										Cancel
+									</button>
+								{/if}
+								<button
+									class="send-btn flex items-center gap-1.5 rounded bg-primary px-3 py-1.5 text-xs font-bold text-black transition hover:brightness-110 disabled:opacity-50"
+									disabled={sending || !body.trim()}
+									onclick={send}
+								>
+									{#if sending}
+										<svg
+											class="send-flake"
+											viewBox="0 0 24 24"
+											fill="none"
+											stroke="currentColor"
+											stroke-width="2"
+											stroke-linecap="round"
+											aria-hidden="true"
+											><path d="M12 2v20M2 12h20M4.9 4.9l14.2 14.2M19.1 4.9 4.9 19.1" /></svg
+										>
+									{/if}
+									{sending ? 'SENDING' : 'SEND'}
+								</button>
+							</div>
 						</div>
 					{/if}
 				</div>
@@ -672,6 +762,23 @@
 		background: rgb(255 255 255 / 0.08);
 	}
 	.tb-btn.is-on {
-		color: #a3e635;
+		color: var(--primary);
+	}
+	/* The reference answers a send with a turning snowflake and the word SENDING;
+	   outside December the flake would read as a starburst, so it only turns there. */
+	.send-flake {
+		width: 0.75rem;
+		height: 0.75rem;
+		animation: send-turn 900ms linear infinite;
+	}
+	@keyframes send-turn {
+		to {
+			transform: rotate(360deg);
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.send-flake {
+			animation: none;
+		}
 	}
 </style>

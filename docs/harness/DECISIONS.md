@@ -2482,3 +2482,34 @@ now drawn at its own aspect — always a downscale, always sharp — and the spa
 below it is filled with a blurred, darkened copy of the same frame, fading over
 the last 40% of the band so there is no seam. A 16:9 crop of a 1900x400 file was
 the alternative and it upscales twice over, which is worse.
+
+## Comments: the toolbar the reference actually has, and what a spoiler looks like
+
+Measured on the reference watch page, in its own comment editor: the box is a
+plain `<textarea>` (min height 100px, zinc-800/50, rounded-lg) that grows a
+toolbar on focus, and the toolbar is **Bold, Italic, Inline Spoiler, Insert
+Image, Whole Comment Spoiler, Toggle Preview, Cancel, SEND**. The syntax behind
+those buttons is Markdown: pressing Bold on `world` produced `**world**`, Italic
+produced `_hello_`, and Inline Spoiler produced `||secret||`.
+
+Rendered, the reference paints
+`<span class="bg-zinc-800 text-transparent hover:text-zinc-400 rounded px-1">`:
+hidden words on a grey chip, a grey peek on hover, and a click that removes the
+chip. Its bold is `<strong>` at weight 600. It does not paint the chip green in
+the December theme in the editor preview, so the "green" the owner asked for is
+the one the site's own tree theme implies: our chip keeps the reference's grey
+by default and takes a lime wash under `html.xmas`, with the same treatment
+applied in both renderers (`src/lib/markdown.ts` for server-rendered bodies and
+`Markdown.svelte` for client-rendered ones) through one shared `group-spoiler`
+class.
+
+The composer now carries that whole toolbar. The two reference buttons we had no
+equivalent for are wired: Inline Spoiler wraps the selection in `||`, and Insert
+Image drops `![](https://)` with the address selected so a paste lands in the
+right place. Cancel clears the draft; the send button is SEND and, while sending,
+turns a snowflake next to the word SENDING (stopped under `prefers-reduced-motion`).
+
+One bug fell out of the rewrite: `.md-body` was a flex column, so an inline
+spoiler became a full-width row and broke the sentence around it. It is a block
+with `pre-wrap` now, which keeps the line breaks the reference keeps and lets
+inline markup stay inline.

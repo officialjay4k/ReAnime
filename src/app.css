@@ -46,7 +46,6 @@ input.custom-radio[type='radio']:checked {
 	--vz: 1;
 }
 
-
 /* Card flip and the long-title marquee. Values come from the site's own
    AnimeCard stylesheet: a 4s ease-in-out pass across --overflow, and a 500ms
    rotateY flip on a 1000px perspective. */
@@ -315,38 +314,54 @@ button[aria-label='Hide password'] {
 /* A locked pane already says "sign in to use this": dimming its controls twice
    drops the label contrast under AA, and the pane is inert anyway. */
 [inert] .tier-seg:has(.tier-btn:disabled) {
-opacity: 1;
+	opacity: 1;
 }
 [inert] .tier-btn {
-color: #ffffffa6;
+	color: #ffffffa6;
 }
 
 /* The selected tier sits on the lime thumb, so its ink has to be dark: the
    theme's foreground token is a pale green and only reaches 1.4:1 up there. */
 .tier-seg .tier-btn.active {
-color: #0b1400;
+	color: #0b1400;
 }
 
 /* The thumb is positioned by --i even when nothing is selected, which paints
    lime behind a label nobody clicked. Show it only when a tier is really on. */
 .tier-seg.is-set:not(:has(.tier-btn.active)) .tier-thumb {
-display: none;
+	display: none;
 }
 
 /* The reference caps every `button` inside a cap container, so its primary CTAs
    are buttons. Our CTAs are links, which the same rule cannot reach; opting a
    link in with `data-xcap` gives it the identical snow crest. */
 html.xmas[data-xmas-style='frost'] .xmas-caps [data-xcap] {
-position: relative;
+	position: relative;
 }
 html.xmas[data-xmas-style='frost'] .xmas-caps [data-xcap]::before {
-content: '';
-position: absolute;
-z-index: 30;
-top: -9px;
-right: -3px;
-left: -3px;
-height: 18px;
-background: var(--xf-snow) 0 0 / 100% 100% no-repeat;
-pointer-events: none;
+	content: '';
+	position: absolute;
+	z-index: 30;
+	top: -9px;
+	right: -3px;
+	left: -3px;
+	height: 18px;
+	background: var(--xf-snow) 0 0 / 100% 100% no-repeat;
+	pointer-events: none;
+}
+
+/* Inline spoilers, wherever a body is rendered: server-rendered comments carry
+   Tailwind utilities, client-rendered ones a component class, and both get the
+   same weight and the same December repaint (the reference keeps the chip grey
+   all year and turns it green with the tree). */
+.group-spoiler {
+	font-weight: 600;
+}
+html.xmas .group-spoiler,
+html.xmas span.group-spoiler {
+	background-color: color-mix(in oklch, #a3e635 46%, #06120a);
+}
+html.xmas .group-spoiler:hover,
+html.xmas span.group-spoiler:hover {
+	color: color-mix(in oklch, #d9f99d 85%, #fff);
 }
