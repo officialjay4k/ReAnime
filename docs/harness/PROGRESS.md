@@ -5237,3 +5237,14 @@ authenticated live comparison, since this pass does not create accounts.
   with the settings shell, matching the reference's catch-all.
 - **Known gap** — the Christmas promo tooltip sits to the left of its trigger at 390; the
   reference clamps it to the viewport's right edge. Left as-is (transient promo).
+- **Shell padding + error pages (parity sweep)** — `main` now mirrors the reference's per-route
+  padding: `flex-1` on `/`, `pt-16 pb-0` on the list pages, `pt-16 pb-20 lg:pb-0` on
+  `/anime/*`, `/watch/*` and `/profile*`; the reference's own `main` measured exactly these
+  three variants. The footer therefore lands at y 912 on `/notifications` at 1440, as on the
+  reference (was 978). `BottomNav` also renders on error routes, which is what the reference
+  does, and `/anime/<unknown>` gets the reference's 404 panel (`404` / `Anime not found` /
+  `Go Home`, `-mt-16 min-h-screen` centred) instead of SvelteKit's bare default.
+- **Chat bar empty state** — with no live message the bar shows the reference's `Global chat`
+  label instead of a lone dot.
+- **Friends empty state** — dropped the extra 16px wrapper margin so the block starts at the
+  reference's y 264 (was 280).

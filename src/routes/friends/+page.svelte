@@ -147,7 +147,7 @@
 			</p>
 		</div>
 
-		<div class="mt-4">
+		<div>
 			{#if tab === 'friends'}
 				{#if visible.length}
 					<ul class="space-y-2">

@@ -210,6 +210,10 @@
 						<span class="gc-who-preview c-87anbi" style="--gc-who: {last.color};">{last.name}</span>
 						<span class="gc-say c-87anbi">{last.text}</span>
 					</span>
+				{:else}
+					<span class="gc-slot c-87anbi">
+						<span class="gc-say c-87anbi">Global chat</span>
+					</span>
 				{/if}
 				<span class="gc-meta c-87anbi"
 					><b class="c-87anbi">{(online || 0).toLocaleString()}</b> here</span

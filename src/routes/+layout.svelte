@@ -103,6 +103,8 @@
 
 	const landing = $derived(page.url.pathname === '/');
 	const errorView = $derived(page.status >= 400);
+	// Detail, watch and settings pages carry the extra pane padding the reference puts on main.
+	const paddedMain = $derived(/^\/(anime|watch|profile)(\/|$)/.test(page.url.pathname));
 	// Settings owns the whole viewport: it ships its own sidebar and the global rail is hidden.
 	const settingsView = $derived(
 		page.url.pathname === '/profile' || page.url.pathname.startsWith('/profile/')
@@ -135,7 +137,7 @@
 	>
 		<Header {user} {unread} onsearch={() => (paletteOpen = true)} />
 		{#if !errorView}<Sidebar />{/if}
-		<main id="main" class="flex-1 pt-16 pb-28 lg:pb-16 c-1fpe2v8">
+		<main id="main" class="flex-1 pt-16 c-1fpe2v8 {paddedMain ? 'pb-20 lg:pb-0' : 'pb-0'}">
 			{@render children()}
 		</main>
 		{#if !errorView && overlays}
@@ -143,7 +145,7 @@
 				<Chat.default user={data.user} />
 			{/await}
 			{#if !settingsView}<Footer />{/if}{/if}
-		{#if !errorView}<BottomNav />{/if}
+		<BottomNav />
 	</div>
 {/if}
 
