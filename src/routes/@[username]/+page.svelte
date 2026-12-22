@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import '$lib/vendor/profile-route.css';
 	import { FRAME_ART } from '$lib/cosmetics';
 	import { page } from '$app/state';
@@ -44,18 +45,14 @@
 	// The reference fills the level bar on arrival: it mounts at zero and eases to
 	// the real ratio over 1s, so the bar reads as progress rather than a rule.
 	let barPct = $state(0);
-	let barMounted = $state(false);
 	let optionsBtn = $state<HTMLButtonElement | null>(null);
 
-	$effect(() => {
-		const target = pct;
-		if (barMounted) return;
-		barMounted = true;
+	onMount(() => {
 		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-			barPct = target;
+			barPct = pct;
 			return;
 		}
-		const raf = requestAnimationFrame(() => (barPct = target));
+		const raf = requestAnimationFrame(() => (barPct = pct));
 		return () => cancelAnimationFrame(raf);
 	});
 
