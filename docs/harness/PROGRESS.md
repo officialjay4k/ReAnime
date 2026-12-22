@@ -4798,3 +4798,12 @@ which our panel already labelled and paged identically.
 
 **Next.** The panel header's remaining chrome is matched; what is left on the watch
 page is the player chrome states (idle, buffering, error) and the mobile sheet.
+
+## Profile heading — closed as not a bug
+
+Task B's `h1` width gap was username length: the reference heading showed `owner`
+(5 characters) while ours showed `qaactivity2` (11). With the same string in both
+headings the boxes are identical — 72 x 32 at 390 and 91 x 36 at 768 — and every
+computed text property matches, including the class list. Recorded in
+`docs/parity/PROFILE.md`, along with the note that the reference measures 102 px or
+91 px depending on whether its web font has settled.

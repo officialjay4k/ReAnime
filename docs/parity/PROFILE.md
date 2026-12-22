@@ -114,3 +114,24 @@ Still open:
   not there.
 - **Card action icon.** Pencil when the viewer's list holds the title, plus when
   it does not; the reference does the same, so this only differs when signed out.
+
+## The `h1` width "mismatch" was the username length, not the typography
+
+Task B listed a 102 px vs 162 px `h1` at 768 and 79 px vs 128 px at 390. Comparing
+the two pages with the *same* string in the heading settles it:
+
+| width | reference `h1` | ours `h1` |
+| --- | --- | --- |
+| 390 | 72 × 32, 24 px | 72 × 32, 24 px |
+| 768 | 91 × 36, 30 px | 91 × 36, 30 px |
+
+Both headings carry the same class list
+(`text-2xl font-extrabold tracking-tight drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)] sm:text-3xl tier-trophy-basic`),
+the same family (`"Inter Variable", Inter, sans-serif`), size, weight (800) and
+tracking (−0.6 px at 24 px, −0.75 px at 30 px). The earlier numbers came from
+measuring `owner` (5 characters) on the reference against `qaactivity2` (11
+characters) on ours; eleven characters are simply wider than five. Nothing to fix.
+
+One caveat recorded for honesty: the reference's own `h1` measured 102 px on one
+visit and 91 px on another for the same `owner` string, so its web font settles
+late enough to shift a measurement taken before `document.fonts.ready`.

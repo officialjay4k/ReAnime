@@ -2,33 +2,38 @@ import { chromium } from 'playwright';
 import { writeFileSync } from 'node:fs';
 const SITE = 'https://reanime.cz';
 const b = await chromium.launch();
-const c = await b.newContext({ viewport: { width: 1440, height: 1000 } });
-const p = await c.newPage();
-await p.goto(`${SITE}/`, { waitUntil: 'domcontentloaded' });
-await p.evaluate(async ([u, pw]) => {
-  await fetch('/api/v1/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, credentials: 'include', body: JSON.stringify({ identifier: u, password: pw }) });
-}, [process.env.LU, process.env.LP]);
-await p.goto(`${SITE}/watch/naruto-bjfend?ep=1`, { waitUntil: 'domcontentloaded' });
-await p.waitForTimeout(6500);
-await p.evaluate(() => [...document.querySelectorAll('button')].find((x) => /^1-100$/.test(x.textContent.trim()))?.click());
-await p.waitForTimeout(700);
-await p.evaluate(() => [...document.querySelectorAll('button')].find((x) => x.textContent.trim() === '101-200')?.click());
-await p.waitForTimeout(1800);
-const isList = await p.evaluate(() => !!document.querySelector('[data-episodes-container] .ep-collapse'));
-if (!isList) {
-  await p.evaluate(() => document.querySelector('button[aria-label="Toggle episode view"]')?.click());
-  await p.waitForTimeout(1500);
+const shot = async (url, login) => {
+  const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
+  await p.goto(url, { waitUntil: 'domcontentloaded' });
+  if (login) {
+    await p.evaluate(async ([u, pw]) => {
+      await fetch('/api/v1/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, credentials: 'include', body: JSON.stringify({ identifier: u, password: pw }) });
+    }, [process.env.LU, process.env.LP]);
+    await p.goto(url, { waitUntil: 'domcontentloaded' });
+  }
+  await p.waitForTimeout(2500);
+  return p;
+};
+const widths = {};
+for (const width of [390, 768]) {
+  for (const [label, url, login] of [
+    ['ref', `${SITE}/@owner`, true],
+    ['ours', 'http://localhost:12001/@qaactivity2', false]
+  ]) {
+    const p = await shot(url, login);
+    await p.setViewportSize({ width, height: 900 });
+    await p.waitForTimeout(400);
+    // Same string, same computed typography: only then are the widths comparable.
+    const m = await p.evaluate(() => {
+      const h = document.querySelector('h1');
+      h.textContent = 'owner';
+      const r = h.getBoundingClientRect();
+      return { w: Math.round(r.width), h: Math.round(r.height), size: getComputedStyle(h).fontSize };
+    });
+    widths[`${label}-${width}`] = m;
+    await p.close();
+  }
 }
-const info = await p.evaluate(() => {
-  const rows = [...document.querySelectorAll('[data-episodes-container] > *')];
-  return rows
-    .map((row) => {
-      const link = row.matches('a') ? row : row.querySelector('a');
-      const n = Number(link?.getAttribute('data-episode'));
-      return { n, wrapper: row.className.replace(/\s+/g, ' ').slice(0, 60), delay: getComputedStyle(row).animationDelay, name: getComputedStyle(row).animationName };
-    })
-    .filter((r) => r.n >= 156 && r.n <= 158);
-});
-writeFileSync('docs/reanime-notes/extract-2026-12-21/episodes/list-wrapper-classes.json', JSON.stringify({ isList, info }, null, 1));
-console.log(JSON.stringify(info));
+writeFileSync('/tmp/h1-same-text.json', JSON.stringify(widths, null, 1));
+console.log(JSON.stringify(widths));
 await b.close();
