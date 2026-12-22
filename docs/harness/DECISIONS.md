@@ -2372,3 +2372,21 @@ The reference renders "Watch history is private" with a lock in place of the
 punchcard for a profile whose history is not public (seen on `/@J5rdyn/activity`
 while signed out). That is a separate flag from `isPrivate` on the user record,
 and adding it would need a schema change, which this pass does not do.
+
+## An article's `body` is a list, and truthiness picked the wrong branch
+
+The article page chose its renderer with `Boolean(article.body)`. The news API
+returns `body` as an array of paragraphs, and an array is always truthy, so every
+fetched article went down the mirrored-post branch and handed an array to
+`{@html}`, which renders nothing. The check is now `typeof body === 'string'`, so
+API articles take the paragraph branch (32 paragraphs / 12 kB on the first
+article) and mirrored posts keep their HTML.
+
+## The article loader speaks both field vocabularies
+
+The markup was written against mirrored posts (`cover`, `date`, `read`) while the
+feed says `image`, `published_at`, `read_minutes`. Rather than teach every binding
+two names, `+page.ts` normalises once: `cover` falls back through
+`hero`/`image`, `date` is formatted from `published_at`, `read` from
+`read_minutes`, and the byline falls back to `source`, which is why a feed
+article is attributed to "Anime Corner" instead of a user.

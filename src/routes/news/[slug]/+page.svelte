@@ -6,7 +6,10 @@
 	const data = $derived(page.data as any);
 	const article = $derived<any>(data.article);
 	const related = $derived<any[]>(article?.related ?? []);
-	const isMirror = $derived(Boolean(article?.body));
+	// `body` arrives as HTML from a mirrored post and as a list of paragraphs from
+	// the news API. Array bodies are always truthy, so testing truthiness put
+	// every fetched article on the HTML branch and rendered nothing.
+	const isMirror = $derived(typeof article?.body === 'string');
 </script>
 
 <svelte:head>

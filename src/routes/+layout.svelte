@@ -44,7 +44,9 @@
 	$effect(() => {
 		void ui.sidebarHidden;
 		shifting = true;
-		const id = setTimeout(() => (shifting = false), 380);
+		// The rail's own transform runs 340ms (cubic-bezier(.22,.9,.25,1)); the wrapper
+		// keeps the `.has-sb` gutter for exactly that long so the content never jumps back.
+		const id = setTimeout(() => (shifting = false), 340);
 		return () => clearTimeout(id);
 	});
 
