@@ -196,17 +196,12 @@
 				spoiler
 			});
 			if (parent) {
-				// The list nests replies under their parent, so a reply joins that thread
-				// rather than appearing as a new top-level row.
-				items = items.map((c) =>
-					c.id === parent
-						? {
-								...c,
-								reply_count: (c.reply_count ?? 0) + 1,
-								replies: [...(c.replies ?? []), res.comment]
-							}
-						: c
-				);
+				// `items` is already flattened, so the answer slots in behind its parent
+				// instead of opening a new top-level row.
+				const at = items.findIndex((c) => c.id === parent);
+				const next = [...items];
+				next.splice(at < 0 ? next.length : at + 1, 0, res.comment);
+				items = next;
 			} else {
 				items = [res.comment, ...items];
 				total += 1;
@@ -331,9 +326,7 @@
 						<div class="mb-2 flex items-center gap-2 text-xs text-zinc-400">
 							<span>
 								Replying to
-								<span class="font-bold text-primary"
-									>@{target?.author_name ?? target?.author_username ?? 'this comment'}</span
-								>
+								<span class="font-bold text-primary">@{target?.author ?? 'this comment'}</span>
 							</span>
 							<button
 								type="button"
