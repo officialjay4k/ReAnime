@@ -5544,3 +5544,53 @@ open stays open. `/login`, `/register` and `/signup` set `ui.authTab` and open t
 `AuthDialog` the header uses; the dialog is portalled to `<body>` because the shell's
 slide transform was making `position: fixed` resolve against it. The register panel is
 captured at `docs/parity/signup-overlay.png`.
+
+## 2026-12-22 — The comment thread, drawn the way the reference draws it
+
+`0e92e32`. The comment list had been flattened: `load()` ran roots and replies
+through one array, so a reply sat under whichever row happened to follow it and
+nothing said which comment it answered. Upstream already nests, so the thread
+keeps that shape — replies live in their root's `replies` and hang off a rail
+with the bend the reference draws, behind a `View N replies` toggle (collapsed
+on load, `Hide N replies` open). Posting a reply now joins its root's thread
+instead of splicing a row into the flat list.
+
+Four smaller differences closed with it:
+
+- **Body vs preview.** The row printed `<p>{body}</p>` while the composer
+  preview ran the same text through `Markdown`, so markdown posted as source.
+  Rows use `Markdown` now, and the two outputs are identical — checked by string
+  comparison, not by eye.
+- **Timestamps.** Rows read the payload's short form (`17h ago`). The reference
+  comments use the long, date-fns-style form (`about 16 hours ago`,
+  `less than a minute ago`), so they are formatted from `created_at` on the
+  client.
+- **Counters.** The like count sat inside the dislike button's group. Each count
+  sits beside the thumb it belongs to, `text-xs font-bold text-zinc-400`, shown
+  only when non-zero.
+- **`••• More`.** It was a text toggle under the row. It is a dropdown panel now
+  (`dropdown-item` from the vendored sheet): edit and delete on your own comment,
+  report on anyone else's — the report posts to `/api/v1/reports` with
+  `reason: comment` and `meta: comment:<id>` and answers with the "Reported"
+  toast. It closes on an outside click. Avatars in the row are round, like the
+  composer's.
+
+Also fixed while in there: `Markdown` only italicised `_x_` when whitespace
+followed, so `_one_,` stayed literal; emphasis now follows word boundaries and
+`*x*` is supported, which is what the reference's renderer does.
+
+**Verified** on the production bundle (`npm run build:node`, commit `0e92e32`,
+node server on :12000, throwaway store at `/tmp/qa-prod`) with Playwright at
+1440 and 390: preview === posted body, thread collapsed/expanded with rail,
+like → `1` pressed, dislike switch → like cleared, own menu `Edit|Delete`,
+other menu `Report` + toast, outside click closes, timer `less than a minute
+ago` with no `title`, avatar radius full. Screenshots:
+`docs/parity/comments-1440.png`, `docs/parity/comments-390.png`. `npm run check`
+0 errors, `npm test` 626/626.
+
+**Not on ch.4kun.top yet.** `vercel deploy --prod` is refused with
+`api-deployments-free-per-day` ("more than 100 deployments per day"), so the
+alias still serves `64a0cc8`. The commit is pushed and the identical production
+bundle answers on the sandbox host
+(`https://work-1-….prod-runtime.all-hands.dev/api/v1/health` →
+`"commit":"0e92e32"`). Retry the deploy once the daily window rolls over.
