@@ -12,18 +12,6 @@ export interface ProviderEntry<T extends ServerRow = ServerRow> {
         servers: T[];
 }
 
-/** The card's slot ladder, in the order it reads before any provider has answered. */
-export const SLOT_LADDER: readonly string[] = [
-        'HD-2',
-        'HD-1',
-        'HD-3',
-        'HD-4',
-        'HD-5',
-        'HD-6',
-        'HD-7',
-        'HD-8'
-];
-
 /**
  * Publish a provider answer without letting the menu shrink.
  *
@@ -50,23 +38,21 @@ export function publishRows<T extends ServerRow>(
 /**
  * The buttons one audio row shows.
  *
- * The slot ladder is the baseline, so a row never falls from eight buttons to none while a
- * sweep is in flight: a resolved row takes its own slot's place and any extra provider is
- * appended in the order it answered. Only a dub row for an episode with no dub is empty.
+ * Only sources a provider actually named: the card draws a button per source, so an invented
+ * slot would be a button for a stream that may not exist, and two rows of invented slots read
+ * as the same buttons twice. A dub row stays empty when the episode has no dub.
  */
 export function providerOptions(
-        ladder: readonly string[],
         resolved: ProviderChoice[],
         { dub, dubAvailable }: { dub: boolean; dubAvailable: boolean }
 ): ProviderChoice[] {
         if (dub && !dubAvailable) return [];
-        const byLabel = new Map(resolved.map((choice) => [choice.label.toUpperCase(), choice]));
-        const out: ProviderChoice[] = ladder.map(
-                (slot) =>
-                        byLabel.get(slot) ?? ({ id: slot, label: slot, provider: '', lang: '' } as ProviderChoice)
-        );
+        const seen = new Set<string>();
+        const out: ProviderChoice[] = [];
         for (const choice of resolved) {
-                if (ladder.some((slot) => slot === choice.label.toUpperCase())) continue;
+                const key = `${choice.label.toUpperCase()}|${choice.provider.toLowerCase()}`;
+                if (seen.has(key)) continue;
+                seen.add(key);
                 out.push(choice);
         }
         return out;

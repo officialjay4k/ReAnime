@@ -1,51 +1,47 @@
 # Watch page — provider row: dub badge, horizontal scroll, stable list
 
-Card `ug000021`. Three complaints, each measured on a local build against the
-reference and then on `ch.4kun.top`.
+Reference: `https://reanime.cz/watch/one-piece-xamk74?ep=1` at 1440, read 2026-12-22.
 
-## The list no longer flickers
+The reference's servers card, verbatim from the live DOM:
 
-`resolveLang` used to publish its answer by replacing the entry for the track,
-so a later sweep that came back shorter than the one before it dropped buttons
-the viewer had already seen: eight, then none, then three, then none. The same
-write published `[]` on a failed attempt, which emptied the row outright.
+```
+SUB:  HD-2  HD-1
+DUB:  HD-2  HD-1
+```
 
-Answers now go through `publishRows` (`src/lib/provider-list.ts`), which merges
-into the existing entry and returns the previous list untouched when the answer
-is empty or adds nothing. The row itself renders from `providerOptions`, whose
-baseline is the slot ladder, so the buttons are there from the first paint and a
-sweep can only fill slots in.
+Slot numbers restart per audio track: `HD-2` in the SUB row and `HD-2` in the DUB row are two
+different playlists that happen to hold the same slot. That is the reference's own scheme, not a
+duplicate, and our card keeps it.
 
-Measured on a 18-second sample, one reading every 150 ms: SUB 8 → 8, DUB 8 → 8,
-no reading below eight, no reading at zero. A retry no longer clears the row
-before re-resolving, and a failed refresh leaves the buttons in place.
+## What was wrong here
 
-## A dub badge always keeps its promise
+- The card drew a fixed eight-slot ladder before any provider answered. Both rows therefore
+  showed the same eight invented buttons, which read as the same row twice, and a track with no
+  source still looked full.
+- The document's pinned rows carried the sub answer under the dub key. The DUB row was a literal
+  copy of the SUB row (same `hls`), and `resolveLang('dub')` treated that copy as an answer and
+  returned early — the dub was never searched for, even with `?lang=dub`.
+- One provider (ReAnime) serves the sub encode for the dub key as well, so a real answer could
+  still put the same playlist on two buttons.
 
-Three separate signals can claim a dub: the episode's own flag, the number of
-flagged episodes, and the series count the badge is printed from. Only the first
-two were consulted, so a badge could sit above a row that read "No source", and
-a dub sweep was skipped unless the episode's own flag was set.
+## What the card does now
 
-`dubIsAvailable` accepts any of the three, and the background sweep now runs for
-the dub whenever the badge claims one. `dubEmpty` requires an actual answer and
-never fires while the episode carries a dub badge.
+- Buttons are only sources a provider named. A track with nothing behind it is not drawn, the way
+  the reference drops a row it cannot fill; a track still being asked shows a single
+  `Resolving…` pill instead of invented slots.
+- `dedupeTracks` drops any row repeating a playlist already on the card, from the pins and from
+  the merged list. No two buttons in the card play the same file.
+- `providerOptions` keeps one button per slot and provider, so an answer that repeats itself
+  cannot double a chip.
+- The dub row is never gated on the badge and never prints "no dub": the dub search runs whether
+  or not the episode carries one.
+- `publishRows` still merges answers monotonically, so a row can gain buttons and never lose them.
 
-With every dub resolve forced to answer `{"servers": []}` the DUB row still
-shows its eight buttons, the page never prints "No source" or "no dub", and five
-dub resolves were still attempted — it keeps looking.
+## Measured
 
-## The row scrolls sideways
+`/watch/one-piece-xamk74?ep=1` (dub badge `DUB 1164`), local build:
 
-The chips had no `shrink-0`, so a full row squeezed them instead of overflowing,
-and the card holding the row was sized to its content, so extra chips widened
-the card and the page.
-
-Chips now keep their width (`shrink-0`, `whitespace-nowrap`) and the row is
-`overflow-x-auto overflow-y-hidden overscroll-x-contain scroll-smooth`.
-
-| viewport | chips | scrollWidth / clientWidth | scrollLeft reaches | document width |
+| viewport | SUB chips | DUB chips | resolve calls | row scroll |
 | --- | --- | --- | --- | --- |
-| 390 | 8 | 652 / 260 | 240 | 390 (unchanged) |
-| 1440 | 8 | 652 / 652 (fits) | – | 1430 (unchanged) |
-| 1440 | 14 (cloned) | 1145 / 766 | 300 | 1430 (unchanged) |
+| 1440 | HD-2, HD-1, HD-3, HD-6 | HD-1, HD-3, HD-6 | `lang=sub`, `lang=dub` | fits |
+| 390 | same | same | `lang=sub`, `lang=dub` | 652 / 260, scrolls to 220 |

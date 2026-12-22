@@ -26,7 +26,7 @@
 	import { readPlaybackPrefs, writePlaybackPref } from '$lib/settings/device-prefs';
 	import { readEpisodePref, writeEpisodePref, audioFilterKey } from '$lib/utils/episode-prefs';
 import { audioMissing as isAudioMissing } from '$lib/utils/episode-audio';
-import { SLOT_LADDER, dedupeTracks, dubIsAvailable, providerOptions, publishRows } from '$lib/provider-list';
+import { dedupeTracks, dubIsAvailable, providerOptions, publishRows } from '$lib/provider-list';
 
 	const data = $derived(page.data as any);
 	const anime = $derived(data.anime);
@@ -1355,11 +1355,13 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 {#snippet serverRows()}
 	{#each audioRows as [label, audio] (audio)}
 		{@const resolved = audio === 'hsub' ? hdChoices : namesFor(audio)}
-		{@const options = providerOptions(SLOT_LADDER, resolved, {
-			dub: audio === 'dub',
-			dubAvailable
-		})}
-		<div class="flex w-full flex-row items-center gap-3">
+		{@const options = providerOptions(resolved, { dub: audio === 'dub', dubAvailable })}
+		{@const waiting = pendingKeys.includes(`${anime?.anime_id}:${epNumber}:${audio}`)}
+		<!-- A track with nothing behind it is not drawn at all, the way the reference
+		     drops a row it cannot fill; a track still being asked says so instead of
+		     inventing slots that may never exist. -->
+		{#if options.length || waiting}
+			<div class="flex w-full flex-row items-center gap-3">
 			<span
 				class="flex w-[70px] flex-shrink-0 flex-row items-center gap-1.5 text-xs font-bold tracking-wider whitespace-nowrap text-zinc-400"
 			>
@@ -1404,10 +1406,11 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 				{#each options as option (option.lang + option.id)}
 					{@render serverChip(option, audio)}
 				{:else}
-					<span class="px-1 py-1.5 text-xs font-semibold text-zinc-500">No source</span>
+					<span class="px-1 py-1.5 text-xs font-semibold text-zinc-500">Resolving…</span>
 				{/each}
 			</div>
 		</div>
+		{/if}
 	{/each}
 {/snippet}
 

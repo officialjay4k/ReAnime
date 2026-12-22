@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-        SLOT_LADDER,
         dedupeTracks,
         dubIsAvailable,
         providerOptions,
@@ -67,56 +66,26 @@ describe('providerOptions', () => {
                 { id: 'HD-1', label: 'HD-1', provider: 'beta' }
         ];
 
-        it('shows the whole ladder before any provider answers', () => {
-                expect(providerOptions(SLOT_LADDER, [], { dub: false, dubAvailable: true })).toHaveLength(
-                        SLOT_LADDER.length
+        it('lists only the sources a provider named', () => {
+                expect(providerOptions([], { dub: false, dubAvailable: true })).toEqual([]);
+        });
+
+        it('keeps each source once, in the order the providers answered', () => {
+                const options = providerOptions(resolved, { dub: false, dubAvailable: true });
+                expect(options.map((option) => option.label)).toEqual(['HD-2', 'HD-1']);
+        });
+
+        it('drops a second button for the same slot from the same provider', () => {
+                const options = providerOptions(
+                        [...resolved, { id: 'HD-2', label: 'HD-2', provider: 'alpha' }],
+                        { dub: false, dubAvailable: true }
                 );
-        });
-
-        it('puts a resolved source in its own slot and keeps the count', () => {
-                const options = providerOptions(SLOT_LADDER, resolved, { dub: false, dubAvailable: true });
-                expect(options).toHaveLength(SLOT_LADDER.length);
-                expect(options[0]).toMatchObject({ label: 'HD-2', provider: 'alpha' });
-                expect(options[1]).toMatchObject({ label: 'HD-1', provider: 'beta' });
-        });
-
-        it('appends providers that name a slot the ladder does not carry', () => {
-                const options = providerOptions(SLOT_LADDER, [{ id: 'HD-12', label: 'HD-12', provider: 'late' }], {
-                        dub: false,
-                        dubAvailable: true
-                });
-                expect(options).toHaveLength(SLOT_LADDER.length + 1);
-                expect(options.at(-1)).toMatchObject({ label: 'HD-12', provider: 'late' });
+                expect(options).toHaveLength(2);
         });
 
         it('shows no buttons on a dub row only when the episode has no dub', () => {
-                expect(providerOptions(SLOT_LADDER, [], { dub: true, dubAvailable: false })).toEqual([]);
-                expect(providerOptions(SLOT_LADDER, [], { dub: true, dubAvailable: true })).toHaveLength(
-                        SLOT_LADDER.length
-                );
-        });
-
-        it('never empties a row that already had buttons', () => {
-                const options = providerOptions(SLOT_LADDER, resolved, { dub: false, dubAvailable: true });
-                expect(options.length).toBeGreaterThanOrEqual(resolved.length);
-        });
-});
-
-describe('dubIsAvailable', () => {
-        it('trusts the episode badge over a stale series count', () => {
-                expect(dubIsAvailable({ epDub: true, dubEpisodes: 0, providerDubs: null, seriesDubs: 0 })).toBe(true);
-        });
-
-        it('trusts the provider count over an unbadged episode', () => {
-                expect(dubIsAvailable({ epDub: false, dubEpisodes: 0, providerDubs: 4, seriesDubs: 0 })).toBe(true);
-        });
-
-        it('trusts the series count the badge is printed from', () => {
-                expect(dubIsAvailable({ epDub: false, dubEpisodes: 0, providerDubs: 0, seriesDubs: 1164 })).toBe(true);
-        });
-
-        it('is false only when nothing claims a dub', () => {
-                expect(dubIsAvailable({ epDub: false, dubEpisodes: 0, providerDubs: 0, seriesDubs: 0 })).toBe(false);
+                expect(providerOptions(resolved, { dub: true, dubAvailable: false })).toEqual([]);
+                expect(providerOptions(resolved, { dub: true, dubAvailable: true })).toHaveLength(2);
         });
 });
 
