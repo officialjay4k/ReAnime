@@ -129,6 +129,6 @@ describe('dedupeTracks', () => {
         });
 
         it('keeps rows without a playlist', () => {
-                expect(dedupeTracks([{ id: 'HD-2', label: 'HD-2' }])).toHaveLength(1);
+                expect(dedupeTracks([{ hls: '', language: 'sub' }])).toHaveLength(1);
         });
 });

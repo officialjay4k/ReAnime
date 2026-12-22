@@ -30,6 +30,7 @@ import { b64, signQuery, unb64, verifyQuery } from '$lib/server/stream-token';
 import { providerAvailability, type ProviderAvailability } from '$lib/server/provider-meta';
 import { flattenManifest, upstreamOfRelay } from '$lib/server/flat-manifest';
 import { pinKey, readPin, writePin } from '$lib/server/resolve-cache';
+import { dedupeTracks } from '$lib/provider-list';
 import { clearartFor } from '$lib/hero-art';
 import { isThrowawayEmail } from '$lib/server/email-guard';
 import { getEdgeCache } from '$lib/server/edge-cache';
@@ -2638,6 +2639,10 @@ const watchData: Handler = async (ctx) => {
 		];
 		if (pinned.length) servers = pinned;
 	}
+	// A sweep that served one encode stores it under both audio keys, and a host re-signs
+	// the same playlist on every ask: the payload carries each file once, so a client never
+	// sees one source offered twice, or a dub that is really the sub.
+	servers = dedupeTracks(servers as typeof servers);
 	const links = (animeFor(card.anime_id)?.external_links ?? anime.external_links ?? []) as {
 		site?: string;
 		url?: string;

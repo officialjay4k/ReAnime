@@ -110,7 +110,7 @@ function playlistKey(url: string): string {
         return cut === -1 ? url : url.slice(0, cut);
 }
 
-export function dedupeTracks<T extends ServerRow & { language?: string }>(rows: T[]): T[] {
+export function dedupeTracks<T extends { hls?: string; language?: string }>(rows: T[]): T[] {
         const owner = new Map<string, string>();
         const out: T[] = [];
         for (const row of rows) {
