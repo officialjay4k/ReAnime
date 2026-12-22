@@ -335,10 +335,12 @@ button[aria-label='Hide password'] {
 /* The reference caps every `button` inside a cap container, so its primary CTAs
    are buttons. Our CTAs are links, which the same rule cannot reach; opting a
    link in with `data-xcap` gives it the identical snow crest. */
-html.xmas[data-xmas-style='frost'] .xmas-caps [data-xcap] {
+html.xmas[data-xmas-style='frost'] .xmas-caps [data-xcap],
+html.xmas[data-xmas-style='frost'] .xmas-caps button {
 	position: relative;
 }
-html.xmas[data-xmas-style='frost'] .xmas-caps [data-xcap]::before {
+html.xmas[data-xmas-style='frost'] .xmas-caps [data-xcap]::before,
+html.xmas[data-xmas-style='frost'] .xmas-caps button::before {
 	content: '';
 	position: absolute;
 	z-index: 30;

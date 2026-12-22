@@ -47,7 +47,10 @@ class XmasState {
 		try {
 			const cookie = readCookie(THEME_COOKIE);
 			const stored = localStorage.getItem(THEME_KEY);
-			const rawAmount = Number(localStorage.getItem(AMOUNT_KEY));
+			// `Number(null)` is 0, so a first-time visitor with no stored amount was read
+			// as a deliberate zero and got no flakes at all until they touched the slider.
+			const storedAmount = localStorage.getItem(AMOUNT_KEY);
+			const rawAmount = storedAmount === null ? NaN : Number(storedAmount);
 			this.hintSeen = localStorage.getItem(HINT_KEY) !== null;
 			if (Number.isFinite(rawAmount)) this.amount = Math.min(100, Math.max(0, rawAmount));
 			const storedStyle = localStorage.getItem(STYLE_KEY);

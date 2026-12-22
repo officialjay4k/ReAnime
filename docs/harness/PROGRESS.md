@@ -5395,3 +5395,28 @@ does not serve one variant to both kinds of visitor.
   alone. The whole card text diffs clean against the reference except the two data lines:
   `1165` dub episodes against our `1164`, and `9.6 · 7728 votes` against our AniList average
   `8.7` — their database's votes, which ours does not have (DECISIONS).
+
+## Christmas theme: the flakes were never drawn (ug000008)
+
+The reported "snow missing in this place / too much in that place" had one cause underneath all
+of it. `xmas.svelte.ts` read the snowfall with `Number(localStorage.getItem(AMOUNT_KEY))`, and
+`Number(null)` is `0`, which `Number.isFinite` accepts as a real choice. A visitor who had never
+dragged the slider therefore had `amount = 0`, and `XmasSnow` renders nothing at `amount <= 0` —
+so the whole site lost its flakes, and only a visitor who happened to move the slider saw them
+(and then saw them everywhere, at the level they had picked). The stored value is now adopted
+only when the key actually exists. Measured after the fix: `.xs` present on `/`, `/home` and
+`/search` with only a `xmasTheme=1` cookie and empty localStorage, which was `0` elements before.
+
+Two more of the card's items are now matched against the reference in the same session:
+
+- The landing page **Filter** button had no snow crest. The reference caps every `button` inside
+  a cap container, and our search form is such a container. The rule now covers `button` as well
+  as the `[data-xcap]` links, and the filter button carries `data-xcap` itself so it does not
+  depend on the container. Verified: `::before` content is set on `form button[type=submit]`.
+- **Settings sign-in buttons** were the same case: the overlay is `.xmas-caps`, but its children
+  are buttons and only `[data-xcap]` was capped. Verified capped now on `/profile` guest view.
+- The **logo** already swaps: `Header.svelte`, `Footer.svelte`, `StatsCard.svelte` and the landing
+  page all serve `/logo-xmas-480.png|webp` when the theme is on, which is the same asset pair the
+  reference serves (`curl -H 'Cookie: xmasTheme=1' https://reanime.cz/home` contains
+  `src="/logo-xmas-480.png"`, the plain request contains `/logo-480.png`). Our swap happens in
+  Svelte after hydration; the reference ships the right `src` in the HTML.

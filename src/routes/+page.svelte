@@ -190,6 +190,7 @@
 					/>
 					<button
 						type="submit"
+						data-xcap
 						class="absolute top-1/2 right-2 flex -translate-y-1/2 items-center gap-2 rounded bg-primary px-4 py-2 text-sm font-semibold text-black transition hover:brightness-110 c-w9o47p"
 						>Filter <svg
 							xmlns="http://www.w3.org/2000/svg"
