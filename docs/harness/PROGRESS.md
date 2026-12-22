@@ -5191,3 +5191,30 @@ with the reference's "Sign in to chat" composer and guest-disabled send, and the
 news article rendering 10 feed paragraphs as 10 with its hero figure and source
 byline. Untested stays untested: a real staff session for the Status row, and any
 authenticated live comparison, since this pass does not create accounts.
+
+## 2026-12-16 (chat bar, pickers, crest — live verified on 95b079c)
+
+- **Global chat bar (ug000006)** — the collapsed bar still carried the radio card, so the
+  bar could only fill what the radio left: 300px of a 1440 viewport, and a strip beside the
+  ON AIR block on a phone. The bar's copy of the radio is gone; the room keeps its own,
+  which is where the reference puts it. Message rows moved off `.gc-meta` (that class owns
+  `margin-left:auto` for the "N here" counter, which threw every timestamp to the far edge)
+  onto the reference's `.gc-time`, and the name uses the ranked `.rn` type with the user's
+  colour. Measured live: bar `[0,826,1430,34]` with `.gc-live` 1404 wide at 1440;
+  `[0,759,380,34]` / 354 at 390; no `.gc-radio` inside `.gc-bar` at either width; room row
+  reads `J5rdyn 17:37` on one line with the radio card at the right. At 768 the bar is
+  absent, as it is on the reference. Shots: `docs/parity/live-chatbar-{390,768,1440}.png`,
+  `docs/parity/live-chatroom-{390,1440}.png`.
+- **Search pickers (ug000015)** — studio/staff/character opened on empty arrays. The search
+  loader now seeds them from `/api/v1/search/facets/{studios,staff,characters}?limit=120`,
+  so the menus list what the library holds: Studio shows NHK, Toei Animation, Aniplex,
+  Funimation, Sunrise, Sentai Filmworks (52 rows); Staff shows John Ledford, Jin Aketagawa,
+  Gen Fukunaga, Justin Cook (72 rows). Tri-state verified live: `studio=NHK` → 939 of
+  21,266; clicking the checked row again writes `studio=!NHK` → 20,327.
+- **Profile stats card (ug000003)** — the card opens from the crest on `/@name`, signed in
+  and as a guest, at 390 and 1440: `.sc-card` 360×399, `PROFILE STATS / LVL 1 /
+  USR_ID // @J5RDYN` plus the five-axis radar. The crest itself was 38×44 and is now 44×44.
+  It is not reachable from `/profile`: the reference's settings page sits behind a
+  "Sign in required" overlay with no crest, so there is nothing to match there.
+  Shots: `docs/parity/live-stats-card-95b079c.png`, `live-stats-guest-390.png`,
+  `live-stats-guest-1440.png`.
