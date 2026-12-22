@@ -138,10 +138,10 @@
 		</div>
 		<picture class="c-w9o47p"
 			><source
-						srcset={xmas.enabled ? '/logo-xmas-480.webp' : '/logo-480.webp'}
-						type="image/webp"
-						class="c-w9o47p"
-					/>
+				srcset={xmas.enabled ? '/logo-xmas-480.webp' : '/logo-480.webp'}
+				type="image/webp"
+				class="c-w9o47p"
+			/>
 			<img
 				src={xmas.enabled ? '/logo-xmas-480.png' : '/logo-480.png'}
 				alt="ReAnime Logo"
@@ -309,7 +309,7 @@
 					essential for millions of fans worldwide.
 				</p>
 				<p class="text-sm leading-relaxed text-zinc-400 c-w9o47p">
-					ReAnime was built because the Internet has become too loud. Anime sites have become a
+					Re:ANIME was built because the Internet has become too loud. Anime sites have become a
 					minefield of ads, pop-ups, and clutter. We don't want your data. We don't want your
 					attention for anything other than the show you came to watch.
 				</p>

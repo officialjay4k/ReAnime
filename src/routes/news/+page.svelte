@@ -232,18 +232,15 @@
 						</div>
 						<div class="news-body">
 							<h3 class="news-title">{article.title}</h3>
-							{#if article.byline}
-								<p class="news-desc">{article.byline}</p>
-							{:else}
-								<p class="news-desc">{article.excerpt}</p>
-							{/if}
+							<p class="news-desc">{article.excerpt}</p>
 							<div class="news-meta">
 								<span class="news-date"
-									>{article.date_display || shortDate(article.published_at)}</span
+									>Written by {article.byline || article.source}. {article.date_display ||
+										shortDate(article.published_at)}</span
 								>
 								<span class="news-author">
 									<img src={article.author_avatar || '/rover.jpg'} alt="" loading="lazy" />
-									<span class="news-author-name">{article.author}</span>
+									<span class="news-author-name">{article.author || article.source}</span>
 								</span>
 							</div>
 						</div>
