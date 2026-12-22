@@ -5594,3 +5594,16 @@ alias still serves `64a0cc8`. The commit is pushed and the identical production
 bundle answers on the sandbox host
 (`https://work-1-….prod-runtime.all-hands.dev/api/v1/health` →
 `"commit":"0e92e32"`). Retry the deploy once the daily window rolls over.
+
+### 2026-12-22 — watch page, five local proofs
+- **done** Dead source (`HD-1`, segments 502) no longer strands the player: retries cap at
+  three, a source that has not produced a frame in ten seconds returns to the page, and the
+  page swept HD-1 → HD-2 → HD-7 on its own. Screenshot `docs/parity/local-watch-failover-1440.png`.
+- **done** `?lang=dub` on an episode without a dub now says "No dub for this episode —
+  playing the subtitled source." within ~2s and plays HD-2, instead of ~25s of spinners.
+  `docs/parity/local-watch-dub-fallback-1440.png`.
+- **done** A real dub episode (`ep=1&lang=dub`) still picks the dub row (HD-3) with no notice.
+- **done** Server switching: `?server=HD-1` → click HD-2 → URL and player both move.
+- **done** Chip row scrolls: `scrollWidth 1471 / clientWidth 766`, reaches scrollLeft 705.
+- **blocked** Vercel deploy (`api-deployments-free-per-day`); retried after the UTC reset.
+- **tests** 630/630, svelte-check 0 errors, `build:node` clean.
