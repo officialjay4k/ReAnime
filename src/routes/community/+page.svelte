@@ -964,6 +964,9 @@
 						>create a ticket</a
 					>
 					we will help you.
+					<a class="font-semibold text-muted-foreground hover:underline" href="/support"
+						>read more...</a
+					>
 				</span>
 			</div>
 			<div

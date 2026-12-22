@@ -117,3 +117,34 @@ clock, matching the reference.
   back to that rendition instead of painting an empty box, and the failure is
   handled before hydration as well.
 
+
+## Page sweep, second pass
+
+Home, schedule, news, community and watch2gether were shot at 1440 and 390 for
+both builds (`sweep-*.png`). What matched and what did not:
+
+- **Home** — hero, search field, suggestion row, both calls to action, the About
+  block and its collage sit at the same coordinates. The one difference was the
+  brand spelling inside the About paragraph, now fixed.
+- **Schedule** — day strip, All/Sub/Dub switch, timeline rail, card geometry and
+  the 12:55 PM / 1:30 PM rows are identical. Only the data behind them differs.
+- **News** — card grid, badges, filters and search are in place, but the card
+  body was wrong: the description slot printed the byline and the meta line was
+  a bare date. Cards now show the excerpt and read "Written by <source>.
+  <date>" with the source chip beside it, as the reference does. The tab set is
+  derived from the live feed (Release, News, Rankings) rather than the
+  reference's hand-written sections, because our articles come from a feed that
+  does not carry those categories.
+- **Community** — hero, composer, category counts, sort row, feed cards, the
+  AnimeHub card and the Topics list line up. The support alert was missing its
+  trailing "read more..." link; added. The pinned-posts carousel is absent
+  because nothing is pinned yet — the reference's is populated by its own staff
+  posts.
+- **Watch2Gether** — hero, the six tabs and the grid match. The room grid is
+  empty here because no party is open, which the empty state reports.
+
+The Christmas nudge is the same component in both builds. Its delay is not
+deterministic in the reference: it appeared on `/` in one session and not in
+another, and on `/search` but not `/news`. Ours opens it once per browser after
+2.5 s on any page except watch. Recorded rather than matched, since there is no
+fixed behaviour to match.
