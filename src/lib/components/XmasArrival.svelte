@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { xmas } from '$lib/stores/xmas.svelte';
-	import { iceTexture, frostTexture } from '$lib/xmas-textures';
+	import { prepareTextures } from '$lib/xmas-textures';
 
 	let size = $state({ w: 1440, h: 900 });
 	let ice = $state('');
@@ -13,29 +13,33 @@
 		return () => removeEventListener('resize', on);
 	});
 
-	// The ice and frost sheets are canvases painted at viewport size. Building them
-	// inside the first animation frame stalls the swap, so they are prepared ahead of
-	// time and only rebuilt when the viewport actually changes.
+	// Both sheets are drawn once per viewport size and encoded off the main thread,
+	// so switching the look never blocks the frame that starts the animation. The
+	// first switch warms the cache while the page is idle.
 	$effect(() => {
 		const w = size.w;
 		const h = size.h;
-		const build = () => {
-			ice = iceTexture(w, h);
-			frost = frostTexture(w, h);
+		let live = true;
+		const load = () => {
+			void prepareTextures(w, h).then((t) => {
+				if (!live) return;
+				ice = t.ice;
+				frost = t.frost;
+			});
 		};
 		if (xmas.phase) {
-			build();
-			return;
+			load();
+			return () => {
+				live = false;
+			};
 		}
 		const idle = (window as any).requestIdleCallback as
-			| ((cb: () => void, o?: { timeout: number }) => number)
-			| undefined;
-		if (idle) {
-			idle(build, { timeout: 1200 });
-			return;
-		}
-		const t = setTimeout(build, 200);
-		return () => clearTimeout(t);
+			((cb: () => void, o?: { timeout: number }) => number) | undefined;
+		if (idle) idle(load, { timeout: 1200 });
+		else setTimeout(load, 200);
+		return () => {
+			live = false;
+		};
 	});
 
 	const rand = (seed: number) => {
