@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import RankedName from '$lib/components/RankedName.svelte';
+	import { rankColor } from '$lib/rank';
 	import { decorUrl } from '$lib/decor';
 	import Avatar from '$lib/components/Avatar.svelte';
 	import ShareDialog from '$lib/components/ShareDialog.svelte';
@@ -76,11 +77,19 @@
 	}
 
 	const rank = $derived(rankings);
-	type Podium = Name & { order: number; rank: number; xp: string; avatar: string; frame?: string };
+	type Podium = Name & {
+		order: number;
+		rank: number;
+		xp: string;
+		avatar: string;
+		frame?: string;
+		level?: number;
+	};
 	type Contender = Name & {
 		rank: number;
 		xp: string;
 		lvl: string;
+		level?: number;
 		href: string;
 		avatar: string;
 		frame?: string;
@@ -284,7 +293,7 @@
 								>
 									<RankedName
 										name={c.author}
-										color={c.rn_color}
+										color={c.rn_color || rankColor(c.level)}
 										cls={c.rn_class}
 										delay={c.rn_delay}
 									/>
@@ -463,7 +472,7 @@
 									>
 										<RankedName
 											name={p.name}
-											color={p.rn_color}
+											color={p.rn_color || rankColor(p.level)}
 											cls={p.rn_class}
 											delay={p.rn_delay}
 											class="block w-full truncate whitespace-nowrap text-center text-[10px] md:text-base font-black italic uppercase tracking-wide drop-shadow-md"
@@ -567,7 +576,7 @@
 									>
 										<RankedName
 											name={c.name}
-											color={c.rn_color}
+											color={c.rn_color || rankColor(c.level)}
 											cls={c.rn_class}
 											delay={c.rn_delay}
 										/>

@@ -3,7 +3,7 @@
 	import { session } from '$lib/stores/session.svelte';
 	import { toasts } from '$lib/stores/app.svelte';
 	import RankedName from '$lib/components/RankedName.svelte';
-	import UserAvatar from '$lib/components/UserAvatar.svelte';
+	import Avatar from '$lib/components/Avatar.svelte';
 	import RankTag from '$lib/components/RankTag.svelte';
 	import '$lib/vendor/rank-tag.css';
 	import '$lib/vendor/ranked-name.css';
@@ -339,10 +339,10 @@
 							<div class="relative z-10 flex items-start gap-2 @md:gap-3">
 								<div class="relative flex-shrink-0">
 									<a
-										class="block transition-transform hover:scale-110"
+										class="block h-6 w-6 transition-transform hover:scale-110 @md:h-8 @md:w-8"
 										href={comment.author ? `/@${comment.author}` : '/?auth=login'}
 									>
-										<UserAvatar
+										<Avatar
 											src={comment.author_avatar}
 											alt={comment.author}
 											frame={comment.author_frame}

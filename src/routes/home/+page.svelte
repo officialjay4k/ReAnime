@@ -1,5 +1,5 @@
 <script lang="ts">
-	import UserAvatar from '$lib/components/UserAvatar.svelte';
+	import Avatar from '$lib/components/Avatar.svelte';
 	import { page } from '$app/state';
 	import Hero from '$lib/components/Hero.svelte';
 	import AnimeCard from '$lib/components/AnimeCard.svelte';
@@ -623,7 +623,7 @@
 											<div class="post-host c-g475fm">
 												<div class="relative size-6 shrink-0">
 													{#if item.author_avatar}
-														<UserAvatar src={item.author_avatar} alt={item.author} frame={item.author_frame} size={24} />
+														<Avatar src={item.author_avatar} alt={item.author} frame={item.author_frame} size={24} />
 													{:else}
 														<span
 															class="flex size-full items-center justify-center rounded-full border border-white/10 bg-zinc-800 text-[10px] font-bold text-gray-400"

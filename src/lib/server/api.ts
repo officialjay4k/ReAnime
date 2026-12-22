@@ -5089,7 +5089,9 @@ const leaderboard: Handler = (ctx) => {
 		rank: i + 1,
 		name: nameOf(u),
 		xp: u.xp.toLocaleString('en-US'),
-		avatar: avatarOf(u)
+		level: u.level,
+		avatar: avatarOf(u),
+		frame: u.avatarFrame ?? ''
 	}));
 
 	const contenders = rankedUsers.slice(3, limit).map((u, i) => ({
@@ -5098,7 +5100,9 @@ const leaderboard: Handler = (ctx) => {
 		name: nameOf(u),
 		xp: u.xp.toLocaleString('en-US'),
 		lvl: String(u.level),
-		avatar: avatarOf(u)
+		level: u.level,
+		avatar: avatarOf(u),
+		frame: u.avatarFrame ?? ''
 	}));
 
 	const liveComments = [...db().comments]
@@ -5113,6 +5117,8 @@ const leaderboard: Handler = (ctx) => {
 				rank: i + 1,
 				author: author.name,
 				avatar: author.avatar,
+				level: author.level,
+				frame: author.frame,
 				ago: timeAgo(c.created_at),
 				body: c.body.slice(0, 160),
 				likes: String(c.likes),

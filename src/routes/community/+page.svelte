@@ -1,5 +1,5 @@
 <script lang="ts">
-	import UserAvatar from '$lib/components/UserAvatar.svelte';
+	import Avatar from '$lib/components/Avatar.svelte';
 	import { page } from '$app/state';
 	import { invalidateAll } from '$app/navigation';
 	import { post } from '$lib/api';
@@ -1085,7 +1085,7 @@ import { dragScroll } from '$lib/actions/drag-scroll';
 									href="/@{item.author}"
 								>
 									{#if item.author_avatar}
-										<UserAvatar src={item.author_avatar} alt={item.author} frame={item.author_frame} size={28} />
+										<Avatar src={item.author_avatar} alt={item.author} frame={item.author_frame} size={28} />
 									{:else}
 										<span
 											class="grid h-full w-full place-items-center rounded-full border border-border/50 bg-muted text-[10px] font-bold text-muted-foreground"
