@@ -46,6 +46,126 @@
 	function close() {
 		open = false;
 	}
+	// The reference exports the card as <username>_stats.png. We redraw it on a
+	// canvas instead of rasterising the DOM, so the export needs no extra library.
+	function exportPng() {
+		const S = 2;
+		const W = 360 * S;
+		const H = 500 * S;
+		const canvas = document.createElement('canvas');
+		canvas.width = W;
+		canvas.height = H;
+		const g = canvas.getContext('2d');
+		if (!g) return;
+		const accent =
+			getComputedStyle(document.documentElement).getPropertyValue('--primary').trim() || '#a3e635';
+		const mono = 'ui-monospace, SFMono-Regular, Menlo, monospace';
+		const sans = 'Inter, system-ui, sans-serif';
+		g.scale(S, S);
+		g.fillStyle = '#0a0b0a';
+		g.fillRect(0, 0, 360, 500);
+		g.strokeStyle = 'rgba(255,255,255,0.08)';
+		g.lineWidth = 1;
+		g.strokeRect(0.5, 0.5, 359, 499);
+
+		g.strokeStyle = accent;
+		g.globalAlpha = 0.35;
+		g.beginPath();
+		g.arc(360 - 40, -50, 130, 0, Math.PI * 2);
+		g.stroke();
+		g.globalAlpha = 1;
+
+		g.fillStyle = accent;
+		g.fillRect(30, 32, 3, 14);
+		g.fillStyle = '#fff';
+		g.font = `700 15px ${sans}`;
+		g.fillText('PROFILE STATS', 42, 44);
+
+		g.fillStyle = accent;
+		g.font = `700 11px ${mono}`;
+		g.fillText(`LVL ${level}`, 296, 44);
+
+		g.fillStyle = '#8b929e';
+		g.font = `600 9px ${mono}`;
+		g.fillText(`USR_ID // @${username.toUpperCase()}`, 30, 68);
+
+		g.fillStyle = accent;
+		for (let i = 0; i < 3; i++) g.fillRect(30 + i * 14, 82, 10, 2);
+
+		const cx = 180;
+		const cy = 300;
+		const r = 92;
+		const pt = (angle: number, ratio: number) => {
+			const rad = (angle * Math.PI) / 180;
+			return [cx + Math.cos(rad) * r * ratio, cy + Math.sin(rad) * r * ratio];
+		};
+		for (const ring of [0.25, 0.5, 0.75, 1]) {
+			g.beginPath();
+			axes.forEach((a, i) => {
+				const [x, y] = pt(a.angle, ring);
+				i ? g.lineTo(x, y) : g.moveTo(x, y);
+			});
+			g.closePath();
+			g.strokeStyle = 'rgba(255,255,255,0.10)';
+			g.stroke();
+		}
+		for (const a of axes) {
+			const [x, y] = pt(a.angle, 1);
+			g.beginPath();
+			g.moveTo(cx, cy);
+			g.lineTo(x, y);
+			g.strokeStyle = 'rgba(255,255,255,0.10)';
+			g.stroke();
+		}
+		if (hasData) {
+			g.beginPath();
+			axes.forEach((a, i) => {
+				const [x, y] = pt(a.angle, Math.min(1, metrics[a.key] / peak));
+				i ? g.lineTo(x, y) : g.moveTo(x, y);
+			});
+			g.closePath();
+			g.strokeStyle = accent;
+			g.lineWidth = 2;
+			g.stroke();
+			g.lineWidth = 1;
+		}
+		g.fillStyle = accent;
+		g.beginPath();
+		g.arc(cx, cy, 2.4, 0, Math.PI * 2);
+		g.fill();
+
+		g.font = `600 8px ${mono}`;
+		for (const a of axes) {
+			const [lx, ly] = pt(a.angle, 1.22);
+			g.fillStyle = '#9ca3af';
+			g.textAlign = lx < cx - 10 ? 'right' : lx > cx + 10 ? 'left' : 'center';
+			g.fillText(`// ${a.label}`, lx, ly);
+			g.fillStyle = '#d1d5db';
+			g.fillText(`T: ${metrics[a.key]}`, lx, ly + 12);
+		}
+		g.textAlign = 'left';
+
+		g.fillStyle = '#fff';
+		g.font = `800 13px ${sans}`;
+		g.fillText('Re:ANIME', 30, 452);
+		g.fillStyle = '#8b929e';
+		g.font = `600 7px ${mono}`;
+		g.textAlign = 'right';
+		g.fillText('DATA_LINK: SECURE', 330, 444);
+		g.fillText('SYS.REPORT', 330, 454);
+		g.textAlign = 'left';
+
+		canvas.toBlob((blob) => {
+			if (!blob) return;
+			const url = URL.createObjectURL(blob);
+			const a = document.createElement('a');
+			a.href = url;
+			a.download = `${username}_stats.png`;
+			a.click();
+			URL.revokeObjectURL(url);
+		}, 'image/png');
+	}
+
 	function onKey(e: KeyboardEvent) {
 		if (e.key === 'Escape') close();
 	}
@@ -107,18 +227,18 @@
 									: '-50%'}, -50%)"
 						>
 							<span class="sc-axis-label">// {c.label}</span>
-							<span class="sc-chip">▾ {c.value}</span>
+							<span class="sc-chip">T: {c.value}</span>
 						</div>
 					{/each}
 				</div>
 
 				<footer class="sc-foot">
 					<span class="sc-logo">Re<span>:</span>ANIME</span>
-					<span class="sc-meta">DATA_LINK_SECURE<br />SYS.REPORT</span>
+					<span class="sc-meta">DATA_LINK: SECURE<br />SYS.REPORT</span>
 				</footer>
 			</div>
 			<div class="sc-tools">
-				<button type="button" aria-label="Download stats card">
+				<button type="button" aria-label="Download stats card" onclick={exportPng}>
 					<svg
 						viewBox="0 0 24 24"
 						fill="none"
