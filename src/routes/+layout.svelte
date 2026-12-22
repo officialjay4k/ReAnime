@@ -156,7 +156,11 @@
 		<Palette.default bind:open={paletteOpen} />
 	{/await}
 	{#await import('$lib/components/AuthDialog.svelte') then Auth}
-		<Auth.default bind:open={ui.authOpen} signedIn={Boolean(user)} tabRequest={ui.authTab} />
+		<Auth.default
+                                bind:open={ui.authOpen}
+                                signedIn={Boolean(user)}
+                                tabRequest={ui.authTab === 'register' ? 'register' : 'login'}
+                        />
 	{/await}
 {/if}
 <ToastHost />

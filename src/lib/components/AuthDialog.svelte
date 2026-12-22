@@ -161,7 +161,7 @@
 	});
 
 	$effect(() => {
-		if (open && tabRequest) tab = tabRequest === 'register' ? 'register' : 'login';
+		if (open && tabRequest) tab = tabRequest;
 	});
 
 	const fail = (text: string) => {
