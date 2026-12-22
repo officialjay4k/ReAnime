@@ -8,6 +8,10 @@
 	import { decorUrl } from '$lib/decor';
 	import CommentsSection from '$lib/components/CommentsSection.svelte';
 	import { shareDescription as shareDescriptionOf, shareImageUrl } from '$lib/share';
+	import Avatar from '$lib/components/Avatar.svelte';
+	import RankedName from '$lib/components/RankedName.svelte';
+	import RankTag from '$lib/components/RankTag.svelte';
+	import { rankColor } from '$lib/rank';
 
 	const data = $derived(page.data as any);
 	const thread = $derived(data.post ?? data.thread ?? data);
@@ -43,27 +47,6 @@
 	const shareImage = $derived(shareImageUrl(thread?.image || thread?.cover));
 	const avatar = $derived(thread?.author_avatar || thread?.authorPfp || '/rover.jpg');
 	const level = $derived(Number(thread?.author_level ?? 1));
-	const rankName = $derived(
-		level >= 100
-			? 'Transcendent'
-			: level >= 80
-				? 'Platinum'
-				: level >= 70
-					? 'Diamond'
-					: level >= 60
-						? 'Gold'
-						: level >= 50
-							? 'Silver'
-							: level >= 40
-								? 'Bronze'
-								: level >= 30
-									? 'Iron'
-									: level >= 20
-										? 'Amethyst'
-										: level >= 10
-											? 'Sapphire'
-											: 'Ruby'
-	);
 
 	let voted = $state(false);
 	let votes = $state(0);
@@ -133,21 +116,26 @@
 
 			<article class="rounded-xl border border-white/5 bg-white/[0.02] p-5 sm:p-6">
 				<header class="flex items-start gap-3">
-					<img
-						src={avatar}
-						alt=""
-						class="h-11 w-11 rounded-full border border-white/10 bg-zinc-800 object-cover"
-					/>
+					<a
+						class="h-11 w-11 shrink-0 rounded-full border border-white/10 bg-zinc-800"
+						href={`/@${thread?.author}`}
+					>
+						<Avatar src={avatar} name={thread?.author} frame={thread?.author_frame} size={44} />
+					</a>
 					<div class="min-w-0">
 						<div class="flex flex-wrap items-center gap-2">
 							<a
 								href={`/@${thread?.author}`}
-								class="text-sm font-bold text-white transition hover:text-primary"
-								>{thread?.author}</a
+								class="min-w-0 max-w-[16rem] truncate text-sm font-bold text-white transition hover:text-primary"
 							>
-							<span class="text-[10px] font-black tracking-wider text-primary/80 uppercase"
-								>{level} {rankName}</span
-							>
+								<RankedName
+									name={thread?.author_display_name ?? thread?.author ?? ''}
+									color={thread?.author_rn_color || rankColor(level)}
+									cls={thread?.author_rn_class ?? ''}
+									delay={thread?.author_rn_delay ?? '0s'}
+								/>
+							</a>
+							<RankTag {level} />
 							{#if thread?.category}
 								<span
 									class="rounded-full border border-white/10 bg-white/5 px-2 py-0.5 text-[10px] font-bold tracking-wider text-zinc-300 uppercase"

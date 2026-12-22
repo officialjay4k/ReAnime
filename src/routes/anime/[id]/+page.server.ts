@@ -5,7 +5,7 @@ import { resolveAnime } from '$lib/server/anime-resolve';
 import { tagsFor } from '$lib/server/tags';
 import { canonicalSlug } from '$lib/server/slugs';
 import { currentUser, episodesFor } from '$lib/server/store';
-import { db } from '$lib/server/db';
+import { db, plateClass, plateDelay } from '$lib/server/db';
 import { availability } from '$lib/server/availability';
 import { requestState } from '$lib/server/requests';
 import { avatarOf } from '$lib/avatar';
@@ -34,6 +34,11 @@ function discussionsFor(slug: string, viewerId?: string | null) {
 				author: author?.username ?? 'deleted',
 				author_display_name: author?.display_name ?? author?.username ?? 'deleted',
 				author_avatar: avatarOf(author),
+				author_frame: author?.avatarFrame ?? '',
+				author_level: author?.level ?? 1,
+				author_rn_class: plateClass(author?.nameplate),
+				author_rn_color: author?.rn_color ?? '',
+				author_rn_delay: plateDelay(author?.username),
 				created_at: post.created_at,
 				tags: post.category ? [post.category] : [],
 				viewer_voted: viewerId

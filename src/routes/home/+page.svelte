@@ -1,5 +1,6 @@
 <script lang="ts">
 	import RankedName from '$lib/components/RankedName.svelte';
+	import RankTag from '$lib/components/RankTag.svelte';
 	import { rankColor } from '$lib/rank';
 	import '$lib/vendor/ranked-name.css';
 	import Avatar from '$lib/components/Avatar.svelte';
@@ -626,7 +627,12 @@
 											<div class="post-host c-g475fm">
 												<div class="relative size-6 shrink-0">
 													{#if item.author_avatar}
-														<Avatar src={item.author_avatar} alt={item.author} frame={item.author_frame} size={24} />
+														<Avatar
+															src={item.author_avatar}
+															alt={item.author}
+															frame={item.author_frame}
+															size={24}
+														/>
 													{:else}
 														<span
 															class="flex size-full items-center justify-center rounded-full border border-white/10 bg-zinc-800 text-[10px] font-bold text-gray-400"
@@ -637,13 +643,14 @@
 												<div class="post-host-txt c-g475fm">
 													<span class="post-host-name c-g475fm"
 														><span class="min-w-0 truncate"
-																		><RankedName
-																			name={item.author}
-																			color={item.author_rn_color || rankColor(item.author_level)}
-																			cls={item.author_plate ? `rn-th-${item.author_plate}` : ''}
-																			delay={item.author_rn_delay}
-																		/></span
-																	></span
+															><RankedName
+																name={item.author}
+																color={item.author_rn_color || rankColor(item.author_level)}
+																cls={item.author_plate ? `rn-th-${item.author_plate}` : ''}
+																delay={item.author_rn_delay}
+															/>
+															<RankTag level={item.author_level ?? 1} size="xs" /></span
+														></span
 													>
 													<span class="post-host-sub c-g475fm">u/{item.author} · {item.time}</span>
 												</div>

@@ -3,10 +3,14 @@
 	import { cleanText } from '$lib/utils/text';
 	import AnimeCard from '$lib/components/AnimeCard.svelte';
 	import ShareDialog from '$lib/components/ShareDialog.svelte';
+	import Avatar from '$lib/components/Avatar.svelte';
+	import RankedName from '$lib/components/RankedName.svelte';
+	import RankTag from '$lib/components/RankTag.svelte';
+	import { rankColor } from '$lib/rank';
 	import { titleOf, post } from '$lib/api';
 	import { ui, toasts } from '$lib/stores/app.svelte';
 	import { session } from '$lib/stores/session.svelte';
-import { dragScroll } from '$lib/actions/drag-scroll';
+	import { dragScroll } from '$lib/actions/drag-scroll';
 
 	const data = $derived(page.data as any);
 	const anime = $derived(data.anime);
@@ -912,16 +916,23 @@ import { dragScroll } from '$lib/actions/drag-scroll';
 																<span
 																	class="mt-3.5 flex min-w-0 items-center gap-2.5 text-sm text-zinc-500"
 																>
-																	<img
-																		src={post.author_avatar || '/rover.jpg'}
-																		alt=""
-																		class="block size-6 shrink-0 rounded-full bg-zinc-800 object-cover"
-																		loading="lazy"
-																		decoding="async"
-																	/>
-																	<span class="min-w-0 truncate text-zinc-200"
-																		>{post.author_display_name ?? post.author}</span
-																	>
+																	<span class="size-6 shrink-0 rounded-full bg-zinc-800">
+																		<Avatar
+																			src={post.author_avatar}
+																			name={post.author}
+																			frame={post.author_frame}
+																			size={24}
+																		/>
+																	</span>
+																	<span class="min-w-0 max-w-[12rem] truncate text-zinc-200">
+																		<RankedName
+																			name={post.author_display_name ?? post.author}
+																			color={post.author_rn_color || rankColor(post.author_level)}
+																			cls={post.author_rn_class ?? ''}
+																			delay={post.author_rn_delay ?? '0s'}
+																		/>
+																	</span>
+																	<RankTag level={post.author_level ?? 1} size="xs" />
 																	<span class="shrink-0"
 																		><span class="hidden sm:inline">posted</span>{timeAgo(
 																			post.created_at

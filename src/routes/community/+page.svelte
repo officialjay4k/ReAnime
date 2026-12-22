@@ -5,11 +5,12 @@
 	import { invalidateAll } from '$app/navigation';
 	import { post } from '$lib/api';
 	import RankedName from '$lib/components/RankedName.svelte';
+	import RankTag from '$lib/components/RankTag.svelte';
 	import { decorUrl } from '$lib/decor';
 	import { session } from '$lib/stores/session.svelte';
 	import { toasts } from '$lib/stores/app.svelte';
 	import { renderMarkdown } from '$lib/markdown';
-import { dragScroll } from '$lib/actions/drag-scroll';
+	import { dragScroll } from '$lib/actions/drag-scroll';
 
 	const data = page.data as any;
 	const formatCount = (n: number) =>
@@ -257,6 +258,8 @@ import { dragScroll } from '$lib/actions/drag-scroll';
 				<span class="rt-lv">{item.author_level}</span>
 			</span>
 		</span>
+	{:else}
+		<RankTag level={item.author_level ?? 1} size="xs" />
 	{/if}
 {/snippet}
 
@@ -698,7 +701,7 @@ import { dragScroll } from '$lib/actions/drag-scroll';
 							class="flex items-center justify-between gap-2 border-t border-border/40 bg-muted/30 px-3 py-2"
 						>
 							<div class="no-scrollbar flex flex-1 items-center gap-1 overflow-x-auto">
-							use:dragScroll
+								use:dragScroll
 								<button
 									type="button"
 									class="rounded p-1.5 text-muted-foreground transition-colors hover:bg-background/80 hover:text-foreground"
@@ -1086,7 +1089,12 @@ import { dragScroll } from '$lib/actions/drag-scroll';
 									href="/@{item.author}"
 								>
 									{#if item.author_avatar}
-										<Avatar src={item.author_avatar} alt={item.author} frame={item.author_frame} size={28} />
+										<Avatar
+											src={item.author_avatar}
+											alt={item.author}
+											frame={item.author_frame}
+											size={28}
+										/>
 									{:else}
 										<span
 											class="grid h-full w-full place-items-center rounded-full border border-border/50 bg-muted text-[10px] font-bold text-muted-foreground"

@@ -78,6 +78,9 @@
   .w-\[360px\] {
     width: 360px;
   }
+  .max-w-\[12rem\] {
+    max-width: 12rem;
+  }
   .max-w-\[75\%\] {
     max-width: 75%;
   }
