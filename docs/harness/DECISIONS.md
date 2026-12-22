@@ -2521,3 +2521,9 @@ five-second timer moved the page while people were reading. `6fe12bf` is undone,
 carousel is back to a single lead slide with the art cropped to fill, and there is no
 timer, no blur fill and no art upscaling.
 
+## 2026-12-16 — placeholder notices
+
+- The /home strip rendered the admin form's own defaults (Eyebrow / Testing notice / Button) because the live document still had the form filled in that way.
+- The document is not reachable from this workspace (PG_SCHEMA=reanime is not in the CloudHub Supabase project), so the guard sits at the read: `noticeForDisplay` drops copy that is still the form placeholder.
+- Result: the strip only appears once somebody writes real copy.
+

@@ -6,6 +6,7 @@
  * Route table and evidence for each entry: docs/reanime-notes/ENDPOINTS.md.
  */
 import { json, error, type Cookies } from '@sveltejs/kit';
+import { noticeForDisplay } from '$lib/notice';
 import { isAttributed } from '$lib/server/comment-visibility';
 import { activityFeed } from '$lib/server/activity';
 import {
@@ -4753,9 +4754,7 @@ const adminSaveQuests: Handler = async (ctx) => {
 /* ------------------------------------------------------------ site settings -- */
 
 const siteNotice = (ctx: Ctx) => {
-	const notice = db().site.notice;
-	if (!notice.enabled) return ok({ notice: { ...notice, text: '', eyebrow: '' } });
-	return ok({ notice });
+	return ok({ notice: noticeForDisplay(db().site.notice) });
 };
 
 const adminSite: Handler = (ctx) => {
