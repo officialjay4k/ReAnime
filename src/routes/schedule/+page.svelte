@@ -12,6 +12,13 @@ import { onMount } from 'svelte';
 	let selected = $state(utcToday);
 	let picked = $state(false);
 	let audio = $state<'all' | 'sub' | 'dub'>('all');
+	// Server markup carries the stored wall clock, as the reference does; after
+	// hydration the same slot shows the viewer's own zone.
+	let hydrated = $state(false);
+	// A week's edges cut differently in every zone, so the neighbouring payloads
+	// supply the rows that belong to this week once the viewer's day boundaries
+	// apply. The reference fills those cards the same way.
+	let neighbours = $state<any[]>([]);
 
 	const labels = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
 	const today = $derived(hydrated ? (new Date().getDay() + 6) % 7 : utcToday);
@@ -72,13 +79,6 @@ import { onMount } from 'svelte';
 		return stored ? Number(stored.slice(8, 10)) : index + 1;
 	};
 
-	// Server markup carries the stored wall clock, as the reference does; after
-	// hydration the same slot shows the viewer's own zone.
-	let hydrated = $state(false);
-	// A week's edges cut differently in every zone, so the neighbouring payloads
-	// supply the rows that belong to this week once the viewer's day boundaries
-	// apply. The reference fills those cards the same way.
-	let neighbours = $state<any[]>([]);
 	onMount(() => {
 		hydrated = true;
 		if (!picked) selected = (new Date().getDay() + 6) % 7;

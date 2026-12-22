@@ -143,6 +143,17 @@ import { audioMissing as isAudioMissing } from '$lib/utils/episode-audio';
 	const dubAvailable = $derived((audioCounts?.dub ?? 0) > 0 || dubCount > 0);
 	const subCount = $derived(episodes.filter((ep: any) => ep.sub).length);
 	const subAvailable = $derived((audioCounts?.sub ?? 0) > 0 || subCount > 0 || Boolean(anime?.subbed));
+	let audioFilter = $state<'all' | 'sub' | 'dub'>(
+		(() => {
+			if (typeof localStorage === 'undefined') return 'all';
+			try {
+				const stored = localStorage.getItem(audioFilterKey(String(data.anime?.anime_id ?? '')));
+				return stored === 'sub' || stored === 'dub' ? stored : 'all';
+			} catch {
+				return 'all';
+			}
+		})()
+	);
 	// The reference filters at series level: a title with any dub keeps every episode
 	// on screen under Dub, and one without any shows the empty state.
 	const audioMissing = $derived(isAudioMissing(audioFilter, { sub: subAvailable, dub: dubAvailable }));
@@ -540,17 +551,6 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 	let skipIntroOn = $state(prefs.skipIntro);
 	let skipOutroOn = $state(prefs.skipOutro);
 	let autoskip = $state(prefs.skipIntro || prefs.skipOutro);
-	let audioFilter = $state<'all' | 'sub' | 'dub'>(
-		(() => {
-			if (typeof localStorage === 'undefined') return 'all';
-			try {
-				const stored = localStorage.getItem(audioFilterKey(String(data.anime?.anime_id ?? '')));
-				return stored === 'sub' || stored === 'dub' ? stored : 'all';
-			} catch {
-				return 'all';
-			}
-		})()
-	);
 	const pickAudio = (next: 'all' | 'sub' | 'dub') => {
 		audioFilter = next;
 		try {

@@ -271,6 +271,19 @@ done
 kill <pid>
 ```
 
+## Typechecking honestly (added 2026-12-21, extended 2026-12-22)
+
+`npx tsc --noEmit` is **not** the gate. It never looks inside a `.svelte` file, so
+`let` declarations referenced by an earlier `$derived` pass it and fail
+`svelte-check` with "used before its declaration" — which is exactly how four
+commits in a row went green locally and red in CI. Four such errors shipped while
+`tsc` reported nothing, and the deploy job skipped every time.
+
+Treat `npm run check` as the only answer to "does it typecheck", and re-read the
+error list for ordering complaints (`Block-scoped variable X used before its
+declaration`) rather than only for type mismatches: hoist the declaration above
+the `$derived` that reads it.
+
 ## Typechecking honestly (added 2026-12-21)
 
 `npm run check` starts `svelte-kit sync` and then `svelte-check`. A stale
