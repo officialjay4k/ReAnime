@@ -146,3 +146,18 @@ Picking `DUB HD-3` plays the dub file (`fetch1.nexabloom.top/…/b23b2bb8…`), 
 `?ep=1&lang=dub&server=HD-3`, and runs the dub search —
 `/api/v1/stream/resolve?anime=one-piece-xamk74&ep=1&lang=dub` followed by
 `…&lang=dub&slow=1` — with the chip reading `aria-pressed="true"`.
+
+## Stability read on `b6d6c80`
+
+Three loads of `/watch/one-piece-xamk74?ep=1` at 1440, chips sampled at 0.5, 3 and 8 s:
+
+```
+run 1  0.5s SUB HD-2,HD-1,HD-3,HD-6 · DUB HD-3,HD-6 · 12 buttons
+       3.0s same   8.0s same
+run 2  0.5s same   3.0s same   8.0s same
+run 3  0.5s same   3.0s same   8.0s same
+```
+
+The earlier 4/2 → 12/6 step was the second provider's tracks arriving after the first answer
+was pinned; the pin now waits for both reads and the `all=1` sweep only reconciles what the
+pin already wrote, so the row is whole from the first paint.

@@ -5366,3 +5366,32 @@ the same effect for a browser, but not for a crawler or a cold render. Making th
 the class would need an HTML transform in `hooks.server.ts`; recorded here as a known
 difference rather than done, because it cannot be verified without also proving the edge cache
 does not serve one variant to both kinds of visitor.
+## Provider row and About card (build b6d6c80 = git HEAD)
+
+`/api/v1/health` reported `.build.commit: b6d6c80`, the same as `git rev-parse --short HEAD`
+(`b6d6c80` "Draw the About card's studio and genre rows the way the reference does").
+
+- **Provider row (ug000021) — done.** Four reads of `/api/v1/watch/one-piece-xamk74` returned
+  four rows each, `dupes=0` every time, the dub nested on `Vidstream-2` and `VidPlay`. Three
+  page loads at 1440 read the chips at 0.5, 3 and 8 s: `SUB HD-2,HD-1,HD-3,HD-6` and
+  `DUB HD-3,HD-6` on all nine reads, twelve buttons in total — no 4/2→12/6 step, no reload
+  drift. Badges `SUB 1180`, `DUB 1164`. A real mouse click on the visible `HD-3` chip in the
+  dub row set `?ep=1&lang=dub&server=HD-3`, fetched the dub manifest from
+  `fetch1.nexabloom.top/…/b23b2bb8…`, ran `/api/v1/stream/resolve?…&lang=dub` then
+  `…&lang=dub&slow=1`, and left `Switch to HD-3 server` pressed.
+- **About card (ug000016) — done.** The Studio, Aired and Genres rows now read exactly what the
+  reference reads, and the card is the same box (`912x385` at 1440):
+
+  ```
+  REF   Studio: Toei Animation,Funimation,Fuji TV,4Kids Entertainment,TAP,Asatsu DK,Magic Bus,
+                Mushi Production,Studio Guts,Asahi Production,Avex Pictures
+        Genres: Action,Adventure,Comedy,Drama,Fantasy
+  OURS  identical
+  ```
+
+  What changed: a bare comma between names (ours wrote `, `), every name a link, `Genres` a
+  70 px label with `line-clamp-2`, the aired year wrapped in `-my-[5px] inline-block py-[5px]`
+  for the reference's taller hit area, and empty studio/genre names dropped so no comma stands
+  alone. The whole card text diffs clean against the reference except the two data lines:
+  `1165` dub episodes against our `1164`, and `9.6 · 7728 votes` against our AniList average
+  `8.7` — their database's votes, which ours does not have (DECISIONS).

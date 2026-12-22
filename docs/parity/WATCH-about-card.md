@@ -52,3 +52,23 @@ OURS  card 912x345 at (96,910)  btn 295x40 at (689,1194) r=0  rating 300x216 at 
 
 The card is the same box in both; the caption and the tag differ because our server has no votes on
 this title and this account has not rated it.
+
+## Read on live `b6d6c80`
+
+The rows the card shares with the reference are now the same string, and the box is the same:
+
+```
+REF   card 912x385
+      Studio: Toei Animation,Funimation,Fuji TV,4Kids Entertainment,TAP,Asatsu DK,Magic Bus,
+              Mushi Production,Studio Guts,Asahi Production,Avex Pictures
+      Aired: 1999   Genres: Action,Adventure,Comedy,Drama,Fantasy
+OURS  card 912x385   same three rows, character for character
+```
+
+The full card text diffs in two lines only — `1165` dub episodes against our `1164`, and
+`9.6 · 7728 votes` against `8.7`, both from their database.
+
+Two causes were behind the space after each comma: the each block sat on its own line, so
+Svelte kept a whitespace text node between the link and the separator span, and the separator
+itself was `{#if index > 0}` before every name rather than between names. Both rows are now
+written on one line with the separator inside the block.
