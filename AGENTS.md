@@ -313,6 +313,13 @@ real render:
 All three want a dev server: `npm run dev -- --port 12003` and
 `B=http://127.0.0.1:12003`.
 
+**Start that dev server with `DATABASE_URL` in its environment.** Without it the
+store falls back to the empty local JSON file, every real account answers 404 and
+`/@J5rdyn` renders the site's error page — which looks like a routing bug and is
+not one. A server started before the variable was exported keeps the empty store
+until it is restarted, so check `/api/v1/public/J5rdyn/profile` for a 200 before
+judging a page's signed-out look.
+
 ## Page parity workflow (use for every page/component)
 
 This is the loop that has actually worked. Follow it in order; do not skip the
