@@ -5177,3 +5177,17 @@ end` and the rail hides overflow, so one extra row (Mod Panel) pushed Status out
 Still open / unverified: the staff-only Status row needs a staff sign-in to see
 end to end; the reference's "Watch history is private" lock is not modelled
 (would need a schema change).
+
+## All 20 gap cards closed against live build f64b44b
+
+`scripts/verify-deploy.mjs` reports the worker serving f64b44b with all 60
+immutable files it names present, and each of the last five cards was re-checked
+on that build rather than locally: the punchcard tooltip (168 cells, hover reads
+"Wed 02:00 | 0 episodes"), the hero turnover (predicted lead "The Prince of
+Tennis II U-17 WORLD CUP: Final Member Selection Match" over 85 airing titles is
+what /home rendered), the sidebar collapse (64 > 8 > 0 in two frames against the
+reference's 64 > 21 > 1 > 0), the chat dock's radio rail at the 1090/340 split
+with the reference's "Sign in to chat" composer and guest-disabled send, and the
+news article rendering 10 feed paragraphs as 10 with its hero figure and source
+byline. Untested stays untested: a real staff session for the Status row, and any
+authenticated live comparison, since this pass does not create accounts.
