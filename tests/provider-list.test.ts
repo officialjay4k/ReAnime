@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { SLOT_LADDER, dubIsAvailable, providerOptions, publishRows, type ProviderEntry } from '$lib/provider-list';
+import {
+        SLOT_LADDER,
+        dedupeTracks,
+        dubIsAvailable,
+        providerOptions,
+        publishRows,
+        type ProviderEntry
+} from '$lib/provider-list';
 
 const row = (provider: string, label: string) => ({
         id: label,
@@ -110,5 +117,35 @@ describe('dubIsAvailable', () => {
 
         it('is false only when nothing claims a dub', () => {
                 expect(dubIsAvailable({ epDub: false, dubEpisodes: 0, providerDubs: 0, seriesDubs: 0 })).toBe(false);
+        });
+});
+
+describe('dedupeTracks', () => {
+        const row = (language: string, label: string, hls: string) => ({ id: label, label, provider: 'reanime', language, hls });
+
+        it('drops a dub row that only repeats the sub playlist', () => {
+                const rows = [
+                        row('sub', 'HD-2', '/api/v1/stream/manifest?u=a'),
+                        row('dub', 'HD-2', '/api/v1/stream/manifest?u=a')
+                ];
+                expect(dedupeTracks(rows)).toHaveLength(1);
+                expect(dedupeTracks(rows)[0].language).toBe('sub');
+        });
+
+        it('keeps a dub row that carries its own playlist', () => {
+                const rows = [
+                        row('sub', 'HD-2', '/api/v1/stream/manifest?u=a'),
+                        row('dub', 'HD-2', '/api/v1/stream/manifest?u=b')
+                ];
+                expect(dedupeTracks(rows)).toHaveLength(2);
+        });
+
+        it('keeps the first of two identical rows on the same track', () => {
+                const rows = [row('sub', 'HD-2', '/api/v1/stream/manifest?u=a'), row('sub', 'HD-1', '/api/v1/stream/manifest?u=a')];
+                expect(dedupeTracks(rows)).toHaveLength(1);
+        });
+
+        it('keeps rows without a playlist', () => {
+                expect(dedupeTracks([{ id: 'HD-2', label: 'HD-2' }])).toHaveLength(1);
         });
 });

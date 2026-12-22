@@ -93,3 +93,30 @@ export function dubIsAvailable({
 }): boolean {
         return epDub || dubEpisodes > 0 || (providerDubs ?? 0) > 0 || seriesDubs > 0;
 }
+
+/**
+ * Drop rows that only repeat a playlist already on the card.
+ *
+ * The sweep stores one answer under both audio keys when a provider serves a single encode,
+ * so the card could show two identical rows — same slot, same provider, same playlist — and
+ * the dub row looked like a dub it never was. A row repeating another track's playlist is
+ * not that track's source: it is the same source twice, and the real dub still has to be
+ * looked for.
+ */
+export function dedupeTracks<T extends ServerRow & { language?: string }>(rows: T[]): T[] {
+        const owner = new Map<string, string>();
+        const out: T[] = [];
+        for (const row of rows) {
+                const url = String(row.hls ?? '');
+                if (!url) {
+                        out.push(row);
+                        continue;
+                }
+                const track = String(row.language ?? 'sub');
+                const seen = owner.get(url);
+                if (seen !== undefined) continue;
+                owner.set(url, track);
+                out.push(row);
+        }
+        return out;
+}

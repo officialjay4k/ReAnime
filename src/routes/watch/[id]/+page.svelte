@@ -26,7 +26,7 @@
 	import { readPlaybackPrefs, writePlaybackPref } from '$lib/settings/device-prefs';
 	import { readEpisodePref, writeEpisodePref, audioFilterKey } from '$lib/utils/episode-prefs';
 import { audioMissing as isAudioMissing } from '$lib/utils/episode-audio';
-import { SLOT_LADDER, dubIsAvailable, providerOptions, publishRows } from '$lib/provider-list';
+import { SLOT_LADDER, dedupeTracks, dubIsAvailable, providerOptions, publishRows } from '$lib/provider-list';
 
 	const data = $derived(page.data as any);
 	const anime = $derived(data.anime);
@@ -82,12 +82,18 @@ import { SLOT_LADDER, dubIsAvailable, providerOptions, publishRows } from '$lib/
 
 	// Resolutions are cached per episode, so the list has to be narrowed to the
 	// episode on screen or the previous one keeps winning the lookup.
-	const servers = $derived([
-		...((data.servers ?? []) as any[]),
-		...resolvedByKey
-			.filter((entry) => entry.key.startsWith(`${anime?.anime_id}:${epNumber}:`))
-			.flatMap((entry) => entry.servers)
-	]);
+	// A row that only repeats another track's playlist is not that track's source: the
+	// document can carry the sub answer under both keys, and one provider serves one encode
+	// for both tracks, so the card would show the same button twice.
+	const prefill = $derived(dedupeTracks(((data.servers ?? []) as any[]) as any[]));
+	const servers = $derived(
+		dedupeTracks([
+			...prefill,
+			...resolvedByKey
+					.filter((entry) => entry.key.startsWith(`${anime?.anime_id}:${epNumber}:`))
+					.flatMap((entry) => entry.servers)
+		] as any[])
+	);
 	const selectedServer = $derived(
 		servers.find((s: any) => s.id === server && s.language === lang) ??
 			// The default row is the one carrying the seek-preview sheet, the way the
@@ -220,7 +226,7 @@ import { SLOT_LADDER, dubIsAvailable, providerOptions, publishRows } from '$lib/
 			return;
 		}
 		if (inflight.has(key)) return;
-		if (((data.servers ?? []) as any[]).some((entry) => entry.language === target && entry.hls)) {
+		if (prefill.some((entry: any) => (entry.language ?? 'sub') === target && entry.hls)) {
 			done.add(key);
 			return;
 		}
@@ -298,9 +304,7 @@ import { SLOT_LADDER, dubIsAvailable, providerOptions, publishRows } from '$lib/
 			const merged = resolvedByKey.find((entry) => entry.key === key);
 			const have: any[] =
 				merged?.servers ??
-				((data.servers ?? []) as any[]).filter(
-					(entry) => (entry.language ?? 'sub') === target && entry.hls
-				);
+				prefill.filter((entry: any) => (entry.language ?? 'sub') === target && entry.hls);
 			const seen = new Set(have.map((row: any) => `${row.id}:${row.language ?? 'sub'}`));
 			const extra = ((res?.servers ?? []) as any[]).filter(
 				(row) => row?.hls && !seen.has(`${row.id}:${row.language ?? 'sub'}`)
