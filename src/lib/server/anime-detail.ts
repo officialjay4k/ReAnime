@@ -90,7 +90,7 @@ const anilistMedia = async (anilistId: number): Promise<any> => {
  * "attack on titan"). This is what fills the related rail for the long tail we hold
  * no AniList payload for, and it needs no network.
  */
-const seriesKey = (title: unknown): string =>
+export const seriesKey = (title: unknown): string =>
 	String(title ?? '')
 		.toLowerCase()
 		.replace(/\b(the\s+)?final\s+season\b.*$/, '')
@@ -289,7 +289,12 @@ export function detailFor(id: string): Detail | null {
 	return row ? synthesise(id, row) : null;
 }
 
-type Extra = { description?: string; studios?: string[]; relations?: number[] };
+type Extra = {
+	description?: string;
+	studios?: string[];
+	relations?: number[];
+	tags?: [string, number][];
+};
 
 /**
  * The snapshot the extras script generated. AniList blocks the Worker's egress, so
@@ -355,6 +360,9 @@ export async function withSynopsis(detail: Detail): Promise<Detail> {
 				is_main: i === 0,
 				name
 			}));
+		}
+		if (!(anime.tags ?? []).length && extra.tags?.length) {
+			anime.tags = extra.tags.map(([name, rank]) => ({ name, rank }));
 		}
 		if (!(anime.relations ?? []).length && extra.relations?.length) {
 			const fromExtras = extra.relations

@@ -13,9 +13,7 @@ const LIMIT = Number(process.argv[2] || 0);
 const catalogue = JSON.parse(readFileSync('data/search-catalog.json', 'utf8')).anime;
 const { gunzipSync } = await import('node:zlib');
 const mirrored = new Set(
-	Object.keys(
-		JSON.parse(gunzipSync(readFileSync('data/anime-detail.json.gz')).toString('utf8'))
-	)
+	Object.keys(JSON.parse(gunzipSync(readFileSync('data/anime-detail.json.gz')).toString('utf8')))
 );
 
 const pending = catalogue
@@ -28,6 +26,8 @@ const QUERY = `query($ids:[Int]){Page(perPage:50){media(id_in:$ids,type:ANIME){
 	id description(asHtml:false)
 	studios{edges{node{name}}}
 	relations{edges{node{id}}}
+
+	tags{name rank isMediaSpoiler}
 }}}`;
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -65,7 +65,17 @@ for (let i = 0; i < queue.length; i += 50) {
 					relations: (media.relations?.edges ?? [])
 						.map((e) => Number(e?.node?.id))
 						.filter((n) => Number.isFinite(n) && n > 0)
-						.slice(0, 30)
+						.slice(0, 30),
+
+					tags: (media.tags ?? [])
+
+						.filter((t) => t?.name && !t?.isMediaSpoiler)
+
+						.map((t) => [String(t.name), Number(t.rank) || 0])
+
+						.sort((a, b) => b[1] - a[1])
+
+						.slice(0, 20)
 				};
 				done++;
 			}
@@ -87,4 +97,6 @@ const json = JSON.stringify(out);
 const gz = gzipSync(Buffer.from(json), { level: 9 });
 writeFileSync('data/anilist-extras.json.gz', gz);
 writeFileSync('data/anilist-extras.json.gz.b64', gz.toString('base64'));
-console.log(`titles ${Object.keys(out).length}, raw ${(json.length / 1e6).toFixed(2)}MB, gz ${(gz.length / 1e6).toFixed(2)}MB`);
+console.log(
+	`titles ${Object.keys(out).length}, raw ${(json.length / 1e6).toFixed(2)}MB, gz ${(gz.length / 1e6).toFixed(2)}MB`
+);
