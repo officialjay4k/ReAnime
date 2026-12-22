@@ -4981,3 +4981,32 @@ reference's handler is the signed-in one, so it fails the same way); the label
 stays silent, matching the reference's `console.error`-only path.
 Shots: `docs/parity/community-markall-ref-1440.png`,
 `docs/parity/community-markall-ours-1440.png`.
+
+## 2026-12-22 (ug000015 search filters)
+
+Read the card as: the pickers must offer the reference's vocabulary and actually
+filter with it. Three separate bugs, all in `src/routes/search/+page.svelte`:
+
+1. **Rating filtered nothing.** The menu sent `rating=PG-13`, but catalogue rows
+   store AniList's long form (`PG-13 - Teens 13 or older`), and the matcher
+   compares normalised strings for equality, so every rating returned 0 rows.
+   Measured before the fix: `?rating=PG-13` → **0**; after → **8,413**. The menu
+   now shows the reference's six labels (G, PG, PG-13, R-17+, R+, RX) and puts
+   their catalogue strings in the URL, mapping back to the short label on read.
+   Totals per rating: G 5,064 · PG 1,466 · PG-13 8,413 · R-17+ 1,318 ·
+   R+ 1,074 · RX 13.
+2. **Audio and Origin spoke their own language.** Reference labels are Subbed /
+   Dubbed / Both and Japan / China / Korea / Taiwan (per
+   `docs/reanime-notes/COMPONENT-search.md`); we had Sub / Dub / Sub & Dub and
+   "South Korea" in a different order. Values now travel as `sub|dub|both` and
+   `JP|CN|KR|TW`. Dubbed → 4,188 rows.
+3. **Sort offered Popularity / Score / Year.** The reference offers Popularity,
+   Trending, Average Score, Newest, Title. All five are wired (`trending_desc`,
+   `score_desc`, `year_desc`, `title`), and `SORT_LABELS` round-trips them.
+
+Both layouts were fixed: the desktop sidebar radio groups and the expanded
+panel's dropdowns. Active chips now read `Subbed ×`, `RX ×`, `Korea ×` instead
+of raw parameter values. Verified by clicking the real radios — the URL and the
+result count both change, and the labels stay short.
+Shot: `docs/parity/search-filters-ours-1440.png`. `svelte-check` 0 errors,
+`npm run build` exit 0.

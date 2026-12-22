@@ -18,10 +18,10 @@
 	const SEASONS = ['Any Season', 'Winter', 'Spring', 'Summer', 'Fall'];
 	const FORMATS = ['Any Format', 'TV', 'Movie', 'Special', 'OVA', 'ONA', 'Music'];
 	const STATUSES = ['Any Status', 'Finished', 'Releasing', 'Not Yet Released', 'Cancelled'];
-	const ORIGINS = ['Any Origin', 'Japan', 'South Korea', 'China', 'Taiwan'];
-	const AUDIO = ['Any Audio', 'Sub', 'Dub', 'Sub & Dub'];
-	const RATINGS = ['Any Rating', 'G', 'PG', 'PG-13', 'R', 'R+', 'Rx'];
-	const SORTS = ['Popularity', 'Score', 'Year'];
+	const ORIGINS = ['Any Origin', 'Japan', 'China', 'Korea', 'Taiwan'];
+	const AUDIO = ['Any Audio', 'Subbed', 'Dubbed', 'Both'];
+	const RATINGS = ['Any Rating', 'G', 'PG', 'PG-13', 'R-17+', 'R+', 'RX'];
+	const SORTS = ['Popularity', 'Trending', 'Average Score', 'Newest', 'Title'];
 	const ANY_LABELS: Record<string, string> = {
 		status: 'Any Status',
 		format: 'Any Format',
@@ -110,23 +110,42 @@
 
 	const SORT_VALUES: Record<string, string> = {
 		Popularity: 'popularity_desc',
-		Score: 'score_desc',
-		Year: 'year_desc'
+		Trending: 'trending_desc',
+		'Average Score': 'score_desc',
+		Newest: 'year_desc',
+		Title: 'title'
 	};
 	const SORT_LABELS: Record<string, string> = {
 		popularity_desc: 'Popularity',
-		score_desc: 'Score',
-		year_desc: 'Year'
+		trending_desc: 'Trending',
+		score_desc: 'Average Score',
+		year_desc: 'Newest',
+		title: 'Title'
 	};
+	// The menu speaks the reference's short ratings; the catalogue stores AniList's
+	// long-form name, so the URL carries the label that actually matches rows.
+	const RATING_VALUES: Record<string, string> = {
+		G: 'G - All Ages',
+		PG: 'PG - Children',
+		'PG-13': 'PG-13 - Teens 13 or older',
+		'R-17+': 'R - 17+ (violence & profanity)',
+		'R+': 'R+ - Mild Nudity',
+		RX: 'Rx - Hentai'
+	};
+	const RATING_LABELS: Record<string, string> = Object.fromEntries(
+		Object.entries(RATING_VALUES).map(([short, long]) => [long, short])
+	);
+	const AUDIO_VALUES: Record<string, string> = { Subbed: 'sub', Dubbed: 'dub', Both: 'both' };
+	const AUDIO_LABELS: Record<string, string> = { sub: 'Subbed', dub: 'Dubbed', both: 'Both' };
 	const ORIGIN_VALUES: Record<string, string> = {
 		Japan: 'JP',
-		'South Korea': 'KR',
+		Korea: 'KR',
 		China: 'CN',
 		Taiwan: 'TW'
 	};
 	const ORIGIN_LABELS: Record<string, string> = {
 		JP: 'Japan',
-		KR: 'South Korea',
+		KR: 'Korea',
 		CN: 'China',
 		TW: 'Taiwan'
 	};
@@ -189,6 +208,8 @@
 	const filterValueLabel = (key: string, value: string) => {
 		if (key === 'season') return seasonLabel(value);
 		if (key === 'format') return formatLabel(value);
+		if (key === 'audio') return AUDIO_LABELS[value] ?? value;
+		if (key === 'rating') return RATING_LABELS[value] ?? value;
 		if (key === 'country') return originLabel(value);
 		if (key === 'sort') return SORT_LABELS[value] ?? value;
 		if (key === 'status')
@@ -533,8 +554,8 @@
 										kind="list"
 										placeholder="Any"
 										options={AUDIO}
-										selected={values('audio')}
-										onchange={(list) => pick('audio', list)}
+										selected={values('audio').map((v) => AUDIO_LABELS[v] ?? v)}
+										onchange={(list) => pick('audio', list, (v) => AUDIO_VALUES[v] ?? v)}
 									/>
 								</div>
 								<div class="c-1lw77zl relative w-full">
@@ -546,8 +567,8 @@
 										kind="list"
 										placeholder="Any"
 										options={RATINGS}
-										selected={values('rating')}
-										onchange={(list) => pick('rating', list)}
+										selected={values('rating').map((v) => RATING_LABELS[v] ?? v)}
+										onchange={(list) => pick('rating', list, (v) => RATING_VALUES[v] ?? v)}
 									/>
 								</div>
 								<div class="c-1lw77zl relative w-full">
@@ -762,7 +783,7 @@
 					</FilterGroup>
 
 					<FilterGroup title="Origin">
-						{#each [{ value: 'JP', label: 'Japan' }, { value: 'KR', label: 'South Korea' }, { value: 'CN', label: 'China' }, { value: 'TW', label: 'Taiwan' }] as option, __key (option.value + ':' + __key)}
+						{#each [{ value: 'JP', label: 'Japan' }, { value: 'CN', label: 'China' }, { value: 'KR', label: 'Korea' }, { value: 'TW', label: 'Taiwan' }] as option, __key (option.value + ':' + __key)}
 							<FilterOption
 								type="radio"
 								name="radio-origin"
@@ -774,7 +795,7 @@
 					</FilterGroup>
 
 					<FilterGroup title="Audio">
-						{#each [{ value: 'SUB', label: 'Sub' }, { value: 'DUB', label: 'Dub' }, { value: 'SUB_DUB', label: 'Sub & Dub' }] as option, __key (option.value + ':' + __key)}
+						{#each [{ value: 'sub', label: 'Subbed' }, { value: 'dub', label: 'Dubbed' }, { value: 'both', label: 'Both' }] as option, __key (option.value + ':' + __key)}
 							<FilterOption
 								type="radio"
 								name="radio-audio"
@@ -786,13 +807,13 @@
 					</FilterGroup>
 
 					<FilterGroup title="Rating">
-						{#each ['G', 'PG', 'PG-13', 'R', 'R+', 'Rx'] as rating, __key (rating + ':' + __key)}
+						{#each Object.entries(RATING_VALUES) as [short, value], __key (value + ':' + __key)}
 							<FilterOption
 								type="radio"
 								name="radio-rating"
-								label={rating}
-								checked={(params.get('rating') ?? '') === rating}
-								onchange={() => toggleSidebar('rating', rating)}
+								label={short}
+								checked={params.get('rating') === value}
+								onchange={() => toggleSidebar('rating', value)}
 							/>
 						{/each}
 					</FilterGroup>
