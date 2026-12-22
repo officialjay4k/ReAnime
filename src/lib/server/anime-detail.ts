@@ -49,29 +49,72 @@ const catalogueRow = (id: string): any | null => {
 	);
 };
 
-const synopsisCache = new Map<number, string>();
+const mediaCache = new Map<number, any>();
 
-const anilistSynopsis = async (anilistId: number): Promise<string> => {
-	const cached = synopsisCache.get(anilistId);
-	if (cached !== undefined) return cached;
+/**
+ * Synopses, studios and relation rails for titles we hold no mirrored payload for.
+ * They all come from one AniList call: the page used to show a bare shell for any
+ * title reached without a capture, most visibly straight off /random.
+ */
+const anilistMedia = async (anilistId: number): Promise<any> => {
+	if (mediaCache.has(anilistId)) return mediaCache.get(anilistId);
 	try {
 		const res = await fetch('https://graphql.anilist.co', {
 			method: 'POST',
 			headers: { 'content-type': 'application/json', accept: 'application/json' },
 			body: JSON.stringify({
-				query: 'query($id:Int){Media(id:$id){description(asHtml:true)}}',
+				query:
+					'query($id:Int){Media(id:$id){description(asHtml:true)' +
+					' studios{edges{node{id name}}}' +
+					' relations{edges{node{id type format season seasonYear' +
+					' title{english romaji native} coverImage{color extraLarge large}}}}}}',
 				variables: { id: anilistId }
 			}),
-			signal: AbortSignal.timeout(2500)
+			signal: AbortSignal.timeout(3000)
 		});
-		if (!res.ok) return '';
+		if (!res.ok) return null;
 		const body = await res.json();
-		const text = String(body?.data?.Media?.description ?? '');
-		synopsisCache.set(anilistId, text);
-		return text;
+		const media = body?.data?.Media ?? null;
+		mediaCache.set(anilistId, media);
+		return media;
 	} catch {
-		return '';
+		return null;
 	}
+};
+
+let slugByAnilist: Map<number, string> | null = null;
+
+const slugFor = (anilistId: number): string | null => {
+	if (!slugByAnilist) {
+		slugByAnilist = new Map();
+		for (const row of searchCatalog().anime as any[]) {
+			const id = Number(row.anilist_id);
+			if (id && row.anime_id) slugByAnilist.set(id, row.anime_id);
+		}
+	}
+	return slugByAnilist.get(anilistId) ?? null;
+};
+
+/** The relation entry shape the captured payloads carry, so the rail reads both. */
+const relationEntry = (node: any): any => {
+	const slug = slugFor(Number(node?.id));
+	if (!slug) return null;
+	return {
+		anime_id: slug,
+		cover_image: {
+			color: node?.coverImage?.color ?? null,
+			extra_large: node?.coverImage?.extraLarge ?? node?.coverImage?.large ?? null,
+			large: node?.coverImage?.large ?? node?.coverImage?.extraLarge ?? null
+		},
+		format: node?.format ?? 'TV',
+		season: node?.season ?? null,
+		season_year: node?.seasonYear ?? null,
+		title: {
+			english: node?.title?.english ?? null,
+			native: node?.title?.native ?? null,
+			romaji: node?.title?.romaji ?? null
+		}
+	};
 };
 
 const synthesise = (id: string, row: any): Detail => {
@@ -187,13 +230,31 @@ export function detailFor(id: string): Detail | null {
 	return row ? synthesise(id, row) : null;
 }
 
-/** Fill a synthesised page's synopsis from AniList, in place. */
+/** Fill a synthesised page from AniList, in place. */
 export async function withSynopsis(detail: Detail): Promise<Detail> {
-	if (detail.anime.description) return detail;
-	const anilistId = Number(detail.anime.anilist_id);
+	const anime = detail.anime;
+	const anilistId = Number(anime?.anilist_id);
 	if (!anilistId) return detail;
-	const text = await anilistSynopsis(anilistId);
-	if (text) detail.anime.description = text;
+	const missing =
+		!anime.description || !(anime.studios ?? []).length || !(anime.relations ?? []).length;
+	if (!missing) return detail;
+	const media = await anilistMedia(anilistId);
+	if (!media) return detail;
+
+	if (!anime.description) anime.description = String(media.description ?? '');
+	if (!(anime.studios ?? []).length) {
+		anime.studios = (media.studios?.edges ?? []).slice(0, 8).map((edge: any, i: number) => ({
+			id: Number(edge?.node?.id) || i + 1,
+			is_main: i === 0,
+			name: String(edge?.node?.name ?? '')
+		}));
+	}
+	if (!(anime.relations ?? []).length) {
+		anime.relations = (media.relations?.edges ?? [])
+			.map((edge: any) => relationEntry(edge?.node))
+			.filter(Boolean)
+			.slice(0, 30);
+	}
 	return detail;
 }
 

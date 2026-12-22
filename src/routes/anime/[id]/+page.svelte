@@ -7,6 +7,7 @@
 	import RankedName from '$lib/components/RankedName.svelte';
 	import RankTag from '$lib/components/RankTag.svelte';
 	import { rankColor } from '$lib/rank';
+	import { relationLabel as labelOf, relationBaseTitle } from '$lib/relations';
 	import { titleOf, post } from '$lib/api';
 	import { ui, toasts } from '$lib/stores/app.svelte';
 	import { session } from '$lib/stores/session.svelte';
@@ -86,21 +87,15 @@
 	let showAllRelations = $state(false);
 
 	/** Season deck label: numbered seasons for TV entries, otherwise the format. */
+	const relatedBase = $derived(
+		relationBaseTitle(
+			relations.map((r: any) => titleOf(r, false)),
+			titleOf(anime ?? {}, false)
+		)
+	);
+
 	function relationLabel(rel: any): string {
-		const parent = String(titleOf(anime, false) ?? '').toLowerCase();
-		const full = String(titleOf(rel, false) ?? '');
-		const lower = full.toLowerCase();
-		let suffix = parent && lower.startsWith(parent) ? full.slice(parent.length) : full;
-		suffix = suffix.replace(/^[\s:–—-]+/, '').trim();
-		const format = String(rel.format ?? 'TV').toUpperCase();
-		if (!suffix || suffix.toLowerCase() === lower) return format;
-		const upper = suffix.toUpperCase();
-		if (/^(SEASON|FINAL SEASON)\b/i.test(suffix))
-			return upper.replace(/\s+PART\s+(\d+)/i, ', PART $1');
-		if (upper === format) return format;
-		if (/^PART\b/i.test(suffix)) return `${format}: ${upper}`;
-		if (format === 'TV' && !suffix.includes(':')) return upper;
-		return `${format}: ${upper}`;
+		return labelOf(titleOf(rel, false), relatedBase, String(rel.format ?? 'TV').toUpperCase());
 	}
 
 	const RELATED_SEGMENTS = [
@@ -628,7 +623,7 @@
 											class="h-4 w-4"
 											aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg
 										>
-										<span>{savedStatus ? 'In List' : 'Add to List'}</span>
+										<span>{savedStatus ? 'Edit List' : 'Add to List'}</span>
 									</button>
 									{#if watchlistMenu}
 										<div
@@ -851,7 +846,7 @@
 											</div>
 										</div>
 
-										{#if discussions.length}
+										{#if discussions}
 											<div class="mb-6">
 												<div class="mb-2 flex items-center justify-between gap-3">
 													<h2 class="text-lg font-semibold text-white">Discussions</h2>
@@ -944,6 +939,13 @@
 																				<span class="disc-tag bg-zinc-700/70 text-zinc-200"
 																					>{tag}</span
 																				>
+																				{#if !discussions.length}
+																					<p
+																						class="rounded-lg bg-zinc-800/40 p-4 text-sm text-zinc-400"
+																					>
+																						Nobody has posted about this anime yet.
+																					</p>
+																				{/if}
 																			{/each}
 																		</span>
 																	{/if}
@@ -1046,7 +1048,7 @@
 													>
 														{showAllRelations
 															? 'Show less'
-															: `Show all ${relations.length} seasons`}
+															: `View all ${relations.length} related`}
 													</button>
 												{/if}
 											</div>
