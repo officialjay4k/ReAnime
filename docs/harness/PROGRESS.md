@@ -5312,3 +5312,34 @@ authenticated live comparison, since this pass does not create accounts.
   answers identically.
 - **Tests** — 626 passing (`npx vitest run`), `svelte-check` 0 errors, `npm run build` green.
   Commits: `6fe12bf` (carousel), `e29b1f9` (comments), both pushed to `main`.
+
+## Live verification pass (build 1893043 = git HEAD)
+
+`/api/v1/health` reported `.build.commit: 1893043`, matching `git rev-parse --short HEAD`, so
+every read below is the code in this commit.
+
+- **Carousel (ug000005) — closed.** `/home` signed in: twelve `button[aria-label^="Go to "]`
+  dots, the active one (the `w-8 !bg-primary` pill) moved from index 1 to index 2 across a
+  5.4 s wait. The lead slide is the most popular title, not the highest rated.
+- **Comment composer (ug000017) — formatting closed, card open.** The watch page exposes
+  Bold, Italic, Inline Spoiler, Insert Image, Whole Comment Spoiler, Toggle Preview and a
+  button reading SEND (`.tmp/live-composer.png`). Still open: reply box, three-dot Report
+  menu, level/rank graphics beside authors, the same composer on posts.
+- **Search (ug000015) — verified live.** `atac on tian` → Attack on Titan first, 428 rows on
+  `/search`; `attaco on tatain` the same three; `one peice` → ONE PIECE; `blech` → Bleach.
+  Still open: catalogue-driven filter lists, origin/rating rows for KR/CN/TW, tri-state
+  checkmark.
+- **Settings (ug000018) — partial, live.** The rail follows the page: `[Account]` active at
+  the top of `/profile`, `[Security]` active after scrolling to the bottom. Sign out runs one
+  shared `signOut()` that shows the `signing out..` overlay (snowflake under the Christmas
+  look), POSTs `/api/v1/auth/logout` and lands on `/`. A signed-out visitor gets three
+  blurred sections, each with the lock ring, `Sign in required`, `Please connect your account
+  to edit your profile.` and a crisp green Sign In button — its computed `filter` is `none`,
+  so the button is no longer blurred with the page (`.tmp/live-guest-settings.png`).
+  Blocker recorded on the card: the AniList / MyAnimeList connection needs OAuth clients the
+  owner has to register (id + secret per service) before those buttons can do more than
+  explain what is missing.
+- **Reference detail worth keeping:** the reference does *not* put `xmas` on `<html>`; it
+  writes `data-xmas-style="frost"` on the root and keeps `class="dark"`. Our class-based
+  toggle is an implementation difference that costs nothing visually, but it is why the
+  signed-out probe reads `class="dark xmas-swap xmas"` on our side and `class="dark"` there.
