@@ -140,6 +140,8 @@
 	let radio = $state<RadioState | null>(null);
 	let tuned = $state(false);
 	let elapsed = $state(0);
+	let anchorElapsed = 0;
+	let anchorAt = 0;
 	let audio: HTMLAudioElement | undefined = $state();
 
 	const pct = $derived(radio?.now ? Math.min(100, (elapsed / radio.now!.duration) * 100) : 0);
@@ -156,7 +158,11 @@
 			const state = (await res.json()) as RadioState;
 			// The shell always renders; an idle station shows OFF AIR instead of vanishing.
 			radio = state;
-			elapsed = state.now?.elapsed ?? 0;
+			// Re-anchor every poll: the station reports the true position, and free-running
+			// ticks drift past the duration.
+			anchorAt = Date.now();
+			anchorElapsed = state.now?.elapsed ?? 0;
+			elapsed = Math.min(anchorElapsed, state.now?.duration ?? Infinity);
 		} catch {
 			/* offline */
 		}
@@ -178,7 +184,10 @@
 	$effect(() => {
 		loadRadio();
 		const id = setInterval(loadRadio, 20_000);
-		const tick = setInterval(() => (elapsed += 1), 1000);
+		const tick = setInterval(() => {
+			const span = radio?.now?.duration ?? Infinity;
+			elapsed = Math.min(anchorElapsed + (Date.now() - anchorAt) / 1000, span);
+		}, 1000);
 		return () => {
 			clearInterval(id);
 			clearInterval(tick);
@@ -300,7 +309,11 @@
 				</div>
 				{#if mini && radio?.now}
 					<section aria-label="Radio" class="rd-mini c-87anbi" class:is-tuned={tuned}>
-						<div class="rd-mini-art c-87anbi"></div>
+						<div
+							class="rd-mini-art c-87anbi"
+							style:background-image={radio.now!.art ? `url("${radio.now!.art}")` : null}
+							style:background-size="cover"
+						></div>
 						<div class="rd-mini-meta c-87anbi">
 							<div class="rd-mini-title c-87anbi">
 								<i class="rd-mini-dot c-87anbi"></i>{radio.now!.title}
@@ -474,11 +487,16 @@
 								<span class="rd-onair c-87anbi"><i class="c-87anbi"></i> On air</span>
 							</div>
 							<div class="rd-track c-87anbi">
-								<div class="rd-art c-87anbi"></div>
+								<div
+									class="rd-art c-87anbi"
+									style:background-image={radio.now!.art ? `url("${radio.now!.art}")` : null}
+									style:background-size="cover"
+									style:background-position="center"
+								></div>
 								<div class="rd-meta c-87anbi">
 									<div class="rd-title c-87anbi">{radio.now!.title}</div>
 									<div class="rd-artist c-87anbi">{radio.now!.artist}</div>
-									<div class="rd-source c-87anbi">{radio.now!.listeners} Alive</div>
+									<div class="rd-source c-87anbi">{radio.now!.album ?? radio.now!.source}</div>
 								</div>
 								<div class="rd-eq c-87anbi" class:is-on={tuned}>
 									<i class="c-87anbi"></i><i class="c-87anbi"></i><i class="c-87anbi"></i><i
@@ -491,8 +509,10 @@
 							</div>
 							<div class="rd-times c-87anbi">
 								<span class="c-87anbi">{fmt(elapsed)}</span>
-								<span class="rd-req c-87anbi">{radio.now!.requester ?? 'AutoDJ'}</span>
 								<span class="c-87anbi">{fmt(radio.now!.duration)}</span>
+							</div>
+							<div class="rd-by c-87anbi">
+								{#if radio.now!.requester}for <b class="c-87anbi">{radio.now!.requester}</b>{:else}AutoDJ{/if}
 							</div>
 							<div class="rd-controls c-87anbi">
 								<button class="rd-tune c-87anbi" type="button" onclick={toggleTune}>
@@ -620,6 +640,18 @@
 {/if}
 
 <style>
+	.rd-by {
+		margin-top: 5px;
+		text-align: center;
+		color: rgb(231 233 228 / 0.5);
+		font-family: var(--font-mono, ui-monospace, monospace);
+		font-size: 10px;
+		letter-spacing: 0.04em;
+	}
+	.rd-by b {
+		color: rgb(231 233 228 / 0.78);
+		font-weight: 600;
+	}
 	.gc-av {
 		overflow: visible;
 	}
