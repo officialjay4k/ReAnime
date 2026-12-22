@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
         dedupeTracks,
         dubIsAvailable,
+        expandTracks,
+        mergeTracks,
         providerOptions,
         publishRows,
         type ProviderEntry
@@ -142,5 +144,64 @@ describe('dedupeTracks', () => {
 
         it('keeps rows without a playlist', () => {
                 expect(dedupeTracks([{ hls: '', language: 'sub' }])).toHaveLength(1);
+        });
+});
+
+describe('mergeTracks', () => {
+        type Track = { id: string; label: string; provider: string; language: string; hls: string; dub?: Track };
+        const track = (language: string, label: string, hls: string, provider = 'anikoto'): Track => ({
+                id: label,
+                label,
+                provider,
+                language,
+                hls
+        });
+
+        it('names a provider once and keeps its dub beside it', () => {
+                const rows = [
+                        track('sub', 'Vidstream-2', '/api/v1/stream/manifest?u=sub-a'),
+                        track('sub', 'VidPlay', '/api/v1/stream/manifest?u=sub-b'),
+                        track('dub', 'Vidstream-2', '/api/v1/stream/manifest?u=dub-a'),
+                        track('dub', 'VidPlay', '/api/v1/stream/manifest?u=dub-b')
+                ];
+                const merged = mergeTracks(rows);
+                expect(merged).toHaveLength(2);
+                expect(merged.map((row) => `${row.label}`)).toEqual(['Vidstream-2', 'VidPlay']);
+                expect(merged[0].dub?.hls).toBe('/api/v1/stream/manifest?u=dub-a');
+                expect(merged[0].hls).toBe('/api/v1/stream/manifest?u=sub-a');
+        });
+
+        it('keeps a dub that arrived before its sub', () => {
+                const rows = [track('dub', 'VidPlay', '/api/v1/stream/manifest?u=dub-b'), track('sub', 'VidPlay', '/api/v1/stream/manifest?u=sub-b')];
+                const merged = mergeTracks(rows);
+                expect(merged).toHaveLength(1);
+                expect(merged[0].language).toBe('sub');
+                expect(merged[0].hls).toBe('/api/v1/stream/manifest?u=sub-b');
+                expect(merged[0].dub?.hls).toBe('/api/v1/stream/manifest?u=dub-b');
+        });
+
+        it('leaves a provider that only answers one track alone', () => {
+                const rows = [track('sub', 'ReAnime', '/api/v1/stream/manifest?u=only', 'reanime')];
+                expect(mergeTracks(rows)).toHaveLength(1);
+                expect(mergeTracks(rows)[0].dub).toBeUndefined();
+        });
+});
+
+describe('expandTracks', () => {
+        it('draws the dub row a merged entry carries', () => {
+                type Track = { id: string; label: string; provider: string; language: string; hls: string; dub?: Track };
+                const rows: Track[] = [
+                        { id: 'HD-3', label: 'HD-3', provider: 'anikoto', language: 'sub', hls: '/sub', dub: { id: 'HD-3', label: 'HD-3', provider: 'anikoto', language: 'dub', hls: '/dub' } }
+                ];
+                const drawn = expandTracks(rows);
+                expect(drawn).toHaveLength(2);
+                expect(drawn[1].language).toBe('dub');
+                expect(drawn[1].hls).toBe('/dub');
+        });
+
+        it('does not draw a second dub row for an entry that is already dub', () => {
+                type Track = { id: string; label: string; provider: string; language: string; hls: string; dub?: Track };
+                const rows: Track[] = [{ id: 'HD-3', label: 'HD-3', provider: 'anikoto', language: 'dub', hls: '/dub', dub: { id: 'HD-3', label: 'HD-3', provider: 'anikoto', language: 'dub', hls: '/dub' } }];
+                expect(expandTracks(rows)).toHaveLength(1);
         });
 });

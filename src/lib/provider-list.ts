@@ -113,6 +113,50 @@ export function playlistKey(url: string): string {
         return cut === -1 ? url : url.slice(0, cut);
 }
 
+/**
+ * One entry per provider, with its dub kept beside it.
+ *
+ * A provider that carries both tracks answers twice, and a flat list then reads as the same
+ * provider twice: Vidstream-2, VidPlay, Vidstream-2, VidPlay. The document names the provider
+ * once and keeps the whole dub row on that entry, so nothing in it repeats, the card can still
+ * draw a chip on both rows, and the dub keeps its own subtitles and markers.
+ */
+export function mergeTracks<T extends { hls?: string; language?: string; label?: string; provider?: string; dub?: T }>(
+        rows: T[]
+): T[] {
+        const out: T[] = [];
+        const index = new Map<string, T>();
+        for (const row of rows) {
+                const key = `${row.provider ?? ''}|${row.label ?? ''}`;
+                const base = index.get(key);
+                const track = row.language ?? 'sub';
+                if (!base) {
+                        const copy = { ...row } as T;
+                        index.set(key, copy);
+                        out.push(copy);
+                        continue;
+                }
+                if (track === 'dub') {
+                        if (!base.dub) base.dub = row;
+                        continue;
+                }
+                // The dub arrived first: it stays beside the sub that just landed.
+                if (!base.dub) base.dub = { ...base };
+                Object.assign(base, { ...row, dub: base.dub });
+        }
+        return out;
+}
+
+/** The rows a card draws: every entry, plus the dub row each entry carries. */
+export function expandTracks<T extends { language?: string; dub?: T }>(rows: T[]): T[] {
+        const out: T[] = [];
+        for (const row of rows) {
+                out.push(row);
+                if (row.dub && (row.language ?? 'sub') !== 'dub') out.push({ ...row.dub, language: 'dub' } as T);
+        }
+        return out;
+}
+
 export function dedupeTracks<T extends { hls?: string; language?: string }>(rows: T[]): T[] {
         const owner = new Map<string, string>();
         const out: T[] = [];

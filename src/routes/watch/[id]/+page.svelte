@@ -29,6 +29,7 @@
 	import {
 		dedupeTracks,
 		dubIsAvailable,
+		expandTracks,
 		playlistKey,
 		providerOptions,
 		publishRows
@@ -97,7 +98,9 @@
 	// A row that only repeats another track's playlist is not that track's source: the
 	// document can carry the sub answer under both keys, and one provider serves one encode
 	// for both tracks, so the card would show the same button twice.
-	const prefill = $derived(dedupeTracks((data.servers ?? []) as any[] as any[]));
+	// The document names each provider once and keeps its dub on the same entry, so the card
+    // expands it back into the two rows it draws.
+    const prefill = $derived(dedupeTracks(expandTracks((data.servers ?? []) as any[] as any[])));
 	const servers = $derived(
 		dedupeTracks([
 			...prefill,
