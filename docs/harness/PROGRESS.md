@@ -4924,3 +4924,31 @@ every GitHub credential returns 401 — and `npm run deploy` is rejected by the
 Workers API, so the live Worker is still built from `4e4a38d`. Resuming needs a
 working GitHub token (or an account-level Cloudflare API token with Workers
 Scripts:Edit).
+
+## 2026-12-22 (relation deck + tab parity)
+
+Done:
+- `TABS` became `TAB_META` with semantic ids and a derived `tabs` list that drops
+  `Related` unless `relations.length > 12`, matching the reference bundle
+  (`Se = Ne.length > kr`, `kr = 12`). Indicator movement now maps the semantic id
+  to its visible slot, so a three-tab page still slides correctly.
+- Related panel pages 24 at a time (was 10/12) and resets to 24 when a segment
+  chip is chosen — the reference's `Sr = 24`.
+- Deck is a twelve-card window around the current title (was the first twelve).
+- Segment chips render only when at least three buckets are populated.
+- Relations sort by `(season_year, WINTER→FALL, anime_id)` in both the page and
+  `seriesFor()`, so the deck and the panel agree with the reference's ordering.
+- Relation cards no longer print `• 0` when a node has neither format nor year,
+  in both the overview deck and the related panel.
+
+Measured: `my-hero-academia-kf4zyh` → 4 tabs, "View all 25 related", 12 deck cards
+with 1 active; `jujutsu-kaisen-season-2-wb8tb9` → 3 tabs (no Related), 7 deck
+cards, no View-all, matching the live reference; `gintama-kf4zyh` → "View all 14
+related" against the reference's 25 (relation-breadth gap, see DECISIONS).
+
+Verified: eslint 0 errors on the changed files, svelte-check 0 errors (108
+warnings), vitest 593/593, `vite build` succeeds. Pushed as `62cf167`.
+
+Blocked: signed-in reference capture — `reanime.cz` sign-in needs a Cloudflare
+Turnstile token that headless Chromium cannot produce; the `Edit List` label rule
+was taken from the reference bundle instead.

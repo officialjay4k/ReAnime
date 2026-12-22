@@ -2251,3 +2251,36 @@ the repository is public. `npm run deploy` also fails: the stored
 `Cloudflare_API_Token` is rejected by the Workers API (`Authentication error
 [code: 10000]`, `Invalid access token [code: 9109]`), so the Worker cannot be
 updated out of band either. Work continues locally; the push is retried each step.
+
+## The relation deck is sectioned like the reference, not by a fixed cut
+
+The reference ships the logic in `nodes_10.BKJrcsml.js`, so the numbers are read
+off rather than guessed: `kr = 12` is the deck size *and* the threshold for a
+Related tab (`Se = Ne.length > kr`), `Sr = 24` is the related panel's first page
+and its load-more step, and the segment chips disappear unless at least three
+buckets are populated (`d.length <= 2 ? [] : d`). The deck is a window of twelve
+around the current title, not the first twelve, so a season deep in a long series
+still shows its neighbours.
+
+Two things the reference does that this build does not yet match:
+
+- **Relation breadth.** The reference renders the full AniList `relations` edge
+  list (25 entries for *My Hero Academia*, 25 for *Gintama*). This build derives
+  relations from the local catalogue by series-title key, so it reports 14 for
+  *Gintama* and 25 for *My Hero Academia*. Closing the gap means keeping AniList
+  relation nodes that have no catalogue page of their own, which conflicts with
+  the rule that every `/anime/[id]` link resolves — logged here rather than
+  half-solved.
+- **Deck ordering at the head.** The reference's first card for *My Hero
+  Academia* is the title itself; ours leads with an ONA collab whose
+  `season_year` is 0. Both sort by `(season_year, season, anime_id)`; the
+  difference is in which entries the two relation sets contain.
+
+## Signed-in reference state cannot be captured from this sandbox
+
+`reanime.cz` gates sign-in behind a Cloudflare Turnstile widget
+(`cf-turnstile-response`), which a headless browser cannot solve, so the
+signed-in labels and dropdowns cannot be re-verified live. The label rule is
+therefore taken from the reference's own bundle — `be ? 'Edit List' : 'Add to
+List'` — which this build already implements. Any further signed-in parity work
+needs either a recorded session or the owner's manual screenshots.
