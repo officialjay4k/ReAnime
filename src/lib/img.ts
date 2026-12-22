@@ -42,3 +42,34 @@ export function coverSrcset(
 	}
 	return parts.join(', ');
 }
+
+/**
+ * AniList 404s the `large` rendition of a few covers and keeps only `medium`,
+ * and on a server-rendered page the error fires before hydration, so an
+ * `onerror` handler never sees it. This action checks the element once and then
+ * watches it: fall back to the rendition the catalogue actually has, and only
+ * hide the picture when that fails too.
+ */
+export function posterFallback(node: HTMLImageElement, medium: string | undefined) {
+	const hide = () => {
+		node.style.opacity = '0';
+	};
+	const onError = () => {
+		node.removeEventListener('error', onError);
+		if (medium && node.src !== medium) {
+			node.removeAttribute('srcset');
+			node.addEventListener('error', hide, { once: true });
+			node.src = medium;
+			return;
+		}
+		hide();
+	};
+	if (node.complete && node.naturalWidth === 0) onError();
+	else node.addEventListener('error', onError);
+	return {
+		destroy() {
+			node.removeEventListener('error', onError);
+			node.removeEventListener('error', hide);
+		}
+	};
+}

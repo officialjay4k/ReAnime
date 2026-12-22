@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { titleOf, hrefFor, post, get, del, type AnimeCardData } from '$lib/api';
 	import { ui, toasts } from '$lib/stores/app.svelte';
-	import { coverSrcset, hires } from '$lib/img';
+	import { coverSrcset, hires, posterFallback } from '$lib/img';
 	import { session } from '$lib/stores/session.svelte';
 
 	let {
@@ -244,7 +244,7 @@
 					class="h-full w-full object-cover transition-opacity duration-300 opacity-100"
 					loading="lazy"
 					decoding="async"
-					onerror={(e) => ((e.currentTarget as HTMLImageElement).style.opacity = '0')}
+					use:posterFallback={anime.cover_image.medium}
 				/>
 
 				{#if !showRemove}
@@ -626,7 +626,7 @@
 				alt={title}
 				class="h-full w-full object-cover"
 				loading="lazy"
-				onerror={(e) => ((e.currentTarget as HTMLImageElement).style.opacity = '0')}
+				use:posterFallback={anime.cover_image.medium}
 			/>
 		</div>
 		<div class="min-w-0 flex-1">
