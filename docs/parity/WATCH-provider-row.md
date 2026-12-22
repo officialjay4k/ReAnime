@@ -73,3 +73,50 @@ different file, so the dub chip is not the sub in disguise.
 
 Screenshots: `watch-providers-onepiece-1440.png`, `-onepiece-390.png`, `-another-1440.png`,
 `-another-390.png`.
+
+## Why the row used to change under the viewer (fixed in `53fcdb3`)
+
+The menu was built from two answers of different sizes: the document carried whatever the
+resolve pin held, and the page's own `all=1` sweep added the providers that pin did not have.
+Three separate faults fed that:
+
+1. **A fast answer was pinned as if it were the menu.** `resolve?fast=1` answers with the first
+   provider, and that two-row answer was written to the pin, so every later document shipped two
+   chips and the sweep added the rest at ~6 s.
+2. **The pin write was not awaited.** `void writePin(…)` is cancelled when the isolate answers, so
+   whether the fuller sweep ever reached the store was a coin toss.
+3. **The document read the colo's copy of the pin, not the row.** A ten-minute edge copy in one
+   colo disagreed with a pin another colo had just written, and a pin read that missed its 900 ms
+   deadline shipped a document with the dub rows and none of the sub.
+
+Now: a fuller sweep replaces a thinner pin, the write is awaited, and the document reads the row
+(falling back to the colo copy only when the row is slow), so the chips are in the first paint.
+
+A dub ask also no longer keeps a pin that is the sub in disguise: the dub path reads the sub's
+playlists (owned rows, the sub pin, or a fast sub sweep) and drops every dub row that matches one,
+drops a pin that is nothing but matches, and dedupes what it returns. `one-piece-xamk74` is the
+case that exposed it — `reanime` answers a dub ask with the sub's own file, so the dub pin held
+two copies of the sub, the payload deduped them away, and the DUB row vanished under a `DUB 1164`
+badge.
+
+## Live read, build `53fcdb3`
+
+`one-piece-xamk74?ep=1`, three separate loads, widest provider card, chips read at 0.5/1/3/6/12 s:
+
+| load | 0.5 s | 1 s | 3 s | 6 s | 12 s |
+| --- | --- | --- | --- | --- | --- |
+| 1 | SUB HD-2,HD-1,HD-3,HD-6 · DUB HD-3,HD-6 | same | same | same | same |
+| 2 | same | same | same | same | same |
+| 3 | same | same | same | same | same |
+
+`another-rrbqmz?ep=2` (an episode whose pin was still thin, so the first view paid the sweep),
+two further loads: SUB HD-2,HD-1,HD-4,HD-7 · DUB HD-3,HD-6 at 0.7 s, unchanged at 4 s and 10 s on
+both loads. `GET /api/v1/watch/one-piece-xamk74` answered six rows on six consecutive reads.
+
+Viewports on `one-piece-xamk74`: 1440, 768 and 390 all render the same four SUB and two DUB chips;
+at 390 the row is `overflow-x: auto` with `flex-wrap: nowrap` and `scrollWidth 321 > clientWidth
+250`, so it scrolls instead of wrapping.
+
+What is still true: an episode nobody has opened before pays one sweep, and that first view can
+see the sweep's rows arrive once. After it, the pin holds the whole menu and every later load
+paints it whole.
