@@ -34,8 +34,15 @@ class XmasState {
 
 	private timers: ReturnType<typeof setTimeout>[] = [];
 
-	init() {
-		if (this.ready || typeof document === 'undefined') return;
+	init(serverEnabled?: boolean) {
+		// Without a document there is nothing to read, but the server still has to answer: the
+		// first paint it ships is the one the visitor sees. The module outlives a request there,
+		// so the answer is written on every call and never remembered.
+		if (typeof document === 'undefined') {
+			this.enabled = serverEnabled === true;
+			return;
+		}
+		if (this.ready) return;
 		this.ready = true;
 		try {
 			const cookie = readCookie(THEME_COOKIE);

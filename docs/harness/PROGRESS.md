@@ -5103,3 +5103,18 @@ returns 5,064.
   line measured at x=154 (its 28 px mobile offset) on a 1440 viewport while the
   reference sat at x=747. The utility is not in the built stylesheet, so the page
   now sets the desktop position in its own style block; both sites measure ~747.
+
+## 2026-12-23 (ug000019 refresh jumps)
+
+- **Christmas look flashed in after load.** The class on <html> was set early, but
+  the *markup* was not: `xmas.init()` ran inside an `$effect`, i.e. after the first
+  paint, and the server never answered at all (`init` returned early whenever
+  `document` was missing). The layout loader now reads the `xmasTheme` cookie and
+  the store is initialised during setup, so the served HTML already carries the
+  look: `curl -H 'Cookie: xmasTheme=1' /home` ships `logo-xmas-480.webp`, the same
+  URL without it ships the normal logo. The server branch writes the answer on
+  every call instead of once, because the module outlives a request on the server.
+- **Watch2gether category switch jumped.** With no rows, `working` flipped the
+  template from the empty card to the room grid and back, so the block changed
+  height twice per switch. A skeleton with the empty state's own padding holds the
+  space while the request is in flight.

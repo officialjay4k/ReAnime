@@ -168,7 +168,12 @@
 
 		<h2 class="sr-only">Open rooms</h2>
 
-		{#if rows.length === 0 && !working}
+		{#if rows.length === 0 && working}
+			<div class="px-4 py-24" aria-busy="true" aria-live="polite">
+				<div class="mx-auto h-6 w-40 animate-pulse rounded bg-white/10"></div>
+				<div class="mx-auto mt-3 h-4 w-64 animate-pulse rounded bg-white/[0.06]"></div>
+			</div>
+		{:else if rows.length === 0}
 			<div class="px-4 py-24 text-center">
 				<svg
 					viewBox="0 0 24 24"

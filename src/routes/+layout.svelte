@@ -50,9 +50,9 @@
 
 	let paletteOpen = $state(false);
 
-	$effect(() => {
-		xmas.init();
-	});
+	// Called during setup, not from an effect: an effect runs after the first paint,
+	// which is exactly the moment the look used to appear over the normal one.
+	xmas.init(data.xmas);
 
 	// The loader paints the signed-in state; the client then re-reads it so a
 	// sign-in or sign-out in a dialog applies immediately. A guest has nothing to
