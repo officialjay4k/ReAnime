@@ -2326,3 +2326,11 @@ With no client id set, the click raises "AniList connection needs
 PUBLIC_ANILIST_CLIENT_ID at build time." The code exchange and the profile
 mirroring are not built: they need a secret and a token store, both out of this
 lane.
+
+## Sidebar overflow: scroll the rail, do not shrink the footer
+
+Staff see one more footer row (Mod Panel) than everyone else, and the rail hides
+overflow, so their Status row fell off the bottom. Reordering the footer or hiding
+Status would both diverge from the reference's item order, so the rail simply
+scrolls when its content exceeds its height (scrollbar hidden). At 800 px as a
+guest the content fits exactly, so this only engages when it has to.

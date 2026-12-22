@@ -181,15 +181,15 @@
 </script>
 
 {#if sbVisible}
-		<aside
-			class="sb c-1ivvt36"
-			class:is-ready={mounted}
-			class:is-entering={sbEntering}
-			class:is-leaving={sbLeaving}
-			class:is-wide={onSettings}
-				aria-label="Main navigation"
-			style="--sb-top: {sbTop}px"
-			use:trackMarker={page.url.pathname}
+	<aside
+		class="sb c-1ivvt36"
+		class:is-ready={mounted}
+		class:is-entering={sbEntering}
+		class:is-leaving={sbLeaving}
+		class:is-wide={onSettings}
+		aria-label="Main navigation"
+		style="--sb-top: {sbTop}px"
+		use:trackMarker={page.url.pathname}
 	>
 		<div class="sb-bg c-1ivvt36" style="opacity: {bgOpacity}"></div>
 		<span
@@ -487,3 +487,19 @@
 		>
 	</button>
 {/if}
+
+<style>
+	/* Staff get one more row in the footer than anyone else and the rail clips what
+   overflows, so their Status row vanished. Scrolling is only reached when the
+   content is taller than the rail, and the bar stays hidden so it still reads
+   as a rail rather than a panel. */
+	:global(.sb) {
+		overflow-y: auto;
+		overflow-x: hidden;
+		scrollbar-width: none;
+	}
+
+	:global(.sb)::-webkit-scrollbar {
+		display: none;
+	}
+</style>

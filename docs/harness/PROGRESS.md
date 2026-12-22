@@ -5118,3 +5118,32 @@ returns 5,064.
   template from the empty card to the room grid and back, so the block changed
   height twice per switch. A skeleton with the empty state's own padding holds the
   space while the request is in flight.
+
+## 2026-12-23 (ug000009 sidebar, remaining cards)
+
+- **Rail clips a staff member's Status row.** The footer is `grid-row: 3; align-self:
+  end` and the rail hides overflow, so one extra row (Mod Panel) pushed Status out
+  of view. The rail now scrolls when its content is taller than it is, with the bar
+  hidden; as a guest at 800px the content measures 719px and the last footer row
+  sits at 754, so nothing moves until it actually has to.
+- **Collapse smoothness is still open** — the expand/collapse width transition and
+  the `shifting` flag in `+layout.svelte` (380ms) have not been timed against the
+  reference yet.
+
+### Findings for the cards that are still open
+
+- **ug000005 hero carousel.** `/api/v1/home` returns `latest_aired`, `new_on_site`,
+  `upcoming`, `trending` and nothing hero-shaped; the slides are built on the client
+  from `trending`, which is ordered by popularity, so every load shows the same
+  titles in the same order. The fix needs a hero list from the bundle (currently
+  airing, ordered by next episode) plus the rotation the reference runs; the guest
+  `/` on the reference is a marketing landing page, so the comparable surface is
+  the signed-in home.
+- **ug000002 activity hover.** The watch cards on `/activity` have no hover state at
+  all; the reference reveals episode/progress information on hover.
+- **ug000006 bottom chat.** Ours collapses to `Open global chat. 0 here ON`; the
+  reference bar carries the face avatar, `ON AIR`, `Come`, `Join`, the live count and
+  `Tune In` inline.
+- **ug000013 news article.** The article page renders the API summary only; the body,
+  inline images and the extra sections (announcements/updates) are not wired, and
+  API-sourced items need to stop looking author-posted.
