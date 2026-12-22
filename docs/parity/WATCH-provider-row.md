@@ -120,3 +120,29 @@ at 390 the row is `overflow-x: auto` with `flex-wrap: nowrap` and `scrollWidth 3
 What is still true: an episode nobody has opened before pays one sweep, and that first view can
 see the sweep's rows arrive once. After it, the pin holds the whole menu and every later load
 paints it whole.
+
+## The document names each provider once (`0c08f47`)
+
+The payload listed a provider that carries both tracks twice — `Vidstream-2, VidPlay,
+Vidstream-2, VidPlay` — so a reader could not tell the dub pair from a repeat. The document now
+keeps the whole dub row on the entry it belongs to (`servers[i].dub`) and the card expands it back
+into the two rows it draws, so the dub keeps its own playlist, subtitles and markers.
+
+`GET /api/v1/watch/one-piece-xamk74` after the change:
+
+```
+rows=4  dupes=0
+  sub ReAnime      reanime  dub=no
+  sub ReAnime 2    reanime  dub=no
+  sub Vidstream-2  anikoto  dub=yes
+  sub VidPlay      anikoto  dub=yes
+```
+
+`another-rrbqmz?ep=2`: `rows=5 dupes=0`, the two anikoto entries carrying their dubs. Live page,
+`one-piece-xamk74?ep=1`, chips at 0.7/3/8 s: `SUB HD-2,HD-1,HD-3,HD-6 · DUB HD-3,HD-6` on every
+read; badges `SUB 1180`, `DUB 1164`. At 390 the row is `321/250 auto nowrap`, so it scrolls.
+
+Picking `DUB HD-3` plays the dub file (`fetch1.nexabloom.top/…/b23b2bb8…`), sets
+`?ep=1&lang=dub&server=HD-3`, and runs the dub search —
+`/api/v1/stream/resolve?anime=one-piece-xamk74&ep=1&lang=dub` followed by
+`…&lang=dub&slow=1` — with the chip reading `aria-pressed="true"`.
