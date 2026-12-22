@@ -26,6 +26,7 @@
 	import { readPlaybackPrefs, writePlaybackPref } from '$lib/settings/device-prefs';
 	import { readEpisodePref, writeEpisodePref, audioFilterKey } from '$lib/utils/episode-prefs';
 import { audioMissing as isAudioMissing } from '$lib/utils/episode-audio';
+import { SLOT_LADDER, dubIsAvailable, providerOptions, publishRows } from '$lib/provider-list';
 
 	const data = $derived(page.data as any);
 	const anime = $derived(data.anime);
@@ -64,6 +65,12 @@ import { audioMissing as isAudioMissing } from '$lib/utils/episode-audio';
 	// Episode sources are resolved on demand: the page renders at once and the
 	// player fills in when a provider answers, or shows why none did.
 	let resolvedByKey = $state<{ key: string; servers: any[] }[]>([]);
+	// Keys a provider has actually answered for, so a row can say it is empty without the
+	// button list having to be emptied first.
+	let answeredKeys = $state<string[]>([]);
+	const markAnswered = (key: string): void => {
+		if (!answeredKeys.includes(key)) answeredKeys = [...answeredKeys, key];
+	};
 	let pendingKeys = $state<string[]>([]);
 	let failure = $state('');
 	const done = new Set<string>();
@@ -140,7 +147,14 @@ import { audioMissing as isAudioMissing } from '$lib/utils/episode-audio';
 			live = false;
 		};
 	});
-	const dubAvailable = $derived((audioCounts?.dub ?? 0) > 0 || dubCount > 0);
+	const dubAvailable = $derived(
+		dubIsAvailable({
+		epDub,
+		dubEpisodes: dubCount,
+		providerDubs: audioCounts?.dub ?? null,
+		seriesDubs: Number(anime?.dubbed ?? 0)
+	})
+	);
 	const subCount = $derived(episodes.filter((ep: any) => ep.sub).length);
 	const subAvailable = $derived((audioCounts?.sub ?? 0) > 0 || subCount > 0 || Boolean(anime?.subbed));
 	let audioFilter = $state<'all' | 'sub' | 'dub'>(
@@ -157,9 +171,13 @@ import { audioMissing as isAudioMissing } from '$lib/utils/episode-audio';
 	// The reference filters at series level: a title with any dub keeps every episode
 	// on screen under Dub, and one without any shows the empty state.
 	const audioMissing = $derived(isAudioMissing(audioFilter, { sub: subAvailable, dub: dubAvailable }));
+	// A dub row reads as empty only once a resolve answered, and never while the episode's
+	// own badge promises a dub: the row must not contradict the badge above it.
 	const dubEmpty = $derived(
-		resolvedByKey.find((entry) => entry.key === `${anime?.anime_id}:${epNumber}:dub`)?.servers
-			.length === 0
+		!epDub &&
+			answeredKeys.includes(`${anime?.anime_id}:${epNumber}:dub`) &&
+			(resolvedByKey.find((entry) => entry.key === `${anime?.anime_id}:${epNumber}:dub`)?.servers
+				.length ?? 0) === 0
 	);
 	const lang = $derived<string>(
 		pickedLang ??
@@ -207,10 +225,11 @@ import { audioMissing as isAudioMissing } from '$lib/utils/episode-audio';
 			return;
 		}
 		inflight.add(key);
-		pendingKeys = [...pendingKeys, key];
+		if (!pendingKeys.includes(key)) pendingKeys = [...pendingKeys, key];
 		if (target === lang) failure = '';
 		let rows: any[] = [];
 		let reason = '';
+		let responded = false;
 		try {
 			// A provider can miss on the first sweep and land on a retry, so the player
 			// asks again instead of giving up on one empty answer.
@@ -230,6 +249,7 @@ import { audioMissing as isAudioMissing } from '$lib/utils/episode-audio';
 					});
 					rows = res?.servers ?? [];
 					reason = res?.error || '';
+					responded = true;
 					// The answer already carries the variant playlist, so the player starts on a
 					// blob instead of spending two more round trips on playlists before the first
 					// segment.
@@ -240,15 +260,16 @@ import { audioMissing as isAudioMissing } from '$lib/utils/episode-audio';
 						(error as { message?: string })?.message || 'The resolver did not answer in time.';
 				}
 			}
-			resolvedByKey = [
-				...resolvedByKey.filter((entry) => entry.key !== key),
-				{ key, servers: rows }
-			];
-			if (target === lang && !rows.length)
+			// An answer may only add buttons: a sweep that comes back shorter than the one before
+			// it is a provider still scraping, not a menu that shrank.
+			if (rows.length) resolvedByKey = publishRows(resolvedByKey, key, rows);
+			if (responded) markAnswered(key);
+			if (target === lang && !(resolvedByKey.find((entry) => entry.key === key)?.servers.length ?? 0))
 				failure = reason || 'No provider returned a playable source for this episode.';
 		} catch (err) {
-			resolvedByKey = [...resolvedByKey.filter((entry) => entry.key !== key), { key, servers: [] }];
-			if (target === lang)
+			// The buttons already on screen stay: a failed refresh is not evidence that the
+			// sources behind them went away.
+			if (target === lang && !(resolvedByKey.find((entry) => entry.key === key)?.servers.length ?? 0))
 				failure = (err as { message?: string })?.message || 'The resolver did not answer.';
 		} finally {
 			// A failed resolve stays open so the next server pick asks again.
@@ -428,7 +449,9 @@ import { audioMissing as isAudioMissing } from '$lib/utils/episode-audio';
 		if (!id) return;
 		const key = `${id}:${epNumber}:${lang}`;
 		done.delete(key);
-		resolvedByKey = resolvedByKey.filter((entry) => entry.key !== key);
+		// The buttons stay on screen while the retry runs, so a second attempt does not look
+		// like the providers disappeared.
+		answeredKeys = answeredKeys.filter((entry) => entry !== key);
 		void resolveLang(lang);
 	};
 
@@ -441,7 +464,9 @@ import { audioMissing as isAudioMissing } from '$lib/utils/episode-audio';
 		// provider sweep. A sub-only episode has no dub to find, so its providers are not
 		// swept at all.
 		const other = lang === 'dub' ? 'sub' : 'dub';
-		if (other === 'sub' || epDub) void resolveLang(other);
+		// A dub the badge promises is always searched for, even when the episode's own flag
+		// is missing: the row is what proves the badge true or false, not the other way round.
+		if (other === 'sub' || dubAvailable) void resolveLang(other);
 	});
 	// The first source request, named here so the document can preload it.
 	const resolvePreload = $derived(
@@ -1266,12 +1291,6 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 		}
 		return out;
 	};
-	// The row ships in the document before any provider answers, so the buttons are
-	// there in the first paint instead of appearing a resolve later. Real sources
-	// replace these the moment the sweep for this episode lands.
-	const PLACEHOLDER_LADDER: ServerChoice[] = ['HD-2', 'HD-1', 'HD-3', 'HD-4', 'HD-5', 'HD-6'].map(
-		(id) => ({ id, label: id, provider: '', lang: '' }) as ServerChoice
-	);
 	// Live viewers come from our own heartbeat; until the first beat lands the
 	// server-rendered count is the best guess.
 	let liveWatching = $state<number | null>(null);
@@ -1309,7 +1328,7 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 		type="button"
 		onclick={() => pickSource(audio, option.id, option.lang)}
 		title={option.provider ? `${option.label} (${option.provider})` : option.label}
-		class="server-btn-enhanced relative cursor-pointer rounded-md border px-5 py-1.5 text-xs font-semibold tracking-wide transition duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary {on
+		class="server-btn-enhanced relative shrink-0 cursor-pointer rounded-md border px-5 py-1.5 text-xs font-semibold tracking-wide whitespace-nowrap transition duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary {on
 			? 'border-primary/50 bg-primary text-black shadow-md'
 			: 'border-white/[0.05] bg-white/[0.06] text-zinc-400 hover:bg-white/10 hover:text-white'}"
 		style={on && xmas.enabled
@@ -1332,11 +1351,10 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 {#snippet serverRows()}
 	{#each audioRows as [label, audio] (audio)}
 		{@const resolved = audio === 'hsub' ? hdChoices : namesFor(audio)}
-		{@const answered = resolvedByKey.some(
-			(entry) => entry.key === `${anime?.anime_id}:${epNumber}:${audio}`
-		)}
-		{@const empty = (answered && resolved.length === 0) || (audio === 'dub' && !dubAvailable)}
-		{@const options = resolved.length || answered || empty ? resolved : PLACEHOLDER_LADDER}
+		{@const options = providerOptions(SLOT_LADDER, resolved, {
+			dub: audio === 'dub',
+			dubAvailable
+		})}
 		<div class="flex w-full flex-row items-center gap-3">
 			<span
 				class="flex w-[70px] flex-shrink-0 flex-row items-center gap-1.5 text-xs font-bold tracking-wider whitespace-nowrap text-zinc-400"
@@ -1376,13 +1394,13 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 				{/if}
 				{label}:
 			</span>
-			<div class="no-scrollbar flex min-w-0 flex-1 flex-nowrap items-center gap-2 overflow-x-auto pb-0.5">
+			<div
+			class="no-scrollbar flex w-full min-w-0 flex-1 flex-nowrap items-center gap-2 overflow-x-auto overflow-y-hidden overscroll-x-contain scroll-smooth pb-0.5"
+		>
 				{#each options as option (option.lang + option.id)}
 					{@render serverChip(option, audio)}
 				{:else}
-					<span class="px-1 py-1.5 text-xs font-semibold text-zinc-500"
-						>{empty ? 'No source' : 'Resolving…'}</span
-					>
+					<span class="px-1 py-1.5 text-xs font-semibold text-zinc-500">No source</span>
 				{/each}
 			</div>
 		</div>

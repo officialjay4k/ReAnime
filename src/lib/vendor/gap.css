@@ -293,6 +293,9 @@
   .overscroll-contain {
     overscroll-behavior: contain;
   }
+  .overscroll-x-contain {
+    overscroll-behavior-x: contain;
+  }
   .rounded-\[3px\] {
     border-radius: 3px;
   }
