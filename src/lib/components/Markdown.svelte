@@ -23,8 +23,9 @@
 					? `<a href="${url}" target="_blank" rel="noopener noreferrer">${label}</a>`
 					: match;
 			})
-			.replace(/(^|\s)_([^_]+)_(?=\s|$)/g, '$1<em>$2</em>')
+			.replace(/(?<![\w])_([^_\n]+)_(?![\w])/g, '<em>$1</em>')
 			.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+			.replace(/(?<![\w*])\*([^*\n]+)\*(?![\w*])/g, '<em>$1</em>')
 			.replace(/`([^`]+)`/g, '<code>$1</code>');
 
 	const blocks = $derived.by<Block[]>(() => {

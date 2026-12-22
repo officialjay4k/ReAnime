@@ -128,9 +128,9 @@
 			return;
 		}
 		const data = await res.json().catch(() => null);
-		items = items.map((c) =>
-			c.id === editingId ? { ...c, ...(data?.comment ?? { body: editBody }) } : c
-		);
+		const apply = (c: any) =>
+			c.id === editingId ? { ...c, ...(data?.comment ?? { body: editBody }) } : c;
+		items = items.map((c) => ({ ...apply(c), replies: (c.replies ?? []).map(apply) }));
 		editingId = null;
 	}
 
@@ -142,8 +142,11 @@
 			toasts.push('Comment', 'Could not delete that comment.', 'error');
 			return;
 		}
-		items = items.filter((c) => c.id !== comment.id && c.parent_id !== comment.id);
-		total = Math.max(0, total - 1);
+		items = items
+			.filter((c) => c.id !== comment.id)
+			.map((c) => ({ ...c, replies: (c.replies ?? []).filter((r: any) => r.id !== comment.id) }));
+		if (!comment.parent_id) total = Math.max(0, total - 1);
+		openMenu = null;
 	}
 
 	const path = $derived(
@@ -156,8 +159,12 @@
 					: `/api/v1/community/posts/${targetId}/comments`
 	);
 
-	/** Upstream returns roots with their replies nested; the list below stays flat. */
-	const flatten = (rows: any[]) => rows.flatMap((c) => [c, ...(c.replies ?? [])]);
+	/**
+	 * Upstream serves roots with their replies nested, and the thread keeps that shape:
+	 * flattening it would lose which row answers which, which is what the connector and
+	 * the "View N replies" toggle are drawn from.
+	 */
+	const rowsOf = (roots: any[]) => roots.flatMap((c) => [c, ...(c.replies ?? [])]);
 
 	async function load() {
 		loading = true;
@@ -165,13 +172,15 @@
 			const res = await get<{ comments: any[]; total: number }>(
 				`${path}${path.includes('?') ? '&' : '?'}page=${page}&sort=${sort}`
 			);
-			const rows = flatten(res.comments ?? []);
-			items = page === 1 ? rows : [...items, ...rows];
+			const roots = res.comments ?? [];
+			items = page === 1 ? roots : [...items, ...roots];
 			total = res.total;
 			liked = [
 				...new Set([
 					...liked.filter((x) => x.startsWith('reveal-')),
-					...items.filter((c) => c.user_like).map((c) => c.id)
+					...rowsOf(items)
+						.filter((c) => c.user_like)
+						.map((c) => c.id)
 				])
 			];
 		} catch {
@@ -179,6 +188,71 @@
 		} finally {
 			loading = false;
 		}
+	}
+
+	/** The row a reply hangs off; a reply to a reply still joins the same thread. */
+	const rootOf = (id: string | null) =>
+		!id
+			? null
+			: (items.find((c) => c.id === id)?.id ??
+				items.find((c) => (c.replies ?? []).some((r: any) => r.id === id))?.id ??
+				id);
+
+	let repliesOpen = $state<Record<string, boolean>>({});
+
+	/**
+	 * Comments carry upstream's long relative form ("about 16 hours ago"), not the short
+	 * one the rest of the site uses, so they are formatted here from `created_at`.
+	 */
+	function relativeTime(iso?: string): string {
+		if (!iso) return '';
+		const seconds = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 1000));
+		const minute = 60;
+		const hour = 60 * minute;
+		const day = 24 * hour;
+		const month = 30 * day;
+		const year = 365 * day;
+		const plural = (n: number, unit: string) => `${n} ${unit}${n === 1 ? '' : 's'} ago`;
+		if (seconds < 30) return 'less than a minute ago';
+		if (seconds < 90) return '1 minute ago';
+		if (seconds < 45 * minute) return plural(Math.round(seconds / minute), 'minute');
+		if (seconds < 90 * minute) return 'about 1 hour ago';
+		if (seconds < 22 * hour) return `about ${plural(Math.round(seconds / hour), 'hour')}`;
+		if (seconds < 36 * hour) return '1 day ago';
+		if (seconds < 26 * day) return plural(Math.round(seconds / day), 'day');
+		if (seconds < 46 * day) return 'about 1 month ago';
+		if (seconds < 320 * day) return `about ${plural(Math.round(seconds / month), 'month')}`;
+		if (seconds < 548 * day) return 'about 1 year ago';
+		return `over ${plural(Math.max(1, Math.floor(seconds / year)), 'year')}`;
+	}
+
+	async function reportComment(comment: any) {
+		openMenu = null;
+		if (!session.user) {
+			toasts.push('Sign in', 'Sign in to report a comment.', 'error');
+			return;
+		}
+		try {
+			await post('/api/v1/reports', {
+				anime_id: targetType === 'episode' ? targetId : '',
+				episode: targetType === 'episode' ? String(episode) : '',
+				server: '',
+				reason: 'comment',
+				details: `Reported ${comment.author ?? 'a member'}'s comment`,
+				meta: `comment:${comment.id}`
+			});
+			toasts.push('Reported', 'Thanks — a moderator will take a look.', 'success');
+		} catch {
+			toasts.push('Report', 'Could not send that report.', 'error');
+		}
+	}
+
+	/** A click anywhere outside an open menu puts it away, as the reference's does. */
+	function closeMenus(event: MouseEvent) {
+		if (!openMenu) return;
+		const el = event.target as HTMLElement | null;
+		if (el?.closest('.custom-dropdown-container')) return;
+		openMenu = null;
 	}
 
 	$effect(() => {
@@ -221,6 +295,7 @@
 		if (!body.trim()) return;
 		sending = true;
 		const parent = replyingTo;
+		const root = rootOf(parent);
 		try {
 			const res = await post<{ comment: any }>('/api/v1/anime/comment', {
 				targetType,
@@ -228,17 +303,16 @@
 				// The list endpoint filters by episode, so the write has to name it or
 				// the comment is filed where nothing reads.
 				episode: targetType === 'episode' ? Number(episode) : undefined,
-				parentId: parent ?? undefined,
+				parentId: root ?? undefined,
 				body: body.trim(),
 				spoiler
 			});
-			if (parent) {
-				// `items` is already flattened, so the answer slots in behind its parent
-				// instead of opening a new top-level row.
-				const at = items.findIndex((c) => c.id === parent);
-				const next = [...items];
-				next.splice(at < 0 ? next.length : at + 1, 0, res.comment);
-				items = next;
+			if (root) {
+				// The answer hangs off its thread, and that thread opens so it is seen.
+				items = items.map((c) =>
+					c.id === root ? { ...c, replies: [...(c.replies ?? []), res.comment] } : c
+				);
+				repliesOpen = { ...repliesOpen, [root]: true };
 			} else {
 				items = [res.comment, ...items];
 				total += 1;
@@ -268,9 +342,12 @@
 			}>('/api/v1/anime/comment/like', { id, likeState: next });
 			liked = res.user_like ? [...new Set([...liked, id])] : liked.filter((x) => x !== id);
 			disliked = res.isUnliked ? [...new Set([...disliked, id])] : disliked.filter((x) => x !== id);
-			items = items.map((c) =>
-				c.id === id ? { ...c, likes: res.likes, dislikes: res.dislikes } : c
-			);
+			const apply = (c: any) =>
+				c.id === id ? { ...c, likes: res.likes, dislikes: res.dislikes } : c;
+			items = items.map((c) => ({
+				...apply(c),
+				replies: (c.replies ?? []).map(apply)
+			}));
 		} catch {
 			liked = before.liked;
 			disliked = before.disliked;
@@ -279,6 +356,7 @@
 	}
 </script>
 
+<svelte:window onclick={closeMenus} />
 <section class="@container flex w-full flex-col" style="--thread-base: #000">
 	<div
 		class="flex items-center justify-between border-b border-zinc-800/50 p-4 {embedded
@@ -559,166 +637,7 @@
 			{:else}
 				<div class="comment-list space-y-6">
 					{#each sorted as comment, __key (comment.id + ':' + __key)}
-						<div
-							id="comment-{comment.id}"
-							class="comment-container group relative rounded-lg transition duration-1000"
-						>
-							<div class="relative z-10 flex items-start gap-2 @md:gap-3">
-								<div class="relative flex-shrink-0">
-									<a
-										class="block h-6 w-6 transition-transform hover:scale-110 @md:h-8 @md:w-8"
-										href={comment.author ? `/@${comment.author}` : '/?auth=login'}
-									>
-										<Avatar
-											src={comment.author_avatar}
-											alt={comment.author}
-											frame={comment.author_frame}
-											size={32}
-										/>
-									</a>
-								</div>
-								<div class="min-w-0 flex-1 space-y-1 pt-0.5">
-									<div class="flex items-center gap-1.5">
-										<a
-											class="max-w-[16rem] min-w-0 truncate text-[13px] font-bold text-zinc-200 transition-colors hover:text-primary"
-											href={comment.author ? `/@${comment.author}` : '/?auth=login'}
-											title={comment.author}
-										>
-											<RankedName
-												name={comment.author ?? 'Guest'}
-												color={rankColor(comment.author_level)}
-												cls={comment.author_plate ? `rn-th-${comment.author_plate}` : ''}
-											/>
-										</a>
-										<RankTag level={comment.author_level ?? 1} />
-										<span class="text-[11px] text-zinc-500" title={comment.time}
-											>{comment.clock ?? comment.time}</span
-										>
-										{#if comment.pinned}
-											<span class="text-[11px] text-primary">pinned</span>
-										{/if}
-									</div>
-									<div class="w-full">
-										{#if editingId === comment.id}
-											<div class="mt-1">
-												<textarea
-													class="w-full rounded-lg border border-white/10 bg-black/40 p-2 text-sm text-zinc-200"
-													rows="3"
-													bind:value={editBody}
-												></textarea>
-												<div class="mt-1.5 flex gap-2 text-[11px]">
-													<button class="font-bold text-primary" onclick={saveEdit}>Save</button>
-													<button
-														class="text-zinc-500 hover:text-white"
-														onclick={() => (editingId = null)}>Cancel</button
-													>
-												</div>
-											</div>
-										{:else}
-											<div
-												class="prose dark:prose-invert max-w-none overflow-hidden text-[0.875rem] leading-relaxed break-words text-zinc-200/90 @md:text-[0.93rem]"
-												role="button"
-												tabindex="0"
-											>
-												{#if comment.spoiler && !liked.includes('reveal-' + comment.id)}
-													<button
-														class="rounded bg-white/5 px-2 py-1 text-xs text-zinc-400 hover:text-white"
-														onclick={() => (liked = [...liked, 'reveal-' + comment.id])}
-														>Spoiler — click to reveal</button
-													>
-												{:else}
-													<p>{comment.body}</p>
-												{/if}
-											</div>
-										{/if}
-									</div>
-									<div class="flex flex-wrap items-center gap-2 pt-1 @md:gap-4">
-										<div class="group flex items-center gap-1 @md:gap-2">
-											<button
-												class="rounded-full p-1.5 transition duration-300 {liked.includes(
-													comment.id
-												)
-													? 'text-primary'
-													: 'text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200'}"
-												aria-label="Like"
-												aria-pressed={liked.includes(comment.id)}
-												onclick={() => vote(comment.id, 'like')}
-											>
-												<svg
-													viewBox="0 0 24 24"
-													fill="none"
-													stroke="currentColor"
-													stroke-width="2"
-													class="size-4"
-													aria-hidden="true"
-													><path
-														d="M7 10v12M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"
-													/></svg
-												>
-											</button>
-											{#if comment.likes}<span class="text-xs text-zinc-500">{comment.likes}</span
-												>{/if}
-											{#if comment.dislikes}<span class="text-xs text-zinc-500"
-													>{comment.dislikes}</span
-												>{/if}
-										</div>
-										<div class="group flex items-center gap-1 @md:gap-2">
-											<button
-												class="rounded-full p-1.5 text-zinc-400 transition duration-300 hover:bg-zinc-800 hover:text-zinc-200"
-												aria-label="Dislike"
-												aria-pressed={disliked.includes(comment.id)}
-												onclick={() => vote(comment.id, 'dislike')}
-											>
-												<svg
-													viewBox="0 0 24 24"
-													fill="none"
-													stroke="currentColor"
-													stroke-width="2"
-													class="size-4"
-													aria-hidden="true"
-													><path
-														d="M17 14V2M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z"
-													/></svg
-												>
-											</button>
-										</div>
-										<button
-											class="flex items-center gap-1 text-xs font-bold text-zinc-400 transition-colors hover:text-zinc-200"
-											onclick={() => {
-												replyingTo = replyingTo === comment.id ? null : comment.id;
-												area?.focus();
-											}}
-										>
-											Reply
-										</button>
-										<div class="custom-dropdown-container relative ml-auto">
-											<button
-												class="group/more flex items-center text-zinc-400 transition-colors hover:text-zinc-200"
-												aria-expanded={openMenu === comment.id}
-												onclick={() => (openMenu = openMenu === comment.id ? null : comment.id)}
-											>
-												<span
-													class="text-xs font-medium tracking-widest group-hover/more:text-zinc-200"
-													>••• More</span
-												>
-											</button>
-											{#if openMenu === comment.id && session.user && session.user.id === comment.author_id}
-												<div class="mt-1 flex gap-2 text-[11px]">
-													<button
-														class="text-zinc-400 hover:text-white"
-														onclick={() => startEdit(comment)}>Edit</button
-													>
-													<button
-														class="text-red-400 hover:text-red-300"
-														onclick={() => removeComment(comment)}>Delete</button
-													>
-												</div>
-											{/if}
-										</div>
-									</div>
-								</div>
-							</div>
-						</div>
+						{@render commentRow(comment, false)}
 					{/each}
 					{#if embedded && mounted < ordered.length}
 						<div class="h-px w-full" use:grow aria-hidden="true"></div>
@@ -738,6 +657,296 @@
 			{/if}
 		</div>
 	</div>
+	{#snippet commentRow(comment: any, isReply: boolean)}
+		<div
+			id="comment-{comment.id}"
+			class="comment-container group relative rounded-lg transition duration-1000"
+		>
+			{#if !isReply && (comment.replies ?? []).length}
+				<div
+					class="absolute top-8 bottom-0 left-[0.75rem] z-0 w-px bg-zinc-800/80 @md:left-[1rem]"
+				></div>
+			{/if}
+			<div class="relative z-10 flex items-start gap-2 @md:gap-3">
+				<div class="relative flex-shrink-0">
+					<a
+						class="block h-6 w-6 overflow-hidden rounded-full transition-transform hover:scale-110 @md:h-8 @md:w-8"
+						href={comment.author ? `/@${comment.author}` : '/?auth=login'}
+					>
+						<Avatar
+							src={comment.author_avatar}
+							alt={comment.author}
+							frame={comment.author_frame}
+							size={32}
+							class="rounded-full"
+						/>
+					</a>
+				</div>
+				<div class="min-w-0 flex-1 space-y-1 pt-0.5">
+					<div class="flex items-center gap-1.5">
+						<a
+							class="min-w-0 max-w-[16rem] shrink truncate text-[13px] font-bold text-zinc-200 transition-colors hover:text-primary"
+							href={comment.author ? `/@${comment.author}` : '/?auth=login'}
+							title={comment.author}
+						>
+							<RankedName
+								name={comment.author ?? 'Guest'}
+								color={rankColor(comment.author_level)}
+								cls={comment.author_plate ? `rn-th-${comment.author_plate}` : ''}
+							/>
+						</a>
+						<RankTag level={comment.author_level ?? 1} />
+						<span class="shrink-0 text-[11px] whitespace-nowrap text-zinc-500"
+							>{relativeTime(comment.created_at)}</span
+						>
+						{#if comment.pinned}
+							<span class="text-[11px] text-primary">pinned</span>
+						{/if}
+					</div>
+					<div class="w-full">
+						{#if editingId === comment.id}
+							<div class="mt-1">
+								<textarea
+									class="w-full rounded-lg border border-white/10 bg-black/40 p-2 text-sm text-zinc-200"
+									rows="3"
+									bind:value={editBody}
+								></textarea>
+								<div class="mt-1.5 flex gap-2 text-[11px]">
+									<button class="font-bold text-primary" onclick={saveEdit}>Save</button>
+									<button class="text-zinc-500 hover:text-white" onclick={() => (editingId = null)}
+										>Cancel</button
+									>
+								</div>
+							</div>
+						{:else}
+							<div
+								class="prose dark:prose-invert max-w-none overflow-hidden text-[0.875rem] leading-relaxed break-words text-zinc-200/90 @md:text-[0.93rem]"
+								role="button"
+								tabindex="0"
+							>
+								{#if comment.spoiler && !liked.includes('reveal-' + comment.id)}
+									<button
+										class="rounded bg-white/5 px-2 py-1 text-xs text-zinc-400 hover:text-white"
+										onclick={() => (liked = [...liked, 'reveal-' + comment.id])}
+										>Spoiler — click to reveal</button
+									>
+								{:else}
+									<Markdown text={comment.body} />
+								{/if}
+							</div>
+						{/if}
+					</div>
+					<div class="flex flex-wrap items-center gap-2 pt-1 @md:gap-4">
+						<div class="group flex items-center gap-1 @md:gap-2">
+							<button
+								class="rounded-full p-1.5 transition duration-300 {liked.includes(comment.id)
+									? 'text-primary'
+									: 'text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200'}"
+								aria-label="Like"
+								aria-pressed={liked.includes(comment.id)}
+								title="Like"
+								onclick={() => vote(comment.id, 'like')}
+							>
+								<svg
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="2"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+									class="size-3.5"
+									aria-hidden="true"
+									><path
+										d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"
+									></path><path d="M7 10v12"></path></svg
+								>
+							</button>
+							{#if comment.likes}
+								<span class="text-xs font-bold transition-colors text-zinc-400"
+									>{comment.likes}</span
+								>
+							{/if}
+						</div>
+						<div class="group flex items-center gap-1 @md:gap-2">
+							<button
+								class="rounded-full p-1.5 transition duration-300 {disliked.includes(comment.id)
+									? 'text-primary'
+									: 'text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200'}"
+								aria-label="Dislike"
+								aria-pressed={disliked.includes(comment.id)}
+								title="Dislike"
+								onclick={() => vote(comment.id, 'dislike')}
+							>
+								<svg
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="2"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+									class="size-3.5"
+									aria-hidden="true"
+									><path
+										d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z"
+									></path><path d="M17 14V2"></path></svg
+								>
+							</button>
+							{#if comment.dislikes}
+								<span class="text-xs font-bold transition-colors text-zinc-400"
+									>{comment.dislikes}</span
+								>
+							{/if}
+						</div>
+						<button
+							class="flex items-center gap-1 text-xs font-bold text-zinc-400 transition-colors hover:text-zinc-200"
+							onclick={() => {
+								replyingTo = replyingTo === comment.id ? null : comment.id;
+								area?.focus();
+							}}
+						>
+							<svg
+								viewBox="0 0 24 24"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="2"
+								stroke-linecap="round"
+								stroke-linejoin="round"
+								class="h-3.5 w-3.5"
+								aria-hidden="true"
+								><path d="M20 18v-2a4 4 0 0 0-4-4H4"></path><path d="m9 17-5-5 5-5"></path></svg
+							>
+							Reply
+						</button>
+						<div class="custom-dropdown-container relative ml-auto">
+							<button
+								class="group/more flex items-center text-zinc-400 transition-colors hover:text-zinc-200"
+								aria-expanded={openMenu === comment.id}
+								aria-haspopup="menu"
+								onclick={() => (openMenu = openMenu === comment.id ? null : comment.id)}
+							>
+								<span class="text-xs font-medium tracking-widest group-hover/more:text-zinc-200"
+									>••• More</span
+								>
+							</button>
+							{#if openMenu === comment.id}
+								<div
+									class="absolute top-full right-0 z-50 mt-1 min-w-[9.5rem] rounded-lg border border-zinc-800 bg-zinc-950 p-1 shadow-xl"
+									role="menu"
+								>
+									{#if session.user && session.user.id === comment.author_id}
+										<button
+											class="dropdown-item"
+											role="menuitem"
+											onclick={() => {
+												openMenu = null;
+												startEdit(comment);
+											}}
+										>
+											<svg
+												viewBox="0 0 24 24"
+												fill="none"
+												stroke="currentColor"
+												stroke-width="2"
+												stroke-linecap="round"
+												stroke-linejoin="round"
+												class="h-3.5 w-3.5"
+												aria-hidden="true"
+												><path d="M12 20h9"></path><path
+													d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"
+												></path></svg
+											>
+											Edit
+										</button>
+										<button
+											class="dropdown-item dropdown-danger"
+											role="menuitem"
+											onclick={() => removeComment(comment)}
+										>
+											<svg
+												viewBox="0 0 24 24"
+												fill="none"
+												stroke="currentColor"
+												stroke-width="2"
+												stroke-linecap="round"
+												stroke-linejoin="round"
+												class="h-3.5 w-3.5"
+												aria-hidden="true"
+												><path d="M3 6h18"></path><path d="M8 6V4h8v2"></path><path
+													d="m19 6-1 14H6L5 6"
+												></path></svg
+											>
+											Delete
+										</button>
+									{:else}
+										<button
+											class="dropdown-item dropdown-danger"
+											role="menuitem"
+											onclick={() => reportComment(comment)}
+										>
+											<svg
+												viewBox="0 0 24 24"
+												fill="none"
+												stroke="currentColor"
+												stroke-width="2"
+												stroke-linecap="round"
+												stroke-linejoin="round"
+												class="h-3.5 w-3.5"
+												aria-hidden="true"
+												><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1Z"
+												></path><path d="M4 22v-7"></path></svg
+											>
+											Report
+										</button>
+									{/if}
+								</div>
+							{/if}
+						</div>
+					</div>
+				</div>
+			</div>
+			{#if !isReply && (comment.replies ?? []).length}
+				<div class="relative pt-2 ml-[0.75rem] pl-3 @md:ml-[1rem] @md:pl-6">
+					<div class="space-y-4">
+						<div class="relative pt-2">
+							<div
+								class="thread-mask absolute -top-[1.2rem] bottom-0 -left-4 z-0 w-2 @md:-left-8 @md:w-6"
+							></div>
+							<div
+								class="absolute -top-[1.2rem] -left-3 z-0 h-[2.2rem] w-3 rounded-bl-xl border-b border-l border-zinc-800/80 @md:-left-6 @md:w-6"
+							></div>
+							<button
+								class="group flex items-center gap-2 text-xs font-bold text-zinc-400 transition-colors hover:text-zinc-200"
+								aria-expanded={Boolean(repliesOpen[comment.id])}
+								onclick={() =>
+									(repliesOpen = { ...repliesOpen, [comment.id]: !repliesOpen[comment.id] })}
+							>
+								<div class="h-px w-3 bg-zinc-700 transition-colors group-hover:bg-zinc-400"></div>
+								<svg
+									viewBox="0 0 20 20"
+									fill="currentColor"
+									class="h-3 w-3 transition-transform {repliesOpen[comment.id] ? 'rotate-180' : ''}"
+									aria-hidden="true"
+									><path
+										fill-rule="evenodd"
+										d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.168l3.71-3.938a.75.75 0 1 1 1.08 1.04l-4.25 4.5a.75.75 0 0 1-1.08 0l-4.25-4.5a.75.75 0 0 1 .02-1.06z"
+										clip-rule="evenodd"
+									></path></svg
+								>
+								{repliesOpen[comment.id] ? 'Hide' : 'View'}
+								{(comment.replies ?? []).length}
+								{(comment.replies ?? []).length === 1 ? 'reply' : 'replies'}
+							</button>
+						</div>
+						{#if repliesOpen[comment.id]}
+							{#each comment.replies ?? [] as reply (reply.id)}
+								{@render commentRow(reply, true)}
+							{/each}
+						{/if}
+					</div>
+				</div>
+			{/if}
+		</div>
+	{/snippet}
 </section>
 
 <style>
