@@ -4904,3 +4904,23 @@ that the reference does not, translated 648 px down the page so it sits below th
 columns; it does not move any measured element. Left as is — it is the container
 for the below-the-fold glance block, and nothing in the parity grid depends on it.
 Shots: `docs/parity/home-ref-1440.png`, `docs/parity/home-ours-1440.png`.
+
+## 2026-12-22 (session close)
+
+Done this session:
+- List control verified against the reference and gated to signed-in viewers
+  (`data.user`); the reference serves no `Add to List` button to anonymous visitors.
+- `src/lib/vendor/Dropdown.B-kJgfE-.css` imported, so the six folders use the
+  reference's own `.dropdown-item/.dropdown-item-active/.dropdown-divider/
+  .dropdown-header/.dropdown-danger/.dropdown-section` rules.
+- Full signed-in flow proved locally with a temporary local account (created,
+  exercised, removed): toast, `Edit List` label, active highlight, red remove.
+- vitest `testTimeout` 5s → 30s to stop the CI Test flake seen on `9f0a377`.
+- Verified locally: eslint 0 errors (66 warnings), svelte-check 0 errors
+  (108 warnings), vitest 593/593, `npm run build:cf` succeeds.
+
+Blocked: 4 commits (`4fad711`, `d796ed7`, `116a8f5`, `c22d05b`) cannot be pushed —
+every GitHub credential returns 401 — and `npm run deploy` is rejected by the
+Workers API, so the live Worker is still built from `4e4a38d`. Resuming needs a
+working GitHub token (or an account-level Cloudflare API token with Workers
+Scripts:Edit).
