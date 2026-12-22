@@ -41,6 +41,37 @@
 	let tab = $state<TabName>('All');
 	let optionsOpen = $state(false);
 	let cardOpen = $state(false);
+	// The reference fills the level bar on arrival: it mounts at zero and eases to
+	// the real ratio over 1s, so the bar reads as progress rather than a rule.
+	let barPct = $state(0);
+	let barMounted = $state(false);
+	let optionsBtn = $state<HTMLButtonElement | null>(null);
+
+	$effect(() => {
+		const target = pct;
+		if (barMounted) return;
+		barMounted = true;
+		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+			barPct = target;
+			return;
+		}
+		const raf = requestAnimationFrame(() => (barPct = target));
+		return () => cancelAnimationFrame(raf);
+	});
+
+	function closeOptions(refocus = false) {
+		optionsOpen = false;
+		if (refocus) optionsBtn?.focus();
+	}
+
+	$effect(() => {
+		if (!optionsOpen) return;
+		const onKey = (e: KeyboardEvent) => {
+			if (e.key === 'Escape') closeOptions(true);
+		};
+		document.addEventListener('keydown', onKey);
+		return () => document.removeEventListener('keydown', onKey);
+	});
 	const metrics = $derived({
 		grind: data.statsPublic?.episodesWatched ?? 0,
 		yapper: 0,
@@ -209,6 +240,7 @@
 						</h1>
 						<div class="relative -ml-1">
 							<button
+								bind:this={optionsBtn}
 								type="button"
 								class="flex h-7 w-7 items-center justify-center rounded-full bg-black/60 border border-white/10 backdrop-blur-md text-zinc-200 shadow-sm transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
 								aria-label="Profile options"
@@ -230,11 +262,24 @@
 								>
 							</button>
 							{#if optionsOpen}
+								<div
+									class="pf-menu-close"
+									role="button"
+									tabindex="-1"
+									aria-label="Close menu"
+									onclick={() => closeOptions()}
+								></div>
 								<div class="pf-menu" role="menu">
 									<p class="pf-menu-note">Also known as #{user?.username}</p>
-									<button type="button" role="menuitem" onclick={copyProfileUrl}
-										>Copy Profile URL</button
+									<button
+										type="button"
+										role="menuitem"
+										onclick={() => {
+											copyProfileUrl();
+											closeOptions();
+										}}>Copy Profile URL</button
 									>
+									<a role="menuitem" href="/xp">XP details and daily limits</a>
 								</div>
 							{/if}
 						</div>
@@ -316,18 +361,22 @@
 							class="relative h-1.5 w-full rounded-sm bg-black/80 ring-1 ring-white/15 shadow-md"
 						>
 							<div
+								class="bar-shimmer pointer-events-none absolute inset-0 rounded-sm"
+								aria-hidden="true"
+							></div>
+							<div
 								class="relative h-full rounded-sm {tier.progressClass} transition-[width] duration-1000 ease-out"
-								style="width:{pct}%"
+								style="width:{barPct}%"
 							>
 								<div
 									class="absolute right-0 top-0 h-full w-4 rounded-r-sm bg-gradient-to-l from-white to-transparent opacity-60 pointer-events-none"
 								></div>
 							</div>
 						</div>
-						<button
-							type="button"
+						<a
+							href="/xp"
 							class="mt-1.5 cursor-pointer self-center px-0.5 text-[10px] font-semibold text-zinc-300 drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)] transition-colors hover:text-white lg:self-end"
-							onclick={() => (cardOpen = true)}>XP details and daily limits</button
+							>XP details and daily limits</a
 						>
 					</div>
 				</div>
@@ -516,6 +565,32 @@
 		50% {
 			opacity: 0.45;
 		}
+	}
+	/* The reference puts a full-screen catcher behind the menu, so any click that
+	 * is not on the menu closes it. */
+	.bar-shimmer {
+		background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.06), transparent);
+		background-size: 200% 100%;
+		animation: bar-pan 3s linear infinite;
+	}
+	@keyframes bar-pan {
+		from {
+			background-position: 100% 0;
+		}
+		to {
+			background-position: -100% 0;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.bar-shimmer {
+			animation: none;
+		}
+	}
+	.pf-menu-close {
+		position: fixed;
+		inset: 0;
+		z-index: 40;
+		cursor: default;
 	}
 	.pf-menu {
 		position: absolute;
