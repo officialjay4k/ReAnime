@@ -45,6 +45,9 @@
 	let tab = $state<(typeof tabs)[number]>('all');
 	let pageNo = $state(1);
 	let working = $state(false);
+	// The skeleton is a shape the reader has to decode; between two empty tabs it looks
+	// like a search field that then vanishes, so it belongs to the first load only.
+	let loadedOnce = $state(Boolean(page.data.feed));
 	let name = $state('');
 
 	const rows = $derived(feed.rooms ?? []);
@@ -84,6 +87,7 @@
 			tab = nextTab;
 		} finally {
 			working = false;
+			loadedOnce = true;
 		}
 	}
 
@@ -168,7 +172,7 @@
 
 		<h2 class="sr-only">Open rooms</h2>
 
-		{#if rows.length === 0 && working}
+		{#if rows.length === 0 && working && !loadedOnce}
 			<div class="px-4 py-24" aria-busy="true" aria-live="polite">
 				<div class="mx-auto h-6 w-40 animate-pulse rounded bg-white/10"></div>
 				<div class="mx-auto mt-3 h-4 w-64 animate-pulse rounded bg-white/[0.06]"></div>

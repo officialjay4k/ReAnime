@@ -5343,3 +5343,26 @@ every read below is the code in this commit.
   writes `data-xmas-style="frost"` on the root and keeps `class="dark"`. Our class-based
   toggle is an implementation difference that costs nothing visually, but it is why the
   signed-out probe reads `class="dark xmas-swap xmas"` on our side and `class="dark"` there.
+
+## Watch2gether tab switch (ug000019, second half)
+
+The "search bar that appears and then jumps to No parties right now" is the loading skeleton:
+two pulsing rounded bars (`animate-pulse`, one 160 px wide) that rendered whenever the
+current tab had no rooms and a fetch was in flight — which is exactly the state you land in
+when switching *between two empty tabs*. It now belongs to the first load only
+(`loadedOnce`), so a tab switch goes from the previous state straight to the settled one.
+Measured with a rAF counter across a Waiting-tab click: **0 frames** contained the skeleton,
+and the empty state was present afterwards. 626 tests pass, build green.
+
+The Christmas flash half is not reproducible on build 1893043. `app.html` flips
+`html.xmas` in a blocking head script from the cookie, then `localStorage`; sampling the root
+element on every frame from DOMContentLoaded on both `/` and `/home`, locally and on
+`ch.4kun.top` with `xmasTheme=1`, produced exactly **one** state each time —
+`class="dark xmas"`, `data-xmas-style="frost"` — with no frame in the plain theme. The
+reference does it differently: its server ships `class="dark xmas"` in the HTML itself
+(verified with `curl -H 'Cookie: xmasTheme=1' https://reanime.cz/home`, whose `<html>` tag
+carries the class), so a no-JS or slow-JS visitor still gets the theme. Our inline script has
+the same effect for a browser, but not for a crawler or a cold render. Making the server emit
+the class would need an HTML transform in `hooks.server.ts`; recorded here as a known
+difference rather than done, because it cannot be verified without also proving the edge cache
+does not serve one variant to both kinds of visitor.
