@@ -2599,7 +2599,7 @@ const watchData: Handler = async (ctx) => {
 	const earlyNumber = Number(eps.find((e) => String(e.episode_id) === earlyEp)?.number ?? earlyEp);
 	const earlyPins = Promise.all([
 		pinForDocument(pinKey(String(anime.anime_id), earlyNumber, 'sub')),
-		pinForDocument(pinKey(String(anime.anime_id), earlyNumber, 'dub')),
+		pinForDocument(pinKey(String(anime.anime_id), earlyNumber, 'dub'))
 	]).catch(() => [null, null] as [null, null]);
 	const tHydrate = Date.now();
 	await initStore();
@@ -2638,7 +2638,7 @@ const watchData: Handler = async (ctx) => {
 				? await earlyPins
 				: await Promise.all([
 						pinForDocument(pinKey(String(card.anime_id), episodeNumber, 'sub')),
-						pinForDocument(pinKey(String(card.anime_id), episodeNumber, 'dub')),
+						pinForDocument(pinKey(String(card.anime_id), episodeNumber, 'dub'))
 					]);
 		const pinned = [
 			...((subPin?.servers ?? []) as typeof uploaded),
@@ -5445,7 +5445,18 @@ const streamResolve: Handler = async (ctx) => {
 		error: 'This episode has no dub.'
 	};
 	if (!wantBoth) {
-		if (lang === 'dub' && !dubOffered()) return ok(NO_DUB);
+		// A flag is not evidence. The episode tag and AniList's series flag are stale for
+		// titles whose providers do carry dubs (One Piece is tagged without one), so a dub
+		// ask is always swept. What stops that costing a scrape per viewer is the negative
+		// pin below: a title that answered "no dub" is remembered for hours.
+		if (lang === 'dub') {
+			const known = (await readPin(pinKey(String(id), ep, 'dub'))) as {
+				servers?: unknown[];
+				at?: number;
+				none?: boolean;
+			} | null;
+			if (known?.none && Date.now() - Number(known.at ?? 0) < 6 * 60 * 60 * 1000) return ok(NO_DUB);
+		}
 		const wantFast = ctx.url.searchParams.get('fast') === '1';
 		// A cold title costs its providers' first scrape, which is seconds and cannot be
 		// optimised away at request time. The sweep pins the answer ahead of the viewer,
@@ -5457,20 +5468,24 @@ const streamResolve: Handler = async (ctx) => {
 		const subKeys =
 			lang === 'dub'
 				? new Set(
-					(
-						await (async () => {
-							const owned = (await serversFor(String(id), ep, 'sub')) as { hls?: string }[];
-							const pin = ((await readPin(pinKey(String(id), ep, 'sub')))?.servers ?? []) as { hls?: string }[];
-							const known = [...owned, ...pin];
-							// The sub is what tells a dub apart, so when neither store knows it the sweep is asked:
-							// a page opens both tracks at once, and this call lands on the answer already in flight.
-							if (known.length) return known;
-							const swept = await resolvePlayback(String(id), anilist, ep, 'sub', { fast: true }).catch(() => null);
-							return (swept?.servers ?? []) as { hls?: string }[];
-						})()
-					).map((row) => playlistKey(String(row.hls ?? '')))
-				)
-			: null;
+						(
+							await (async () => {
+								const owned = (await serversFor(String(id), ep, 'sub')) as { hls?: string }[];
+								const pin = ((await readPin(pinKey(String(id), ep, 'sub')))?.servers ?? []) as {
+									hls?: string;
+								}[];
+								const known = [...owned, ...pin];
+								// The sub is what tells a dub apart, so when neither store knows it the sweep is asked:
+								// a page opens both tracks at once, and this call lands on the answer already in flight.
+								if (known.length) return known;
+								const swept = await resolvePlayback(String(id), anilist, ep, 'sub', {
+									fast: true
+								}).catch(() => null);
+								return (swept?.servers ?? []) as { hls?: string }[];
+							})()
+						).map((row) => playlistKey(String(row.hls ?? '')))
+					)
+				: null;
 		const realDub = <R extends { hls?: string }>(rows: R[]): R[] =>
 			subKeys ? rows.filter((row) => !subKeys.has(playlistKey(String(row.hls ?? '')))) : rows;
 		const stored = wantFast ? await readPin(pinId) : null;
@@ -5501,10 +5516,17 @@ const streamResolve: Handler = async (ctx) => {
 			if (kept.length !== playback.servers.length) playback = { ...playback, servers: kept };
 		}
 		// Four labels on one file is one source, and the payload says so before the browser sees it.
-		playback = { ...playback, servers: dedupeTracks(playback.servers as { hls?: string }[]) as typeof playback.servers };
+		playback = {
+			...playback,
+			servers: dedupeTracks(playback.servers as { hls?: string }[]) as typeof playback.servers
+		};
 		// A live answer is worth pinning so the next viewer skips the sweep entirely, and a
 		// fuller sweep replaces a thinner pin: the document then carries every provider, so
 		// the menu a viewer sees does not grow a chip at a time on the next visit.
+		// An empty dub answer is worth remembering too: without it every viewer of a show
+		// with no dub pays a sweep to learn what the last viewer already learned.
+		if (lang === 'dub' && !playback.servers.length && !pinned)
+			await writePin(pinId, { servers: [], provider: null, at: Date.now(), none: true } as never);
 		if (playback.servers.length > ((pinned?.servers as unknown[] | undefined)?.length ?? 0))
 			// Awaited: a write left to float is cancelled when the isolate answers, and a pin
 			// that never lands is a menu that grows a chip at a time on the next visit.

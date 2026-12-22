@@ -79,6 +79,16 @@
 		if (!answeredKeys.includes(key)) answeredKeys = [...answeredKeys, key];
 	};
 	let pendingKeys = $state<string[]>([]);
+	// An episode link is a navigation, and resolution only starts once the new data lands.
+	// Without a flag the player sits on the old frame for a second and reads as dead.
+	let booting = $state(false);
+	// A dub link for an episode no provider dubs must still play something, and it must say
+	// which audio it fell back to instead of leaving a silent player behind.
+	let dubFallback = $state(false);
+	$effect(() => {
+		void epNumber;
+		booting = false;
+	});
 	let failure = $state('');
 	const done = new Set<string>();
 	/** A dub the badge promises is asked again after a sweep that found nothing. */
@@ -99,8 +109,8 @@
 	// document can carry the sub answer under both keys, and one provider serves one encode
 	// for both tracks, so the card would show the same button twice.
 	// The document names each provider once and keeps its dub on the same entry, so the card
-    // expands it back into the two rows it draws.
-    const prefill = $derived(dedupeTracks(expandTracks((data.servers ?? []) as any[] as any[])));
+	// expands it back into the two rows it draws.
+	const prefill = $derived(dedupeTracks(expandTracks((data.servers ?? []) as any[] as any[])));
 	const servers = $derived(
 		dedupeTracks([
 			...prefill,
@@ -168,13 +178,22 @@
 			live = false;
 		};
 	});
+	// A resolve that came back with a dub outranks the flags: that is the evidence the
+	// badge is meant to summarise.
+	const dubResolved = $derived(
+		resolvedByKey.some(
+			(entry) =>
+				entry.key === `${anime?.anime_id}:${epNumber}:dub` && (entry.servers?.length ?? 0) > 0
+		) || servers.some((row: any) => (row.language ?? 'sub') === 'dub' && row.hls)
+	);
 	const dubAvailable = $derived(
-		dubIsAvailable({
-			epDub,
-			dubEpisodes: dubCount,
-			providerDubs: audioCounts?.dub ?? null,
-			seriesDubs: Number(anime?.dubbed ?? 0)
-		})
+		dubResolved ||
+			dubIsAvailable({
+				epDub,
+				dubEpisodes: dubCount,
+				providerDubs: audioCounts?.dub ?? null,
+				seriesDubs: Number(anime?.dubbed ?? 0)
+			})
 	);
 	const subCount = $derived(episodes.filter((ep: any) => ep.sub).length);
 	const subAvailable = $derived(
@@ -290,7 +309,10 @@
 			}
 			// An answer may only add buttons: a sweep that comes back shorter than the one before
 			// it is a provider still scraping, not a menu that shrank.
-			if (rows.length) resolvedByKey = publishRows(resolvedByKey, key, rows);
+			if (rows.length) {
+				resolvedByKey = publishRows(resolvedByKey, key, rows);
+				if (target === 'dub') dubFallback = false;
+			}
 			if (responded) markAnswered(key);
 			if (
 				target === lang &&
@@ -310,12 +332,19 @@
 			if (rows.length) {
 				done.add(key);
 				void sweepProviders(key, target);
-			} else if (target === 'dub' && dubAvailable && (dubRetries.get(key) ?? 0) < 2) {
+			} else if (target === 'dub' && (dubRetries.get(key) ?? 0) < 2 && (dubAvailable || epDub)) {
 				// The dub badge is a promise. A sweep that came back empty is a provider still
 				// scraping, not a title without a dub, so ask once more before the row goes quiet.
 				dubRetries.set(key, (dubRetries.get(key) ?? 0) + 1);
 				if (dubTimer) clearTimeout(dubTimer);
 				dubTimer = setTimeout(() => void resolveLang('dub'), 8000);
+			} else if (target === 'dub') {
+				// The last ask came back empty: play what exists and name the audio on screen.
+				dubFallback = true;
+				if (lang === 'dub') {
+					pickedLang = 'sub';
+					void resolveLang('sub');
+				}
 			}
 			inflight.delete(key);
 			pendingKeys = pendingKeys.filter((entry) => entry !== key);
@@ -346,6 +375,10 @@
 				(row) => row?.hls && !seen.has(playlistKey(String(row.hls)))
 			);
 			if (!extra.length) return;
+			// The fast ask gave up on a cold provider and the slow sweep found it. The message
+			// that says otherwise must not outlive the buttons it contradicts.
+			if (target === lang) failure = '';
+			markAnswered(key);
 			resolvedByKey = merged
 				? resolvedByKey.map((entry) =>
 						entry.key === key
@@ -367,6 +400,7 @@
 		if (nextLang === lang && nextServer === activeServerId) return;
 		pickedLang = nextLang;
 		pickedServer = nextServer;
+		if (nextLang === 'dub') dubFallback = false;
 		// Signed out, the browser is the profile: the audio and the server stick to it
 		// so a fresh link (no ?lang/?server) reopens the way this viewer left it.
 		try {
@@ -517,6 +551,13 @@
 			: null
 	);
 	const STREAM = $derived(selectedServer?.hls ?? data.hls ?? data.hlsFallback ?? '');
+	// An empty player is a verdict, and there is no verdict while a provider is still
+	// being asked: a cold sweep answers in seconds, and "No streaming servers available"
+	// under a card that already lists eight providers is what viewers kept reporting.
+	const gatherKey = $derived(`${anime?.anime_id}:${epNumber}:${lang}`);
+	const gathering = $derived(
+		!STREAM && (resolving || booting || pendingKeys.length > 0 || !answeredKeys.includes(gatherKey))
+	);
 	// The playlist of the source that will play is known at render time, so the document
 	// names it: the fetch starts while the island is still loading instead of after it
 	// mounts, which is most of the gap between first paint and the first frame.
@@ -1256,8 +1297,8 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 	const isHdVariant = (entry: any) => /^h-?sub$/i.test(String(entry?.label ?? '').trim());
 	// A row is active when its source is the one on screen. Ids repeat across audio tracks,
 	// so the row's track has to match too — except for the HD row, which has no track.
-	const isActiveSource = (row: string, id: string): boolean =>
-		activeServerId === id && (row === 'hsub' || row === lang);
+	const isActiveSource = (row: string, id: string, track?: string): boolean =>
+		activeServerId === id && (row === 'hsub' ? (track ?? 'sub') === lang : row === lang);
 	// The HD encode is a second encode of the same episode, so it is collected across
 	// audio tracks and switched by id alone.
 	const hdChoices = $derived.by<ServerChoice[]>(() => {
@@ -1371,7 +1412,7 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 <h1 class="sr-only">Watch {title} Episode {epNumber}</h1>
 
 {#snippet serverChip(option: ServerChoice, audio: string)}
-	{@const on = isActiveSource(audio, option.id)}
+	{@const on = isActiveSource(audio, option.id, option.lang)}
 	<button
 		type="button"
 		onclick={() => pickSource(audio, option.id, option.lang)}
@@ -1397,6 +1438,11 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 {/snippet}
 
 {#snippet serverRows()}
+	{#if dubFallback}
+		<p class="w-full px-1 text-[11px] leading-relaxed font-semibold text-amber-300/90">
+			No dub for this episode — playing the subtitled source.
+		</p>
+	{/if}
 	{#each audioRows as [label, audio] (audio)}
 		{@const resolved = audio === 'hsub' ? hdChoices : namesFor(audio)}
 		{@const options = providerOptions(resolved, { dub: audio === 'dub', dubAvailable })}
@@ -1597,7 +1643,8 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 									class="transition-colors hover:text-primary">{studio}</a
 								>{#if index < studioNames.length - 1}<span>,</span>{/if}{:else}<span
 									class="text-zinc-500">—</span
-							>{/each}</span>
+								>{/each}</span
+						>
 					</div>
 				{/if}
 				{#if airedYear}
@@ -1605,7 +1652,9 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 						<span class="w-[60px] shrink-0 font-medium text-zinc-500">Aired:</span>
 						<span class="truncate text-zinc-200">
 							{#if airedYear}
-								<a href="/search?year={airedYear}" class="-my-[5px] inline-block py-[5px] transition-colors hover:text-primary"
+								<a
+									href="/search?year={airedYear}"
+									class="-my-[5px] inline-block py-[5px] transition-colors hover:text-primary"
 									>{airedYear}</a
 								>
 							{:else}
@@ -1621,7 +1670,8 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 							{#each genreNames as genre, index (genre)}<a
 									href="/search?genre={encodeURIComponent(genre)}"
 									class="transition-colors hover:text-primary">{genre}</a
-								>{#if index < genreNames.length - 1}<span>,</span>{/if}{/each}</span>
+								>{#if index < genreNames.length - 1}<span>,</span>{/if}{/each}</span
+						>
 					</div>
 				{/if}
 			</div>
@@ -1829,7 +1879,7 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 							></iframe>
 						{:else if STREAM}
 							{#if data.features?.playerV1}
-								{#key `${epNumber}-${lang}`}
+								{#key `${epNumber}-${lang}-${pickedServer ?? ''}`}
 									<PlayerIsland
 										streamUrl={STREAM_URL}
 										isMp4={isMp4Source(selectedServer?.kind)}
@@ -1909,7 +1959,7 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 							></div>
 							<div class="relative grid h-full place-items-center overflow-y-auto px-6 py-8">
 								<div class="max-w-md text-center">
-									{#if resolving}
+									{#if gathering}
 										<p class="text-base font-bold text-white">Gathering providers..</p>
 										<p class="mt-1 text-xs leading-relaxed text-zinc-400">
 											{resolveStep}
@@ -2502,6 +2552,7 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 								{#each visible as ep (ep.number)}
 									<a
 										href={link(ep.number)}
+										onclick={() => (booting = true)}
 										title={audioTitle(ep)}
 										data-episode={ep.number}
 										data-no-preload="true"
@@ -2549,6 +2600,7 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 													? 'is-playing'
 													: ''} {dimWatched(ep.number) ? 'opacity-50' : ''}"
 												href={link(ep.number)}
+												onclick={() => (booting = true)}
 												data-episode={ep.number}
 												data-discover="true"
 												data-no-preload="true"

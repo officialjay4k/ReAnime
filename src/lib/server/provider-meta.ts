@@ -11,7 +11,10 @@ import { resolverBase } from './anivexa';
  */
 export type ProviderAvailability = { provider: string; sub: number; dub: number; ms: number };
 
-const DEADLINE_MS = Number(process.env.STREAM_AVAILABILITY_TIMEOUT_MS ?? 9_000);
+// Nine seconds was the old deadline and it was the slowest thing on the watch page. The
+// counts it feeds are advisory, so a host that has not answered in three and a half
+// seconds is not worth holding the badge for.
+const DEADLINE_MS = Number(process.env.STREAM_AVAILABILITY_TIMEOUT_MS ?? 3_500);
 const TTL_MS = Number(process.env.STREAM_AVAILABILITY_TTL_MS ?? 30 * 60_000);
 // The hosts that answered the episode probe in under eight seconds. The others either
 // hang or carry nothing, and asking them would only lengthen the wait.
@@ -27,7 +30,10 @@ const memo = new Map<string, { at: number; value: ProviderAvailability[] }>();
 
 const count = (value: unknown): number => (Array.isArray(value) ? value.length : 0);
 
-const askOne = async (provider: string, anilistId: string): Promise<ProviderAvailability | null> => {
+const askOne = async (
+	provider: string,
+	anilistId: string
+): Promise<ProviderAvailability | null> => {
 	const started = Date.now();
 	try {
 		const res = await fetch(`${resolverBase()}/episodes/${provider}/${anilistId}`, {

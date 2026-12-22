@@ -1,15 +1,15 @@
 import { mergeServers, type ServerRow } from './server-menu';
 
 export interface ProviderChoice {
-        id: string;
-        label: string;
-        provider: string;
-        lang?: string;
+	id: string;
+	label: string;
+	provider: string;
+	lang?: string;
 }
 
 export interface ProviderEntry<T extends ServerRow = ServerRow> {
-        key: string;
-        servers: T[];
+	key: string;
+	servers: T[];
 }
 
 /**
@@ -21,18 +21,18 @@ export interface ProviderEntry<T extends ServerRow = ServerRow> {
  * order and its slot names, and an empty answer changes nothing.
  */
 export function publishRows<T extends ServerRow>(
-        entries: ProviderEntry<T>[],
-        key: string,
-        incoming: T[]
+	entries: ProviderEntry<T>[],
+	key: string,
+	incoming: T[]
 ): ProviderEntry<T>[] {
-        if (!incoming.length) return entries;
-        const current = entries.find((entry) => entry.key === key);
-        const servers = mergeServers(current?.servers ?? [], incoming);
-        if (current) {
-                if (servers.length === current.servers.length) return entries;
-                return entries.map((entry) => (entry.key === key ? { ...entry, servers } : entry));
-        }
-        return [...entries, { key, servers }];
+	if (!incoming.length) return entries;
+	const current = entries.find((entry) => entry.key === key);
+	const servers = mergeServers(current?.servers ?? [], incoming);
+	if (current) {
+		if (servers.length === current.servers.length) return entries;
+		return entries.map((entry) => (entry.key === key ? { ...entry, servers } : entry));
+	}
+	return [...entries, { key, servers }];
 }
 
 /**
@@ -40,22 +40,26 @@ export function publishRows<T extends ServerRow>(
  *
  * Only sources a provider actually named: the card draws a button per source, so an invented
  * slot would be a button for a stream that may not exist, and two rows of invented slots read
- * as the same buttons twice. A dub row stays empty when the episode has no dub.
+ * as the same buttons twice.
+ *
+ * A row is never emptied because a flag said so. The episode's dub tag and the series' AniList
+ * flag are both stale in places — One Piece is tagged without dubs while providers carry them —
+ * and letting a flag blank the row is what told viewers "no dub options" on an episode the
+ * resolver had a dub for a second later. What came back is the truth; nothing else.
  */
 export function providerOptions(
-        resolved: ProviderChoice[],
-        { dub, dubAvailable }: { dub: boolean; dubAvailable: boolean }
+	resolved: ProviderChoice[],
+	_hints: { dub: boolean; dubAvailable: boolean } = { dub: false, dubAvailable: true }
 ): ProviderChoice[] {
-        if (dub && !dubAvailable) return [];
-        const seen = new Set<string>();
-        const out: ProviderChoice[] = [];
-        for (const choice of resolved) {
-                const key = `${choice.label.toUpperCase()}|${choice.provider.toLowerCase()}`;
-                if (seen.has(key)) continue;
-                seen.add(key);
-                out.push(choice);
-        }
-        return out;
+	const seen = new Set<string>();
+	const out: ProviderChoice[] = [];
+	for (const choice of resolved) {
+		const key = `${choice.label.toUpperCase()}|${choice.provider.toLowerCase()}`;
+		if (seen.has(key)) continue;
+		seen.add(key);
+		out.push(choice);
+	}
+	return out;
 }
 
 /**
@@ -67,17 +71,17 @@ export function providerOptions(
  * go stale and a provider sweep can still be in flight, so neither may veto a dub.
  */
 export function dubIsAvailable({
-        epDub,
-        dubEpisodes,
-        providerDubs,
-        seriesDubs
+	epDub,
+	dubEpisodes,
+	providerDubs,
+	seriesDubs
 }: {
-        epDub: boolean;
-        dubEpisodes: number;
-        providerDubs: number | null;
-        seriesDubs: number;
+	epDub: boolean;
+	dubEpisodes: number;
+	providerDubs: number | null;
+	seriesDubs: number;
 }): boolean {
-        return epDub || dubEpisodes > 0 || (providerDubs ?? 0) > 0 || seriesDubs > 0;
+	return epDub || dubEpisodes > 0 || (providerDubs ?? 0) > 0 || seriesDubs > 0;
 }
 
 /**
@@ -96,21 +100,21 @@ export function dubIsAvailable({
  * like two sources. Our own proxy carries the real address in `u`, so the key follows it in.
  */
 export function playlistKey(url: string): string {
-        if (!url) return '';
-        const proxied = url.match(/[?&]u=([^&]+)/);
-        if (proxied) {
-                // The proxy carries base64url without padding; `atob` wants base64 with it.
-                const raw = decodeURIComponent(proxied[1]).replace(/-/g, '+').replace(/_/g, '/');
-                const padded = raw + '='.repeat((4 - (raw.length % 4)) % 4);
-                try {
-                        const decoded = atob(padded);
-                        if (decoded) return playlistKey(decoded);
-                } catch {
-                        return url;
-                }
-        }
-        const cut = url.search(/[?#]/);
-        return cut === -1 ? url : url.slice(0, cut);
+	if (!url) return '';
+	const proxied = url.match(/[?&]u=([^&]+)/);
+	if (proxied) {
+		// The proxy carries base64url without padding; `atob` wants base64 with it.
+		const raw = decodeURIComponent(proxied[1]).replace(/-/g, '+').replace(/_/g, '/');
+		const padded = raw + '='.repeat((4 - (raw.length % 4)) % 4);
+		try {
+			const decoded = atob(padded);
+			if (decoded) return playlistKey(decoded);
+		} catch {
+			return url;
+		}
+	}
+	const cut = url.search(/[?#]/);
+	return cut === -1 ? url : url.slice(0, cut);
 }
 
 /**
@@ -121,56 +125,57 @@ export function playlistKey(url: string): string {
  * once and keeps the whole dub row on that entry, so nothing in it repeats, the card can still
  * draw a chip on both rows, and the dub keeps its own subtitles and markers.
  */
-export function mergeTracks<T extends { hls?: string; language?: string; label?: string; provider?: string; dub?: T }>(
-        rows: T[]
-): T[] {
-        const out: T[] = [];
-        const index = new Map<string, T>();
-        for (const row of rows) {
-                const key = `${row.provider ?? ''}|${row.label ?? ''}`;
-                const base = index.get(key);
-                const track = row.language ?? 'sub';
-                if (!base) {
-                        const copy = { ...row } as T;
-                        index.set(key, copy);
-                        out.push(copy);
-                        continue;
-                }
-                if (track === 'dub') {
-                        if (!base.dub) base.dub = row;
-                        continue;
-                }
-                // The dub arrived first: it stays beside the sub that just landed.
-                if (!base.dub) base.dub = { ...base };
-                Object.assign(base, { ...row, dub: base.dub });
-        }
-        return out;
+export function mergeTracks<
+	T extends { hls?: string; language?: string; label?: string; provider?: string; dub?: T }
+>(rows: T[]): T[] {
+	const out: T[] = [];
+	const index = new Map<string, T>();
+	for (const row of rows) {
+		const key = `${row.provider ?? ''}|${row.label ?? ''}`;
+		const base = index.get(key);
+		const track = row.language ?? 'sub';
+		if (!base) {
+			const copy = { ...row } as T;
+			index.set(key, copy);
+			out.push(copy);
+			continue;
+		}
+		if (track === 'dub') {
+			if (!base.dub) base.dub = row;
+			continue;
+		}
+		// The dub arrived first: it stays beside the sub that just landed.
+		if (!base.dub) base.dub = { ...base };
+		Object.assign(base, { ...row, dub: base.dub });
+	}
+	return out;
 }
 
 /** The rows a card draws: every entry, plus the dub row each entry carries. */
 export function expandTracks<T extends { language?: string; dub?: T }>(rows: T[]): T[] {
-        const out: T[] = [];
-        for (const row of rows) {
-                out.push(row);
-                if (row.dub && (row.language ?? 'sub') !== 'dub') out.push({ ...row.dub, language: 'dub' } as T);
-        }
-        return out;
+	const out: T[] = [];
+	for (const row of rows) {
+		out.push(row);
+		if (row.dub && (row.language ?? 'sub') !== 'dub')
+			out.push({ ...row.dub, language: 'dub' } as T);
+	}
+	return out;
 }
 
 export function dedupeTracks<T extends { hls?: string; language?: string }>(rows: T[]): T[] {
-        const owner = new Map<string, string>();
-        const out: T[] = [];
-        for (const row of rows) {
-                const url = playlistKey(String(row.hls ?? ''));
-                if (!url) {
-                        out.push(row);
-                        continue;
-                }
-                const track = String(row.language ?? 'sub');
-                const seen = owner.get(url);
-                if (seen !== undefined) continue;
-                owner.set(url, track);
-                out.push(row);
-        }
-        return out;
+	const owner = new Map<string, string>();
+	const out: T[] = [];
+	for (const row of rows) {
+		const url = playlistKey(String(row.hls ?? ''));
+		if (!url) {
+			out.push(row);
+			continue;
+		}
+		const track = String(row.language ?? 'sub');
+		const seen = owner.get(url);
+		if (seen !== undefined) continue;
+		owner.set(url, track);
+		out.push(row);
+	}
+	return out;
 }

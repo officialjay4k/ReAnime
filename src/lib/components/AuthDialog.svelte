@@ -1,5 +1,5 @@
 <script lang="ts">
-import { portal } from '$lib/actions/portal';
+	import { portal } from '$lib/actions/portal';
 	import '$lib/vendor/AuthDialog.css';
 	import { post } from '$lib/api';
 	import { toasts } from '$lib/stores/app.svelte';
@@ -14,7 +14,7 @@ import { portal } from '$lib/actions/portal';
 		signedIn: boolean;
 		// The store also carries `forgot` for the reset flow; this panel only has the two
 		// doorways, so anything else opens on the sign-in tab.
-		tabRequest?: 'login' | 'register' | 'forgot' | null;
+		tabRequest?: 'login' | 'register' | null;
 	} = $props();
 
 	type Tab = 'login' | 'register';
@@ -218,446 +218,447 @@ import { portal } from '$lib/actions/portal';
 <svelte:window onkeydown={(e) => open && e.key === 'Escape' && close()} />
 
 <div use:portal>
-{#if open}
-	<div
-		data-slot="dialog-overlay"
-		class="fixed inset-0 bg-black/95 data-[state=open]:animate-in data-[state=open]:fade-in-0 z-[10110]"
-		data-dialog-overlay=""
-		data-state="open"
-		onclick={close}
-		role="presentation"
-	></div>
+	{#if open}
+		<div
+			data-slot="dialog-overlay"
+			class="fixed inset-0 bg-black/95 data-[state=open]:animate-in data-[state=open]:fade-in-0 z-[10110]"
+			data-dialog-overlay=""
+			data-state="open"
+			onclick={close}
+			role="presentation"
+		></div>
 
-	<div
-		data-slot="dialog-content"
-		class="fixed top-[50%] left-[50%] grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg bg-background duration-200 auth-panel z-[10111] overflow-hidden border border-white/[0.06] p-0 text-white shadow-2xl shadow-black/70 sm:max-w-[420px]"
-		role="dialog"
-		aria-modal="true"
-		aria-labelledby="auth-title"
-	>
-		<div class="auth-edge c-1l8dgc0"></div>
-		<div class="auth-hatch c-1l8dgc0"></div>
-		<span class="auth-arc c-1l8dgc0"></span>
-		<span class="auth-dots c-1l8dgc0"></span>
+		<div
+			data-slot="dialog-content"
+			class="fixed top-[50%] left-[50%] grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg bg-background duration-200 auth-panel z-[10111] overflow-hidden border border-white/[0.06] p-0 text-white shadow-2xl shadow-black/70 sm:max-w-[420px]"
+			role="dialog"
+			aria-modal="true"
+			aria-labelledby="auth-title"
+		>
+			<div class="auth-edge c-1l8dgc0"></div>
+			<div class="auth-hatch c-1l8dgc0"></div>
+			<span class="auth-arc c-1l8dgc0"></span>
+			<span class="auth-dots c-1l8dgc0"></span>
 
-		<div class="relative overflow-hidden c-1l8dgc0">
-			<div class="relative flex w-full items-start c-1l8dgc0">
-				<div
-					class="w-full px-7 pt-7 pb-7 c-1l8dgc0"
-					class:hidden={tab !== 'login'}
-					inert={tab !== 'login'}
-				>
-					<div class="mb-5 c-1l8dgc0">
-						<div id="auth-title" class="text-2xl font-black tracking-tight text-white">
-							Welcome back
+			<div class="relative overflow-hidden c-1l8dgc0">
+				<div class="relative flex w-full items-start c-1l8dgc0">
+					<div
+						class="w-full px-7 pt-7 pb-7 c-1l8dgc0"
+						class:hidden={tab !== 'login'}
+						inert={tab !== 'login'}
+					>
+						<div class="mb-5 c-1l8dgc0">
+							<div id="auth-title" class="text-2xl font-black tracking-tight text-white">
+								Welcome back
+							</div>
+							<p class="mt-1 text-sm text-gray-500 c-1l8dgc0">Sign in to continue your journey.</p>
 						</div>
-						<p class="mt-1 text-sm text-gray-500 c-1l8dgc0">Sign in to continue your journey.</p>
-					</div>
 
-					<div class="auth-tabs c-1l8dgc0">
-						<button
-							type="button"
-							class="auth-tab c-1l8dgc0"
-							class:is-active={tab === 'login'}
-							onclick={() => (tab = 'login')}>Sign In</button
-						>
-						<button
-							type="button"
-							class="auth-tab c-1l8dgc0"
-							class:is-active={tab === 'register'}
-							onclick={() => (tab = 'register')}>Create Account</button
-						>
-					</div>
-
-					<form class="flex flex-col gap-3.5 c-1l8dgc0" onsubmit={submitLogin}>
-						<div class="flex flex-col gap-1.5 c-1l8dgc0">
-							<label
-								for="login-email"
-								class="text-[11px] font-semibold tracking-widest text-gray-500 uppercase c-1l8dgc0"
-								>Email or Username</label
+						<div class="auth-tabs c-1l8dgc0">
+							<button
+								type="button"
+								class="auth-tab c-1l8dgc0"
+								class:is-active={tab === 'login'}
+								onclick={() => (tab = 'login')}>Sign In</button
 							>
-							<input
-								data-slot="input"
-								class="flex w-full min-w-0 rounded-md border px-3 py-1 text-base shadow-xs outline-none selection:bg-primary selection:text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50 md:text-sm dark:bg-input/30 h-11 border-white/[0.08] bg-[#0a0b10] text-white transition-colors placeholder:text-gray-500 focus:bg-[#0d0e15] focus:ring-0 c-18rf843"
-								type="text"
-								id="login-email"
-								name="identifier"
-								autocomplete="username"
-								placeholder="you@example.com"
-								required
-								bind:value={identifier}
-							/>
+							<button
+								type="button"
+								class="auth-tab c-1l8dgc0"
+								class:is-active={tab === 'register'}
+								onclick={() => (tab = 'register')}>Create Account</button
+							>
 						</div>
 
-						<div class="flex flex-col gap-1.5 c-1l8dgc0">
-							<div class="flex items-center justify-between c-1l8dgc0">
+						<form class="flex flex-col gap-3.5 c-1l8dgc0" onsubmit={submitLogin}>
+							<div class="flex flex-col gap-1.5 c-1l8dgc0">
 								<label
-									for="login-password"
+									for="login-email"
+									class="text-[11px] font-semibold tracking-widest text-gray-500 uppercase c-1l8dgc0"
+									>Email or Username</label
+								>
+								<input
+									data-slot="input"
+									class="flex w-full min-w-0 rounded-md border px-3 py-1 text-base shadow-xs outline-none selection:bg-primary selection:text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50 md:text-sm dark:bg-input/30 h-11 border-white/[0.08] bg-[#0a0b10] text-white transition-colors placeholder:text-gray-500 focus:bg-[#0d0e15] focus:ring-0 c-18rf843"
+									type="text"
+									id="login-email"
+									name="identifier"
+									autocomplete="username"
+									placeholder="you@example.com"
+									required
+									bind:value={identifier}
+								/>
+							</div>
+
+							<div class="flex flex-col gap-1.5 c-1l8dgc0">
+								<div class="flex items-center justify-between c-1l8dgc0">
+									<label
+										for="login-password"
+										class="text-[11px] font-semibold tracking-widest text-gray-500 uppercase c-1l8dgc0"
+										>Password</label
+									>
+									<button
+										type="button"
+										class="text-[11px] font-medium text-primary hover:underline c-1l8dgc0"
+										>Forgot Password?</button
+									>
+								</div>
+								<div class="relative c-1l8dgc0">
+									<input
+										data-slot="input"
+										class="flex w-full min-w-0 rounded-md border px-3 py-1 text-base shadow-xs outline-none selection:bg-primary selection:text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50 md:text-sm dark:bg-input/30 h-11 border-white/[0.08] bg-[#0a0b10] pr-10 text-white transition-colors placeholder:text-gray-500 focus:bg-[#0d0e15] focus:ring-0 c-18rf843"
+										type={showPassword ? 'text' : 'password'}
+										id="login-password"
+										name="password"
+										autocomplete="current-password"
+										placeholder="••••••••"
+										required
+										bind:value={password}
+									/>
+									<button
+										type="button"
+										class="absolute top-1/2 right-3 -translate-y-1/2 text-gray-600 transition-colors hover:text-gray-300 c-1l8dgc0"
+										aria-label={showPassword ? 'Hide password' : 'Show password'}
+										onclick={() => (showPassword = !showPassword)}
+									>
+										<svg
+											xmlns="http://www.w3.org/2000/svg"
+											width="24"
+											height="24"
+											viewBox="0 0 24 24"
+											fill="none"
+											stroke="currentColor"
+											stroke-width="2"
+											stroke-linecap="round"
+											stroke-linejoin="round"
+											aria-hidden="true"
+											class="lucide-icon lucide lucide-eye size-4"
+											><path
+												d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"
+											></path><circle cx="12" cy="12" r="3"></circle></svg
+										>
+									</button>
+								</div>
+							</div>
+
+							{#if message && tab === 'login'}
+								<div
+									class="mt-2 rounded-md border border-red-500/20 bg-red-500/10 px-3 py-2 text-xs text-red-400 c-1l8dgc0"
+									role="alert"
+								>
+									{message}
+								</div>
+							{/if}
+
+							<button type="submit" class="auth-submit c-1l8dgc0" disabled={busy}>
+								{busy ? 'Signing in…' : 'Sign In'}
+							</button>
+
+							<p class="mt-1 text-center text-xs text-gray-500 c-1l8dgc0">
+								Don't have an account?
+								<button
+									type="button"
+									class="ml-1 text-primary transition-colors hover:underline c-1l8dgc0"
+									onclick={() => (tab = 'register')}>Sign up</button
+								>
+							</p>
+						</form>
+					</div>
+
+					<div
+						class="w-full px-7 pt-7 pb-7 c-1l8dgc0"
+						class:hidden={tab !== 'register'}
+						inert={tab !== 'register'}
+					>
+						<div class="mb-5 c-1l8dgc0">
+							<div class="text-2xl font-black tracking-tight text-white">Join Re:ANIME</div>
+							<p class="mt-1 text-sm text-gray-500 c-1l8dgc0">Start your anime journey today.</p>
+						</div>
+
+						<div class="auth-tabs c-1l8dgc0">
+							<button
+								type="button"
+								class="auth-tab c-1l8dgc0"
+								class:is-active={tab === 'login'}
+								onclick={() => (tab = 'login')}>Sign In</button
+							>
+							<button
+								type="button"
+								class="auth-tab c-1l8dgc0"
+								class:is-active={tab === 'register'}
+								onclick={() => (tab = 'register')}>Create Account</button
+							>
+						</div>
+
+						<form class="flex flex-col gap-3.5 c-1l8dgc0" onsubmit={submitRegister}>
+							<div class="flex flex-col gap-1.5 c-1l8dgc0">
+								<label
+									for="reg-email"
+									class="text-[11px] font-semibold tracking-widest text-gray-500 uppercase c-1l8dgc0"
+									>Email</label
+								>
+								<input
+									class="h-11 w-full rounded-md border border-white/[0.08] bg-[#0a0b10] px-3 pr-10 text-white placeholder:text-gray-500 focus:ring-0 c-18rf843"
+									type="email"
+									id="reg-email"
+									name="email"
+									placeholder="you@example.com"
+									autocomplete="email"
+									required
+									bind:value={email}
+								/>
+							</div>
+							<div class="flex flex-col gap-1.5 c-1l8dgc0">
+								<label
+									for="reg-username"
+									class="text-[11px] font-semibold tracking-widest text-gray-500 uppercase c-1l8dgc0"
+									>Username</label
+								>
+								<input
+									class="h-11 w-full rounded-md border border-white/[0.08] bg-[#0a0b10] px-3 pr-10 text-white placeholder:text-gray-500 focus:ring-0 c-18rf843"
+									type="text"
+									id="reg-username"
+									name="username"
+									placeholder="coolweeb42"
+									autocomplete="username"
+									autocapitalize="none"
+									autocorrect="off"
+									spellcheck="false"
+									maxlength="20"
+									required
+									bind:value={username}
+								/>
+							</div>
+							<div class="flex flex-col gap-1.5 c-1l8dgc0">
+								<label
+									for="reg-password"
 									class="text-[11px] font-semibold tracking-widest text-gray-500 uppercase c-1l8dgc0"
 									>Password</label
 								>
-								<button
-									type="button"
-									class="text-[11px] font-medium text-primary hover:underline c-1l8dgc0"
-									>Forgot Password?</button
-								>
-							</div>
-							<div class="relative c-1l8dgc0">
-								<input
-									data-slot="input"
-									class="flex w-full min-w-0 rounded-md border px-3 py-1 text-base shadow-xs outline-none selection:bg-primary selection:text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50 md:text-sm dark:bg-input/30 h-11 border-white/[0.08] bg-[#0a0b10] pr-10 text-white transition-colors placeholder:text-gray-500 focus:bg-[#0d0e15] focus:ring-0 c-18rf843"
-									type={showPassword ? 'text' : 'password'}
-									id="login-password"
-									name="password"
-									autocomplete="current-password"
-									placeholder="••••••••"
-									required
-									bind:value={password}
-								/>
-								<button
-									type="button"
-									class="absolute top-1/2 right-3 -translate-y-1/2 text-gray-600 transition-colors hover:text-gray-300 c-1l8dgc0"
-									aria-label={showPassword ? 'Hide password' : 'Show password'}
-									onclick={() => (showPassword = !showPassword)}
-								>
-									<svg
-										xmlns="http://www.w3.org/2000/svg"
-										width="24"
-										height="24"
-										viewBox="0 0 24 24"
-										fill="none"
-										stroke="currentColor"
-										stroke-width="2"
-										stroke-linecap="round"
-										stroke-linejoin="round"
-										aria-hidden="true"
-										class="lucide-icon lucide lucide-eye size-4"
-										><path
-											d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"
-										></path><circle cx="12" cy="12" r="3"></circle></svg
+								<div class="relative c-1l8dgc0">
+									<input
+										class="h-11 w-full rounded-md border border-white/[0.08] bg-[#0a0b10] px-3 pr-10 text-white placeholder:text-gray-500 focus:ring-0 c-18rf843"
+										type={showRegPassword ? 'text' : 'password'}
+										id="reg-password"
+										name="password"
+										placeholder="••••••••"
+										autocomplete="new-password"
+										required
+										bind:value={password}
+									/>
+									<button
+										type="button"
+										class="absolute top-1/2 right-3 -translate-y-1/2 text-gray-600 transition-colors hover:text-gray-300 c-1l8dgc0"
+										aria-label={showRegPassword ? 'Hide password' : 'Show password'}
+										onclick={() => (showRegPassword = !showRegPassword)}
 									>
-								</button>
+										<svg
+											xmlns="http://www.w3.org/2000/svg"
+											width="24"
+											height="24"
+											viewBox="0 0 24 24"
+											fill="none"
+											stroke="currentColor"
+											stroke-width="2"
+											stroke-linecap="round"
+											stroke-linejoin="round"
+											aria-hidden="true"
+											class="lucide-icon lucide lucide-eye size-4"
+											><path
+												d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"
+											></path><circle cx="12" cy="12" r="3"></circle></svg
+										>
+									</button>
+								</div>
 							</div>
-						</div>
-
-						{#if message && tab === 'login'}
-							<div
-								class="mt-2 rounded-md border border-red-500/20 bg-red-500/10 px-3 py-2 text-xs text-red-400 c-1l8dgc0"
-								role="alert"
-							>
-								{message}
-							</div>
-						{/if}
-
-						<button type="submit" class="auth-submit c-1l8dgc0" disabled={busy}>
-							{busy ? 'Signing in…' : 'Sign In'}
-						</button>
-
-						<p class="mt-1 text-center text-xs text-gray-500 c-1l8dgc0">
-							Don't have an account?
-							<button
-								type="button"
-								class="ml-1 text-primary transition-colors hover:underline c-1l8dgc0"
-								onclick={() => (tab = 'register')}>Sign up</button
-							>
-						</p>
-					</form>
-				</div>
-
-				<div
-					class="w-full px-7 pt-7 pb-7 c-1l8dgc0"
-					class:hidden={tab !== 'register'}
-					inert={tab !== 'register'}
-				>
-					<div class="mb-5 c-1l8dgc0">
-						<div class="text-2xl font-black tracking-tight text-white">Join Re:ANIME</div>
-						<p class="mt-1 text-sm text-gray-500 c-1l8dgc0">Start your anime journey today.</p>
-					</div>
-
-					<div class="auth-tabs c-1l8dgc0">
-						<button
-							type="button"
-							class="auth-tab c-1l8dgc0"
-							class:is-active={tab === 'login'}
-							onclick={() => (tab = 'login')}>Sign In</button
-						>
-						<button
-							type="button"
-							class="auth-tab c-1l8dgc0"
-							class:is-active={tab === 'register'}
-							onclick={() => (tab = 'register')}>Create Account</button
-						>
-					</div>
-
-					<form class="flex flex-col gap-3.5 c-1l8dgc0" onsubmit={submitRegister}>
-						<div class="flex flex-col gap-1.5 c-1l8dgc0">
-							<label
-								for="reg-email"
-								class="text-[11px] font-semibold tracking-widest text-gray-500 uppercase c-1l8dgc0"
-								>Email</label
-							>
-							<input
-								class="h-11 w-full rounded-md border border-white/[0.08] bg-[#0a0b10] px-3 pr-10 text-white placeholder:text-gray-500 focus:ring-0 c-18rf843"
-								type="email"
-								id="reg-email"
-								name="email"
-								placeholder="you@example.com"
-								autocomplete="email"
-								required
-								bind:value={email}
-							/>
-						</div>
-						<div class="flex flex-col gap-1.5 c-1l8dgc0">
-							<label
-								for="reg-username"
-								class="text-[11px] font-semibold tracking-widest text-gray-500 uppercase c-1l8dgc0"
-								>Username</label
-							>
-							<input
-								class="h-11 w-full rounded-md border border-white/[0.08] bg-[#0a0b10] px-3 pr-10 text-white placeholder:text-gray-500 focus:ring-0 c-18rf843"
-								type="text"
-								id="reg-username"
-								name="username"
-								placeholder="coolweeb42"
-								autocomplete="username"
-								autocapitalize="none"
-								autocorrect="off"
-								spellcheck="false"
-								maxlength="20"
-								required
-								bind:value={username}
-							/>
-						</div>
-						<div class="flex flex-col gap-1.5 c-1l8dgc0">
-							<label
-								for="reg-password"
-								class="text-[11px] font-semibold tracking-widest text-gray-500 uppercase c-1l8dgc0"
-								>Password</label
-							>
-							<div class="relative c-1l8dgc0">
-								<input
-									class="h-11 w-full rounded-md border border-white/[0.08] bg-[#0a0b10] px-3 pr-10 text-white placeholder:text-gray-500 focus:ring-0 c-18rf843"
-									type={showRegPassword ? 'text' : 'password'}
-									id="reg-password"
-									name="password"
-									placeholder="••••••••"
-									autocomplete="new-password"
-									required
-									bind:value={password}
-								/>
-								<button
-									type="button"
-									class="absolute top-1/2 right-3 -translate-y-1/2 text-gray-600 transition-colors hover:text-gray-300 c-1l8dgc0"
-									aria-label={showRegPassword ? 'Hide password' : 'Show password'}
-									onclick={() => (showRegPassword = !showRegPassword)}
-								>
-									<svg
-										xmlns="http://www.w3.org/2000/svg"
-										width="24"
-										height="24"
-										viewBox="0 0 24 24"
-										fill="none"
-										stroke="currentColor"
-										stroke-width="2"
-										stroke-linecap="round"
-										stroke-linejoin="round"
-										aria-hidden="true"
-										class="lucide-icon lucide lucide-eye size-4"
-										><path
-											d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"
-										></path><circle cx="12" cy="12" r="3"></circle></svg
-									>
-								</button>
-							</div>
-						</div>
-						<div class="flex flex-col gap-1.5 c-1l8dgc0">
-							<label
-								for="reg-confirm"
-								class="text-[11px] font-semibold tracking-widest text-gray-500 uppercase c-1l8dgc0"
-								>Confirm Password</label
-							>
-							<div class="relative c-1l8dgc0">
-								<input
-									class="h-11 w-full rounded-md border border-white/[0.08] bg-[#0a0b10] px-3 pr-10 text-white placeholder:text-gray-500 focus:ring-0 c-18rf843"
-									type={showRegConfirm ? 'text' : 'password'}
-									id="reg-confirm"
-									name="confirm-password"
-									placeholder="••••••••"
-									autocomplete="new-password"
-									required
-									bind:value={confirm}
-								/>
-								<button
-									type="button"
-									class="absolute top-1/2 right-3 -translate-y-1/2 text-gray-600 transition-colors hover:text-gray-300 c-1l8dgc0"
-									aria-label={showRegConfirm ? 'Hide password' : 'Show password'}
-									onclick={() => (showRegConfirm = !showRegConfirm)}
-								>
-									<svg
-										xmlns="http://www.w3.org/2000/svg"
-										width="24"
-										height="24"
-										viewBox="0 0 24 24"
-										fill="none"
-										stroke="currentColor"
-										stroke-width="2"
-										stroke-linecap="round"
-										stroke-linejoin="round"
-										aria-hidden="true"
-										class="lucide-icon lucide lucide-eye size-4"
-										><path
-											d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"
-										></path><circle cx="12" cy="12" r="3"></circle></svg
-									>
-								</button>
-							</div>
-						</div>
-
-						{#if needsInvite}
 							<div class="flex flex-col gap-1.5 c-1l8dgc0">
 								<label
-									for="reg-invite"
+									for="reg-confirm"
 									class="text-[11px] font-semibold tracking-widest text-gray-500 uppercase c-1l8dgc0"
-									>Invite code</label
+									>Confirm Password</label
 								>
-								<input
-									class="h-11 w-full rounded-md border border-white/[0.08] bg-[#0a0b10] px-3 text-white placeholder:text-gray-500 focus:ring-0 c-18rf843"
-									type="text"
-									id="reg-invite"
-									name="invite"
-									placeholder="Ask the owner for the code"
-									autocomplete="off"
-									spellcheck="false"
-									bind:value={inviteCode}
-								/>
-								<p class="form-hint c-vqvdfg">This site is invite-only right now.</p>
+								<div class="relative c-1l8dgc0">
+									<input
+										class="h-11 w-full rounded-md border border-white/[0.08] bg-[#0a0b10] px-3 pr-10 text-white placeholder:text-gray-500 focus:ring-0 c-18rf843"
+										type={showRegConfirm ? 'text' : 'password'}
+										id="reg-confirm"
+										name="confirm-password"
+										placeholder="••••••••"
+										autocomplete="new-password"
+										required
+										bind:value={confirm}
+									/>
+									<button
+										type="button"
+										class="absolute top-1/2 right-3 -translate-y-1/2 text-gray-600 transition-colors hover:text-gray-300 c-1l8dgc0"
+										aria-label={showRegConfirm ? 'Hide password' : 'Show password'}
+										onclick={() => (showRegConfirm = !showRegConfirm)}
+									>
+										<svg
+											xmlns="http://www.w3.org/2000/svg"
+											width="24"
+											height="24"
+											viewBox="0 0 24 24"
+											fill="none"
+											stroke="currentColor"
+											stroke-width="2"
+											stroke-linecap="round"
+											stroke-linejoin="round"
+											aria-hidden="true"
+											class="lucide-icon lucide lucide-eye size-4"
+											><path
+												d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"
+											></path><circle cx="12" cy="12" r="3"></circle></svg
+										>
+									</button>
+								</div>
 							</div>
-						{/if}
 
-						{#if turnstileSiteKey}
-							<!-- Second lock: rendered only when the deployment has both keys. -->
-							<div class="turnstile-slot" bind:this={turnstileEl}></div>
-							{#if turnstileError}
-								<p class="form-hint c-vqvdfg">Bot check failed — reload the dialog to try again.</p>
+							{#if needsInvite}
+								<div class="flex flex-col gap-1.5 c-1l8dgc0">
+									<label
+										for="reg-invite"
+										class="text-[11px] font-semibold tracking-widest text-gray-500 uppercase c-1l8dgc0"
+										>Invite code</label
+									>
+									<input
+										class="h-11 w-full rounded-md border border-white/[0.08] bg-[#0a0b10] px-3 text-white placeholder:text-gray-500 focus:ring-0 c-18rf843"
+										type="text"
+										id="reg-invite"
+										name="invite"
+										placeholder="Ask the owner for the code"
+										autocomplete="off"
+										spellcheck="false"
+										bind:value={inviteCode}
+									/>
+									<p class="form-hint c-vqvdfg">This site is invite-only right now.</p>
+								</div>
 							{/if}
-						{/if}
 
-						<div
-							class="verify-strip c-1l8dgc0"
-							class:is-solved={verify === 'solved'}
-							class:is-error={verify === 'error'}
-							role="status"
-							aria-live="polite"
-						>
-							{#if verify === 'solved'}
-								<svg
-									xmlns="http://www.w3.org/2000/svg"
-									width="14"
-									height="14"
-									viewBox="0 0 24 24"
-									fill="none"
-									stroke="currentColor"
-									stroke-width="2.5"
-									stroke-linecap="round"
-									stroke-linejoin="round"
-									aria-hidden="true"
-									class="lucide-icon lucide lucide-check"><path d="M20 6 9 17l-5-5"></path></svg
-								>
-								<span>Verified — you're human</span>
-							{:else if verify === 'error'}
-								<svg
-									xmlns="http://www.w3.org/2000/svg"
-									width="14"
-									height="14"
-									viewBox="0 0 24 24"
-									fill="none"
-									stroke="currentColor"
-									stroke-width="2.5"
-									stroke-linecap="round"
-									stroke-linejoin="round"
-									aria-hidden="true"
-									class="lucide-icon lucide lucide-triangle-alert"
-									><path
-										d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"
-									></path><path d="M12 9v4"></path><path d="M12 17h.01"></path></svg
-								>
-								<span
-									>Check failed — <button type="button" class="underline" onclick={solveHuman}
-										>retry</button
-									></span
-								>
-							{:else}
-								<svg
-									xmlns="http://www.w3.org/2000/svg"
-									width="14"
-									height="14"
-									viewBox="0 0 24 24"
-									fill="none"
-									stroke="currentColor"
-									stroke-width="2.5"
-									stroke-linecap="round"
-									aria-hidden="true"
-									class="animate-spin lucide-icon lucide lucide-loader-circle"
-									><path d="M21 12a9 9 0 1 1-6.219-8.56"></path></svg
-								>
-								<span>Verifying you're human…</span>
+							{#if turnstileSiteKey}
+								<!-- Second lock: rendered only when the deployment has both keys. -->
+								<div class="turnstile-slot" bind:this={turnstileEl}></div>
+								{#if turnstileError}
+									<p class="form-hint c-vqvdfg">
+										Bot check failed — reload the dialog to try again.
+									</p>
+								{/if}
 							{/if}
-							<span
-								class="ml-auto text-[0.62rem] font-semibold tracking-widest uppercase opacity-80"
-								>Cloudflare</span
-							>
-						</div>
 
-						{#if message}
 							<div
-								class="rounded-md border border-red-500/20 bg-red-500/10 px-3 py-2 text-xs text-red-400 c-1l8dgc0"
-								role="alert"
+								class="verify-strip c-1l8dgc0"
+								class:is-solved={verify === 'solved'}
+								class:is-error={verify === 'error'}
+								role="status"
+								aria-live="polite"
 							>
-								{message}
+								{#if verify === 'solved'}
+									<svg
+										xmlns="http://www.w3.org/2000/svg"
+										width="14"
+										height="14"
+										viewBox="0 0 24 24"
+										fill="none"
+										stroke="currentColor"
+										stroke-width="2.5"
+										stroke-linecap="round"
+										stroke-linejoin="round"
+										aria-hidden="true"
+										class="lucide-icon lucide lucide-check"><path d="M20 6 9 17l-5-5"></path></svg
+									>
+									<span>Verified — you're human</span>
+								{:else if verify === 'error'}
+									<svg
+										xmlns="http://www.w3.org/2000/svg"
+										width="14"
+										height="14"
+										viewBox="0 0 24 24"
+										fill="none"
+										stroke="currentColor"
+										stroke-width="2.5"
+										stroke-linecap="round"
+										stroke-linejoin="round"
+										aria-hidden="true"
+										class="lucide-icon lucide lucide-triangle-alert"
+										><path
+											d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"
+										></path><path d="M12 9v4"></path><path d="M12 17h.01"></path></svg
+									>
+									<span
+										>Check failed — <button type="button" class="underline" onclick={solveHuman}
+											>retry</button
+										></span
+									>
+								{:else}
+									<svg
+										xmlns="http://www.w3.org/2000/svg"
+										width="14"
+										height="14"
+										viewBox="0 0 24 24"
+										fill="none"
+										stroke="currentColor"
+										stroke-width="2.5"
+										stroke-linecap="round"
+										aria-hidden="true"
+										class="animate-spin lucide-icon lucide lucide-loader-circle"
+										><path d="M21 12a9 9 0 1 1-6.219-8.56"></path></svg
+									>
+									<span>Verifying you're human…</span>
+								{/if}
+								<span
+									class="ml-auto text-[0.62rem] font-semibold tracking-widest uppercase opacity-80"
+									>Cloudflare</span
+								>
 							</div>
-						{/if}
 
-						<button
-							type="submit"
-							class="auth-submit c-1l8dgc0"
-							disabled={busy || verify !== 'solved'}
-						>
-							{busy ? 'Creating…' : 'Create Account'}
-						</button>
-						<p class="mt-1 text-center text-xs text-gray-500 c-1l8dgc0">
-							Already have an account?
+							{#if message}
+								<div
+									class="rounded-md border border-red-500/20 bg-red-500/10 px-3 py-2 text-xs text-red-400 c-1l8dgc0"
+									role="alert"
+								>
+									{message}
+								</div>
+							{/if}
+
 							<button
-								type="button"
-								class="ml-1 text-primary transition-colors hover:underline c-1l8dgc0"
-								onclick={() => (tab = 'login')}>Sign in</button
+								type="submit"
+								class="auth-submit c-1l8dgc0"
+								disabled={busy || verify !== 'solved'}
 							>
-						</p>
-					</form>
+								{busy ? 'Creating…' : 'Create Account'}
+							</button>
+							<p class="mt-1 text-center text-xs text-gray-500 c-1l8dgc0">
+								Already have an account?
+								<button
+									type="button"
+									class="ml-1 text-primary transition-colors hover:underline c-1l8dgc0"
+									onclick={() => (tab = 'login')}>Sign in</button
+								>
+							</p>
+						</form>
+					</div>
 				</div>
 			</div>
-		</div>
 
-		<button
-			type="button"
-			class="absolute top-3 right-3 z-10 text-gray-500 transition-colors hover:text-white"
-			aria-label="Close"
-			onclick={close}
-		>
-			<svg
-				xmlns="http://www.w3.org/2000/svg"
-				width="24"
-				height="24"
-				viewBox="0 0 24 24"
-				fill="none"
-				stroke="currentColor"
-				stroke-width="2"
-				stroke-linecap="round"
-				stroke-linejoin="round"
-				aria-hidden="true"
-				class="size-4"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg
+			<button
+				type="button"
+				class="absolute top-3 right-3 z-10 text-gray-500 transition-colors hover:text-white"
+				aria-label="Close"
+				onclick={close}
 			>
-		</button>
-	</div>
-{/if}
+				<svg
+					xmlns="http://www.w3.org/2000/svg"
+					width="24"
+					height="24"
+					viewBox="0 0 24 24"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="2"
+					stroke-linecap="round"
+					stroke-linejoin="round"
+					aria-hidden="true"
+					class="size-4"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg
+				>
+			</button>
+		</div>
+	{/if}
 </div>
-
