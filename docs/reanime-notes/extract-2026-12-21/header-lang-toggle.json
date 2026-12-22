@@ -1,0 +1,62 @@
+{
+ "before": {
+  "html": "<button type=\"button\" class=\"title-lang mr-1 c-1xr3cp0\" aria-pressed=\"false\" aria-label=\"EN JP: anime titles in English. Switch to Japanese (romaji)\" title=\"Titles: English\"><span class=\"title-lang-thumb c-1xr3cp0\" aria-hidden=\"true\"></span> <span class=\"title-lang-opt c-1xr3cp0 on\">EN</span> <span class=\"title-lang-opt c-1xr3cp0\">JP</span></button>",
+  "rect": [
+   1218,
+   28,
+   63,
+   24
+  ],
+  "spans": [
+   {
+    "text": "",
+    "cls": "title-lang-thumb c-1xr3cp0",
+    "color": "rgb(255, 255, 255)"
+   },
+   {
+    "text": "EN",
+    "cls": "title-lang-opt c-1xr3cp0 on",
+    "color": "rgb(255, 255, 255)"
+   },
+   {
+    "text": "JP",
+    "cls": "title-lang-opt c-1xr3cp0",
+    "color": "rgb(156, 163, 175)"
+   }
+  ],
+  "cookies": [
+   "APP_LOCALE=en"
+  ],
+  "url": "/@owner"
+ },
+ "after": {
+  "html": "<button type=\"button\" class=\"title-lang mr-1 c-1xr3cp0\" aria-pressed=\"true\" aria-label=\"EN JP: anime titles in Japanese (romaji). Switch to English\" title=\"Titles: Japanese (romaji)\"><span class=\"title-lang-thumb c-1xr3cp0 is-jp\" aria-hidden=\"true\"></span> <span class=\"title-lang-opt c-1xr3cp0\">EN</span> <span class=\"title-lang-opt c-1xr3cp0 on\">JP</span></button>",
+  "rect": [
+   1218,
+   28,
+   63,
+   24
+  ],
+  "spans": [
+   {
+    "text": "",
+    "cls": "title-lang-thumb c-1xr3cp0 is-jp",
+    "color": "rgb(255, 255, 255)"
+   },
+   {
+    "text": "EN",
+    "cls": "title-lang-opt c-1xr3cp0",
+    "color": "rgb(156, 163, 175)"
+   },
+   {
+    "text": "JP",
+    "cls": "title-lang-opt c-1xr3cp0 on",
+    "color": "rgb(255, 255, 255)"
+   }
+  ],
+  "cookies": [
+   "APP_LOCALE=en"
+  ],
+  "url": "/@owner"
+ }
+}

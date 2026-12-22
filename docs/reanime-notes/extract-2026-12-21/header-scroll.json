@@ -1,0 +1,440 @@
+{
+ "at0": [
+  {
+   "tag": "HEADER",
+   "cls": "hdr fixed top-0 right-0 left-0 z-[10000] border-b c-1xr3cp0 with-rail",
+   "position": "fixed",
+   "top": "0px",
+   "rect": [
+    0,
+    0,
+    1430,
+    81
+   ],
+   "transform": "none",
+   "opacity": "1",
+   "bg": "rgba(0, 0, 0, 0)",
+   "backdrop": "none",
+   "transition": "all",
+   "zIndex": "10000"
+  },
+  {
+   "tag": "ASIDE",
+   "cls": "sb c-1ivvt36 is-ready",
+   "position": "fixed",
+   "top": "81px",
+   "rect": [
+    0,
+    81,
+    64,
+    819
+   ],
+   "transform": "none",
+   "opacity": "1",
+   "bg": "rgba(0, 0, 0, 0)",
+   "backdrop": "none",
+   "transition": "transform 0.34s cubic-bezier(0.22, 0.9, 0.25, 1)",
+   "zIndex": "45"
+  },
+  {
+   "tag": "NAV",
+   "cls": "bn lg:hidden c-1hpruo1",
+   "position": "fixed",
+   "top": "auto",
+   "rect": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "transform": "none",
+   "opacity": "1",
+   "bg": "rgba(5, 6, 10, 0.78)",
+   "backdrop": "blur(20px) saturate(1.25)",
+   "transition": "opacity 0.2s",
+   "zIndex": "5000"
+  },
+  {
+   "tag": "DIV",
+   "cls": "gc-scrim c-87anbi",
+   "position": "fixed",
+   "top": "0px",
+   "rect": [
+    0,
+    0,
+    1430,
+    900
+   ],
+   "transform": "none",
+   "opacity": "0",
+   "bg": "rgba(2, 3, 5, 0.5)",
+   "backdrop": "none",
+   "transition": "opacity 0.3s, visibility 0s linear 0.3s",
+   "zIndex": "10005"
+  },
+  {
+   "tag": "DIV",
+   "cls": "gc-matte c-87anbi",
+   "position": "fixed",
+   "top": "0px",
+   "rect": [
+    0,
+    0,
+    1430,
+    900
+   ],
+   "transform": "none",
+   "opacity": "1",
+   "bg": "rgba(0, 0, 0, 0)",
+   "backdrop": "none",
+   "transition": "transform 0.46s cubic-bezier(0.22, 0.9, 0.25, 1), visibility 0s linear 0.46s",
+   "zIndex": "10010"
+  },
+  {
+   "tag": "DIV",
+   "cls": "gc-frame c-87anbi",
+   "position": "fixed",
+   "top": "11px",
+   "rect": [
+    15,
+    11,
+    1400,
+    475
+   ],
+   "transform": "none",
+   "opacity": "0",
+   "bg": "rgba(0, 0, 0, 0)",
+   "backdrop": "none",
+   "transition": "opacity 0.15s",
+   "zIndex": "10030"
+  },
+  {
+   "tag": "DIV",
+   "cls": "gc-floor c-87anbi",
+   "position": "fixed",
+   "top": "0px",
+   "rect": [
+    0,
+    900,
+    1430,
+    900
+   ],
+   "transform": "matrix(1, 0, 0, 1, 0, 900)",
+   "opacity": "1",
+   "bg": "rgb(0, 0, 0)",
+   "backdrop": "none",
+   "transition": "transform 0.46s cubic-bezier(0.22, 0.9, 0.25, 1), visibility 0s linear 0.46s",
+   "zIndex": "10035"
+  },
+  {
+   "tag": "DIV",
+   "cls": "gc-bar c-87anbi",
+   "position": "fixed",
+   "top": "866px",
+   "rect": [
+    0,
+    866,
+    1430,
+    34
+   ],
+   "transform": "matrix(1, 0, 0, 1, 0, 0)",
+   "opacity": "1",
+   "bg": "rgb(0, 0, 0)",
+   "backdrop": "none",
+   "transition": "transform 0.46s cubic-bezier(0.22, 0.9, 0.25, 1)",
+   "zIndex": "4990"
+  }
+ ],
+ "at600": [
+  {
+   "tag": "HEADER",
+   "cls": "hdr fixed top-0 right-0 left-0 z-[10000] border-b c-1xr3cp0 with-rail",
+   "position": "fixed",
+   "top": "0px",
+   "rect": [
+    0,
+    0,
+    1430,
+    81
+   ],
+   "transform": "none",
+   "opacity": "1",
+   "bg": "rgba(0, 0, 0, 0)",
+   "backdrop": "none",
+   "transition": "all",
+   "zIndex": "10000"
+  },
+  {
+   "tag": "ASIDE",
+   "cls": "sb c-1ivvt36 is-ready",
+   "position": "fixed",
+   "top": "81px",
+   "rect": [
+    0,
+    81,
+    64,
+    819
+   ],
+   "transform": "none",
+   "opacity": "1",
+   "bg": "rgba(0, 0, 0, 0)",
+   "backdrop": "none",
+   "transition": "transform 0.34s cubic-bezier(0.22, 0.9, 0.25, 1)",
+   "zIndex": "45"
+  },
+  {
+   "tag": "NAV",
+   "cls": "bn lg:hidden c-1hpruo1",
+   "position": "fixed",
+   "top": "auto",
+   "rect": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "transform": "none",
+   "opacity": "1",
+   "bg": "rgba(5, 6, 10, 0.78)",
+   "backdrop": "blur(20px) saturate(1.25)",
+   "transition": "opacity 0.2s",
+   "zIndex": "5000"
+  },
+  {
+   "tag": "DIV",
+   "cls": "gc-scrim c-87anbi",
+   "position": "fixed",
+   "top": "0px",
+   "rect": [
+    0,
+    0,
+    1430,
+    900
+   ],
+   "transform": "none",
+   "opacity": "0",
+   "bg": "rgba(2, 3, 5, 0.5)",
+   "backdrop": "none",
+   "transition": "opacity 0.3s, visibility 0s linear 0.3s",
+   "zIndex": "10005"
+  },
+  {
+   "tag": "DIV",
+   "cls": "gc-matte c-87anbi",
+   "position": "fixed",
+   "top": "0px",
+   "rect": [
+    0,
+    0,
+    1430,
+    900
+   ],
+   "transform": "none",
+   "opacity": "1",
+   "bg": "rgba(0, 0, 0, 0)",
+   "backdrop": "none",
+   "transition": "transform 0.46s cubic-bezier(0.22, 0.9, 0.25, 1), visibility 0s linear 0.46s",
+   "zIndex": "10010"
+  },
+  {
+   "tag": "DIV",
+   "cls": "gc-frame c-87anbi",
+   "position": "fixed",
+   "top": "11px",
+   "rect": [
+    15,
+    11,
+    1400,
+    475
+   ],
+   "transform": "none",
+   "opacity": "0",
+   "bg": "rgba(0, 0, 0, 0)",
+   "backdrop": "none",
+   "transition": "opacity 0.15s",
+   "zIndex": "10030"
+  },
+  {
+   "tag": "DIV",
+   "cls": "gc-floor c-87anbi",
+   "position": "fixed",
+   "top": "0px",
+   "rect": [
+    0,
+    900,
+    1430,
+    900
+   ],
+   "transform": "matrix(1, 0, 0, 1, 0, 900)",
+   "opacity": "1",
+   "bg": "rgb(0, 0, 0)",
+   "backdrop": "none",
+   "transition": "transform 0.46s cubic-bezier(0.22, 0.9, 0.25, 1), visibility 0s linear 0.46s",
+   "zIndex": "10035"
+  },
+  {
+   "tag": "DIV",
+   "cls": "gc-bar c-87anbi",
+   "position": "fixed",
+   "top": "866px",
+   "rect": [
+    0,
+    866,
+    1430,
+    34
+   ],
+   "transform": "matrix(1, 0, 0, 1, 0, 0)",
+   "opacity": "1",
+   "bg": "rgb(0, 0, 0)",
+   "backdrop": "none",
+   "transition": "transform 0.46s cubic-bezier(0.22, 0.9, 0.25, 1)",
+   "zIndex": "4990"
+  }
+ ],
+ "at1200": [
+  {
+   "tag": "HEADER",
+   "cls": "hdr fixed top-0 right-0 left-0 z-[10000] border-b c-1xr3cp0 with-rail",
+   "position": "fixed",
+   "top": "0px",
+   "rect": [
+    0,
+    0,
+    1430,
+    81
+   ],
+   "transform": "none",
+   "opacity": "1",
+   "bg": "rgba(0, 0, 0, 0)",
+   "backdrop": "none",
+   "transition": "all",
+   "zIndex": "10000"
+  },
+  {
+   "tag": "ASIDE",
+   "cls": "sb c-1ivvt36 is-ready",
+   "position": "fixed",
+   "top": "81px",
+   "rect": [
+    0,
+    81,
+    64,
+    819
+   ],
+   "transform": "none",
+   "opacity": "1",
+   "bg": "rgba(0, 0, 0, 0)",
+   "backdrop": "none",
+   "transition": "transform 0.34s cubic-bezier(0.22, 0.9, 0.25, 1)",
+   "zIndex": "45"
+  },
+  {
+   "tag": "NAV",
+   "cls": "bn lg:hidden c-1hpruo1",
+   "position": "fixed",
+   "top": "auto",
+   "rect": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "transform": "none",
+   "opacity": "1",
+   "bg": "rgba(5, 6, 10, 0.78)",
+   "backdrop": "blur(20px) saturate(1.25)",
+   "transition": "opacity 0.2s",
+   "zIndex": "5000"
+  },
+  {
+   "tag": "DIV",
+   "cls": "gc-scrim c-87anbi",
+   "position": "fixed",
+   "top": "0px",
+   "rect": [
+    0,
+    0,
+    1430,
+    900
+   ],
+   "transform": "none",
+   "opacity": "0",
+   "bg": "rgba(2, 3, 5, 0.5)",
+   "backdrop": "none",
+   "transition": "opacity 0.3s, visibility 0s linear 0.3s",
+   "zIndex": "10005"
+  },
+  {
+   "tag": "DIV",
+   "cls": "gc-matte c-87anbi",
+   "position": "fixed",
+   "top": "0px",
+   "rect": [
+    0,
+    0,
+    1430,
+    900
+   ],
+   "transform": "none",
+   "opacity": "1",
+   "bg": "rgba(0, 0, 0, 0)",
+   "backdrop": "none",
+   "transition": "transform 0.46s cubic-bezier(0.22, 0.9, 0.25, 1), visibility 0s linear 0.46s",
+   "zIndex": "10010"
+  },
+  {
+   "tag": "DIV",
+   "cls": "gc-frame c-87anbi",
+   "position": "fixed",
+   "top": "11px",
+   "rect": [
+    15,
+    11,
+    1400,
+    475
+   ],
+   "transform": "none",
+   "opacity": "0",
+   "bg": "rgba(0, 0, 0, 0)",
+   "backdrop": "none",
+   "transition": "opacity 0.15s",
+   "zIndex": "10030"
+  },
+  {
+   "tag": "DIV",
+   "cls": "gc-floor c-87anbi",
+   "position": "fixed",
+   "top": "0px",
+   "rect": [
+    0,
+    900,
+    1430,
+    900
+   ],
+   "transform": "matrix(1, 0, 0, 1, 0, 900)",
+   "opacity": "1",
+   "bg": "rgb(0, 0, 0)",
+   "backdrop": "none",
+   "transition": "transform 0.46s cubic-bezier(0.22, 0.9, 0.25, 1), visibility 0s linear 0.46s",
+   "zIndex": "10035"
+  },
+  {
+   "tag": "DIV",
+   "cls": "gc-bar c-87anbi",
+   "position": "fixed",
+   "top": "866px",
+   "rect": [
+    0,
+    866,
+    1430,
+    34
+   ],
+   "transform": "matrix(1, 0, 0, 1, 0, 0)",
+   "opacity": "1",
+   "bg": "rgb(0, 0, 0)",
+   "backdrop": "none",
+   "transition": "transform 0.46s cubic-bezier(0.22, 0.9, 0.25, 1)",
+   "zIndex": "4990"
+  }
+ ]
+}

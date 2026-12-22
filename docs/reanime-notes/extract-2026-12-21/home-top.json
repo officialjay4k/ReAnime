@@ -1,0 +1,96 @@
+{
+ "title": "Re:ANIME — Stream Anime Free Online",
+ "bodyBg": "rgb(0, 0, 0)",
+ "navLinks": [
+  {
+   "tag": "BUTTON",
+   "text": "Filter",
+   "rect": [
+    1041,
+    363,
+    89,
+    36
+   ]
+  },
+  {
+   "tag": "A",
+   "text": "One Piece",
+   "rect": [
+    572,
+    434,
+    64,
+    21
+   ]
+  },
+  {
+   "tag": "A",
+   "text": "Solo Leveling",
+   "rect": [
+    640,
+    434,
+    83,
+    21
+   ]
+  },
+  {
+   "tag": "A",
+   "text": "Jujutsu Kaisen",
+   "rect": [
+    727,
+    434,
+    91,
+    21
+   ]
+  },
+  {
+   "tag": "A",
+   "text": "Oshi No Ko",
+   "rect": [
+    822,
+    434,
+    70,
+    21
+   ]
+  },
+  {
+   "tag": "A",
+   "text": "Mashle",
+   "rect": [
+    896,
+    434,
+    45,
+    21
+   ]
+  },
+  {
+   "tag": "A",
+   "text": "Watch now",
+   "rect": [
+    518,
+    488,
+    174,
+    52
+   ]
+  },
+  {
+   "tag": "A",
+   "text": "View Schedule Sc",
+   "rect": [
+    708,
+    487,
+    205,
+    54
+   ]
+  },
+  {
+   "tag": "A",
+   "text": "Explore the Cata",
+   "rect": [
+    227,
+    2350,
+    159,
+    20
+   ]
+  }
+ ]
+}

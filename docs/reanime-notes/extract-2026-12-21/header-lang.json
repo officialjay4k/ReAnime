@@ -1,0 +1,28 @@
+[
+ {
+  "tag": "A",
+  "text": "en",
+  "href": "/",
+  "rect": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "cls": "c-1fpe2v8",
+  "parentCls": "c-1fpe2v8"
+ },
+ {
+  "tag": "A",
+  "text": "it",
+  "href": "/it/",
+  "rect": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "cls": "c-1fpe2v8",
+  "parentCls": "c-1fpe2v8"
+ }
+]

@@ -1,0 +1,52 @@
+{
+ "ref": {
+  "label": "ref",
+  "before": [
+   "Nia Liston: The Merciless Maiden A great",
+   "The Cold Sato-san is Only Sweet to Me Sa",
+   "Battle Spirits [Re] Zekkai No Ku Keio 3,",
+   "Super Psychic Policeman Chojo The ultima",
+   "Suikoden Riliu and Jowy have always foug",
+   "The Laid-Off Cheat-Granting Mage Enjoys "
+  ],
+  "after": [
+   "Kyouran Reijou Nia Liston A great hero l",
+   "Shiotaiou no Satou-san ga Ore ni dake Am",
+   "Battle Spirits [Re] Zekkai no Kuu Keio 3",
+   "Choujun! Choujou Senpai The ultimate pol",
+   "Gensou Suikoden Riliu and Jowy have alwa",
+   "Tsuihou Sareta Cheat Fuyo Majutsushi wa "
+  ],
+  "storage": [
+   [
+    "project_r_romaji_titles",
+    "1"
+   ]
+  ]
+ },
+ "ours": {
+  "label": "ours",
+  "before": [
+   "Nia Liston: The Merciless Maiden No desc",
+   "The Cold Sato-san is Only Sweet to Me No",
+   "Battle Spirits [Re] Zekkai No Ku No desc",
+   "Super Psychic Policeman Chojo No descrip",
+   "Suikoden No description available Action",
+   "The Laid-Off Cheat-Granting Mage Enjoys "
+  ],
+  "after": [
+   "Kyouran Reijou Nia Liston No description",
+   "Shiotaiou no Satou-san ga Ore ni dake Am",
+   "Battle Spirits [Re] Zekkai no Kuu No des",
+   "Choujun! Choujou Senpai No description a",
+   "Gensou Suikoden No description available",
+   "Tsuihou Sareta Cheat Fuyo Majutsushi wa "
+  ],
+  "storage": [
+   [
+    "project_r_romaji_titles",
+    "1"
+   ]
+  ]
+ }
+}

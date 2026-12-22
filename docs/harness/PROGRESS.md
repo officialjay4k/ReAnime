@@ -4807,3 +4807,19 @@ headings the boxes are identical — 72 x 32 at 390 and 91 x 36 at 768 — and e
 computed text property matches, including the class list. Recorded in
 `docs/parity/PROFILE.md`, along with the note that the reference measures 102 px or
 91 px depending on whether its web font has settled.
+
+## Header title toggle — closed as already matching
+
+The `EN / JP` control is a single `title-lang` button: a thumb that slides by
+`transform .25s cubic-bezier(.2,.8,.2,1)`, `aria-pressed` and `title` that flip,
+and a `localStorage` key `project_r_romaji_titles` = `"1"`. Ours is the same
+element with the same classes and even produces the same romaji strings on
+`/schedule`. The header itself is `fixed` and never fades on scroll — measured
+`transform: none`, `opacity: 1` at y = 0, 600 and 1200 — and our box lands on the
+same 1430 x 81 rectangle with the rail starting at y = 81. Recorded in
+`docs/parity/HEADER.md`.
+
+**Next.** New lead from that probe, queued as #12: our schedule cards print
+"No description available" where the reference prints the synopsis. That is a
+catalog data gap, so the next step is to find where the synopsis is dropped between
+the source fetch and the card.

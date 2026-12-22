@@ -1,39 +1,29 @@
 import { chromium } from 'playwright';
 import { writeFileSync } from 'node:fs';
-const SITE = 'https://reanime.cz';
-const b = await chromium.launch();
-const shot = async (url, login) => {
-  const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
-  await p.goto(url, { waitUntil: 'domcontentloaded' });
+const run = async (label, url, login) => {
+  const b = await chromium.launch();
+  const c = await b.newContext({ viewport: { width: 1440, height: 900 } });
+  const p = await c.newPage();
+  await p.goto(url, { waitUntil: 'networkidle' });
   if (login) {
     await p.evaluate(async ([u, pw]) => {
       await fetch('/api/v1/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, credentials: 'include', body: JSON.stringify({ identifier: u, password: pw }) });
     }, [process.env.LU, process.env.LP]);
-    await p.goto(url, { waitUntil: 'domcontentloaded' });
+    await p.goto(url, { waitUntil: 'networkidle' });
   }
+  await p.waitForTimeout(3500);
+  const titles = () => p.evaluate(() =>
+    [...document.querySelectorAll('a[href*="/anime/"]')].slice(0, 6).map((a) => (a.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 40)).filter(Boolean)
+  );
+  const before = await titles();
+  await p.evaluate(() => [...document.querySelectorAll('button')].find((x) => /^EN\s*JP$/.test(x.textContent.trim()))?.click());
   await p.waitForTimeout(2500);
-  return p;
+  const after = await titles();
+  const storage = await p.evaluate(() => Object.entries(localStorage).filter(([k]) => /title|lang|romaji/i.test(k)));
+  await b.close();
+  return { label, before, after, storage };
 };
-const widths = {};
-for (const width of [390, 768]) {
-  for (const [label, url, login] of [
-    ['ref', `${SITE}/@owner`, true],
-    ['ours', 'http://localhost:12001/@qaactivity2', false]
-  ]) {
-    const p = await shot(url, login);
-    await p.setViewportSize({ width, height: 900 });
-    await p.waitForTimeout(400);
-    // Same string, same computed typography: only then are the widths comparable.
-    const m = await p.evaluate(() => {
-      const h = document.querySelector('h1');
-      h.textContent = 'owner';
-      const r = h.getBoundingClientRect();
-      return { w: Math.round(r.width), h: Math.round(r.height), size: getComputedStyle(h).fontSize };
-    });
-    widths[`${label}-${width}`] = m;
-    await p.close();
-  }
-}
-writeFileSync('/tmp/h1-same-text.json', JSON.stringify(widths, null, 1));
-console.log(JSON.stringify(widths));
-await b.close();
+const ref = await run('ref', 'https://reanime.cz/schedule', false);
+const ours = await run('ours', 'http://localhost:12001/schedule', false);
+writeFileSync('docs/reanime-notes/extract-2026-12-21/title-lang-effect.json', JSON.stringify({ ref, ours }, null, 1));
+console.log(JSON.stringify({ ref, ours }).slice(0, 1600));
