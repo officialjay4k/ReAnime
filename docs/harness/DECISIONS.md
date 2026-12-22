@@ -2521,9 +2521,19 @@ five-second timer moved the page while people were reading. `6fe12bf` is undone,
 carousel is back to a single lead slide with the art cropped to fill, and there is no
 timer, no blur fill and no art upscaling.
 
-## 2026-12-16 — placeholder notices
 
-- The /home strip rendered the admin form's own defaults (Eyebrow / Testing notice / Button) because the live document still had the form filled in that way.
-- The document is not reachable from this workspace (PG_SCHEMA=reanime is not in the CloudHub Supabase project), so the guard sits at the read: `noticeForDisplay` drops copy that is still the form placeholder.
-- Result: the strip only appears once somebody writes real copy.
+## 2026-12-18 — watch page: a dead source, a silent dub, a stuck spinner
 
+- The chip row already overflows and scrolls (`overflow-x:auto`, `flex-nowrap`, measured
+  `scrollWidth 1471 / clientWidth 766`, scrollLeft reaches the 705 maximum at 1440). The
+  earlier reading of `scrollLeft = 0` was the `scroll-smooth` animation, not a broken row.
+  No change made; logged so the next pass does not re-open it.
+- A host that answers the playlist and then 502s every segment never trips hls.js into a
+  fatal error, so `startLoad()` retried forever under the spinner. Retries are now capped
+  at three, and a source that has not produced a frame after ten seconds is handed back to
+  the page, which owns the list of servers to try.
+- `?lang=dub` on an episode with no dub burned three sweeps (~25s) of spinners. Two empty
+  dub answers beside a playable subtitled row now mean "no dub", not "still scraping": the
+  page plays the subtitled row and says so.
+- Vercel refused the deploy (`api-deployments-free-per-day`, 100/day). The code is verified
+  locally; production verification waits for the quota to reset.

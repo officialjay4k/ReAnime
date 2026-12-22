@@ -16,6 +16,7 @@
 		startAt = 0,
 		onprogress,
 		onended,
+		onstall,
 		onnext,
 		onprev,
 		ontheater,
@@ -40,6 +41,8 @@
 		startAt?: number;
 		onprogress?: (time: number, duration: number, pct: number) => void;
 		onended?: () => void;
+		/** The source answered but never produced a frame; the page owns the next server. */
+		onstall?: () => void;
 		onnext?: () => void;
 		onprev?: () => void;
 		ontheater?: () => void;
@@ -100,6 +103,7 @@
 	let subToast: HTMLDivElement | undefined = $state();
 	let art: Artplayer | null = null;
 	let hls: Hls | null = null;
+	let stallTimer: ReturnType<typeof setTimeout> | null = null;
 
 	/**
 	 * Imperative hooks for a watch party: the host drives, everyone else is moved
@@ -460,13 +464,23 @@
 		}
 		if (subToast) subToast.style.display = 'flex';
 		art.subtitle.show = true;
+		// The caption fetch has no deadline of its own, and a host that never answers
+		// would keep the toast up for as long as the tab is open.
+		const hideToast = () => {
+			if (subToast) subToast.style.display = 'none';
+		};
+		const deadline = setTimeout(() => {
+			hideToast();
+			if (art) art.notice.show = 'That subtitle track did not load in time.';
+		}, 8_000);
 		void art.subtitle
 			.switch(url, { name: label, type: 'vtt', escape: false })
 			.catch(() => {
 				if (art) art.notice.show = 'That subtitle track did not load.';
 			})
 			.finally(() => {
-				if (subToast) subToast.style.display = 'none';
+				clearTimeout(deadline);
+				hideToast();
 			});
 	}
 
@@ -845,9 +859,23 @@
 			art.hotkey.add('n', () => onnext?.());
 			art.hotkey.add('p', () => onprev?.());
 			art.hotkey.add('t', () => ontheater?.());
+
+			// hls.js retries a dead segment host without ever declaring the load fatal, and
+			// the viewer sits under the loading overlay the whole time. A source that has not
+			// produced a frame after twelve seconds is treated as broken.
+			stallTimer = setTimeout(() => {
+				if (disposed || generation !== playerGeneration) return;
+				const video = art?.video;
+				if (video && video.readyState >= 2) return;
+				onstall?.();
+			}, 12_000);
 		})();
 
 		return () => {
+			if (stallTimer) {
+				clearTimeout(stallTimer);
+				stallTimer = null;
+			}
 			disposed = true;
 			// A server or language swap rebuilds the player; keep the viewer where they
 			// were instead of restarting the episode.

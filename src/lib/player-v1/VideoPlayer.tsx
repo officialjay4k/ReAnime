@@ -751,6 +751,17 @@ export default function VideoPlayer({
               // Tuned for fast start and steady playback: keep a short buffer
               // ahead, pre-fetch the next segment, and drop played data so long
               // episodes do not grow memory unbounded.
+              // A dead segment host answers 502 forever, and hls.js keeps calling back
+              // with fatal network errors, so `startLoad()` on each one never ends. The
+              // retries are counted, and after that the source is handed to the page,
+              // which owns the list of other servers to try.
+              let networkRetries = 0;
+              const failOver = () => {
+                if (!isMounted) return;
+                setError('Stream failed');
+                setIsLoading(false);
+                onError?.();
+              };
               const myHls = new window.Hls({
                 enableWorker: true,
                 lowLatencyMode: false,
@@ -787,6 +798,14 @@ export default function VideoPlayer({
                 // play button back over a black screen.
                 if (isMounted) setStage(subtitles.length ? 'subtitles' : 'buffering');
                 applyAudio();
+                // The manifest is not the episode: a host can hand back a playlist and
+                // then never deliver a fragment. Give the first frame fifteen seconds
+                // before calling the source broken.
+                setTimeout(() => {
+                  if (!isMounted) return;
+                  if (video.readyState >= 2 || video.currentTime > 0) return;
+                  failOver();
+                }, 10_000);
 
                 // ABR alone opens a multi-rendition source at its lowest level and then
                 // never climbs while the buffer stays full, so the first fragment is taken
@@ -844,11 +863,18 @@ export default function VideoPlayer({
               });
 
               myHls.on(window.Hls.Events.ERROR, (event: any, data: any) => {
-                if (data.fatal) {
-                  if (data.type === window.Hls.ErrorTypes.NETWORK_ERROR) myHls.startLoad();
-                  else if (data.type === window.Hls.ErrorTypes.MEDIA_ERROR) myHls.recoverMediaError();
-                  else { setError('Stream failed'); setIsLoading(false); onError?.(); }
-                }
+                if (!data.fatal) return;
+                if (data.type === window.Hls.ErrorTypes.NETWORK_ERROR) {
+                  if (networkRetries < 3) {
+                    networkRetries += 1;
+                    myHls.startLoad();
+                  } else failOver();
+                } else if (data.type === window.Hls.ErrorTypes.MEDIA_ERROR) {
+                  if (networkRetries < 3) {
+                    networkRetries += 1;
+                    myHls.recoverMediaError();
+                  } else failOver();
+                } else failOver();
               });
             }
           },

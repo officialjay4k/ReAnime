@@ -85,6 +85,9 @@
 	// A dub link for an episode no provider dubs must still play something, and it must say
 	// which audio it fell back to instead of leaving a silent player behind.
 	let dubFallback = $state(false);
+	// Set when the source on screen never produced a frame and there was nothing to
+	// switch to; an episode that has sources must not read as one that has none.
+	let stalledSource = $state(false);
 	$effect(() => {
 		void epNumber;
 		booting = false;
@@ -253,6 +256,13 @@
 
 	// Every audio track is resolved once per episode, so the servers card can list
 	// SUB and DUB side by side the way the site does.
+	// The subtitled row is playable as soon as the document ships it, which is what makes
+	// an empty dub row a cosmetic miss rather than a reason to keep asking.
+	const subRowReady = (): boolean =>
+		(resolvedByKey.find((entry) => entry.key === `${anime?.anime_id}:${epNumber}:sub`)?.servers
+			.length ?? 0) > 0 ||
+		prefill.some((entry: any) => (entry.language ?? 'sub') === 'sub' && entry.hls);
+
 	async function resolveLang(target: string): Promise<void> {
 		const id = anime?.anime_id;
 		if (!id) return;
@@ -306,6 +316,10 @@
 					reason =
 						(error as { message?: string })?.message || 'The resolver did not answer in time.';
 				}
+
+				// Two empty dub answers beside a playable subtitled row mean this episode has
+				// no dub, not that a provider is still scraping.
+				if (!rows.length && target === 'dub' && attempt >= 1 && subRowReady()) break;
 			}
 			// An answer may only add buttons: a sweep that comes back shorter than the one before
 			// it is a provider still scraping, not a menu that shrank.
@@ -328,10 +342,33 @@
 			)
 				failure = (err as { message?: string })?.message || 'The resolver did not answer.';
 		} finally {
+			console.debug(
+				'[dubdbg]',
+				JSON.stringify({
+					target,
+					lang,
+					rows: rows.length,
+					retries: dubRetries.get(key) ?? 0,
+					subRows:
+						resolvedByKey.find((e) => e.key === `${id}:${epNumber}:sub`)?.servers.length ?? -1
+				})
+			);
 			// A failed resolve stays open so the next server pick asks again.
 			if (rows.length) {
 				done.add(key);
 				void sweepProviders(key, target);
+			} else if (
+				target === 'dub' &&
+				lang === 'dub' &&
+				((resolvedByKey.find((entry) => entry.key === `${id}:${epNumber}:sub`)?.servers.length ??
+					0) > 0 ||
+					prefill.some((entry: any) => (entry.language ?? 'sub') === 'sub' && entry.hls))
+			) {
+				// A subtitled row already plays, so an empty dub row must not hold the player on
+				// a spinner just because the title's flag promises a dub.
+				dubFallback = true;
+				pickedLang = 'sub';
+				void resolveLang('sub');
 			} else if (target === 'dub' && (dubRetries.get(key) ?? 0) < 2 && (dubAvailable || epDub)) {
 				// The dub badge is a promise. A sweep that came back empty is a provider still
 				// scraping, not a title without a dub, so ask once more before the row goes quiet.
@@ -400,6 +437,7 @@
 		if (nextLang === lang && nextServer === activeServerId) return;
 		pickedLang = nextLang;
 		pickedServer = nextServer;
+		stalledSource = false;
 		if (nextLang === 'dub') dubFallback = false;
 		// Signed out, the browser is the profile: the audio and the server stick to it
 		// so a fresh link (no ?lang/?server) reopens the way this viewer left it.
@@ -455,7 +493,10 @@
 				entry?.hls &&
 				!failedServers.includes(entry.id)
 		);
-		if (!list.length) return;
+		if (!list.length) {
+			stalledSource = true;
+			return;
+		}
 		failingOver = true;
 		try {
 			const winner = await Promise.any(
@@ -1950,6 +1991,7 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 										if (epNumber > 1) location.href = link(epNumber - 1);
 									}}
 									ontheater={() => (theatre = !theatre)}
+									onstall={fallbackFromError}
 								/>
 							{/if}
 						{:else}
@@ -1995,8 +2037,14 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 					{:else}
 						<div class="grid h-full place-items-center">
 							<div class="text-center">
-								<p class="text-sm font-semibold text-zinc-300">No streaming servers available</p>
-								<p class="mt-1 text-xs text-zinc-500">This episode doesn't have any sources yet</p>
+								<p class="text-sm font-semibold text-zinc-300">
+									{#if stalledSource}That server is not responding{:else}No streaming servers
+										available{/if}
+								</p>
+								<p class="mt-1 text-xs text-zinc-500">
+									{#if stalledSource}Pick another server above to keep watching{:else}This episode
+										doesn't have any sources yet{/if}
+								</p>
 							</div>
 						</div>
 					{/if}
