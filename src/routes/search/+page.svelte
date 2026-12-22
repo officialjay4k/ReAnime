@@ -64,6 +64,9 @@
 	});
 
 	function navigate(next: URLSearchParams) {
+		// Paging lives at the end of the query, the way the reference writes it.
+		next.delete('limit');
+		next.delete('offset');
 		next.set('limit', String(PAGE_SIZE));
 		next.set('offset', '0');
 		goto(`/search?${next.toString()}`, { keepFocus: true, noScroll: true });
@@ -91,12 +94,14 @@
 
 	const goPage = (n: number) => {
 		const next = new URLSearchParams(params);
+		next.delete('limit');
+		next.delete('offset');
 		next.set('limit', String(PAGE_SIZE));
 		next.set('offset', String((n - 1) * PAGE_SIZE));
 		goto(`/search?${next.toString()}`);
 	};
 
-	const resetAll = () => goto('/search', { keepFocus: true });
+	const resetAll = () => goto('/search?limit=' + PAGE_SIZE + '&offset=0', { keepFocus: true });
 
 	const submitQuery = (event: Event) => {
 		event.preventDefault();
