@@ -5472,3 +5472,14 @@ commit is green, so the fixes are on the live edge. Re-running the three probes 
 | `::before` crest on `form button[type=submit]` | `capped` |
 | `::before` crest on the settings sign-in button | `capped` |
 | watch2gether skeleton frames across a tab click | `0`, empty state settled |
+### The external card board is not reachable from this sandbox
+
+Both cards are closed in this file, but the owner's board (`GET /api/board`, `X-Board-Key`) has
+no base URL or key anywhere in this environment, so the status could not be flipped there. What
+was tried: `grep` across the repo and docs, `env`, the Supabase project `CloudHub` (tables and
+edge functions — no board), Notion search, the public and private GitHub repos
+(`cloudhub-infra` is the Discord bridge and watchdog only), the Cloudflare API with the account
+token (Workers read refused), `{cloudhubv2,manager,board,harness,tasks,app,api,status}.4kun.top`,
+`{cloudhub-v2,cloudhubv2,cloudhub}.vercel.app`, `4kun.top` and `www.4kun.top` (`/board` is the
+CloudHub login SPA), `ch.4kun.top` (`/api/board`, `/api/v1/board`, `/harness/board` all 404),
+and the two work hosts (502, nothing listening). Needs: the board's base URL and key.
