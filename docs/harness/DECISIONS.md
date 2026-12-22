@@ -2423,3 +2423,12 @@ reference, with `/messages` 308ing there and friends links updated.
 The reference blurs and locks only the Account pane; Preferences stays usable for guests.
 The lock therefore moved inside `#section-account` (absolute inset), and the mobile
 "jump to `initial`" scrolls the window when the settings pane is not itself scrollable.
+
+## 2026-12-16 — the stats-card report number is derived, not copied
+The reference prints a six-digit `NO` on the back of the stats card (052039 for `J5rdyn`)
+and we could not find the rule that produces it: it is not the account id, the join date,
+the level or the XP total, and the endpoint that serves the card returns only the PNG, so
+the number never appears in a payload. Ours hashes the username into the same six-digit
+range, which keeps it stable per account and shaped like the reference's. The member-since
+date is the account's own `createdAt` (2026.12.20 for our row, 2026.07.28 for theirs), so
+both differ from the screenshot by data, not by layout.

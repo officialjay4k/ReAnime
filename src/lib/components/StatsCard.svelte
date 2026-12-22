@@ -282,7 +282,7 @@
 
 						<footer class="sc-foot">
 							<span class="sc-logo">Re<span>:</span>ANIME</span>
-							<span class="sc-meta">DATA_LINK: SECURE<br />SYS.REPORT</span>
+							<span class="sc-meta">DATA_LINK_SECURE<br /><em>SYS.REPORT</em></span>
 						</footer>
 					</div>
 
@@ -457,12 +457,12 @@
 	}
 	.sc-dots {
 		position: absolute;
-		right: 8px;
-		bottom: 8px;
+		right: 10px;
+		bottom: 6px;
 		width: 72px;
-		height: 36px;
+		height: 20px;
 		background-image: radial-gradient(rgb(255 255 255 / 0.2) 1px, transparent 1px);
-		background-size: 8px 8px;
+		background-size: 7px 7px;
 		mask-image: linear-gradient(to left, #000 35%, transparent);
 		pointer-events: none;
 	}
@@ -596,8 +596,12 @@
 		font-size: 8px;
 		line-height: 1.5;
 		letter-spacing: 0.12em;
-		color: #6b7280;
+		color: #5b6069;
 		text-align: right;
+	}
+	.sc-meta em {
+		font-style: normal;
+		color: #8b909a;
 	}
 	.sc-tools {
 		display: flex;
