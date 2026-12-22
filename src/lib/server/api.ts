@@ -2326,8 +2326,7 @@ const publicStats: Handler = (ctx) => {
 			10
 		: null;
 	const count = (status: string) =>
-	        list.filter((row) => String(row.status ?? '').toLowerCase() === status.toLowerCase())
-	                .length;
+		list.filter((row) => String(row.status ?? '').toLowerCase() === status.toLowerCase()).length;
 
 	return ok({
 		episodesWatched: progress.length,
@@ -2366,17 +2365,16 @@ const publicXp: Handler = (ctx) => {
  * requests. Counts live on the page itself; this endpoint is the feed only.
  */
 const publicActivity: Handler = (ctx) => {
-        const owner = publicOwner(ctx);
-        if (!owner) return json({ error: 'User not found' }, { status: 404 });
-        const viewerId = viewerOf(ctx);
-        if (!canSee(owner, viewerId, 'watchlistVisibility')) {
-                return json({ error: "This user's activity is private" }, { status: 403 });
-        }
-        const limit = Math.max(1, Math.min(50, pageLimit(ctx.url.searchParams.get('limit'), 5) || 5));
-        const before = ctx.url.searchParams.get('before') ?? undefined;
-        return ok(activityFeed(owner, limit, before));
+	const owner = publicOwner(ctx);
+	if (!owner) return json({ error: 'User not found' }, { status: 404 });
+	const viewerId = viewerOf(ctx);
+	if (!canSee(owner, viewerId, 'watchlistVisibility')) {
+		return json({ error: "This user's activity is private" }, { status: 403 });
+	}
+	const limit = Math.max(1, Math.min(50, pageLimit(ctx.url.searchParams.get('limit'), 5) || 5));
+	const before = ctx.url.searchParams.get('before') ?? undefined;
+	return ok(activityFeed(owner, limit, before));
 };
-
 
 const publicCard: Handler = (ctx) => {
 	const owner = publicOwner(ctx);
@@ -5095,7 +5093,7 @@ const leaderboard: Handler = (ctx) => {
 		avatar: avatarOf(u),
 		frame: u.avatarFrame ?? '',
 		rn_class: plateClass(u.nameplate),
-		rn_delay: plateDelay(u.username),
+		rn_delay: plateDelay(u.username)
 	}));
 
 	const contenders = rankedUsers.slice(3, limit).map((u, i) => ({
@@ -5125,7 +5123,8 @@ const leaderboard: Handler = (ctx) => {
 				avatar: author.avatar,
 				level: author.level,
 				frame: author.frame,
-				ago: timeAgo(c.created_at),				rn_class: plateClass(author.plate),
+				ago: timeAgo(c.created_at),
+				rn_class: plateClass(author.plate),
 				rn_delay: plateDelay(author.name),
 
 				body: c.body.slice(0, 160),

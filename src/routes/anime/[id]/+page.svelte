@@ -8,7 +8,7 @@
 	import RankTag from '$lib/components/RankTag.svelte';
 	import { rankColor } from '$lib/rank';
 	import { relationLabel as labelOf, relationBaseTitle } from '$lib/relations';
-	import { titleOf, post } from '$lib/api';
+	import { titleOf, post, del } from '$lib/api';
 	import { ui, toasts } from '$lib/stores/app.svelte';
 	import { session } from '$lib/stores/session.svelte';
 	import { dragScroll } from '$lib/actions/drag-scroll';
@@ -315,14 +315,64 @@
 		return () => observer.disconnect();
 	});
 
+	const listFolders = [
+		{
+			status: 'Watching',
+			label: 'Watching',
+			path: 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z'
+		},
+		{
+			status: 'Rewatching',
+			label: 'Rewatching',
+			path: 'M3 12a9 9 0 0 1 15-6.7L21 8M21 3v5h-5M21 12a9 9 0 0 1-15 6.7L3 16M3 21v-5h5'
+		},
+		{
+			status: 'Planning',
+			label: 'Plan to Watch',
+			path: 'M12 8v4l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z'
+		},
+		{ status: 'Completed', label: 'Completed', path: 'M20 6 9 17l-5-5' },
+		{ status: 'Paused', label: 'Paused', path: 'M9 5v14M15 5v14' },
+		{ status: 'Dropped', label: 'Dropped', path: 'M18 6 6 18M6 6l12 12' }
+	];
+
+	let saving = $state(false);
+
 	async function setWatchlist(status: string) {
+		if (saving) return;
 		watchlistMenu = false;
+		saving = true;
+		const previous = savedStatus;
 		savedStatus = status;
 		try {
 			await post('/api/v1/watchlist', { anime_id: anime.anime_id, status });
-			toasts.push('Watchlist', `${title} saved as ${status}.`, 'success');
+			toasts.push(
+				'Watchlist',
+				`Added to ${listFolders.find((f) => f.status === status)?.label ?? status}`,
+				'success'
+			);
 		} catch {
-			toasts.push('Watchlist', 'Could not update your list.', 'error');
+			savedStatus = previous;
+			toasts.push('Watchlist', 'Failed to update watchlist', 'error');
+		} finally {
+			saving = false;
+		}
+	}
+
+	async function removeFromList() {
+		if (saving) return;
+		watchlistMenu = false;
+		saving = true;
+		const previous = savedStatus;
+		savedStatus = null;
+		try {
+			await del(`/api/v1/watchlist/${anime.anime_id}`);
+			toasts.push('Watchlist', 'Removed from watchlist', 'success');
+		} catch {
+			savedStatus = previous;
+			toasts.push('Watchlist', 'Failed to remove from watchlist', 'error');
+		} finally {
+			saving = false;
 		}
 	}
 
@@ -627,14 +677,53 @@
 									</button>
 									{#if watchlistMenu}
 										<div
-											class="absolute top-full left-0 z-50 mt-1 w-40 overflow-hidden rounded-md border border-zinc-700 bg-zinc-900 py-1 shadow-xl"
+											class="absolute top-full left-0 z-50 mt-1 w-56 rounded-md border border-zinc-700 bg-zinc-900 p-1 shadow-xl"
 										>
-											{#each ['watching', 'completed', 'planned', 'dropped'] as status}
+											<p class="dropdown-header">Watchlist</p>
+											<div class="dropdown-divider"></div>
+											<div class="dropdown-section">
+												{#each listFolders as folder}
+													<button
+														type="button"
+														class="dropdown-item {savedStatus === folder.status
+															? 'dropdown-item-active'
+															: ''}"
+														disabled={saving}
+														onclick={() => setWatchlist(folder.status)}
+													>
+														<svg
+															viewBox="0 0 24 24"
+															fill="none"
+															stroke="currentColor"
+															stroke-width="2"
+															class="h-4 w-4 shrink-0"
+															aria-hidden="true"><path d={folder.path} /></svg
+														>
+														<span class="flex min-w-0 flex-col items-start leading-tight">
+															<span>{folder.label}</span>
+														</span>
+													</button>
+												{/each}
+											</div>
+											{#if savedStatus}
+												<div class="dropdown-divider"></div>
 												<button
-													class="block w-full px-3 py-1.5 text-left text-sm text-zinc-200 capitalize hover:bg-zinc-800"
-													onclick={() => setWatchlist(status)}>{status}</button
+													type="button"
+													class="dropdown-item dropdown-danger"
+													disabled={saving}
+													onclick={removeFromList}
 												>
-											{/each}
+													<svg
+														viewBox="0 0 24 24"
+														fill="none"
+														stroke="currentColor"
+														stroke-width="2"
+														class="h-4 w-4 shrink-0"
+														aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14" /></svg
+													>
+													<span>Remove from List</span>
+												</button>
+											{/if}
 										</div>
 									{/if}
 								</div>
