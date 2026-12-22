@@ -1277,8 +1277,38 @@ $effect(() => {
 				data-section="preferences"
 				id="section-preferences"
 				class="settings-section c-vqvdfg"
+				style="position: relative;"
 			>
-				<div class="section-inner c-vqvdfg">
+				{#if !signedIn}
+					<div class="settings-lock xmas-caps c-vqvdfg">
+						<div class="settings-lock-inner c-vqvdfg">
+							<span class="settings-lock-icon c-vqvdfg" aria-hidden="true">
+								<svg
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="2"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+								>
+									<rect x="4" y="10" width="16" height="11" rx="2" />
+									<path d="M8 10V7a4 4 0 0 1 8 0v3" />
+								</svg>
+							</span>
+							<p class="settings-lock-title c-vqvdfg">Sign in required</p>
+							<p class="settings-lock-sub c-vqvdfg">
+								Please connect your account to change these settings.
+							</p>
+							<button type="button" class="settings-lock-btn c-vqvdfg" onclick={() => (ui.authOpen = true)}>Sign In</button>
+						</div>
+					</div>
+				{/if}
+				<div
+					class="section-inner c-vqvdfg"
+					class:blur-content={!signedIn}
+					inert={!signedIn}
+					aria-hidden={!signedIn}
+				>
 					<h1 class="section-heading animate-fade-in-up c-vqvdfg" style="animation-delay: 100ms;">
 						Preferences
 					</h1>
@@ -1788,6 +1818,21 @@ $effect(() => {
 				class="settings-section c-vqvdfg"
 				style="position: relative;"
 			>
+				{#if !signedIn}
+						<div class="settings-lock xmas-caps c-vqvdfg">
+							<div class="settings-lock-inner c-vqvdfg">
+								<span class="settings-lock-icon c-vqvdfg" aria-hidden="true">
+									<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+										<rect x="4" y="10" width="16" height="11" rx="2" />
+										<path d="M8 10V7a4 4 0 0 1 8 0v3" />
+									</svg>
+								</span>
+								<p class="settings-lock-title c-vqvdfg">Sign in required</p>
+								<p class="settings-lock-sub c-vqvdfg">Please connect your account to change these settings.</p>
+								<button type="button" class="settings-lock-btn c-vqvdfg" onclick={() => (ui.authOpen = true)}>Sign In</button>
+							</div>
+						</div>
+				{/if}
 				<div
 					class="section-inner c-vqvdfg"
 					class:blur-content={!signedIn}
@@ -2117,6 +2162,21 @@ $effect(() => {
 				class="settings-section c-vqvdfg"
 				style="position: relative;"
 			>
+				{#if !signedIn}
+						<div class="settings-lock xmas-caps c-vqvdfg">
+							<div class="settings-lock-inner c-vqvdfg">
+								<span class="settings-lock-icon c-vqvdfg" aria-hidden="true">
+									<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+										<rect x="4" y="10" width="16" height="11" rx="2" />
+										<path d="M8 10V7a4 4 0 0 1 8 0v3" />
+									</svg>
+								</span>
+								<p class="settings-lock-title c-vqvdfg">Sign in required</p>
+								<p class="settings-lock-sub c-vqvdfg">Please connect your account to change these settings.</p>
+								<button type="button" class="settings-lock-btn c-vqvdfg" onclick={() => (ui.authOpen = true)}>Sign In</button>
+							</div>
+						</div>
+				{/if}
 				<div
 					class="section-inner c-vqvdfg"
 					class:blur-content={!signedIn}
