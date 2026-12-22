@@ -948,7 +948,7 @@
 				<div class="settings-lock xmas-caps c-vqvdfg">
 					<p class="settings-lock-title c-vqvdfg">Sign in required</p>
 					<p class="settings-lock-sub c-vqvdfg">Sign in to change your settings.</p>
-					<a class="settings-lock-btn c-vqvdfg" href="/login">Sign in</a>
+					<a class="settings-lock-btn c-vqvdfg" href="/login" data-xcap>Sign in</a>
 				</div>
 			{/if}
 			<nav
