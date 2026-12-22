@@ -2457,3 +2457,28 @@ Still unobservable, unchanged from the earlier entry: the six-digit `NO.` on the
 back (only ever visible as pixels, never in a payload) stays a stable username
 hash, and `Member_Since` prints the account's own `createdAt` — ours is
 2026.12.20 against the reference account's 2026.07.28, which is data, not layout.
+
+## The carousel: it never turned, and its art was upscaled
+
+The reopened report — "the anime in the carousel is always the same" — was literal:
+`Hero.svelte` had no timer at all. The lead slide was the only slide anyone ever
+saw. The reference advances on a five-second interval and keeps advancing while
+the pointer rests on it (measured: index 0→1→2→3 at 5s steps, and 3→5 across a
+9s hover); ours now does the same, pauses while the tab is hidden or the carousel
+holds keyboard focus, and stands still under `prefers-reduced-motion`.
+
+The lead was also the wrong title. The reference opens on ONE PIECE — its most
+tracked title — and we opened on Black Clover Season 2 because the old rule ranked
+by rating and 88 beats 87. Ranking by popularity reproduces the reference's first
+slide exactly; the rest of the list is the same "big names first" reading, drawn
+from every rail the home page already holds (trending, new on site, latest aired)
+so the carousel has the reference's twelve slides instead of ten.
+
+The art itself cannot be matched, only improved. The reference paints TMDB
+backdrops at `w1280` (16:9) with `bg-cover`, which is sharp in a 630px hero. Our
+catalogue carries AniList banners at 1900x400 and no TMDB backdrop at all, so
+`cover` scaled them up 1.6x and the owner saw exactly that softness. The banner is
+now drawn at its own aspect — always a downscale, always sharp — and the space
+below it is filled with a blurred, darkened copy of the same frame, fading over
+the last 40% of the band so there is no seam. A 16:9 crop of a 1900x400 file was
+the alternative and it upscales twice over, which is worse.
