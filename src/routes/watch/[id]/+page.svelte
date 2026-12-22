@@ -687,7 +687,9 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 		return () => clearInterval(timer);
 	});
 	const airDate = $derived(nextAiring ? etDateTime(new Date(nextAiring.airing_at)) : '');
-	const airCountdown = $derived.by(() => {
+		const aboutLong = $derived((aboutText ?? '').length > 220);
+
+const airCountdown = $derived.by(() => {
 		if (!nextAiring) return '';
 		let left = Math.max(0, Math.floor((Date.parse(nextAiring.airing_at) - clock) / 1000));
 		const days = Math.floor(left / 86400);
@@ -1275,6 +1277,7 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 	// Live viewers come from our own heartbeat; until the first beat lands the
 	// server-rendered count is the best guess.
 	let liveWatching = $state<number | null>(null);
+	let aboutOpen = $state(false);
 	let reportOpen = $state(false);
 	let roomOpen = $state(false);
 	const watchers = $derived(
@@ -1376,7 +1379,7 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 				{/if}
 				{label}:
 			</span>
-			<div class="flex flex-1 flex-wrap items-center gap-2">
+			<div class="no-scrollbar flex min-w-0 flex-1 flex-nowrap items-center gap-2 overflow-x-auto pb-0.5">
 				{#each options as option (option.lang + option.id)}
 					{@render serverChip(option, audio)}
 				{:else}
@@ -1502,10 +1505,19 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 					{/if}
 				</div>
 				<p
-					class="mt-3 line-clamp-4 text-xs leading-relaxed whitespace-pre-line text-zinc-400 lg:text-sm"
+					class="mt-3 text-xs leading-relaxed whitespace-pre-line text-zinc-400 lg:text-sm {aboutOpen ? '' : 'line-clamp-4'}"
 				>
 					{aboutText}
 				</p>
+					{#if aboutLong}
+						<button
+							type="button"
+							class="mt-1.5 w-fit text-[11px] font-semibold tracking-wide text-primary uppercase transition-colors hover:text-primary/80"
+							aria-expanded={aboutOpen}
+							onclick={() => (aboutOpen = !aboutOpen)}
+							>{aboutOpen ? 'Show less' : 'Read more'}</button
+						>
+					{/if}
 			</div>
 		</div>
 		<div class="mt-1 flex w-full flex-col gap-3 text-sm text-zinc-300 lg:contents">
@@ -2386,7 +2398,7 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 				<div class="relative flex min-h-[200px] w-full flex-1 flex-col">
 					{#if gridView}
 						<div
-							class="ep-grid no-scrollbar h-full max-h-[26rem] !w-full !max-w-full overflow-y-auto transition duration-300 content-start gap-1.5 p-0.5 pt-1 lg:max-h-full lg:flex-1"
+							class="ep-grid no-scrollbar h-full max-h-[26rem] !w-full !max-w-full overflow-y-auto transition duration-300 content-start gap-1.5 p-0.5 pt-1 lg:max-h-[calc(100vh-11rem)] lg:min-h-0 lg:flex-1"
 							data-episodes-container=""
 						>
 							{#each visible as ep (ep.number)}
@@ -2428,7 +2440,7 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 						</div>
 					{:else}
 						<div
-							class="no-scrollbar flex h-full max-h-[26rem] !w-full !max-w-full flex-col overflow-y-auto transition duration-300 lg:max-h-full lg:min-h-0 lg:flex-1 lg:gap-0"
+							class="no-scrollbar flex h-full max-h-[26rem] !w-full !max-w-full flex-col overflow-y-auto transition duration-300 lg:max-h-[calc(100vh-11rem)] lg:min-h-0 lg:flex-1 lg:gap-0"
 							data-episodes-container=""
 						>
 							{#each visible as ep (ep.number)}

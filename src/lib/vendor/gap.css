@@ -151,6 +151,9 @@
   .grid-cols-\[190px_minmax\(0\,1fr\)_190px\] {
     grid-template-columns: 190px minmax(0,1fr) 190px;
   }
+  .flex-nowrap {
+    flex-wrap: nowrap;
+  }
   .gap-px {
     gap: 1px;
   }
@@ -1274,6 +1277,9 @@
   @media (width >= 64rem) {
     .lg\:max-h-\[calc\(100vh-7rem\)\] {
       max-height: calc(100vh - 7rem);
+    }
+    .lg\:max-h-\[calc\(100vh-11rem\)\] {
+      max-height: calc(100vh - 11rem);
     }
     .lg\:grid-cols-\[1fr_320px\] {
       grid-template-columns: 1fr 320px;
