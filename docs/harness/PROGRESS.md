@@ -4908,11 +4908,12 @@ Shots: `docs/parity/home-ref-1440.png`, `docs/parity/home-ours-1440.png`.
 ## 2026-12-22 (session close)
 
 Done this session:
+
 - List control verified against the reference and gated to signed-in viewers
   (`data.user`); the reference serves no `Add to List` button to anonymous visitors.
 - `src/lib/vendor/Dropdown.B-kJgfE-.css` imported, so the six folders use the
   reference's own `.dropdown-item/.dropdown-item-active/.dropdown-divider/
-  .dropdown-header/.dropdown-danger/.dropdown-section` rules.
+.dropdown-header/.dropdown-danger/.dropdown-section` rules.
 - Full signed-in flow proved locally with a temporary local account (created,
   exercised, removed): toast, `Edit List` label, active highlight, red remove.
 - vitest `testTimeout` 5s → 30s to stop the CI Test flake seen on `9f0a377`.
@@ -4928,6 +4929,7 @@ Scripts:Edit).
 ## 2026-12-22 (relation deck + tab parity)
 
 Done:
+
 - `TABS` became `TAB_META` with semantic ids and a derived `tabs` list that drops
   `Related` unless `relations.length > 12`, matching the reference bundle
   (`Se = Ne.length > kr`, `kr = 12`). Indicator movement now maps the semantic id
@@ -5025,12 +5027,12 @@ Two fixes in `src/lib/components/CommentsSection.svelte`:
   thread; the reference is `flex-1 bg-transparent`.
 - the textarea's class list is now the reference's verbatim:
   `field-sizing-content shadow-xs outline-none focus-visible:ring-ring/50
-  disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive
-  aria-invalid:ring-destructive/20 md:text-sm dark:bg-input/30 block
-  min-h-[100px] w-full resize-none rounded-lg border border-zinc-700/50
-  bg-zinc-800/50 px-3 py-3 text-sm text-zinc-200 transition duration-300
-  placeholder:text-zinc-500 focus:outline-none focus-visible:border-zinc-700/50
-  focus-visible:ring-0 focus-visible:ring-offset-0`. We had `border-white/5`,
+disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive
+aria-invalid:ring-destructive/20 md:text-sm dark:bg-input/30 block
+min-h-[100px] w-full resize-none rounded-lg border border-zinc-700/50
+bg-zinc-800/50 px-3 py-3 text-sm text-zinc-200 transition duration-300
+placeholder:text-zinc-500 focus:outline-none focus-visible:border-zinc-700/50
+focus-visible:ring-0 focus-visible:ring-offset-0`. We had `border-white/5`,
   `bg-zinc-900/60` and `py-2.5`, and no `dark:bg-input/30`, so our box sat a
   shade darker and 2px shorter.
 
@@ -5066,7 +5068,7 @@ The pill was the smallest part of that card. Against the notes, item by item:
 
 ## 2026-12-23 (ug000015 rating links)
 
-The menu fix from yesterday taught the *pickers* to send AniList's long rating
+The menu fix from yesterday taught the _pickers_ to send AniList's long rating
 name, but a link, bookmark or the sidebar radio still wrote the short label, and
 `/search?rating=PG-13` then matched nothing. The search loader now maps the six
 short labels (and their `!`-exclusions inside comma lists) to the long names
@@ -5080,10 +5082,10 @@ returns 5,064.
   section at 1440 and it lands on Account → Preferences → Sync → Security exactly
   as the reference does.
 - **Guest page was blurred over the sign-in buttons** — `.settings-main.is-locked
-  > *:not(.settings-lock)` blurred each section *including* its own overlay, so
-  "Sign in required" and its button came out soft. Sections are excluded now and
-  the content dims to opacity 0.4, which is what the reference actually does (its
-  section content has `filter: none`, ours had `blur(3px)`).
+  > *:not(.settings-lock)`blurred each section *including* its own overlay, so
+"Sign in required" and its button came out soft. Sections are excluded now and
+the content dims to opacity 0.4, which is what the reference actually does (its
+section content has`filter: none`, ours had `blur(3px)`).
 - **The card itself was 12px short** — the reference's overlay button carries
   `margin-top: 12px`; ours had none. Both cards now measure 321×198 with the same
   padding, gap, heading, paragraph and button metrics.
@@ -5107,7 +5109,7 @@ returns 5,064.
 ## 2026-12-23 (ug000019 refresh jumps)
 
 - **Christmas look flashed in after load.** The class on <html> was set early, but
-  the *markup* was not: `xmas.init()` ran inside an `$effect`, i.e. after the first
+  the _markup_ was not: `xmas.init()` ran inside an `$effect`, i.e. after the first
   paint, and the server never answered at all (`init` returned early whenever
   `document` was missing). The layout loader now reads the `xmasTheme` cookie and
   the store is initialised during setup, so the served HTML already carries the
@@ -5122,7 +5124,7 @@ returns 5,064.
 ## 2026-12-23 (ug000009 sidebar, remaining cards)
 
 - **Rail clips a staff member's Status row.** The footer is `grid-row: 3; align-self:
-  end` and the rail hides overflow, so one extra row (Mod Panel) pushed Status out
+end` and the rail hides overflow, so one extra row (Mod Panel) pushed Status out
   of view. The rail now scrolls when its content is taller than it is, with the bar
   hidden; as a guest at 800px the content measures 719px and the last footer row
   sits at 754, so nothing moves until it actually has to.
@@ -5147,3 +5149,14 @@ returns 5,064.
 - **ug000013 news article.** The article page renders the API summary only; the body,
   inline images and the extra sections (announcements/updates) are not wired, and
   API-sourced items need to stop looking author-posted.
+
+## 2026-12-22 (ug000005 hero carousel)
+
+- The carousel now leads with the episode airing now and continues through the
+  week's schedule: `/home` measures **12 dots** like the reference, the lead slide
+  is `Nia Liston: The Merciless Maiden` (aired 12:25, within the window) instead of
+  `Black Clover Season 2` from the popularity table, and it changes as the schedule
+  moves. `tests/hero.test.ts` covers the ordering, the sub/dub duplicate, the wrap
+  and the empty week.
+- Parity shot: `docs/parity/local-home-hero-1440.png` next to
+  `docs/parity/ref-home-hero-1440.png`.

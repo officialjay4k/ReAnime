@@ -1,5 +1,6 @@
 import type { PageServerLoad } from './$types';
 import { apiJson } from '$lib/server/ssr';
+import { airingHero, type ScheduleDay } from '$lib/hero';
 
 type Bundle = {
 	latest_aired: any[];
@@ -35,8 +36,16 @@ const empty: Bundle = {
  * on the same store.
  */
 export const load: PageServerLoad = async ({ cookies }) => {
-	const bundle = await apiJson<Bundle>(cookies, '/api/v1/home', empty);
+	const [bundle, week] = await Promise.all([
+		apiJson<Bundle>(cookies, '/api/v1/home', empty),
+		apiJson<{ schedule: ScheduleDay[] }>(cookies, '/api/v1/schedule?tz=UTC&week=0', {
+			schedule: []
+		})
+	]);
 	return {
+		// The carousel leads with what is airing next, like the reference; the rails
+		// below it keep their own order.
+		hero: airingHero(week.schedule ?? []),
 		homeData: {
 			latest_aired: bundle.latest_aired,
 			latest_aired_cursor: bundle.latest_aired_cursor,

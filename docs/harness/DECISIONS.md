@@ -2094,15 +2094,15 @@ that store or a second server pointed at a scratch data dir.
 Measured on the reference on 2026-12-21, `/api/v1/search?limit=8&sort=…` with no
 query:
 
-| `sort` | first rows (score / popularity / year) |
-|---|---|
-| `score_desc` | 100, 91, 91, 90, 90 — ordered by score, not popularity |
-| `score_asc` | 0, 0, 0, 0 — the unscored tail |
-| `popularity_desc` | 1018025, 962587, 893546 |
-| `popularity_asc` | the four lowest popularities |
-| `year_desc` | 2028, 2028, 2027 |
-| `year_asc` | the zero-year rows first |
-| `score`, `popularity`, `newest`, `title`, `az` | the plain catalogue order |
+| `sort`                                         | first rows (score / popularity / year)                 |
+| ---------------------------------------------- | ------------------------------------------------------ |
+| `score_desc`                                   | 100, 91, 91, 90, 90 — ordered by score, not popularity |
+| `score_asc`                                    | 0, 0, 0, 0 — the unscored tail                         |
+| `popularity_desc`                              | 1018025, 962587, 893546                                |
+| `popularity_asc`                               | the four lowest popularities                           |
+| `year_desc`                                    | 2028, 2028, 2027                                       |
+| `year_asc`                                     | the zero-year rows first                               |
+| `score`, `popularity`, `newest`, `title`, `az` | the plain catalogue order                              |
 
 So the handler honours `<field>_<dir>` for score, popularity and year and ignores
 everything else, including the bare field names. Our store used to send
@@ -2112,8 +2112,7 @@ the tiebreak inside equal scores. That tiebreak is a guess only for the no-query
 case — the reference's 90 group is `572254, 148559, 54356, 117042, 182745`,
 which is neither ascending nor descending popularity, and no other field
 explains it (equal `anilist_id` is not visible in the search rows). With a query
-the tiebreak is measured: `q=naruto&sort=score_desc` gives Shippuuden (82,
-590165) before ROAD OF NARUTO (82, 20186), i.e. popularity descending. Our
+the tiebreak is measured: `q=naruto&sort=score_desc` gives Shippuuden (82, 590165) before ROAD OF NARUTO (82, 20186), i.e. popularity descending. Our
 answer for that request is now the same five rows in the same order.
 
 `newest` and `title` falling through to the default is also measured, but it is
@@ -2255,7 +2254,7 @@ updated out of band either. Work continues locally; the push is retried each ste
 ## The relation deck is sectioned like the reference, not by a fixed cut
 
 The reference ships the logic in `nodes_10.BKJrcsml.js`, so the numbers are read
-off rather than guessed: `kr = 12` is the deck size *and* the threshold for a
+off rather than guessed: `kr = 12` is the deck size _and_ the threshold for a
 Related tab (`Se = Ne.length > kr`), `Sr = 24` is the related panel's first page
 and its load-more step, and the segment chips disappear unless at least three
 buckets are populated (`d.length <= 2 ? [] : d`). The deck is a window of twelve
@@ -2265,14 +2264,14 @@ still shows its neighbours.
 Two things the reference does that this build does not yet match:
 
 - **Relation breadth.** The reference renders the full AniList `relations` edge
-  list (25 entries for *My Hero Academia*, 25 for *Gintama*). This build derives
+  list (25 entries for _My Hero Academia_, 25 for _Gintama_). This build derives
   relations from the local catalogue by series-title key, so it reports 14 for
-  *Gintama* and 25 for *My Hero Academia*. Closing the gap means keeping AniList
+  _Gintama_ and 25 for _My Hero Academia_. Closing the gap means keeping AniList
   relation nodes that have no catalogue page of their own, which conflicts with
   the rule that every `/anime/[id]` link resolves — logged here rather than
   half-solved.
-- **Deck ordering at the head.** The reference's first card for *My Hero
-  Academia* is the title itself; ours leads with an ONA collab whose
+- **Deck ordering at the head.** The reference's first card for _My Hero
+  Academia_ is the title itself; ours leads with an ONA collab whose
   `season_year` is 0. Both sort by `(season_year, season, anime_id)`; the
   difference is in which entries the two relation sets contain.
 
@@ -2334,3 +2333,26 @@ overflow, so their Status row fell off the bottom. Reordering the footer or hidi
 Status would both diverge from the reference's item order, so the rail simply
 scrolls when its content exceeds its height (scrollbar hidden). At 800 px as a
 guest the content fits exactly, so this only engages when it has to.
+
+## The carousel is the airing week, not the popularity list
+
+`/home` fed the hero `trending`, which is ordered by score, so the same handful of
+titles led the page every visit. The reference leads with a title from the current
+airing rotation (a show whose episode went out within the day), and its carousel
+holds twelve slides. The loader now builds the slides from `/api/v1/schedule`
+instead: one per anime (a sub and its dub air a minute apart), soonest airing
+first, wrapped so the list never runs dry, twelve of them. Nothing about the API
+changed — the loader asks for data that already exists.
+
+The reference's current slide looks editorial (it was showing a title that aired
+23 hours earlier and is only 5th in its latest list), so an exact match is not
+derivable from public data; the rule we implement reproduces the behaviour the
+card complains about the absence of — the lead changes as episodes air instead of
+being frozen to the top of a popularity table.
+
+## Watch for the schedule fetch on the home path
+
+The home loader now issues two in-process dispatches (`/api/v1/home` and
+`/api/v1/schedule`) in parallel rather than one. Both are served by `dispatch`
+inside the same Worker invocation, so this is one extra store read, not an extra
+subrequest.
