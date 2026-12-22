@@ -296,10 +296,7 @@
 				</div>
 				{#if mini && radio?.now}
 					<section aria-label="Radio" class="rd-mini c-87anbi" class:is-tuned={tuned}>
-						<div
-							class="rd-mini-art c-87anbi"
-							style="background-image:url('{radio.now!.art}')"
-						></div>
+						<div class="rd-mini-art c-87anbi"></div>
 						<div class="rd-mini-meta c-87anbi">
 							<div class="rd-mini-title c-87anbi">
 								<i class="rd-mini-dot c-87anbi"></i>{radio.now!.title}
@@ -473,7 +470,7 @@
 								<span class="rd-onair c-87anbi"><i class="c-87anbi"></i> On air</span>
 							</div>
 							<div class="rd-track c-87anbi">
-								<div class="rd-art c-87anbi" style="background-image:url('{radio.now!.art}')"></div>
+								<div class="rd-art c-87anbi"></div>
 								<div class="rd-meta c-87anbi">
 									<div class="rd-title c-87anbi">{radio.now!.title}</div>
 									<div class="rd-artist c-87anbi">{radio.now!.artist}</div>
