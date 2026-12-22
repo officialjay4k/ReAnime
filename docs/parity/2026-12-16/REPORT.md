@@ -68,3 +68,52 @@ Signed in: no. Base http://127.0.0.1:12003.
 - ok   1920px /watch2gether
 
 No page overflows its viewport.
+
+## Auth and session
+
+The sign-in dialog is the same component in both builds, so it was compared by
+markup and by behaviour rather than by eye alone.
+
+| Check | Reference | This build |
+| --- | --- | --- |
+| Dialog markup at 1440 | title, two tabs, two fields, submit, footer link | identical, same class names |
+| Bad credentials | no inline error, dialog stays open, challenge unresolved | identical, same state |
+| `GET /api/v1/user` as guest | 401 | 401 `{success:false,user:null}` |
+| Sign in | 200 + rotating token | 200, `{message,token,user_id,role,session_id}` |
+| Session cookie | `project_r_token`, HttpOnly, Secure, SameSite=Lax, path `/` | same flags |
+| Reload after sign in | session kept | session kept |
+| Sign out | back to guest | back to guest, `/api/v1/user` 401 again |
+| Failed-login rate limit | unknown (challenge blocks scripted submits) | none — recorded as a difference, backend changes are out of scope |
+
+`auth-ref-error.png` and `auth-ours-error.png` are the same frame: filled fields,
+open dialog, no error text. `auth-ours-signedin.png` is the signed-in state.
+
+## Global chat dock
+
+Measured on `/community` with the dock open, so the numbers are the reference's
+own breakpoints rather than a guess:
+
+| Width | Mount | Evidence |
+| --- | --- | --- |
+| 390 | compact strip, log top 104 | `room-*-390-ab55d17.png` |
+| 768 / 1024 / 1279 | normal dock, log top 44 | breakpoint probe |
+| 1280+ | side column, box `[530,842]` | side geometry probe |
+
+The strip's children line up to the pixel at 390 — art `x14 w46`, meta `x72
+w176`, time `display:none`, equaliser `x260 w18`, more `x290 w32`, play `x334
+w32`, strip `380` — in both builds. Message times are the reader's own 24-hour
+clock, matching the reference.
+
+## Search filters
+
+- Result count and paging: `21,266` unfiltered, `3,656` for Fall, `519` for
+  Fall + Movie, and clearing lands on `/search?limit=36&offset=0`.
+- The desktop filter row is a seven-column grid in both builds (Search, Genres,
+  Year, Tags, Character, Staff, Studio) with the same computed track widths:
+  `236.797px × 4 + 236.812px` at 1440 and `230.844px + 230.859px × 6` at 1920.
+  The reference's Christmas banner covers the Character column in
+  `search-ref-genres-open.png`, which is why it looked like six.
+- A cover that 404s upstream (Tokyo Ghoul, AniList has only `medium`) now falls
+  back to that rendition instead of painting an empty box, and the failure is
+  handled before hydration as well.
+
