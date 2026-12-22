@@ -6,6 +6,7 @@
  */
 const PATH_ALIASES: Record<string, string> = {
 	'/settings': '/profile/preferences',
+	'/profile/settings': '/profile/preferences',
 	'/user/settings': '/profile/preferences',
 	'/preferences': '/profile/preferences',
 	'/account': '/profile',
@@ -13,6 +14,7 @@ const PATH_ALIASES: Record<string, string> = {
 	'/random-anime': '/random',
 	'/w2g': '/watch2gether',
 	'/watch-together': '/watch2gether',
+	'/messages': '/profile/messages',
 	'/notif': '/notifications',
 	'/alerts': '/notifications',
 	'/anime': '/search',

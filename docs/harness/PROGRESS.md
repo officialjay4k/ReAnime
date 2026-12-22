@@ -5218,3 +5218,22 @@ authenticated live comparison, since this pass does not create accounts.
   "Sign in required" overlay with no crest, so there is nothing to match there.
   Shots: `docs/parity/live-stats-card-95b079c.png`, `live-stats-guest-390.png`,
   `live-stats-guest-1440.png`.
+- **Settings lock + sidebar account info (parity sweep)** — the lock overlay now lives inside
+  the Account section (`#section-account`) instead of the settings pane, so `/profile` and
+  `/profile/account` blur only Account and centre the lock on it (icon 429 / title 487 / sub
+  525 / button 583 at 1440, reference 430/485/523/582), while `/profile/preferences` shows no
+  lock, as on the reference. The sidebar ACCOUNT INFO block regains the amber `.sb-status-dot`
+  and the `guest@reanime.local` placeholder. Below `lg` the pane does not scroll, so the
+  `initial` section is now reached through the window (aligned to the sticky `.mobile-tabs`
+  bottom + 8, reference scrollY 947 / section top 116 → ours heading y 148).
+- **Friends hero (parity sweep)** — `/friends` uses the reference's hero band
+  (`-mt-16 h-52 sm:h-60`, `hero-hatch`, gradient) with the centred title at the bottom:
+  h1 y 128 / height 36 / 30px at 390, matching the reference exactly; empty state py 56 and
+  a 24px icon.
+- **Notifications chip** — the folder chip renders the mobile-only `All read` label
+  (`sm:hidden`), so 390 no longer shows an empty pill.
+- **Routes** — `/profile/messages` is the canonical messages URL (`/messages` 308s to it,
+  friends links updated); `/profile/account` exists and `/profile/<unknown>` now answers 200
+  with the settings shell, matching the reference's catch-all.
+- **Known gap** — the Christmas promo tooltip sits to the left of its trigger at 390; the
+  reference clamps it to the viewport's right edge. Left as-is (transient promo).

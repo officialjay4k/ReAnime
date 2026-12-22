@@ -46,7 +46,7 @@
 							? 'bg-white/10'
 							: 'hover:bg-white/5'}"
 						onclick={() =>
-							goto(`/messages?to=${encodeURIComponent(conv.username)}`, { invalidateAll: true })}
+							goto(`/profile/messages?to=${encodeURIComponent(conv.username)}`, { invalidateAll: true })}
 					>
 						<img
 							src={conv.pfp || '/rover.jpg'}
@@ -125,7 +125,7 @@
 					onsubmit={(e) => {
 						e.preventDefault();
 						const name = peerField.trim().replace(/^@/, '');
-						if (name) goto(`/messages?to=${encodeURIComponent(name)}`, { invalidateAll: true });
+						if (name) goto(`/profile/messages?to=${encodeURIComponent(name)}`, { invalidateAll: true });
 					}}
 				>
 					<p class="text-sm text-zinc-500">Pick a conversation, or start one.</p>

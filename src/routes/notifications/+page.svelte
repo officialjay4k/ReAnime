@@ -2,7 +2,7 @@
 	import { page } from '$app/state';
 	import { toasts } from '$lib/stores/app.svelte';
 	import { session } from '$lib/stores/session.svelte';
-import { dragScroll } from '$lib/actions/drag-scroll';
+	import { dragScroll } from '$lib/actions/drag-scroll';
 
 	const data = $derived(page.data as any);
 	let items = $state<any[]>([]);
@@ -194,6 +194,7 @@ import { dragScroll } from '$lib/actions/drag-scroll';
 							class="hidden text-[10px] font-bold tracking-wider text-gray-400 uppercase sm:inline sm:text-xs"
 							>{folder}</span
 						>
+						<span class="text-[10px] font-bold text-gray-500 sm:hidden">All read</span>
 						{#if unread}
 							<div class="hidden h-1 w-1 bg-primary sm:block"></div>
 							<span class="text-[10px] font-bold whitespace-nowrap text-primary sm:text-xs"

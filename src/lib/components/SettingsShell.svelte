@@ -181,7 +181,15 @@
 				const target = document.getElementById(`section-${initial}`);
 				const main = document.querySelector<HTMLElement>('.settings-main');
 				if (!target || !main) return;
-				main.scrollTop = sectionTop(target, main);
+				// Below lg the pane grows with the page instead of scrolling, so the
+				// section is reached through the window rather than the pane.
+				if (main.scrollHeight > main.clientHeight + 4) {
+					main.scrollTop = sectionTop(target, main);
+				} else {
+					const tabs = document.querySelector('.mobile-tabs');
+					const offset = tabs ? tabs.getBoundingClientRect().bottom + 8 : 0;
+					window.scrollTo({ top: target.getBoundingClientRect().top + window.scrollY - offset });
+				}
 				setActiveNav(initial);
 			};
 			requestAnimationFrame(() => requestAnimationFrame(jump));
@@ -998,13 +1006,6 @@
 			</div>
 		</aside>
 		<div class="settings-main c-vqvdfg" class:is-locked={!signedIn}>
-			{#if !signedIn}
-				<div class="settings-lock xmas-caps c-vqvdfg">
-					<p class="settings-lock-title c-vqvdfg">Sign in required</p>
-					<p class="settings-lock-sub c-vqvdfg">Sign in to change your settings.</p>
-					<a class="settings-lock-btn c-vqvdfg" href="/login" data-xcap>Sign in</a>
-				</div>
-			{/if}
 			<nav
 				class="mobile-tabs c-vqvdfg"
 				aria-label="Settings sections"
@@ -1023,6 +1024,30 @@
 				class="settings-section c-vqvdfg"
 				style="position: relative;"
 			>
+				{#if !signedIn}
+					<div class="settings-lock xmas-caps c-vqvdfg">
+						<div class="settings-lock-inner c-vqvdfg">
+							<span class="settings-lock-icon c-vqvdfg" aria-hidden="true">
+								<svg
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="2"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+								>
+									<rect x="4" y="10" width="16" height="11" rx="2" />
+									<path d="M8 10V7a4 4 0 0 1 8 0v3" />
+								</svg>
+							</span>
+							<p class="settings-lock-title c-vqvdfg">Sign in required</p>
+							<p class="settings-lock-sub c-vqvdfg">
+								Please connect your account to edit your profile.
+							</p>
+							<a class="settings-lock-btn c-vqvdfg" href="/login" data-xcap>Sign In</a>
+						</div>
+					</div>
+				{/if}
 				<div
 					class="section-inner c-vqvdfg"
 					class:blur-content={!signedIn}
@@ -2437,7 +2462,8 @@
 		margin-bottom: 8px;
 	}
 	.blur-content {
-		opacity: 0.4;
+		opacity: 0.35;
+		filter: blur(6px);
 		pointer-events: none;
 		user-select: none;
 	}
@@ -3335,11 +3361,31 @@
 	.settings-lock {
 		position: absolute;
 		inset: 0;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		z-index: 6;
+	}
+	.settings-lock-inner {
 		display: grid;
-		place-content: center;
+		justify-items: center;
 		gap: 6px;
 		text-align: center;
-		z-index: 6;
+	}
+	.settings-lock-icon {
+		display: grid;
+		place-items: center;
+		width: 40px;
+		height: 40px;
+		margin-bottom: 10px;
+		border-radius: 999px;
+		background: rgba(255, 255, 255, 0.06);
+		border: 1px solid rgba(255, 255, 255, 0.12);
+		color: #e5e7eb;
+	}
+	.settings-lock-icon svg {
+		width: 18px;
+		height: 18px;
 	}
 	.settings-lock-title {
 		font-size: 18px;
@@ -3353,11 +3399,11 @@
 	.settings-lock-btn {
 		justify-self: center;
 		margin-top: 8px;
-		padding: 8px 16px;
+		padding: 9px 22px;
 		border-radius: 8px;
-		background: #ef4444;
-		color: #fff;
+		background: var(--primary);
+		color: #0b0c0f;
 		font-size: 13px;
-		font-weight: 600;
+		font-weight: 700;
 	}
 </style>

@@ -84,17 +84,34 @@
 	<meta name="description" content="Manage your ReAnime friends, requests and blocked accounts." />
 </svelte:head>
 
-<div class="relative min-h-screen">
-	<div class="mx-auto max-w-[520px] px-4 pt-24">
-		<header class="text-center">
-			<h1 class="text-[22px] font-extrabold tracking-tight text-white">Friends</h1>
-			<p class="mt-1 text-[12px] text-zinc-500">
-				{session.user
-					? `${friends.length} of 200 friends`
-					: 'See who is online and what they are watching'}
-			</p>
-		</header>
-
+<div class="relative sb-bleed-bg min-h-screen bg-[#06070a] text-gray-100">
+	<div
+		class="relative sb-bleed sb-bleed-bg -mt-16 h-52 w-full overflow-hidden bg-[#0a0b10] pt-16 sm:h-60"
+	>
+		<div class="sb-bleed-layer pointer-events-none absolute inset-0 z-0">
+			<div class="hero-hatch absolute inset-0 c-17lu7j0"></div>
+			<div
+				class="absolute inset-0 bg-gradient-to-t from-[#06070a] via-[#06070a]/70 to-[#06070a]/30"
+			></div>
+		</div>
+		<div
+			class="absolute inset-x-0 bottom-0 z-10 mx-auto flex max-w-7xl items-end justify-center px-4 pb-6 sm:px-6 md:px-8"
+		>
+			<div class="text-center">
+				<h1
+					class="flex items-center justify-center gap-2.5 text-3xl font-extrabold tracking-tight text-white drop-shadow-md sm:text-4xl"
+				>
+					Friends
+				</h1>
+				<p class="mt-1 text-xs font-medium text-gray-400 sm:text-sm">
+					{session.user
+						? `${friends.length} of 200 friends`
+						: 'See who is online and what they are watching'}
+				</p>
+			</div>
+		</div>
+	</div>
+	<div class="mx-auto max-w-[520px] px-4 pt-6 pb-12">
 		<nav
 			class="mt-5 flex items-center justify-center gap-6 border-b border-white/[0.06]"
 			class:hidden={!session.user}
@@ -161,7 +178,7 @@
 									</p>
 								</div>
 								<a
-									href="/messages?to={friend.username}"
+									href="/profile/messages?to={friend.username}"
 									class="row-action rounded border border-white/10 px-2 py-1 text-[11px] font-semibold text-zinc-400 hover:text-white"
 									>Message</a
 								>
@@ -174,13 +191,13 @@
 						{/each}
 					</ul>
 				{:else if !session.user}
-					<div class="flex flex-col items-center py-20 text-center">
+					<div class="flex flex-col items-center py-14 text-center">
 						<svg
 							viewBox="0 0 24 24"
 							fill="none"
 							stroke="currentColor"
 							stroke-width="1.6"
-							class="size-8 text-zinc-500"
+							class="size-6 text-zinc-500"
 							aria-hidden="true"
 							><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle
 								cx="9"
@@ -198,13 +215,13 @@
 						>
 					</div>
 				{:else}
-					<div class="flex flex-col items-center py-20 text-center">
+					<div class="flex flex-col items-center py-14 text-center">
 						<svg
 							viewBox="0 0 24 24"
 							fill="none"
 							stroke="currentColor"
 							stroke-width="1.6"
-							class="size-8 text-zinc-500"
+							class="size-6 text-zinc-500"
 							aria-hidden="true"
 							><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle
 								cx="9"

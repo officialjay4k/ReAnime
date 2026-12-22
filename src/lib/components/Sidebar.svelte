@@ -377,10 +377,13 @@
 					onclick={() => copy('Email', String(session.user?.email ?? ''))}
 				>
 					<span class="sb-acct-label c-1ivvt36">Email</span>
-					<span class="sb-acct-value c-1ivvt36">{session.user?.email ?? 'guest@local'}</span>
+					<span class="sb-acct-value c-1ivvt36">{session.user?.email ?? 'guest@reanime.local'}</span
+					>
 				</button>
 				<div class="sb-acct-row is-static c-1ivvt36">
-					<span class="sb-acct-label c-1ivvt36">Status <span aria-hidden="true"></span></span>
+					<span class="sb-acct-label c-1ivvt36"
+						>Status <span class="sb-status-dot c-1ivvt36" aria-hidden="true"></span></span
+					>
 					<span class="sb-acct-value c-1ivvt36"
 						>{session.user?.verified ? 'Verified' : 'Unverified'}</span
 					>

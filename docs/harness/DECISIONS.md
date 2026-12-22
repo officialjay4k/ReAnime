@@ -2412,3 +2412,14 @@ list is now turned by `floor(now / 45min) % len` before slicing, so the lead
 advances on the same cadence while every slide stays in the airing population.
 `tests/hero.test.ts` pins the turnover, the full-cycle repeat and the one-slide-
 per-anime rule.
+
+## 2026-12-16 — messages live under `/profile/messages`
+The reference has no messaging UI: `/messages` 404s, `/profile/messages` returns 200 but
+renders the settings shell (its `/profile/<one-segment>` catch-all). Our build keeps a real
+messages page as a superset feature, moved to `/profile/messages` so the URL matches the
+reference, with `/messages` 308ing there and friends links updated.
+
+## 2026-12-16 — settings lock belongs to the Account section
+The reference blurs and locks only the Account pane; Preferences stays usable for guests.
+The lock therefore moved inside `#section-account` (absolute inset), and the mobile
+"jump to `initial`" scrolls the window when the settings pane is not itself scrollable.
