@@ -23,30 +23,31 @@
 
 	const sections = ['account', 'preferences', 'sync', 'security'] as const;
 
-	// scroll-spy: the rail marks whichever section the reader is in, not only the
-	// one they clicked last.
-	$effect(() => {
-		if (typeof window === 'undefined') return;
-		const main = document.querySelector<HTMLElement>('.settings-main');
-		if (!main) return;
-		const items = [...document.querySelectorAll<HTMLElement>('.sidebar-nav-item')];
-		const blocks = [...main.querySelectorAll<HTMLElement>('.settings-section')];
-		if (!items.length || !blocks.length) return;
-		const observer = new IntersectionObserver(
-			(entries) => {
-				const shown = entries
-					.filter((entry) => entry.isIntersecting)
-					.sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
-				if (!shown) return;
-				const index = blocks.indexOf(shown.target as HTMLElement);
-				if (index < 0) return;
-				items.forEach((item, i) => item.classList.toggle('active', i === index));
-			},
-			{ root: main, threshold: [0.15, 0.4, 0.75] }
-		);
-		for (const block of blocks) observer.observe(block);
-		return () => observer.disconnect();
-	});
+// scroll-spy: the rail marks whichever section the reader is in. The old observer
+// used the settings column as its root, but the page scrolls on the window, so the
+// highlight never moved; reading the scroll position is what tracks it.
+$effect(() => {
+	if (typeof window === 'undefined') return;
+	const blocks = [...document.querySelectorAll<HTMLElement>('.settings-main .settings-section')];
+	const items = [...document.querySelectorAll<HTMLElement>('.sidebar-nav-item')];
+	if (!blocks.length || !items.length) return;
+	const mark = () => {
+		const line = window.scrollY + 160;
+		let active = 0;
+		blocks.forEach((block, i) => {
+			if (block.getBoundingClientRect().top + window.scrollY <= line) active = i;
+		});
+		items.forEach((item, i) => item.classList.toggle('active', i === active));
+	};
+	mark();
+	window.addEventListener('scroll', mark, { passive: true });
+	window.addEventListener('resize', mark);
+	return () => {
+		window.removeEventListener('scroll', mark);
+		window.removeEventListener('resize', mark);
+	};
+});
+
 	type Section = (typeof sections)[number];
 	const titles: Record<Section, string> = {
 		account: 'Account',
@@ -1044,7 +1045,7 @@
 							<p class="settings-lock-sub c-vqvdfg">
 								Please connect your account to edit your profile.
 							</p>
-							<a class="settings-lock-btn c-vqvdfg" href="/login" data-xcap>Sign In</a>
+							<button type="button" class="settings-lock-btn c-vqvdfg" onclick={() => (ui.authOpen = true)}>Sign In</button>
 						</div>
 					</div>
 				{/if}
