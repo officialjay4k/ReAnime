@@ -227,7 +227,10 @@ import { dedupeTracks, dubIsAvailable, providerOptions, publishRows } from '$lib
 		}
 		if (inflight.has(key)) return;
 		if (prefill.some((entry: any) => (entry.language ?? 'sub') === target && entry.hls)) {
+			// The document already has a row to play, but a row is not the menu: the sweep is
+			// what puts every other provider's chip on the card.
 			done.add(key);
+			void sweepProviders(key, target);
 			return;
 		}
 		inflight.add(key);

@@ -114,6 +114,20 @@ describe('dedupeTracks', () => {
                 expect(dedupeTracks(rows)).toHaveLength(1);
         });
 
+        it('treats a re-signed copy of one file as the same playlist', () => {
+                const rows = [
+                        row('sub', 'HD-2', 'https://cdn.example/anime/1/master.m3u8?token=aaa'),
+                        row('dub', 'HD-2', 'https://cdn.example/anime/1/master.m3u8?token=bbb')
+                ];
+                expect(dedupeTracks(rows)).toHaveLength(1);
+        });
+
+        it('sees through the proxy to the address it carries', () => {
+                const inner = (path: string) => `/api/v1/stream/manifest?u=${btoa(path)}`;
+                const rows = [row('sub', 'HD-2', inner('https://cdn.example/a/master.m3u8')), row('dub', 'HD-2', inner('https://cdn.example/a/master.m3u8'))];
+                expect(dedupeTracks(rows)).toHaveLength(1);
+        });
+
         it('keeps rows without a playlist', () => {
                 expect(dedupeTracks([{ id: 'HD-2', label: 'HD-2' }])).toHaveLength(1);
         });

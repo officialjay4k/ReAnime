@@ -89,11 +89,32 @@ export function dubIsAvailable({
  * not that track's source: it is the same source twice, and the real dub still has to be
  * looked for.
  */
+/**
+ * The playlist behind a row, without the signature a host hangs on it.
+ *
+ * The same file comes back with a fresh token on every ask, so two buttons for it would look
+ * like two sources. Our own proxy carries the real address in `u`, so the key follows it in.
+ */
+function playlistKey(url: string): string {
+        if (!url) return '';
+        const proxied = url.match(/[?&]u=([^&]+)/);
+        if (proxied) {
+                try {
+                        const decoded = atob(decodeURIComponent(proxied[1]));
+                        if (decoded) return playlistKey(decoded);
+                } catch {
+                        return url;
+                }
+        }
+        const cut = url.search(/[?#]/);
+        return cut === -1 ? url : url.slice(0, cut);
+}
+
 export function dedupeTracks<T extends ServerRow & { language?: string }>(rows: T[]): T[] {
         const owner = new Map<string, string>();
         const out: T[] = [];
         for (const row of rows) {
-                const url = String(row.hls ?? '');
+                const url = playlistKey(String(row.hls ?? ''));
                 if (!url) {
                         out.push(row);
                         continue;
