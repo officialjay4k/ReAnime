@@ -734,6 +734,14 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 	};
 
 	const studios = $derived<any[]>(data.studios ?? anime?.studios ?? []);
+	// The card lists names, not entries: an empty studio or genre would draw a comma
+	// with nothing beside it, which is what the reference never shows.
+	const studioNames = $derived(
+		studios.map((studio: any) => String(studio?.name ?? '').trim()).filter(Boolean)
+	);
+	const genreNames = $derived(
+		((anime?.genres ?? []) as any[]).map((genre) => String(genre ?? '').trim()).filter(Boolean)
+	);
 	const aboutHtmlText = $derived(aboutHtml(anime?.description));
 	const statusLabel = $derived(
 		anime?.status
@@ -1580,20 +1588,16 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 			<div
 				class="flex flex-col gap-2 rounded border border-white/5 bg-black/40 p-3 text-[12px] lg:col-start-1 lg:row-start-2 lg:flex-row lg:flex-wrap lg:gap-x-8 lg:gap-y-2 lg:text-[13px]"
 			>
-				{#if studios.length}
+				{#if studioNames.length}
 					<div class="flex gap-2">
 						<span class="w-[60px] shrink-0 font-medium text-zinc-500">Studio:</span>
 						<span class="line-clamp-1 text-zinc-200">
-							{#each studios as studio, index (studio.id + '-' + index)}
-								{#if index > 0}<span>,</span>{/if}
-								<a
-									href="/search?studio={encodeURIComponent(studio.name)}"
-									class="transition-colors hover:text-primary">{studio.name}</a
-								>
-							{:else}
-								<span class="text-zinc-500">—</span>
-							{/each}
-						</span>
+							{#each studioNames as studio, index (studio + '-' + index)}<a
+									href="/search?studio={encodeURIComponent(studio)}"
+									class="transition-colors hover:text-primary">{studio}</a
+								>{#if index < studioNames.length - 1}<span>,</span>{/if}{:else}<span
+									class="text-zinc-500">—</span
+							>{/each}</span>
 					</div>
 				{/if}
 				{#if airedYear}
@@ -1601,7 +1605,7 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 						<span class="w-[60px] shrink-0 font-medium text-zinc-500">Aired:</span>
 						<span class="truncate text-zinc-200">
 							{#if airedYear}
-								<a href="/search?year={airedYear}" class="transition-colors hover:text-primary"
+								<a href="/search?year={airedYear}" class="-my-[5px] inline-block py-[5px] transition-colors hover:text-primary"
 									>{airedYear}</a
 								>
 							{:else}
@@ -1610,18 +1614,14 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 						</span>
 					</div>
 				{/if}
-				{#if (anime.genres ?? []).length}
+				{#if genreNames.length}
 					<div class="flex gap-2">
-						<span class="w-[60px] shrink-0 font-medium text-zinc-500">Genres:</span>
-						<span class="line-clamp-1 text-zinc-200">
-							{#each anime.genres ?? [] as genre, index (genre)}
-								{#if index > 0}<span>,</span>{/if}
-								<a
+						<span class="w-[70px] shrink-0 font-medium text-zinc-500">Genres:</span>
+						<span class="line-clamp-2 text-zinc-200">
+							{#each genreNames as genre, index (genre)}<a
 									href="/search?genre={encodeURIComponent(genre)}"
 									class="transition-colors hover:text-primary">{genre}</a
-								>
-							{/each}
-						</span>
+								>{#if index < genreNames.length - 1}<span>,</span>{/if}{/each}</span>
 					</div>
 				{/if}
 			</div>
