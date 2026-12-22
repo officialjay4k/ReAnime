@@ -2591,8 +2591,8 @@ const watchData: Handler = async (ctx) => {
 		requested && requested !== 'latest' ? String(requested) : String(eps[0]?.episode_id ?? '1');
 	const earlyNumber = Number(eps.find((e) => String(e.episode_id) === earlyEp)?.number ?? earlyEp);
 	const earlyPins = Promise.all([
-		earlyDeadline(readPinFresh(pinKey(String(anime.anime_id), earlyNumber, 'sub')), 900),
-		earlyDeadline(readPinFresh(pinKey(String(anime.anime_id), earlyNumber, 'dub')), 900)
+		earlyDeadline(readPinFresh(pinKey(String(anime.anime_id), earlyNumber, 'sub')), 2500),
+		earlyDeadline(readPinFresh(pinKey(String(anime.anime_id), earlyNumber, 'dub')), 2500)
 	]).catch(() => [null, null] as [null, null]);
 	const tHydrate = Date.now();
 	await initStore();
@@ -2630,8 +2630,8 @@ const watchData: Handler = async (ctx) => {
 			episodeNumber === earlyNumber
 				? await earlyPins
 				: await Promise.all([
-						earlyDeadline(readPinFresh(pinKey(String(card.anime_id), episodeNumber, 'sub')), 900),
-						earlyDeadline(readPinFresh(pinKey(String(card.anime_id), episodeNumber, 'dub')), 900)
+						earlyDeadline(readPinFresh(pinKey(String(card.anime_id), episodeNumber, 'sub')), 2500),
+						earlyDeadline(readPinFresh(pinKey(String(card.anime_id), episodeNumber, 'dub')), 2500)
 					]);
 		const pinned = [
 			...((subPin?.servers ?? []) as typeof uploaded),
