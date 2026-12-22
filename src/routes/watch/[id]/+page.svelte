@@ -25,6 +25,7 @@
 	import { session } from '$lib/stores/session.svelte';
 	import { readPlaybackPrefs, writePlaybackPref } from '$lib/settings/device-prefs';
 	import { readEpisodePref, writeEpisodePref, audioFilterKey } from '$lib/utils/episode-prefs';
+import { audioMissing as isAudioMissing } from '$lib/utils/episode-audio';
 
 	const data = $derived(page.data as any);
 	const anime = $derived(data.anime);
@@ -140,6 +141,11 @@
 		};
 	});
 	const dubAvailable = $derived((audioCounts?.dub ?? 0) > 0 || dubCount > 0);
+	const subCount = $derived(episodes.filter((ep: any) => ep.sub).length);
+	const subAvailable = $derived((audioCounts?.sub ?? 0) > 0 || subCount > 0 || Boolean(anime?.subbed));
+	// The reference filters at series level: a title with any dub keeps every episode
+	// on screen under Dub, and one without any shows the empty state.
+	const audioMissing = $derived(isAudioMissing(audioFilter, { sub: subAvailable, dub: dubAvailable }));
 	const dubEmpty = $derived(
 		resolvedByKey.find((entry) => entry.key === `${anime?.anime_id}:${epNumber}:dub`)?.servers
 			.length === 0
@@ -608,10 +614,9 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 		if (range && (current < range.from || current > range.to)) rangeIndex = null;
 	});
 
-	// The audio buttons only remember a preference: the reference keeps every episode
-	// on screen whichever of All / Sub / Dub is lit.
 	const filtered = $derived(
 		episodes.filter((ep: any) => {
+			if (audioMissing) return false;
 			const needle = query.trim().toLowerCase();
 			return (
 				!needle ||
@@ -631,6 +636,26 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 					const range = ranges[activeRange];
 					return !range || (ep.number >= range.from && ep.number <= range.to);
 				})
+	);
+
+	const emptyCopy = $derived(
+		audioMissing
+			? {
+				detail: `No ${audioFilter === 'dub' ? 'dubbed' : 'subbed'} episodes yet`,
+				action: 'Show all episodes',
+				run: () => pickAudio('all')
+				}
+			: query.trim()
+				? {
+					detail: 'Try searching with different keywords',
+					action: 'Clear search',
+					run: () => (query = '')
+					}
+				: {
+					detail: 'Nothing in this block of episodes',
+					action: 'Show every episode',
+					run: () => (rangeIndex = null)
+					}
 	);
 
 	const pad2 = (n: number) => String(n).padStart(2, '0');
@@ -1362,6 +1387,27 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 			</div>
 		</div>
 	{/each}
+{/snippet}
+
+{#snippet emptyEpisodes()}
+	<div class="col-span-full flex flex-col items-center justify-center py-8 text-center">
+		<div class="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-zinc-800/30">
+			<svg class="h-8 w-8 text-zinc-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+				<path
+					stroke-linecap="round"
+					stroke-linejoin="round"
+					stroke-width="2"
+					d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+				/>
+			</svg>
+		</div>
+		<h3 class="mb-2 text-lg font-medium text-white">No episodes found</h3>
+		<p class="mb-4 text-sm text-zinc-400">{emptyCopy.detail}</p>
+		<button
+			class="rounded-[7.2px] bg-primary/20 px-4 py-2 text-sm font-medium text-primary transition-colors hover:bg-primary/30"
+			onclick={emptyCopy.run}>{emptyCopy.action}</button
+		>
+	</div>
 {/snippet}
 
 {#snippet aboutCard()}
@@ -2377,33 +2423,7 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 									{ep.number}
 								</a>
 							{:else}
-								<div
-									class="col-span-full flex flex-col items-center justify-center py-8 text-center"
-								>
-									<div
-										class="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-zinc-800/30"
-									>
-										<svg
-											class="h-8 w-8 text-zinc-500"
-											fill="none"
-											viewBox="0 0 24 24"
-											stroke="currentColor"
-										>
-											<path
-												stroke-linecap="round"
-												stroke-linejoin="round"
-												stroke-width="2"
-												d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-											/>
-										</svg>
-									</div>
-									<h3 class="mb-2 text-lg font-medium text-white">No episodes found</h3>
-									<p class="mb-4 text-sm text-zinc-400">Try searching with different keywords</p>
-									<button
-										class="rounded-[7.2px] bg-primary/20 px-4 py-2 text-sm font-medium text-primary transition-colors hover:bg-primary/30"
-										onclick={() => (query = '')}>Clear search</button
-									>
-								</div>
+								{@render emptyEpisodes()}
 							{/each}
 						</div>
 					{:else}
@@ -2474,33 +2494,7 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 									</div>
 								</div>
 							{:else}
-								<div
-									class="col-span-full flex flex-col items-center justify-center py-8 text-center"
-								>
-									<div
-										class="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-zinc-800/30"
-									>
-										<svg
-											class="h-8 w-8 text-zinc-500"
-											fill="none"
-											viewBox="0 0 24 24"
-											stroke="currentColor"
-										>
-											<path
-												stroke-linecap="round"
-												stroke-linejoin="round"
-												stroke-width="2"
-												d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-											/>
-										</svg>
-									</div>
-									<h3 class="mb-2 text-lg font-medium text-white">No episodes found</h3>
-									<p class="mb-4 text-sm text-zinc-400">Try searching with different keywords</p>
-									<button
-										class="rounded-[7.2px] bg-primary/20 px-4 py-2 text-sm font-medium text-primary transition-colors hover:bg-primary/30"
-										onclick={() => (query = '')}>Clear search</button
-									>
-								</div>
+								{@render emptyEpisodes()}
 							{/each}
 						</div>
 					{/if}

@@ -56,3 +56,48 @@ cookies (`episodeView`, `spoilerMode`, `epAudio:<id>`) with a one-year lifetime 
 **Timing.** Cold load of `/watch/one-piece-xamk74?ep=1&lang=dub`: first byte at 370 ms,
 episode panel present in the DOM at 574 ms, with the sub/dub and HD chips in the server-rendered
 document.
+
+## The All / Sub / Dub filter is series-level, and it really does filter
+
+Probed on the live site with `scripts/ref-episode-filter.mjs` (signed in, 1440):
+
+| title | subbed | dubbed | All | Sub | Dub |
+| --- | --- | --- | --- | --- | --- |
+| `attack-on-titan-season-3-d5sm7p` | 12 | 12 | 12 cards | 12 | 12 |
+| `a-certain-magical-index-uu4ha4` | 25 | 24 | 25 | 25 | 25 |
+| `saekano-…-kv82k3` | 12 | 0 | 12 | 12 | **0** |
+
+So the buttons are not decoration: a series with no dub at all hides every episode
+when Dub is lit, and one with a partial dub still shows the whole list, because the
+decision is made per series and not per episode. The header count stays at the
+series total (`Episodes 12`) whichever button is lit.
+
+The empty state is shared with the search-empty state and differs only in copy and
+button:
+
+```html
+<div class="col-span-full flex flex-col items-center justify-center py-8 text-center">
+  <div class="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-zinc-800/30">…magnifier…</div>
+  <h3 class="mb-2 text-lg font-medium text-white">No episodes found</h3>
+  <p class="mb-4 text-sm text-zinc-400">No dubbed episodes yet</p>
+  <button class="rounded-lg bg-primary/20 px-4 py-2 text-sm font-medium text-primary transition-colors hover:bg-primary/30">Show all episodes</button>
+</div>
+```
+
+| cause | detail line | button |
+| --- | --- | --- |
+| audio missing | `No dubbed episodes yet` / `No subbed episodes yet` | `Show all episodes` |
+| search | `Try searching with different keywords` | `Clear search` |
+
+Ours now does the same. Availability comes from `/api/v1/stream/availability`
+(provider episode counts) with the episode flags and the series `subbed` figure as
+fallbacks; `src/lib/utils/episode-audio.ts` holds the rule and
+`tests/episode-audio.test.ts` pins it. Verified on our build: a sub-only series
+(`ace-of-the-diamond-q827f6`, 11 episodes) shows 11 / 11 / 0 under All / Sub / Dub
+with the reset button restoring 11, and a dubbed series
+(`frieren-beyond-journey-s-end-yw2a3j`, 28) shows 28 under all three.
+
+Differences left: the header's third empty-state cause (an episode *range* with
+nothing in it) does not exist upstream because the range menu was never extracted;
+our copy for it (`Nothing in this block of episodes` / `Show every episode`) is our
+own wording.

@@ -627,6 +627,9 @@
         background-color: color-mix(in oklab, var(--color-white) 50%, transparent);
       }
     }
+    :is(:where(.group):hover .group-hover\:bg-zinc-400) {
+      background-color: var(--color-zinc-400);
+    }
     :is(:where(.group):hover .group-hover\:bg-zinc-700) {
       background-color: var(--color-zinc-700);
     }
@@ -1349,6 +1352,12 @@
     @container (width >= 1040px) {
       .\32 xl\:\@\[1040px\]\:gap-3 {
         gap: calc(var(--spacing) * 3);
+      }
+      .\32 xl\:\@\[1040px\]\:px-3 {
+        padding-inline: calc(var(--spacing) * 3);
+      }
+      .\32 xl\:\@\[1040px\]\:text-\[0\.75rem\] {
+        font-size: 0.75rem;
       }
     }
   }

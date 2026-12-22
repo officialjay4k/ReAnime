@@ -4759,3 +4759,23 @@ and 404. Gates: tsc clean, lint 0 errors, 84 files / 561 tests, build OK.
 **Next.** The watchlist payload carries `customFolders`, which we do not model —
 logged in `docs/parity/PROFILE.md`. Then the episode list's sub/dub filter, which
 is still the oldest open queue item.
+
+## Watch page episode panel — the audio filter
+
+**Done.** The All / Sub / Dub buttons in the episode header stored a preference and
+nothing else; the file even claimed the reference worked that way. A probe with
+`scripts/ref-episode-filter.mjs` says otherwise: a series with no dub shows zero
+episodes plus a `No dubbed episodes yet` / `Show all episodes` empty state, and a
+partially dubbed series still shows every episode, because upstream decides audio
+per series. Ours now matches, with the rule in `src/lib/utils/episode-audio.ts`,
+three cases in `tests/episode-audio.test.ts`, and both list and grid views sharing
+one `emptyEpisodes` snippet instead of two hand-copied blocks.
+
+**Verified on our build.** `ace-of-the-diamond-q827f6` (11 episodes, no dub): 11
+cards under All, 11 under Sub, 0 under Dub plus the empty state, and the reset
+button puts 11 back. `frieren-beyond-journey-s-end-yw2a3j` (28, dubbed): 28 cards
+under all three. Gates: tsc clean, lint 0 errors, 84 files / 564 tests, build OK.
+
+**Next.** The episode range menu (queue 6d) and the box/list animations (6e) are
+still extracts we do not have; both need the reference captured in the other view
+mode first.
