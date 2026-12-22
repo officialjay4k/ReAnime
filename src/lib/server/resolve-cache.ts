@@ -69,7 +69,16 @@ export async function readPin(key: string): Promise<PinnedResolve | null> {
 			/* a cache miss is not an error */
 		}
 	}
+	return readPinFresh(key);
+}
+
+/**
+ * The row itself, never the colo's copy. A document that names every provider has to agree with
+ * the pin that just landed in another colo, or the menu it draws is as old as that colo's cache.
+ */
+export async function readPinFresh(key: string): Promise<PinnedResolve | null> {
 	const row = await readPinRow(key);
+	const edge = getEdgeCache();
 	if (row && edge) {
 		try {
 			await edge.put(

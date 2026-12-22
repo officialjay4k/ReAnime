@@ -29,7 +29,7 @@ import {
 import { b64, signQuery, unb64, verifyQuery } from '$lib/server/stream-token';
 import { providerAvailability, type ProviderAvailability } from '$lib/server/provider-meta';
 import { flattenManifest, upstreamOfRelay } from '$lib/server/flat-manifest';
-import { pinKey, readPin, writePin } from '$lib/server/resolve-cache';
+import { pinKey, readPin, readPinFresh, writePin } from '$lib/server/resolve-cache';
 import { dedupeTracks, playlistKey } from '$lib/provider-list';
 import { clearartFor } from '$lib/hero-art';
 import { isThrowawayEmail } from '$lib/server/email-guard';
@@ -2591,8 +2591,8 @@ const watchData: Handler = async (ctx) => {
 		requested && requested !== 'latest' ? String(requested) : String(eps[0]?.episode_id ?? '1');
 	const earlyNumber = Number(eps.find((e) => String(e.episode_id) === earlyEp)?.number ?? earlyEp);
 	const earlyPins = Promise.all([
-		earlyDeadline(readPin(pinKey(String(anime.anime_id), earlyNumber, 'sub')), 900),
-		earlyDeadline(readPin(pinKey(String(anime.anime_id), earlyNumber, 'dub')), 900)
+		earlyDeadline(readPinFresh(pinKey(String(anime.anime_id), earlyNumber, 'sub')), 900),
+		earlyDeadline(readPinFresh(pinKey(String(anime.anime_id), earlyNumber, 'dub')), 900)
 	]).catch(() => [null, null] as [null, null]);
 	const tHydrate = Date.now();
 	await initStore();
@@ -2630,8 +2630,8 @@ const watchData: Handler = async (ctx) => {
 			episodeNumber === earlyNumber
 				? await earlyPins
 				: await Promise.all([
-						earlyDeadline(readPin(pinKey(String(card.anime_id), episodeNumber, 'sub')), 900),
-						earlyDeadline(readPin(pinKey(String(card.anime_id), episodeNumber, 'dub')), 900)
+						earlyDeadline(readPinFresh(pinKey(String(card.anime_id), episodeNumber, 'sub')), 900),
+						earlyDeadline(readPinFresh(pinKey(String(card.anime_id), episodeNumber, 'dub')), 900)
 					]);
 		const pinned = [
 			...((subPin?.servers ?? []) as typeof uploaded),
