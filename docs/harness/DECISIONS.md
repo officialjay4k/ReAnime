@@ -2432,3 +2432,28 @@ the number never appears in a payload. Ours hashes the username into the same si
 range, which keeps it stable per account and shaped like the reference's. The member-since
 date is the account's own `createdAt` (2026.12.20 for our row, 2026.07.28 for theirs), so
 both differ from the screenshot by data, not by layout.
+
+## Stats card: pointer tilt, and the numbers we cannot read
+
+The reopened report said the public profile card is "not 3D / flip broken". It did
+flip, but the reference card is a *tilt* card as well: `.tilt-wrap` holds
+`perspective: 1100px` and the card's inline transform is
+`rotateY(…deg) rotateX(…deg)`, driven by the pointer. Measured on the live page:
+a pointer at 15%/15% of the card gives `rotateY(-6.3deg) rotateX(6.3deg)`,
+85%/15% gives `rotateY(6.3deg) rotateX(6.3deg)`, and 50%/90% gives
+`rotateX(-7.2deg)` — that is ±9deg at the edges (18deg per unit of offset), with
+the same fractions written into the glare's `--gx/--gy`. `.flip-card.tilting`
+drops the transition while the pointer moves, so the card tracks exactly and eases
+back to `rotateY(0deg) rotateX(0deg)` on leave. The flip itself is the same
+transform with 180deg added, at 0.6s `cubic-bezier(0.22, 1, 0.36, 1)`; our build
+previously used 0.72s and had no tilt at all, which is what "not 3D" meant.
+
+Two reference details are copied rather than invented: the back face mirrors the
+corner art to the left (`right: auto; left: -18px`) and its dot grid sits bottom
+left, and the tool buttons are 48px `action-btn`s — `rgba(255,255,255,0.03)` with a
+`0.07` border, full-round under 640px and 10px radius above.
+
+Still unobservable, unchanged from the earlier entry: the six-digit `NO.` on the
+back (only ever visible as pixels, never in a payload) stays a stable username
+hash, and `Member_Since` prints the account's own `createdAt` — ours is
+2026.12.20 against the reference account's 2026.07.28, which is data, not layout.
