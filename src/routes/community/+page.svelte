@@ -534,11 +534,16 @@
 							<div
 								class="relative flex size-8 h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-muted text-sm text-muted-foreground lg:h-10 lg:w-10"
 							>
-								<img
-									alt={session.user?.username ?? 'You'}
-									class="h-full w-full object-cover"
-									src={session.user?.pfp || '/rover.jpg'}
-								/>
+								{#if session.user?.pfp}
+									<img
+										alt={session.user.username}
+										class="h-full w-full object-cover"
+										src={session.user.pfp}
+									/>
+								{:else}
+									<span aria-hidden="true">?</span>
+									<span class="sr-only">{session.user?.username ?? 'Guest'}</span>
+								{/if}
 							</div>
 							<div
 								class="pointer-events-none flex h-10 flex-1 items-center rounded-xl border-none bg-muted/50 px-3 text-sm text-muted-foreground transition-colors hover:bg-muted/80"

@@ -18,7 +18,7 @@
 	const SEASONS = ['Any Season', 'Winter', 'Spring', 'Summer', 'Fall'];
 	const FORMATS = ['Any Format', 'TV', 'Movie', 'Special', 'OVA', 'ONA', 'Music'];
 	const STATUSES = ['Any Status', 'Finished', 'Releasing', 'Not Yet Released', 'Cancelled'];
-	const ORIGINS = ['Any Origin', 'Japan', 'China', 'Korea', 'Taiwan'];
+	const ORIGINS = ['Any Origin', 'Japan', 'South Korea', 'China', 'Taiwan'];
 	const AUDIO = ['Any Audio', 'Subbed', 'Dubbed', 'Both'];
 	const RATINGS = ['Any Rating', 'G', 'PG', 'PG-13', 'R-17+', 'R+', 'RX'];
 	const SORTS = ['Popularity', 'Trending', 'Average Score', 'Newest', 'Title'];
@@ -144,13 +144,13 @@
 	const AUDIO_LABELS: Record<string, string> = { sub: 'Subbed', dub: 'Dubbed', both: 'Both' };
 	const ORIGIN_VALUES: Record<string, string> = {
 		Japan: 'JP',
-		Korea: 'KR',
+		'South Korea': 'KR',
 		China: 'CN',
 		Taiwan: 'TW'
 	};
 	const ORIGIN_LABELS: Record<string, string> = {
 		JP: 'Japan',
-		KR: 'Korea',
+		KR: 'South Korea',
 		CN: 'China',
 		TW: 'Taiwan'
 	};
@@ -788,7 +788,7 @@
 					</FilterGroup>
 
 					<FilterGroup title="Origin">
-						{#each [{ value: 'JP', label: 'Japan' }, { value: 'CN', label: 'China' }, { value: 'KR', label: 'Korea' }, { value: 'TW', label: 'Taiwan' }] as option, __key (option.value + ':' + __key)}
+						{#each [{ value: 'JP', label: 'Japan' }, { value: 'KR', label: 'South Korea' }, { value: 'CN', label: 'China' }, { value: 'TW', label: 'Taiwan' }] as option, __key (option.value + ':' + __key)}
 							<FilterOption
 								type="radio"
 								name="radio-origin"
