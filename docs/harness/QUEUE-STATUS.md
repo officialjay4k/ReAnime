@@ -1,7 +1,10 @@
 # Queue status — 2026-12-16 (session: search facets, settings, community purge)
 
 Deploy path is live: CI holds `CLOUDFLARE_API_TOKEN`, so a push to `main` builds and
-deploys. Every item below was pushed; deploy verified per item unless noted.
+deploys — but only when the `verify` job's Typecheck step passes; on failure `deploy`
+is skipped silently. Items 9-13 shipped in `1c9129b` (2026-12-22T01:28:56Z, confirmed
+via `/api/v1/health`); the four commits before it all failed `verify` on svelte-check
+ordering errors and never reached the Worker.
 
 | #          | Item                                                       | State                          | Evidence                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | ---------- | ---------------------------------------------------------- | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

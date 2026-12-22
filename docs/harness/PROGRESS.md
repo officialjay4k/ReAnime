@@ -4854,3 +4854,18 @@ renders three `Delayed` strings here against four there.
 **Next.** Public profile (#1) is the largest open item — the reference markup is
 already captured in `docs/reanime-notes/PUBLIC-PROFILE.md`, and the route is still
 the old small version. The leaderboard's three-column layout (#2) is the other.
+
+**Correction (2026-12-22).** The four commits above (`2a55f9b`, `776aeeb`,
+`f573502`, `0bb296c`) were reported as deployed. They were not. The `verify` job's
+Typecheck step failed every time with four errors — "Block-scoped variable
+'hydrated'/'audioFilter' used before its declaration" — so `deploy` was skipped and
+the Worker stayed on `5c2170d` (built 2026-12-21T23:55:36Z). The local gate I ran was
+`npx tsc --noEmit`, which does not read `.svelte` files at all, so it could never have
+seen either error. `1c9129b` hoists both declarations, `svelte-check` reports 0
+errors, run 50944277476 is green on `verify` **and** `deploy`, and
+`/api/v1/health` now reports `{"commit":"1c9129b","built_at":"2026-12-22T01:28:56Z"}`.
+Live `/home` renders the reference rows `12:55, 13:30, 14:30, 14:30, 14:31`; live
+`/schedule` carries Tuesday's 13 cards.
+
+Standing rule from here: `/api/v1/health` is the only proof of a deploy. `npm run
+check` is the only proof of a typecheck.
