@@ -295,7 +295,7 @@
 						bind:value={body}
 						rows="3"
 						placeholder="Write your comment..."
-						class="field-sizing-content min-h-[100px] w-full resize-none rounded-lg border border-white/5 bg-zinc-900/60 px-3 py-2.5 text-sm text-zinc-200 outline-none placeholder:text-zinc-500 focus:ring-0 focus-visible:ring-0 focus-visible:ring-offset-0"
+						class="field-sizing-content shadow-xs outline-none focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 md:text-sm dark:bg-input/30 block min-h-[100px] w-full resize-none rounded-lg border border-zinc-700/50 bg-zinc-800/50 px-3 py-3 text-sm text-zinc-200 transition duration-300 placeholder:text-zinc-500 focus:outline-none focus-visible:border-zinc-700/50 focus-visible:ring-0 focus-visible:ring-offset-0"
 					></textarea>
 					{#if session.user || body.trim()}
 						<div class="mt-2 flex items-center justify-between">

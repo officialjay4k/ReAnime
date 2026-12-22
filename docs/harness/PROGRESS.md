@@ -5010,3 +5010,31 @@ of raw parameter values. Verified by clicking the real radios — the URL and th
 result count both change, and the labels stay short.
 Shot: `docs/parity/search-filters-ours-1440.png`. `svelte-check` 0 errors,
 `npm run build` exit 0.
+
+## 2026-12-22 (ug000017 write-a-comment sections)
+
+Pulled the reference composer out of the captured thread page
+(`/community/new-on-help-support-system-6a33a`) and diffed it against ours. The
+section anatomy already matched — guidelines note, `N comments` header, 40px
+avatar, "No comments yet. Be the first to comment!" empty state — but the panel
+and the textarea did not.
+
+Two fixes in `src/lib/components/CommentsSection.svelte`:
+
+- the panel wrapper was `flex-1 bg-black`, painting an opaque slab under the
+  thread; the reference is `flex-1 bg-transparent`.
+- the textarea's class list is now the reference's verbatim:
+  `field-sizing-content shadow-xs outline-none focus-visible:ring-ring/50
+  disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive
+  aria-invalid:ring-destructive/20 md:text-sm dark:bg-input/30 block
+  min-h-[100px] w-full resize-none rounded-lg border border-zinc-700/50
+  bg-zinc-800/50 px-3 py-3 text-sm text-zinc-200 transition duration-300
+  placeholder:text-zinc-500 focus:outline-none focus-visible:border-zinc-700/50
+  focus-visible:ring-0 focus-visible:ring-offset-0`. We had `border-white/5`,
+  `bg-zinc-900/60` and `py-2.5`, and no `dark:bg-input/30`, so our box sat a
+  shade darker and 2px shorter.
+
+Computed styles now agree with the live site on every measured property:
+border `oklab(0.37 … / 0.5)`, background `oklab(0.9999 … / 0.0447)` (identical
+in both), padding-top 12px, radius 7.2px, rows 3, parent transparent.
+`svelte-check` 0 errors.
