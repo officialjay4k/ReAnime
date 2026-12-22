@@ -575,6 +575,7 @@ import { dragScroll } from '$lib/actions/drag-scroll';
 							{:else if flags.canWatch}
 								<a
 									href="/watch/{anime.anime_id}"
+									data-xcap
 									class="watch-now-btn inline-flex h-9 items-center gap-2 rounded-md px-4 py-2 text-sm font-medium shadow transition"
 									style="background: var(--primary); color: black;"
 								>

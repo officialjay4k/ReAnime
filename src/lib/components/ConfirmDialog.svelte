@@ -53,7 +53,7 @@
 			<h2 id="confirm-title" class="text-lg font-bold">{title}</h2>
 			<p id="confirm-message" class="mt-2 text-sm leading-relaxed text-gray-400">{message}</p>
 		</div>
-		<div class="flex items-center justify-end gap-2 px-6 pt-4 pb-6">
+		<div class="xmas-caps flex items-center justify-end gap-2 px-6 pt-4 pb-6">
 			<button
 				type="button"
 				class="rounded border border-white/10 px-4 py-2 text-sm font-medium text-gray-300 transition-colors hover:bg-white/5 hover:text-white"

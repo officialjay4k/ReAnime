@@ -332,3 +332,21 @@ color: #0b1400;
 .tier-seg.is-set:not(:has(.tier-btn.active)) .tier-thumb {
 display: none;
 }
+
+/* The reference caps every `button` inside a cap container, so its primary CTAs
+   are buttons. Our CTAs are links, which the same rule cannot reach; opting a
+   link in with `data-xcap` gives it the identical snow crest. */
+html.xmas[data-xmas-style='frost'] .xmas-caps [data-xcap] {
+position: relative;
+}
+html.xmas[data-xmas-style='frost'] .xmas-caps [data-xcap]::before {
+content: '';
+position: absolute;
+z-index: 30;
+top: -9px;
+right: -3px;
+left: -3px;
+height: 18px;
+background: var(--xf-snow) 0 0 / 100% 100% no-repeat;
+pointer-events: none;
+}

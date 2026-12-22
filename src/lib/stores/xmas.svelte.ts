@@ -52,7 +52,7 @@ class XmasState {
 		} catch {
 			this.enabled = false;
 		}
-		if (this.enabled && this.amount <= 0) this.amount = 100;
+		// Zero snow is a valid choice: the decorations stay, the flakes stop.
 		this.apply();
 	}
 
@@ -87,7 +87,7 @@ class XmasState {
 		const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 		this.clearTimers();
 		this.enabled = on;
-		if (on && this.amount <= 0) this.amount = 100;
+
 		const root = document.documentElement;
 		if (reduce) {
 			this.phase = null;
@@ -126,8 +126,9 @@ class XmasState {
 		try {
 			localStorage.setItem(AMOUNT_KEY, String(this.amount));
 		} catch {}
+		// Dragging the amount to zero thins the snow to nothing; it must not switch the
+		// whole Christmas look off, which is what the reference keeps.
 		if (this.amount > 0 && !this.enabled) this.setEnabled(true);
-		if (this.amount === 0 && this.enabled) this.setEnabled(false);
 	}
 
 	markHintSeen() {

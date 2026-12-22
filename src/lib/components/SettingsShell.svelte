@@ -945,7 +945,7 @@
 		</aside>
 		<div class="settings-main c-vqvdfg" class:is-locked={!signedIn}>
 			{#if !signedIn}
-				<div class="settings-lock c-vqvdfg">
+				<div class="settings-lock xmas-caps c-vqvdfg">
 					<p class="settings-lock-title c-vqvdfg">Sign in required</p>
 					<p class="settings-lock-sub c-vqvdfg">Sign in to change your settings.</p>
 					<a class="settings-lock-btn c-vqvdfg" href="/login">Sign in</a>
@@ -1166,7 +1166,7 @@
 				</div>
 				{#if !signedIn}
 					<div class="login-overlay-wrap c-vqvdfg">
-						<div class="login-overlay c-vqvdfg">
+						<div class="login-overlay xmas-caps c-vqvdfg">
 							<div class="lock-icon-container c-vqvdfg">
 								<svg
 									xmlns="http://www.w3.org/2000/svg"
@@ -2004,7 +2004,7 @@
 				</div>
 				{#if !signedIn}
 					<div class="login-overlay-wrap c-vqvdfg">
-						<div class="login-overlay c-vqvdfg">
+						<div class="login-overlay xmas-caps c-vqvdfg">
 							<div class="lock-icon-container c-vqvdfg">
 								<svg
 									xmlns="http://www.w3.org/2000/svg"
@@ -2263,7 +2263,7 @@
 				</div>
 				{#if !signedIn}
 					<div class="login-overlay-wrap c-vqvdfg">
-						<div class="login-overlay c-vqvdfg">
+						<div class="login-overlay xmas-caps c-vqvdfg">
 							<div class="lock-icon-container c-vqvdfg">
 								<svg
 									xmlns="http://www.w3.org/2000/svg"

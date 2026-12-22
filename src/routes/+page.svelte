@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { xmas } from '$lib/stores/xmas.svelte';
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 
@@ -136,9 +137,13 @@
 			<div class="absolute inset-0 bg-[#050505]/40 md:bg-[#050505]/30 c-w9o47p"></div>
 		</div>
 		<picture class="c-w9o47p"
-			><source srcset="/logo-480.webp" type="image/webp" class="c-w9o47p" />
+			><source
+						srcset={xmas.enabled ? '/logo-xmas-480.webp' : '/logo-480.webp'}
+						type="image/webp"
+						class="c-w9o47p"
+					/>
 			<img
-				src="/logo-480.png"
+				src={xmas.enabled ? '/logo-xmas-480.png' : '/logo-480.png'}
 				alt="ReAnime Logo"
 				width="480"
 				height="174"
@@ -155,7 +160,7 @@
 			class="animate-slide-up relative z-50 mb-6 w-full c-w9o47p"
 			style="animation-delay: 0.15s;"
 		>
-			<form class="relative w-full c-w9o47p">
+			<form class="xmas-caps relative w-full c-w9o47p">
 				<div
 					class="search-container relative flex items-center overflow-hidden rounded-xl border border-white/10 bg-black/50 shadow-2xl shadow-black/50 backdrop-blur-xl transition focus-within:border-white/30 focus-within:bg-black/70 c-w9o47p"
 				>
@@ -232,11 +237,12 @@
 			>
 		</div>
 		<div
-			class="animate-slide-up flex w-full flex-row items-center justify-center gap-2.5 px-2 sm:gap-4 c-w9o47p"
+			class="xmas-caps animate-slide-up flex w-full flex-row items-center justify-center gap-2.5 px-2 sm:gap-4 c-w9o47p"
 			style="animation-delay: 0.25s;"
 		>
 			<a
 				href="/home"
+				data-xcap
 				class="flex max-w-[160px] flex-1 items-center justify-center gap-1.5 rounded-lg bg-primary px-3 py-3 text-sm font-semibold whitespace-nowrap text-black shadow-[0_0_15px_rgba(var(--primary-rgb),0.2)] transition hover:scale-102 active:scale-95 sm:max-w-none sm:flex-none sm:gap-2 sm:px-8 sm:py-3.5 sm:text-base c-w9o47p"
 				><svg
 					xmlns="http://www.w3.org/2000/svg"

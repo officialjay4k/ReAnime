@@ -13,10 +13,29 @@
 		return () => removeEventListener('resize', on);
 	});
 
+	// The ice and frost sheets are canvases painted at viewport size. Building them
+	// inside the first animation frame stalls the swap, so they are prepared ahead of
+	// time and only rebuilt when the viewport actually changes.
 	$effect(() => {
-		if (!xmas.phase) return;
-		ice = iceTexture(size.w, size.h);
-		frost = frostTexture(size.w, size.h);
+		const w = size.w;
+		const h = size.h;
+		const build = () => {
+			ice = iceTexture(w, h);
+			frost = frostTexture(w, h);
+		};
+		if (xmas.phase) {
+			build();
+			return;
+		}
+		const idle = (window as any).requestIdleCallback as
+			| ((cb: () => void, o?: { timeout: number }) => number)
+			| undefined;
+		if (idle) {
+			idle(build, { timeout: 1200 });
+			return;
+		}
+		const t = setTimeout(build, 200);
+		return () => clearTimeout(t);
 	});
 
 	const rand = (seed: number) => {
@@ -308,6 +327,13 @@
 	/* The reference fills its sheet with a runtime bitmap over a plain ice-blue
 	   base. The base is opaque and always on, so a slow bitmap or a dropped
 	   canvas can never leave the page showing through the shards. */
+	/* The sheet breaks into 46 animated panes; a layer hint keeps them off the
+	   main thread while the rest of the page is being repainted underneath. */
+	.xo-shard {
+		will-change: transform, opacity;
+		backface-visibility: hidden;
+	}
+
 	.xo-base {
 		inset: 0;
 		background-color: #4f96dc;
