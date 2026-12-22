@@ -1,10 +1,11 @@
 /**
  * The hero carousel leads with the catalogue's best-known titles.
  *
- * It used to lead with whatever aired next, which on a quiet hour meant a show
- * nobody had heard of at the top of the page. Score decides now: the lead slide
- * is the highest-rated title, ties broken by popularity, so the first thing a
- * visitor sees is the show the catalogue itself ranks first.
+ * How many people track a title decides the lead, with the rating as the tie-break.
+ * Rating alone is not stable: the catalogue's score for a show drifts by a point
+ * between requests, and the lead flipped between two shows on consecutive loads.
+ * Popularity is a count that only moves as people add the title, and the id settles
+ * an exact tie, so the same catalogue always produces the same first slide.
  */
 
 export type HeroAnime = {
@@ -15,7 +16,12 @@ export type HeroAnime = {
 	season_year?: number;
 };
 
-/** Rank order for the carousel: rating first, then how many people track it. */
+/** Rank order for the carousel: how many people track a show, then its rating.
+ *
+ * Rating alone is not stable — the catalogue's score for a title drifts by a point
+ * between requests, so the lead flipped between two shows on consecutive loads.
+ * Popularity is a count that only moves as people add the title, so it holds still,
+ * and the id keeps even an exact tie from depending on the order a page arrived in. */
 export function topHero<T extends HeroAnime>(rows: T[] | null | undefined, size = 12): T[] {
 	const seen = new Set<string>();
 	const unique: { row: T; at: number }[] = [];
@@ -27,10 +33,15 @@ export function topHero<T extends HeroAnime>(rows: T[] | null | undefined, size 
 		unique.push({ row, at: unique.length });
 	});
 
-	const rank = (row: T) => Number(row?.average_score ?? 0) * 1e6 + Number(row?.popularity ?? 0);
+	const rank = (row: T) => Number(row?.popularity ?? 0) * 1e6 + Number(row?.average_score ?? 0);
 
 	return unique
-		.sort((a, b) => rank(b.row) - rank(a.row) || a.at - b.at)
+		.sort(
+                        (a, b) =>
+                                rank(b.row) - rank(a.row) ||
+                                String(a.row.anime_id).localeCompare(String(b.row.anime_id)) ||
+                                a.at - b.at
+                )
 		.slice(0, size)
 		.map((entry) => entry.row);
 }

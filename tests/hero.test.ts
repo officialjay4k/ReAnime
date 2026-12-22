@@ -9,14 +9,22 @@ const row = (id: string, score: number, popularity = 0) => ({
 });
 
 describe('topHero', () => {
-	it('leads with the highest-rated title, not the next thing to air', () => {
+	it('leads with the best-known title, not the next thing to air', () => {
 		const slides = topHero([row('mid', 78, 900), row('best', 92, 10), row('low', 61, 5000)]);
 
-		expect(slides.map((slide) => slide.anime_id)).toEqual(['best', 'mid', 'low']);
+		expect(slides.map((slide) => slide.anime_id)).toEqual(['low', 'mid', 'best']);
 	});
 
-	it('breaks a score tie with popularity', () => {
-		const slides = topHero([row('quiet', 85, 40), row('everyone', 85, 400)]);
+	it('holds the lead still when a score drifts between requests', () => {
+		const first = topHero([row('one-piece', 88, 120000), row('black-clover', 89, 90000)]);
+		const second = topHero([row('one-piece', 87, 120000), row('black-clover', 90, 90000)]);
+
+		expect(first[0].anime_id).toBe('one-piece');
+		expect(second[0].anime_id).toBe('one-piece');
+	});
+
+	it('breaks a popularity tie with the rating', () => {
+		const slides = topHero([row('quiet', 85, 400), row('everyone', 91, 400)]);
 
 		expect(slides.map((slide) => slide.anime_id)).toEqual(['everyone', 'quiet']);
 	});
