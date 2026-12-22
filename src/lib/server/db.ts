@@ -1773,6 +1773,18 @@ export const selfUser = (u: User) => ({
 });
 
 /** A profile as other people see it; the email stays out of this shape. */
+/** An equipped plate is a theme class on the name, and the vendored plate CSS
+ *  expects that class on the wrapper, not a colour alone. */
+export const plateClass = (plate?: string) => (plate ? `rn-th-${plate}` : '');
+
+/** Neighbouring names should not animate in lockstep, so each member gets a
+ *  stable negative delay derived from their name. */
+export const plateDelay = (seed?: string) => {
+	let h = 0;
+	for (const ch of seed ?? '') h = (h * 31 + ch.charCodeAt(0)) % 4000;
+	return `-${h}ms`;
+};
+
 export const publicUser = (u: User) => ({
 	id: u.id,
 	username: u.username,
@@ -1786,6 +1798,8 @@ export const publicUser = (u: User) => ({
 	banner: u.banner,
 	avatarFrame: u.avatarFrame,
 	nameplate: u.nameplate,
+	rn_class: plateClass(u.nameplate),
+	rn_delay: plateDelay(u.username),
 	profileEffect: u.profileEffect,
 	profileEffectOptions: null,
 	titleSeen: u.title,

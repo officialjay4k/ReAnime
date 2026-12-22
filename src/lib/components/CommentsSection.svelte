@@ -360,6 +360,7 @@
 											<RankedName
 												name={comment.author ?? 'Guest'}
 												color={rankColor(comment.author_level)}
+												cls={comment.author_plate ? `rn-th-${comment.author_plate}` : ''}
 											/>
 										</a>
 										<RankTag level={comment.author_level ?? 1} />

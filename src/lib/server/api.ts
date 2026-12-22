@@ -50,6 +50,8 @@ import {
 	writeMark,
 	uid,
 	publicUser,
+	plateClass,
+	plateDelay,
 	selfUser,
 	timeAgo,
 	timeAgoLong,
@@ -2739,9 +2741,9 @@ const postShape = (
 		author_plate: author?.nameplate ?? '',
 		author_aura: author?.level ?? 1,
 		author_level: author?.level ?? 1,
-		author_rn_class: author?.rn_class ?? '',
+		author_rn_class: plateClass(author?.nameplate),
 		author_rn_color: author?.rn_color ?? '',
-		author_rn_delay: author?.rn_delay ?? '',
+		author_rn_delay: plateDelay(author?.username),
 		author_rt_class: author?.rt_class ?? '',
 		author_rt_color: author?.rt_color ?? '',
 		author_rt_delay: author?.rt_delay ?? '',
@@ -5091,7 +5093,9 @@ const leaderboard: Handler = (ctx) => {
 		xp: u.xp.toLocaleString('en-US'),
 		level: u.level,
 		avatar: avatarOf(u),
-		frame: u.avatarFrame ?? ''
+		frame: u.avatarFrame ?? '',
+		rn_class: plateClass(u.nameplate),
+		rn_delay: plateDelay(u.username),
 	}));
 
 	const contenders = rankedUsers.slice(3, limit).map((u, i) => ({
@@ -5102,7 +5106,9 @@ const leaderboard: Handler = (ctx) => {
 		lvl: String(u.level),
 		level: u.level,
 		avatar: avatarOf(u),
-		frame: u.avatarFrame ?? ''
+		frame: u.avatarFrame ?? '',
+		rn_class: plateClass(u.nameplate),
+		rn_delay: plateDelay(u.username)
 	}));
 
 	const liveComments = [...db().comments]
