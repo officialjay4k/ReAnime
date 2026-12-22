@@ -5073,3 +5073,20 @@ short labels (and their `!`-exclusions inside comma lists) to the long names
 before the request. `/search?rating=PG-13` returns 8,413 rows locally, the same
 number and the same 36 cards the reference returns for that URL; `rating=G`
 returns 5,064.
+
+## 2026-12-23 (ug000018 settings)
+
+- **Left nav follows scroll** — the spy was already there; measured it section by
+  section at 1440 and it lands on Account → Preferences → Sync → Security exactly
+  as the reference does.
+- **Guest page was blurred over the sign-in buttons** — `.settings-main.is-locked
+  > *:not(.settings-lock)` blurred each section *including* its own overlay, so
+  "Sign in required" and its button came out soft. Sections are excluded now and
+  the content dims to opacity 0.4, which is what the reference actually does (its
+  section content has `filter: none`, ours had `blur(3px)`).
+- **The card itself was 12px short** — the reference's overlay button carries
+  `margin-top: 12px`; ours had none. Both cards now measure 321×198 with the same
+  padding, gap, heading, paragraph and button metrics.
+- **Connect AniList / MyAnimeList** — both buttons now start the real OAuth URL
+  (MAL with PKCE); without a client id they say which variable is missing. See
+  DECISIONS.md for the two apps the owner has to register.

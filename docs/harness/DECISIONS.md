@@ -2302,3 +2302,27 @@ Deleting a post from the feed is wired to the existing
 `DELETE /api/v1/community/posts/:id`. Editing would need a `PATCH` handler that
 does not exist, and this lane is barred from backend work, so the feed card
 offers delete only and the gap is logged rather than half-built.
+
+## AniList / MyAnimeList connection: wired to the real OAuth doors
+
+`ug000018` asks that every settings option "work and have its own system behind
+it", naming the AniList/MAL connection. Both Connect buttons now start the real
+authorization flow instead of sitting inert: the service comes from the
+integrator logo, AniList goes to `anilist.co/api/v2/oauth/authorize`, MAL to
+`myanimelist.net/v1/oauth2/authorize` with an S256 PKCE challenge kept in
+sessionStorage, and the redirect is `<origin>/profile?sync=<service>`.
+
+They cannot finish without owner-supplied client ids, which are public build
+values and therefore reported rather than faked:
+
+- AniList: create an app at anilist.co/settings/developer, redirect URI
+  `https://ch.4kun.top/profile?sync=anilist`, then set
+  `PUBLIC_ANILIST_CLIENT_ID` (and keep the secret server-side for the token
+  exchange, which does not exist yet).
+- MAL: create an app at myanimelist.net/apiconfig, redirect URI
+  `https://ch.4kun.top/profile?sync=mal`, set `PUBLIC_MAL_CLIENT_ID`.
+
+With no client id set, the click raises "AniList connection needs
+PUBLIC_ANILIST_CLIENT_ID at build time." The code exchange and the profile
+mirroring are not built: they need a secret and a token store, both out of this
+lane.

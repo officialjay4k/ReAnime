@@ -739,9 +739,68 @@
 			});
 	}
 
+	/** AniList and MAL both hand out a code at a redirect URI the owner registers; the
+	 *  client ids are build-time public values, so a missing one is reported instead of
+	 *  pretending the click did something. MAL additionally demands PKCE. */
+	const syncClients = {
+		anilist: {
+			id: import.meta.env.PUBLIC_ANILIST_CLIENT_ID as string | undefined,
+			authorize: 'https://anilist.co/api/v2/oauth/authorize'
+		},
+		mal: {
+			id: import.meta.env.PUBLIC_MAL_CLIENT_ID as string | undefined,
+			authorize: 'https://myanimelist.net/v1/oauth2/authorize'
+		}
+	} as const;
+
+	function base64url(bytes: Uint8Array) {
+		return btoa(String.fromCharCode(...bytes))
+			.replace(/\+/g, '-')
+			.replace(/\//g, '_')
+			.replace(/=+$/, '');
+	}
+
+	async function startSyncOauth(service: 'anilist' | 'mal') {
+		const client = syncClients[service];
+		const label = service === 'mal' ? 'MyAnimeList' : 'AniList';
+		if (!client.id) {
+			toasts.push(
+				'Sync',
+				`${label} connection needs ${service === 'mal' ? 'PUBLIC_MAL_CLIENT_ID' : 'PUBLIC_ANILIST_CLIENT_ID'} at build time.`,
+				'error'
+			);
+			return;
+		}
+		const redirect = `${location.origin}/profile?sync=${service}`;
+		const url = new URL(client.authorize);
+		url.searchParams.set('client_id', client.id);
+		url.searchParams.set('response_type', 'code');
+		url.searchParams.set('redirect_uri', redirect);
+		if (service === 'mal') {
+			const verifier = base64url(crypto.getRandomValues(new Uint8Array(32)));
+			const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
+			sessionStorage.setItem('mal_pkce_verifier', verifier);
+			url.searchParams.set('code_challenge', base64url(new Uint8Array(digest)));
+			url.searchParams.set('code_challenge_method', 'S256');
+		}
+		location.href = url.toString();
+	}
+
 	function wireSync() {
 		const section = document.querySelector<HTMLElement>('#section-sync');
 		if (!section) return;
+		const integrator = section.querySelector<HTMLElement>('.anilist-integrator');
+		const connect = [...(integrator?.querySelectorAll<HTMLButtonElement>('button') ?? [])].find(
+			(b) => /Connect/i.test(b.textContent ?? '')
+		);
+		if (connect && !connect.dataset.wired) {
+			connect.dataset.wired = '1';
+			connect.addEventListener('click', () => {
+				const alt =
+					integrator?.querySelector('.integrator-logo-img')?.getAttribute('alt') ?? 'AniList';
+				void startSyncOauth(/myanimelist/i.test(alt) ? 'mal' : 'anilist');
+			});
+		}
 		section.querySelectorAll<HTMLElement>('.format-card').forEach((card) => {
 			if (card.dataset.wired) return;
 			card.dataset.wired = '1';
@@ -2364,6 +2423,9 @@
 		justify-content: center;
 		margin-bottom: 8px;
 	}
+	.login-overlay .btn-primary {
+		margin-top: 12px;
+	}
 	.login-overlay h3 {
 		font-size: 24px;
 		font-weight: 700;
@@ -3263,7 +3325,9 @@
 	.settings-main {
 		position: relative;
 	}
-	.settings-main.is-locked > *:not(.settings-lock) {
+	/* The overlay sits inside its section, so blurring the section blurred the Sign In
+	   button with it. Only the section content blurs; the card stays crisp. */
+	.settings-main.is-locked > *:not(.settings-lock):not(.settings-section) {
 		filter: blur(3px);
 		pointer-events: none;
 		user-select: none;
