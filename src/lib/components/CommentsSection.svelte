@@ -5,6 +5,7 @@
 	import RankedName from '$lib/components/RankedName.svelte';
 	import Avatar from '$lib/components/Avatar.svelte';
 	import RankTag from '$lib/components/RankTag.svelte';
+	import Markdown from '$lib/components/Markdown.svelte';
 	import '$lib/vendor/rank-tag.css';
 	import '$lib/vendor/ranked-name.css';
 
@@ -56,6 +57,22 @@
 	let editingId = $state<string | null>(null);
 	let openMenu = $state<string | null>(null);
 	let editBody = $state('');
+	let area = $state<HTMLTextAreaElement | null>(null);
+	let preview = $state(false);
+
+	/** Bold, italic and spoiler wrap the selection the way the reference's toolbar does. */
+	function wrap(marker: string) {
+		const el = area;
+		if (!el) return;
+		const start = el.selectionStart ?? body.length;
+		const end = el.selectionEnd ?? body.length;
+		const picked = body.slice(start, end);
+		body = `${body.slice(0, start)}${marker}${picked}${marker}${body.slice(end)}`;
+		requestAnimationFrame(() => {
+			el.focus();
+			el.setSelectionRange(start + marker.length, end + marker.length);
+		});
+	}
 
 	function startEdit(comment: any) {
 		editingId = comment.id;
@@ -292,17 +309,94 @@
 				<div class="relative flex-1">
 					<textarea
 						data-slot="textarea"
+						bind:this={area}
 						bind:value={body}
 						rows="3"
 						placeholder="Write your comment..."
 						class="field-sizing-content shadow-xs outline-none focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 md:text-sm dark:bg-input/30 block min-h-[100px] w-full resize-none rounded-lg border border-zinc-700/50 bg-zinc-800/50 px-3 py-3 text-sm text-zinc-200 transition duration-300 placeholder:text-zinc-500 focus:outline-none focus-visible:border-zinc-700/50 focus-visible:ring-0 focus-visible:ring-offset-0"
 					></textarea>
+					{#if preview && body.trim()}
+						<div
+							class="mt-2 rounded-lg border border-zinc-700/50 bg-zinc-900/40 px-3 py-2 text-sm text-zinc-200"
+						>
+							<Markdown text={body} />
+						</div>
+					{/if}
 					{#if session.user || body.trim()}
-						<div class="mt-2 flex items-center justify-between">
-							<label class="flex cursor-pointer items-center gap-1.5 text-xs text-zinc-500">
-								<input type="checkbox" bind:checked={spoiler} class="size-3.5 accent-primary" />
-								Spoiler
-							</label>
+						<div class="mt-2 flex items-center justify-between gap-2">
+							<div class="flex items-center gap-1">
+								<button
+									type="button"
+									class="tb-btn"
+									class:is-on={spoiler}
+									aria-label="Bold"
+									title="Bold"
+									aria-pressed="false"
+									onclick={() => wrap('**')}
+								>
+									<svg
+										viewBox="0 0 24 24"
+										fill="none"
+										stroke="currentColor"
+										stroke-width="2"
+										stroke-linecap="round"
+										stroke-linejoin="round"
+										aria-hidden="true"
+										><path d="M6 4h8a4 4 0 0 1 0 8H6z" /><path d="M6 12h9a4 4 0 0 1 0 8H6z" /></svg
+									>
+								</button>
+								<button
+									type="button"
+									class="tb-btn"
+									aria-label="Italic"
+									title="Italic"
+									aria-pressed="false"
+									onclick={() => wrap('_')}
+								>
+									<svg
+										viewBox="0 0 24 24"
+										fill="none"
+										stroke="currentColor"
+										stroke-width="2"
+										stroke-linecap="round"
+										stroke-linejoin="round"
+										aria-hidden="true"><path d="M19 4h-9M14 20H5M15 4 9 20" /></svg
+									>
+								</button>
+								<button
+									type="button"
+									class="tb-btn"
+									class:is-on={spoiler}
+									aria-label="Mark as spoiler"
+									title="Mark as spoiler"
+									aria-pressed={spoiler}
+									onclick={() => (spoiler = !spoiler)}
+								>
+									<svg
+										viewBox="0 0 24 24"
+										fill="none"
+										stroke="currentColor"
+										stroke-width="2"
+										stroke-linecap="round"
+										stroke-linejoin="round"
+										aria-hidden="true"
+										><rect width="18" height="11" x="3" y="11" rx="2" /><path
+											d="M7 11V7a5 5 0 0 1 10 0v4"
+										/></svg
+									>
+								</button>
+								<button
+									type="button"
+									class="tb-btn tb-text"
+									class:is-on={preview}
+									aria-label="Preview"
+									title="Preview"
+									aria-pressed={preview}
+									onclick={() => (preview = !preview)}
+								>
+									Preview
+								</button>
+							</div>
 							<button
 								class="rounded bg-primary px-3 py-1.5 text-xs font-bold text-black transition hover:brightness-110 disabled:opacity-50"
 								disabled={sending || !body.trim()}
@@ -509,3 +603,29 @@
 		</div>
 	</div>
 </section>
+
+<style>
+	.tb-btn {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		height: 1.75rem;
+		min-width: 1.75rem;
+		padding: 0 0.375rem;
+		border-radius: 0.375rem;
+		color: #a1a1aa;
+		font-size: 0.6875rem;
+		font-weight: 600;
+	}
+	.tb-btn svg {
+		width: 0.875rem;
+		height: 0.875rem;
+	}
+	.tb-btn:hover {
+		color: #fff;
+		background: rgb(255 255 255 / 0.08);
+	}
+	.tb-btn.is-on {
+		color: #a3e635;
+	}
+</style>

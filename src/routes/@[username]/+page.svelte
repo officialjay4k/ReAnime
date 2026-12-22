@@ -46,6 +46,7 @@
 	// the real ratio over 1s, so the bar reads as progress rather than a rule.
 	let barPct = $state(0);
 	let optionsBtn = $state<HTMLButtonElement | null>(null);
+	let optionsWrap = $state<HTMLElement | null>(null);
 
 	onMount(() => {
 		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -66,8 +67,20 @@
 		const onKey = (e: KeyboardEvent) => {
 			if (e.key === 'Escape') closeOptions(true);
 		};
+		// The full-screen catcher is `position: fixed`, which a transformed ancestor
+		// turns into "cover this box only", so the menu stayed open for a click
+		// anywhere else on the page. Listen on the document instead.
+		const onDown = (e: PointerEvent) => {
+			const target = e.target as Node | null;
+			if (target && (optionsWrap?.contains(target) || optionsBtn?.contains(target))) return;
+			closeOptions();
+		};
 		document.addEventListener('keydown', onKey);
-		return () => document.removeEventListener('keydown', onKey);
+		document.addEventListener('pointerdown', onDown, true);
+		return () => {
+			document.removeEventListener('keydown', onKey);
+			document.removeEventListener('pointerdown', onDown, true);
+		};
 	});
 	const metrics = $derived({
 		grind: data.statsPublic?.episodesWatched ?? 0,
@@ -235,7 +248,7 @@
 						>
 							{user?.displayName || user?.username}
 						</h1>
-						<div class="relative -ml-1">
+						<div class="relative -ml-1" bind:this={optionsWrap}>
 							<button
 								bind:this={optionsBtn}
 								type="button"
