@@ -136,15 +136,30 @@
 			/>
 			<div class="absolute inset-0 bg-[#050505]/40 md:bg-[#050505]/30 c-w9o47p"></div>
 		</div>
-		<picture class="c-w9o47p"
+		<picture class="only-plain c-w9o47p"
 			><source
-				srcset={xmas.enabled ? '/logo-xmas-480.webp' : '/logo-480.webp'}
+				srcset="/logo-480.webp"
 				type="image/webp"
 				class="c-w9o47p"
 			/>
 			<img
-				src={xmas.enabled ? '/logo-xmas-480.png' : '/logo-480.png'}
+				src="/logo-480.png"
 				alt="ReAnime Logo"
+				width="480"
+				height="174"
+				class="animate-fade-in mb-8 h-12 w-auto md:h-16 lg:h-20 c-w9o47p"
+			/></picture
+		>
+		<picture class="only-xmas c-w9o47p"
+			><source
+				srcset="/logo-xmas-480.webp"
+				type="image/webp"
+				class="c-w9o47p"
+			/>
+			<img
+				src="/logo-xmas-480.png"
+				alt=""
+					aria-hidden="true"
 				width="480"
 				height="174"
 				class="animate-fade-in mb-8 h-12 w-auto md:h-16 lg:h-20 c-w9o47p"

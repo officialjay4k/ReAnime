@@ -332,6 +332,19 @@ button[aria-label='Hide password'] {
 	display: none;
 }
 
+/* The reference ships the Christmas logo in its HTML, so a reload never blinks the
+   plain one. Two server-rendered pictures swapped by the html class give the same
+   first paint without asking the server which variant to send. */
+.only-xmas {
+	display: none;
+}
+html.xmas .only-xmas {
+	display: contents;
+}
+html.xmas .only-plain {
+	display: none;
+}
+
 /* The reference caps every `button` inside a cap container, so its primary CTAs
    are buttons. Our CTAs are links, which the same rule cannot reach; opting a
    link in with `data-xcap` gives it the identical snow crest. */

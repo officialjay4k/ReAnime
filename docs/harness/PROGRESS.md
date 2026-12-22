@@ -5498,3 +5498,14 @@ streaming lane still in_progress: []
 ```
 
 Live now answers `93bc0ed`, which is `git HEAD`, so the earlier deploy-cap gap has closed.
+## Christmas reload, second pass (ug000019): the logo was the flash
+
+The reference ships the Christmas logo in its HTML: `curl -H 'Cookie: xmasTheme=1' https://reanime.cz/home` contains `src="/logo-xmas-480.png"`, and the plain request contains `/logo-480.png`. We decided that src in Svelte, so on every reload the browser painted the plain logo from the HTML, hydrated, and swapped — a real, visible "normal mode, then Christmas" blink that no amount of sampling the `html` class could see, because the class was already right and the *image* was late.
+
+Both pictures are now server-rendered, and the `html.xmas` class chooses between them in CSS
+(`.only-xmas` is `display:none` until `html.xmas`, `.only-plain` is hidden when it is set). The
+header and the landing page both carry the pair. Measured on `/home`: the visible logo is
+`/logo-xmas-480.png` at first paint and a MutationObserver on `src`/`class` sees exactly **one**
+visible state, where the old markup produced two. Without the cookie the same probe sees one
+state, `/logo-480.png`. The snow itself still starts after hydration — as it does on the
+reference, whose HTML contains only the header snowflake icon and no flake layer.
