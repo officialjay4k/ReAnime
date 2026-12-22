@@ -5420,3 +5420,26 @@ Two more of the card's items are now matched against the reference in the same s
   reference serves (`curl -H 'Cookie: xmasTheme=1' https://reanime.cz/home` contains
   `src="/logo-xmas-480.png"`, the plain request contains `/logo-480.png`). Our swap happens in
   Svelte after hydration; the reference ships the right `src` in the HTML.
+### Same build, second and third viewport
+
+```
+390px   SUB HD-2,HD-1,HD-3,HD-6 · DUB HD-3,HD-6 · row 250/321 auto nowrap · document 390
+1920px  SUB HD-2,HD-1,HD-3,HD-6 · DUB HD-3,HD-6 · row 321/321
+one-piece-xamk74 rows 4 dupes 0 · another-rrbqmz?ep=2 rows 5 dupes 0
+```
+
+At 390 the row scrolls inside the card instead of wrapping or widening the document.
+
+### Deploy blocker for the commit after b6d6c80
+
+`git diff b6d6c80 HEAD -- src` holds one file, `src/routes/watch2gether/+page.svelte` (the
+lobby skeleton change from `a9432ee`, another card). The Vercel deploy for it is refused by the
+account's daily cap:
+
+```
+$ npx vercel deploy --prod --yes --token "$VERCEL_TOKEN" --scope team_v8U6h0qENZYX1eR0yQnDrNb8
+✗ Resource is limited - try again in 1 day (more than 100, code: "api-deployments-free-per-day").
+```
+
+So live answers `b6d6c80`, which is the commit that carries both fixes here; nothing in these
+two cards is waiting on a deploy.
