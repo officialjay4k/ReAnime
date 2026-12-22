@@ -1643,26 +1643,35 @@
 	</div>
 </div>
 
-<button
-	class="group fixed top-1/2 right-0 z-50 flex -translate-y-1/2 items-center gap-2 rounded-l-lg border border-r-0 border-border bg-card px-2 py-3 text-muted-foreground transition hover:text-foreground"
-	type="button"
-	hidden={composerOpen}
-	onclick={async () => {
-		await fetch('/api/v1/community/mark-all-read', { method: 'POST' }).catch(() => null);
-	}}
->
-	<svg
-		aria-hidden="true"
-		class="h-4 w-4"
-		fill="none"
-		stroke="currentColor"
-		stroke-linecap="round"
-		stroke-linejoin="round"
-		stroke-width="2"
-		viewBox="0 0 24 24"><path d="M18 6 7 17l-5-5" /><path d="m22 10-7.5 7.5L13 16" /></svg
+<div class="fixed top-1/2 right-0 z-50 flex -translate-y-1/2 flex-col items-end gap-0.5">
+	<button
+		class="group relative flex h-12 w-8 lg:hover:w-36 items-center overflow-hidden rounded-l-lg border-y border-l border-white/[0.08] bg-[#0a0a0a]/90 text-gray-400 shadow-lg backdrop-blur-3xl transition-[width,background-color,color] duration-300 hover:bg-[#0a0a0a]/98 hover:text-white lg:hover:w-36"
+		type="button"
+		title="Mark all as read"
+		hidden={composerOpen}
+		onclick={async () => {
+			await fetch('/api/v1/notifications/mark-all-read', {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ type: 'community' })
+			}).catch(() => null);
+		}}
 	>
-	<span
-		class="text-[10px] font-bold whitespace-nowrap opacity-0 transition-opacity duration-300 group-hover:opacity-100"
-		>Mark all read</span
-	>
-</button>
+		<div class="flex min-w-max items-center justify-center gap-2 px-2">
+			<svg
+				aria-hidden="true"
+				class="size-4 shrink-0"
+				fill="none"
+				stroke="currentColor"
+				stroke-linecap="round"
+				stroke-linejoin="round"
+				stroke-width="2"
+				viewBox="0 0 24 24"><path d="M18 6 7 17l-5-5" /><path d="m22 10-7.5 7.5L13 16" /></svg
+			>
+			<span
+				class="text-[10px] font-bold whitespace-nowrap opacity-0 transition-opacity duration-300 lg:group-hover:opacity-100"
+				>Mark all read</span
+			>
+		</div>
+	</button>
+</div>

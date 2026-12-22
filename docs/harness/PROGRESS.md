@@ -4952,3 +4952,32 @@ warnings), vitest 593/593, `vite build` succeeds. Pushed as `62cf167`.
 Blocked: signed-in reference capture — `reanime.cz` sign-in needs a Cloudflare
 Turnstile token that headless Chromium cannot produce; the `Edit List` label rule
 was taken from the reference bundle instead.
+
+## 2026-12-22 (ug000011 community mark-all-read)
+
+The card's complaint was right: our pill was `rounded-l-lg border border-r-0
+px-2 py-3` with the label always in layout, so it rendered permanently expanded
+at the right edge, and it POSTed `/api/v1/community/mark-all-read`, an endpoint
+the reference does not use for this control.
+
+Rebuilt from the captured community HTML, class for class: the wrapper is
+`fixed top-1/2 right-0 z-50 flex -translate-y-1/2 flex-col items-end gap-0.5`;
+the button is `group relative flex h-12 w-8 lg:hover:w-36 items-center
+overflow-hidden rounded-l-lg border-y border-l border-white/[0.08]
+bg-[#0a0a0a]/90 text-gray-400 shadow-lg backdrop-blur-3xl
+transition-[width,background-color,color] duration-300 hover:bg-[#0a0a0a]/98
+hover:text-white` with `title="Mark all as read"`; the inner row is
+`flex min-w-max items-center justify-center gap-2 px-2` holding the lucide
+`check-check` icon (`size-4 shrink-0`) and the label
+`text-[10px] font-bold whitespace-nowrap opacity-0 transition-opacity
+duration-300 lg:group-hover:opacity-100`. Clicking now POSTs
+`/api/v1/notifications/mark-all-read` with `{ type: "community" }`, which is the
+path the reference bundle calls.
+
+Measured live, both at 1440: collapsed **32 x 48**, hover **144** wide, label
+opacity 0 → 1. Reference and ours now report identical numbers, and the pill is
+present anonymously on both. Anonymous click returns 401 on our side (the
+reference's handler is the signed-in one, so it fails the same way); the label
+stays silent, matching the reference's `console.error`-only path.
+Shots: `docs/parity/community-markall-ref-1440.png`,
+`docs/parity/community-markall-ours-1440.png`.
