@@ -99,8 +99,11 @@ function playlistKey(url: string): string {
         if (!url) return '';
         const proxied = url.match(/[?&]u=([^&]+)/);
         if (proxied) {
+                // The proxy carries base64url without padding; `atob` wants base64 with it.
+                const raw = decodeURIComponent(proxied[1]).replace(/-/g, '+').replace(/_/g, '/');
+                const padded = raw + '='.repeat((4 - (raw.length % 4)) % 4);
                 try {
-                        const decoded = atob(decodeURIComponent(proxied[1]));
+                        const decoded = atob(padded);
                         if (decoded) return playlistKey(decoded);
                 } catch {
                         return url;

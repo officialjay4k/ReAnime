@@ -128,6 +128,18 @@ describe('dedupeTracks', () => {
                 expect(dedupeTracks(rows)).toHaveLength(1);
         });
 
+        it('reads an unpadded base64url proxy address', () => {
+                const inner = (path: string) =>
+                        `/api/v1/stream/manifest?u=${btoa(path).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}`;
+                const same = inner('https://fetch9.example/_v7/abc/master.m3u8?token=one');
+                const sameAgain = inner('https://fetch9.example/_v7/abc/master.m3u8?token=two');
+                const rows = [
+                        { id: 'HD-1', label: 'HD-1', provider: 'alpha', language: 'sub', hls: same },
+                        { id: 'HD-1', label: 'HD-1', provider: 'alpha', language: 'dub', hls: sameAgain }
+                ];
+                expect(dedupeTracks(rows)).toHaveLength(1);
+        });
+
         it('keeps rows without a playlist', () => {
                 expect(dedupeTracks([{ hls: '', language: 'sub' }])).toHaveLength(1);
         });
