@@ -74,6 +74,12 @@ import { dedupeTracks, dubIsAvailable, providerOptions, publishRows } from '$lib
 	let pendingKeys = $state<string[]>([]);
 	let failure = $state('');
 	const done = new Set<string>();
+	/** A dub the badge promises is asked again after a sweep that found nothing. */
+	const dubRetries = new Map<string, number>();
+	let dubTimer: ReturnType<typeof setTimeout> | null = null;
+	$effect(() => () => {
+		if (dubTimer) clearTimeout(dubTimer);
+	});
 	const inflight = new Set<string>();
 	// Episodes already warmed in the background, so a click never pays for a sweep.
 	const prefetched = new Set<number>();
@@ -285,6 +291,12 @@ import { dedupeTracks, dubIsAvailable, providerOptions, publishRows } from '$lib
 			if (rows.length) {
 				done.add(key);
 				void sweepProviders(key, target);
+			} else if (target === 'dub' && dubAvailable && (dubRetries.get(key) ?? 0) < 2) {
+				// The dub badge is a promise. A sweep that came back empty is a provider still
+				// scraping, not a title without a dub, so ask once more before the row goes quiet.
+				dubRetries.set(key, (dubRetries.get(key) ?? 0) + 1);
+				if (dubTimer) clearTimeout(dubTimer);
+				dubTimer = setTimeout(() => void resolveLang('dub'), 8000);
 			}
 			inflight.delete(key);
 			pendingKeys = pendingKeys.filter((entry) => entry !== key);
