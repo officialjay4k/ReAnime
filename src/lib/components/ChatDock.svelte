@@ -195,12 +195,12 @@
 					><b class="c-87anbi">{(online || 0).toLocaleString()}</b> here</span
 				>
 			</button>
-
 		</div>
 
 		<div class="gc-floor c-87anbi" class:is-open={open}>
-			<div class="gc-matte c-87anbi" aria-hidden="true"></div>
-			<div class="gc-frame c-87anbi" aria-hidden="true"></div>
+			<div class="gc-scrim c-87anbi" class:is-open={open} aria-hidden="true"></div>
+			<div class="gc-matte c-87anbi" class:is-open={open} aria-hidden="true"></div>
+			<div class="gc-frame c-87anbi" class:is-open={open} aria-hidden="true"></div>
 
 			<div class="gc-top c-87anbi">
 				<div class="gc-head c-87anbi">
@@ -276,7 +276,10 @@
 				</div>
 				{#if radio?.now}
 					<section aria-label="Radio" class="rd-mini c-87anbi" class:is-tuned={tuned}>
-						<div class="rd-mini-art c-87anbi" style="background:{radio.now!.art}"></div>
+						<div
+							class="rd-mini-art c-87anbi"
+							style="background-image:url('{radio.now!.art}')"
+						></div>
 						<div class="rd-mini-meta c-87anbi">
 							<div class="rd-mini-title c-87anbi">
 								<i class="rd-mini-dot c-87anbi"></i>{radio.now!.title}
@@ -450,11 +453,11 @@
 								<span class="rd-onair c-87anbi"><i class="c-87anbi"></i> On air</span>
 							</div>
 							<div class="rd-track c-87anbi">
-								<div class="rd-art c-87anbi" style="background:{radio.now!.art}"></div>
+								<div class="rd-art c-87anbi" style="background-image:url('{radio.now!.art}')"></div>
 								<div class="rd-meta c-87anbi">
 									<div class="rd-title c-87anbi">{radio.now!.title}</div>
 									<div class="rd-artist c-87anbi">{radio.now!.artist}</div>
-									<div class="rd-source c-87anbi">{radio.now!.source}</div>
+									<div class="rd-source c-87anbi">{radio.now!.listeners} Alive</div>
 								</div>
 								<div class="rd-eq c-87anbi" class:is-on={tuned}>
 									<i class="c-87anbi"></i><i class="c-87anbi"></i><i class="c-87anbi"></i><i
