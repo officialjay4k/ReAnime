@@ -1,8 +1,30 @@
 import type { PageLoad } from './$types';
 
+// The menus speak the reference's short ratings while the catalogue indexes AniList's
+// long names, so a link, a bookmark or the sidebar radios would otherwise miss every row.
+const RATING_LONG: Record<string, string> = {
+	G: 'G - All Ages',
+	PG: 'PG - Children',
+	'PG-13': 'PG-13 - Teens 13 or older',
+	'R-17+': 'R - 17+ (violence & profanity)',
+	'R+': 'R+ - Mild Nudity',
+	RX: 'Rx - Hentai'
+};
+
+const normalizeRating = (value: string) =>
+	value
+		.split(',')
+		.map((part) => {
+			const short = part.startsWith('!') ? part.slice(1) : part;
+			const long = RATING_LONG[short] ?? short;
+			return part.startsWith('!') ? `!${long}` : long;
+		})
+		.join(',');
+
 export const load: PageLoad = async ({ fetch, url }) => {
 	const qs = url.searchParams.toString();
 	const q = new URLSearchParams(qs);
+	if (q.has('rating')) q.set('rating', normalizeRating(q.get('rating') ?? ''));
 	if (!q.has('limit')) q.set('limit', '36');
 	if (!q.has('offset')) {
 		// Links carry `?page=N`; the endpoint pages by offset.

@@ -5063,3 +5063,13 @@ The pill was the smallest part of that card. Against the notes, item by item:
   API that does not exist; logged in DECISIONS.md.
 
 `svelte-check` 0 errors, `npm run build` exit 0.
+
+## 2026-12-23 (ug000015 rating links)
+
+The menu fix from yesterday taught the *pickers* to send AniList's long rating
+name, but a link, bookmark or the sidebar radio still wrote the short label, and
+`/search?rating=PG-13` then matched nothing. The search loader now maps the six
+short labels (and their `!`-exclusions inside comma lists) to the long names
+before the request. `/search?rating=PG-13` returns 8,413 rows locally, the same
+number and the same 36 cards the reference returns for that URL; `rating=G`
+returns 5,064.
