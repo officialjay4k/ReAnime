@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { titleOf, hrefFor, post, get, del, type AnimeCardData } from '$lib/api';
 	import { ui, toasts } from '$lib/stores/app.svelte';
-	import { coverSrcset } from '$lib/img';
+	import { coverSrcset, hires } from '$lib/img';
 	import { session } from '$lib/stores/session.svelte';
 
 	let {
@@ -237,7 +237,7 @@
 					: ''} {flipped ? 'pointer-events-none' : ''}"
 			>
 				<img
-					src={anime.cover_image.large}
+					src={hires(anime.cover_image.large)}
 					srcset={coverSrcset(anime.cover_image)}
 					sizes="(max-width: 480px) 46vw, (max-width: 768px) 31vw, (max-width: 1280px) 23vw, 200px"
 					alt={title}

@@ -1,9 +1,10 @@
 <script lang="ts">
+	import { hires } from '$lib/img';
 	import { page } from '$app/state';
 	import { titleOf } from '$lib/api';
 	import { ui } from '$lib/stores/app.svelte';
 	import { localDayKey, localHour, utcHour } from '$lib/time';
-import { onMount } from 'svelte';
+	import { onMount } from 'svelte';
 
 	const data = $derived(page.data as any);
 
@@ -22,7 +23,6 @@ import { onMount } from 'svelte';
 
 	const labels = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
 	const today = $derived(hydrated ? (new Date().getDay() + 6) % 7 : utcToday);
-
 
 	const days = $derived.by(() => {
 		const stored: any[] = data.schedule ?? [];
@@ -119,8 +119,9 @@ import { onMount } from 'svelte';
 			{#if rows[0]?.cover_image}
 				<div
 					class="hero-blur-layer c-slfsf absolute"
-					style="background-image: url({rows[0].cover_image.medium ??
-						rows[0].cover_image.large}); opacity: 0.15;"
+					style="background-image: url({hires(
+						rows[0].cover_image.large ?? rows[0].cover_image.medium
+					)}); opacity: 0.15;"
 				></div>
 			{/if}
 			<div class="absolute inset-0 bg-gradient-to-t from-black via-black/60 to-transparent"></div>
@@ -156,9 +157,9 @@ import { onMount } from 'svelte';
 					aria-selected={i === selected}
 					aria-label="{label} {dayNumber(i)}, {days[i]?.date ?? ''}"
 					onclick={() => {
-							picked = true;
-							selected = i;
-						}}
+						picked = true;
+						selected = i;
+					}}
 				>
 					{#if i === today}<span class="tab-today c-slfsf" aria-hidden="true"></span>{/if}
 					<span class="tab-day c-slfsf">{label}</span>
@@ -299,3 +300,15 @@ import { onMount } from 'svelte';
 		</div>
 	</div>
 </div>
+
+<style>
+/* The md:left-[50%] utility never reached the built stylesheet, so the line
+   stayed at its 28px mobile offset on desktop and the timeline read as a left
+   border instead of the centre rule the schedule is built around. */
+@media (min-width: 768px) {
+:global(.timeline-line) {
+left: 50% !important;
+transform: translateX(-50%) !important;
+}
+}
+</style>

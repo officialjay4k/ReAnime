@@ -15,11 +15,30 @@ export function tmdb(url: string | null | undefined, size: string): string {
  * letting the browser pick is worth more than any cache tuning: a phone grid was
  * pulling 2.7 MB of covers per view.
  */
+/**
+ * The catalogue stores whatever rendition the source handed us, and for AniList
+ * titles that is the `medium` path in all three slots — a 230 px file behind a
+ * 200 px card at 2x, which is exactly the blur the owner sees. AniList serves the
+ * same hash under `/cover/large/`, so the path is the only thing to change.
+ */
+const ANILIST_COVER = /\/cover\/(?:small|medium|large)\//;
+
+export function hires(url: string | null | undefined): string {
+	if (!url) return '';
+	return ANILIST_COVER.test(url) ? url.replace(ANILIST_COVER, '/cover/large/') : url;
+}
+
 export function coverSrcset(
 	cover: { medium?: string; large?: string; extra_large?: string } | null | undefined
 ): string | undefined {
-	if (!cover?.medium || !cover?.large) return undefined;
-	const parts = [`${cover.medium} 230w`, `${cover.large} 460w`];
-	if (cover.extra_large) parts.push(`${cover.extra_large} 600w`);
+	if (!cover?.large) return undefined;
+	// Only sharp renditions go in: a 230 px candidate loses to nothing but the
+	// browser's own density guess, and on a 2x card that guess is the blur.
+	const sharp = hires(cover.extra_large || cover.large);
+	const parts = [`${sharp} 600w`];
+	if (cover.medium && cover.medium !== cover.large) {
+		const mid = hires(cover.large);
+		if (mid !== sharp) parts.push(`${mid} 460w`);
+	}
 	return parts.join(', ');
 }

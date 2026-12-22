@@ -5090,3 +5090,16 @@ returns 5,064.
 - **Connect AniList / MyAnimeList** — both buttons now start the real OAuth URL
   (MAL with PKCE); without a client id they say which variable is missing. See
   DECISIONS.md for the two apps the owner has to register.
+
+## 2026-12-23 (ug000020 images, ug000014 schedule line)
+
+- **Covers** — every AniList title stored the `medium` path in all three
+  rendition slots, so a 230x320 file sat behind a 150 px card at 2x. `hires()`
+  in `src/lib/img.ts` rewrites `/cover/{small,medium,large}/` to `/cover/large/`
+  (460x640, measured by decoding both files) and the card srcset no longer
+  offers the small candidate at all, so the browser cannot pick the blurry one.
+  Cards, the schedule hero wash and the detail hero all go through it.
+- **Schedule centre line** — `.timeline-line` carried `md:left-[50%]`, but the
+  line measured at x=154 (its 28 px mobile offset) on a 1440 viewport while the
+  reference sat at x=747. The utility is not in the built stylesheet, so the page
+  now sets the desktop position in its own style block; both sites measure ~747.
