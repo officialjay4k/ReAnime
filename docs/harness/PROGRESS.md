@@ -5278,3 +5278,37 @@ authenticated live comparison, since this pass does not create accounts.
   the markers around the caret. The spoiler chip itself uses the reference's exact colours
   (`#20222c`, hover `#2a2d3a`, open `rgb(255 255 255 / .06)` with inherited text) instead of
   the ad-hoc greys.
+
+## Owner report, second pass (2026-12-16)
+
+- **Carousel turned once and stopped** — `Hero.svelte` had no timer: the lead slide was the
+  only slide anyone ever saw, which is exactly what the owner reported. Measured the
+  reference: twelve dots, `on` layer stepping 0→1→2→3 on five-second ticks, no pause while
+  the pointer rests on it. Ours now advances on the same five-second tick, pauses while the
+  tab is hidden or the carousel holds keyboard focus, and stands still under
+  `prefers-reduced-motion`. Evidence: `.tmp/hero-state.mjs` (index 0 → 1 → 2 across ticks),
+  `.tmp/our-hero-2.png`.
+- **The lead was the wrong anime** — the reference opens on ONE PIECE, its most tracked
+  title; our old rule ranked by rating and opened on Black Clover Season 2 (88 vs 87).
+  `spotlightHero` now ranks by popularity across trending + new on site + latest aired,
+  dedupes, and returns twelve slides (the reference has twelve dots). First dot now reads
+  "ONE PIECE", matching the reference's first dot.
+- **The art was upscaled** — the reference paints TMDB `w1280` 16:9 backdrops; our catalogue
+  only carries AniList 1900×400 banners, and `bg-cover` in a 630px hero scaled them 1.6×.
+  The banner is now drawn at its own aspect (always a downscale) over a blurred, darkened
+  copy of the same frame, fading over the last 40% of the band so there is no seam.
+  `.tmp/our-hero-2.png`, `.tmp/hero-390.png`. Cannot be matched exactly without TMDB art —
+  logged in DECISIONS.
+- **Comment composer** — the reference's toolbar is Bold, Italic, Inline Spoiler, Insert
+  Image, Whole Comment Spoiler, Toggle Preview, Cancel, SEND (Markdown `**x**`, `_x_`,
+  `||x||`). All eight are present now; the two we lacked (Inline Spoiler, Insert Image) are
+  wired, SEND carries the turning snowflake and the word SENDING, and Cancel clears the
+  draft. The spoiler chip is bold, keeps the reference's zinc-800 chip with transparent
+  words, peeks grey on hover, drops on click, and takes a lime wash under the Christmas
+  theme in both renderers.
+- **Search re-verified** — "atac on tian" returns Attack on Titan first (428 results on
+  `/search`, three hits from the API), "attaco on tatain" the same, "one peice" ONE PIECE,
+  "blech" Bleach. The reported failure predates the fuzzy matcher; the deployed domain now
+  answers identically.
+- **Tests** — 626 passing (`npx vitest run`), `svelte-check` 0 errors, `npm run build` green.
+  Commits: `6fe12bf` (carousel), `e29b1f9` (comments), both pushed to `main`.
