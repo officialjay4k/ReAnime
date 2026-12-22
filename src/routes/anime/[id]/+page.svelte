@@ -586,7 +586,7 @@
 							>
 								<div class="pb-1">
 									<p
-										class="mx-2 text-center text-sm leading-6 font-light whitespace-pre-line text-white md:mx-0 md:text-start md:text-base"
+										class="mx-2 text-center text-sm leading-6 font-light text-white md:mx-0 md:text-start md:text-base"
 									>
 										{description}
 									</p>

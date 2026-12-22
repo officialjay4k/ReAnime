@@ -56,10 +56,10 @@
 	});
 
 	const tabs = $derived([
-		{ id: 'all', label: 'All items', count: all.length },
+		{ id: 'all', label: 'All Items', count: all.length },
 		...categories
 			.filter((c) => c.type !== 'boost')
-			.map((c) => ({ id: c.seasonId ?? c.type, label: c.name, count: c.items.length })),
+			.map((c) => ({ id: c.seasonId ?? c.type, label: categoryLabel(c), count: c.items.length })),
 		...categories
 			.filter((c) => c.type === 'boost')
 			.map((c) => ({ id: c.type, label: c.name, count: c.items.length }))
@@ -78,12 +78,33 @@
 		const d = Math.floor(ms / 86_400_000);
 		const h = Math.floor((ms % 86_400_000) / 3_600_000);
 		const m = Math.floor((ms % 3_600_000) / 60_000);
-		return `${d}d ${h}h ${m}m`;
+		return `${d}d ${String(h).padStart(2, '0')}h ${String(m).padStart(2, '0')}m`;
 	};
 
 	const liveSeasons = $derived(
-		((payload.seasons ?? []) as any[]).filter((s) => s.status === 'live' && s.endsAt)
+		((payload.seasons ?? []) as any[]).filter(
+			(s) => (s.status === 'live' || s.status === 'active') && s.endsAt
+		)
 	);
+
+	// The reference names a shelf after the season it belongs to ("Christmas 2026")
+	// and leaves the rest at their type name, which the slugs reproduce.
+	const categoryLabel = (c: {
+		type: string;
+		seasonId?: string;
+		name: string;
+		items: { seasonId?: string }[];
+	}) => {
+		const slugs = new Set(
+			c.items.map((i) => i.seasonId ?? c.seasonId).filter((s): s is string => Boolean(s))
+		);
+		const slug = slugs.size === 1 ? [...slugs][0] : undefined;
+		if (!slug || slug.replace(/-/g, '_') === c.type) return c.name;
+		return slug
+			.split('-')
+			.map((word) => (/^\d+$/.test(word) ? word : word.charAt(0).toUpperCase() + word.slice(1)))
+			.join(' ');
+	};
 
 	const RARITY: Record<string, { label: string } & Record<string, string>> = {
 		ultra_mythic: {
@@ -184,8 +205,10 @@
 		const slot = slotOf(item.type);
 		return slot ? (equipped as any)[slot] === item.id : false;
 	};
-	const collectionOf = (item: Item) =>
-		categories.find((c) => c.items.some((i) => i.id === item.id))?.name ?? '';
+	const collectionOf = (item: Item) => {
+		const category = categories.find((c) => c.items.some((i) => i.id === item.id));
+		return category ? categoryLabel(category) : '';
+	};
 	const equipLabel = (item: Item) =>
 		item.type === 'nameplate'
 			? 'Equip Nameplate'
