@@ -5260,7 +5260,13 @@ authenticated live comparison, since this pass does not create accounts.
   SVG text instead of absolutely-positioned HTML, which is what put `// SUPPORT` outside the
   card. At ≤520px the tools move under a full-width card as three round buttons, matching the
   reference at 390. Captures: `docs/parity/{ref,ours}-stats-{front,back,390}.png`,
-  `docs/parity/cmp-stats.png`.
+  `docs/parity/cmp-stats.png`.  `docs/parity/cmp-stats.png`.
+
+  Follow-up the same day: the front footer legend now prints the reference's
+  `DATA_LINK_SECURE` / brighter `SYS.REPORT` pair, and the corner dot texture is a
+  shallow strip that no longer runs under the text. Captures refreshed from the real
+  `/@J5rdyn` page (`ours-stats-{front,back}-1440.png`). The report number stays a
+  username hash and member-since stays the account's own `createdAt` — see DECISIONS.
 - **Search answers fuzzy queries (parity sweep)** — a multi-word query where only some words
   exist ("atac on tian") used to come back empty. `store.search` now falls back in two steps
   after the exact tiers: corrected words may match on their own, and if even that misses, the
