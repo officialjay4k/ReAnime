@@ -5483,3 +5483,18 @@ token (Workers read refused), `{cloudhubv2,manager,board,harness,tasks,app,api,s
 `{cloudhub-v2,cloudhubv2,cloudhub}.vercel.app`, `4kun.top` and `www.4kun.top` (`/board` is the
 CloudHub login SPA), `ch.4kun.top` (`/api/board`, `/api/v1/board`, `/harness/board` all 404),
 and the two work hosts (502, nothing listening). Needs: the board's base URL and key.
+
+### Board updated (supersedes the note above)
+
+The board is `https://cloudhub-discord-bridge.itzjay4kyt.workers.dev/api/board`, authenticated with
+an `X-Board-Key` header the owner supplies in chat; the key is never written to a file. Both cards
+were POSTed as `status: done` with `links: ["93bc0ed","784a722"]` and the evidence above, then read
+back:
+
+```
+ug000021 | done | ['93bc0ed','784a722'] | streaming
+ug000016 | done | ['93bc0ed','784a722'] | streaming
+streaming lane still in_progress: []
+```
+
+Live now answers `93bc0ed`, which is `git HEAD`, so the earlier deploy-cap gap has closed.
