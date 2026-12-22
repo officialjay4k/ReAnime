@@ -364,7 +364,7 @@
 						fill="none"
 						stroke="currentColor"
 						stroke-width="2"
-						aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14" /></svg
+						aria-hidden="true"><path d="M12 15V3" /><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><path d="m7 10 5 5 5-5" /></svg
 					>
 				</button>
 				<button
@@ -380,7 +380,7 @@
 						fill="none"
 						stroke="currentColor"
 						stroke-width="2"
-						aria-hidden="true"><path d="M4 9h9a5 5 0 1 1-5 5M4 9l4-4M4 9l4 4" /></svg
+						aria-hidden="true"><path d="M8 3 4 7l4 4" /><path d="M4 7h16" /><path d="m16 21 4-4-4-4" /><path d="M20 17H4" /></svg
 					>
 				</button>
 				<button type="button" class="sc-btn" aria-label="Close" title="Close" onclick={close}>
@@ -415,6 +415,31 @@
 		flex-direction: column;
 		align-items: center;
 		gap: 16px;
+	}
+	/* The reference's dialog pops in: 240ms from scale(0.971) with the scrim fading
+	 * behind it. The scale lives on .sc-modal because .sc-card's transform is the tilt. */
+	.sc-modal {
+		animation: sc-pop 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+	}
+	.sc-backdrop {
+		animation: sc-fade 0.2s ease-out both;
+	}
+	@keyframes sc-pop {
+		from {
+			opacity: 0;
+			transform: scale(0.971);
+		}
+	}
+	@keyframes sc-fade {
+		from {
+			opacity: 0;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.sc-modal,
+		.sc-backdrop {
+			animation: none;
+		}
 	}
 	.sc-wrap {
 		position: relative;

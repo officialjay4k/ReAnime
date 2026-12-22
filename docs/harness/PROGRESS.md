@@ -5509,3 +5509,25 @@ header and the landing page both carry the pair. Measured on `/home`: the visibl
 visible state, where the old markup produced two. Without the cookie the same probe sees one
 state, `/logo-480.png`. The snow itself still starts after hydration — as it does on the
 reference, whose HTML contains only the header snowflake icon and no flake layer.
+
+## Public profile card, measured against the reference (ug000003)
+
+Read from `https://reanime.cz/@J5rdyn` with the owner session, and from our live `/@J5rdyn`:
+
+| property | reference | ours before | ours now |
+|---|---|---|---|
+| crest button | `aria-label="LV 23, view player stats"`, `title="Level 23 (Silver) — Click to view Stats Card"` | same markup | same |
+| card box | 360 x 508, `padding:32px` | 360 x 505, `padding:32px` | unchanged |
+| radar | 300 x 300 at y=369 | 300 x 300 at y=368 | unchanged |
+| card transform | `.flip-card` inline `rotateY/rotateX`, `preserve-3d`, faces `backface:hidden` | same structure | same |
+| tilt range | 3.85deg at the point sampled | 7.2deg at 90/15% of the card | same |
+| opening animation | scale 0.971 -> 1, opacity 0.42 -> 1, ~250ms | **none, appeared at opacity 1** | `.sc-modal` pops 0.971 -> 1 over 240ms, scrim fades 200ms |
+| flip control | `aria-label="Flip card"`, lucide **arrow-left-right** | ours drew a rotate-ccw arrow | lucide arrow-left-right paths |
+| download control | lucide download (`M12 15V3` / tray / arrow) | different arrow + baseline | lucide download paths |
+| back face | `NO. 052039 MEMBER_SINCE // 2026.07.28 SYS.REPORT @J5RDYN` | `NO. 452269 MEMBER_SINCE // 2026.12.20 ...` | same format |
+| level bar | mounts at 0%, eases to ratio | `0%` -> `45.4545%` with a 1s width transition | same |
+
+The flip was never broken in the geometry sense — the faces, `preserve-3d` and the 180deg state all
+matched. What was missing is the pop on open: the card appeared fully formed, which reads as "the
+3D thing didn't happen". Measured after the change: eight frames across the open go
+`0.971/0.00 -> 0.971/0.00 -> 0.994/0.80 -> 0.998/0.96 -> 0.9998/0.99 -> 1.00/1.00`.
