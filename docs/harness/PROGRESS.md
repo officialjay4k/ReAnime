@@ -4884,3 +4884,12 @@ credit; `tests/activity.test.ts` is deterministic across five clean-store runs.
 
 **Next.** The home widget's delayed day still prints three `Delayed` strings
 against four on the reference (#13 residual).
+
+**#13 residual, not reproducible (2026-12-22).** The three-against-four `Delayed`
+count needs `airing_status: 'delayed-air'` rows, and neither side has any today.
+Approaches tried: raw SSR HTML of both `/home` pages (0 occurrences each), a
+1300px-wide Chromium render of both pages reading `document.body.innerText`
+(0 each), and a scan of the schedule data for `delayed-air` (none). `Delayed`
+handling stays as measured earlier — `isDelayed` reads `airing_status`, the
+`delayed_until` date is not used — and the count question is logged UNKNOWN until
+a delayed row exists again.
