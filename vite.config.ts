@@ -31,6 +31,9 @@ export default defineConfig({
 		// Files share a process by default, and the store keeps module state (the
 		// document, its mtime, the write epoch). Without isolation one suite sees
 		// another's users and the flake looks like a lost friend request.
-		isolate: true
+		isolate: true,
+		// CI runners are slower and some suites load the whole catalogue; the default
+		// 5s ceiling tripped there while passing locally in under a second.
+		testTimeout: 30_000
 	}
 });
