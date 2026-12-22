@@ -304,10 +304,64 @@ const index = (): SearchRow[] => {
 	return searchIndex;
 };
 
-export function search(query: string, opts: SearchOpts = {}): Anime[] {
-	const q = fold(query);
+/**
+ * A query that misses the catalogue is usually a typo rather than a title we do not
+ * have ("attaco on tatain"), so each word is corrected against the words the titles
+ * are built from, within a small edit budget, and the search runs again only when a
+ * correction actually changed something.
+ */
+let vocabularyCache: Set<string> | null = null;
+const vocabulary = (): Set<string> => {
+	if (!vocabularyCache) {
+		vocabularyCache = new Set<string>();
+		for (const row of index())
+			for (const title of row.titles)
+				for (const word of title.split(' ')) if (word.length >= 3) vocabularyCache.add(word);
+	}
+	return vocabularyCache;
+};
+
+/** Levenshtein distance, abandoned as soon as it is known to exceed `max`. */
+const distance = (a: string, b: string, max: number): number => {
+	if (Math.abs(a.length - b.length) > max) return max + 1;
+	let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+	for (let i = 1; i <= a.length; i++) {
+		const row = [i];
+		let best = i;
+		for (let j = 1; j <= b.length; j++) {
+			const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+			const value = Math.min(prev[j] + 1, row[j - 1] + 1, prev[j - 1] + cost);
+			row.push(value);
+			if (value < best) best = value;
+		}
+		if (best > max) return max + 1;
+		prev = row;
+	}
+	return prev[b.length];
+};
+
+const spell = (word: string): string => {
+	if (word.length < 3) return word;
+	const words = vocabulary();
+	if (words.has(word)) return word;
+	const max = word.length >= 6 ? 2 : 1;
+	let best = word;
+	let bestDistance = max + 1;
+	for (const candidate of words) {
+		if (Math.abs(candidate.length - word.length) > max) continue;
+		const d = distance(word, candidate, bestDistance - 1);
+		if (d < bestDistance) {
+			bestDistance = d;
+			best = candidate;
+			if (d === 0) break;
+		}
+	}
+	return best;
+};
+
+const matchTitles = (q: string): Anime[] => {
 	const squeezed = squeeze(q);
-	let hits = index()
+	return index()
 		.filter(({ hay, compacts, acronym }) => {
 			if (!q) return true;
 			const words = q.split(' ');
@@ -328,6 +382,15 @@ export function search(query: string, opts: SearchOpts = {}): Anime[] {
 			return short && words.every((w) => w.length <= 4 && initials.some((a) => a.startsWith(w)));
 		})
 		.map((r) => r.anime);
+};
+
+export function search(query: string, opts: SearchOpts = {}): Anime[] {
+	const q = fold(query);
+	let hits = matchTitles(q);
+	if (!hits.length && q) {
+		const corrected = q.split(' ').map(spell).join(' ');
+		if (corrected !== q) hits = matchTitles(corrected);
+	}
 	if (!hits.length && q) {
 		hits = index()
 			.filter(({ hay }) => q.split(' ').every((w) => hay.split(' ').some((t) => t.startsWith(w))))

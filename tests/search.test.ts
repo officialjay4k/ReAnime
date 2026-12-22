@@ -21,6 +21,13 @@ describe('catalogue search', () => {
 		expect(search('zzzzqqqqxxxx')).toHaveLength(0);
 	});
 
+	it('finds the title behind a misspelt query', () => {
+		const typo = search('attaco on tatain');
+		const exact = search('attack on titan');
+		expect(typo.length).toBeGreaterThan(0);
+		expect(typo[0].anime_id).toBe(exact[0].anime_id);
+	});
+
 	it('filters by genre and year without dropping the query', () => {
 		const hits = search('', { genre: 'Action', year: '2013' });
 		expect(hits.length).toBeGreaterThan(0);
