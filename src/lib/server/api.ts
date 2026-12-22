@@ -5125,7 +5125,9 @@ const leaderboard: Handler = (ctx) => {
 				avatar: author.avatar,
 				level: author.level,
 				frame: author.frame,
-				ago: timeAgo(c.created_at),
+				ago: timeAgo(c.created_at),				rn_class: plateClass(author.plate),
+				rn_delay: plateDelay(author.name),
+
 				body: c.body.slice(0, 160),
 				likes: String(c.likes),
 				dislikes: String(

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { rankColor } from '$lib/rank';
 	import Avatar from '$lib/components/Avatar.svelte';
 	import { page } from '$app/state';
 	import { invalidateAll } from '$app/navigation';
@@ -401,7 +402,7 @@ import { dragScroll } from '$lib/actions/drag-scroll';
 												<span class="hover:text-primary hover:underline">
 													<RankedName
 														name={item.author_display_name ?? item.author}
-														color={item.author_rn_color}
+														color={item.author_rn_color || rankColor(item.author_level)}
 														cls={item.author_rn_class}
 														delay={item.author_rn_delay}
 													/>
@@ -1109,7 +1110,7 @@ import { dragScroll } from '$lib/actions/drag-scroll';
 										<span class="text-xs font-black tracking-tight text-foreground lg:text-sm">
 											<RankedName
 												name={item.author_display_name}
-												color={item.author_rn_color}
+												color={item.author_rn_color || rankColor(item.author_level)}
 												cls={item.author_rn_class}
 												delay={item.author_rn_delay}
 											/>
