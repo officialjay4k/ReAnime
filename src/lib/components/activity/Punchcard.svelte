@@ -29,6 +29,7 @@
 
 	const day = (index: number) => punch.days[Math.floor(index / 24)];
 	const hour = (index: number) => `${String(index % 24).padStart(2, '0')}:00`;
+	const endHour = (index: number) => `${String((index % 24) + 1).padStart(2, '0')}:00`;
 	const count = (index: number) => punch.cells[index] ?? 0;
 	const label = (index: number) =>
 		`${day(index)} ${hour(index)} — ${count(index)} ${count(index) === 1 ? 'episode' : 'episodes'}`;
@@ -83,8 +84,12 @@
 					class:is-end={tip.end}
 					style="--x: {tip.x}px; --y: {tip.y}px"
 				>
-					<span>{day(tip.i)} {hour(tip.i)}</span>
-					<span>{count(tip.i)} {count(tip.i) === 1 ? 'episode' : 'episodes'}</span>
+					<span>{day(tip.i)} {hour(tip.i)} to {endHour(tip.i)}</span>
+					<span
+						>{count(tip.i)
+							? `${count(tip.i)} ${count(tip.i) === 1 ? 'episode' : 'episodes'}`
+							: 'Nothing watched'}</span
+					>
 				</span>
 			{/if}
 		</div>

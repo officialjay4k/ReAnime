@@ -610,6 +610,7 @@
 	line-height: 12px;
 }
 .heat-grid {
+	position: relative;
 	display: grid;
 	grid-template-columns: repeat(var(--cols), var(--cell));
 	grid-template-rows: repeat(7, var(--cell));
