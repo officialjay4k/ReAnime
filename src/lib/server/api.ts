@@ -5497,7 +5497,9 @@ const streamResolve: Handler = async (ctx) => {
 		// fuller sweep replaces a thinner pin: the document then carries every provider, so
 		// the menu a viewer sees does not grow a chip at a time on the next visit.
 		if (playback.servers.length > ((pinned?.servers as unknown[] | undefined)?.length ?? 0))
-			void writePin(pinId, {
+			// Awaited: a write left to float is cancelled when the isolate answers, and a pin
+			// that never lands is a menu that grows a chip at a time on the next visit.
+			await writePin(pinId, {
 				servers: playback.servers,
 				provider: playback.provider ?? null,
 				at: Date.now()
