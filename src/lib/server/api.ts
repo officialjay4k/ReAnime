@@ -30,7 +30,7 @@ import { b64, signQuery, unb64, verifyQuery } from '$lib/server/stream-token';
 import { providerAvailability, type ProviderAvailability } from '$lib/server/provider-meta';
 import { flattenManifest, upstreamOfRelay } from '$lib/server/flat-manifest';
 import { pinKey, readPin, writePin } from '$lib/server/resolve-cache';
-import { dedupeTracks } from '$lib/provider-list';
+import { dedupeTracks, playlistKey } from '$lib/provider-list';
 import { clearartFor } from '$lib/hero-art';
 import { isThrowawayEmail } from '$lib/server/email-guard';
 import { getEdgeCache } from '$lib/server/edge-cache';
@@ -5442,8 +5442,31 @@ const streamResolve: Handler = async (ctx) => {
 		// optimised away at request time. The sweep pins the answer ahead of the viewer,
 		// so a first visit reads one row instead of waiting on a scrape.
 		const pinId = pinKey(String(id), ep, lang);
-		const pinned = wantFast ? await readPin(pinId) : null;
-		const playback: Awaited<ReturnType<typeof resolvePlayback>> = pinned
+		// A host that serves one encode answers a dub ask with the sub's own file. Those rows
+		// are not a dub, and a pin full of them is not a menu: it hides the providers that do
+		// carry one, so the pin is dropped and the sweep runs again.
+		const subKeys =
+			lang === 'dub'
+				? new Set(
+					(
+						await (async () => {
+							const owned = (await serversFor(String(id), ep, 'sub')) as { hls?: string }[];
+							const pin = ((await readPin(pinKey(String(id), ep, 'sub')))?.servers ?? []) as { hls?: string }[];
+							const known = [...owned, ...pin];
+							// The sub is what tells a dub apart, so when neither store knows it the sweep is asked:
+							// a page opens both tracks at once, and this call lands on the answer already in flight.
+							if (known.length) return known;
+							const swept = await resolvePlayback(String(id), anilist, ep, 'sub', { fast: true }).catch(() => null);
+							return (swept?.servers ?? []) as { hls?: string }[];
+						})()
+					).map((row) => playlistKey(String(row.hls ?? '')))
+				)
+			: null;
+		const realDub = <R extends { hls?: string }>(rows: R[]): R[] =>
+			subKeys ? rows.filter((row) => !subKeys.has(playlistKey(String(row.hls ?? '')))) : rows;
+		const stored = wantFast ? await readPin(pinId) : null;
+		const pinned = stored && realDub(stored.servers as { hls?: string }[]).length ? stored : null;
+		let playback: Awaited<ReturnType<typeof resolvePlayback>> = pinned
 			? {
 					servers: pinned.servers as never[],
 					provider: pinned.provider ?? undefined,
@@ -5464,8 +5487,16 @@ const streamResolve: Handler = async (ctx) => {
 						.map((p) => p.trim())
 						.filter(Boolean)
 				});
-		// A live answer is worth pinning so the next viewer skips the sweep entirely.
-		if (wantFast && !pinned && playback.servers.length)
+		if (subKeys) {
+			const kept = realDub(playback.servers as { hls?: string }[]) as typeof playback.servers;
+			if (kept.length !== playback.servers.length) playback = { ...playback, servers: kept };
+		}
+		// Four labels on one file is one source, and the payload says so before the browser sees it.
+		playback = { ...playback, servers: dedupeTracks(playback.servers as { hls?: string }[]) as typeof playback.servers };
+		// A live answer is worth pinning so the next viewer skips the sweep entirely, and a
+		// fuller sweep replaces a thinner pin: the document then carries every provider, so
+		// the menu a viewer sees does not grow a chip at a time on the next visit.
+		if (playback.servers.length > ((pinned?.servers as unknown[] | undefined)?.length ?? 0))
 			void writePin(pinId, {
 				servers: playback.servers,
 				provider: playback.provider ?? null,

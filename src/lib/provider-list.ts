@@ -95,7 +95,7 @@ export function dubIsAvailable({
  * The same file comes back with a fresh token on every ask, so two buttons for it would look
  * like two sources. Our own proxy carries the real address in `u`, so the key follows it in.
  */
-function playlistKey(url: string): string {
+export function playlistKey(url: string): string {
         if (!url) return '';
         const proxied = url.match(/[?&]u=([^&]+)/);
         if (proxied) {

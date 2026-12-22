@@ -26,7 +26,7 @@
 	import { readPlaybackPrefs, writePlaybackPref } from '$lib/settings/device-prefs';
 	import { readEpisodePref, writeEpisodePref, audioFilterKey } from '$lib/utils/episode-prefs';
 import { audioMissing as isAudioMissing } from '$lib/utils/episode-audio';
-import { dedupeTracks, dubIsAvailable, providerOptions, publishRows } from '$lib/provider-list';
+import { dedupeTracks, dubIsAvailable, playlistKey, providerOptions, publishRows } from '$lib/provider-list';
 
 	const data = $derived(page.data as any);
 	const anime = $derived(data.anime);
@@ -320,14 +320,18 @@ import { dedupeTracks, dubIsAvailable, providerOptions, publishRows } from '$lib
 			const have: any[] =
 				merged?.servers ??
 				prefill.filter((entry: any) => (entry.language ?? 'sub') === target && entry.hls);
-			const seen = new Set(have.map((row: any) => `${row.id}:${row.language ?? 'sub'}`));
+			// The same file comes back with a fresh token and a fresh slot id on every ask, so
+			// the playlist decides whether a row is new, not the label it arrived under.
+			const seen = new Set(have.map((row: any) => playlistKey(String(row.hls ?? ''))));
 			const extra = ((res?.servers ?? []) as any[]).filter(
-				(row) => row?.hls && !seen.has(`${row.id}:${row.language ?? 'sub'}`)
+				(row) => row?.hls && !seen.has(playlistKey(String(row.hls)))
 			);
 			if (!extra.length) return;
 			resolvedByKey = merged
 				? resolvedByKey.map((entry) =>
-						entry.key === key ? { ...entry, servers: [...entry.servers, ...extra] } : entry
+						entry.key === key
+							? { ...entry, servers: dedupeTracks([...entry.servers, ...extra]) }
+							: entry
 					)
 				: [...resolvedByKey, { key, servers: extra }];
 		} catch {
