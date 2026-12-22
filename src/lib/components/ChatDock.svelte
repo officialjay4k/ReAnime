@@ -50,6 +50,26 @@
 	const last = $derived(messages[messages.length - 1]);
 
 	let tall = $state(false);
+	// The reference mounts the side column only from 1280px and the compact radio
+	// strip only below 768px, so both are render-time choices rather than CSS hides.
+	let wide = $state(true);
+	let mini = $state(false);
+
+	$effect(() => {
+		const side = matchMedia('(min-width: 1280px)');
+		const strip = matchMedia('(max-width: 767px)');
+		const sync = () => {
+			wide = side.matches;
+			mini = strip.matches;
+		};
+		sync();
+		side.addEventListener('change', sync);
+		strip.addEventListener('change', sync);
+		return () => {
+			side.removeEventListener('change', sync);
+			strip.removeEventListener('change', sync);
+		};
+	});
 
 	$effect(() => {
 		let stopped = false;
@@ -274,7 +294,7 @@
 						</button>
 					</span>
 				</div>
-				{#if radio?.now}
+				{#if mini && radio?.now}
 					<section aria-label="Radio" class="rd-mini c-87anbi" class:is-tuned={tuned}>
 						<div
 							class="rd-mini-art c-87anbi"
@@ -333,7 +353,7 @@
 							<i class="rd-dial-ticks c-87anbi"></i>
 						</div>
 					</section>
-				{:else if radio}
+				{:else if mini && radio}
 					<section aria-label="Radio" class="rd-mini is-off c-87anbi">
 						<span class="rd-mini-title c-87anbi"><i class="rd-mini-dot c-87anbi"></i>OFF AIR</span>
 						<span class="rd-mini-sub c-87anbi">Nothing queued — request a track</span>
@@ -341,7 +361,7 @@
 				{/if}
 			</div>
 
-			<div class="gc-inner c-87anbi" class:has-mini={radio}>
+			<div class="gc-inner c-87anbi" class:has-mini={mini && radio}>
 				<div class="gc-main c-87anbi">
 					<div class="gc-log c-87anbi" bind:this={scroller}>
 						{#each messages as m, __key (m.id + ':' + __key)}
@@ -444,7 +464,7 @@
 
 				<div class="gc-side-fade c-87anbi" aria-hidden="true"></div>
 
-				{#if radio}
+				{#if radio && wide}
 					<aside class="gc-side c-87anbi" aria-label="Radio and people">
 						<section class="rd c-87anbi" aria-label="Radio">
 							<div class="rd-bg c-87anbi"></div>
