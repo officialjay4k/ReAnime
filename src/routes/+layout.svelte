@@ -3,6 +3,7 @@
 	import '$lib/vendor/bundle-2026-12.css';
 	import '../app.css';
 	import '$lib/vendor/app-extras.css';
+	import '$lib/vendor/Dropdown.B-kJgfE-.css';
 	import '$lib/styles/search.css';
 	import { page } from '$app/state';
 	import Header from '$lib/components/Header.svelte';

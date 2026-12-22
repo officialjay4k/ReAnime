@@ -659,37 +659,60 @@
 								</button>
 							{/if}
 
-							<div class="inline-flex h-9 items-stretch rounded-md border border-zinc-700">
-								<div class="relative inline-block">
-									<button
-										class="inline-flex h-full items-center gap-2 rounded-l-[calc(0.375rem-1px)] bg-transparent px-3 text-sm font-medium text-white transition hover:bg-zinc-800 disabled:opacity-50"
-										onclick={() => (watchlistMenu = !watchlistMenu)}
-									>
-										<svg
-											viewBox="0 0 24 24"
-											fill="none"
-											stroke="currentColor"
-											stroke-width="2"
-											class="h-4 w-4"
-											aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg
+							{#if data.user}
+								<div class="inline-flex h-9 items-stretch rounded-md border border-zinc-700">
+									<div class="relative inline-block">
+										<button
+											class="inline-flex h-full items-center gap-2 rounded-l-[calc(0.375rem-1px)] bg-transparent px-3 text-sm font-medium text-white transition hover:bg-zinc-800 disabled:opacity-50"
+											onclick={() => (watchlistMenu = !watchlistMenu)}
 										>
-										<span>{savedStatus ? 'Edit List' : 'Add to List'}</span>
-									</button>
-									{#if watchlistMenu}
-										<div
-											class="absolute top-full left-0 z-50 mt-1 w-56 rounded-md border border-zinc-700 bg-zinc-900 p-1 shadow-xl"
-										>
-											<p class="dropdown-header">Watchlist</p>
-											<div class="dropdown-divider"></div>
-											<div class="dropdown-section">
-												{#each listFolders as folder}
+											<svg
+												viewBox="0 0 24 24"
+												fill="none"
+												stroke="currentColor"
+												stroke-width="2"
+												class="h-4 w-4"
+												aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg
+											>
+											<span>{savedStatus ? 'Edit List' : 'Add to List'}</span>
+										</button>
+										{#if watchlistMenu}
+											<div
+												class="absolute top-full left-0 z-50 mt-1 w-56 rounded-md border border-zinc-700 bg-zinc-900 p-1 shadow-xl"
+											>
+												<p class="dropdown-header">Watchlist</p>
+												<div class="dropdown-divider"></div>
+												<div class="dropdown-section">
+													{#each listFolders as folder}
+														<button
+															type="button"
+															class="dropdown-item {savedStatus === folder.status
+																? 'dropdown-item-active'
+																: ''}"
+															disabled={saving}
+															onclick={() => setWatchlist(folder.status)}
+														>
+															<svg
+																viewBox="0 0 24 24"
+																fill="none"
+																stroke="currentColor"
+																stroke-width="2"
+																class="h-4 w-4 shrink-0"
+																aria-hidden="true"><path d={folder.path} /></svg
+															>
+															<span class="flex min-w-0 flex-col items-start leading-tight">
+																<span>{folder.label}</span>
+															</span>
+														</button>
+													{/each}
+												</div>
+												{#if savedStatus}
+													<div class="dropdown-divider"></div>
 													<button
 														type="button"
-														class="dropdown-item {savedStatus === folder.status
-															? 'dropdown-item-active'
-															: ''}"
+														class="dropdown-item dropdown-danger"
 														disabled={saving}
-														onclick={() => setWatchlist(folder.status)}
+														onclick={removeFromList}
 													>
 														<svg
 															viewBox="0 0 24 24"
@@ -697,77 +720,57 @@
 															stroke="currentColor"
 															stroke-width="2"
 															class="h-4 w-4 shrink-0"
-															aria-hidden="true"><path d={folder.path} /></svg
+															aria-hidden="true"
+															><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14" /></svg
 														>
-														<span class="flex min-w-0 flex-col items-start leading-tight">
-															<span>{folder.label}</span>
-														</span>
+														<span>Remove from List</span>
+													</button>
+												{/if}
+											</div>
+										{/if}
+									</div>
+									<div class="relative inline-block">
+										<button
+											aria-label="Notification settings for this anime"
+											onclick={() => (notifyMenu = !notifyMenu)}
+											aria-expanded={notifyMenu}
+											title="Notifications for this anime"
+											class="inline-flex h-full items-center gap-2 rounded-r-[calc(0.375rem-1px)] border-l border-zinc-700 bg-transparent px-3 text-sm font-medium text-white transition hover:bg-zinc-800 disabled:opacity-50"
+										>
+											<svg
+												viewBox="0 0 24 24"
+												fill="none"
+												stroke="currentColor"
+												stroke-width="2"
+												class="h-4 w-4"
+												aria-hidden="true"
+												><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" /><path
+													d="M13.7 21a2 2 0 0 1-3.4 0"
+												/></svg
+											>
+										</button>
+										{#if notifyMenu}
+											<div
+												class="absolute top-full right-0 z-50 mt-1 w-52 overflow-hidden rounded-md border border-zinc-700 bg-zinc-900 py-1 shadow-xl"
+											>
+												<p class="px-3 py-1.5 text-xs text-zinc-500">Notify me about</p>
+												{#each [{ mode: 'off', label: 'Nothing' }, { mode: 'new', label: 'New episodes' }, { mode: 'all', label: 'Every episode' }] as opt}
+													<button
+														type="button"
+														class="block w-full px-3 py-1.5 text-left text-sm text-zinc-200 hover:bg-zinc-800 {notifyMode ===
+														opt.mode
+															? 'text-white font-medium'
+															: ''}"
+														onclick={() => setNotify(opt.mode as 'off' | 'new' | 'all')}
+													>
+														{opt.label}{notifyMode === opt.mode ? ' ✓' : ''}
 													</button>
 												{/each}
 											</div>
-											{#if savedStatus}
-												<div class="dropdown-divider"></div>
-												<button
-													type="button"
-													class="dropdown-item dropdown-danger"
-													disabled={saving}
-													onclick={removeFromList}
-												>
-													<svg
-														viewBox="0 0 24 24"
-														fill="none"
-														stroke="currentColor"
-														stroke-width="2"
-														class="h-4 w-4 shrink-0"
-														aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14" /></svg
-													>
-													<span>Remove from List</span>
-												</button>
-											{/if}
-										</div>
-									{/if}
+										{/if}
+									</div>
 								</div>
-								<div class="relative inline-block">
-									<button
-										aria-label="Notification settings for this anime"
-										onclick={() => (notifyMenu = !notifyMenu)}
-										aria-expanded={notifyMenu}
-										title="Notifications for this anime"
-										class="inline-flex h-full items-center gap-2 rounded-r-[calc(0.375rem-1px)] border-l border-zinc-700 bg-transparent px-3 text-sm font-medium text-white transition hover:bg-zinc-800 disabled:opacity-50"
-									>
-										<svg
-											viewBox="0 0 24 24"
-											fill="none"
-											stroke="currentColor"
-											stroke-width="2"
-											class="h-4 w-4"
-											aria-hidden="true"
-											><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" /><path
-												d="M13.7 21a2 2 0 0 1-3.4 0"
-											/></svg
-										>
-									</button>
-									{#if notifyMenu}
-										<div
-											class="absolute top-full right-0 z-50 mt-1 w-52 overflow-hidden rounded-md border border-zinc-700 bg-zinc-900 py-1 shadow-xl"
-										>
-											<p class="px-3 py-1.5 text-xs text-zinc-500">Notify me about</p>
-											{#each [{ mode: 'off', label: 'Nothing' }, { mode: 'new', label: 'New episodes' }, { mode: 'all', label: 'Every episode' }] as opt}
-												<button
-													type="button"
-													class="block w-full px-3 py-1.5 text-left text-sm text-zinc-200 hover:bg-zinc-800 {notifyMode ===
-													opt.mode
-														? 'text-white font-medium'
-														: ''}"
-													onclick={() => setNotify(opt.mode as 'off' | 'new' | 'all')}
-												>
-													{opt.label}{notifyMode === opt.mode ? ' ✓' : ''}
-												</button>
-											{/each}
-										</div>
-									{/if}
-								</div>
-							</div>
+							{/if}
 
 							<button
 								class="inline-flex h-9 items-center gap-2 rounded-md border border-zinc-700 bg-transparent px-3 py-2 text-sm font-medium text-white transition hover:bg-zinc-800"
