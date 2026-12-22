@@ -5531,3 +5531,16 @@ The flip was never broken in the geometry sense — the faces, `preserve-3d` and
 matched. What was missing is the pop on open: the card appeared fully formed, which reads as "the
 3D thing didn't happen". Measured after the change: eight frames across the open go
 `0.971/0.00 -> 0.971/0.00 -> 0.994/0.80 -> 0.998/0.96 -> 0.9998/0.99 -> 1.00/1.00`.
+
+## Carousel revert, one auth dialog, and a sign-out that stays put
+
+`6fe12bf` is reverted in `64a0cc8` on the owner's report: the timer and the aspect-fit
+banner over a blurred fill leaked a strip of the frame under the hero and moved the page
+while reading. Live check at 64a0cc8: hero 1366x700, art layer 1430x700 `background-size:
+cover`, `filter: none`, active index 0 unchanged over 7s, `cursor: auto`, nine dots.
+
+Sign-out now ends the session and invalidates the layout in place, so the page that was
+open stays open. `/login`, `/register` and `/signup` set `ui.authTab` and open the same
+`AuthDialog` the header uses; the dialog is portalled to `<body>` because the shell's
+slide transform was making `position: fixed` resolve against it. The register panel is
+captured at `docs/parity/signup-overlay.png`.

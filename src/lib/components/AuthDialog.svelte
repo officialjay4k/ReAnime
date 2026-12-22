@@ -1,4 +1,5 @@
 <script lang="ts">
+import { portal } from '$lib/actions/portal';
 	import '$lib/vendor/AuthDialog.css';
 	import { post } from '$lib/api';
 	import { toasts } from '$lib/stores/app.svelte';
@@ -210,6 +211,7 @@
 
 <svelte:window onkeydown={(e) => open && e.key === 'Escape' && close()} />
 
+<div use:portal>
 {#if open}
 	<div
 		data-slot="dialog-overlay"
@@ -651,3 +653,5 @@
 		</button>
 	</div>
 {/if}
+</div>
+
