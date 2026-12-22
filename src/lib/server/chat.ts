@@ -35,7 +35,7 @@ class ChatHub {
 		const users = db().users;
 		return (log.slice(-CHAT_LIMIT) as ChatMessage[]).map((m) => {
 			const author = users.find((u) => u.username.toLowerCase() === m.username);
-			return { ...m, avatar: avatarOf(author) };
+			return { ...m, avatar: avatarOf(author), frame: author?.avatarFrame ?? '' };
 		});
 	}
 

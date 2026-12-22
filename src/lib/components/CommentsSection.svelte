@@ -3,6 +3,7 @@
 	import { session } from '$lib/stores/session.svelte';
 	import { toasts } from '$lib/stores/app.svelte';
 	import RankedName from '$lib/components/RankedName.svelte';
+	import UserAvatar from '$lib/components/UserAvatar.svelte';
 	import RankTag from '$lib/components/RankTag.svelte';
 	import '$lib/vendor/rank-tag.css';
 	import '$lib/vendor/ranked-name.css';
@@ -341,10 +342,11 @@
 										class="block transition-transform hover:scale-110"
 										href={comment.author ? `/@${comment.author}` : '/?auth=login'}
 									>
-										<img
-											src={comment.author_avatar || '/rover.jpg'}
-											class="relative z-10 h-6 w-6 rounded-full bg-zinc-800 object-cover @md:h-8 @md:w-8"
+										<UserAvatar
+											src={comment.author_avatar}
 											alt={comment.author}
+											frame={comment.author_frame}
+											size={32}
 										/>
 									</a>
 								</div>

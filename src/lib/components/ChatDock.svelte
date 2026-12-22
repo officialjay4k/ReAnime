@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { FRAME_ART } from '$lib/cosmetics';
 	import { ui } from '$lib/stores/app.svelte';
 	import { post } from '$lib/api';
 	import { toasts } from '$lib/stores/app.svelte';
@@ -14,6 +15,7 @@
 		text: string;
 		at: number;
 		avatar?: string;
+		frame?: string;
 	}
 
 	const RULES: [string, string][] = [
@@ -372,6 +374,15 @@
 											onerror={(e) => (e.currentTarget as HTMLImageElement).remove()}
 										/>
 									{/if}
+									{#if FRAME_ART[m.frame ?? '']}
+										<img
+											src={FRAME_ART[m.frame ?? '']}
+											alt=""
+											aria-hidden="true"
+											loading="lazy"
+											class="gc-av-frame c-87anbi"
+										/>
+									{/if}
 								</div>
 								<div class="gc-msg-body c-87anbi">
 									<div class="gc-who c-87anbi">
@@ -605,6 +616,18 @@
 {/if}
 
 <style>
+	.gc-av {
+		overflow: visible;
+	}
+	.gc-av-frame {
+		position: absolute;
+		inset: -18%;
+		width: 136%;
+		height: 136%;
+		object-fit: contain;
+		pointer-events: none;
+	}
+
 	.rd-mini-live {
 		margin-left: 6px;
 		padding: 1px 4px;
