@@ -31,13 +31,24 @@ export const load: PageLoad = async ({ fetch, url }) => {
 		const page = Math.max(1, Number(q.get('page') ?? 1) || 1);
 		q.set('offset', String((page - 1) * Number(q.get('limit'))));
 	}
-	const [res, config, facets] = await Promise.all([
+	const [res, config, facets, studios, staff, characters] = await Promise.all([
 		fetch(`/api/v1/search?${q.toString()}`).catch(() => null),
 		fetch('/api/v1/site/config')
 			.then((r) => r.json())
 			.catch(() => null),
 		// The original's pickers read their vocabulary from the facets call.
 		fetch('/api/v1/search?facets=true&limit=0')
+			.then((r) => r.json())
+			.catch(() => null),
+		// The three free-text pickers open on the catalogue's own most-used names, so a
+		// reader sees real studios rather than an empty list until they type.
+		fetch('/api/v1/search/facets/studios?limit=120')
+			.then((r) => r.json())
+			.catch(() => null),
+		fetch('/api/v1/search/facets/staff?limit=120')
+			.then((r) => r.json())
+			.catch(() => null),
+		fetch('/api/v1/search/facets/characters?limit=120')
 			.then((r) => r.json())
 			.catch(() => null)
 	]);
@@ -55,9 +66,9 @@ export const load: PageLoad = async ({ fetch, url }) => {
 		filters: {
 			genres: Object.keys(counts.genres ?? {}),
 			tags: Object.keys(counts.tags ?? {}),
-			characters: [],
-			staff: [],
-			studios: []
+			characters: characters?.values ?? [],
+			staff: staff?.values ?? [],
+			studios: studios?.values ?? []
 		}
 	};
 };

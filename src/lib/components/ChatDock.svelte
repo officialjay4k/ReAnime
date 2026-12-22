@@ -3,7 +3,6 @@
 	import { ui } from '$lib/stores/app.svelte';
 	import { post } from '$lib/api';
 	import { toasts } from '$lib/stores/app.svelte';
-	import { etHour } from '$lib/time';
 
 	let { user }: { user: any } = $props();
 
@@ -95,8 +94,10 @@
 		await post('/api/v1/chat/send', { text }).catch(() => {});
 	}
 
+	// The reference prints the reader's wall clock in 24h, next to the name.
 	function timeOf(at: number) {
-		return etHour(at);
+		const d = new Date(at);
+		return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 	}
 
 	interface Track {
@@ -195,27 +196,6 @@
 				>
 			</button>
 
-			{#if radio?.now}
-				<div class="gc-radio c-87anbi">
-					{#if radio.now.art && radio.now.art.startsWith('http')}
-						<img class="gc-radio-art c-87anbi" src={radio.now.art} alt="" />
-					{/if}
-					<button
-						class="gc-radio-open c-87anbi"
-						title="Open the radio"
-						onclick={() => toggle(true)}
-					>
-						<span class="gc-radio-dot c-87anbi"></span>
-						<span class="gc-radio-label c-87anbi">ON AIR</span>
-						<span class="gc-radio-track c-87anbi">{radio.now.title}</span>
-						<span class="gc-radio-artist c-87anbi">{radio.now.artist}</span>
-						<span class="gc-radio-live c-87anbi">LIVE</span>
-					</button>
-					<button class="gc-radio-tune c-87anbi" onclick={toggleTune}
-						>{tuned ? 'Pause' : 'Tune in'}</button
-					>
-				</div>
-			{/if}
 		</div>
 
 		<div class="gc-floor c-87anbi" class:is-open={open}>
@@ -386,8 +366,8 @@
 								</div>
 								<div class="gc-msg-body c-87anbi">
 									<div class="gc-who c-87anbi">
-										<span class="gc-name c-87anbi" style="color:{m.color}">{m.name}</span>
-										<span class="gc-meta c-87anbi">{timeOf(m.at)}</span>
+										<span class="rn c-87anbi" style="--user-color: {m.color}">{m.name}</span>
+										<span class="gc-time c-87anbi">{timeOf(m.at)}</span>
 									</div>
 									<p class="gc-text c-87anbi">{m.text}</p>
 								</div>
