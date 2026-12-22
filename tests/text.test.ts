@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { cleanText, plainText, truncate } from '../src/lib/utils/text';
+import { aboutHtml, cleanText, plainText, truncate } from '../src/lib/utils/text';
 
 describe('description cleaning', () => {
         it('turns br pairs into a single paragraph break', () => {
@@ -32,5 +32,25 @@ describe('description cleaning', () => {
         it('truncate cuts on a word boundary and marks the cut', () => {
                 expect(truncate('the quick brown fox', 12)).toBe('the quick…');
                 expect(truncate('short', 20)).toBe('short');
+        });
+});
+
+describe('aboutHtml', () => {
+        it('keeps the emphasis and breaks the card draws', () => {
+                expect(aboutHtml('One Piece<br><b>Bold</b> and <i>italic</i>')).toBe(
+                        'One Piece<br><b>Bold</b> and <i>italic</i>'
+                );
+        });
+
+        it('drops every tag it does not draw, attributes and all', () => {
+                expect(aboutHtml('<a href="https://x.test" onclick="evil()">link</a><script>bad()</script>')).toBe('linkbad()');
+        });
+
+        it('cannot smuggle a handler through a kept tag', () => {
+                expect(aboutHtml('<b onmouseover="evil()">bold</b>')).toBe('<b>bold</b>');
+        });
+
+        it('escapes a bare angle bracket instead of eating the rest', () => {
+                expect(aboutHtml('1 < 2 and 3 > 2')).toBe('1 &lt; 2 and 3 &gt; 2');
         });
 });

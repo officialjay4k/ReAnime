@@ -116,8 +116,8 @@
 					viewBox="0 0 24 24"
 					fill="none"
 					stroke="currentColor"
-					stroke-width="1.5"
-					class="size-5 text-zinc-600"
+					stroke-width="2"
+					class="size-6 text-zinc-700"
 				>
 					<path
 						d="M11.48 3.5a.56.56 0 0 1 1.04 0l2.13 5.11 5.52.44a.56.56 0 0 1 .32.99l-4.2 3.6 1.28 5.39a.56.56 0 0 1-.84.61L12 16.5l-4.73 2.89a.56.56 0 0 1-.84-.6l1.28-5.4-4.2-3.6a.56.56 0 0 1 .32-.99l5.52-.44Z"
@@ -128,8 +128,8 @@
 						viewBox="0 0 24 24"
 						fill="currentColor"
 						stroke="currentColor"
-						stroke-width="1.5"
-						class="ar-fill size-5 text-amber-400"
+						stroke-width="2"
+						class="ar-fill size-6 text-amber-400"
 					>
 						<path
 							d="M11.48 3.5a.56.56 0 0 1 1.04 0l2.13 5.11 5.52.44a.56.56 0 0 1 .32.99l-4.2 3.6 1.28 5.39a.56.56 0 0 1-.84.61L12 16.5l-4.73 2.89a.56.56 0 0 1-.84-.6l1.28-5.4-4.2-3.6a.56.56 0 0 1 .32-.99l5.52-.44Z"
@@ -140,8 +140,8 @@
 						viewBox="0 0 24 24"
 						fill="currentColor"
 						stroke="currentColor"
-						stroke-width="1.5"
-						class="ar-fill ar-fill-half size-5 text-amber-400"
+						stroke-width="2"
+						class="ar-fill ar-fill-half size-6 text-amber-400"
 					>
 						<path
 							d="M11.48 3.5a.56.56 0 0 1 1.04 0l2.13 5.11 5.52.44a.56.56 0 0 1 .32.99l-4.2 3.6 1.28 5.39a.56.56 0 0 1-.84.61L12 16.5l-4.73 2.89a.56.56 0 0 1-.84-.6l1.28-5.4-4.2-3.6a.56.56 0 0 1 .32-.99l5.52-.44Z"
@@ -174,6 +174,18 @@
 		{/each}
 	</div>
 	<div class="ar-caption">
+		<svg
+			viewBox="0 0 24 24"
+			fill="currentColor"
+			stroke="currentColor"
+			stroke-width="2"
+			class="size-3 text-amber-400"
+			aria-hidden="true"
+		>
+			<path
+				d="M11.48 3.5a.56.56 0 0 1 1.04 0l2.13 5.11 5.52.44a.56.56 0 0 1 .32.99l-4.2 3.6 1.28 5.39a.56.56 0 0 1-.84.61L12 16.5l-4.73 2.89a.56.56 0 0 1-.84-.6l1.28-5.4-4.2-3.6a.56.56 0 0 1 .32-.99l5.52-.44Z"
+			/>
+		</svg>
 		<span class="ar-avg">{caption}</span>
 		{#if rating.total > 0}
 			<span class="ar-votes"

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import EpisodeTags from '$lib/components/EpisodeTags.svelte';
 	import { page } from '$app/state';
-	import { cleanText } from '$lib/utils/text';
+	import { aboutHtml, cleanText } from '$lib/utils/text';
 	import { etDateTime } from '$lib/format/time';
 	import AnimeRating from '$lib/components/AnimeRating.svelte';
 	import CommentsSection from '$lib/components/CommentsSection.svelte';
@@ -699,9 +699,7 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 	};
 
 	const studios = $derived<any[]>(data.studios ?? anime?.studios ?? []);
-	const aboutText = $derived(
-		cleanText(String(anime?.description ?? '').replace(/<br\s*\/?>/gi, '\n'))
-	);
+	const aboutHtmlText = $derived(aboutHtml(anime?.description));
 	const statusLabel = $derived(
 		anime?.status
 			? String(anime.status).charAt(0).toUpperCase() + String(anime.status).slice(1).toLowerCase()
@@ -1457,14 +1455,12 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 				/>
 			</div>
 			<div class="flex min-w-0 flex-1 flex-col">
-				<h3 class="line-clamp-2 text-base leading-tight font-bold text-white lg:text-xl">
+				<h3
+					data-anime-title=""
+					class="line-clamp-2 text-base leading-tight font-bold text-white lg:text-xl"
+				>
 					{title}
 				</h3>
-				{#if anime.title?.romaji && anime.title.romaji !== title}
-					<p class="mt-1 line-clamp-2 text-xs text-zinc-400 lg:text-sm">
-						{anime.title.romaji}
-					</p>
-				{/if}
 				<div class="mt-3 flex flex-wrap gap-1.5">
 					{#if anime.subbed}
 						<div
@@ -1529,11 +1525,12 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 						</div>
 					{/if}
 				</div>
-				<p
-					class="mt-3 line-clamp-4 text-[12px] leading-relaxed whitespace-pre-line text-zinc-400 lg:line-clamp-5 lg:text-[13px]"
+				<div
+					class="mt-3 line-clamp-4 text-[12px] leading-relaxed text-zinc-400 lg:line-clamp-5 lg:text-[13px]"
 				>
-					{aboutText}
-				</p>
+					<!-- eslint-disable-next-line svelte/no-at-html-tags -- aboutHtml keeps text and a fixed tag list, with no attributes -->
+					{@html aboutHtmlText}
+				</div>
 			</div>
 		</div>
 		<div class="mt-1 flex w-full flex-col gap-3 text-sm text-zinc-300 lg:contents">
@@ -1588,7 +1585,7 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 		</div>
 		<a
 			href="/anime/{anime.anime_id}"
-			class="group relative flex items-center justify-center overflow-hidden rounded-md border border-white/10 bg-black/80 px-4 py-2.5 transition duration-300 hover:border-white/20 hover:bg-black/90 hover:shadow-[0_0_15px_rgba(255,255,255,0.1)] active:scale-95 lg:col-start-2 lg:row-start-2"
+			class="group relative z-10 mx-auto mt-1 flex h-10 w-[98%] items-center justify-center overflow-hidden border border-white/10 bg-white/5 transition duration-300 hover:border-white/20 hover:bg-white/10 hover:shadow-[0_0_15px_rgba(255,255,255,0.1)] active:scale-95 lg:col-start-2 lg:row-start-2 lg:mt-0 lg:w-[96%] lg:self-end"
 			style="transform: skew(-10deg);"
 		>
 			<div class="flex flex-row items-center justify-center gap-2" style="transform: skew(10deg);">
