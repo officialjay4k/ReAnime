@@ -22,18 +22,35 @@ export const CLEARART: Record<string, string> = {
 		'https://image.tmdb.org/t/p/w300/gs3Bye2v8vyebYB6eM9Ql3q82iD.png'
 };
 
-const norm = (value: string) => value.trim().toLowerCase();
+
+const normKey = (value: string) => value.trim().toLowerCase();
+
+// Keys were filed by hand, so some carry capitals; lookups normalise both sides or a
+// capitalised name (Nia Liston, The Apothecary Diaries Season 3) never finds its logo.
+const ENTRIES: [string, string][] = Object.entries(CLEARART)
+	.map(([name, url]) => [normKey(name), url] as [string, string])
+	.sort((a, b) => b[0].length - a[0].length);
+
+const findLogo = (test: (key: string) => boolean) => {
+	const hit = ENTRIES.find(([key]) => test(key));
+	return hit ? hit[1] : null;
+};
 
 export function clearartFor(titles: (string | null | undefined)[]): string | null {
-	for (const title of titles) {
-		if (!title) continue;
-		const hit = CLEARART[norm(title)];
+	const names = titles.filter((title): title is string => Boolean(title)).map(normKey);
+	for (const name of names) {
+		const hit = findLogo((key) => key === name);
 		if (hit) return hit;
 	}
-	for (const title of titles) {
-		if (!title) continue;
-		const key = Object.keys(CLEARART).find((candidate) => norm(title).startsWith(candidate));
-		if (key) return CLEARART[key];
+	for (const name of names) {
+		const hit = findLogo((key) => name.startsWith(key));
+		if (hit) return hit;
+	}
+	// A subtitle or season tag splits a title from the name its logo was filed under, so a
+	// name found anywhere inside the title still counts.
+	for (const name of names) {
+		const hit = findLogo((key) => key.length > 4 && name.includes(key));
+		if (hit) return hit;
 	}
 	return null;
 }
