@@ -4893,3 +4893,14 @@ Approaches tried: raw SSR HTML of both `/home` pages (0 occurrences each), a
 handling stays as measured earlier — `isDelayed` reads `airing_status`, the
 `delayed_until` date is not used — and the count question is logged UNKNOWN until
 a delayed row exists again.
+
+**Home parity, measured 2026-12-22 08:3x UTC.** Section order is identical on
+both sides — `Latest Episodes, New on Site, Upcoming, Top Trending, Top Posts` —
+and so is the two-column geometry at 1440: `Latest Episodes` starts at x=104 with
+a 186 px label on both, `Top Posts` and `Top Trending` both start at x=1112 (123 px
+label for Trending), and `main` starts at x=64 with the 64 px sidebar on both.
+One difference that does not show: we render an extra `<aside class="gc-side">`
+that the reference does not, translated 648 px down the page so it sits below the
+columns; it does not move any measured element. Left as is — it is the container
+for the below-the-fold glance block, and nothing in the parity grid depends on it.
+Shots: `docs/parity/home-ref-1440.png`, `docs/parity/home-ours-1440.png`.
