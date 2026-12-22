@@ -384,6 +384,49 @@ const matchTitles = (q: string): Anime[] => {
 		.map((r) => r.anime);
 };
 
+/**
+ * A search that misses every word still has to answer.
+ *
+ * The reference finds 195 titles for "atac on tian" and one for a line of
+ * keyboard mash, because it matches any word it recognises and then falls back
+ * to whatever is closest by letter. Two passes do the same here: a corrected
+ * word may match on its own, and when even that misses, the titles sharing the
+ * most three-letter runs with the query come back as the closest things the
+ * catalogue holds.
+ */
+const tokenHits = (q: string): Anime[] => {
+	const words = q
+		.split(' ')
+		.map(spell)
+		.filter((w) => w.length >= 3);
+	if (!words.length) return [];
+	return index()
+		.filter(({ hay }) => words.some((w) => hay.includes(w)))
+		.map((r) => r.anime);
+};
+
+const grams = (s: string): Set<string> => {
+	const out = new Set<string>();
+	const squeezed = squeeze(s);
+	for (let i = 0; i + 3 <= squeezed.length; i++) out.add(squeezed.slice(i, i + 3));
+	return out;
+};
+
+const closest = (q: string, size = 12): Anime[] => {
+	const wanted = grams(q);
+	if (!wanted.size) return [];
+	return index()
+		.map((row) => {
+			let shared = 0;
+			for (const g of grams(row.hay)) if (wanted.has(g)) shared++;
+			return { anime: row.anime, shared };
+		})
+		.filter((hit) => hit.shared > 0)
+		.sort((a, b) => b.shared - a.shared)
+		.slice(0, size)
+		.map((hit) => hit.anime);
+};
+
 export function search(query: string, opts: SearchOpts = {}): Anime[] {
 	const q = fold(query);
 	let hits = matchTitles(q);
@@ -396,6 +439,8 @@ export function search(query: string, opts: SearchOpts = {}): Anime[] {
 			.filter(({ hay }) => q.split(' ').every((w) => hay.split(' ').some((t) => t.startsWith(w))))
 			.map((r) => r.anime);
 	}
+	if (!hits.length && q) hits = tokenHits(q);
+	if (!hits.length && q) hits = closest(q);
 	/**
 	 * A filter value may be negated with a leading `!`, e.g. `genre=Action,!Mecha`.
 	 * Includes are ANDed, exclusions are ANDed as "does not carry".

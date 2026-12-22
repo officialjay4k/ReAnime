@@ -12,7 +12,7 @@
 	import TopTrending from '$lib/components/TopTrending.svelte';
 	import { titleOf } from '$lib/api';
 	import ConfirmDialog from '$lib/components/ConfirmDialog.svelte';
-	import { tmdb } from '$lib/img';
+	import { hires, tmdb } from '$lib/img';
 	import { ui } from '$lib/stores/app.svelte';
 	import { onMount } from 'svelte';
 	import { allLocalProgress, clearLocalProgress } from '$lib/player-v1/progress';
@@ -26,8 +26,10 @@
 	const heroArt = $derived.by(() => {
 		const slide = (page.data as any).hero?.[0] ?? (page.data as any).homeData?.trending?.[0];
 		if (!slide) return { mobile: '', desktop: '' };
-		const cover = slide.cover_image?.extra_large ?? '';
-		const banner = slide.banner_image ? tmdb(slide.banner_image, 'w1280') : cover;
+		const cover = slide.cover_image?.extra_large || hires(slide.cover_image?.large) || '';
+		const banner = slide.banner_image
+			? tmdb(slide.banner_image, 'original')
+			: cover || hires(slide.cover_image?.large);
 		return { mobile: cover || banner, desktop: banner };
 	});
 

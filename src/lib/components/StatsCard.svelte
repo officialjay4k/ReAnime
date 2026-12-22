@@ -13,34 +13,68 @@
 		open = $bindable(false),
 		username,
 		level,
-		metrics
-	}: { open?: boolean; username: string; level: number; metrics: StatsCardMetrics } = $props();
+		metrics,
+		memberSince = ''
+	}: {
+		open?: boolean;
+		username: string;
+		level: number;
+		metrics: StatsCardMetrics;
+		memberSince?: string;
+	} = $props();
+
+	let flipped = $state(false);
+
+	/** The reference prints a six-digit report number on the back of the card. */
+	const serial = $derived(
+		String(
+			100000 + [...username.toUpperCase()].reduce((h, c) => (h * 33 + c.charCodeAt(0)) % 900000, 17)
+		)
+	);
+
+	/** A closed card comes back front side up, the way a physical card would. */
+	$effect(() => {
+		if (!open) flipped = false;
+	});
 
 	const axes = [
 		{ key: 'yapper', label: 'YAPPER', angle: -162 },
 		{ key: 'grind', label: 'GRIND', angle: -90 },
 		{ key: 'support', label: 'SUPPORT', angle: -18 },
-		{ key: 'binge', label: 'BINGE', angle: 54 },
-		{ key: 'streak', label: 'STREAK', angle: 126 }
+		{ key: 'binge', label: 'BINGE', angle: 126 },
+		{ key: 'streak', label: 'STREAK', angle: 54 }
 	] as const;
 
 	const peak = $derived(Math.max(1, ...axes.map((a) => metrics[a.key])));
 	const hasData = $derived(axes.some((a) => metrics[a.key] > 0));
 	const point = (angle: number, ratio: number) => {
 		const rad = (angle * Math.PI) / 180;
-		return [60 + Math.cos(rad) * 44 * ratio, 60 + Math.sin(rad) * 44 * ratio];
+		return [150 + Math.cos(rad) * R * ratio, 150 + Math.sin(rad) * R * ratio];
 	};
-	const ring = (ratio: number) => axes.map((a) => point(a.angle, ratio).join(',')).join(' ');
+	const R = 86;
+	// The rings must walk the circle in angle order; the label list is ordered for
+	// reading, and joining it as-is would draw a bow tie instead of a pentagon.
+	const ordered = [...axes].sort((a, b) => a.angle - b.angle);
+	const ring = (ratio: number) => ordered.map((a) => point(a.angle, ratio).join(',')).join(' ');
 	const shape = $derived(
 		axes.map((a) => point(a.angle, Math.min(1, metrics[a.key] / peak)).join(',')).join(' ')
 	);
 	const chip = $derived(
-		axes.map((a) => ({
-			...a,
-			value: metrics[a.key],
-			pos: point(a.angle, a.angle > 0 ? 1.4 : 1.14),
-			side: a.angle > -90 && a.angle < 90 ? 'r' : a.angle === -90 ? 'c' : 'l'
-		}))
+		axes.map((a) => {
+			const [x, y] = point(a.angle, 1.2);
+			const anchor =
+				a.angle === -90 ? 'middle' : Math.cos((a.angle * Math.PI) / 180) > 0 ? 'start' : 'end';
+			const labelX = a.angle === -90 ? 150 : x + (anchor === 'start' ? 6 : -6);
+			const labelY = y + (a.angle > 0 ? 6 : 0);
+			const chipX = a.angle === -90 ? 133 : anchor === 'start' ? labelX : labelX - 34;
+			return {
+				...a,
+				value: metrics[a.key],
+				anchor,
+				labelPos: [labelX, labelY] as [number, number],
+				chipPos: [chipX, labelY + 8] as [number, number]
+			};
+		})
 	);
 
 	function close() {
@@ -186,56 +220,87 @@
 		onclick={(e) => e.target === e.currentTarget && close()}
 	>
 		<div class="sc-shell" role="dialog" aria-modal="true" aria-labelledby="sc-title">
-			<div class="sc-card">
-				<span class="sc-arc" aria-hidden="true"></span>
-				<span class="sc-dots" aria-hidden="true"></span>
-				<header class="sc-head">
-					<h2 id="sc-title"><i></i>PROFILE STATS</h2>
-					<span class="sc-level"><span class="sc-level-k">LVL</span> {level}</span>
-				</header>
-				<p class="sc-id">USR_ID // @{username.toUpperCase()}</p>
-				<div class="sc-rule"></div>
+			<div class="sc-stage">
+				<div class="sc-card" class:is-flipped={flipped}>
+					<div class="sc-face sc-front">
+						<span class="sc-arc" aria-hidden="true"></span>
+						<span class="sc-dots" aria-hidden="true"></span>
+						<header class="sc-head">
+							<h2 id="sc-title"><i></i>PROFILE STATS</h2>
+							<span class="sc-level"><span class="sc-level-k">LVL</span> {level}</span>
+						</header>
+						<p class="sc-id">USR_ID // @{username.toUpperCase()}</p>
+						<div class="sc-rule"></div>
 
-				<div class="sc-radar-wrap">
-					<svg class="sc-radar" viewBox="0 0 120 120" role="img" aria-label="Player stats radar">
-						{#each [0.25, 0.5, 0.75, 1] as r}
-							<polygon points={ring(r)} class="sc-ring" />
-						{/each}
-						{#each axes as a}
-							<line
-								x1="60"
-								y1="60"
-								x2={point(a.angle, 1)[0]}
-								y2={point(a.angle, 1)[1]}
-								class="sc-spoke"
-							/>
-						{/each}
-						{#if hasData}
-							<polygon points={shape} class="sc-shape" />
-						{/if}
-						<circle cx="60" cy="60" r="1.6" class="sc-core" />
-					</svg>
-
-					{#each chip as c}
-						<div
-							class="sc-axis"
-							style="left:{(c.pos[0] / 120) * 100}%; top:{(c.pos[1] / 120) *
-								100}%; transform: translate({c.side === 'r'
-								? '-100%'
-								: c.side === 'l'
-									? '0'
-									: '-50%'}, -50%)"
-						>
-							<span class="sc-axis-label">// {c.label}</span>
-							<span class="sc-chip">T: {c.value}</span>
+						<div class="sc-radar-wrap">
+							<svg
+								class="sc-radar"
+								viewBox="0 10 300 285"
+								role="img"
+								aria-label="Player stats radar"
+							>
+								{#each [0.25, 0.5, 0.75, 1] as r}
+									<polygon points={ring(r)} class="sc-ring" />
+								{/each}
+								{#each axes as a}
+									<line
+										x1="150"
+										y1="150"
+										x2={point(a.angle, 1)[0]}
+										y2={point(a.angle, 1)[1]}
+										class="sc-spoke"
+									/>
+								{/each}
+								{#if hasData}
+									<polygon points={shape} class="sc-shape" />
+								{/if}
+								<circle cx="150" cy="150" r="2.4" class="sc-core" />
+								{#each chip as c}
+									<text
+										x={c.labelPos[0]}
+										y={c.labelPos[1]}
+										text-anchor={c.anchor}
+										class="sc-axis-label">// {c.label}</text
+									>
+									<rect
+										x={c.chipPos[0]}
+										y={c.chipPos[1]}
+										width="34"
+										height="16"
+										rx="3"
+										class="sc-chip-box"
+									/>
+									<text
+										x={c.chipPos[0] + 17}
+										y={c.chipPos[1] + 11.5}
+										text-anchor="middle"
+										class="sc-chip-text">T: {c.value}</text
+									>
+								{/each}
+							</svg>
 						</div>
-					{/each}
-				</div>
 
-				<footer class="sc-foot">
-					<span class="sc-logo">Re<span>:</span>ANIME</span>
-					<span class="sc-meta">DATA_LINK: SECURE<br />SYS.REPORT</span>
-				</footer>
+						<footer class="sc-foot">
+							<span class="sc-logo">Re<span>:</span>ANIME</span>
+							<span class="sc-meta">DATA_LINK: SECURE<br />SYS.REPORT</span>
+						</footer>
+					</div>
+
+					<div class="sc-face sc-back" aria-hidden={!flipped}>
+						<span class="sc-arc" aria-hidden="true"></span>
+						<span class="sc-dots" aria-hidden="true"></span>
+						<div class="sc-back-body">
+							<span class="sc-back-logo">Re<span>:</span>ANIME</span>
+							<span class="sc-back-rule" aria-hidden="true"></span>
+							<span class="sc-back-serial"><i>NO</i> {serial}</span>
+							{#if memberSince}<span class="sc-back-since">MEMBER SINCE // {memberSince}</span>{/if}
+						</div>
+						<footer class="sc-foot">
+							<span class="sc-meta">SYS.REPORT</span>
+							<span class="sc-meta">@{username.toUpperCase()}</span>
+						</footer>
+					</div>
+				</div>
 			</div>
 			<div class="sc-tools">
 				<button type="button" aria-label="Download stats card" onclick={exportPng}>
@@ -247,7 +312,12 @@
 						aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14" /></svg
 					>
 				</button>
-				<button type="button" aria-label="Reset stats card">
+				<button
+					type="button"
+					aria-label="Flip stats card"
+					aria-pressed={flipped}
+					onclick={() => (flipped = !flipped)}
+				>
 					<svg
 						viewBox="0 0 24 24"
 						fill="none"
@@ -285,15 +355,87 @@
 		align-items: center;
 		gap: 14px;
 	}
+	.sc-stage {
+		perspective: 1600px;
+	}
 	.sc-card {
 		position: relative;
 		width: 360px;
+		height: 500px;
+		transform-style: preserve-3d;
+		transition: transform 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+	}
+	.sc-card.is-flipped {
+		transform: rotateY(180deg);
+	}
+	.sc-face {
+		position: absolute;
+		inset: 0;
+		display: flex;
+		flex-direction: column;
 		padding: 30px 28px 22px;
 		background: #0a0b0a;
 		border: 1px solid rgb(255 255 255 / 0.08);
 		border-radius: 10px;
 		overflow: hidden;
 		box-shadow: 0 30px 80px rgb(0 0 0 / 0.7);
+		backface-visibility: hidden;
+		-webkit-backface-visibility: hidden;
+	}
+	.sc-back {
+		transform: rotateY(180deg);
+	}
+	.sc-back-body {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: 12px;
+	}
+	.sc-back-logo {
+		font-size: 34px;
+		font-weight: 900;
+		font-style: italic;
+		letter-spacing: -0.03em;
+		color: #fff;
+	}
+	.sc-back-logo span {
+		color: var(--primary);
+	}
+	.sc-back-rule {
+		width: 46px;
+		height: 2px;
+		transform: skewX(-8deg);
+		background: var(--primary);
+	}
+	.sc-back-serial {
+		padding: 3px 9px;
+		font-family: var(--font-mono, ui-monospace, monospace);
+		font-size: 12px;
+		font-weight: 700;
+		letter-spacing: 0.1em;
+		color: #e5e7eb;
+		background: #15161a;
+		border: 1px solid rgb(255 255 255 / 0.1);
+		border-radius: 3px;
+	}
+	.sc-back-serial i {
+		margin-right: 4px;
+		font-size: 9px;
+		font-style: normal;
+		color: #6b7280;
+	}
+	.sc-back-since {
+		font-family: var(--font-mono, ui-monospace, monospace);
+		font-size: 10px;
+		letter-spacing: 0.14em;
+		color: #9ca3af;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.sc-card {
+			transition: none;
+		}
 	}
 	.sc-arc {
 		position: absolute;
@@ -392,68 +534,52 @@
 	}
 	.sc-radar-wrap {
 		position: relative;
-		margin: 16px -10px 0;
+		margin: 8px 0 0;
 	}
 	.sc-radar {
 		display: block;
 		width: 100%;
-		height: 248px;
+		height: auto;
+		overflow: visible;
 	}
 	.sc-ring,
 	.sc-spoke {
 		fill: none;
 		stroke: rgb(255 255 255 / 0.14);
-		stroke-width: 0.5;
+		stroke-width: 0.9;
 	}
 	.sc-shape {
 		fill: color-mix(in oklch, var(--primary) 18%, transparent);
 		stroke: var(--primary);
-		stroke-width: 1.2;
+		stroke-width: 1.8;
+		stroke-linejoin: round;
 	}
 	.sc-core {
 		fill: var(--primary);
 	}
-	.sc-axis {
-		position: absolute;
-		display: flex;
-		flex-direction: column;
-		gap: 2px;
-		pointer-events: none;
-	}
-	.sc-axis.is-l {
-		transform: translate(0, -50%);
-		align-items: flex-start;
-	}
-	.sc-axis.is-r {
-		transform: translate(-100%, -50%);
-		align-items: flex-end;
-	}
-	.sc-axis.is-c {
-		transform: translate(-50%, -50%);
-		align-items: center;
-	}
 	.sc-axis-label {
 		font-family: var(--font-mono, ui-monospace, monospace);
-		font-size: 9px;
+		font-size: 8.5px;
 		letter-spacing: 0.12em;
-		color: #9ca3af;
-		white-space: nowrap;
+		fill: #9ca3af;
 	}
-	.sc-chip {
-		padding: 1px 6px;
+	.sc-chip-box {
+		fill: #15161a;
+		stroke: rgb(255 255 255 / 0.08);
+		stroke-width: 1;
+	}
+	.sc-chip-text {
 		font-family: var(--font-mono, ui-monospace, monospace);
 		font-size: 10px;
-		color: #d1d5db;
-		background: #15161a;
-		border: 1px solid rgb(255 255 255 / 0.08);
-		border-radius: 3px;
-		width: max-content;
+		fill: #d1d5db;
 	}
+
 	.sc-foot {
 		display: flex;
 		align-items: flex-end;
 		justify-content: space-between;
-		margin-top: 6px;
+		margin-top: auto;
+		padding-top: 10px;
 	}
 	.sc-logo {
 		font-size: 15px;
@@ -500,8 +626,23 @@
 		height: 16px;
 	}
 	@media (max-width: 520px) {
+		/* The reference drops the tools under a full-width card on a phone. */
+		.sc-shell {
+			flex-direction: column;
+			gap: 18px;
+		}
 		.sc-card {
-			width: min(92vw, 380px);
+			width: min(100vw - 32px, 380px);
+			height: calc((100vw - 32px) * 1.72);
+			max-height: 640px;
+		}
+		.sc-tools {
+			flex-direction: row;
+			justify-content: center;
+			gap: 14px;
+		}
+		.sc-tools button {
+			border-radius: 9999px;
 		}
 	}
 </style>

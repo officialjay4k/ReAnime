@@ -88,16 +88,23 @@
 	}
 	.md-body :global(.spoiler) {
 		border-radius: 4px;
-		background: #27272a;
+		background: #20222c;
 		color: transparent;
 		cursor: pointer;
-		padding: 0 0.15rem;
-		transition: color 0.15s ease;
+		padding: 0 4px;
+		user-select: none;
+		transition: background-color 0.15s ease;
 	}
 	.md-body :global(.spoiler:hover),
+	.md-body :global(.spoiler:focus-visible) {
+		background: #2a2d3a;
+		outline: none;
+	}
 	.md-body :global(.spoiler.is-open) {
-		background: rgb(255 255 255 / 0.08);
-		color: #fafafa;
+		background: rgb(255 255 255 / 0.06);
+		color: inherit;
+		cursor: text;
+		user-select: text;
 	}
 	.md-img {
 		max-width: 100%;

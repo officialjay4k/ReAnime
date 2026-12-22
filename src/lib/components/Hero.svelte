@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { plainText } from '$lib/utils/text';
-	import { tmdb } from '$lib/img';
+	import { hires, tmdb } from '$lib/img';
 	import { titleOf, type AnimeCardData } from '$lib/api';
 	import { ui } from '$lib/stores/app.svelte';
 	import { goto } from '$app/navigation';
@@ -10,7 +10,10 @@
 	let index = $state(0);
 
 	const backdrop = (slide: AnimeCardData | undefined) =>
-		tmdb(slide?.banner_image, 'w1280') || slide?.cover_image?.extra_large || '';
+		tmdb(slide?.banner_image, 'original') ||
+		slide?.cover_image?.extra_large ||
+		hires(slide?.cover_image?.large) ||
+		'';
 
 	// Every slide sets its own CSS background, so leaving the rule on all of them
 	// downloads megabytes nobody has looked at. Only the slide on screen and its two
@@ -51,7 +54,7 @@
 				<div
 					class="hero-art hero-art--mobile absolute inset-0 bg-cover"
 					style="--art: {warm(i)
-						? `url(${anime.cover_image?.large || tmdb(anime.banner_image, 'w500') || backdrop(anime)})`
+						? `url(${anime.cover_image?.extra_large || hires(anime.cover_image?.large) || tmdb(anime.banner_image, 'w780') || backdrop(anime)})`
 						: 'none'}; opacity: {i === index ? 1 : 0}; transition: opacity 700ms ease-in-out;"
 					aria-hidden="true"
 				>

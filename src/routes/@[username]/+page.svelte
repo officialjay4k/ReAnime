@@ -5,7 +5,7 @@
 	import { page } from '$app/state';
 	import AnimeCard from '$lib/components/AnimeCard.svelte';
 	import { toasts } from '$lib/stores/app.svelte';
-	import { etDate } from '$lib/time';
+	import { etDate, etDayKey } from '$lib/time';
 	import { tierForLevel } from '$lib/tier';
 	import StatsCard from '$lib/components/StatsCard.svelte';
 
@@ -16,6 +16,10 @@
 	// paged; the rows on screen are only one window of it.
 	const folderCounts = $derived<Record<string, number>>(data.watchlist?.folderCounts ?? {});
 	const joined = $derived(user?.joinDate ? etDate(user.joinDate) : '');
+	// The back of the stats card prints the join date as 2026.07.28.
+	const joinedStamp = $derived(
+		user?.joinDate ? (etDayKey(user.joinDate) || '').replaceAll('-', '.') : ''
+	);
 	const into = $derived(Math.max(0, xp.xpIntoLevel ?? 0));
 	const need = $derived(Math.max(1, xp.xpLevelCost ?? 1));
 	const tier = $derived(tierForLevel(xp.level));
@@ -25,9 +29,9 @@
 	// The list's own status rides on the row, not on the anime it points at, so
 	// it is carried across: the pills count and filter by it.
 	const items = $derived<any[]>(
-	        (data.watchlist?.data ?? [])
-	                .filter((row: any) => row.anime ?? row)
-	                .map((row: any) => ({ ...(row.anime ?? row), watchStatus: row.status }))
+		(data.watchlist?.data ?? [])
+			.filter((row: any) => row.anime ?? row)
+			.map((row: any) => ({ ...(row.anime ?? row), watchStatus: row.status }))
 	);
 	const TABS = [
 		{ name: 'All', icon: '' },
@@ -412,7 +416,10 @@
 	</div>
 
 	<div class="mx-auto min-h-screen max-w-7xl pb-12">
-		<div class="animate-fade-in relative z-50 border-b border-white/5 bg-[#0a0a0a]/30 px-4 py-4 sm:px-6 md:px-8" aria-labelledby="watchlist-heading">
+		<div
+			class="animate-fade-in relative z-50 border-b border-white/5 bg-[#0a0a0a]/30 px-4 py-4 sm:px-6 md:px-8"
+			aria-labelledby="watchlist-heading"
+		>
 			<div class="flex flex-col gap-4">
 				<h2
 					id="watchlist-heading"
@@ -436,7 +443,9 @@
 						Watchlist
 					</span>
 					<span class="text-sm text-gray-400"
-						><span class="font-bold text-white tabular-nums">{data.watchlist?.total ?? items.length}</span> anime</span
+						><span class="font-bold text-white tabular-nums"
+							>{data.watchlist?.total ?? items.length}</span
+						> anime</span
 					>
 				</h2>
 				{#if !data.watchlistPrivate}
@@ -507,64 +516,70 @@
 					</div>
 				{/if}
 			</div>
-                </div>
+		</div>
 
-			<div class="px-4 pt-6 pb-8 sm:px-6 md:px-8">
-				{#if data.watchlistPrivate}
-					<div class="pf-empty">
-						<div class="pf-empty-icon is-private">
-							<svg
-								viewBox="0 0 24 24"
-								fill="none"
-								stroke="currentColor"
-								stroke-width="1.6"
-								aria-hidden="true"
-								><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z" /></svg
-							>
-						</div>
-						<h3>Private Watchlist</h3>
-						<p>This user has set their watchlist to private.</p>
-					</div>
-				{:else if items.length}
-					{#if visible.length}
-						<div
-							class="grid grid-cols-2 gap-4 sm:grid-cols-[repeat(auto-fill,minmax(130px,1fr))] md:grid-cols-[repeat(auto-fill,minmax(150px,1fr))] xl:grid-cols-[repeat(auto-fill,minmax(165px,1fr))]"
+		<div class="px-4 pt-6 pb-8 sm:px-6 md:px-8">
+			{#if data.watchlistPrivate}
+				<div class="pf-empty">
+					<div class="pf-empty-icon is-private">
+						<svg
+							viewBox="0 0 24 24"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="1.6"
+							aria-hidden="true"
+							><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z" /></svg
 						>
-							{#each visible as anime, __key (anime.anime_id + ':' + __key)}
-								<div
-									class="group relative mb-6 animate-fade-in-up transition-transform duration-200 hover:-translate-y-1"
-								>
-									<AnimeCard {anime} />
-								</div>
-							{/each}
-						</div>
-					{:else}
-						<div class="pf-empty">
-							<h3>No Anime Found</h3>
-							<p>Nothing in {tab}.</p>
-						</div>
-					{/if}
+					</div>
+					<h3>Private Watchlist</h3>
+					<p>This user has set their watchlist to private.</p>
+				</div>
+			{:else if items.length}
+				{#if visible.length}
+					<div
+						class="grid grid-cols-2 gap-4 sm:grid-cols-[repeat(auto-fill,minmax(130px,1fr))] md:grid-cols-[repeat(auto-fill,minmax(150px,1fr))] xl:grid-cols-[repeat(auto-fill,minmax(165px,1fr))]"
+					>
+						{#each visible as anime, __key (anime.anime_id + ':' + __key)}
+							<div
+								class="group relative mb-6 animate-fade-in-up transition-transform duration-200 hover:-translate-y-1"
+							>
+								<AnimeCard {anime} />
+							</div>
+						{/each}
+					</div>
 				{:else}
 					<div class="pf-empty">
-						<div class="pf-empty-icon">
-							<svg
-								viewBox="0 0 24 24"
-								fill="none"
-								stroke="currentColor"
-								stroke-width="1.6"
-								aria-hidden="true"
-								><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M8 9h8M8 13h5" /></svg
-							>
-						</div>
 						<h3>No Anime Found</h3>
-						<p>This user has not added anything to their watchlist.</p>
+						<p>Nothing in {tab}.</p>
 					</div>
 				{/if}
-			</div>
-        </div>
+			{:else}
+				<div class="pf-empty">
+					<div class="pf-empty-icon">
+						<svg
+							viewBox="0 0 24 24"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="1.6"
+							aria-hidden="true"
+							><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M8 9h8M8 13h5" /></svg
+						>
+					</div>
+					<h3>No Anime Found</h3>
+					<p>This user has not added anything to their watchlist.</p>
+				</div>
+			{/if}
+		</div>
 	</div>
+</div>
 
-<StatsCard bind:open={cardOpen} username={user?.username ?? ''} level={xp.level} {metrics} />
+<StatsCard
+	bind:open={cardOpen}
+	username={user?.username ?? ''}
+	level={xp.level}
+	{metrics}
+	memberSince={joinedStamp}
+/>
 
 <style>
 	.pf {

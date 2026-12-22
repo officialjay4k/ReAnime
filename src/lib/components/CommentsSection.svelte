@@ -60,6 +60,19 @@
 	let area = $state<HTMLTextAreaElement | null>(null);
 	let preview = $state(false);
 
+	/**
+	 * A toolbar button lights up while its marker sits around the caret, so Bold and
+	 * Italic answer for their own text instead of riding on the spoiler toggle.
+	 */
+	function marked(marker: string): boolean {
+		const el = area;
+		if (!el) return false;
+		const start = el.selectionStart ?? 0;
+		const end = el.selectionEnd ?? start;
+		if (body.slice(Math.max(0, start - marker.length), start) !== marker) return false;
+		return body.slice(end, end + marker.length) === marker;
+	}
+
 	/** Bold, italic and spoiler wrap the selection the way the reference's toolbar does. */
 	function wrap(marker: string) {
 		const el = area;
@@ -357,7 +370,7 @@
 								<button
 									type="button"
 									class="tb-btn"
-									class:is-on={spoiler}
+									class:is-on={marked('**')}
 									aria-label="Bold"
 									title="Bold"
 									aria-pressed="false"
@@ -377,6 +390,7 @@
 								<button
 									type="button"
 									class="tb-btn"
+									class:is-on={marked('_')}
 									aria-label="Italic"
 									title="Italic"
 									aria-pressed="false"

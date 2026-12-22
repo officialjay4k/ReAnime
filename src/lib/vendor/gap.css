@@ -954,9 +954,6 @@
         background-color: color-mix(in oklab, var(--color-white) 30%, transparent);
       }
     }
-    .hover\:bg-zinc-200:hover {
-      background-color: var(--color-zinc-200);
-    }
     .hover\:bg-zinc-900:hover {
       background-color: var(--color-zinc-900);
     }

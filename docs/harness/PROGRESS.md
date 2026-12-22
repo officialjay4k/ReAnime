@@ -5248,3 +5248,27 @@ authenticated live comparison, since this pass does not create accounts.
   label instead of a lone dot.
 - **Friends empty state** — dropped the extra 16px wrapper margin so the block starts at the
   reference's y 264 (was 280).
+- **Player stats card: real 3D flip (parity sweep)** — the card behind the `LV n` crest now
+  turns over. The shell is a `perspective: 1600px` stage around a `preserve-3d` card; the
+  middle tool button (previously a dead "Reset stats card") flips it with
+  `rotateY(180deg)` over 0.72s, and the back face carries what the reference prints there:
+  the wordmark, an accent rule, the six-digit `NO` report number and `MEMBER SINCE //
+  YYYY.MM.DD` (fed from `joinDate` via `etDayKey`). Crossing back closes front-up, and
+  `prefers-reduced-motion` drops the animation. The radar also had to be redrawn: the ring
+  and shape polygons joined the axes in label order (YAPPER, GRIND, SUPPORT, BINGE, STREAK),
+  which draws a bow tie, so they now walk the circle in angle order, and the labels/chips are
+  SVG text instead of absolutely-positioned HTML, which is what put `// SUPPORT` outside the
+  card. At ≤520px the tools move under a full-width card as three round buttons, matching the
+  reference at 390. Captures: `docs/parity/{ref,ours}-stats-{front,back,390}.png`,
+  `docs/parity/cmp-stats.png`.
+- **Search answers fuzzy queries (parity sweep)** — a multi-word query where only some words
+  exist ("atac on tian") used to come back empty. `store.search` now falls back in two steps
+  after the exact tiers: corrected words may match on their own, and if even that misses, the
+  titles sharing the most letter trigrams with the query come back (capped at 12). The
+  reference returns 195 rows for that query and one row for a line of mash, so a fuzzy hit is
+  never an empty state. `tests/search.test.ts` encodes the new contract.
+- **Comment toolbar state (parity sweep)** — Bold lit up whenever spoiler was armed, because
+  both buttons read `class:is-on={spoiler}`; Bold and Italic now derive their own state from
+  the markers around the caret. The spoiler chip itself uses the reference's exact colours
+  (`#20222c`, hover `#2a2d3a`, open `rgb(255 255 255 / .06)` with inherited text) instead of
+  the ad-hoc greys.
