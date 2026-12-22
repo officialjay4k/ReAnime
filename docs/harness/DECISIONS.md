@@ -2356,3 +2356,19 @@ The home loader now issues two in-process dispatches (`/api/v1/home` and
 `/api/v1/schedule`) in parallel rather than one. Both are served by `dispatch`
 inside the same Worker invocation, so this is one extra store read, not an extra
 subrequest.
+
+## The punchcard's tooltip was CSS with no markup behind it
+
+`activity.css` has carried `.pc-tip` and its three placement modifiers
+(`is-below`, `is-start`, `is-end`) since the stylesheet was copied, but the
+component only ever set a native `title`, so hovering a cell produced the
+browser's own tooltip instead of the card's. The component now renders the tip
+from the hovered cell's box (so placement follows the real gap) and fills it with
+the weekday, the hour and the episode count.
+
+## Watch history privacy is not modelled
+
+The reference renders "Watch history is private" with a lock in place of the
+punchcard for a profile whose history is not public (seen on `/@J5rdyn/activity`
+while signed out). That is a separate flag from `isPrivate` on the user record,
+and adding it would need a schema change, which this pass does not do.
