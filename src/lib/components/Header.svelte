@@ -49,6 +49,45 @@
 	let menuOpen = $state(false);
 	let userMenu = $state(false);
 	let notifMenu = $state(false);
+	let userMenuWrap = $state<HTMLElement | null>(null);
+	let userMenuBtn = $state<HTMLButtonElement | null>(null);
+	let navWrap = $state<HTMLElement | null>(null);
+	let navBtn = $state<HTMLButtonElement | null>(null);
+
+	/** The reference unmounts the panel, so every exit closes it: outside click,
+	 *  Escape, and the navigation that the panel's own items trigger. */
+	function closeUserMenu(refocus = false) {
+		userMenu = false;
+		if (refocus) userMenuBtn?.focus();
+	}
+
+	$effect(() => {
+		void page.url.pathname;
+		userMenu = false;
+		menuOpen = false;
+	});
+
+	$effect(() => {
+		const onDown = (e: PointerEvent) => {
+			const t = e.target as Node;
+			if (userMenu && userMenuWrap && !userMenuWrap.contains(t)) userMenu = false;
+			if (menuOpen && navWrap && !navWrap.contains(t)) menuOpen = false;
+		};
+		const onKey = (e: KeyboardEvent) => {
+			if (e.key !== 'Escape') return;
+			if (userMenu) closeUserMenu(true);
+			else if (menuOpen) {
+				menuOpen = false;
+				navBtn?.focus();
+			}
+		};
+		document.addEventListener('pointerdown', onDown, true);
+		document.addEventListener('keydown', onKey);
+		return () => {
+			document.removeEventListener('pointerdown', onDown, true);
+			document.removeEventListener('keydown', onKey);
+		};
+	});
 
 	/** The dropdown greets with "Joined 4 months ago", so the shell does the maths. */
 	function joinedAgo(iso?: string) {
@@ -190,7 +229,7 @@
 		class="relative z-10 flex w-full items-center justify-between py-3 pr-4 pl-4 sm:pl-6 c-1xr3cp0"
 	>
 		<div class="flex items-center gap-2 sm:gap-3 lg:gap-3 c-1xr3cp0">
-			<div class="hdr-menu-slot relative shrink-0 c-1xr3cp0" class:is-away={!ui.sidebarHidden}>
+			<div bind:this={navWrap} class="hdr-menu-slot relative shrink-0 c-1xr3cp0" class:is-away={!ui.sidebarHidden}>
 				<button
 					class="hud-menu-btn c-1xr3cp0"
 					class:is-open={menuOpen}
@@ -531,7 +570,7 @@
 					{/if}
 				</div>
 
-				<div class="relative c-1xr3cp0 drts">
+				<div bind:this={userMenuWrap} class="relative c-1xr3cp0 drts">
 					<button
 						class="flex items-center gap-2 px-1 py-1 transition-opacity duration-200 hover:opacity-80 c-1xr3cp0"
 						aria-label="User Menu"
@@ -546,125 +585,69 @@
 							/>
 						</span>
 					</button>
-					{#if userMenu}
-						<div class="user-menu c-1xr3cp0">
-							<div class="user-menu-head">
-								<img src={user.pfp || '/rover.jpg'} alt="" class="user-menu-avatar" />
-								<div class="user-menu-id">
-									<span class="user-menu-name">{user.name || user.username}</span>
-									<span class="user-menu-email">{user.email ?? ''}</span>
-									<span class="user-menu-joined">Joined {joinedAgo(user.joinDate)}</span>
+						{#if userMenu}
+							<div class="user-menu" role="menu" aria-label="Account">
+								<div class="user-menu-accent" aria-hidden="true"></div>
+								<div class="user-menu-inner">
+									<div class="user-menu-head">
+										<div class="user-menu-glow" aria-hidden="true"></div>
+										<span class="user-menu-avatar-wrap">
+											<img src={user.pfp || '/rover.jpg'} alt={user.username} class="user-menu-avatar" />
+										</span>
+										<div class="user-menu-id">
+											<span class="user-menu-name">{user.name || user.username}</span>
+											<span class="user-menu-email">{user.email ?? ''}</span>
+											<span class="user-menu-joined">
+												<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
+													><rect width="18" height="18" x="3" y="4" rx="2" /><path d="M8 2v4M16 2v4M3 10h18" /></svg
+												>
+												Joined {joinedAgo(user.joinDate)}
+											</span>
+										</div>
+									</div>
+									<div class="user-menu-sep"></div>
+									<div class="user-menu-list">
+										<a class="user-menu-item" href="/profile" onclick={() => closeUserMenu()}>
+											<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8z" /></svg>
+											<span>Profile</span>
+										</a>
+										<a class="user-menu-item" href="/@{user.username}" onclick={() => closeUserMenu()}>
+											<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14 21 3" /></svg>
+											<span>Public Profile</span>
+										</a>
+										<a class="user-menu-item" href="/watchlist" onclick={() => closeUserMenu()}>
+											<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" /></svg>
+											<span>Watchlist</span>
+										</a>
+										<a class="user-menu-item" href="/lists" onclick={() => closeUserMenu()}>
+											<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" /></svg>
+											<span>My Lists</span>
+										</a>
+										<a class="user-menu-item" href="/shop" onclick={() => closeUserMenu()}>
+											<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0" /></svg>
+											<span>Shop</span>
+										</a>
+										<a class="user-menu-item" href="/friends" onclick={() => closeUserMenu()}>
+											<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 7a4 4 0 1 0 0 8 4 4 0 0 0 0-8M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" /></svg>
+											<span>Friends</span>
+										</a>
+										<a class="user-menu-item" href="/continue-watching" onclick={() => closeUserMenu()}>
+											<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" /></svg>
+											<span>Continue Watching</span>
+										</a>
+										<a class="user-menu-item" href="/notifications" onclick={() => closeUserMenu()}>
+											<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.268 21a2 2 0 0 0 3.464 0M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326" /></svg>
+											<span>Notifications</span>
+										</a>
+									</div>
+									<div class="user-menu-sep"></div>
+									<button class="user-menu-item is-danger" type="button" onclick={signOut}>
+										<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" /></svg>
+										<span>Sign Out</span>
+									</button>
 								</div>
 							</div>
-							<a class="user-menu-item" href="/profile"
-								><svg
-									viewBox="0 0 24 24"
-									fill="none"
-									stroke="currentColor"
-									stroke-width="2"
-									aria-hidden="true"
-									><path
-										d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"
-									/></svg
-								><span>Profile</span></a
-							>
-							<a class="user-menu-item" href="/@{user.username}"
-								><svg
-									viewBox="0 0 24 24"
-									fill="none"
-									stroke="currentColor"
-									stroke-width="2"
-									aria-hidden="true"
-									><path
-										d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14 21 3"
-									/></svg
-								><span>Public Profile</span></a
-							>
-							<a class="user-menu-item" href="/watchlist"
-								><svg
-									viewBox="0 0 24 24"
-									fill="none"
-									stroke="currentColor"
-									stroke-width="2"
-									aria-hidden="true"
-									><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" /></svg
-								><span>Watchlist</span></a
-							>
-							<a class="user-menu-item" href="/lists"
-								><svg
-									viewBox="0 0 24 24"
-									fill="none"
-									stroke="currentColor"
-									stroke-width="2"
-									aria-hidden="true"
-									><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" /></svg
-								><span>My Lists</span></a
-							>
-							<a class="user-menu-item" href="/shop"
-								><svg
-									viewBox="0 0 24 24"
-									fill="none"
-									stroke="currentColor"
-									stroke-width="2"
-									aria-hidden="true"
-									><path
-										d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0"
-									/></svg
-								><span>Shop</span></a
-							>
-							<a class="user-menu-item" href="/friends"
-								><svg
-									viewBox="0 0 24 24"
-									fill="none"
-									stroke="currentColor"
-									stroke-width="2"
-									aria-hidden="true"
-									><path
-										d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 7a4 4 0 1 0 0 8 4 4 0 0 0 0-8M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"
-									/></svg
-								><span>Friends</span></a
-							>
-							<a class="user-menu-item" href="/continue-watching"
-								><svg
-									viewBox="0 0 24 24"
-									fill="none"
-									stroke="currentColor"
-									stroke-width="2"
-									aria-hidden="true"
-									><path
-										d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"
-									/></svg
-								><span>Continue Watching</span></a
-							>
-							<a class="user-menu-item" href="/notifications"
-								><svg
-									viewBox="0 0 24 24"
-									fill="none"
-									stroke="currentColor"
-									stroke-width="2"
-									aria-hidden="true"
-									><path
-										d="M10.268 21a2 2 0 0 0 3.464 0M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"
-									/></svg
-								><span>Notifications</span></a
-							>
-							<button
-								class="user-menu-item is-danger w-full text-left"
-								type="button"
-								onclick={signOut}
-							>
-								<svg
-									viewBox="0 0 24 24"
-									fill="none"
-									stroke="currentColor"
-									stroke-width="2"
-									aria-hidden="true"
-									><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" /></svg
-								><span>Sign Out</span>
-							</button>
-							>
-						</div>
-					{/if}
+						{/if}
 				</div>
 			{:else}
 				<button
@@ -678,22 +661,79 @@
 </header>
 
 <style>
-	/* The menu artwork is intrinsic-sized by default, which is how the avatar
-	 * and the icons blew the panel open. */
+	/* Reference: a 240px panel under the avatar, 8px below it, offset 16px past the
+	 * right edge, with a 4px accent rail, a glow behind the avatar and 1px rules
+	 * around the item groups. Values are measured from reanime.cz. */
+	.user-menu {
+		position: absolute;
+		top: calc(100% + 8px);
+		right: -16px;
+		z-index: 50;
+		width: 240px;
+		overflow: hidden;
+		border: 1px solid rgb(255 255 255 / 0.08);
+		border-radius: 0.75rem;
+		background: rgb(10 10 10 / 0.95);
+		box-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.8);
+		backdrop-filter: blur(24px);
+		transform-origin: top right;
+		animation: user-menu-in 200ms cubic-bezier(0, 0, 0.2, 1);
+	}
+	@keyframes user-menu-in {
+		from {
+			opacity: 0;
+			transform: scale(0.95);
+		}
+	}
+	.user-menu-accent {
+		height: 4px;
+		width: 100%;
+		background: linear-gradient(90deg, var(--primary) 60%, var(--primary), var(--primary) 60%);
+		opacity: 0.9;
+	}
+	.user-menu-inner {
+		padding: 6px;
+	}
 	.user-menu-head {
+		position: relative;
+		margin-bottom: 4px;
+		overflow: hidden;
+		border-radius: 0.5rem;
+		padding: 12px;
 		display: flex;
 		align-items: center;
-		gap: 10px;
-		padding: 10px 12px 8px;
+		gap: 12px;
+	}
+	.user-menu-glow {
+		pointer-events: none;
+		position: absolute;
+		top: -32px;
+		right: -32px;
+		height: 96px;
+		width: 96px;
+		border-radius: 9999px;
+		background: var(--primary);
+		opacity: 0.2;
+		filter: blur(40px);
+	}
+	.user-menu-avatar-wrap {
+		position: relative;
+		z-index: 10;
+		display: block;
+		flex: none;
+		width: 40px;
+		height: 40px;
 	}
 	.user-menu-avatar {
 		width: 40px;
 		height: 40px;
-		flex: none;
 		border-radius: 9999px;
 		object-fit: cover;
+		box-shadow: 0 0 0 2px color-mix(in oklch, var(--primary) 30%, transparent);
 	}
 	.user-menu-id {
+		position: relative;
+		z-index: 10;
 		display: flex;
 		flex-direction: column;
 		min-width: 0;
@@ -709,25 +749,78 @@
 		font-size: 14px;
 		font-weight: 600;
 		color: #fff;
+		text-shadow: 0 1px 1px rgb(0 0 0 / 0.35);
 	}
 	.user-menu-email {
-		font-size: 12px;
-		color: #a1a1aa;
+		font-size: 11px;
+		color: #9ca3af;
 	}
 	.user-menu-joined {
+		margin-top: 2px;
+		display: flex;
+		align-items: center;
+		gap: 4px;
 		font-size: 11px;
-		color: #71717a;
+		font-weight: 500;
+		color: color-mix(in oklch, var(--primary) 60%, transparent);
+	}
+	.user-menu-joined svg {
+		width: 12px;
+		height: 12px;
+		flex: none;
+	}
+	.user-menu-sep {
+		margin: 4px 8px;
+		height: 1px;
+		background: rgb(255 255 255 / 0.06);
+	}
+	.user-menu-list {
+		margin-top: 4px;
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
 	}
 	.user-menu-item {
 		display: flex;
 		align-items: center;
 		gap: 10px;
-		padding: 7px 12px;
-		font-size: 13px;
+		width: 100%;
+		padding: 8px 12px;
+		border-radius: 0.375rem;
+		font-size: 14px;
+		color: #d1d5db;
+		text-align: left;
+		transition:
+			color 200ms ease,
+			background-color 200ms ease;
 	}
 	.user-menu-item svg {
 		width: 16px;
 		height: 16px;
 		flex: none;
+		color: #9ca3af;
+		transition: color 200ms ease;
+	}
+	.user-menu-item:hover,
+	.user-menu-item:focus-visible {
+		background: color-mix(in oklch, var(--primary) 10%, transparent);
+		color: var(--primary);
+		outline: none;
+	}
+	.user-menu-item:hover svg,
+	.user-menu-item:focus-visible svg {
+		color: var(--primary);
+	}
+	.user-menu-item.is-danger {
+		margin-top: 4px;
+		color: rgb(248 113 113 / 0.9);
+	}
+	.user-menu-item.is-danger svg {
+		color: inherit;
+	}
+	.user-menu-item.is-danger:hover,
+	.user-menu-item.is-danger:focus-visible {
+		background: rgb(239 68 68 / 0.1);
+		color: #f87171;
 	}
 </style>
