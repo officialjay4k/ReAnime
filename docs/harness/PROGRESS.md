@@ -5459,3 +5459,16 @@ dub click         ?ep=1&lang=dub&server=HD-3, resolve?…&lang=dub then &slow=1,
 
 `1aa71ce` itself cannot be deployed from here: `vercel deploy --prod` answers
 `api-deployments-free-per-day` ("more than 100", retry in 1 day), twice attempted.
+
+### Live verification (build 7a4087a, `ch.4kun.top`)
+
+`/api/v1/health` reports `{"status":"UP","build":{"commit":"7a4087a"}}` and the verify run for that
+commit is green, so the fixes are on the live edge. Re-running the three probes against
+`https://ch.4kun.top` with only a `xmasTheme=1` cookie and empty localStorage:
+
+| probe | result |
+|---|---|
+| `.xs` snow layer on `/`, `/home`, `/search` | `1` on each (was `0` before) |
+| `::before` crest on `form button[type=submit]` | `capped` |
+| `::before` crest on the settings sign-in button | `capped` |
+| watch2gether skeleton frames across a tab click | `0`, empty state settled |
