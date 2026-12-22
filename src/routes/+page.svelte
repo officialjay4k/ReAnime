@@ -263,6 +263,7 @@
 			>
 			<a
 				href="/schedule"
+				data-xcap
 				class="flex max-w-[160px] flex-1 items-center justify-center gap-1.5 rounded-lg border border-white/10 bg-[#0a0a0a] px-3 py-3 text-sm font-semibold whitespace-nowrap text-white transition hover:scale-102 hover:border-white/20 hover:bg-white/5 active:scale-95 sm:max-w-none sm:flex-none sm:gap-2.5 sm:px-8 sm:py-3.5 sm:text-base c-w9o47p"
 				><svg
 					xmlns="http://www.w3.org/2000/svg"
