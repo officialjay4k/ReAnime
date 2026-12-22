@@ -4840,3 +4840,17 @@ and the week anchoring. Written up in `docs/parity/SCHEDULE.md`.
 
 **Next.** #13: the `/home` schedule widget still formats with `etHour`; measure it
 logged in and switch it to the `utcHour`/`localHour` pair if the reference differs.
+
+**Home schedule widget, item #13 (2026-12-22).** The widget turned out to be a
+different animal from the schedule page: it prints a 24-hour zero-padded clock,
+regroups the week onto the viewer's calendar day, and banners a release whose
+`airing_status` is `delayed-air` (not the `delayed_until` date we were reading, which
+flagged the wrong row). All three are fixed, `airing_status` now rides in the home
+bundle's lean schedule projection, and `localDayKey` moved into `src/lib/time.ts` so
+the page and the widget cannot drift apart. The widget's rows now match the
+reference character for character in UTC and in Tokyo. One residual: a delayed day
+renders three `Delayed` strings here against four there.
+
+**Next.** Public profile (#1) is the largest open item — the reference markup is
+already captured in `docs/reanime-notes/PUBLIC-PROFILE.md`, and the route is still
+the old small version. The leaderboard's three-column layout (#2) is the other.

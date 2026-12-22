@@ -73,3 +73,14 @@ export const localHour = (stamp: Stamp): string => {
         if (Number.isNaN(date.getTime())) return '';
         return new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', hour12: true }).format(date);
 };
+
+/**
+ * The viewer's own calendar day. Schedule grouping follows this, not the stored
+ * UTC date, so a 02:00Z release belongs to the previous evening in New York.
+ */
+export const localDayKey = (stamp: Stamp): string => {
+        if (stamp === null || stamp === undefined || stamp === '') return '';
+        const date = stamp instanceof Date ? stamp : new Date(stamp);
+        if (Number.isNaN(date.getTime())) return '';
+        return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+};

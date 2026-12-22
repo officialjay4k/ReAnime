@@ -1,6 +1,7 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { ui } from '$lib/stores/app.svelte';
-	import { etDayKey, etHour } from '$lib/time';
+	import { localDayKey, localHour, utcHour } from '$lib/time';
 
 	let { days = [] }: { days: any[] } = $props();
 
@@ -14,12 +15,12 @@
 	};
 
 	const now = new Date();
-	const todayIndex = (new Date(`${etDayKey(now)}T12:00:00Z`).getUTCDay() + 6) % 7;
-	let selected = $state(todayIndex);
+	const weekdayOf = (key: string) => (new Date(`${key}T12:00:00Z`).getUTCDay() + 6) % 7;
+	let selected = $state(weekdayOf(now.toISOString().slice(0, 10)));
 	let expanded = $state(false);
 
 	function rowsFor(index: number): Row[] {
-		const list = (days[index]?.episodes ?? []) as any[];
+		const list = (bucketFor(index)?.episodes ?? []) as any[];
 		const seen = new Map<string, Row>();
 		for (const e of list) {
 			const dub = e.air_type === 'dub';
@@ -45,15 +46,32 @@
 	}
 
 	const labels = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
-	const day = $derived(days[selected]);
 
+	/** Rows regrouped onto the calendar day the header is counting from. */
+	const bucketFor = (index: number) => {
+		const key = `${dayKey}`;
+		const date = new Date(`${key}T12:00:00Z`);
+		date.setUTCDate(date.getUTCDate() + index - weekdayOf(key));
+		const target = date.toISOString().slice(0, 10);
+		const episodes = (days as any[])
+			.flatMap((group) => group?.episodes ?? [])
+			.filter((row) => localDayKey(row.airing_at ?? row.episode_date) === target);
+		return { date: target, episodes };
+	};
+	const day = $derived(bucketFor(selected));
+
+	// Server markup counts from the stored UTC day; the browser recounts from the
+	// viewer's day, which is the pair the reference renders.
+	let hydrated = $state(false);
+	const utcKey = now.toISOString().slice(0, 10);
+	const dayKey = $derived(hydrated ? localDayKey(now) : utcKey);
 	const at = (offset: number) => {
-		const d = new Date(now);
+		const d = new Date(`${dayKey}T12:00:00Z`);
 		d.setUTCDate(d.getUTCDate() + offset);
 		return d.getUTCDate();
 	};
 
-	const tileDate = (i: number) => at(i - todayIndex);
+	const tileDate = (i: number) => at(i - weekdayOf(dayKey));
 	const dayWindow = $derived(
 		[selected - 1, selected, selected + 1].filter((i) => i >= 0 && i <= 6)
 	);
@@ -69,12 +87,8 @@
 		past: boolean;
 	};
 
-	const isDelayed = (e: any) => {
-		const until = e.delayed_until ?? '';
-		return (
-			Boolean(until) && !until.startsWith('0001-01-01') && new Date(until).getTime() > Date.now()
-		);
-	};
+	// `delayed-air` is the flag the reference banners; `unaired` is just a future slot.
+	const isDelayed = (e: any) => e.airing_status === 'delayed-air';
 
 	const allRows = $derived.by(() => {
 		const seen = new Map<string, Row>();
@@ -106,7 +120,23 @@
 		});
 	});
 
-	const clock = (iso: string) => (iso ? etHour(iso) : '1:01 PM');
+	// The reference writes the stored clock into the server markup and swaps to the
+	// viewer's zone after hydration, exactly as the schedule page does.
+	onMount(() => {
+		hydrated = true;
+		selected = weekdayOf(localDayKey(new Date()));
+	});
+	const clock = (iso: string) => {
+		if (!iso) return '13:01';
+		const date = new Date(iso);
+		if (Number.isNaN(date.getTime())) return '--:--';
+		return new Intl.DateTimeFormat('en-GB', {
+			hour: '2-digit',
+			minute: '2-digit',
+			hour12: false,
+			timeZone: hydrated ? undefined : 'UTC'
+		}).format(date);
+	};
 
 	// Upstream renders the first nine releases with the usual 8px rhythm and appends
 	// the rest in a `space-y-0` block, so the expanded list is denser.

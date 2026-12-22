@@ -61,3 +61,26 @@ Screenshots: `docs/parity/schedule-ref-1440.png`, `docs/parity/schedule-ours-144
 `week=2` (2027-01-04) returns an empty week; the reference clamps that request and
 answers with the 2026-12-28 payload. Nothing in the UI asks for week 2, so the
 empty answer is honest rather than a duplicate.
+
+## Home widget (`ScheduleWidget`, `/home`)
+
+Measured the same way, on `/home` in UTC and Asia/Tokyo. The widget is not the
+page: it prints a **24-hour, zero-padded** clock (`12:55`, `13:30`, `02:30`) rather
+than `12:55 PM`, groups by the viewer's calendar day the same way the page does,
+and banners a release whose `airing_status` is `delayed-air`.
+
+Ours now matches row for row, character for character, in both zones:
+
+| Zone      | Rows (reference = ours)                                                                                                                                          |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| UTC       | `12:55 Nia Liston…`, `13:30 The Cold Sato-san…`, `14:30 Battle Spirits…`, `14:30 Super Psychic Policeman Chojo…`, `14:31 Suikoden…`, `15:30 …`, `15:30 …`, `16:00 …`, `16:30 Chitose…` |
+| Asia/Tokyo| `02:30 MAGICAL GIRL RAISING PROJECT…`, `Delayed 07:40 Chiikawa…`, `21:55 Nia Liston…`, `22:30 The Cold Sato-san…`, `23:00 Chitose…`, `23:30 Battle Spirits…`, `23:30 Super Psychic…`, `23:31 Suikoden…` |
+
+Three fixes got it there: the clock format and viewer-zone swap, local-day
+bucketing inside the widget, and `isDelayed` reading `airing_status ===
+'delayed-air'` instead of `delayed_until`. The home bundle's lean schedule
+projection now carries `airing_status` for that last one.
+
+Still open: on a delayed day the reference renders four `Delayed` strings where we
+render three (card state and badge count match; the fourth is likely a
+screen-reader-only label we have not located yet).

@@ -1654,6 +1654,7 @@ const SCHEDULE_LEAN_KEYS = [
 	'episode_number',
 	'episode_date',
 	'air_type',
+	'airing_status',
 	'delayed_until'
 ] as const;
 

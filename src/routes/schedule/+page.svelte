@@ -2,7 +2,7 @@
 	import { page } from '$app/state';
 	import { titleOf } from '$lib/api';
 	import { ui } from '$lib/stores/app.svelte';
-	import { localHour, utcHour } from '$lib/time';
+	import { localDayKey, localHour, utcHour } from '$lib/time';
 import { onMount } from 'svelte';
 
 	const data = $derived(page.data as any);
@@ -16,11 +16,6 @@ import { onMount } from 'svelte';
 	const labels = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
 	const today = $derived(hydrated ? (new Date().getDay() + 6) % 7 : utcToday);
 
-	/** The viewer's own calendar day, which is what the reference buckets by. */
-	const localDayKey = (stamp: string) => {
-		const d = new Date(stamp);
-		return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-	};
 
 	const days = $derived.by(() => {
 		const stored: any[] = data.schedule ?? [];
@@ -201,7 +196,7 @@ import { onMount } from 'svelte';
 
 				{#each rows as row, i (row.anime_id + '-' + row.episode_number + '-' + i)}
 					{@const right = i % 2 === 0}
-					{@const delayed = row.airing_status === 'delayed' || row.status === 'delayed'}
+					{@const delayed = row.airing_status === 'delayed-air' || row.airing_status === 'delayed'}
 					{@const aired = !delayed && new Date(row.airing_at ?? row.episode_date ?? 0) < now}
 					<div
 						class="animate-fade-in-up relative z-10 mt-10 w-full {i === 0 ? 'md:mt-2' : 'md:mt-0'}"
