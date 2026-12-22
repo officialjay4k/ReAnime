@@ -75,11 +75,70 @@ const anilistMedia = async (anilistId: number): Promise<any> => {
 		if (!res.ok) return null;
 		const body = await res.json();
 		const media = body?.data?.Media ?? null;
+		// AniList answers datacenter egress with a 200 and an errors array.
+		if (!media) return null;
 		mediaCache.set(anilistId, media);
 		return media;
 	} catch {
 		return null;
 	}
+};
+
+/**
+ * Series membership worked out from the catalogue itself: a title belongs to the set
+ * of every catalogue row sharing its base name ("Attack on Titan Season 3 Part 2" ->
+ * "attack on titan"). This is what fills the related rail for the long tail we hold
+ * no AniList payload for, and it needs no network.
+ */
+const seriesKey = (title: unknown): string =>
+	String(title ?? '')
+		.toLowerCase()
+		.replace(/\b(the\s+)?final\s+season\b.*$/, '')
+		.replace(/\bseason\s*\d+\b.*$/, '')
+		.replace(/\bpart\s*\d+\b.*$/, '')
+		.replace(/\b(\d+)(st|nd|rd|th)\s+season\b.*$/, '')
+		.replace(/\b(the\s+)?movie\b/g, '')
+		.replace(/[^a-z0-9\s]/g, ' ')
+		.replace(/\s+/g, ' ')
+		.trim();
+
+let seriesIndex: Map<string, any[]> | null = null;
+
+const seriesFor = (row: any): any[] => {
+	if (!seriesIndex) {
+		seriesIndex = new Map();
+		for (const entry of searchCatalog().anime as any[]) {
+			const title = entry.title?.english ?? entry.title?.romaji ?? entry.title?.native;
+			const key = seriesKey(title);
+			if (key.length < 4) continue;
+			const bucket = seriesIndex.get(key);
+			if (bucket) bucket.push(entry);
+			else seriesIndex.set(key, [entry]);
+		}
+	}
+	const key = seriesKey(row.title?.english ?? row.title?.romaji ?? row.title?.native);
+	const bucket = key.length >= 4 ? (seriesIndex.get(key) ?? []) : [];
+	if (bucket.length < 2) return [];
+	return bucket
+		.filter((entry) => entry.anime_id !== row.anime_id)
+		.map((entry) => ({
+			anime_id: entry.anime_id,
+			cover_image: {
+				color: entry.cover_image?.color ?? null,
+				extra_large: entry.cover_image?.extra_large ?? entry.cover_image?.large ?? null,
+				large: entry.cover_image?.large ?? entry.cover_image?.extra_large ?? null
+			},
+			format: entry.format ?? 'TV',
+			season: entry.season ?? null,
+			season_year: entry.season_year ?? null,
+			title: {
+				english: entry.title?.english ?? null,
+				native: entry.title?.native ?? null,
+				romaji: entry.title?.romaji ?? null
+			}
+		}))
+		.sort((a, b) => (a.season_year ?? 0) - (b.season_year ?? 0))
+		.slice(0, 30);
 };
 
 let slugByAnilist: Map<number, string> | null = null;
@@ -176,7 +235,7 @@ const synthesise = (id: string, row: any): Detail => {
 		external_links: [],
 		rankings: [],
 		next_airing_episode: null,
-		relations: [],
+		relations: seriesFor(row),
 		characters: [],
 		staff: [],
 		studios: (row.studios ?? []).map((name: string, i: number) => ({
@@ -230,7 +289,56 @@ export function detailFor(id: string): Detail | null {
 	return row ? synthesise(id, row) : null;
 }
 
-/** Fill a synthesised page from AniList, in place. */
+type Extra = { description?: string; studios?: string[]; relations?: number[] };
+
+/**
+ * The snapshot the extras script generated. AniList blocks the Worker's egress, so
+ * the synopsis, studios and relation ids a synthesised page needs are precomputed
+ * for the titles people actually reach; the series index below covers the rest.
+ */
+const extrasFor = (slug: string): Extra | null => {
+	try {
+		detailExtras ??= loadSnapshot<Record<string, Extra>>('anilist-extras.json.gz');
+		return detailExtras[slug] ?? null;
+	} catch {
+		return null;
+	}
+};
+let detailExtras: Record<string, Extra> | null = null;
+
+const catalogueBySlug = (): Map<string, any> => {
+	if (!catalogueIndex) {
+		catalogueIndex = new Map();
+		for (const row of searchCatalog().anime as any[]) {
+			if (row.anime_id) catalogueIndex.set(row.anime_id, row);
+		}
+	}
+	return catalogueIndex;
+};
+let catalogueIndex: Map<string, any> | null = null;
+
+const relationEntryForSlug = (slug: string): any => {
+	const entry = catalogueBySlug().get(slug);
+	if (!entry) return null;
+	return {
+		anime_id: entry.anime_id,
+		cover_image: {
+			color: entry.cover_image?.color ?? null,
+			extra_large: entry.cover_image?.extra_large ?? entry.cover_image?.large ?? null,
+			large: entry.cover_image?.large ?? entry.cover_image?.extra_large ?? null
+		},
+		format: entry.format ?? 'TV',
+		season: entry.season ?? null,
+		season_year: entry.season_year ?? null,
+		title: {
+			english: entry.title?.english ?? null,
+			native: entry.title?.native ?? null,
+			romaji: entry.title?.romaji ?? null
+		}
+	};
+};
+
+/** Fill a synthesised page from the shipped snapshot, then from AniList, in place. */
 export async function withSynopsis(detail: Detail): Promise<Detail> {
 	const anime = detail.anime;
 	const anilistId = Number(anime?.anilist_id);
@@ -238,6 +346,28 @@ export async function withSynopsis(detail: Detail): Promise<Detail> {
 	const missing =
 		!anime.description || !(anime.studios ?? []).length || !(anime.relations ?? []).length;
 	if (!missing) return detail;
+	const extra = extrasFor(String(anime.anime_id ?? ''));
+	if (extra) {
+		if (!anime.description && extra.description) anime.description = extra.description;
+		if (!(anime.studios ?? []).length && extra.studios?.length) {
+			anime.studios = extra.studios.slice(0, 8).map((name, i) => ({
+				id: i + 1,
+				is_main: i === 0,
+				name
+			}));
+		}
+		if (!(anime.relations ?? []).length && extra.relations?.length) {
+			const fromExtras = extra.relations
+				.map((id) => relationEntryForSlug(slugFor(Number(id)) ?? ''))
+				.filter(Boolean)
+				.slice(0, 30);
+			if (fromExtras.length) anime.relations = fromExtras;
+		}
+	}
+	if (anime.description && (anime.studios ?? []).length && (anime.relations ?? []).length) {
+		return detail;
+	}
+
 	const media = await anilistMedia(anilistId);
 	if (!media) return detail;
 

@@ -2191,3 +2191,26 @@ rows rather than from the list. The reference's payload ships `folderCounts`
 three header figures are exactly `Completed`, `Watching` and `Planning` from that
 object. We now do the same and ask for `limit=24` per page, so a profile with
 more titles than fit on one page still prints the right numbers.
+
+## Synthesised preview pages read a shipped AniList snapshot, not the live API
+
+Only the 273 titles we captured carry the reference's own detail payload. Every other
+catalogue row is described from its fields, which left a `/random` landing with a bare
+shell: no synopsis, no studios, no related rail.
+
+The obvious fix — calling AniList from the page — does not work in production. Cloudflare's
+egress IPs are on AniList's block list, and the API answers with a 200 carrying
+`{"errors":[{"message":"You have been manually blocked..."}]}`, so the fetch "succeeds"
+and returns nothing. The same request from the build sandbox works fine.
+
+So `scripts/build-anilist-extras.mjs` fetches synopsis, studios and relation ids for the
+3,000 most popular catalogue titles (the pool `/random` draws from is the first 400, so it
+is covered with a wide margin) and ships the result as `data/anilist-extras.json.gz`
+(+ `.b64` for the bundle). `withSynopsis` reads that snapshot first and still tries the
+live API afterwards, which costs nothing while the block is in place.
+
+The related rail needs no data at all: `seriesFor` groups the catalogue by base title
+(`"Attack on Titan Season 3 Part 2"` → `"attack on titan"`), which fills the rail for
+every title we hold, including the long tail the snapshot does not cover. Titles outside
+the 3,000 keep the catalogue-derived rail and their own fields, but print no synopsis.
+That is a known, deliberate gap — the alternative would be a 9 MB bundle.

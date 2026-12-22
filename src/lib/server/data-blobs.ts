@@ -18,6 +18,7 @@ import catalogBlob from '../../../data/search-catalog.json.gz.b64?raw';
 import tagsBlob from '../../../data/tags.json.gz.b64?raw';
 import tagMembershipBlob from '../../../data/tag-membership.json.gz.b64?raw';
 import peopleMembershipBlob from '../../../data/people-membership.json.gz.b64?raw';
+import anilistExtrasBlob from '../../../data/anilist-extras.json.gz.b64?raw';
 
 const BLOBS: Record<string, string> = {
 	'anime-detail.json.gz': detailBlob,
@@ -28,7 +29,8 @@ const BLOBS: Record<string, string> = {
 	'airing.json.gz': airingBlob,
 	'tags.json.gz': tagsBlob,
 	'tag-membership.json.gz': tagMembershipBlob,
-	'people-membership.json.gz': peopleMembershipBlob
+	'people-membership.json.gz': peopleMembershipBlob,
+	'anilist-extras.json.gz': anilistExtrasBlob
 };
 
 /** Gunzipped snapshot text, from disk when present and from the bundle otherwise. */
