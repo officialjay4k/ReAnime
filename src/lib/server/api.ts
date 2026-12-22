@@ -2587,12 +2587,19 @@ const watchData: Handler = async (ctx) => {
 	// parallel with the document read, instead of twice in series.
 	const earlyDeadline = <T>(work: Promise<T>, ms: number) =>
 		Promise.race([work, new Promise<null>((resolve) => setTimeout(() => resolve(null), ms))]);
+	/**
+	 * The row if the database answers in time, the colo's copy otherwise. A document that
+	 * ships no server at all because one query was slow is worse than one that names the
+	 * providers this colo saw a minute ago: the page would then fill the menu itself.
+	 */
+	const pinForDocument = (key: string) =>
+		earlyDeadline(readPinFresh(key), 1200).then(async (fresh) => fresh ?? (await readPin(key)));
 	const earlyEp =
 		requested && requested !== 'latest' ? String(requested) : String(eps[0]?.episode_id ?? '1');
 	const earlyNumber = Number(eps.find((e) => String(e.episode_id) === earlyEp)?.number ?? earlyEp);
 	const earlyPins = Promise.all([
-		earlyDeadline(readPinFresh(pinKey(String(anime.anime_id), earlyNumber, 'sub')), 2500),
-		earlyDeadline(readPinFresh(pinKey(String(anime.anime_id), earlyNumber, 'dub')), 2500)
+		pinForDocument(pinKey(String(anime.anime_id), earlyNumber, 'sub')),
+		pinForDocument(pinKey(String(anime.anime_id), earlyNumber, 'dub')),
 	]).catch(() => [null, null] as [null, null]);
 	const tHydrate = Date.now();
 	await initStore();
@@ -2630,8 +2637,8 @@ const watchData: Handler = async (ctx) => {
 			episodeNumber === earlyNumber
 				? await earlyPins
 				: await Promise.all([
-						earlyDeadline(readPinFresh(pinKey(String(card.anime_id), episodeNumber, 'sub')), 2500),
-						earlyDeadline(readPinFresh(pinKey(String(card.anime_id), episodeNumber, 'dub')), 2500)
+						pinForDocument(pinKey(String(card.anime_id), episodeNumber, 'sub')),
+						pinForDocument(pinKey(String(card.anime_id), episodeNumber, 'dub')),
 					]);
 		const pinned = [
 			...((subPin?.servers ?? []) as typeof uploaded),
