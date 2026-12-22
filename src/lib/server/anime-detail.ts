@@ -104,6 +104,10 @@ export const seriesKey = (title: unknown): string =>
 
 let seriesIndex: Map<string, any[]> | null = null;
 
+const SEASON_RANK: Record<string, number> = { WINTER: 1, SPRING: 2, SUMMER: 3, FALL: 4 };
+const seasonRank = (season: string | null | undefined): number =>
+	SEASON_RANK[String(season ?? '').toUpperCase()] ?? 5;
+
 const seriesFor = (row: any): any[] => {
 	if (!seriesIndex) {
 		seriesIndex = new Map();
@@ -137,7 +141,12 @@ const seriesFor = (row: any): any[] => {
 				romaji: entry.title?.romaji ?? null
 			}
 		}))
-		.sort((a, b) => (a.season_year ?? 0) - (b.season_year ?? 0))
+		.sort(
+			(a, b) =>
+				(a.season_year ?? 0) - (b.season_year ?? 0) ||
+				seasonRank(a.season) - seasonRank(b.season) ||
+				a.anime_id.localeCompare(b.anime_id)
+		)
 		.slice(0, 30);
 };
 

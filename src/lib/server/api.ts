@@ -1410,10 +1410,15 @@ const titleKey = (value: unknown) =>
 		.normalize('NFKD')
 		.replace(/[^a-z0-9]+/g, '');
 
-/** Maps AniList recommendation entries onto titles this deployment actually lists. */
+/**
+ * Maps AniList recommendation entries onto titles this deployment actually lists.
+ * The curated home snapshot only carries a few hundred titles, so the index has to
+ * come from the full search catalogue or half a title's recommendations get dropped
+ * and backfilled with popularity neighbours.
+ */
 const catalogueByTitle = () => {
 	const index = new Map<string, string>();
-	for (const a of catalog().anime) {
+	for (const a of searchCatalog().anime) {
 		for (const name of [
 			a.title?.english,
 			a.title?.romaji,

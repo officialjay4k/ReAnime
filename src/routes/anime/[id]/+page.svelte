@@ -18,7 +18,12 @@
 	const title = $derived(anime ? titleOf(anime, ui.romajiTitles) : '');
 
 	const DESCRIPTION_LIMIT = 150;
-	const TABS = ['Overview', 'Cast', 'Related', 'Recommendations'];
+	const TAB_META = [
+		{ id: 0, label: 'Overview' },
+		{ id: 1, label: 'Cast' },
+		{ id: 2, label: 'Related' },
+		{ id: 3, label: 'Recommendations' }
+	];
 
 	const signedIn = $derived(Boolean(session.user));
 	const flags = $derived(data.flags ?? { canWatch: true, canRequest: false, upcoming: false });
@@ -82,8 +87,25 @@
 	);
 	let showSpoilers = $state(false);
 
-	const relations = $derived<any[]>(anime?.relations ?? []);
-	const relationCards = $derived(relations.slice(0, 12));
+	const SEASON_RANK: Record<string, number> = { WINTER: 1, SPRING: 2, SUMMER: 3, FALL: 4 };
+
+	/** Same ordering as the reference deck: year, then winter→fall, then id. */
+	const relations = $derived<any[]>(
+		[...(anime?.relations ?? [])].sort(
+			(a: any, b: any) =>
+				(Number(a.season_year) || 0) - (Number(b.season_year) || 0) ||
+				(SEASON_RANK[String(a.season ?? '').toUpperCase()] ?? 5) -
+					(SEASON_RANK[String(b.season ?? '').toUpperCase()] ?? 5) ||
+				String(a.anime_id).localeCompare(String(b.anime_id))
+		)
+	);
+	/** Reference deck: the twelve entries around the current one, not just the first twelve. */
+	const relationCards = $derived.by(() => {
+		if (relations.length <= 12) return relations;
+		const index = relations.findIndex((r: any) => r.anime_id === anime?.anime_id);
+		const start = index >= 12 ? Math.min(index - 11, relations.length - 12) : 0;
+		return relations.slice(start, start + 12);
+	});
 	let showAllRelations = $state(false);
 
 	/** Season deck label: numbered seasons for TV entries, otherwise the format. */
@@ -110,9 +132,17 @@
 	];
 
 	let relatedSegment = $state('all');
-	let relatedLimit = $state(10);
+	let relatedLimit = $state(24);
+
+	/** The reference only grows a Related tab once the overview deck is truncated. */
+	const tabs = $derived(TAB_META.filter((t) => t.id !== 2 || relations.length > 12));
 	let segmentThumb = $state<HTMLDivElement | null>(null);
 	let segmentBar = $state<HTMLDivElement | null>(null);
+
+	/** The reference hides the segment bar unless three or more buckets are populated. */
+	const segments = $derived(
+		RELATED_SEGMENTS.filter((seg) => relations.filter((r: any) => seg.match(r)).length > 0)
+	);
 
 	const relatedCounts = $derived(
 		Object.fromEntries(
@@ -131,7 +161,7 @@
 	function moveSegmentThumb() {
 		if (!segmentBar || !segmentThumb) return;
 		const buttons = segmentBar.querySelectorAll<HTMLButtonElement>('button[role="tab"]');
-		const button = buttons[RELATED_SEGMENTS.findIndex((seg) => seg.id === relatedSegment)];
+		const button = buttons[segments.findIndex((seg) => seg.id === relatedSegment)];
 		if (!button) return;
 		segmentThumb.style.width = `${button.offsetWidth}px`;
 		segmentThumb.style.transform = `translateX(${button.offsetLeft}px)`;
@@ -289,7 +319,8 @@
 
 	function moveIndicator() {
 		if (!tabsEl || !indicator) return;
-		const button = tabsEl.querySelectorAll<HTMLButtonElement>('button[role="tab"]')[tab];
+		const slot = tabs.findIndex((t) => t.id === tab);
+		const button = tabsEl.querySelectorAll<HTMLButtonElement>('button[role="tab"]')[slot];
 		if (!button) return;
 		indicator.style.width = `${button.offsetWidth}px`;
 		indicator.style.transform = `translateX(${button.offsetLeft}px)`;
@@ -337,6 +368,23 @@
 	];
 
 	let saving = $state(false);
+
+	/** The reference keeps every control visible to guests; the click is what asks for an account. */
+	function openListMenu() {
+		if (!signedIn) {
+			ui.authOpen = true;
+			return;
+		}
+		watchlistMenu = !watchlistMenu;
+	}
+
+	function openNotifyMenu() {
+		if (!signedIn) {
+			ui.authOpen = true;
+			return;
+		}
+		notifyMenu = !notifyMenu;
+	}
 
 	async function setWatchlist(status: string) {
 		if (saving) return;
@@ -659,60 +707,40 @@
 								</button>
 							{/if}
 
-							{#if data.user}
-								<div class="inline-flex h-9 items-stretch rounded-md border border-zinc-700">
-									<div class="relative inline-block">
-										<button
-											class="inline-flex h-full items-center gap-2 rounded-l-[calc(0.375rem-1px)] bg-transparent px-3 text-sm font-medium text-white transition hover:bg-zinc-800 disabled:opacity-50"
-											onclick={() => (watchlistMenu = !watchlistMenu)}
+							<div class="inline-flex h-9 items-stretch rounded-md border border-zinc-700">
+								<div class="relative inline-block">
+									<button
+										class="inline-flex h-full items-center gap-2 rounded-l-[calc(0.375rem-1px)] bg-transparent px-3 text-sm font-medium text-white transition hover:bg-zinc-800 disabled:opacity-50"
+										onclick={openListMenu}
+									>
+										<svg
+											viewBox="0 0 24 24"
+											fill="none"
+											stroke="currentColor"
+											stroke-width="2"
+											class="h-4 w-4"
+											aria-hidden="true"
+											><path d="M10 2v8l3-3 3 3V2" /><path
+												d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"
+											/></svg
 										>
-											<svg
-												viewBox="0 0 24 24"
-												fill="none"
-												stroke="currentColor"
-												stroke-width="2"
-												class="h-4 w-4"
-												aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg
-											>
-											<span>{savedStatus ? 'Edit List' : 'Add to List'}</span>
-										</button>
-										{#if watchlistMenu}
-											<div
-												class="absolute top-full left-0 z-50 mt-1 w-56 rounded-md border border-zinc-700 bg-zinc-900 p-1 shadow-xl"
-											>
-												<p class="dropdown-header">Watchlist</p>
-												<div class="dropdown-divider"></div>
-												<div class="dropdown-section">
-													{#each listFolders as folder}
-														<button
-															type="button"
-															class="dropdown-item {savedStatus === folder.status
-																? 'dropdown-item-active'
-																: ''}"
-															disabled={saving}
-															onclick={() => setWatchlist(folder.status)}
-														>
-															<svg
-																viewBox="0 0 24 24"
-																fill="none"
-																stroke="currentColor"
-																stroke-width="2"
-																class="h-4 w-4 shrink-0"
-																aria-hidden="true"><path d={folder.path} /></svg
-															>
-															<span class="flex min-w-0 flex-col items-start leading-tight">
-																<span>{folder.label}</span>
-															</span>
-														</button>
-													{/each}
-												</div>
-												{#if savedStatus}
-													<div class="dropdown-divider"></div>
+										<span>{savedStatus ? 'Edit List' : 'Add to List'}</span>
+									</button>
+									{#if watchlistMenu}
+										<div
+											class="absolute top-full left-0 z-50 mt-1 w-56 rounded-md border border-zinc-700 bg-zinc-900 p-1 shadow-xl"
+										>
+											<p class="dropdown-header">Watchlist</p>
+											<div class="dropdown-divider"></div>
+											<div class="dropdown-section">
+												{#each listFolders as folder}
 													<button
 														type="button"
-														class="dropdown-item dropdown-danger"
+														class="dropdown-item {savedStatus === folder.status
+															? 'dropdown-item-active'
+															: ''}"
 														disabled={saving}
-														onclick={removeFromList}
+														onclick={() => setWatchlist(folder.status)}
 													>
 														<svg
 															viewBox="0 0 24 24"
@@ -720,57 +748,77 @@
 															stroke="currentColor"
 															stroke-width="2"
 															class="h-4 w-4 shrink-0"
-															aria-hidden="true"
-															><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14" /></svg
+															aria-hidden="true"><path d={folder.path} /></svg
 														>
-														<span>Remove from List</span>
-													</button>
-												{/if}
-											</div>
-										{/if}
-									</div>
-									<div class="relative inline-block">
-										<button
-											aria-label="Notification settings for this anime"
-											onclick={() => (notifyMenu = !notifyMenu)}
-											aria-expanded={notifyMenu}
-											title="Notifications for this anime"
-											class="inline-flex h-full items-center gap-2 rounded-r-[calc(0.375rem-1px)] border-l border-zinc-700 bg-transparent px-3 text-sm font-medium text-white transition hover:bg-zinc-800 disabled:opacity-50"
-										>
-											<svg
-												viewBox="0 0 24 24"
-												fill="none"
-												stroke="currentColor"
-												stroke-width="2"
-												class="h-4 w-4"
-												aria-hidden="true"
-												><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" /><path
-													d="M13.7 21a2 2 0 0 1-3.4 0"
-												/></svg
-											>
-										</button>
-										{#if notifyMenu}
-											<div
-												class="absolute top-full right-0 z-50 mt-1 w-52 overflow-hidden rounded-md border border-zinc-700 bg-zinc-900 py-1 shadow-xl"
-											>
-												<p class="px-3 py-1.5 text-xs text-zinc-500">Notify me about</p>
-												{#each [{ mode: 'off', label: 'Nothing' }, { mode: 'new', label: 'New episodes' }, { mode: 'all', label: 'Every episode' }] as opt}
-													<button
-														type="button"
-														class="block w-full px-3 py-1.5 text-left text-sm text-zinc-200 hover:bg-zinc-800 {notifyMode ===
-														opt.mode
-															? 'text-white font-medium'
-															: ''}"
-														onclick={() => setNotify(opt.mode as 'off' | 'new' | 'all')}
-													>
-														{opt.label}{notifyMode === opt.mode ? ' ✓' : ''}
+														<span class="flex min-w-0 flex-col items-start leading-tight">
+															<span>{folder.label}</span>
+														</span>
 													</button>
 												{/each}
 											</div>
-										{/if}
-									</div>
+											{#if savedStatus}
+												<div class="dropdown-divider"></div>
+												<button
+													type="button"
+													class="dropdown-item dropdown-danger"
+													disabled={saving}
+													onclick={removeFromList}
+												>
+													<svg
+														viewBox="0 0 24 24"
+														fill="none"
+														stroke="currentColor"
+														stroke-width="2"
+														class="h-4 w-4 shrink-0"
+														aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14" /></svg
+													>
+													<span>Remove from List</span>
+												</button>
+											{/if}
+										</div>
+									{/if}
 								</div>
-							{/if}
+								<div class="relative inline-block">
+									<button
+										aria-label="Notification settings for this anime"
+										onclick={openNotifyMenu}
+										aria-expanded={notifyMenu}
+										title="Notifications for this anime"
+										class="inline-flex h-full items-center gap-2 rounded-r-[calc(0.375rem-1px)] border-l border-zinc-700 bg-transparent px-3 text-sm font-medium text-white transition hover:bg-zinc-800 disabled:opacity-50"
+									>
+										<svg
+											viewBox="0 0 24 24"
+											fill="none"
+											stroke="currentColor"
+											stroke-width="2"
+											class="h-4 w-4"
+											aria-hidden="true"
+											><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" /><path
+												d="M13.7 21a2 2 0 0 1-3.4 0"
+											/></svg
+										>
+									</button>
+									{#if notifyMenu}
+										<div
+											class="absolute top-full right-0 z-50 mt-1 w-52 overflow-hidden rounded-md border border-zinc-700 bg-zinc-900 py-1 shadow-xl"
+										>
+											<p class="px-3 py-1.5 text-xs text-zinc-500">Notify me about</p>
+											{#each [{ mode: 'off', label: 'Nothing' }, { mode: 'new', label: 'New episodes' }, { mode: 'all', label: 'Every episode' }] as opt}
+												<button
+													type="button"
+													class="block w-full px-3 py-1.5 text-left text-sm text-zinc-200 hover:bg-zinc-800 {notifyMode ===
+													opt.mode
+														? 'text-white font-medium'
+														: ''}"
+													onclick={() => setNotify(opt.mode as 'off' | 'new' | 'all')}
+												>
+													{opt.label}{notifyMode === opt.mode ? ' ✓' : ''}
+												</button>
+											{/each}
+										</div>
+									{/if}
+								</div>
+							</div>
 
 							<button
 								class="inline-flex h-9 items-center gap-2 rounded-md border border-zinc-700 bg-transparent px-3 py-2 text-sm font-medium text-white transition hover:bg-zinc-800"
@@ -846,16 +894,16 @@
 							role="tablist"
 							aria-label="Anime details"
 						>
-							{#each TABS as label, index}
+							{#each tabs as item (item.id)}
 								<button
 									type="button"
 									role="tab"
-									aria-selected={tab === index}
+									aria-selected={tab === item.id}
 									class="min-w-0 flex-1 truncate px-1 py-2.5 text-center text-[11px] font-semibold tracking-wide transition-colors duration-200 hover:bg-zinc-800/30 sm:py-3 sm:text-sm sm:tracking-normal {tab ===
-									index
+									item.id
 										? 'text-primary'
 										: 'text-zinc-400 hover:text-zinc-200'}"
-									onclick={() => selectTab(index)}>{label}</button
+									onclick={() => selectTab(item.id)}>{item.label}</button
 								>
 							{/each}
 							<div
@@ -1124,9 +1172,9 @@
 																		class="mt-0.5 flex items-center justify-center gap-1.5 text-[9px] font-medium text-zinc-400"
 																		style="text-shadow: 0 1px 2px rgba(0,0,0,0.9);"
 																	>
-																		<span>{rel.format}</span>
-																		<span>•</span>
-																		<span>{rel.season_year}</span>
+																		{#if rel.format}<span>{rel.format}</span>{/if}
+																		{#if rel.format && rel.season_year}<span>•</span>{/if}
+																		{#if rel.season_year}<span>{rel.season_year}</span>{/if}
 																	</div>
 																</div>
 															</a>
@@ -1297,41 +1345,43 @@
 												ENTRIES</span
 											>
 										</div>
-										<div
-											bind:this={segmentBar}
-											class="season-segments no-scrollbar relative mb-4 flex w-full touch-pan-y overflow-x-auto rounded-lg border border-zinc-800/80 bg-zinc-950/60 p-1 select-none sm:inline-flex sm:w-auto sm:max-w-full"
-											use:dragScroll
-											role="tablist"
-											aria-label="Filter related by type"
-										>
+										{#if segments.length > 2}
 											<div
-												bind:this={segmentThumb}
-												class="season-segment-thumb pointer-events-none absolute top-1 bottom-1 rounded-md bg-primary"
-											></div>
-											{#each RELATED_SEGMENTS as seg}
-												<button
-													type="button"
-													role="tab"
-													aria-selected={relatedSegment === seg.id}
-													class="relative z-10 flex shrink-0 items-center gap-1.5 rounded-md px-3 py-1.5 text-[11px] font-semibold whitespace-nowrap transition-colors duration-200 {relatedSegment ===
-													seg.id
-														? 'text-zinc-950'
-														: 'text-zinc-400 hover:text-zinc-100'}"
-													onclick={() => {
-														relatedSegment = seg.id;
-														relatedLimit = 10;
-													}}
-												>
-													{seg.label}
-													<span
-														class="rounded px-1 py-px text-[10px] leading-none font-bold tabular-nums transition-colors duration-200 {relatedSegment ===
+												bind:this={segmentBar}
+												class="season-segments no-scrollbar relative mb-4 flex w-full touch-pan-y overflow-x-auto rounded-lg border border-zinc-800/80 bg-zinc-950/60 p-1 select-none sm:inline-flex sm:w-auto sm:max-w-full"
+												use:dragScroll
+												role="tablist"
+												aria-label="Filter related by type"
+											>
+												<div
+													bind:this={segmentThumb}
+													class="season-segment-thumb pointer-events-none absolute top-1 bottom-1 rounded-md bg-primary"
+												></div>
+												{#each segments as seg}
+													<button
+														type="button"
+														role="tab"
+														aria-selected={relatedSegment === seg.id}
+														class="relative z-10 flex shrink-0 items-center gap-1.5 rounded-md px-3 py-1.5 text-[11px] font-semibold whitespace-nowrap transition-colors duration-200 {relatedSegment ===
 														seg.id
-															? 'bg-zinc-950/20 text-zinc-950'
-															: 'bg-zinc-800/80 text-zinc-500'}">{relatedCounts[seg.id]}</span
+															? 'text-zinc-950'
+															: 'text-zinc-400 hover:text-zinc-100'}"
+														onclick={() => {
+															relatedSegment = seg.id;
+															relatedLimit = 24;
+														}}
 													>
-												</button>
-											{/each}
-										</div>
+														{seg.label}
+														<span
+															class="rounded px-1 py-px text-[10px] leading-none font-bold tabular-nums transition-colors duration-200 {relatedSegment ===
+															seg.id
+																? 'bg-zinc-950/20 text-zinc-950'
+																: 'bg-zinc-800/80 text-zinc-500'}">{relatedCounts[seg.id]}</span
+														>
+													</button>
+												{/each}
+											</div>
+										{/if}
 										<div
 											class="season-deck grid scroll-mt-24 grid-cols-[repeat(auto-fill,minmax(170px,1fr))] gap-3"
 										>
@@ -1378,9 +1428,9 @@
 																class="mt-0.5 flex items-center justify-center gap-1.5 text-[9px] font-medium text-zinc-400"
 																style="text-shadow: 0 1px 2px rgba(0,0,0,0.9);"
 															>
-																<span>{rel.format}</span>
-																<span>•</span>
-																<span>{rel.season_year}</span>
+																{#if rel.format}<span>{rel.format}</span>{/if}
+																{#if rel.format && rel.season_year}<span>•</span>{/if}
+																{#if rel.season_year}<span>{rel.season_year}</span>{/if}
 															</div>
 														</div>
 													</a>
