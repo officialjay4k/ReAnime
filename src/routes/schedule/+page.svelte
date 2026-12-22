@@ -2,17 +2,49 @@
 	import { page } from '$app/state';
 	import { titleOf } from '$lib/api';
 	import { ui } from '$lib/stores/app.svelte';
-	import { etHour } from '$lib/time';
+	import { localHour, utcHour } from '$lib/time';
+import { onMount } from 'svelte';
 
 	const data = $derived(page.data as any);
 
 	const now = new Date();
-	const today = (now.getUTCDay() + 6) % 7;
-	let selected = $state(today);
+	const utcToday = (now.getUTCDay() + 6) % 7;
+	let selected = $state(utcToday);
+	let picked = $state(false);
 	let audio = $state<'all' | 'sub' | 'dub'>('all');
 
 	const labels = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
-	const days = $derived(data.schedule ?? []);
+	const today = $derived(hydrated ? (new Date().getDay() + 6) % 7 : utcToday);
+
+	/** The viewer's own calendar day, which is what the reference buckets by. */
+	const localDayKey = (stamp: string) => {
+		const d = new Date(stamp);
+		return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+	};
+
+	const days = $derived.by(() => {
+		const stored: any[] = data.schedule ?? [];
+		if (!hydrated || stored.length === 0) return stored;
+		const buckets = new Map(
+			stored.map((d: any) => [d.date as string, { ...d, episodes: [] as any[] }])
+		);
+		const keys = [...buckets.keys()].sort();
+		// One pass over this week and its neighbours: a row lands on the viewer's own
+		// calendar day, and a row outside the week simply drops. The reference cuts
+		// the week the same way, which is why its Monday can open at 12:01 AM.
+		for (const source of [...stored, ...neighbours]) {
+			for (const episode of source.episodes ?? []) {
+				const bucket = buckets.get(localDayKey(episode.airing_at ?? episode.episode_date));
+				if (bucket) bucket.episodes.push(episode);
+			}
+		}
+		const stamp = (row: any) => Date.parse(row.airing_at ?? row.episode_date ?? 0);
+		return [...buckets.values()].map((bucket) => ({
+			...bucket,
+			episodes: bucket.episodes.sort((a: any, b: any) => stamp(a) - stamp(b))
+		}));
+	});
+
 	const day = $derived(days[selected]);
 	const audioOf = (row: any) => row.audio ?? row.air_type ?? 'sub';
 	const descText = (row: any) =>
@@ -40,16 +72,35 @@
 		)
 	);
 
-	const at = (offset: number) => {
-		const d = new Date(now);
-		d.setUTCDate(d.getUTCDate() + offset);
-		return d.getUTCDate();
+	const dayNumber = (index: number) => {
+		const stored = days[index]?.date as string | undefined;
+		return stored ? Number(stored.slice(8, 10)) : index + 1;
 	};
+
+	// Server markup carries the stored wall clock, as the reference does; after
+	// hydration the same slot shows the viewer's own zone.
+	let hydrated = $state(false);
+	// A week's edges cut differently in every zone, so the neighbouring payloads
+	// supply the rows that belong to this week once the viewer's day boundaries
+	// apply. The reference fills those cards the same way.
+	let neighbours = $state<any[]>([]);
+	onMount(() => {
+		hydrated = true;
+		if (!picked) selected = (new Date().getDay() + 6) % 7;
+		for (const week of [-1, 1]) {
+			fetch(`/api/v1/schedule?slim=1&week=${week}`)
+				.then((res) => (res.ok ? res.json() : null))
+				.then((body) => {
+					if (body?.schedule) neighbours = [...neighbours, ...body.schedule];
+				})
+				.catch(() => {});
+		}
+	});
 
 	const timeLabel = (row: any) => {
 		const iso = row.airing_at ?? row.episode_date;
 		if (!iso) return '--:--';
-		return etHour(iso);
+		return hydrated ? localHour(iso) : utcHour(iso);
 	};
 
 	const nextIndex = $derived(
@@ -108,12 +159,15 @@
 					class="tab-btn c-slfsf {i === selected ? 'is-active' : ''}"
 					role="tab"
 					aria-selected={i === selected}
-					aria-label="{label} {at(i - today)}, {days[i]?.date ?? ''}"
-					onclick={() => (selected = i)}
+					aria-label="{label} {dayNumber(i)}, {days[i]?.date ?? ''}"
+					onclick={() => {
+							picked = true;
+							selected = i;
+						}}
 				>
 					{#if i === today}<span class="tab-today c-slfsf" aria-hidden="true"></span>{/if}
 					<span class="tab-day c-slfsf">{label}</span>
-					<span class="tab-date c-slfsf">{at(i - today)}</span>
+					<span class="tab-date c-slfsf">{dayNumber(i)}</span>
 				</button>
 			{/each}
 		</div>

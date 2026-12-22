@@ -4,7 +4,7 @@
  */
 const ZONE = 'America/New_York';
 
-type Stamp = string | number | Date | null | undefined;
+export type Stamp = string | number | Date | null | undefined;
 
 function parts(stamp: Stamp, options: Intl.DateTimeFormatOptions): string {
 	if (stamp === null || stamp === undefined || stamp === '') return '';
@@ -58,3 +58,18 @@ export function etDayKey(stamp: Stamp): string {
 		day: '2-digit'
 	}).format(date);
 }
+
+/**
+ * The reference renders schedule times in the viewer's own zone: the server writes
+ * the stored wall clock, the browser rewrites it after hydration. These two helpers
+ * are that pair, so markup never disagrees with itself mid-hydration.
+ */
+export const utcHour = (stamp: Stamp): string =>
+        parts(stamp, { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' });
+
+export const localHour = (stamp: Stamp): string => {
+        if (stamp === null || stamp === undefined || stamp === '') return '';
+        const date = stamp instanceof Date ? stamp : new Date(stamp);
+        if (Number.isNaN(date.getTime())) return '';
+        return new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', hour12: true }).format(date);
+};

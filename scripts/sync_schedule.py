@@ -8,10 +8,12 @@ def get(url):
     return json.loads(out)
 
 
+# Neighbouring weeks are fetched too: a viewer's local week can start before the
+# stored Monday, so edge cards come from the week either side.
 weeks = {}
-for w in (0, 1, 2):
+for w in (-1, 0, 1, 2):
     data = get(f'https://reanime.cz/api/v1/schedule?week={w}')
-    weeks[str(w)] = data
-    print('week', w, len(data.get('schedule') or []), sum(len(d['episodes']) for d in data['schedule']))
+    weeks[data['week_start']] = data
+    print('week', w, data['week_start'], sum(len(d['episodes']) for d in data['schedule']))
 
 json.dump({'weeks': weeks}, open('data/schedule.json', 'w'))

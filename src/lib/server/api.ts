@@ -1611,6 +1611,9 @@ const trendingSearches: Handler = () =>
 
 /* -------------------------------------------------------------- schedule -- */
 
+// The reference's `?slim=1` rows keep all 28 fields, description included, and only
+// shrink the title and the cover; the card prints the synopsis, so trimming the row
+// down to a dozen keys left it reading "No description available" on every card.
 const SCHEDULE_SLIM_KEYS = [
 	'anime_id',
 	'title',
@@ -1619,9 +1622,27 @@ const SCHEDULE_SLIM_KEYS = [
 	'format',
 	'episode_number',
 	'episode_date',
+	'episodes_total',
 	'air_type',
+	'airing_status',
+	'status',
+	'description',
+	'duration',
+	'season',
+	'season_year',
+	'subbed',
+	'dubbed',
+	'average_score',
+	'popularity',
+	'delayed_from',
 	'delayed_until',
-	'episodes_total'
+	'route',
+	'image_route',
+	'anilist_id',
+	'mal_id',
+	'anidb_id',
+	'kitsu_id',
+	'anime_planet_id'
 ] as const;
 
 // The home widget paints a title, a time and an episode number for the whole
@@ -1707,10 +1728,34 @@ const scheduleDays = (payload: { schedule?: any[] }, row: (episode: any) => any)
 		}))
 	}));
 
+const mondayOf = (date: Date) => {
+	const day = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
+	day.setUTCDate(day.getUTCDate() - ((day.getUTCDay() + 6) % 7));
+	return day;
+};
+
+/**
+ * Stored weeks are a snapshot, so key `0` stops meaning "this week" the moment the
+ * snapshot ages past a Sunday. Resolve the requested week by date instead: the
+ * Monday of (today + week × 7), matched against each stored `week_start`.
+ */
+const pickWeek = (store: Record<string, any>, week: number) => {
+	const target = mondayOf(new Date());
+	target.setUTCDate(target.getUTCDate() + week * 7);
+	const wanted = target.toISOString().slice(0, 10);
+	const byStart = new Map<string, any>();
+	for (const entry of Object.values(store)) {
+		if (entry?.week_start && !byStart.has(entry.week_start)) byStart.set(entry.week_start, entry);
+	}
+	// No stored week means no rows: falling back to a neighbour would paint the
+	// same cards on two tabs.
+	return byStart.get(wanted) ?? { schedule: [], week_start: wanted, week_end: wanted };
+};
+
 const scheduleHandlerLocal: Handler = (ctx) => {
 	const week = String(Number(ctx.url.searchParams.get('week') ?? 0));
 	const store = scheduleData.weeks as Record<string, any>;
-	const payload = store[week] ?? store['0'];
+	const payload = pickWeek(store, Number(week));
 	if (!payload) return ok({ success: false, schedule: [] });
 	const timezone = ctx.url.searchParams.get('tz') ?? payload.timezone ?? 'America/New_York';
 	const lean = ctx.url.searchParams.get('lean') === '1';

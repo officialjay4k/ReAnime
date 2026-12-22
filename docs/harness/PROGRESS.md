@@ -4823,3 +4823,20 @@ same 1430 x 81 rectangle with the rail starting at y = 81. Recorded in
 "No description available" where the reference prints the synopsis. That is a
 catalog data gap, so the next step is to find where the synopsis is dropped between
 the source fetch and the card.
+
+**Schedule parity, item #12 (2026-12-22).** The "No description available" cards
+were a payload problem, not a catalogue one: `?slim=1` projected ten fields and
+dropped `description`, while the reference's slim rows carry all 28. Widening the
+projection printed the synopsis, and measuring the page against the reference in
+three timezones turned up three more differences behind it — `week=0` was a stored
+index that had aged into the previous week, clocks were pinned to Eastern while
+the reference shows the viewer's zone (UTC in the server markup, local after
+hydration), and days were bucketed in UTC while the reference buckets them in the
+viewer's own calendar day. All four are fixed and now match day for day: UTC
+7,13,19,13,19,27,22; New York 6,13,20,14,24,21,21; Tokyo 12,8,17,14,20,28,33.
+`scripts/sync_schedule.py` keeps weeks -1..2 keyed by `week_start` so the edge
+cards exist, and `test/schedule-parity.test.ts` (4 cases) locks the payload shape
+and the week anchoring. Written up in `docs/parity/SCHEDULE.md`.
+
+**Next.** #13: the `/home` schedule widget still formats with `etHour`; measure it
+logged in and switch it to the `utcHour`/`localHour` pair if the reference differs.
