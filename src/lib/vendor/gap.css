@@ -1275,12 +1275,6 @@
     }
   }
   @media (width >= 64rem) {
-    .lg\:max-h-\[calc\(100vh-7rem\)\] {
-      max-height: calc(100vh - 7rem);
-    }
-    .lg\:max-h-\[calc\(100vh-11rem\)\] {
-      max-height: calc(100vh - 11rem);
-    }
     .lg\:grid-cols-\[1fr_320px\] {
       grid-template-columns: 1fr 320px;
     }
@@ -1461,6 +1455,20 @@
   }
   :is(.data-\[variant\=destructive\]\:\*\:\[svg\]\:text-destructive[data-variant="destructive"] > *):is(svg) {
     color: var(--color-destructive);
+  }
+  @media (width >= 64rem) {
+    .lg\:\[\&\>\.anime-rating\]\:flex > .anime-rating {
+      display: flex;
+    }
+    .lg\:\[\&\>\.anime-rating\]\:h-full > .anime-rating {
+      height: 100%;
+    }
+    .lg\:\[\&\>\.anime-rating\]\:flex-col > .anime-rating {
+      flex-direction: column;
+    }
+    .lg\:\[\&\>\.anime-rating\]\:justify-center > .anime-rating {
+      justify-content: center;
+    }
   }
   .\[\&\>span\]\:text-xs > span {
     font-size: var(--text-xs);

@@ -687,9 +687,7 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 		return () => clearInterval(timer);
 	});
 	const airDate = $derived(nextAiring ? etDateTime(new Date(nextAiring.airing_at)) : '');
-		const aboutLong = $derived((aboutText ?? '').length > 220);
-
-const airCountdown = $derived.by(() => {
+	const airCountdown = $derived.by(() => {
 		if (!nextAiring) return '';
 		let left = Math.max(0, Math.floor((Date.parse(nextAiring.airing_at) - clock) / 1000));
 		const days = Math.floor(left / 86400);
@@ -1277,7 +1275,6 @@ const airCountdown = $derived.by(() => {
 	// Live viewers come from our own heartbeat; until the first beat lands the
 	// server-rendered count is the best guess.
 	let liveWatching = $state<number | null>(null);
-	let aboutOpen = $state(false);
 	let reportOpen = $state(false);
 	let roomOpen = $state(false);
 	const watchers = $derived(
@@ -1487,7 +1484,7 @@ const airCountdown = $derived.by(() => {
 										rx="3"
 									/></svg
 								>
-								<span>DUB</span>
+								<span>{anime.dubbed && anime.dubbed > 0 ? anime.dubbed : 'DUB'}</span>
 							</div>
 						</div>
 					{/if}
@@ -1505,19 +1502,10 @@ const airCountdown = $derived.by(() => {
 					{/if}
 				</div>
 				<p
-					class="mt-3 text-xs leading-relaxed whitespace-pre-line text-zinc-400 lg:text-sm {aboutOpen ? '' : 'line-clamp-4'}"
+					class="mt-3 line-clamp-4 text-[12px] leading-relaxed whitespace-pre-line text-zinc-400 lg:line-clamp-5 lg:text-[13px]"
 				>
 					{aboutText}
 				</p>
-					{#if aboutLong}
-						<button
-							type="button"
-							class="mt-1.5 w-fit text-[11px] font-semibold tracking-wide text-primary uppercase transition-colors hover:text-primary/80"
-							aria-expanded={aboutOpen}
-							onclick={() => (aboutOpen = !aboutOpen)}
-							>{aboutOpen ? 'Show less' : 'Read more'}</button
-						>
-					{/if}
 			</div>
 		</div>
 		<div class="mt-1 flex w-full flex-col gap-3 text-sm text-zinc-300 lg:contents">
@@ -1563,7 +1551,7 @@ const airCountdown = $derived.by(() => {
 					</span>
 				</div>
 			</div>
-			<div class="lg:col-start-2 lg:row-start-1">
+			<div class="lg:col-start-2 lg:row-start-1 lg:self-stretch lg:[&>.anime-rating]:flex lg:[&>.anime-rating]:h-full lg:[&>.anime-rating]:flex-col lg:[&>.anime-rating]:justify-center">
 				<AnimeRating
 					animeId={anime.anime_id}
 					fallbackScore={score10 === '—' ? null : Number(score10)}
@@ -1572,12 +1560,29 @@ const airCountdown = $derived.by(() => {
 		</div>
 		<a
 			href="/anime/{anime.anime_id}"
-			class="flex items-center justify-center gap-2 rounded-md border border-white/10 bg-white/[0.03] px-4 py-2.5 text-xs font-bold tracking-[0.15em] text-zinc-300 uppercase transition hover:border-primary/60 hover:text-white lg:col-start-2 lg:row-start-2"
+			class="group relative flex items-center justify-center overflow-hidden rounded-md border border-white/10 bg-black/80 px-4 py-2.5 transition duration-300 hover:border-white/20 hover:bg-black/90 hover:shadow-[0_0_15px_rgba(255,255,255,0.1)] active:scale-95 lg:col-start-2 lg:row-start-2"
+			style="transform: skew(-10deg);"
 		>
-			View details
-			<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="size-4">
-				<path d="m9 18 6-6-6-6" />
-			</svg>
+			<div class="flex flex-row items-center justify-center gap-2" style="transform: skew(10deg);">
+				<span
+					class="relative z-10 text-[11px] font-bold tracking-widest text-zinc-300 uppercase transition-colors group-hover:text-white"
+					>View Details</span
+				>
+				<svg
+					viewBox="0 0 24 24"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="2.5"
+					stroke-linecap="round"
+					stroke-linejoin="round"
+					class="relative z-10 h-3.5 w-3.5 text-zinc-400 transition duration-300 group-hover:translate-x-1 group-hover:text-white"
+				>
+					<polyline points="9 18 15 12 9 6" />
+				</svg>
+			</div>
+			<div
+				class="absolute inset-0 -translate-x-[150%] bg-gradient-to-r from-transparent via-white/10 to-transparent transition-transform duration-700 ease-in-out group-hover:translate-x-[150%]"
+			></div>
 		</a>
 	</div>
 {/snippet}
@@ -2128,7 +2133,7 @@ const airCountdown = $derived.by(() => {
 							>
 						</div>
 						<div
-							class="bg-card-background flex h-full w-full min-w-0 flex-col justify-center gap-2.5 rounded-lg px-4 py-3 md:w-fit md:flex-shrink-0 lg:px-6 xl:px-8"
+							class="bg-card-background flex h-full w-full min-w-0 flex-col justify-center gap-2.5 rounded-lg px-4 py-3 md:w-fit md:max-w-full md:flex-shrink-0 lg:px-6 xl:px-8"
 						>
 							{@render serverRows()}
 						</div>
@@ -2184,8 +2189,9 @@ const airCountdown = $derived.by(() => {
 
 		{#if !theatre}
 			<aside
-				class="watch-episodes-enter relative flex w-full shrink-0 flex-col gap-3 pr-2 lg:max-h-[calc(100vh-7rem)] lg:w-[clamp(300px,calc(26vw_/_var(--vz)),380px)] lg:self-stretch xl:w-[374px]"
+				class="watch-episodes-enter relative w-full shrink-0 lg:w-[clamp(300px,calc(26vw_/_var(--vz)),380px)] lg:self-stretch xl:w-[374px]"
 			>
+				<div class="mr-2 flex h-full flex-col gap-3 lg:absolute lg:inset-x-0 lg:top-0 lg:max-h-full">
 				<div class="flex flex-row flex-wrap items-center justify-between gap-2">
 					<div class="flex items-center gap-2">
 						<h2 class="text-lg font-medium xl:text-xl">Episodes</h2>
@@ -2398,7 +2404,7 @@ const airCountdown = $derived.by(() => {
 				<div class="relative flex min-h-[200px] w-full flex-1 flex-col">
 					{#if gridView}
 						<div
-							class="ep-grid no-scrollbar h-full max-h-[26rem] !w-full !max-w-full overflow-y-auto transition duration-300 content-start gap-1.5 p-0.5 pt-1 lg:max-h-[calc(100vh-11rem)] lg:min-h-0 lg:flex-1"
+							class="ep-grid no-scrollbar h-full max-h-[26rem] !w-full !max-w-full overflow-y-auto transition duration-300 content-start gap-1.5 p-0.5 pt-1 lg:max-h-full lg:min-h-0 lg:flex-1"
 							data-episodes-container=""
 						>
 							{#each visible as ep (ep.number)}
@@ -2440,7 +2446,7 @@ const airCountdown = $derived.by(() => {
 						</div>
 					{:else}
 						<div
-							class="no-scrollbar flex h-full max-h-[26rem] !w-full !max-w-full flex-col overflow-y-auto transition duration-300 lg:max-h-[calc(100vh-11rem)] lg:min-h-0 lg:flex-1 lg:gap-0"
+							class="no-scrollbar flex h-full max-h-[26rem] !w-full !max-w-full flex-col overflow-y-auto transition duration-300 lg:max-h-full lg:min-h-0 lg:flex-1 lg:gap-0"
 							data-episodes-container=""
 						>
 							{#each visible as ep (ep.number)}
@@ -2510,6 +2516,7 @@ const airCountdown = $derived.by(() => {
 							{/each}
 						</div>
 					{/if}
+				</div>
 				</div>
 			</aside>
 		{/if}
