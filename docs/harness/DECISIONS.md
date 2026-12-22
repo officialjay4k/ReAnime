@@ -2284,3 +2284,21 @@ signed-in labels and dropdowns cannot be re-verified live. The label rule is
 therefore taken from the reference's own bundle — `be ? 'Edit List' : 'Add to
 List'` — which this build already implements. Any further signed-in parity work
 needs either a recorded session or the owner's manual screenshots.
+
+## Community composer: the 50-character limit applies to the title
+
+`ug000011` asks for "a 50 character limit for the post description". The
+reference does not cap either field — its title input and body textarea both
+render without `maxlength` (checked live while the composer was open) — so this
+is an owner request, not parity. A 50-character cap on the body would make a
+discussion post impossible, so the limit lands on the title (`TITLE_LIMIT = 50`
+in `src/routes/community/+page.svelte`), which is the field a "description"
+names in the composer. If the body is what was meant, the change is one
+attribute on the textarea.
+
+## Post editing stays out until the API grows a PATCH
+
+Deleting a post from the feed is wired to the existing
+`DELETE /api/v1/community/posts/:id`. Editing would need a `PATCH` handler that
+does not exist, and this lane is barred from backend work, so the feed card
+offers delete only and the gap is logged rather than half-built.

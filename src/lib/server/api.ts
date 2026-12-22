@@ -5255,8 +5255,10 @@ const onlineStats: Handler = () => {
 	const cutoff = Date.now() - 10 * 60 * 1000;
 	const recent = (row: any) =>
 		new Date(row.updated_at ?? row.created_at ?? row.at ?? 0).getTime() > cutoff;
-	const live = new Set(data.sessions.filter(recent).map((s: any) => s.user_id ?? s.userId));
-	const watching = new Set(data.progress.filter(recent).map((p: any) => p.user_id ?? p.userId));
+	// Guest rows carry no user id; counting them put a phantom member in "online now".
+	const owner = (row: any) => row.user_id ?? row.userId ?? null;
+	const live = new Set(data.sessions.filter(recent).map(owner).filter(Boolean));
+	const watching = new Set(data.progress.filter(recent).map(owner).filter(Boolean));
 	return ok({
 		success: true,
 		online: live.size,

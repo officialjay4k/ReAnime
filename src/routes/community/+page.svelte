@@ -12,6 +12,7 @@
 	import { renderMarkdown } from '$lib/markdown';
 	import { dragScroll } from '$lib/actions/drag-scroll';
 
+	const TITLE_LIMIT = 50;
 	const data = page.data as any;
 	const formatCount = (n: number) =>
 		n >= 1_000_000
@@ -29,14 +30,13 @@
 	// own copy, so a fresh first page sits in front of it and the id filter keeps
 	// the two from doubling up.
 	let fresh = $state<any[]>([]);
+	let removed = $state<string[]>([]);
 	const posts = $derived(
-		([...fresh, ...(data.posts ?? []), ...more] as any[]).filter(
-			(p, i, all) => all.findIndex((other) => other.id === p.id) === i
-		)
+		([...fresh, ...(data.posts ?? []), ...more] as any[])
+			.filter((p) => !removed.includes(p.id))
+			.filter((p, i, all) => all.findIndex((other) => other.id === p.id) === i)
 	);
-	const pinned = $derived(
-		(data.trending?.length ? data.trending : posts.filter((p) => p.pinned)).slice(0, 5)
-	);
+	const pinned = $derived(posts.filter((p) => p.pinned).slice(0, 5));
 	const feed = $derived(posts.filter((p) => !p.pinned));
 
 	let sort = $state(data.sort ?? 'new');
@@ -216,6 +216,18 @@
 		(item.images ?? item.media ?? [])
 			.map((entry: any) => (typeof entry === 'string' ? entry : (entry?.url ?? entry?.src)))
 			.filter(Boolean);
+
+	async function deleteOwnPost(item: any) {
+		const res = await fetch(`/api/v1/community/posts/${item.id}`, { method: 'DELETE' }).catch(
+			() => null
+		);
+		if (!res?.ok) {
+			toasts.push('Post', 'Could not delete that post.', 'error');
+			return;
+		}
+		removed = [...removed, item.id];
+		toasts.push('Post', 'Post deleted.', 'success');
+	}
 
 	async function vote(item: any, direction: 1 | -1) {
 		const res = await fetch(`/api/v1/community/posts/${item.id}/vote`, {
@@ -675,6 +687,7 @@
 								<input
 									class="h-auto w-full border-none bg-transparent px-0 py-2 text-3xl font-black tracking-tight text-foreground shadow-none outline-none placeholder:text-muted-foreground/30 focus-visible:ring-0"
 									placeholder="Give your post a title..."
+									maxlength={TITLE_LIMIT}
 									autofocus
 									bind:value={title}
 								/>
@@ -700,8 +713,10 @@
 						<div
 							class="flex items-center justify-between gap-2 border-t border-border/40 bg-muted/30 px-3 py-2"
 						>
-							<div class="no-scrollbar flex flex-1 items-center gap-1 overflow-x-auto">
+							<div
+								class="no-scrollbar flex flex-1 items-center gap-1 overflow-x-auto"
 								use:dragScroll
+							>
 								<button
 									type="button"
 									class="rounded p-1.5 text-muted-foreground transition-colors hover:bg-background/80 hover:text-foreground"
@@ -1319,6 +1334,29 @@
 								>
 								<span class="text-xs font-bold">{item.comments}</span>
 							</a>
+							{#if session.user && (item.author_id === session.user.id || item.authorId === session.user.id)}
+								<button
+									type="button"
+									aria-label="Delete post"
+									title="Delete post"
+									class="inline-flex h-8 items-center gap-2 rounded-md px-2 text-xs font-bold text-muted-foreground transition hover:bg-destructive/10 hover:text-destructive lg:h-9"
+									onclick={() => deleteOwnPost(item)}
+								>
+									<svg
+										aria-hidden="true"
+										class="lucide-icon lucide lucide-trash-2 h-4 w-4"
+										fill="none"
+										stroke="currentColor"
+										stroke-linecap="round"
+										stroke-linejoin="round"
+										stroke-width="2"
+										viewBox="0 0 24 24"
+										><path d="M3 6h18" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" /><path
+											d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"
+										/><path d="M10 11v6" /><path d="M14 11v6" /></svg
+									>
+								</button>
+							{/if}
 						</div>
 					</div>
 				{:else}

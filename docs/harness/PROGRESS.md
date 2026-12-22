@@ -5038,3 +5038,28 @@ Computed styles now agree with the live site on every measured property:
 border `oklab(0.37 … / 0.5)`, background `oklab(0.9999 … / 0.0447)` (identical
 in both), padding-top 12px, radius 7.2px, rows 3, parent transparent.
 `svelte-check` 0 errors.
+
+## 2026-12-23 (ug000011 finished)
+
+The pill was the smallest part of that card. Against the notes, item by item:
+
+- **Mark all as read** — already rebuilt; confirmed on production (`8e92ef6`
+  worker) matching the reference exactly: 32×48 at rest, 144px on `lg` hover,
+  label opacity 1, text "Mark all read".
+- **"use:dragScroll" text in the composer** — the action was imported, used on
+  other rails, and in the composer the token sat in the markup as text instead
+  of on the toolbar div. Binding it to the div removed the visible string.
+- **50-character limit** — see DECISIONS.md; applied to the title.
+- **Posts get auto pinned** — the "Pinned Posts" rail was filled from
+  `/community/trending-posts`, so any post that trended appeared under a Pinned
+  heading with a Pinned badge. The rail now renders `p.pinned` rows only, and the
+  unused trending fetch is gone from the loader.
+- **Online now** — `stats/online` keyed its session set on `user_id ?? userId`,
+  so guest rows with no user collapsed into one extra member: one signed-in
+  visitor read as 2. Rows without a user id are now skipped.
+- **Edit / delete after posting** — the thread page could delete but the feed
+  card offered nothing. Cards now show a Delete action to their author, wired to
+  the existing endpoint and hiding the row locally on success. Editing needs an
+  API that does not exist; logged in DECISIONS.md.
+
+`svelte-check` 0 errors, `npm run build` exit 0.

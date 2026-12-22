@@ -908,6 +908,14 @@
         background-color: color-mix(in oklab, var(--color-card-background) 80%, transparent);
       }
     }
+    .hover\:bg-destructive\/10:hover {
+      background-color: var(--color-destructive);
+    }
+    @supports (color: color-mix(in lab, red, red)) {
+      .hover\:bg-destructive\/10:hover {
+        background-color: color-mix(in oklab, var(--color-destructive) 10%, transparent);
+      }
+    }
     .hover\:bg-emerald-500\/10:hover {
       background-color: color-mix(in srgb, oklch(69.6% 0.17 162.48) 10%, transparent);
     }
@@ -945,6 +953,9 @@
     }
     .hover\:bg-zinc-900:hover {
       background-color: var(--color-zinc-900);
+    }
+    .hover\:text-destructive:hover {
+      color: var(--color-destructive);
     }
   }
   :is(.not-data-\[variant\=destructive\]\:focus\:\*\*\:text-accent-foreground:not([data-variant="destructive"]):focus *) {
