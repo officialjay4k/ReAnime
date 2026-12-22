@@ -5443,3 +5443,19 @@ $ npx vercel deploy --prod --yes --token "$VERCEL_TOKEN" --scope team_v8U6h0qENZ
 
 So live answers `b6d6c80`, which is the commit that carries both fixes here; nothing in these
 two cards is waiting on a deploy.
+
+### Re-read on live `784a722`
+
+The deploy queue moved on while these were being checked; live now answers `784a722`, and
+`git diff 784a722 HEAD -- src` is empty, so the running app is this branch's source (the only
+commit after it, `1aa71ce`, touches docs). Both cards were read again on that build:
+
+```
+chips 0.6/3/8 s   SUB HD-2,HD-1,HD-3,HD-6 · DUB HD-3,HD-6   (same on all three)
+About             912x385  Studio: Toei Animation,Funimation,…  Genres: Action,Adventure,…
+dub click         ?ep=1&lang=dub&server=HD-3, resolve?…&lang=dub then &slow=1,
+                  Switch to HD-3 server pressed
+```
+
+`1aa71ce` itself cannot be deployed from here: `vercel deploy --prod` answers
+`api-deployments-free-per-day` ("more than 100", retry in 1 day), twice attempted.
