@@ -9,6 +9,44 @@
 
 	let index = $state(0);
 
+        // Left-button drag, the way the reference carousel moves: the picture takes the
+        // grab cursor, a pull of an eighth of the width turns one slide, and a drag that
+        // ends over a link swallows the click so pulling never opens WATCH NOW.
+        let dragging = $state(false);
+        let startX = 0;
+        let moved = false;
+
+        const grab = (e: PointerEvent) => {
+                if (e.button !== 0) return;
+                if ((e.target as HTMLElement).closest('a,button')) return;
+                dragging = true;
+                moved = false;
+                startX = e.clientX;
+        };
+
+        const pull = (e: PointerEvent) => {
+                if (!dragging) return;
+                if (Math.abs(e.clientX - startX) > 6) moved = true;
+        };
+
+        const release = (e: PointerEvent, cancel = false) => {
+                if (!dragging) return;
+                dragging = false;
+                const dx = e.clientX - startX;
+                const width = (e.currentTarget as HTMLElement | null)?.clientWidth || 0;
+                if (cancel || !moved || !width || Math.abs(dx) < 40 || slides.length < 2) return;
+                const n = slides.length;
+                index = dx < 0 ? (index + 1) % n : (index - 1 + n) % n;
+        };
+
+        const swallow = (e: MouseEvent) => {
+                if (!moved) return;
+                e.preventDefault();
+                e.stopPropagation();
+                moved = false;
+        };
+
+
 	const backdrop = (slide: AnimeCardData | undefined) =>
 		tmdb(slide?.banner_image, 'original') ||
 		slide?.cover_image?.extra_large ||
@@ -31,7 +69,13 @@
 {#if slides.length}
 	<section class="mb-8">
 		<div
-			class="sb-bleed relative h-[calc(70vh_/_var(--vz))] w-full overflow-hidden select-none sm:h-[calc(60vh_/_var(--vz))] lg:h-[calc(70vh_/_var(--vz))]"
+			class="hero-surface sb-bleed relative h-[calc(70vh_/_var(--vz))] w-full touch-pan-y overflow-hidden select-none sm:h-[calc(60vh_/_var(--vz))] lg:h-[calc(70vh_/_var(--vz))]"
+			class:is-dragging={dragging}
+			onpointerdown={grab}
+			onpointermove={pull}
+			onpointerup={(e) => release(e)}
+			onpointercancel={(e) => release(e, true)}
+			onclickcapture={swallow}
 			role="region"
 			aria-label="Hero carousel"
 			aria-roledescription="carousel"
@@ -258,6 +302,19 @@
 {/if}
 
 <style>
+        /* The picture is the draggable surface, so it carries the grab cursor; links and
+           buttons keep the pointer cursor they set for themselves. */
+        .hero-surface {
+                cursor: grab;
+        }
+        .hero-surface.is-dragging {
+                cursor: grabbing;
+        }
+        .hero-surface a,
+        .hero-surface button {
+                cursor: pointer;
+        }
+
 	/* A background image on a `display: none` element is still fetched, so the
 	   phone was downloading the desktop banner for every warm slide and vice
 	   versa. Only the layer the breakpoint shows is given the URL. */
