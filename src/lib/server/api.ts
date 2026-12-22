@@ -2593,7 +2593,7 @@ const watchData: Handler = async (ctx) => {
 	 * providers this colo saw a minute ago: the page would then fill the menu itself.
 	 */
 	const pinForDocument = (key: string) =>
-		earlyDeadline(readPinFresh(key), 1200).then(async (fresh) => fresh ?? (await readPin(key)));
+		earlyDeadline(readPinFresh(key), 2500).then(async (fresh) => fresh ?? (await readPin(key)));
 	const earlyEp =
 		requested && requested !== 'latest' ? String(requested) : String(eps[0]?.episode_id ?? '1');
 	const earlyNumber = Number(eps.find((e) => String(e.episode_id) === earlyEp)?.number ?? earlyEp);
