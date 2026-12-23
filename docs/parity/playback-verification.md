@@ -76,7 +76,8 @@ promised and did not keep.
 `docs/parity/matrix/01…08` are the flows, `deep-*` the edge cases:
 `deep-1920.png`, `deep-mobile-390.png`, `deep-hsub-1440.png`,
 `deep-missing-episode.png`, `deep-dead-segments.png`, `ep4-dub-live.png`,
-`nodub-1180-local.png`.
+`nodub-live-final-1440.png` (the dub-less row and notice, live) and
+`theater-key-live-1440.png` (the player after `T`, live).
 
 ## Not covered
 
@@ -85,3 +86,12 @@ promised and did not keep.
 - Chromecast and AirPlay: the buttons exist and are wired to the platform APIs,
   no receiver was available to cast to.
 - DRM-protected sources: the ladder never hands one back, so it is untested.
+
+## Known latency, not faults
+
+- A total outage (every row dead at once) takes 16–48 s to reach the notice,
+  because the player probes each row before it gives up. A single dead row is
+  seconds. The notice and its Try again button stay up once reached.
+- One Piece episode 1180 has no working source upstream (the provider answers
+  with playlists whose segments 502). It ends on the notice; nothing to fix on
+  our side until the provider serves it.
