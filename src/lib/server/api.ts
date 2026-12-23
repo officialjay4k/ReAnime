@@ -2674,11 +2674,13 @@ const watchData: Handler = async (ctx) => {
 	// keeps its number whether or not this episode has a dub row.
 	const reserved = Math.max(2, dubCount);
 	const dubSlots = SLOTS.slice(4, 4 + reserved);
-	const subPool = [...SLOTS.slice(0, 4), ...SLOTS.slice(4 + reserved)];
-	servers.forEach((row, index) => {
-		const slot = subPool[index];
-		if (slot) row.id = slot;
-	});
+	// The same numbering rule the resolve endpoint uses, so a chip means one source here
+	// too: a provider keeps its own slots and a host that did not answer leaves a hole.
+	servers = numberServerRows(
+		servers as unknown as { id: string; label: string; provider?: string | null }[],
+		'sub',
+		PROVIDERS
+	) as typeof servers;
 	let dubIndex = 0;
 	for (const row of servers) {
 		const dub = (row as { dub?: { id?: string } }).dub;

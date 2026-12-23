@@ -226,6 +226,10 @@
 				.length ?? 0) === 0 &&
 			!servers.some((row: any) => (row.language ?? 'sub') === 'dub' && row.hls)
 	);
+	// The dub row stays on screen with its answer instead of vanishing: a row that
+	// disappears reads like a bug, a row reading DUB UNAVAILABLE under a notice reads
+	// like an answer, and the subtitle source is already playing underneath it.
+	const dubGone = $derived(dubFallback || (dubEmpty && !dubAvailable));
 	const lang = $derived<string>(
 		pickedLang ??
 			(data.langExplicit
@@ -1565,7 +1569,16 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 					{#each options as option (option.lang + option.id)}
 						{@render serverChip(option, audio)}
 					{:else}
-						<span class="px-1 py-1.5 text-xs font-semibold text-zinc-500">Resolving…</span>
+						{#if audio === 'dub' && dubGone}
+							<span
+								class="shrink-0 cursor-not-allowed rounded-md border border-dashed border-white/10 bg-white/[0.02] px-5 py-1.5 text-xs font-semibold tracking-wide whitespace-nowrap text-zinc-600"
+								aria-disabled="true"
+								title="This episode has no dub on any provider we mirror."
+								>DUB UNAVAILABLE</span
+							>
+						{:else}
+							<span class="px-1 py-1.5 text-xs font-semibold text-zinc-500">Resolving…</span>
+						{/if}
 					{/each}
 				</div>
 			</div>

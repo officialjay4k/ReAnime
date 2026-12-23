@@ -5860,3 +5860,11 @@ new `.gc-msg` carried `is-flash` and its `::after` computed
   playable source) before answering, so a cold page is slower rather than empty.
 - **live sweep** ep1-12 slot names before the fix: `HD-2 HD-1 HD-3 HD-4 (HD-7)` sub, `HD-5 HD-6`
   dub, identical on every episode that answered; ep5/6/11 intermittently answered no sub rows.
+
+### 2026-12-23 (g) — the dub row answers instead of disappearing
+- **done** when the dub answer is empty the DUB row now stays on the card with a disabled
+  `DUB UNAVAILABLE` chip (dashed border, `aria-disabled`, tooltip) and the subtitle source
+  keeps playing under the notice "No dub for this episode — playing the subtitled source."
+  Previously the row vanished, which reads as a bug rather than an answer.
+- **local proof** ep4 `?lang=dub`: `SUB: HD-2,HD-1,HD-4,HD-7` / `DUB: DUB UNAVAILABLE` /
+  `H-SUB: HD-3`, notice present. `docs/parity/local-dub-unavailable-1440.png`.

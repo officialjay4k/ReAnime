@@ -42,7 +42,7 @@ export function numberServerRows<T extends ServerRow & { language?: string | nul
         order: string[] = []
 ): T[] {
         const ordered = order.length ? sortServerRows(rows, order) : rows;
-        const trackOf = (row: T) => String(row.language ?? track ?? 'sub');
+        const trackOf = (row: T) => String(track ?? row.language ?? 'sub');
         const dubs = ordered.filter((row) => trackOf(row) === 'dub');
         const reserved = Math.max(2, dubs.length);
         const dubSlots = SLOTS.slice(4, 4 + reserved);
