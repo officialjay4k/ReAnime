@@ -164,20 +164,44 @@ for (const [label, viewport] of [
 	// A phase the stylesheet can re-align: multiples of the reference's 25 ms.
 	const delays = await page.evaluate(() =>
 		[...document.querySelectorAll('.rn')]
-			.slice(0, 12)
 			.map((el) => el.style.getPropertyValue('--rn-delay').trim())
+			.filter(Boolean)
+			.slice(0, 12)
 	);
 	const delayGrid = delays.every((d) => {
-		const m = /^-(\d+)ms$/.exec(d);
-		return Boolean(m) && Number(m[1]) % 25 === 0;
+		const ms = Number.parseFloat(d);
+		return Number.isFinite(ms) && Math.abs(ms) % 25 === 0 && /^-?[\d.]+ms$/.test(d);
 	});
-	check(`${label}: every phase sits on the 25 ms grid`, delayGrid, delays.join(' '));
-
-	// Names must not all share a phase, or the feed pulses as one block.
 	check(
-		`${label}: neighbours do not shine in lockstep`,
-		delays.length < 2 || new Set(delays).size > 1,
-		`${new Set(delays).size} phases`
+		`${label}: every phase sits on the 25 ms grid`,
+		delays.length > 0 && delayGrid,
+		JSON.stringify(delays)
+	);
+
+	// The phase is a function of the name: same name, same phase; different names
+	// must not march in step or the feed pulses as one block.
+	const phases = await page.evaluate(() =>
+		[...document.querySelectorAll('.rn')].map((el) => ({
+			name: el.querySelector('.rn-t')?.getAttribute('data-name') ?? '',
+			delay: el.style.getPropertyValue('--rn-delay').trim()
+		}))
+	);
+	const byName = new Map();
+	for (const row of phases) {
+		if (!row.name || !row.delay) continue;
+		if (!byName.has(row.name)) byName.set(row.name, new Set());
+		byName.get(row.name).add(row.delay);
+	}
+	const namesStable = [...byName.values()].every((set) => set.size === 1);
+	check(
+		`${label}: the same name always gets the same phase`,
+		namesStable && byName.size > 0,
+		[...byName.entries()].map(([n, s]) => `${n}:${[...s].join('|')}`).join(' ')
+	);
+	check(
+		`${label}: different names do not shine in lockstep`,
+		byName.size < 2 || new Set([...byName.values()].map((s) => [...s][0])).size > 1,
+		`${new Set([...byName.values()].map((s) => [...s][0])).size} phases for ${byName.size} names`
 	);
 
 	// The guard itself: start times quantised, and nothing restarts mid-run.
@@ -254,6 +278,28 @@ for (const [label, viewport] of [
 		offscreen.before && !offscreen.after && offscreen.back && offscreen.outOfView,
 		`on ${offscreen.before}->${offscreen.after}->${offscreen.back} out=${offscreen.outOfView}`
 	);
+
+	// The full feed has several authors, so the phase rule can be checked across
+	// names there; on phones the byline is hidden and the check is skipped.
+	if (label === 'desktop') {
+		await page.goto(BASE + '/community', { waitUntil: 'networkidle' });
+		await page.waitForTimeout(1200);
+		const feed = await page.evaluate(() =>
+			[...document.querySelectorAll('.rn')]
+				.filter((el) => el.offsetParent !== null)
+				.map((el) => ({
+					name: el.querySelector('.rn-t')?.getAttribute('data-name') ?? '',
+					delay: el.style.getPropertyValue('--rn-delay').trim()
+				}))
+		);
+		const distinct = new Map();
+		for (const row of feed) if (row.name && row.delay) distinct.set(row.name, row.delay);
+		check(
+			"desktop: the feed's authors carry separate phases",
+			distinct.size > 1 && new Set(distinct.values()).size > 1,
+			[...distinct.entries()].map(([n, d]) => `${n}:${d}`).join(' ')
+		);
+	}
 
 	await page.goto(BASE + where, { waitUntil: 'networkidle' });
 	await page.waitForTimeout(1200);
