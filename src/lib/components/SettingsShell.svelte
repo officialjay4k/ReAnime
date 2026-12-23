@@ -32,23 +32,29 @@
 	$effect(() => {
 		if (typeof document === 'undefined') return;
 		const locked = !signedIn;
-		const lock = (node: HTMLElement) => {
+		// `data-lock-scope` names which of the four scopes a locked node belongs to, so the
+		// lock can be inspected for exactly what it claims instead of guessed at.
+		const lock = (node: HTMLElement, scope: string) => {
 			node.classList.toggle('blur-content', locked);
 			node.toggleAttribute('inert', locked);
 			node.setAttribute('aria-disabled', locked ? 'true' : 'false');
+			if (locked) node.dataset.lockScope = scope;
+			else delete node.dataset.lockScope;
 		};
 		for (const row of document.querySelectorAll<HTMLElement>('.settings-main .pref-item')) {
-			if (LOCKED_ROWS.includes(row.querySelector('h3')?.textContent?.trim() ?? '')) lock(row);
+			if (LOCKED_ROWS.includes(row.querySelector('h3')?.textContent?.trim() ?? ''))
+				lock(row, 'comments');
 		}
 		for (const title of document.querySelectorAll<HTMLElement>(
 			'.settings-main .pref-group-title'
 		)) {
+			const scope = title.textContent?.trim().toLowerCase() ?? '';
 			if (!LOCKED_GROUPS.includes(title.textContent?.trim() ?? '')) continue;
-			lock(title);
+			lock(title, scope);
 			// A group owns the rows between its title and the next title.
 			for (let row = title.nextElementSibling; row; row = row.nextElementSibling) {
 				if (!(row instanceof HTMLElement) || !row.classList.contains('pref-item')) break;
-				lock(row);
+				lock(row, scope);
 			}
 		}
 	});
