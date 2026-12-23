@@ -5768,3 +5768,8 @@ on localhost, and pins the evidence files.
 - **known, provider-side** ep1 renders no HD row because no provider returns an hsub
   encode for it; ep2 and later do. The row is built from what the providers answer, so it
   cannot be invented for ep1 without faking a source.
+- **done (live, `f0ef54b`)** every episode now shows the same chips: ep1 `SUB HD-2 HD-1 HD-3 HD-4`,
+  ep2/ep10 `SUB HD-2 HD-1 HD-4 HD-7`, `DUB HD-5* HD-6` with the dub row selected, `HD HD-3`,
+  and playback on the dub row reaches `readyState 4`, `currentTime 4`, `paused false`.
+  `docs/parity/live-watch-slots-final-1440.png`. The owner's board could not be written from
+  this session (its `X-Board-Key` is chat-only), so this file is the record of evidence.
