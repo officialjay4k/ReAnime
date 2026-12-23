@@ -5688,3 +5688,8 @@ on localhost, and pins the evidence files.
   "flash" is a party-session effect: it needs a room in flight to observe, and
   no room can be started from a guest session. There is no `flash` in the party
   code to compare against the reference, so nothing was invented.
+- **ug000019 second approach.** A guest probe of `reanime.cz/watch2gether`
+  (`Watch Parties · Re:ANIME`) finds **no** class containing `flash`, `pulse`,
+  `glow`, `sync` or `count` anywhere in the document, so the effect only exists
+  inside a running room on the reference too. Logged UNKNOWN, not guessed;
+  reference screenshot at `docs/parity/ref-watch2gether-1440.png`.
