@@ -1,0 +1,530 @@
+[
+  {
+    "theme": "normal",
+    "w": 390,
+    "name": "landing",
+    "path": "/",
+    "logos": [
+      {
+        "src": "/logo-480.png",
+        "alt": "CloudHub Logo",
+        "natural": [
+          480,
+          174
+        ],
+        "box": [
+          132,
+          48
+        ],
+        "shown": true,
+        "complete": true
+      },
+      {
+        "src": "/logo-xmas-480.png",
+        "alt": "",
+        "natural": [
+          480,
+          174
+        ],
+        "box": [
+          0,
+          0
+        ],
+        "shown": false,
+        "complete": true
+      }
+    ],
+    "bad": []
+  },
+  {
+    "theme": "normal",
+    "w": 390,
+    "name": "home",
+    "path": "/home",
+    "logos": [
+      {
+        "src": "/logo-480.png",
+        "alt": "CloudHub",
+        "natural": [
+          480,
+          174
+        ],
+        "box": [
+          110,
+          40
+        ],
+        "shown": true,
+        "complete": true
+      },
+      {
+        "src": "/logo-xmas-480.png",
+        "alt": "CloudHub",
+        "natural": [
+          480,
+          174
+        ],
+        "box": [
+          0,
+          0
+        ],
+        "shown": false,
+        "complete": true
+      },
+      {
+        "src": "/logo-480.png",
+        "alt": "CloudHub",
+        "natural": [
+          256,
+          93
+        ],
+        "box": [
+          132,
+          48
+        ],
+        "shown": true,
+        "complete": true
+      }
+    ],
+    "bad": []
+  },
+  {
+    "theme": "normal",
+    "w": 768,
+    "name": "landing",
+    "path": "/",
+    "logos": [
+      {
+        "src": "/logo-480.png",
+        "alt": "CloudHub Logo",
+        "natural": [
+          480,
+          174
+        ],
+        "box": [
+          177,
+          64
+        ],
+        "shown": true,
+        "complete": true
+      },
+      {
+        "src": "/logo-xmas-480.png",
+        "alt": "",
+        "natural": [
+          480,
+          174
+        ],
+        "box": [
+          0,
+          0
+        ],
+        "shown": false,
+        "complete": true
+      }
+    ],
+    "bad": []
+  },
+  {
+    "theme": "normal",
+    "w": 768,
+    "name": "home",
+    "path": "/home",
+    "logos": [
+      {
+        "src": "/logo-480.png",
+        "alt": "CloudHub",
+        "natural": [
+          480,
+          174
+        ],
+        "box": [
+          132,
+          48
+        ],
+        "shown": true,
+        "complete": true
+      },
+      {
+        "src": "/logo-xmas-480.png",
+        "alt": "CloudHub",
+        "natural": [
+          480,
+          174
+        ],
+        "box": [
+          0,
+          0
+        ],
+        "shown": false,
+        "complete": true
+      },
+      {
+        "src": "/logo-480.png",
+        "alt": "CloudHub",
+        "natural": [
+          256,
+          93
+        ],
+        "box": [
+          176,
+          64
+        ],
+        "shown": true,
+        "complete": true
+      }
+    ],
+    "bad": []
+  },
+  {
+    "theme": "normal",
+    "w": 1440,
+    "name": "landing",
+    "path": "/",
+    "logos": [
+      {
+        "src": "/logo-480.png",
+        "alt": "CloudHub Logo",
+        "natural": [
+          480,
+          174
+        ],
+        "box": [
+          221,
+          80
+        ],
+        "shown": true,
+        "complete": true
+      },
+      {
+        "src": "/logo-xmas-480.png",
+        "alt": "",
+        "natural": [
+          480,
+          174
+        ],
+        "box": [
+          0,
+          0
+        ],
+        "shown": false,
+        "complete": true
+      }
+    ],
+    "bad": []
+  },
+  {
+    "theme": "normal",
+    "w": 1440,
+    "name": "home",
+    "path": "/home",
+    "logos": [
+      {
+        "src": "/logo-480.png",
+        "alt": "CloudHub",
+        "natural": [
+          480,
+          174
+        ],
+        "box": [
+          154,
+          56
+        ],
+        "shown": true,
+        "complete": true
+      },
+      {
+        "src": "/logo-xmas-480.png",
+        "alt": "CloudHub",
+        "natural": [
+          480,
+          174
+        ],
+        "box": [
+          0,
+          0
+        ],
+        "shown": false,
+        "complete": true
+      },
+      {
+        "src": "/logo-480.png",
+        "alt": "CloudHub",
+        "natural": [
+          256,
+          93
+        ],
+        "box": [
+          176,
+          64
+        ],
+        "shown": true,
+        "complete": true
+      }
+    ],
+    "bad": []
+  },
+  {
+    "theme": "xmas",
+    "w": 390,
+    "name": "landing",
+    "path": "/",
+    "logos": [
+      {
+        "src": "/logo-480.png",
+        "alt": "CloudHub Logo",
+        "natural": [
+          480,
+          174
+        ],
+        "box": [
+          0,
+          0
+        ],
+        "shown": false,
+        "complete": true
+      },
+      {
+        "src": "/logo-xmas-480.png",
+        "alt": "",
+        "natural": [
+          480,
+          174
+        ],
+        "box": [
+          132,
+          48
+        ],
+        "shown": true,
+        "complete": true
+      }
+    ],
+    "bad": []
+  },
+  {
+    "theme": "xmas",
+    "w": 390,
+    "name": "home",
+    "path": "/home",
+    "logos": [
+      {
+        "src": "/logo-480.png",
+        "alt": "CloudHub",
+        "natural": [
+          480,
+          174
+        ],
+        "box": [
+          0,
+          0
+        ],
+        "shown": false,
+        "complete": true
+      },
+      {
+        "src": "/logo-xmas-480.png",
+        "alt": "CloudHub",
+        "natural": [
+          480,
+          174
+        ],
+        "box": [
+          110,
+          40
+        ],
+        "shown": true,
+        "complete": true
+      },
+      {
+        "src": "/logo-xmas-480.png",
+        "alt": "CloudHub",
+        "natural": [
+          480,
+          174
+        ],
+        "box": [
+          132,
+          48
+        ],
+        "shown": true,
+        "complete": true
+      }
+    ],
+    "bad": []
+  },
+  {
+    "theme": "xmas",
+    "w": 768,
+    "name": "landing",
+    "path": "/",
+    "logos": [
+      {
+        "src": "/logo-480.png",
+        "alt": "CloudHub Logo",
+        "natural": [
+          480,
+          174
+        ],
+        "box": [
+          0,
+          0
+        ],
+        "shown": false,
+        "complete": true
+      },
+      {
+        "src": "/logo-xmas-480.png",
+        "alt": "",
+        "natural": [
+          480,
+          174
+        ],
+        "box": [
+          177,
+          64
+        ],
+        "shown": true,
+        "complete": true
+      }
+    ],
+    "bad": []
+  },
+  {
+    "theme": "xmas",
+    "w": 768,
+    "name": "home",
+    "path": "/home",
+    "logos": [
+      {
+        "src": "/logo-480.png",
+        "alt": "CloudHub",
+        "natural": [
+          480,
+          174
+        ],
+        "box": [
+          0,
+          0
+        ],
+        "shown": false,
+        "complete": true
+      },
+      {
+        "src": "/logo-xmas-480.png",
+        "alt": "CloudHub",
+        "natural": [
+          480,
+          174
+        ],
+        "box": [
+          132,
+          48
+        ],
+        "shown": true,
+        "complete": true
+      },
+      {
+        "src": "/logo-xmas-480.png",
+        "alt": "CloudHub",
+        "natural": [
+          480,
+          174
+        ],
+        "box": [
+          177,
+          64
+        ],
+        "shown": true,
+        "complete": true
+      }
+    ],
+    "bad": []
+  },
+  {
+    "theme": "xmas",
+    "w": 1440,
+    "name": "landing",
+    "path": "/",
+    "logos": [
+      {
+        "src": "/logo-480.png",
+        "alt": "CloudHub Logo",
+        "natural": [
+          480,
+          174
+        ],
+        "box": [
+          0,
+          0
+        ],
+        "shown": false,
+        "complete": true
+      },
+      {
+        "src": "/logo-xmas-480.png",
+        "alt": "",
+        "natural": [
+          480,
+          174
+        ],
+        "box": [
+          221,
+          80
+        ],
+        "shown": true,
+        "complete": true
+      }
+    ],
+    "bad": []
+  },
+  {
+    "theme": "xmas",
+    "w": 1440,
+    "name": "home",
+    "path": "/home",
+    "logos": [
+      {
+        "src": "/logo-480.png",
+        "alt": "CloudHub",
+        "natural": [
+          480,
+          174
+        ],
+        "box": [
+          0,
+          0
+        ],
+        "shown": false,
+        "complete": true
+      },
+      {
+        "src": "/logo-xmas-480.png",
+        "alt": "CloudHub",
+        "natural": [
+          480,
+          174
+        ],
+        "box": [
+          154,
+          56
+        ],
+        "shown": true,
+        "complete": true
+      },
+      {
+        "src": "/logo-xmas-480.png",
+        "alt": "CloudHub",
+        "natural": [
+          480,
+          174
+        ],
+        "box": [
+          177,
+          64
+        ],
+        "shown": true,
+        "complete": true
+      }
+    ],
+    "bad": []
+  }
+]
