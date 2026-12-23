@@ -17,7 +17,18 @@ the deployed alias, not localhost. Screenshots sit next to this file as
 | 3D/flip constructs on the profile | 0 | 0 | 0 | ug000003 — the reference has 0 at 1440 and 390 too, hovering included |
 | Console errors | none | none | none | — |
 
+| Snow switch off → on → off | `dark` → `dark xmas xmas-arrive`, 4 flakes → 0 flakes | same | same | ug000008 |
+| Christmas popover | — | — | opens with `Snowfall Full` and `Switch the look off` | ug000008 |
+| Auth dialog from a settings lock | `Welcome back`, tabs `Sign In`/`Create Account`, 6 inputs, `Forgot Password?`, Escape closes | same | same | ug000004/010/011 |
 | New chat message pulses (`is-flash`) | applies, `c-87anbi-gc-flash 1.4s` | same rule | same rule | ug000019 |
+
+## Late fix — snow class timing (`c49954f`)
+
+The flakes mount the instant `enabled` flips, but the `xmas` root class was only
+added at the swap timer, so the first frames after switching on showed snow over
+the plain theme (`{"html":"dark","falls":4}`). `setEnabled` now calls `apply()`
+before the freeze choreography, and the live probe reads
+`{"html":"dark xmas xmas-swap","falls":4}` — class and flakes together.
 
 ## How each ticket was closed
 
