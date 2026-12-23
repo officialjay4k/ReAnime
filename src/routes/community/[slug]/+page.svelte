@@ -74,6 +74,35 @@
 		await navigator.clipboard.writeText(url).catch(() => {});
 		toasts.push('Link copied', 'success');
 	}
+
+let optionsOpen = $state(false);
+let editing = $state(false);
+let editTitle = $state('');
+let editBody = $state('');
+let saving = $state(false);
+
+function openEdit() {
+editTitle = String(thread?.title ?? '');
+editBody = String(thread?.content ?? '');
+editing = true;
+optionsOpen = false;
+}
+
+async function saveEdit() {
+saving = true;
+const res = await fetch(`/api/v1/community/posts/${thread?.id ?? page.params.slug}`, {
+method: 'PATCH',
+headers: { 'content-type': 'application/json' },
+body: JSON.stringify({ title: editTitle, content: editBody })
+}).catch(() => null);
+saving = false;
+if (!res?.ok) {
+toasts.push('Edit failed', 'Could not save your changes.', 'error');
+return;
+}
+editing = false;
+location.reload();
+}
 </script>
 
 <svelte:head>
@@ -158,6 +187,24 @@
 				{/if}
 
 				<div class="prose prose-invert mt-4 max-w-none text-sm leading-relaxed text-zinc-300">
+					{#if editing}
+						<div class="mt-4 space-y-2 rounded-lg border border-primary/30 bg-white/[0.02] p-3">
+							<input
+								class="w-full rounded-md border border-white/10 bg-black/40 px-3 py-2 text-sm text-white outline-none focus:border-primary/60"
+								aria-label="Post title"
+								bind:value={editTitle}
+							/>
+							<textarea
+								class="min-h-32 w-full rounded-md border border-white/10 bg-black/40 px-3 py-2 text-sm text-white outline-none focus:border-primary/60"
+								aria-label="Post body"
+								bind:value={editBody}
+							></textarea>
+							<div class="flex justify-end gap-2">
+								<button type="button" class="rounded-md border border-white/10 px-3 py-1.5 text-xs font-semibold text-zinc-300" onclick={() => (editing = false)}>Cancel</button>
+								<button type="button" class="rounded-md bg-primary px-3 py-1.5 text-xs font-bold text-black disabled:opacity-60" disabled={saving} onclick={saveEdit}>Save changes</button>
+							</div>
+						</div>
+					{/if}
 					{@html body}
 				</div>
 
@@ -194,33 +241,53 @@
 						>
 						{thread?.comments ?? 0}
 					</a>
-					{#if mine}
+					<div class="relative">
 						<button
 							type="button"
-							onclick={removeThread}
-							class="flex items-center gap-1.5 rounded-full border border-red-500/30 px-3 py-1.5 text-xs font-semibold text-red-400 transition hover:border-red-400/60 hover:text-red-300"
+							aria-label="Post options"
+							aria-expanded={optionsOpen}
+							onclick={() => (optionsOpen = !optionsOpen)}
+							class="flex items-center gap-1.5 rounded-full border border-white/10 px-3 py-1.5 text-xs font-semibold text-zinc-300 transition hover:border-white/25"
 						>
-							Delete
+							<svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"
+								><circle cx="8" cy="3" r="1.4" /><circle cx="8" cy="8" r="1.4" /><circle cx="8" cy="13" r="1.4" /></svg
+							>
 						</button>
-					{/if}
-					<button
-						type="button"
-						onclick={share}
-						class="flex items-center gap-1.5 rounded-full border border-white/10 px-3 py-1.5 text-xs font-semibold text-zinc-300 transition hover:border-white/25"
-					>
-						<svg
-							viewBox="0 0 24 24"
-							fill="none"
-							stroke="currentColor"
-							stroke-width="2"
-							class="h-3.5 w-3.5"
-							aria-hidden="true"
-							><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7" /><path
-								d="M16 6l-4-4-4 4"
-							/><path d="M12 2v13" /></svg
-						>
-						Share
-					</button>
+						{#if optionsOpen}
+							<div
+								class="absolute right-0 z-40 mt-2 w-40 overflow-hidden rounded-lg border border-white/10 bg-[#0b0b0d] py-1 shadow-xl"
+								role="menu"
+							>
+								<a
+									role="menuitem"
+									class="block px-3 py-1.5 text-xs font-semibold text-zinc-300 hover:bg-white/5"
+									href={`/community/${thread?.id ?? page.params.slug}`}>View Post</a
+								>
+								{#if mine}
+									<button
+										role="menuitem"
+										type="button"
+										class="block w-full px-3 py-1.5 text-left text-xs font-semibold text-zinc-300 hover:bg-white/5"
+										onclick={openEdit}>Edit Post</button
+									>
+									<button
+										role="menuitem"
+										type="button"
+										class="block w-full px-3 py-1.5 text-left text-xs font-semibold text-red-400 hover:bg-white/5"
+										onclick={removeThread}>Delete Post</button
+									>
+								{:else}
+									<button
+										role="menuitem"
+										type="button"
+										class="block w-full px-3 py-1.5 text-left text-xs font-semibold text-zinc-300 hover:bg-white/5"
+										onclick={() => toasts.push('Reported', 'Thanks, a moderator will look at it.', 'success')}
+										>Report Post</button
+									>
+								{/if}
+							</div>
+						{/if}
+					</div>
 				</div>
 			</article>
 

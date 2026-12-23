@@ -3083,6 +3083,25 @@ const deletePost: Handler = async (ctx) => {
 	return ok({ success: true, deleted: post.id });
 };
 
+const editPost: Handler = async (ctx) => {
+const user = authed(ctx);
+const store = db();
+const post = store.posts.find((p) => p.id === ctx.params.slug || p.slug === ctx.params.slug);
+if (!post) return json({ success: false, message: 'No such post' }, { status: 404 });
+if (post.user_id !== user.id && user.role === 'User') {
+return json({ success: false, message: 'Not your post' }, { status: 403 });
+}
+const body = (await ctx.request.json().catch(() => ({}))) as { title?: string; content?: string; body?: string };
+const title = typeof body.title === 'string' ? body.title.trim() : '';
+const content = typeof (body.content ?? body.body) === 'string' ? String(body.content ?? body.body).trim() : '';
+if (title.length < 3) return json({ success: false, message: 'Title is too short' }, { status: 400 });
+post.title = title;
+post.content = content || post.content;
+(post as any).edited_at = new Date().toISOString();
+save();
+return ok({ success: true, post: postShape(post, viewerId(ctx)) });
+};
+
 const postComments: Handler = (ctx) => {
 	const local = db().comments.filter(
 		(c) =>
@@ -6028,7 +6047,7 @@ const ROUTES: [RegExp, Record<string, Handler>][] = [
 	[/^\/community\/unread-count$/, { GET: unreadCommunity }],
 	[/^\/community\/mark-all-read$/, { POST: markCommunityRead }],
 	[/^\/community\/posts$/, { GET: listPosts, POST: createPost }],
-	[/^\/community\/posts\/([^/]+)$/, { GET: getPost, DELETE: deletePost }],
+	[/^\/community\/posts\/([^/]+)$/, { GET: getPost, DELETE: deletePost, PATCH: editPost }],
 	[/^\/community\/posts\/([^/]+)\/vote$/, { POST: votePost }],
 	[/^\/community\/comments\/([^/]+)\/vote$/, { POST: voteComment }],
 	[/^\/community\/posts\/([^/]+)\/comments$/, { GET: postComments }],
