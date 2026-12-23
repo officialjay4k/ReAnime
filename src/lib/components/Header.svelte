@@ -60,9 +60,14 @@
 		if (refocus) userMenuBtn?.focus();
 	}
 
+	// Closing has to watch the path alone: reading the registry here would make every
+	// menu click a dependency change and shut the menu the click just opened.
+	let lastPath = page.url.pathname;
 	$effect(() => {
-		void page.url.pathname;
-		if (popover.current === 'user' || popover.current === 'nav') popover.close();
+		const here = page.url.pathname;
+		if (here === lastPath) return;
+		lastPath = here;
+		popover.close();
 	});
 
 	$effect(() => {

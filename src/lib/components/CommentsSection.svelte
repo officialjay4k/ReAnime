@@ -712,7 +712,11 @@
 					class="absolute top-8 bottom-0 left-[0.75rem] z-0 w-px bg-zinc-800/80 @md:left-[1rem]"
 				></div>
 			{/if}
-			<div class="relative z-10 flex items-start gap-2 @md:gap-3" data-row>
+			<div
+				class="relative z-10 flex items-start gap-2 @md:gap-3"
+				class:z-30={openMenu === comment.id}
+				data-row
+			>
 				<div class="relative flex-shrink-0">
 					{#if comment.deleted}
 						<span
