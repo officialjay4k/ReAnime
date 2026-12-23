@@ -51,6 +51,7 @@ import {
 	save,
 	flush,
 	readCommittedNow,
+	mutateCommitted,
 	writeMark,
 	uid,
 	publicUser,
@@ -3067,6 +3068,9 @@ const getPost: Handler = async (ctx) => {
 
 const deletePost: Handler = async (ctx) => {
 	const user = authed(ctx);
+	// Delete against the committed row: a copy that predates another instance
+	// makes the removal the one write that merger undoes.
+	await readCommittedNow().catch(() => {});
 	const store = db();
 	const post = store.posts.find((p) => p.id === ctx.params.slug || p.slug === ctx.params.slug);
 	if (!post) return json({ success: false, message: 'No such post' }, { status: 404 });
@@ -3083,14 +3087,18 @@ const deletePost: Handler = async (ctx) => {
 			)
 			.map((c) => c.id)
 	);
-	store.posts = store.posts.filter((p) => p.id !== post.id);
-	store.comments = store.comments.filter((c) => !commentIds.has(c.id));
-	store.votes = (store.votes ?? []).filter(
-		(v) =>
-			!(v.target_type === 'post' && v.target_id === post.id) &&
-			!(v.target_type === 'comment' && commentIds.has(v.target_id))
-	);
-	save();
+	const removed = await mutateCommitted((doc) => {
+		doc.posts = doc.posts.filter((row) => row.id !== post.id);
+		doc.comments = doc.comments.filter((row) => !commentIds.has(row.id));
+		doc.votes = (doc.votes ?? []).filter(
+			(vote) =>
+				!(vote.target_type === 'post' && vote.target_id === post.id) &&
+				!(vote.target_type === 'comment' && commentIds.has(vote.target_id))
+		);
+	});
+	if (!removed) {
+		return json({ success: false, message: 'Could not delete that post' }, { status: 503 });
+	}
 	return ok({ success: true, deleted: post.id });
 };
 

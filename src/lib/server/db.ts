@@ -1578,6 +1578,44 @@ export async function readCommittedNow(): Promise<DB | null> {
 	}
 }
 
+/**
+ * Applies a change straight to the committed document.
+ *
+ * A delete cannot be expressed as "our copy minus a row" while other instances
+ * still hold theirs: the merge that keeps their writes also keeps the row we
+ * removed. Reading the committed document, changing it and writing it back with
+ * its own version is idempotent, so a conflicting writer only costs a retry.
+ */
+export async function mutateCommitted(change: (doc: DB) => void): Promise<boolean> {
+	if (!storeEnabled()) {
+		if (!cache) return false;
+		change(cache);
+		save();
+		await flush();
+		return true;
+	}
+	for (let attempt = 0; attempt < 4; attempt++) {
+		try {
+			forgetDoc();
+			const row = await loadDoc<DB>();
+			if (!row?.doc) return false;
+			const next = pruneDoc(hydrate(cloneDoc(row.doc)));
+			change(next);
+			const version = await writeDoc(next, row.version);
+			if (version === null) continue;
+			adopt(next);
+			base = cloneDoc(next);
+			pgVersion = version;
+			dirty = false;
+			lastRefresh = Date.now();
+			return true;
+		} catch (err) {
+			console.error('[db] committed change failed:', (err as Error).message);
+		}
+	}
+	return false;
+}
+
 function adopt(next: DB): void {
 	if (!cache) {
 		cache = next;
