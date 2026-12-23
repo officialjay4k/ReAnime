@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { toasts } from '$lib/stores/app.svelte';
+	import { inbox, toasts } from '$lib/stores/app.svelte';
 
 	let { open = false, onClose }: { open?: boolean; onClose?: () => void } = $props();
 
@@ -24,17 +24,19 @@
 
 	let folder = $state<(typeof tabs)[number]['id']>('community');
 	let items = $state<Row[]>([]);
-	let loaded = $state(false);
 
 	async function load() {
-		if (loaded) return;
 		const res = await fetch('/api/v1/notifications').catch(() => null);
 		const body = res?.ok ? await res.json() : null;
 		items = (body?.notifications ?? []).map((n: Row) => ({ ...n }));
-		loaded = true;
 	}
+	// Opening the menu re-reads the list, so a notice that arrived since the last
+	// open is there without a reload.
 	$effect(() => {
-		if (open) load();
+		if (open) {
+			void load();
+			void inbox.load();
+		}
 	});
 
 	const inFolder = $derived(
@@ -65,18 +67,15 @@
 	}
 
 	async function markAll() {
-		const res = await fetch('/api/v1/notifications/mark-all-read', { method: 'POST' }).catch(
-			() => null
-		);
-		if (res?.ok) {
-			items = items.map((n) => ({ ...n, read: true }));
-			toasts.push('Notifications', 'All marked as read.', 'success');
-		}
+		await inbox.markAllRead();
+		items = items.map((n) => ({ ...n, read: true }));
+		toasts.push('Notifications', 'All marked as read.', 'success');
 	}
 
 	function openRow(row: Row) {
 		if (!row.read) {
-			fetch('/api/v1/notifications/mark-all-read', { method: 'POST' }).catch(() => null);
+			// Only the row that was opened is read; the rest keep their dots.
+			void inbox.markRead(row.id);
 			items = items.map((n) => (n.id === row.id ? { ...n, read: true } : n));
 		}
 		onClose?.();

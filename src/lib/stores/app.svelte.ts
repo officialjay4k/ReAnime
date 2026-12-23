@@ -186,10 +186,30 @@ class InboxState {
 				fetch('/api/v1/notifications/count').then((r) => (r.ok ? r.json() : null))
 			]);
 			this.unread = Number(community?.count ?? community?.data?.count ?? 0) || 0;
-			this.bell = Number(notifications?.count ?? notifications?.data?.count ?? 0) || 0;
+			this.bell =
+				Number(notifications?.count ?? notifications?.total ?? notifications?.data?.count ?? 0) || 0;
 		} catch {
 			/* offline: keep the last known counts */
 		}
+	}
+
+	/** The menu clears one row; the badge follows the number the server reports back. */
+	async markRead(id: string) {
+		if (!browser) return;
+		const res = await fetch(`/api/v1/notifications/${encodeURIComponent(id)}/read`, {
+			method: 'POST'
+		}).catch(() => null);
+		const body = res?.ok ? await res.json().catch(() => null) : null;
+		if (typeof body?.unread === 'number') this.bell = body.unread;
+		else this.bell = Math.max(0, this.bell - 1);
+	}
+
+	async markAllRead() {
+		if (!browser) return;
+		const res = await fetch('/api/v1/notifications/mark-all-read', { method: 'POST' }).catch(
+			() => null
+		);
+		if (res?.ok) this.bell = 0;
 	}
 }
 

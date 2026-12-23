@@ -18,7 +18,6 @@
 	import IconSprite from '$lib/components/IconSprite.svelte';
 	import { ui, inbox } from '$lib/stores/app.svelte';
 	import { session } from '$lib/stores/session.svelte';
-	import { get } from '$lib/api';
 	import { initAppearance } from '$lib/appearance';
 	import type { Snippet } from 'svelte';
 	import { onMount } from 'svelte';
@@ -66,14 +65,22 @@
 		if (data.user) void session.refresh();
 	});
 	const user = $derived(session.ready ? session.user : data.user);
-	let unread = $state(0);
+	// The bell badge and the chat dock read the same counters the store loads.
+	const unread = $derived(inbox.bell);
 
 	$effect(() => {
 		if (!user) return;
-		get<{ total: number }>('/api/v1/notifications/count')
-			.then((r) => (unread = r.total))
-			.catch(() => {});
 		void inbox.load();
+		// A member who leaves the tab open still hears about new replies.
+		const id = setInterval(() => {
+			if (document.visibilityState === 'visible') void inbox.load();
+		}, 60_000);
+		const onFocus = () => void inbox.load();
+		window.addEventListener('focus', onFocus);
+		return () => {
+			clearInterval(id);
+			window.removeEventListener('focus', onFocus);
+		};
 	});
 
 	$effect(() => {

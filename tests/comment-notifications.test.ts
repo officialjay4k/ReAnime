@@ -51,7 +51,11 @@ describe('comment notifications', () => {
 		const inbox = await notifications(replier.token);
 		const reply = inbox.find((entry) => entry.title === 'New reply');
 		expect(reply, 'the replied-to author should hear about it').toBeTruthy();
-		expect(reply?.href).toBe(`/community/${postId}`);
+		// The reference links posts by slug, which is the address a reader can share.
+		expect(reply?.href).toMatch(/^\/community\/[a-z0-9-]+$/);
+		const slug = reply?.href.split('/').pop() ?? '';
+		const opened = await call(replier.token, `/community/posts/${slug}`);
+		expect(opened.status).toBe(200);
 	});
 
 	it('pings a user named with @', async () => {

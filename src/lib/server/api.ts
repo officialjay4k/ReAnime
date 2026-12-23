@@ -3461,6 +3461,49 @@ const notifyWatchers = (actor: User, targetId: string, told: Set<string>) => {
  * named with @. A person who is two of those at once gets one notification, not
  * two, so every branch shares `told` and checks it before writing.
  */
+/** A comment target as a link a reader can open. Posts route by slug, so the
+ *  stored id is not enough on its own. */
+const commentHref = (targetType: string, targetId: string): string => {
+	if (targetType === 'post') {
+		const post = db().posts.find((p) => p.id === targetId || p.slug === targetId);
+		return `/community/${post?.slug ?? targetId}`;
+	}
+	if (targetType === 'news') return `/news/${targetId}`;
+	return `/watch/${animeOfTarget(targetId)}`;
+};
+
+/**
+ * One like per member per target: the author hears about the first one, and a
+ * repeat like from the same member while the notice is still unread adds nothing.
+ */
+const notifyLike = (actor: User, targetType: 'post' | 'comment', targetId: string) => {
+	const store = db();
+	const ownerId =
+		targetType === 'post'
+			? store.posts.find((p) => p.id === targetId || p.slug === targetId)?.user_id
+			: store.comments.find((c) => c.id === targetId)?.user_id;
+	if (!ownerId || ownerId === actor.id) return;
+	const href = commentHref(targetType, targetId);
+	const dup = store.notifications.some(
+		(n) =>
+			n.user_id === ownerId &&
+			n.actor_id === actor.id &&
+			n.href === href &&
+			n.title === 'New like' &&
+			!n.read
+	);
+	if (dup) return;
+	notify(
+		ownerId,
+		'community',
+		'New like',
+		`${actor.username} liked your ${targetType === 'post' ? 'post' : 'comment'}`,
+		href,
+		actor.pfp || null,
+		actor.id
+	);
+};
+
 const notifyCommentCreated = (
 	actor: User,
 	comment: { id: string; body: string; parent_id: string | null },
@@ -3469,7 +3512,7 @@ const notifyCommentCreated = (
 ) => {
 	const told = new Set<string>([actor.id]);
 	const isPost = targetType === 'post';
-	const href = isPost ? `/community/${targetId}` : `/watch/${targetId}`;
+	const href = commentHref(targetType, targetId);
 	const store = db();
 
 	if (isPost) {
@@ -3589,6 +3632,10 @@ const commentVote = (c: CommentRow, userId: string, want: 1 | -1 | 0) => {
 	const { state } = applyVote('comment', c.id, userId, want);
 	c.likes = nextLikeCount(c.likes, prev as Vote, state as Vote);
 	save();
+	if (state === 1 && prev !== 1) {
+		const actor = db().users.find((u) => u.id === userId);
+		if (actor) notifyLike(actor, 'comment', c.id);
+	}
 	const dislikes = (db().votes ?? []).filter(
 		(v) => v.target_type === 'comment' && v.target_id === c.id && v.direction === -1
 	).length;
@@ -3625,9 +3672,11 @@ const votePost: Handler = async (ctx) => {
 	if (!post) return json({ success: false, message: 'No such post' }, { status: 404 });
 	const body = await ctx.request.json().catch(() => ({}));
 	const want = Number(body.direction) === -1 ? -1 : 1;
+	const prev = voteOf('post', post.id, user.id);
 	const { state, delta } = applyVote('post', post.id, user.id, want);
 	post.votes = post.votes + delta;
 	save();
+	if (state === 1 && prev !== 1) notifyLike(user, 'post', post.id);
 	return ok({ success: true, votes: post.votes, user_vote: state });
 };
 
@@ -3714,10 +3763,13 @@ const newsComments: Handler = (ctx) =>
 
 const notificationCount: Handler = (ctx) => {
 	const user = currentUser(ctx.cookies)?.user;
-	if (!user) return ok({ success: true, anime: 0, community: 0, friends: 0, system: 0, total: 0 });
+	if (!user)
+		return ok({ success: true, count: 0, anime: 0, community: 0, friends: 0, system: 0, total: 0 });
 	const mine = db().notifications.filter((n) => n.user_id === user.id && !n.read);
 	return ok({
 		success: true,
+		// `count` is the field the header badge and the menu read.
+		count: mine.length,
 		anime: mine.filter((n) => n.folder === 'anime').length,
 		community: mine.filter((n) => n.folder === 'community').length,
 		friends: mine.filter((n) => n.folder === 'friends').length,
@@ -3817,6 +3869,20 @@ const inviteClaim: Handler = async (ctx) => {
 	}
 	save();
 	return ok({ success: true, xp: 100 });
+};
+
+/** Clears one row, so opening a single notice does not blind the whole bell. */
+const notificationReadOne: Handler = (ctx) => {
+	const user = authed(ctx);
+	const id = ctx.params.slug ?? ctx.params.id ?? '';
+	const row = db().notifications.find((n) => n.id === id && n.user_id === user.id);
+	if (!row) return json({ success: false }, { status: 404 });
+	if (!row.read) {
+		row.read = true;
+		save();
+	}
+	const unread = db().notifications.filter((n) => n.user_id === user.id && !n.read).length;
+	return ok({ success: true, unread });
 };
 
 const notificationsRead: Handler = (ctx) => {
@@ -6147,6 +6213,7 @@ const ROUTES: [RegExp, Record<string, Handler>][] = [
 	[/^\/invites\/claim$/, { POST: inviteClaim }],
 	[/^\/invites$/, { GET: inviteMine }],
 	[/^\/notifications\/mark-all-read$/, { POST: notificationsRead }],
+	[/^\/notifications\/([^/]+)\/read$/, { POST: notificationReadOne }],
 	[/^\/invites\/claim$/, { POST: inviteClaim }],
 	[/^\/notifications\/delete$/, { POST: notificationDelete }],
 	[/^\/notifications$/, { GET: notificationList }],

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { toasts } from '$lib/stores/app.svelte';
+	import { inbox, toasts } from '$lib/stores/app.svelte';
 	import { session } from '$lib/stores/session.svelte';
 	import { dragScroll } from '$lib/actions/drag-scroll';
 
@@ -46,13 +46,9 @@
 	const selectedCount = $derived(Object.values(selected).filter(Boolean).length);
 
 	async function markAll() {
-		const res = await fetch('/api/v1/notifications/mark-all-read', { method: 'POST' }).catch(
-			() => null
-		);
-		if (res?.ok) {
-			items = items.map((n) => ({ ...n, read: true }));
-			toasts.push('Notifications', 'All marked as read.', 'success');
-		}
+		await inbox.markAllRead();
+		items = items.map((n) => ({ ...n, read: true }));
+		toasts.push('Notifications', 'All marked as read.', 'success');
 	}
 
 	async function open(n: any) {
@@ -61,7 +57,8 @@
 			return;
 		}
 		if (!n.read) {
-			await fetch('/api/v1/notifications/mark-all-read', { method: 'POST' }).catch(() => null);
+			// Opening one notice reads that notice; the rest keep their dots.
+			void inbox.markRead(n.id);
 			items = items.map((x) => (x.id === n.id ? { ...x, read: true } : x));
 		}
 		if (n.href) location.assign(n.href);
