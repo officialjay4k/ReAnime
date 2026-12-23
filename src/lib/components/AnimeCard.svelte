@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { controlGlass } from '$lib/glass';
 	import { titleOf, hrefFor, post, get, del, type AnimeCardData } from '$lib/api';
 	import { ui, toasts } from '$lib/stores/app.svelte';
 	import { coverSrcset, hires, posterFallback } from '$lib/img';
@@ -215,7 +216,7 @@
 {#if variant === 'poster'}
 	<a
 		{href}
-		class="group block {flipped ? '' : 'hover:-translate-y-1'} transition-transform duration-200"
+		class="group block origin-bottom transform-gpu {flipped ? '' : 'hover:-translate-y-1 hover:scale-[1.045]'} transition-transform duration-300"
 		style={animating ? 'perspective: 1000px;' : undefined}
 		onmouseenter={measure}
 		onmouseleave={() => (marquee = false)}
@@ -241,7 +242,7 @@
 					srcset={coverSrcset(anime.cover_image)}
 					sizes="(max-width: 480px) 46vw, (max-width: 768px) 31vw, (max-width: 1280px) 23vw, 200px"
 					alt={title}
-					class="h-full w-full object-cover transition-opacity duration-300 opacity-100"
+					class="h-full w-full object-cover transition-[opacity,filter] duration-300 opacity-100 group-hover:blur-[3px] group-hover:brightness-90"
 					loading="lazy"
 					decoding="async"
 					use:posterFallback={anime.cover_image.medium}
@@ -423,7 +424,7 @@
 						class="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/60 opacity-0 transition-opacity duration-200 group-hover:opacity-100"
 					>
 						<div
-							class="flex size-12 scale-80 items-center justify-center rounded-full bg-white/90 text-black transition-transform duration-200 group-hover:scale-100"
+							{@attach controlGlass({ radius: 9999 })} class="flex size-12 scale-80 items-center justify-center rounded-full text-white transition-transform duration-200 group-hover:scale-100"
 						>
 							<svg
 								viewBox="0 0 24 24"
