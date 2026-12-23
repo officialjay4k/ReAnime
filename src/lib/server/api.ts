@@ -27,18 +27,29 @@ import {
 	probeProvider,
 	PROVIDERS,
 	resolverBase,
+	linkStreamRow,
+	markStreamChecked,
+	markStreamDead,
+	resolverDiagnostics,
+	streamRowChecked,
+	streamRowDead,
 	toVtt,
 	MEDIA_HEADERS
 } from '$lib/server/anivexa';
 import { b64, signQuery, unb64, verifyQuery } from '$lib/server/stream-token';
-import { providerAvailability, type ProviderAvailability } from '$lib/server/provider-meta';
+import {
+	availabilityStats,
+	providerAvailability,
+	type ProviderAvailability
+} from '$lib/server/provider-meta';
 import { flattenManifest, upstreamOfRelay } from '$lib/server/flat-manifest';
 import { pinKey, readPin, readPinFresh, writePin } from '$lib/server/resolve-cache';
+import { resignRow, resignRows } from '$lib/server/relay-sign';
 import { dedupeTracks, mergeTracks, playlistKey } from '$lib/provider-list';
 import { SLOTS, numberServerRows, sortServerRows } from '$lib/server-menu';
 import { clearartFor } from '$lib/hero-art';
 import { isThrowawayEmail } from '$lib/server/email-guard';
-import { getEdgeCache } from '$lib/server/edge-cache';
+import { edgeMetrics, getEdgeCache } from '$lib/server/edge-cache';
 import {
 	checkIdempotency,
 	fingerprint,
@@ -2928,6 +2939,12 @@ const watchData: Handler = async (ctx) => {
 		'sub',
 		PROVIDERS
 	) as typeof servers;
+	// Pins outlive the secret that signed them, so every relay URL is re-signed here.
+	servers = resignRows(servers as unknown as { hls?: string }[]) as typeof servers;
+	for (const row of servers) {
+		const dub = (row as { dub?: { hls?: string } }).dub;
+		if (dub) (row as { dub?: unknown }).dub = resignRow(dub);
+	}
 	let dubIndex = 0;
 	for (const row of servers) {
 		const dub = (row as { dub?: { id?: string } }).dub;
@@ -5780,7 +5797,11 @@ const streamSources: Handler = async (ctx) => {
 	const ep = ctx.url.searchParams.get('ep') ?? '1';
 	const lang = ctx.url.searchParams.get('lang') === 'dub' ? 'dub' : 'sub';
 	const sources = await serversFor(animeId, ep, lang);
-	return ok({ success: true, provider: sources[0]?.provider ?? null, sources });
+	return ok({
+		success: true,
+		provider: sources[0]?.provider ?? null,
+		sources: resignRows(sources)
+	});
 };
 
 /**
@@ -5881,6 +5902,59 @@ const FAST_BUDGET_MS = Number(process.env.STREAM_FAST_BUDGET_MS ?? 8_000);
 // relay. They must never decide whether the answer arrives in time.
 const FAST_MANIFEST_MS = Number(process.env.STREAM_FAST_MANIFEST_MS ?? 1_200);
 
+/**
+ * A pinned row whose segments answered 404 is not a source any more, but its playlist still
+ * loads, so nothing else evicts it. The pin read drops such rows and, when nothing is left,
+ * falls through to a fresh sweep instead of handing the viewer a dead button.
+ */
+/**
+ * A row is only a source if its first segment downloads. A playlist that still loads but
+ * whose media has expired is the failure a pin hides: the button looks alive, the player
+ * gets a 404, and nothing evicts it. One ranged request before the pin is written, with a
+ * short budget, keeps a dead row out of the store the next viewer reads.
+ */
+async function firstSegmentStatus(
+	upstream: string,
+	playlistKey?: string,
+	referer?: string
+): Promise<'ok' | 'gone' | 'unknown'> {
+	const budget = Number(process.env.STREAM_VERIFY_MS ?? 900);
+	const attempt = (async (): Promise<'ok' | 'gone' | 'unknown'> => {
+		try {
+			const { manifest } = await flattenManifest(upstream, playlistKey, referer);
+			const line = manifest.split(/\r?\n/).find((row) => row && !row.startsWith('#'));
+			if (!line) return 'unknown';
+			const target = new URL(line.trim(), upstream).toString();
+			const response = await fetch(target, {
+				headers: { range: 'bytes=0-1023' },
+				signal: AbortSignal.timeout(budget)
+			});
+			if (response.ok) return 'ok';
+			// Only an explicit "this path is not here" condemns a row. A CDN that refuses this
+			// deployment's egress — a 5xx, a reset, a timeout — says nothing about the row.
+			return [403, 404, 410].includes(response.status) ? 'gone' : 'unknown';
+		} catch {
+			return 'unknown';
+		}
+	})();
+	return Promise.race([
+		attempt,
+		new Promise<'unknown'>((resolve) => setTimeout(() => resolve('unknown'), budget + 400))
+	]);
+}
+
+/** The upstream behind the first row: the row the player will start with. */
+const upstreamOfHead = (servers: unknown[]): string => {
+	const head = servers[0] as { hls?: string } | undefined;
+	const relay = String(head?.hls ?? '');
+	return relay.includes('?') ? (upstreamOfRelay(relay) ?? '') : '';
+};
+
+const rowLive = (row: { hls?: string }): boolean => {
+	const upstream = row.hls ? upstreamOfRelay(row.hls) : null;
+	return !upstream || !streamRowDead(upstream);
+};
+
 const streamResolve: Handler = async (ctx) => {
 	const slug = ctx.url.searchParams.get('anime') ?? ctx.url.searchParams.get('id') ?? '';
 	const ep = ctx.url.searchParams.get('ep') ?? '1';
@@ -5952,7 +6026,12 @@ const streamResolve: Handler = async (ctx) => {
 		const realDub = <R extends { hls?: string }>(rows: R[]): R[] =>
 			subKeys ? rows.filter((row) => !subKeys.has(playlistKey(String(row.hls ?? '')))) : rows;
 		const stored = wantFast ? await readPin(pinId) : null;
-		const pinned = stored && realDub(stored.servers as { hls?: string }[]).length ? stored : null;
+		const pinned = stored
+			? (() => {
+					const live = realDub(stored.servers as { hls?: string }[]).filter(rowLive);
+					return live.length ? { ...stored, servers: live } : null;
+				})()
+			: null;
 		let playback: Awaited<ReturnType<typeof resolvePlayback>> = pinned
 			? {
 					servers: pinned.servers as never[],
@@ -5996,13 +6075,43 @@ const streamResolve: Handler = async (ctx) => {
 		// the menu a viewer sees does not grow a chip at a time on the next visit.
 		// An empty dub answer is worth remembering too: without it every viewer of a show
 		// with no dub pays a sweep to learn what the last viewer already learned.
+		// The row the player will use is checked before it is remembered: a pin whose media has
+		// expired is worse than no pin, because every viewer gets a dead button and nothing evicts it.
+		if (
+			wantFast &&
+			playback.servers.length &&
+			!streamRowChecked(upstreamOfHead(playback.servers))
+		) {
+			const head = playback.servers[0] as { hls?: string };
+			const relay = String(head.hls ?? '');
+			const upstream = relay.includes('?') ? upstreamOfRelay(relay) : null;
+			if (upstream) {
+				const query = new URLSearchParams(relay.slice(relay.indexOf('?') + 1));
+				const status = await firstSegmentStatus(
+					upstream,
+					query.get('k') ? unb64(query.get('k') as string) : undefined,
+					query.get('r') ? unb64(query.get('r') as string) : undefined
+				);
+				if (status === 'gone') {
+					markStreamDead(upstream);
+					playback = { ...playback, servers: playback.servers.slice(1) };
+				} else if (status === 'ok') markStreamChecked(upstream);
+			}
+		}
+		// Dropping a dead head must never empty the answer: one cheap refill keeps the page
+		// playable instead of trading a dead button for no button.
+		if (!playback.servers.length && pinned) {
+			const refill = await resolvePlayback(id, anilist, ep, lang, { fast: true }).catch(() => null);
+			if (refill?.servers.length) playback = refill;
+		}
+
 		if (lang === 'dub' && !playback.servers.length && !pinned)
 			await writePin(pinId, { servers: [], provider: null, at: Date.now(), none: true } as never);
 		if (playback.servers.length > ((pinned?.servers as unknown[] | undefined)?.length ?? 0))
 			// Awaited: a write left to float is cancelled when the isolate answers, and a pin
 			// that never lands is a menu that grows a chip at a time on the next visit.
 			await writePin(pinId, {
-				servers: playback.servers,
+				servers: (playback.servers as { hls?: string }[]).filter(rowLive),
 				provider: playback.provider ?? null,
 				at: Date.now()
 			});
@@ -6025,6 +6134,15 @@ const streamResolve: Handler = async (ctx) => {
 						new Promise<null>((resolve) => setTimeout(() => resolve(null), FAST_MANIFEST_MS))
 					]);
 					if (!flattened) throw new Error('manifest budget');
+					// The player fetches the segments of this flattened text, so the link the relay records
+					// on a playlist request is recorded here too.
+					const firstLine = flattened.manifest
+						.split(/\r?\n/)
+						.find((line) => line && !line.startsWith('#'));
+					const firstQuery = firstLine?.includes('?')
+						? new URLSearchParams(firstLine.slice(firstLine.indexOf('?') + 1))
+						: null;
+					if (firstQuery?.get('u')) linkStreamRow(unb64(firstQuery.get('u') as string), upstream);
 					// The player hands this text to hls.js as a blob, and a blob has no base URL:
 					// every relative line, and every URI="" attribute, has to name its origin or
 					// the player resolves it against `blob:` and never loads a segment.
@@ -6054,10 +6172,14 @@ const streamResolve: Handler = async (ctx) => {
 				provider: playback.provider ?? null,
 				// The menu is numbered here, not by the providers: their ids move from
 				// episode to episode, so HD-5 would name a different source on the next one.
-				servers: numberServerRows(
-					playback.servers as unknown as { id: string; label: string; language?: string }[],
-					lang,
-					PROVIDERS
+				servers: resignRows(
+					numberServerRows(
+						numberServerRows(
+							playback.servers as unknown as { id: string; label: string; language?: string }[],
+							lang,
+							PROVIDERS
+						)
+					)
 				),
 				manifest,
 				flat,
@@ -6079,10 +6201,14 @@ const streamResolve: Handler = async (ctx) => {
 	const shape = (playback: typeof sub, track: 'sub' | 'dub') => ({
 		success: playback.servers.length > 0,
 		provider: playback.provider ?? null,
-		servers: numberServerRows(
-			playback.servers as unknown as { id: string; label: string }[],
-			track,
-			PROVIDERS
+		servers: resignRows(
+			numberServerRows(
+				numberServerRows(
+					playback.servers as unknown as { id: string; label: string }[],
+					track,
+					PROVIDERS
+				)
+			)
 		),
 		cache: playback.cache ?? 'miss',
 		providers: playback.providers ?? null,
@@ -6107,25 +6233,81 @@ const streamAvailability: Handler = async (ctx) => {
 	const anilist = ctx.url.searchParams.get('anilist') ?? anime?.anilist_id ?? null;
 	if (!anilist)
 		return json({ success: false, providers: [], error: 'Unknown title.' }, { status: 404 });
+	// Ten hosts asked for a badge is the same answer for every viewer of a title, so it goes
+	// through the colo cache as well as the isolate memo: the first viewer pays the probe,
+	// the rest read it from the edge.
+	const started = Date.now();
+	const edge = getEdgeCache();
+	const cacheKey = `https://ch.4kun.top/__availability/${String(anilist)}`;
+	if (edge) {
+		try {
+			const hit = await edge.match(cacheKey);
+			if (hit) return hit;
+		} catch {
+			/* a cache miss is not an error */
+		}
+	}
 	const providers = await providerAvailability(String(anilist));
 	const peak = (key: 'sub' | 'dub') =>
 		providers.reduce(
 			(best: number, row: ProviderAvailability) => (row[key] > best ? row[key] : best),
 			0
 		);
-	return ok({
-		success: true,
-		anilist: String(anilist),
-		providers,
-		episodes: { sub: peak('sub'), dub: peak('dub') },
-		audio: { sub: peak('sub') > 0, dub: peak('dub') > 0 }
-	});
+	const response = json(
+		{
+			success: true,
+			anilist: String(anilist),
+			providers,
+			episodes: { sub: peak('sub'), dub: peak('dub') },
+			audio: { sub: peak('sub') > 0, dub: peak('dub') > 0 }
+		},
+		{
+			headers: {
+				'cache-control': 'public, max-age=60, s-maxage=600',
+				'server-timing': `availability;dur=${Date.now() - started}`
+			}
+		}
+	);
+	if (edge && providers.length) void edge.put(cacheKey, response.clone()).catch(() => {});
+	return response;
 };
 
 /** Where the resolver points and whether it answers. */
 const streamStatus: Handler = async () => {
 	const up = await isUp();
 	return ok({ success: true, base: resolverBase(), up });
+};
+
+/**
+ * The streaming backend's own state: which path a resolve took, how long it held the
+ * request, which hosts are open-circuited, and how the two caches are doing. Aggregate
+ * only — no titles, no stream URLs, no tokens — so it is safe to leave unauthenticated
+ * next to `/health` and it is the one page that tells a dead provider from a cache miss.
+ */
+const streamDiagnostics: Handler = async () => {
+	const edge = getEdgeCache();
+	return ok({
+		success: true,
+		at: new Date().toISOString(),
+		resolver: resolverDiagnostics(),
+		availability: {
+			...availabilityStats,
+			budgets: {
+				softMs: Number(process.env.STREAM_AVAILABILITY_SOFT_MS ?? 1_200),
+				hostMs: Number(process.env.STREAM_AVAILABILITY_TIMEOUT_MS ?? 3_500)
+			}
+		},
+		resolve: {
+			budgets: {
+				fastMs: FAST_BUDGET_MS,
+				manifestMs: FAST_MANIFEST_MS,
+				resolveMs: Number(process.env.STREAM_RESOLVE_BUDGET_MS ?? 11_000),
+				providerMs: Number(process.env.STREAM_PROVIDER_TIMEOUT_MS ?? 4_500)
+			},
+			pinStore: process.env.DATABASE_URL ? 'postgres' : 'edge-only'
+		},
+		edge: { ...edgeMetrics, available: Boolean(edge) }
+	});
 };
 
 const streamManifest: Handler = async (ctx) => {
@@ -6146,6 +6328,15 @@ const streamManifest: Handler = async (ctx) => {
 	}
 	try {
 		const manifest = await fetchManifest(url, keyOf(ctx), refererOf(ctx));
+		// A 404 on a segment has to condemn the row that lists it; the playlist is the only
+		// place the two are seen together.
+		const firstMedia = manifest.split(/\r?\n/).find((line) => line && !line.startsWith('#'));
+		if (firstMedia)
+			try {
+				linkStreamRow(new URL(firstMedia.trim(), url).toString(), url);
+			} catch {
+				/* a malformed line is not worth failing the manifest for */
+			}
 		const response = mediaResponse(
 			manifest,
 			'application/vnd.apple.mpegurl',
@@ -6156,8 +6347,9 @@ const streamManifest: Handler = async (ctx) => {
 	} catch (err) {
 		const message = err instanceof Error ? err.message : 'Manifest failed';
 		if (/\b(403|404|410)\b/.test(message)) {
-			const { evictStreams } = await import('./anivexa');
+			const { evictStreams, markStreamDead } = await import('./anivexa');
 			evictStreams(url);
+			markStreamDead(url);
 		}
 		return json({ success: false, message }, { status: 502 });
 	}
@@ -6195,8 +6387,9 @@ const streamSegment: Handler = async (ctx) => {
 		// A signed link that has aged out answers 403/404 forever; drop the cached
 		// resolve so the next request (the player retries once) gets a fresh one.
 		if (/\b(403|404|410)\b/.test(message)) {
-			const { evictStreams } = await import('./anivexa');
+			const { evictStreams, markStreamDead } = await import('./anivexa');
 			evictStreams(url);
+			markStreamDead(url);
 		}
 		return json({ success: false, message }, { status: 502 });
 	}
@@ -6351,6 +6544,7 @@ const ROUTES: [RegExp, Record<string, Handler>][] = [
 	[/^\/stream\/resolve$/, { GET: streamResolve }],
 	[/^\/stream\/availability$/, { GET: streamAvailability }],
 	[/^\/stream\/status$/, { GET: streamStatus }],
+	[/^\/stream\/diagnostics$/, { GET: streamDiagnostics }],
 	[/^\/stream\/manifest$/, { GET: streamManifest }],
 	[/^\/stream\/segment$/, { GET: streamSegment }],
 	[/^\/stream\/key$/, { GET: streamKey }],

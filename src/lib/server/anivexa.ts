@@ -644,6 +644,122 @@ const FULL_EPISODE = 120;
  * the sweep is a race against the first playable manifest, and a dead host only
  * costs the other providers time.
  */
+/**
+ * Aggregate counters for `/api/v1/stream/diagnostics`: which path a resolve took, how long
+ * it took, and how each provider has been behaving. No titles, no URLs — a dead host and a
+ * cache that is not hitting are the two things a stopwatch alone cannot show.
+ */
+export const resolverStats = {
+	resolves: 0,
+	memoryHits: 0,
+	edgeHits: 0,
+	sweeps: 0,
+	failures: 0,
+	lastMs: 0,
+	lastPath: '' as string,
+	slowestMs: 0,
+	providers: {} as Record<string, { ok: number; fail: number; openUntil: number }>
+};
+
+const providerStat = (provider: string) => {
+	const row = (resolverStats.providers[provider] ??= { ok: 0, fail: 0, openUntil: 0 });
+	return row;
+};
+
+/**
+ * A row that answers 404 at the segment is a dead row, not a slow one: the playlist still
+ * resolves, so nothing evicts it, and the pin keeps handing it to every viewer until it
+ * expires. The fingerprint is the host plus the asset folder, which is what changes when a
+ * provider re-encodes an episode, so one dead row does not condemn the whole host.
+ */
+const deadRows = new Map<string, number>();
+const DEAD_ROW_MS = Number(process.env.STREAM_DEAD_ROW_MS ?? 15 * 60_000);
+
+export function streamFingerprint(url: string): string {
+	try {
+		const parsed = new URL(url);
+		const folder = parsed.pathname.split('/').filter(Boolean)[0] ?? '';
+		return `${parsed.host}/${folder}`;
+	} catch {
+		return '';
+	}
+}
+
+/**
+ * A master playlist and its segments rarely share a host: the master is on the API host and
+ * the media on a bucket. Recording the link when a playlist is served lets a 404 on a
+ * segment condemn the row it came from, which is the row a pin holds.
+ */
+const parents = new Map<string, string>();
+
+export function linkStreamRow(childUrl: string, parentUrl: string): void {
+	const child = streamFingerprint(childUrl);
+	const parent = streamFingerprint(parentUrl);
+	if (!child || !parent || child === parent) return;
+	if (parents.size > 2000) parents.clear();
+	parents.set(child, parent);
+}
+
+export function markStreamDead(url: string): void {
+	const key = streamFingerprint(url);
+	if (!key) return;
+	deadRows.set(key, Date.now() + DEAD_ROW_MS);
+	const parent = parents.get(key);
+	if (parent) deadRows.set(parent, Date.now() + DEAD_ROW_MS);
+}
+
+/**
+ * The head row is checked once per fingerprint per few minutes: enough that a viewer never
+ * waits twice for the same answer, short enough that a row which dies mid-session is caught.
+ */
+const checkedRows = new Map<string, number>();
+const CHECK_TTL_MS = Number(process.env.STREAM_CHECK_TTL_MS ?? 10 * 60_000);
+
+export function streamRowChecked(url: string): boolean {
+	const key = streamFingerprint(url);
+	if (!key) return true;
+	const at = checkedRows.get(key);
+	return Boolean(at && Date.now() - at < CHECK_TTL_MS);
+}
+
+export function markStreamChecked(url: string): void {
+	const key = streamFingerprint(url);
+	if (!key) return;
+	if (checkedRows.size > 2000) checkedRows.clear();
+	checkedRows.set(key, Date.now());
+}
+
+export function streamRowDead(url: string): boolean {
+	const key = streamFingerprint(url);
+	if (!key) return false;
+	const until = deadRows.get(key);
+	if (!until) return false;
+	if (until > Date.now()) return true;
+	deadRows.delete(key);
+	return false;
+}
+
+/** The state a slow resolve is usually hiding: open breakers and the cache size. */
+export function resolverDiagnostics() {
+	return {
+		cache: { entries: cache.size, ttlMs: CACHE_TTL, failTtlMs: FAIL_TTL },
+		breakers: [...breaker.entries()].map(([provider, state]) => ({
+			provider,
+			fails: state.fails,
+			openForMs: Math.max(0, state.until - Date.now())
+		})),
+		stats: {
+			...resolverStats,
+			providers: Object.fromEntries(
+				Object.entries(resolverStats.providers).map(([name, row]) => [
+					name,
+					{ ...row, open: row.openUntil > Date.now() }
+				])
+			)
+		}
+	};
+}
+
 const breaker = new Map<string, { fails: number; until: number }>();
 const BREAKER_THRESHOLD = 3;
 const BREAKER_COOLDOWN_MS = 60_000;
@@ -652,23 +768,34 @@ const breakerOpen = (provider: string): boolean => {
 	return Boolean(state && state.until > Date.now());
 };
 const breakerFail = (provider: string): void => {
+	providerStat(provider).fail += 1;
 	const state = breaker.get(provider) ?? { fails: 0, until: 0 };
 	state.fails += 1;
 	if (state.fails >= BREAKER_THRESHOLD) {
 		state.until = Date.now() + BREAKER_COOLDOWN_MS;
 		state.fails = 0;
+		providerStat(provider).openUntil = state.until;
 	}
 	breaker.set(provider, state);
 };
 const breakerPass = (provider: string): void => {
+	const stat = providerStat(provider);
+	stat.ok += 1;
+	stat.openUntil = 0;
 	breaker.delete(provider);
 };
 
-export async function resolveStreams(
+async function resolveStreamsInner(
 	anilistId: string | number,
 	ep: string | number,
 	language: 'sub' | 'dub' = 'sub',
-	options: { fast?: boolean; slow?: boolean; all?: boolean; only?: string[]; budgetMs?: number } = {}
+	options: {
+		fast?: boolean;
+		slow?: boolean;
+		all?: boolean;
+		only?: string[];
+		budgetMs?: number;
+	} = {}
 ): Promise<ResolveResult> {
 	// The default answer is the whole menu: every provider that carries the episode is asked
 	// and all of them are returned, because the player needs a second and a third button when
@@ -1194,6 +1321,45 @@ export async function resolveStreams(
  * Forget the resolution that handed out `url`. Called when the CDN answers 403/404
  * for it: the link is dead, so keeping it cached only spreads the failure.
  */
+/**
+ * The public entry point, wrapped so every resolve reports which path it took and how long
+ * it held the request. The counters are what `/api/v1/stream/diagnostics` answers with.
+ */
+export async function resolveStreams(
+	anilistId: string | number,
+	ep: string | number,
+	language: 'sub' | 'dub' = 'sub',
+	options: {
+		fast?: boolean;
+		slow?: boolean;
+		all?: boolean;
+		only?: string[];
+		budgetMs?: number;
+	} = {}
+): Promise<ResolveResult> {
+	const started = Date.now();
+	resolverStats.resolves += 1;
+	const value = await resolveStreamsInner(anilistId, ep, language, options);
+	const ms = Date.now() - started;
+	resolverStats.lastMs = ms;
+	if (ms > resolverStats.slowestMs) resolverStats.slowestMs = ms;
+	if (value.cache === 'memory') {
+		resolverStats.memoryHits += 1;
+		resolverStats.lastPath = 'memory';
+	} else if (value.cache === 'edge') {
+		resolverStats.edgeHits += 1;
+		resolverStats.lastPath = 'edge';
+	} else if (value.ok) {
+		resolverStats.sweeps += 1;
+		resolverStats.lastPath = 'sweep';
+	} else {
+		resolverStats.failures += 1;
+		resolverStats.lastPath = 'fail';
+	}
+	for (const note of value.providers ?? []) if (note.verified) providerStat(note.provider).ok += 1;
+	return value;
+}
+
 export function evictStreams(url: string): boolean {
 	const key = owners.get(url);
 	if (!key) return false;
