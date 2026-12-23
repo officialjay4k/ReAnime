@@ -78,7 +78,7 @@
 					<div>
 						<a
 							href="/anime/{row.anime_id}"
-							class="group relative h-[100px] w-full overflow-hidden rounded-xl border border-white/5 bg-[#0a0a0a] text-left transition duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] hover:translate-x-2 hover:-translate-y-0.5 hover:border-white/20 block"
+							class="group relative h-[100px] w-full overflow-hidden rounded-full border border-white/5 bg-[#0a0a0a] text-left transition duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] hover:translate-x-2 hover:-translate-y-0.5 hover:border-white/20 block"
 							style="--hover-color: {accent(row)};"
 						>
 							<div
@@ -104,7 +104,7 @@
 								class="absolute top-0 bottom-0 left-0 z-10 w-1.5 bg-[var(--hover-color)] opacity-0 shadow-[0_0_20px_var(--hover-color)] transition duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:opacity-100"
 							></div>
 
-							<div class="relative z-10 flex h-full items-center px-4">
+							<div class="relative z-10 flex h-full items-center pr-4 pl-9">
 								<div class="relative flex w-12 shrink-0 items-center justify-center">
 									<span
 										class="absolute top-1/2 -left-3 -translate-y-1/2 text-[80px] leading-none font-black italic opacity-10 transition duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-1 group-hover:-translate-y-1/2 group-hover:scale-[1.15] group-hover:opacity-30"
