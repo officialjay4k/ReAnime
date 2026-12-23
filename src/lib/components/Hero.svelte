@@ -83,7 +83,7 @@
 		>
 			{#each slides as anime, i}
 				<div
-					class="hero-art hero-art--desktop sb-bleed-layer absolute inset-0 bg-cover"
+					class="hero-art hero-art--desktop sb-bleed-layer absolute inset-0 bg-cover" class:is-active={i === index}
 					style="--art: {warm(i) ? `url(${backdrop(anime)})` : 'none'}; opacity: {i === index
 						? 1
 						: 0}; transition: opacity 700ms ease-in-out;"
