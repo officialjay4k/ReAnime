@@ -186,6 +186,12 @@ export const handle: Handle = async ({ event, resolve }) => {
 		if (storeReady() && storeBackend() === 'redis') {
 			await deadline(refreshStore({ force: true }), 'refresh', 700);
 		}
+		// A signed-in reader may be looking at a row they wrote on another
+		// isolate a moment ago; flush ours and probe the version before answering.
+		if (storeReady() && event.request.method === 'GET' && event.cookies.get(TOKEN_COOKIE)) {
+			await deadline(flush(), 'pre-read-flush', 800).catch(() => {});
+			await deadline(refreshStore({ force: true }), 'read-refresh', 700).catch(() => {});
+		}
 		// A session this isolate has not seen yet is not a missing session: the sign-in
 		// may have been committed by another isolate a moment ago. Redis answers that
 		// in one round trip; the document read behind it is the slow fallback.

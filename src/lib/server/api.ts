@@ -1458,12 +1458,12 @@ const resolveRecommendations = (payload: any) => {
  * shares genres or is formally related, not when it looks alike.
  */
 export const similarityScore = (
-genres: string[],
-relationIds: Set<string>,
-candidate: { anime_id: string; genres?: string[] }
+	genres: string[],
+	relationIds: Set<string>,
+	candidate: { anime_id: string; genres?: string[] }
 ) => {
-const overlap = (candidate.genres ?? []).filter((g) => genres.includes(g)).length;
-return overlap * 2 + (relationIds.has(String(candidate.anime_id)) ? 3 : 0);
+	const overlap = (candidate.genres ?? []).filter((g) => genres.includes(g)).length;
+	return overlap * 2 + (relationIds.has(String(candidate.anime_id)) ? 3 : 0);
 };
 
 const animeRecommendations: Handler = (ctx) => {
@@ -1477,15 +1477,15 @@ const animeRecommendations: Handler = (ctx) => {
 	if (anime && genres.length && resolved.length < 12) {
 		const seen = new Set(resolved.map((r: any) => r.anime_id));
 		const relationIds = new Set<string>((animeFor(anime.anime_id)?.relations ?? []).map(String));
-for (const candidate of catalog()
-.anime.filter(
-(a) => a.anime_id !== anime.anime_id && (a.genres ?? []).some((g) => genres.includes(g))
-)
-.sort(
-(a, b) =>
-similarityScore(genres, relationIds, b) - similarityScore(genres, relationIds, a) ||
-(b.popularity ?? 0) - (a.popularity ?? 0)
-)) {
+		for (const candidate of catalog()
+			.anime.filter(
+				(a) => a.anime_id !== anime.anime_id && (a.genres ?? []).some((g) => genres.includes(g))
+			)
+			.sort(
+				(a, b) =>
+					similarityScore(genres, relationIds, b) - similarityScore(genres, relationIds, a) ||
+					(b.popularity ?? 0) - (a.popularity ?? 0)
+			)) {
 			if (resolved.length >= 12) break;
 			if (seen.has(candidate.anime_id)) continue;
 			seen.add(candidate.anime_id);
@@ -2683,7 +2683,10 @@ const watchData: Handler = async (ctx) => {
 	// every episode.
 	// The ladder is sorted by provider preference first: providers answer in whichever
 	// order they finish, so numbering by arrival read one way cold and another after a click.
-	servers = sortServerRows(servers as { id: string; label: string; provider?: string | null }[], PROVIDERS) as typeof servers;
+	servers = sortServerRows(
+		servers as { id: string; label: string; provider?: string | null }[],
+		PROVIDERS
+	) as typeof servers;
 	for (const row of servers) {
 		const dub = (row as { dub?: { id: string; label: string; provider?: string | null } }).dub;
 		if (dub) (row as { dub?: unknown }).dub = sortServerRows([dub], PROVIDERS)[0];
@@ -3084,22 +3087,28 @@ const deletePost: Handler = async (ctx) => {
 };
 
 const editPost: Handler = async (ctx) => {
-const user = authed(ctx);
-const store = db();
-const post = store.posts.find((p) => p.id === ctx.params.slug || p.slug === ctx.params.slug);
-if (!post) return json({ success: false, message: 'No such post' }, { status: 404 });
-if (post.user_id !== user.id && user.role === 'User') {
-return json({ success: false, message: 'Not your post' }, { status: 403 });
-}
-const body = (await ctx.request.json().catch(() => ({}))) as { title?: string; content?: string; body?: string };
-const title = typeof body.title === 'string' ? body.title.trim() : '';
-const content = typeof (body.content ?? body.body) === 'string' ? String(body.content ?? body.body).trim() : '';
-if (title.length < 3) return json({ success: false, message: 'Title is too short' }, { status: 400 });
-post.title = title;
-post.content = content || post.content;
-(post as any).edited_at = new Date().toISOString();
-save();
-return ok({ success: true, post: postShape(post, viewerId(ctx)) });
+	const user = authed(ctx);
+	const store = db();
+	const post = store.posts.find((p) => p.id === ctx.params.slug || p.slug === ctx.params.slug);
+	if (!post) return json({ success: false, message: 'No such post' }, { status: 404 });
+	if (post.user_id !== user.id && user.role === 'User') {
+		return json({ success: false, message: 'Not your post' }, { status: 403 });
+	}
+	const body = (await ctx.request.json().catch(() => ({}))) as {
+		title?: string;
+		content?: string;
+		body?: string;
+	};
+	const title = typeof body.title === 'string' ? body.title.trim() : '';
+	const content =
+		typeof (body.content ?? body.body) === 'string' ? String(body.content ?? body.body).trim() : '';
+	if (title.length < 3)
+		return json({ success: false, message: 'Title is too short' }, { status: 400 });
+	post.title = title;
+	post.content = content || post.content;
+	(post as any).edited_at = new Date().toISOString();
+	save();
+	return ok({ success: true, post: postShape(post, viewerId(ctx)) });
 };
 
 const postComments: Handler = (ctx) => {
@@ -5658,7 +5667,11 @@ const streamResolve: Handler = async (ctx) => {
 				provider: playback.provider ?? null,
 				// The menu is numbered here, not by the providers: their ids move from
 				// episode to episode, so HD-5 would name a different source on the next one.
-				servers: numberServerRows(playback.servers as unknown as { id: string; label: string; language?: string }[], lang, PROVIDERS),
+				servers: numberServerRows(
+					playback.servers as unknown as { id: string; label: string; language?: string }[],
+					lang,
+					PROVIDERS
+				),
 				manifest,
 				flat,
 				cache: playback.cache ?? 'miss',
@@ -5679,13 +5692,20 @@ const streamResolve: Handler = async (ctx) => {
 	const shape = (playback: typeof sub, track: 'sub' | 'dub') => ({
 		success: playback.servers.length > 0,
 		provider: playback.provider ?? null,
-		servers: numberServerRows(playback.servers as unknown as { id: string; label: string }[], track, PROVIDERS),
+		servers: numberServerRows(
+			playback.servers as unknown as { id: string; label: string }[],
+			track,
+			PROVIDERS
+		),
 		cache: playback.cache ?? 'miss',
 		providers: playback.providers ?? null,
 		error: playback.error ?? null
 	});
 	const primary = shape(lang === 'dub' && dub ? dub : sub, lang);
-	return ok({ ...primary, variants: { sub: shape(sub, 'sub'), dub: dub ? shape(dub, 'dub') : NO_DUB } });
+	return ok({
+		...primary,
+		variants: { sub: shape(sub, 'sub'), dub: dub ? shape(dub, 'dub') : NO_DUB }
+	});
 };
 
 /**
@@ -6273,14 +6293,14 @@ export async function dispatch(request: Request, url: URL, cookies: Cookies): Pr
 			// Views are written on a minute window; a read is when that window closes.
 			flushViews();
 			const cache = request.method === 'GET' ? publicCacheFor(path) : null;
-// A signed-in read must never land in a shared cache: a row its owner just
-// edited would otherwise come back stale from the edge until the TTL expired.
-const signedIn = Boolean(cookies?.get?.('session') || cookies?.get?.('project_r_token'));
-if (signedIn && request.method === 'GET' && !response.headers.has('cache-control')) {
-const personal = new Response(response.body, response);
-personal.headers.set('cache-control', 'private, no-store');
-return personal;
-}
+			// A signed-in read must never land in a shared cache: a row its owner just
+			// edited would otherwise come back stale from the edge until the TTL expired.
+			const signedIn = Boolean(cookies?.get?.('session') || cookies?.get?.('project_r_token'));
+			if (signedIn && request.method === 'GET' && !response.headers.has('cache-control')) {
+				const personal = new Response(response.body, response);
+				personal.headers.set('cache-control', 'private, no-store');
+				return personal;
+			}
 			if (cache && !response.headers.has('cache-control') && !cookies.get('session')) {
 				const cached = new Response(response.body, response);
 				cached.headers.set('cache-control', cache);
