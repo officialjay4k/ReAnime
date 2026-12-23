@@ -6106,3 +6106,18 @@ Fixed in this pass (`2f94027`, `0d77505`, `74a0e70`, `c1530ac`):
 
 The board API is not reachable from this sandbox (no `X-Board-Key`), so both cards
 are recorded as done here for the Manager to sync.
+
+## 2026-12-23 (ug000026 — the settings row the reference has and we did not)
+
+- `scripts/audit-settings.mjs` failed three of twenty. Two were the probe inventing
+  expectations: the reference has no "Friend requests" row (its Notifications group
+  is Browser Notifications, Friend activity, News) and its global-chat key is
+  `project_r_global_chat`. The third was real: the Display group had no `Disable Ads`
+  row, which `captures/prefs-in.html` draws between Anime titles and Notifications.
+- Added the row as markup only — no key, no request, no movement — because that is
+  what the reference does. `wireToggles()` skips titles with no key mapping, so it is
+  inert for free.
+- Evidence: settings audit 19/19, row order read back from the DOM group for group,
+  screenshots at 390/768/1440 in `docs/parity/ug026-*`, tsc 0, vitest 676/676, build 0.
+- ug000018 stays held; this touched one row of the shipped shell and did not start
+  the card.

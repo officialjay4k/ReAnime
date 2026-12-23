@@ -29,13 +29,22 @@ const settings = async () => {
 	return await res.json().catch(() => ({}));
 };
 const base = await settings();
-check('settings payload reads', Object.keys(base ?? {}).length > 8, `keys=${Object.keys(base ?? {}).length}`);
+check(
+	'settings payload reads',
+	Object.keys(base ?? {}).length > 8,
+	`keys=${Object.keys(base ?? {}).length}`
+);
 
 const { chromium } = await import('playwright');
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
 await ctx.addCookies([
-	{ name: cookie.split('=')[0], value: cookie.slice(cookie.indexOf('=') + 1), domain: '127.0.0.1', path: '/' }
+	{
+		name: cookie.split('=')[0],
+		value: cookie.slice(cookie.indexOf('=') + 1),
+		domain: '127.0.0.1',
+		path: '/'
+	}
 ]);
 const page = await ctx.newPage();
 await page.goto(BASE + '/profile/preferences', { waitUntil: 'networkidle' });
@@ -60,8 +69,7 @@ const SERVER_TOGGLES = [
 	['Default to Dubbed', 'defaultLang'],
 	['Show comments', 'showComments'],
 	['Friend activity', 'friendActivity'],
-	['News', 'notifNews'],
-	['Friend requests', 'notifFriends']
+	['News', 'notifNews']
 ];
 
 for (const [title, key] of SERVER_TOGGLES) {
@@ -81,8 +89,9 @@ for (const [title, key] of SERVER_TOGGLES) {
 const DEVICE_TOGGLES = [
 	['Anime titles', 'project_r_romaji_titles'],
 	['Dim watched episodes', 'project_r_dim_watched'],
-	['Global chat', 'project_r_chat_visible'],
-	['Disable Ads', 'disable_ads']
+	// The reference's bundle only ever carries project_r_global_chat, and its
+	// "Disable Ads" switch is inert: it writes no key at all.
+	['Global chat', 'project_r_global_chat']
 ];
 
 for (const [title, storageKey] of DEVICE_TOGGLES) {
@@ -99,6 +108,45 @@ for (const [title, storageKey] of DEVICE_TOGGLES) {
 		`${title} → ${storageKey}`,
 		flipped !== before && persisted === flipped,
 		`before=${before} flipped=${flipped} afterReload=${persisted}`
+	);
+}
+
+/**
+ * "Disable Ads" is inert on the reference: the switch does not move, no key is
+ * written and nothing is called (captures/prefs-in.html has the row, the bundle has
+ * no ads key). Assert the inertness rather than inventing a storage key for it.
+ */
+{
+	const row = page
+		.locator('.pref-item', { has: page.locator('h3:text-is("Disable Ads")') })
+		.first();
+	const exists = await row.count();
+	const keyBefore = await page.evaluate(() =>
+		Object.keys(localStorage)
+			.filter((k) => /ads/i.test(k))
+			.sort()
+			.join(',')
+	);
+	const pressedBefore = exists
+		? await row.locator('.toggle-switch').first().getAttribute('aria-pressed')
+		: null;
+	if (exists) {
+		await row.locator('.toggle-switch').first().click();
+		await page.waitForTimeout(400);
+	}
+	const keyAfter = await page.evaluate(() =>
+		Object.keys(localStorage)
+			.filter((k) => /ads/i.test(k))
+			.sort()
+			.join(',')
+	);
+	const pressedAfter = exists
+		? await row.locator('.toggle-switch').first().getAttribute('aria-pressed')
+		: null;
+	check(
+		'Disable Ads stays inert',
+		exists > 0 && keyBefore === keyAfter && pressedBefore === pressedAfter,
+		`exists=${exists} keys "${keyAfter}" pressed ${pressedBefore}→${pressedAfter}`
 	);
 }
 
@@ -138,7 +186,10 @@ for (const [group, key, label, value] of TIERS) {
 	const after = (await settings())?.[key];
 	if (exists && before && before !== value) {
 		const back = before === 'friends' ? 'Friends' : before === 'private' ? 'Nobody' : 'Everyone';
-		await page.locator(`[aria-label="${group}"] button[role="radio"]`, { hasText: back }).first().click();
+		await page
+			.locator(`[aria-label="${group}"] button[role="radio"]`, { hasText: back })
+			.first()
+			.click();
 		await page.waitForTimeout(400);
 	}
 	check(`${key} → ${value}`, exists > 0 && after === value, `exists=${exists} ${before}→${after}`);

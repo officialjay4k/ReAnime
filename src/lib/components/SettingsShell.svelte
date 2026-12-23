@@ -23,30 +23,30 @@
 
 	const sections = ['account', 'preferences', 'sync', 'security'] as const;
 
-// scroll-spy: the rail marks whichever section the reader is in. The old observer
-// used the settings column as its root, but the page scrolls on the window, so the
-// highlight never moved; reading the scroll position is what tracks it.
-$effect(() => {
-	if (typeof window === 'undefined') return;
-	const blocks = [...document.querySelectorAll<HTMLElement>('.settings-main .settings-section')];
-	const items = [...document.querySelectorAll<HTMLElement>('.sidebar-nav-item')];
-	if (!blocks.length || !items.length) return;
-	const mark = () => {
-		const line = window.scrollY + 160;
-		let active = 0;
-		blocks.forEach((block, i) => {
-			if (block.getBoundingClientRect().top + window.scrollY <= line) active = i;
-		});
-		items.forEach((item, i) => item.classList.toggle('active', i === active));
-	};
-	mark();
-	window.addEventListener('scroll', mark, { passive: true });
-	window.addEventListener('resize', mark);
-	return () => {
-		window.removeEventListener('scroll', mark);
-		window.removeEventListener('resize', mark);
-	};
-});
+	// scroll-spy: the rail marks whichever section the reader is in. The old observer
+	// used the settings column as its root, but the page scrolls on the window, so the
+	// highlight never moved; reading the scroll position is what tracks it.
+	$effect(() => {
+		if (typeof window === 'undefined') return;
+		const blocks = [...document.querySelectorAll<HTMLElement>('.settings-main .settings-section')];
+		const items = [...document.querySelectorAll<HTMLElement>('.sidebar-nav-item')];
+		if (!blocks.length || !items.length) return;
+		const mark = () => {
+			const line = window.scrollY + 160;
+			let active = 0;
+			blocks.forEach((block, i) => {
+				if (block.getBoundingClientRect().top + window.scrollY <= line) active = i;
+			});
+			items.forEach((item, i) => item.classList.toggle('active', i === active));
+		};
+		mark();
+		window.addEventListener('scroll', mark, { passive: true });
+		window.addEventListener('resize', mark);
+		return () => {
+			window.removeEventListener('scroll', mark);
+			window.removeEventListener('resize', mark);
+		};
+	});
 
 	type Section = (typeof sections)[number];
 	const titles: Record<Section, string> = {
@@ -1025,7 +1025,7 @@ $effect(() => {
 				class="settings-section c-vqvdfg"
 				style="position: relative;"
 			>
-								<div
+				<div
 					class="section-inner c-vqvdfg"
 					class:blur-content={false}
 					inert={false}
@@ -1275,7 +1275,11 @@ $effect(() => {
 							<p class="settings-lock-sub c-vqvdfg">
 								Please connect your account to change these settings.
 							</p>
-							<button type="button" class="settings-lock-btn c-vqvdfg" onclick={() => (ui.authOpen = true)}>Sign In</button>
+							<button
+								type="button"
+								class="settings-lock-btn c-vqvdfg"
+								onclick={() => (ui.authOpen = true)}>Sign In</button
+							>
 						</div>
 					</div>
 				{/if}
@@ -1437,6 +1441,17 @@ $effect(() => {
 									aria-label="Toggle Anime titles"
 									class="toggle-switch c-vqvdfg"><span class="toggle-thumb c-vqvdfg"></span></button
 								> <span class="pref-label c-vqvdfg">Romaji titles</span>
+							</div>
+						</div>
+						<div class="pref-item c-vqvdfg">
+							<div class="pref-desc c-vqvdfg">
+								<h3>Disable Ads</h3>
+								<p>We only show ads to keep the site running.</p>
+							</div>
+							<div class="pref-control c-vqvdfg">
+								<button type="button" aria-label="Toggle Disable Ads" class="toggle-switch c-vqvdfg"
+									><span class="toggle-thumb c-vqvdfg"></span></button
+								> <span class="pref-label c-vqvdfg">Disable Ads</span>
 							</div>
 						</div>
 						<h2 class="pref-group-title c-vqvdfg">Notifications</h2>
@@ -1795,19 +1810,32 @@ $effect(() => {
 				style="position: relative;"
 			>
 				{#if !signedIn}
-						<div class="settings-lock xmas-caps c-vqvdfg">
-							<div class="settings-lock-inner c-vqvdfg">
-								<span class="settings-lock-icon c-vqvdfg" aria-hidden="true">
-									<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-										<rect x="4" y="10" width="16" height="11" rx="2" />
-										<path d="M8 10V7a4 4 0 0 1 8 0v3" />
-									</svg>
-								</span>
-								<p class="settings-lock-title c-vqvdfg">Sign in required</p>
-								<p class="settings-lock-sub c-vqvdfg">Please connect your account to change these settings.</p>
-								<button type="button" class="settings-lock-btn c-vqvdfg" onclick={() => (ui.authOpen = true)}>Sign In</button>
-							</div>
+					<div class="settings-lock xmas-caps c-vqvdfg">
+						<div class="settings-lock-inner c-vqvdfg">
+							<span class="settings-lock-icon c-vqvdfg" aria-hidden="true">
+								<svg
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="2"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+								>
+									<rect x="4" y="10" width="16" height="11" rx="2" />
+									<path d="M8 10V7a4 4 0 0 1 8 0v3" />
+								</svg>
+							</span>
+							<p class="settings-lock-title c-vqvdfg">Sign in required</p>
+							<p class="settings-lock-sub c-vqvdfg">
+								Please connect your account to change these settings.
+							</p>
+							<button
+								type="button"
+								class="settings-lock-btn c-vqvdfg"
+								onclick={() => (ui.authOpen = true)}>Sign In</button
+							>
 						</div>
+					</div>
 				{/if}
 				<div
 					class="section-inner c-vqvdfg"
@@ -2139,19 +2167,32 @@ $effect(() => {
 				style="position: relative;"
 			>
 				{#if !signedIn}
-						<div class="settings-lock xmas-caps c-vqvdfg">
-							<div class="settings-lock-inner c-vqvdfg">
-								<span class="settings-lock-icon c-vqvdfg" aria-hidden="true">
-									<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-										<rect x="4" y="10" width="16" height="11" rx="2" />
-										<path d="M8 10V7a4 4 0 0 1 8 0v3" />
-									</svg>
-								</span>
-								<p class="settings-lock-title c-vqvdfg">Sign in required</p>
-								<p class="settings-lock-sub c-vqvdfg">Please connect your account to change these settings.</p>
-								<button type="button" class="settings-lock-btn c-vqvdfg" onclick={() => (ui.authOpen = true)}>Sign In</button>
-							</div>
+					<div class="settings-lock xmas-caps c-vqvdfg">
+						<div class="settings-lock-inner c-vqvdfg">
+							<span class="settings-lock-icon c-vqvdfg" aria-hidden="true">
+								<svg
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="2"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+								>
+									<rect x="4" y="10" width="16" height="11" rx="2" />
+									<path d="M8 10V7a4 4 0 0 1 8 0v3" />
+								</svg>
+							</span>
+							<p class="settings-lock-title c-vqvdfg">Sign in required</p>
+							<p class="settings-lock-sub c-vqvdfg">
+								Please connect your account to change these settings.
+							</p>
+							<button
+								type="button"
+								class="settings-lock-btn c-vqvdfg"
+								onclick={() => (ui.authOpen = true)}>Sign In</button
+							>
 						</div>
+					</div>
 				{/if}
 				<div
 					class="section-inner c-vqvdfg"
