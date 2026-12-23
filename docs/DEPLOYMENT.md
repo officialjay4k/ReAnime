@@ -1,9 +1,19 @@
 # Deployment — Re:ANIME clone on ch.4kun.top
 
-Live: <https://ch.4kun.top>. Vercel serves it (`server: Vercel`,
-`x-vercel-id: cle1::iad1::…`, functions in `iad1`). The project linked in
-`.vercel/project.json` is `reanime0` (`prj_uqV4Oe4Of47gG4vKKQVSnuM7S479`,
-team `team_v8U6h0qENZYX1eR0yQnDrNb8`), framework `sveltekit-1`, Node 26.x.
+Live: <https://ch.4kun.top>. **Cloudflare serves it, not Vercel.** The name
+resolves to Cloudflare's anycast addresses (`104.21.x`, `172.67.x`) and the
+Worker `cloudhubv2-app` (`workers/entry.js`, `wrangler.toml`) runs the
+`adapter-cloudflare` build of this app. Vercel still builds every push and still
+holds `ch.4kun.top` as a project domain (`reanime0`,
+`prj_uqV4Oe4Of47gG4vKKQVSnuM7S479`, `team_v8U6h0qENZYX1eR0yQnDrNb8`), but DNS
+never reaches it, so **a Vercel deployment changing nothing about the live site
+is expected**: on 2026-12-23 a Vercel build of `e6310a0` was READY while
+`ch.4kun.top` kept serving `3c2bec7` — the Worker's compiled snapshot — until
+`npm run deploy` shipped it.
+
+Read `GET /api/v1/health` → `build.commit` to learn what the Worker runs, and
+`scripts/verify-deploy.mjs` (run at the end of `npm run deploy`) to prove the
+bundle and every immutable file it names came from this checkout.
 
 ## Topology
 
@@ -33,8 +43,17 @@ components and emits `.svelte-kit/output` plus `.vercel/output`.
 ## Deploy
 
 ```
+npm run deploy           # build:cf + wrangler deploy + verify-deploy
+```
+
+That is the only path that changes what a visitor receives. It needs
+`CLOUDFLARE_API_TOKEN` (Workers Scripts: Edit) and
+`CLOUDFLARE_ACCOUNT_ID=4ab0504b25174d8116bfb9d014b580d8`; `scripts/deploy.mjs`
+accepts the credential under either name.
+
+```
 vercel --prod            # requires `vercel login` or VERCEL_TOKEN
-git push origin main     # only deploys if the project has a Git integration
+git push origin main     # Vercel builds it; ch.4kun.top does not change
 ```
 
 Pushes usually do not deploy this project. `GET

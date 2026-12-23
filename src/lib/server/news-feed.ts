@@ -40,7 +40,9 @@ const TTL_MS = 15 * 60 * 1000;
 const EMPTY_TTL_MS = 30 * 1000;
 
 let cache: { at: number; items: FeedArticle[] } = { at: 0, items: [] };
-let inflight: Promise<FeedArticle[]> | null = null;
+// Plain data, never a promise: a promise started by a request that has answered
+// cannot settle in another request on Workers, and awaiting it fails the call.
+let inflight: { value?: FeedArticle[] } | null = null;
 
 // Workers cancel the I/O of a finished request, so background work has to be handed
 // to the platform through waitUntil or it never settles.
@@ -319,36 +321,43 @@ const writeEdge = (items: FeedArticle[]): void => {
 	if (inlineFeeds) keepAlive?.(put);
 };
 
-const refresh = (): Promise<FeedArticle[]> => {
-	if (inflight) return inflight;
-	inflight = loadFeeds()
-		.then((items) => {
-			if (!items.length) {
-				cache = { at: Date.now(), items: cache.items };
-				return cache.items;
-			}
-			cache = { at: Date.now(), items };
-			writeEdge(items);
-			writeStore(cache.at, items);
-			// The publisher pages behind the images are the slow half. The list is
-			// already cached and served before they are touched.
-			const filled = enrichImages(items).then((done) => {
-				cache = { at: cache.at, items: done };
-				writeEdge(done);
-				writeStore(cache.at, done);
-			});
-			filled.catch(() => {});
-			if (inlineFeeds) keepAlive?.(filled);
-			return cache.items;
-		})
-		.catch(() => {
+const refresh = async (): Promise<FeedArticle[]> => {
+	const running = inflight;
+	if (running) {
+		// Wait on our own timers for the answer another request is building.
+		const until = Date.now() + 8_000;
+		while (!running.value && inflight === running && Date.now() < until) {
+			await new Promise((resolve) => setTimeout(resolve, 50));
+		}
+		return running.value ?? cache.items;
+	}
+	const entry: { value?: FeedArticle[] } = {};
+	inflight = entry;
+	try {
+		const items = await loadFeeds();
+		if (!items.length) {
 			cache = { at: Date.now(), items: cache.items };
-			return cache.items;
-		})
-		.finally(() => {
-			inflight = null;
+			return (entry.value = cache.items);
+		}
+		cache = { at: Date.now(), items };
+		writeEdge(items);
+		writeStore(cache.at, items);
+		// The publisher pages behind the images are the slow half. The list is
+		// already cached and served before they are touched.
+		const filled = enrichImages(items).then((done) => {
+			cache = { at: cache.at, items: done };
+			writeEdge(done);
+			writeStore(cache.at, done);
 		});
-	return inflight;
+		filled.catch(() => {});
+		if (inlineFeeds) keepAlive?.(filled);
+		return (entry.value = cache.items);
+	} catch {
+		cache = { at: Date.now(), items: cache.items };
+		return (entry.value = cache.items);
+	} finally {
+		if (inflight === entry) inflight = null;
+	}
 };
 
 /**

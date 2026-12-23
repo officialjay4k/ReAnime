@@ -1743,9 +1743,12 @@ export async function flush(): Promise<void> {
 		// reading `pending` once let a response leave before its own change committed.
 		if (dirty && !pending) schedule();
 		// Bounded: a database that stopped answering must not hold the response open.
+		// Polled rather than raced on `pending`: that promise may belong to a request
+		// that has already answered, and on Workers awaiting it here throws instead of
+		// settling, which failed the whole call.
 		const until = Date.now() + 2_500;
 		while (pending && Date.now() < until) {
-			await Promise.race([pending, new Promise((r) => setTimeout(r, 250))]);
+			await new Promise((r) => setTimeout(r, 100));
 		}
 		// The scheduler can still hold this request's change (it was mid-commit when the
 		// wait expired). One direct attempt before the response beats answering 200 for a

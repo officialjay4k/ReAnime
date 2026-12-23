@@ -84,9 +84,27 @@ const PROVIDERS: {
 	}
 ];
 
-// One process answers every viewer, so an identical resolve that is already running is
-// shared instead of scraping the same host twice.
-const inflight = new Map<string, Promise<V1Answer | V1Failure>>();
+/**
+ * An identical resolve that is already running is shared instead of scraping the same
+ * host twice. The entry holds plain data, never a promise: on Workers a promise created
+ * by a request that has since answered can never settle in another request, and awaiting
+ * it fails the whole call ("This promise was created by a request that has since ended").
+ * A follower polls the entry with its own timers instead, which stay inside its request.
+ */
+const inflight = new Map<string, { started: number; value?: V1Answer | V1Failure }>();
+
+/** Waits for another request's answer without ever awaiting its promise. */
+async function waitForEntry(
+	entry: { started: number; value?: V1Answer | V1Failure },
+	ms: number
+): Promise<V1Answer | V1Failure | null> {
+	const until = Date.now() + ms;
+	while (Date.now() < until) {
+		if (entry.value) return entry.value;
+		await new Promise((resolve) => setTimeout(resolve, 25));
+	}
+	return entry.value ?? null;
+}
 // A host that failed three times in a row is skipped for half a minute, so a broken
 // provider costs nothing rather than costing its deadline on every request.
 const breakers = new Map<string, { fails: number; openUntil: number }>();
@@ -131,13 +149,19 @@ async function resolveOne(
 ): Promise<V1Answer | V1Failure> {
 	const key = `${name}:${anilistId}:${audio}:${episode}`;
 	const running = inflight.get(key);
-	if (running) return running;
+	if (running) {
+		const shared = await waitForEntry(running, deadline + 250);
+		// A leader whose request died leaves its entry unsettled; scraping here beats
+		// making this viewer wait for a promise that can no longer resolve.
+		if (shared) return shared;
+	}
 
 	const gate = breaker(name);
 	if (gate.openUntil > Date.now())
 		return { provider: name, error: 'circuit_open', ms: 0, status: 0 };
 
 	const started = Date.now();
+	const entry: { started: number; value?: V1Answer | V1Failure } = { started };
 	const task = (async (): Promise<V1Answer | V1Failure> => {
 		let timer: ReturnType<typeof setTimeout> | undefined;
 		try {
@@ -183,12 +207,17 @@ async function resolveOne(
 			};
 		} finally {
 			if (timer) clearTimeout(timer);
-			inflight.delete(key);
 		}
 	})();
 
-	inflight.set(key, task);
-	return task;
+	inflight.set(key, entry);
+	const answer = await task;
+	entry.value = answer;
+	// Kept just long enough for a follower that was already waiting to read it.
+	setTimeout(() => {
+		if (inflight.get(key) === entry && entry.value) inflight.delete(key);
+	}, 2_000);
+	return answer;
 }
 
 const isAnswer = (value: V1Answer | V1Failure): value is V1Answer => 'streams' in value;
