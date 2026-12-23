@@ -85,7 +85,7 @@ let flashIds = $state<string[]>([]);
 					const data = await res.json();
 					if (Array.isArray(data.messages)) {
 const next = data.messages.slice(-200);
-const fresh = ui.chatOpen ? [] : arrivedIds(messages.map((m) => m.id), next);
+const fresh = arrivedIds(messages.map((m) => m.id), next);
 messages = next;
 if (fresh.length) {
 flashIds = fresh;
