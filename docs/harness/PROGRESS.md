@@ -5640,3 +5640,51 @@ bundle answers on the sandbox host
   Screenshots `docs/parity/live-watch-*.png`.
 - **corrected** Pushes to `main` *do* deploy: the running build's commit matches `main`
   even though `vercel deploy` from the CLI is refused by the daily deployment quota.
+
+## 2026-12-16 — hero drag, logos, notice, settings locks
+
+Shipped to `main` in four pushes and confirmed on the live alias:
+
+| Item | Commit | Live evidence |
+|---|---|---|
+| Hero carousel drag (LMB only, grab cursor, one slide per drag, click swallowed) | `6bbe1bb` | `.hero-surface` cursor `grab` → `grabbing` while pressed; `aria-hidden` flips one slide per drag; no `transform` on the art layers during the drag |
+| Notice strip stops showing the admin form's own placeholders | `78a7243` | `grep -c "Testing notice"` on `/home` = 0; `/api/v1/site` reports `enabled:false` |
+| Auth dialog module contract left alone, tab request narrowed at the layout | `ba6b2ed` | `svelte-check` 0 errors in CI |
+| One lock card per settings section for guests | `92536ff` | Account/Sync/Security already had theirs; Preferences now blurs and shows "Sign in required" + Sign In |
+| Clearart logos resolve for capitalised titles | `03de306` | `/home` HTML carries 9 `clearart-shadow` images; Nia Liston (`rOqrplg…Pye.png`) renders on both art layers |
+
+The logo bug was a lookup bug, not a data bug: the map was keyed with capitals
+(`Nia Liston`, `The Apothecary Diaries Season 3`) while lookups lowercased the
+title, so those titles silently fell back to plain text. Keys are normalised
+once at module load, and a third pass matches a filed name found anywhere inside
+a longer title (`Nia Liston: The Merciless Maiden`).
+
+**Profile 3D/flip (ug000003) — not observed.** A 1440 probe of
+`https://reanime.cz/user/J5rdyn` finds zero `matrix3d`, `perspective`,
+`preserve-3d` or `backface-visibility` nodes at load and no card that flips, so
+there is nothing to copy. No flip was invented; the probe and screenshot are
+kept at `docs/parity/ref-profile-1440.png`.
+
+### 2026-12-16 — live verification of chat, snow and auth
+
+All three were already built; this pass proves them on `ch.4kun.top` rather than
+on localhost, and pins the evidence files.
+
+- **Global chat (ug000006) — works.** Bottom bar `button.gc-live` (1404×23 at
+  y≈972) opens the panel: it lifts to y≈540 with header `Global`, live count
+  `3 here`, rules/expand/close buttons, and existing messages (J5rdyn, 17:37).
+  The composer is present for a guest with placeholder `Sign in to chat`.
+  Screenshot `docs/parity/live-global-chat-1440.png`.
+- **Snow (ug000008) — works.** The header's `Switch the Christmas look on`
+  button sets `html` to `dark xmas` and mounts `.xs` with `xs-showers xs-deep`,
+  three tilted sheets (`.xs-far` at 0.60 opacity, `.xs-mid`, `.xs-near`) plus the
+  veil. Screenshot `docs/parity/live-snow-1440.png`.
+- **Auth dialog (ug000004/010/011) — opens and reads correctly.** The Settings
+  lock button opens one dialog (`Welcome back`, `Sign In` / `Create Account`
+  tabs, six inputs, `Forgot Password?`, `Sign up`), stacked above the chat-rules
+  sheet without either losing its own layer.
+- **Watch2Gether (ug000019) — page only.** `/watch2gether` answers 200 with the
+  `All / Live / Waiting / Ended / Friends' Rooms / My Rooms` tabs, but the
+  "flash" is a party-session effect: it needs a room in flight to observe, and
+  no room can be started from a guest session. There is no `flash` in the party
+  code to compare against the reference, so nothing was invented.
