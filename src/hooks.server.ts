@@ -10,6 +10,7 @@ import {
 	flush,
 	setInlineWrites,
 	setUrgentWrite,
+	readCommittedNow,
 	storeReady,
 	restoreSession
 } from '$lib/server/db';
@@ -191,10 +192,12 @@ export const handle: Handle = async ({ event, resolve }) => {
 			await deadline(refreshStore({ force: true }), 'refresh', 700);
 		}
 		// A signed-in request must not act on a copy another isolate already moved
-		// past: a stale copy makes a delete flap and a post write resurrect rows.
+		// past: a stale copy makes a delete flap, a post write resurrect rows and an
+		// edit vanish until something else refreshes. Read the committed document
+		// itself instead of comparing version numbers and hoping the copy is new.
 		if (storeReady() && event.cookies.get(TOKEN_COOKIE)) {
 			await deadline(flush(), 'pre-read-flush', 800).catch(() => {});
-			await deadline(refreshStore({ force: true }), 'read-refresh', 700).catch(() => {});
+			await deadline(readCommittedNow(), 'read-committed', 1_500).catch(() => {});
 		}
 		// A session this isolate has not seen yet is not a missing session: the sign-in
 		// may have been committed by another isolate a moment ago. Redis answers that
