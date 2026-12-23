@@ -5929,3 +5929,42 @@ new `.gc-msg` carried `is-flash` and its `::after` computed
   `HD-2` active and playing).
 - **board** `GET /api/board` answers 403 from this session, so `ug000022` / `ug000021` stay
   open on the board and are closed here on evidence.
+
+## 2026-12-23 (ug000017 comments — closed)
+
+Six faults behind "comments don't match reanime", each fixed at its cause and measured on the
+live build (`2d94b5a`):
+
+- **replies never nested.** The community reader `postComments` filtered the collection and
+  mapped every row flat, so `parent_id` was ignored on the endpoint the page actually calls
+  (`/community/posts/:slug/comments`). It now goes through the shared `commentsFor` assembly
+  (tree with `reply_count` + `replies`, cycle guard) that anime and episode comments already
+  used. Measured: API tree depth `0,1,2` for a three-level thread.
+- **replies hidden until clicked.** The collapse gate treated "no key yet" as closed. It is now
+  open unless explicitly closed (`repliesOpen[id] !== false`), with the chevron and the
+  Hide/View label following the same rule. Measured DOM: `comment-container` at depth 0, 1 and
+  2 for root, reply and reply-to-reply (`docs/parity/ug17-comments-desktop.png`,
+  `docs/parity/ug17-comments-mobile.png`).
+- **square avatars.** `Avatar` set `object-cover` on the picture but never a radius, so only the
+  wrapping anchor clipped — and the thread header's anchor had no `overflow-hidden` at all. The
+  picture and the initials fallback now carry `rounded-full`, and the header anchor clips.
+  Measured: image `border-radius: 3.35e7px` at 32 px inside a `rounded-full overflow-hidden`
+  box.
+- **frozen timestamps.** `relativeTime` ran once at render. A one-second ticker now recomputes
+  every visible row. Measured with the page left open: `6s ago` → `9s ago`.
+- **preview and posted body differed.** Both now render through the same `Markdown.svelte`
+  allowlist. Measured: preview `innerHTML` and the posted row's `innerHTML` are byte-identical
+  (`<strong>b</strong> <em>i</em> <code>c</code> <button class="spoiler …">`).
+- **More menu jumped.** It is a `transition:fly` from `y:-6`, `origin-top-right`. Measured
+  opacity across six frames after the click: `0.00 0.00 0.31 0.55 0.73 0.85`.
+
+Votes were already single-choice server-side and are now proven so live: `like` → `like`
+(toggle off) → `dislike` gives `aria-pressed` `true/false` → `false/false` → `false/true` with
+the count moving 1 → 0 → 1, never 2.
+
+`commentsFor` also accepts `parentId`, `parent_id` or `parentCommentId` on write, so a client
+that names the parent differently still nests.
+
+Gates: `svelte-check` 0 errors / 120 warnings, `vitest` 650 passed, `npm run build` green.
+Commits `9f518ad`, `772ca3b`, `2d94b5a` on `main`. Probe threads and their comments were
+deleted from production; `GET /api/v1/community/posts` lists no leftover probes.
