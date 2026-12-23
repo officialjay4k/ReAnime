@@ -491,6 +491,11 @@
     transition-timing-function: var(--tw-ease, var(--default-transition-timing-function));
     transition-duration: var(--tw-duration, var(--default-transition-duration));
   }
+  .transition-\[opacity\,filter\] {
+    transition-property: opacity,filter;
+    transition-timing-function: var(--tw-ease, var(--default-transition-timing-function));
+    transition-duration: var(--tw-duration, var(--default-transition-duration));
+  }
   .transition-\[transform\,filter\] {
     transition-property: transform,filter;
     transition-timing-function: var(--tw-ease, var(--default-transition-timing-function));
@@ -705,6 +710,14 @@
       --tw-shadow: 0 0 8px var(--tw-shadow-color, currentcolor);
       box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
     }
+    :is(:where(.group):hover .group-hover\:blur-\[3px\]) {
+      --tw-blur: blur(3px);
+      filter: var(--tw-blur, ) var(--tw-brightness, ) var(--tw-contrast, ) var(--tw-grayscale, ) var(--tw-hue-rotate, ) var(--tw-invert, ) var(--tw-saturate, ) var(--tw-sepia, ) var(--tw-drop-shadow, );
+    }
+    :is(:where(.group):hover .group-hover\:brightness-90) {
+      --tw-brightness: brightness(90%);
+      filter: var(--tw-blur, ) var(--tw-brightness, ) var(--tw-contrast, ) var(--tw-grayscale, ) var(--tw-hue-rotate, ) var(--tw-invert, ) var(--tw-saturate, ) var(--tw-sepia, ) var(--tw-drop-shadow, );
+    }
     :is(:where(.group):hover .group-hover\:brightness-\[0\.55\]) {
       --tw-brightness: brightness(0.55);
       filter: var(--tw-blur, ) var(--tw-brightness, ) var(--tw-contrast, ) var(--tw-grayscale, ) var(--tw-hue-rotate, ) var(--tw-invert, ) var(--tw-saturate, ) var(--tw-sepia, ) var(--tw-drop-shadow, );
@@ -729,8 +742,13 @@
       --tw-drop-shadow: var(--tw-drop-shadow-size);
       filter: var(--tw-blur, ) var(--tw-brightness, ) var(--tw-contrast, ) var(--tw-grayscale, ) var(--tw-hue-rotate, ) var(--tw-invert, ) var(--tw-saturate, ) var(--tw-sepia, ) var(--tw-drop-shadow, );
     }
-    :is(:where(.group):hover .group-hover\:drop-shadow-\[0_0_20px_rgba\(202\,255\,9\,0\.45\)\]) {
-      --tw-drop-shadow-size: drop-shadow(0 0 20px var(--tw-drop-shadow-color, rgba(202,255,9,0.45)));
+    :is(:where(.group):hover .group-hover\:drop-shadow-\[0_0_22px_rgba\(94\,184\,255\,0\.8\)\]) {
+      --tw-drop-shadow-size: drop-shadow(0 0 22px var(--tw-drop-shadow-color, rgba(94,184,255,0.8)));
+      --tw-drop-shadow: var(--tw-drop-shadow-size);
+      filter: var(--tw-blur, ) var(--tw-brightness, ) var(--tw-contrast, ) var(--tw-grayscale, ) var(--tw-hue-rotate, ) var(--tw-invert, ) var(--tw-saturate, ) var(--tw-sepia, ) var(--tw-drop-shadow, );
+    }
+    :is(:where(.group):hover .group-hover\:drop-shadow-\[0_0_22px_rgba\(181\,132\,224\,0\.75\)\]) {
+      --tw-drop-shadow-size: drop-shadow(0 0 22px var(--tw-drop-shadow-color, rgba(181,132,224,0.75)));
       --tw-drop-shadow: var(--tw-drop-shadow-size);
       filter: var(--tw-blur, ) var(--tw-brightness, ) var(--tw-contrast, ) var(--tw-grayscale, ) var(--tw-hue-rotate, ) var(--tw-invert, ) var(--tw-saturate, ) var(--tw-sepia, ) var(--tw-drop-shadow, );
     }
@@ -861,6 +879,9 @@
     width: calc(var(--spacing) * 0.5);
   }
   @media (hover: hover) {
+    .hover\:scale-\[1\.045\]:hover {
+      scale: 1.045;
+    }
     .hover\:border-border:hover {
       border-color: var(--color-border);
     }
