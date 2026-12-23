@@ -5868,3 +5868,24 @@ new `.gc-msg` carried `is-flash` and its `::after` computed
   Previously the row vanished, which reads as a bug rather than an answer.
 - **local proof** ep4 `?lang=dub`: `SUB: HD-2,HD-1,HD-4,HD-7` / `DUB: DUB UNAVAILABLE` /
   `H-SUB: HD-3`, notice present. `docs/parity/local-dub-unavailable-1440.png`.
+
+### 2026-12-23 (h) — playback failure matrix, round one (live, signed in)
+- **run** `.tmp/playback-matrix.mjs` against `ch.4kun.top` with a signed-in storage state,
+  eight scenarios, screenshots in `docs/parity/matrix/`.
+- **5/8 passed**: sub ep1, dub ep3 (plays on HD-5), provider-switch storm, network-error
+  recovery, dub choice surviving a reload.
+- **bug found** an episode without a dub rendered no DUB row at all: the gate that hides a row
+  with no chips (`options.length || waiting`) was never widened to the unavailable chip, so the
+  new `DUB UNAVAILABLE` branch could not be reached. Fixed; ep4 `?lang=dub` now reads
+  `SUB HD-2 HD-1 HD-4 HD-7 / DUB: DUB UNAVAILABLE / H-SUB HD-3` with the notice above it.
+- **bug found (worse)** with the stream proxy unreachable, the watch card sat on
+  "Gathering providers.. fetching episode" forever: a resolve that never reached the network
+  never called `markAnswered`, so `gathering` stayed true and no retry existed. The track now
+  leaves the spinner, says "Couldn't reach the servers" with a Try again button, and retries
+  itself at 5 s / 12 s / 25 s. A player that loses its source does the same at 4 s, up to three
+  times, before asking for a click.
+- **local proof** cold outage with `**/api/v1/stream/**` aborted: error state at t+8 s, network
+  restored at t+21 s, playback resumed at t+45 s with no click
+  (`docs/parity/matrix/selfheal2-recovered.png`).
+- **not a product bug** the two identical server-row sets in the DOM are the mobile and desktop
+  cards (`lg:hidden` / `hidden lg:block`); one is always display:none.
