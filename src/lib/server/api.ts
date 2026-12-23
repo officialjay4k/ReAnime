@@ -1440,6 +1440,43 @@ const animeRating: Handler = (ctx) => {
  * Workers cannot be inspected directly, so the endpoint reports what the outbound
  * call actually returned — status and error name only, never the payload.
  */
+const diagUpstream: Handler = async () => {
+	const probes: Array<{ name: string; url: string; init?: RequestInit }> = [
+		{
+			name: 'anilist',
+			url: 'https://graphql.anilist.co',
+			init: {
+				method: 'POST',
+				headers: { 'content-type': 'application/json', accept: 'application/json' },
+				body: JSON.stringify({ query: 'query{Media(id:16498,type:ANIME){id}}' })
+			}
+		},
+		{ name: 'jikan-characters', url: 'https://api.jikan.moe/v4/anime/16498/characters' },
+		{ name: 'jikan-recommendations', url: 'https://api.jikan.moe/v4/anime/16498/recommendations' },
+		{ name: 'kitsu', url: 'https://kitsu.io/api/edge/anime/7442/characters?page%5Blimit%5D=1' }
+	];
+	const out: Record<string, unknown> = {};
+	for (const probe of probes) {
+		const started = Date.now();
+		try {
+			const res = await fetch(probe.url, { ...probe.init, signal: AbortSignal.timeout(8000) });
+			const text = await res.text();
+			out[probe.name] = {
+				status: res.status,
+				ms: Date.now() - started,
+				head: text.slice(0, 90)
+			};
+		} catch (error) {
+			out[probe.name] = {
+				error: (error as Error)?.name ?? 'unknown',
+				message: String((error as Error)?.message ?? '').slice(0, 90),
+				ms: Date.now() - started
+			};
+		}
+	}
+	return ok(out);
+};
+
 const diagAniList: Handler = async () => {
 	const started = Date.now();
 	try {
@@ -6275,6 +6312,7 @@ const ROUTES: [RegExp, Record<string, Handler>][] = [
 	[/^\/anime\/([^/]+)\/comments$/, { GET: animeComments }],
 	[/^\/anime\/([^/]+)\/rating$/, { GET: animeRating }],
 	[/^\/diag\/anilist$/, { GET: diagAniList }],
+	[/^\/diag\/upstream$/, { GET: diagUpstream }],
 	[/^\/anime\/([^/]+)\/characters$/, { GET: animeCharacters }],
 	[/^\/anime\/([^/]+)\/recommendations$/, { GET: animeRecommendations }],
 	[/^\/anime\/([^/]+)$/, { GET: animeDetail }],
