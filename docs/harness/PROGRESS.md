@@ -5996,3 +5996,27 @@ gamification bubble covering content at 390px; leftover audit accounts) are in
 Board card `51265137167` is done: owner `J5rdyn`, acceptance met, blocker none.
 There is no board API reachable from this sandbox, so the card row lives in
 `docs/harness/QUEUE-STATUS.md` for the Manager to sync.
+
+## 2026-12-23 — ug000024 + ug000025 closed
+
+- **done** Bell: scalar count, per-row read, mark-all, re-read on open, Escape
+  closes and refocuses, no stacking with the account menu. Probe
+  `scripts/audit-notifications-ug25.mjs` → 11/11 on live build `f61e549`.
+- **done** Rank badge: found the real cause of the giant empty circle — the
+  component had the reference art but not its stylesheet, so the SVG fell back
+  to 300x150. Fetched `RankTag.CniCcU_k.css` (4.8 kB) from
+  `https://reanime.cz/assets/immutable/assets/`, copied it verbatim, de-scoped,
+  restored the `w1` orbit list, the Radiant halo, the Eternal poster, aligned
+  `src/lib/tier.ts` to the reference's tier tokens, and deleted the community
+  page's hand-rolled badge. Probe `scripts/audit-rank-ug24.mjs` → 16/16
+  (54.2x20px at 1440 and 390, static art at Basic, no scroll jitter).
+- Live build `fad1ff0` (CI `verify` green, deploy verified by `/api/v1/health`).
+- **next**: nothing carried over from these two cards. Open from before:
+  public profile surface, leaderboard three-column clone, W2G verify, home
+  carousel truncation, Random.
+- **skipped**: the Eternal live canvas (`rt-bh` + `rt-live`, a separate chunk);
+  we keep the poster still. Unobservable — Eternal needs level 100.
+- **leak handled**: a throwaway probe file with the reference login was
+  accidentally committed in `f8cd35d`; history was rewritten (`34277ec`,
+  `fad1ff0`), the object pruned locally, and `main` force-pushed with lease.
+  No credential file is tracked now (`grep -r socoolgang` over the tree: none).
