@@ -308,12 +308,18 @@ export async function resolveAnime(id: string, knownId?: number): Promise<any | 
 	store[id] = anime;
 	write(join(dataDir(), 'anime-cache.json'), store);
 	const related = loadRelated();
-	related[id] = {
+	const entry = {
 		characters: { success: true, characters: anime.characters },
 		recommendations: {
 			recommendations: (media.recommendations?.nodes ?? []).map(recommendationRow)
 		}
 	};
+	related[id] = entry;
+	if (resolvedRelated.size >= RESOLVED_LIMIT) {
+		const oldest = resolvedRelated.keys().next().value;
+		if (oldest) resolvedRelated.delete(oldest);
+	}
+	resolvedRelated.set(id, entry);
 	write(join(dataDir(), 'anime-related-cache.json'), related);
 	return anime;
 }
@@ -325,10 +331,19 @@ export async function resolveAnime(id: string, knownId?: number): Promise<any | 
  * cache by id first.
  */
 export function cachedAnime(id: string): any | null {
-        return loadCache()[id] ?? null;
+	return loadCache()[id] ?? null;
 }
+
+/**
+ * Titles resolved in this isolate. The cache files below are the durable copy, but a
+ * Worker deployment has no writable disk: without this, the resolve that just paid for
+ * AniList data hands it to a file write that does nothing and the caller reads back
+ * nothing, so a cast looks genuinely empty.
+ */
+const resolvedRelated = new Map<string, RelatedCache[string]>();
+const RESOLVED_LIMIT = 200;
 
 /** Cast and recommendations for a title the mirror never captured. */
 export function remoteRelated(id: string): RelatedCache[string] | null {
-	return loadRelated()[id] ?? null;
+	return loadRelated()[id] ?? resolvedRelated.get(id) ?? null;
 }

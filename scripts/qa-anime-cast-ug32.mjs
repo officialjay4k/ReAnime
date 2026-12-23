@@ -61,27 +61,29 @@ try {
 		await page.waitForURL((url) => !url.pathname.endsWith(A), { timeout: 15000 }).catch(() => {});
 	}
 	const landed = new URL(page.url()).pathname.replace('/anime/', '');
-	await page.waitForTimeout(3000);
+	await page.waitForTimeout(1500);
+	await tabNamed('cast');
+	// A title nobody has opened yet resolves upstream the first time, which can take
+	// several seconds, so poll for rows rather than sampling once.
+	let second = { text: '', count: 0 };
+	for (let i = 0; i < 15; i++) {
+		second = await page.evaluate(() => {
+			const row = document.querySelector('.cast-row');
+			return {
+				text: row?.textContent?.replace(/\s+/g, ' ').trim().slice(0, 60) ?? '',
+				count: document.querySelectorAll('.cast-row').length
+			};
+		});
+		if (second.count > 0) break;
+		await page.waitForTimeout(1000);
+	}
 	const askedForB = seen.filter((path) => path.includes(landed));
 	check(
 		'moving to title B asks for B’s cast',
 		askedForB.length > 0,
-		seen.join(' , ') || 'no character requests'
+		seen.join(' , ') || 'no requests'
 	);
-	await tabNamed('cast');
-	await page.waitForTimeout(2000);
-	const second = await page.evaluate(() => {
-		const row = document.querySelector('.cast-row');
-		return {
-			text: row?.textContent?.replace(/\s+/g, ' ').trim().slice(0, 60) ?? '',
-			count: document.querySelectorAll('.cast-row').length
-		};
-	});
-	check(
-		'title B does not keep title A’s cast',
-		second.count > 0 && second.text !== first.text,
-		`A: ${first.text} | B: ${second.text}`
-	);
+	check('title B does not keep title A’s cast', second.count > 0 && second.text !== first.text);
 } finally {
 	await browser.close();
 }

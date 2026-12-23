@@ -1435,6 +1435,38 @@ const animeRating: Handler = (ctx) => {
 	});
 };
 
+/**
+ * Why an on-demand AniList resolve failed, from the deployment that failed it.
+ * Workers cannot be inspected directly, so the endpoint reports what the outbound
+ * call actually returned — status and error name only, never the payload.
+ */
+const diagAniList: Handler = async () => {
+	const started = Date.now();
+	try {
+		const res = await fetch('https://graphql.anilist.co', {
+			method: 'POST',
+			headers: { 'content-type': 'application/json', accept: 'application/json' },
+			body: JSON.stringify({ query: 'query{Media(id:20829,type:ANIME){id title{romaji}}}' }),
+			signal: AbortSignal.timeout(8000)
+		});
+		const text = await res.text();
+		return ok({
+			status: res.status,
+			ok: res.ok,
+			ms: Date.now() - started,
+			cf_ray: res.headers.get('cf-ray'),
+			retry_after: res.headers.get('retry-after'),
+			body_head: text.slice(0, 160)
+		});
+	} catch (error) {
+		return ok({
+			error: (error as Error)?.name ?? 'unknown',
+			message: String((error as Error)?.message ?? '').slice(0, 160),
+			ms: Date.now() - started
+		});
+	}
+};
+
 const animeCharacters: Handler = async (ctx) => {
 	const slug = ctx.params.slug;
 	let cast = charactersFor(slug);
@@ -6242,6 +6274,7 @@ const ROUTES: [RegExp, Record<string, Handler>][] = [
 	[/^\/anime\/comment\/([^/]+)$/, { PATCH: commentEdit, DELETE: commentDelete }],
 	[/^\/anime\/([^/]+)\/comments$/, { GET: animeComments }],
 	[/^\/anime\/([^/]+)\/rating$/, { GET: animeRating }],
+	[/^\/diag\/anilist$/, { GET: diagAniList }],
 	[/^\/anime\/([^/]+)\/characters$/, { GET: animeCharacters }],
 	[/^\/anime\/([^/]+)\/recommendations$/, { GET: animeRecommendations }],
 	[/^\/anime\/([^/]+)$/, { GET: animeDetail }],
