@@ -158,8 +158,12 @@
 			// reference player's own source does.
 			servers
 				.filter((s: any) => s.language === lang)
+				// A row whose playlist the resolver already fetched is a source that answered;
+				// the others are promises, and a dead first row costs the manifest timeout.
 				.sort(
-					(a: any, b: any) => Number(Boolean(b.thumbnails)) - Number(Boolean(a.thumbnails))
+					(a: any, b: any) =>
+						Number(Boolean(b.manifest)) - Number(Boolean(a.manifest)) ||
+						Number(Boolean(b.thumbnails)) - Number(Boolean(a.thumbnails))
 				)[0] ??
 			null
 	);
@@ -797,7 +801,9 @@
 	$effect(() => {
 		if (lang !== 'dub' || !sourceAudioLangs.length) return;
 		if (sourceAudioLangs.some((code) => /^en/i.test(code) || /eng|english|dub/i.test(code))) return;
-		const row = (servers as any[]).find((entry) => (entry.language ?? 'sub') === 'dub' && entry.hls);
+		const row = (servers as any[])
+			.filter((entry) => (entry.language ?? 'sub') === 'dub' && entry.hls)
+			.sort((a: any, b: any) => Number(Boolean(b.manifest)) - Number(Boolean(a.manifest)))[0];
 		if (!row || pinnedStream?.url === row.hls) return;
 		pinnedStream = { key: streamKey, url: String(row.hls), row };
 		pickedServer = String(row.id);
