@@ -109,7 +109,9 @@
 		dubTrackKey = key;
 		// The answer belongs to one episode: a fallback on episode four says nothing about five.
 		dubFallback = false;
-		dubAsked = lang === 'dub';
+		// The request is the evidence: an effect that runs after the fallback already moved
+		// `lang` to sub would otherwise conclude no dub was ever asked for and drop the row.
+		dubAsked = (data.langExplicit && data.lang === 'dub') || lang === 'dub';
 	});
 	let failure = $state('');
 	const done = new Set<string>();
@@ -335,7 +337,9 @@
 					const res = await get<any>(url, {
 						signal: AbortSignal.timeout(slow ? 24000 : attempt === 0 ? 3400 : 1900)
 					});
-					rows = res?.servers ?? [];
+					// A resolver that answers a dub request with subtitled rows has not answered for
+					// the dub: publishing those under the dub key hides the missing track.
+					rows = (res?.servers ?? []).filter((row: any) => (row.language ?? 'sub') === target);
 					reason = res?.error || '';
 					responded = true;
 					// The answer already carries the variant playlist, so the player starts on a
@@ -420,9 +424,11 @@
 				dubRetries.set(key, next);
 				if (dubTimer) clearTimeout(dubTimer);
 				dubTimer = setTimeout(() => void resolveLang('dub', last), last ? 4000 : 8000);
-			} else if (!responded) {
+			} else if (!responded && !(target === 'dub' && subRowReady())) {
 				// Nothing reached the network at all: keep the card out of the spinner and try again
 				// on its own, because a flaky provider host is the usual reason for this answer.
+				// A dub ask that ran out of time with the subtitled row already playing is an answer
+				// of its own: retrying it leaves the viewer on "Resolving…" indefinitely.
 				if (!failedKeys.includes(key)) failedKeys = [...failedKeys, key];
 				scheduleResolveRetry(key, target);
 			} else if (target === 'dub') {
