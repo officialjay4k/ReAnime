@@ -317,7 +317,7 @@
 							<img
 								class="sc-logo"
 								src={xmas.enabled ? '/logo-xmas-480.png' : '/logo-480.png'}
-								alt="Reanime Logo"
+								alt="CloudHub Logo"
 							/>
 							<div class="sc-foot-meta">
 								<span>Data_Link_Secure</span>
@@ -335,7 +335,7 @@
 							<img
 								class="sc-back-logo"
 								src={xmas.enabled ? '/logo-xmas-480.png' : '/logo-480.png'}
-								alt="Reanime Logo"
+								alt="CloudHub Logo"
 							/>
 							<div class="sc-rule sc-rule-center" aria-hidden="true">
 								<span></span><span></span><span></span>

@@ -144,7 +144,7 @@
 			/>
 			<img
 				src="/logo-480.png"
-				alt="ReAnime Logo"
+				alt="CloudHub Logo"
 				width="480"
 				height="174"
 				class="animate-fade-in mb-8 h-12 w-auto md:h-16 lg:h-20 c-w9o47p"
