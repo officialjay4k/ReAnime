@@ -41,6 +41,9 @@
 	const data = $derived(page.data as any);
 	const anime = $derived(data.anime);
 	const title = $derived(anime ? titleOf(anime, ui.romajiTitles) : 'Unknown Title');
+	// The loader fills an "Unknown Title" shell for ids the catalogue cannot resolve, so the
+	// empty id - not a missing object - is what says there is nothing to resolve.
+	const missingTitle = $derived(!anime?.anime_id);
 	const episodes = $derived<any[]>(data.episodes ?? []);
 	const epNumber = $derived(Number(data.ep) || 1);
 	const episode = $derived(episodes.find((e: any) => e.number === epNumber) ?? episodes[0]);
@@ -95,6 +98,8 @@
 		if (!answeredKeys.includes(key)) answeredKeys = [...answeredKeys, key];
 	};
 	let pendingKeys = $state<string[]>([]);
+	// A title the resolver does not know will not start answering: every further ask is spinner time.
+	let unknownTitle = $state(false);
 	// An episode link is a navigation, and resolution only starts once the new data lands.
 	// Without a flag the player sits on the old frame for a second and reads as dead.
 	let booting = $state(false);
@@ -306,6 +311,7 @@
 		prefill.some((entry: any) => (entry.language ?? 'sub') === 'sub' && entry.hls);
 
 	async function resolveLang(target: string, slow = false): Promise<void> {
+		if (unknownTitle) return;
 		const id = anime?.anime_id;
 		if (!id) return;
 		const key = `${id}:${epNumber}:${target}`;
@@ -367,7 +373,10 @@
 					const status = (error as { status?: number })?.status ?? 0;
 					// A 404 is the resolver answering "no such title": retrying it four more times
 					// is the twenty-second spinner a missing title used to show.
-					if (!resolveRetryable(status)) break;
+					if (!resolveRetryable(status)) {
+						unknownTitle = true;
+						break;
+					}
 				}
 
 				// Two empty dub answers beside a playable subtitled row mean this episode has
@@ -737,6 +746,7 @@
 	});
 
 	const scheduleResolveRetry = (key: string, target: string): void => {
+		if (unknownTitle) return;
 		const tries = resolveRetries.get(key) ?? 0;
 		if (tries >= 3) return;
 		resolveRetries.set(key, tries + 1);
@@ -816,6 +826,8 @@
 	const gatherKey = $derived(`${anime?.anime_id}:${epNumber}:${lang}`);
 	const gathering = $derived(
 		!STREAM &&
+			!missingTitle &&
+			!unknownTitle &&
 			(resolving ||
 				booting ||
 				pendingKeys.length > 0 ||
@@ -2297,7 +2309,17 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 							></div>
 							<div class="relative grid h-full place-items-center overflow-y-auto px-6 py-8">
 								<div class="max-w-md text-center">
-									{#if gathering}
+									{#if missingTitle}
+										<p class="text-base font-bold text-white">This title does not exist</p>
+										<p class="mt-1 text-xs leading-relaxed text-zinc-400">
+											The catalogue has no anime at this address. It may have been renamed or
+											removed.
+										</p>
+										<a
+											class="mt-4 inline-block rounded-md bg-primary px-4 py-2 text-xs font-semibold text-black transition hover:brightness-110"
+											href="/search">Search anime</a
+										>
+									{:else if gathering}
 										<p class="text-base font-bold text-white">Gathering providers..</p>
 										<p class="mt-1 text-xs leading-relaxed text-zinc-400">
 											{resolveStep}
