@@ -5736,3 +5736,14 @@ on localhost, and pins the evidence files.
   (300 × 100) and the Studio/Genres values ellipsize inside the card.
   `docs/parity/local-about-card-1440.png`, `local-about-context.png`.
 - **tests** 634/634, svelte-check 0 errors, lint 0 errors, `build:node` clean.
+
+- **Profile flip, deeper.** The reference profile was re-probed at 1440 and 390,
+  before and after hovering the avatar, banner, poster and card surfaces: zero
+  `matrix3d`, `preserve-3d`, `backface-visibility: hidden` or non-`none`
+  `perspective` nodes at either width. Ours renders none either, so the two match
+  by both being flat. Screenshot `docs/parity/ref-profile-1440.png`.
+- **ug000019, approaches 6 and 7.** The reference homepage exposes no sign-in
+  affordance at all: no `sign in` text node, no `a[href*="auth"|"login"]`, no
+  `[class*="signin"|"auth"]` element, and a JS click on the header control opens
+  no dialog and mounts no inputs. A signed-in reference session is not reachable
+  from here, so the in-room flash stays UNKNOWN.
