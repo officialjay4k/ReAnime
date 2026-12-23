@@ -1523,7 +1523,7 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 		<!-- A track with nothing behind it is not drawn at all, the way the reference
 		     drops a row it cannot fill; a track still being asked says so instead of
 		     inventing slots that may never exist. -->
-		{#if options.length || waiting}
+		{#if options.length || waiting || (audio === 'dub' && dubGone)}
 			<div class="flex w-full flex-row items-center gap-3">
 				<span
 					class="flex w-[70px] flex-shrink-0 flex-row items-center gap-1.5 text-xs font-bold tracking-wider whitespace-nowrap text-zinc-400"

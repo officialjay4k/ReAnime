@@ -1,0 +1,196 @@
+[
+  {
+    "name": "sub ep1 plays",
+    "ok": true,
+    "info": {
+      "ready": 4,
+      "t": 1,
+      "paused": false,
+      "rows": [
+        "SUB: HD-2,HD-1",
+        "DUB: HD-3,HD-4"
+      ],
+      "pressed": [
+        "Subtitles: on",
+        "Auto Play",
+        "Auto Next",
+        "HD-2",
+        "HD-2"
+      ],
+      "notice": null,
+      "busy": null
+    }
+  },
+  {
+    "name": "dub ep3 plays on a dub chip",
+    "ok": true,
+    "info": {
+      "ready": 4,
+      "t": 1,
+      "paused": false,
+      "rows": [
+        "SUB: HD-2,HD-1,HD-4,HD-7",
+        "DUB: HD-5,HD-6",
+        "H-SUB: HD-3"
+      ],
+      "pressed": [
+        "Subtitles: on",
+        "Auto Play",
+        "Auto Next",
+        "HD-5",
+        "HD-5"
+      ],
+      "notice": null,
+      "busy": null
+    }
+  },
+  {
+    "name": "no-dub episode: row says unavailable, sub plays",
+    "ok": false,
+    "info": {
+      "rows": [
+        "SUB: HD-2,HD-1,HD-4,HD-7",
+        "DUB: DUB UNAVAILABLE",
+        "H-SUB: HD-3"
+      ],
+      "notice": "No dub for this episode — playing the subtitled source.",
+      "ready": 0,
+      "t": 0
+    }
+  },
+  {
+    "name": "network error shows a state and recovers",
+    "ok": true,
+    "info": {
+      "during": {
+        "ready": 0,
+        "t": 0,
+        "paused": true,
+        "rows": [
+          "SUB: HD-2,HD-1,HD-3,HD-4",
+          "DUB: HD-3,HD-4"
+        ],
+        "pressed": [
+          "Subtitles: on",
+          "Auto Play",
+          "Auto Next",
+          "HD-2",
+          "HD-2"
+        ],
+        "notice": null,
+        "busy": "not responding"
+      },
+      "after": {
+        "ready": 4,
+        "t": 28,
+        "paused": false,
+        "rows": [
+          "SUB: HD-2,HD-1,HD-3,HD-4",
+          "DUB: HD-3,HD-4"
+        ],
+        "pressed": [
+          "Subtitles: on",
+          "Auto Play",
+          "Auto Next",
+          "HD-3",
+          "HD-3"
+        ],
+        "notice": null,
+        "busy": null
+      }
+    }
+  },
+  {
+    "name": "rapid episode switch ends playing ep4",
+    "ok": false,
+    "info": {
+      "url": "https://ch.4kun.top/watch/one-piece-xamk74?ep=1&lang=sub",
+      "s": {
+        "ready": 4,
+        "t": 93,
+        "paused": false,
+        "rows": [
+          "SUB: HD-2,HD-1,HD-3,HD-4",
+          "DUB: HD-5,HD-6"
+        ],
+        "pressed": [
+          "Subtitles: on",
+          "Auto Play",
+          "Auto Next",
+          "HD-2",
+          "HD-2"
+        ],
+        "notice": null,
+        "busy": null
+      }
+    }
+  },
+  {
+    "name": "rapid provider switch ends playing",
+    "ok": true,
+    "info": {
+      "ready": 4,
+      "t": 119,
+      "paused": false,
+      "rows": [
+        "SUB: HD-2,HD-1,HD-4,HD-7",
+        "DUB: HD-5,HD-6",
+        "H-SUB: HD-3"
+      ],
+      "pressed": [
+        "Subtitles: on",
+        "Auto Play",
+        "Auto Next",
+        "HD-4",
+        "HD-4"
+      ],
+      "notice": null,
+      "busy": null
+    }
+  },
+  {
+    "name": "mobile dub ep3 plays",
+    "ok": false,
+    "info": {
+      "ready": null,
+      "t": null,
+      "paused": null,
+      "rows": [
+        "SUB: HD-2,HD-1,HD-4,HD-7",
+        "DUB: HD-5,HD-6",
+        "H-SUB: HD-3"
+      ],
+      "pressed": [
+        "Auto Play",
+        "Auto Next",
+        "HD-5",
+        "HD-5"
+      ],
+      "notice": null,
+      "busy": null
+    }
+  },
+  {
+    "name": "dub choice survives reload",
+    "ok": true,
+    "info": {
+      "ready": 4,
+      "t": 3,
+      "paused": false,
+      "rows": [
+        "SUB: HD-2,HD-1,HD-4,HD-7",
+        "DUB: HD-5,HD-6",
+        "H-SUB: HD-3"
+      ],
+      "pressed": [
+        "Subtitles: on",
+        "Auto Play",
+        "Auto Next",
+        "HD-5",
+        "HD-5"
+      ],
+      "notice": null,
+      "busy": null
+    }
+  }
+]
