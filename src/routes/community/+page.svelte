@@ -248,31 +248,7 @@
 </svelte:head>
 
 {#snippet rankTag(item: any)}
-	{#if item.author_rt_class}
-		<span
-			class={item.author_rt_class}
-			style={`--rt-c: ${item.author_rt_color}; --rt-d: ${item.author_rt_delay};`}
-			title={item.author_rt_title}
-			aria-label={item.author_rt_title}
-		>
-			<span class="rt-w">
-				<svg aria-hidden="true" viewBox="0 0 30 24">
-					<circle
-						cx="15"
-						cy="12"
-						r="6.6"
-						fill="none"
-						stroke={item.author_rt_color}
-						stroke-opacity=".5"
-						stroke-width="1.2"
-					/>
-				</svg>
-				<span class="rt-lv">{item.author_level}</span>
-			</span>
-		</span>
-	{:else}
-		<RankTag level={item.author_level ?? 1} size="xs" />
-	{/if}
+	<RankTag level={item.author_level ?? 1} />
 {/snippet}
 
 <div
