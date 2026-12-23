@@ -5693,3 +5693,23 @@ on localhost, and pins the evidence files.
   `glow`, `sync` or `count` anywhere in the document, so the effect only exists
   inside a running room on the reference too. Logged UNKNOWN, not guessed;
   reference screenshot at `docs/parity/ref-watch2gether-1440.png`.
+
+### 2026-12-16 — profile path parity, lead determinism, w2g approaches
+
+- **Profile path (ug000003).** The reference serves profiles at `/user/J5rdyn`;
+  ours only answered `/@J5rdyn`, so `/user/J5rdyn` was a 404. The 713-line route
+  is now `src/lib/components/ProfilePage.svelte` with three-line shells at
+  `@[username]` and `user/[username]`, and the loader is shared. Live at
+  `6f351da`: `/user/J5rdyn` returns 200 with the real profile
+  (`LV 1 J5rdyn @J5rdyn Joined December 20, 2026 0 friends LEVEL 1 1,000 / 2,200 XP`),
+  `/@J5rdyn` unchanged. The 3D/flip itself has no reference behaviour to copy —
+  the ref page has zero `matrix3d`/`perspective`/`preserve-3d`/
+  `backface-visibility` nodes — so none was invented.
+- **Hero lead determinism.** Four cold loads of `/home` at 1440 all picked the
+  same lead (`9F7da…HE.png` = ONE PIECE), so the popularity-first ranking is
+  stable, not random.
+- **ug000019 w2g flash — UNKNOWN after five approaches:** guest page class scan
+  (`reanime.cz/watch2gether`, no `flash|pulse|glow|sync` classes), our own guest
+  page, `reanime.cz/login` (404), the header `Sign In` control (not clickable as
+  a button role), and `?auth=login` (no modal). The effect lives inside a running
+  room, which needs a signed-in reference session that could not be opened.
