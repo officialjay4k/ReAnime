@@ -106,11 +106,11 @@
 </script>
 
 <svelte:head>
-	<title>{thread?.title} — ReAnime Community</title>
+	<title>{thread?.title} — CloudHub Community</title>
 	<meta name="description" content={shareDescription} />
 	<link rel="canonical" href={shareUrl} />
 	<meta property="og:type" content="article" />
-	<meta property="og:site_name" content="ReAnime" />
+	<meta property="og:site_name" content="CloudHub" />
 	<meta property="og:title" content={thread?.title} />
 	<meta property="og:description" content={shareDescription} />
 	<meta property="og:url" content={shareUrl} />

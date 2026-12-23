@@ -1561,7 +1561,7 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 			skipIntroOn = autoskip;
 			skipOutroOn = autoskip;
 			persistPrefs({ skipIntro: autoskip, skipOutro: autoskip });
-		} else toasts.push('ReAnime', 'This control is not wired in the local build.', 'default');
+		} else toasts.push('CloudHub', 'This control is not wired in the local build.', 'default');
 	}
 
 	const active = (id: string) =>
@@ -1699,7 +1699,7 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 </script>
 
 <svelte:head>
-	<title>Watch {title} Episode {epNumber} Online Free | ReAnime</title>
+	<title>Watch {title} Episode {epNumber} Online Free | CloudHub</title>
 	{#if resolvePreload}
 		<link rel="preload" as="fetch" crossorigin="anonymous" href={resolvePreload} />
 	{:else if manifestPreload}
@@ -1708,7 +1708,7 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 	{/if}
 	<meta
 		name="description"
-		content="Watch {title} episode {epNumber} online in HD, subbed and dubbed, on ReAnime."
+		content="Watch {title} episode {epNumber} online in HD, subbed and dubbed, on CloudHub."
 	/>
 </svelte:head>
 

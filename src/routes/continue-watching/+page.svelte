@@ -18,7 +18,7 @@
 
 <svelte:head>
 	<meta name="robots" content="noindex" />
-	<title>Continue Watching | Re:ANIME</title>
+	<title>Continue Watching | CloudHub</title>
 </svelte:head>
 
 <div class="mx-auto max-w-6xl px-4 pt-20 pb-10">

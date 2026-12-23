@@ -17,7 +17,7 @@
 </script>
 
 <svelte:head>
-	<title>Guides | Re:ANIME</title>
+	<title>Guides | CloudHub</title>
 	<meta
 		name="description"
 		content="How the site works and how to get the most out of it. Search below or just browse."

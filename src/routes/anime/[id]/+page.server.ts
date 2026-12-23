@@ -62,16 +62,16 @@ function seoFor(anime: any, slug: string, origin: string) {
 	const heading = year > 0 ? `${name} (${year})` : name;
 	const genres = (Array.isArray(anime?.genres) ? anime.genres : []).slice(0, 4).join(', ');
 	const count = Number(anime?.episodes_total ?? 0);
-	const description = `Watch ${name} free online on Re:ANIME. Stream ${
+	const description = `Watch ${name} free online on CloudHub. Stream ${
 		genres ? `${genres} ` : ''
-	}anime with ${count} episodes in HD with English subs and dubs on reanime.to.`;
+	}anime with ${count} episodes in HD with English subs and dubs on CloudHub.`;
 	const image = String(
 		anime?.cover_image?.medium ?? anime?.cover_image?.large ?? anime?.cover_image?.extra_large ?? ''
 	);
 	return {
-		title: `${heading} - Watch Online Free | Re:ANIME`,
+		title: `${heading} - Watch Online Free | CloudHub`,
 		description,
-		keywords: `${name}, watch ${name} online free, ${genres}, reanime, reanime.to`,
+		keywords: `${name}, watch ${name} online free, ${genres}, cloudhub`,
 		canonical: `${origin}/anime/${slug}`,
 		image,
 		robots: 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1'
@@ -109,7 +109,7 @@ export const load: PageServerLoad = async ({ params, cookies, url }) => {
 				anime: rich,
 				resume: null,
 				discussions: mirrored.discussions ?? [],
-				seo: { title: `${rich.title?.user_preferred ?? params.id} — ReAnime` }
+				seo: { title: `${rich.title?.user_preferred ?? params.id} — CloudHub` }
 			};
 		}
 	} else if (!detail) {
@@ -119,7 +119,7 @@ export const load: PageServerLoad = async ({ params, cookies, url }) => {
 					anime: rich,
 					resume: null,
 					discussions: { posts: [], total: 0 },
-					seo: { title: `${rich.title?.user_preferred ?? params.id} — ReAnime` }
+					seo: { title: `${rich.title?.user_preferred ?? params.id} — CloudHub` }
 				}
 			: null;
 	}

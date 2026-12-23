@@ -3,7 +3,7 @@
 </script>
 
 <svelte:head>
-	<title>404 — Re:ANIME</title>
+	<title>404 — CloudHub</title>
 </svelte:head>
 
 <div class="-mt-16 flex min-h-screen items-center justify-center">

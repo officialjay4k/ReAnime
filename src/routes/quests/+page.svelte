@@ -40,7 +40,7 @@
 
 <svelte:head>
 	<meta name="robots" content="noindex" />
-	<title>Quests &amp; Rewards — ReAnime</title>
+	<title>Quests &amp; Rewards — CloudHub</title>
 </svelte:head>
 
 <div class="mx-auto max-w-3xl px-4 pt-20 pb-10">

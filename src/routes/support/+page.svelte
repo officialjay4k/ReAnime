@@ -30,7 +30,7 @@
 </script>
 
 <svelte:head>
-	<title>Support | Re:ANIME</title>
+	<title>Support | CloudHub</title>
 </svelte:head>
 
 <div class="mx-auto max-w-2xl px-4 pt-20 pb-10">

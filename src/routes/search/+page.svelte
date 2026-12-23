@@ -302,15 +302,15 @@
 </script>
 
 <svelte:head>
-	<title>Search Anime | Re:ANIME</title>
+	<title>Search Anime | CloudHub</title>
 	<meta
 		name="description"
-		content="Search thousands of anime by title, genre, season and year on Re:ANIME, then filter by format, status and episode count."
+		content="Search thousands of anime by title, genre, season and year on CloudHub, then filter by format, status and episode count."
 	/>
 </svelte:head>
 
 <div class="c-1lw77zl min-h-screen bg-black text-white">
-	<h1 class="c-1lw77zl sr-only">Search anime on Re:ANIME</h1>
+	<h1 class="c-1lw77zl sr-only">Search anime on CloudHub</h1>
 	<div class="c-1lw77zl min-h-screen xl:ml-1.5">
 		<div class="c-1lw77zl flex h-full w-full flex-col">
 			<div class="c-1lw77zl mt-3 border-b border-gray-800/50 px-4 pt-1 pb-4 lg:hidden">

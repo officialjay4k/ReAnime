@@ -57,7 +57,7 @@
 
 <svelte:head>
 	<meta name="robots" content="noindex" />
-	<title>My Lists · Re:ANIME</title>
+	<title>My Lists · CloudHub</title>
 </svelte:head>
 
 <div class="mx-auto max-w-6xl px-4 pt-20 pb-16">

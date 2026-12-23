@@ -123,7 +123,7 @@
 </script>
 
 <svelte:head>
-	<title>{room.name ?? 'Watch party'} — Re:ANIME</title>
+	<title>{room.name ?? 'Watch party'} — CloudHub</title>
 	<meta
 		name="description"
 		content={`Watch ${room.name ?? 'anime'} together with ${

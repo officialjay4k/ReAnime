@@ -102,14 +102,14 @@
 </script>
 
 <svelte:head>
-	<title>Re:ANIME — Stream Anime Free Online</title>
+	<title>CloudHub — Stream Anime Free Online</title>
 	<meta
 		name="description"
 		content="Watch free anime online in HD. Stream the latest seasonal hits, classic series, and everything in between — with no ads, no clutter, just anime."
 	/>
 	<meta property="og:type" content="website" />
-	<meta property="og:site_name" content="Re:ANIME" />
-	<meta property="og:title" content="Re:ANIME — Stream Anime Free Online" />
+	<meta property="og:site_name" content="CloudHub" />
+	<meta property="og:title" content="CloudHub — Stream Anime Free Online" />
 	<meta
 		property="og:description"
 		content="Watch free anime online in HD. Stream the latest seasonal hits, classic series, and everything in between — with no ads, no clutter, just anime."
@@ -312,7 +312,7 @@
 		<div class="grid items-center gap-16 md:grid-cols-[1fr_1fr] lg:gap-24 c-w9o47p">
 			<div class="c-w9o47p">
 				<h2 class="mb-4 text-xs font-black tracking-[0.3em] text-primary uppercase c-w9o47p">
-					About Re:ANIME
+					About CloudHub
 				</h2>
 				<p class="mb-8 text-2xl leading-tight font-light text-white lg:text-3xl c-w9o47p">
 					A quiet, high-performance portal that <span class="font-medium text-primary c-w9o47p"
@@ -325,7 +325,7 @@
 					essential for millions of fans worldwide.
 				</p>
 				<p class="text-sm leading-relaxed text-zinc-400 c-w9o47p">
-					Re:ANIME was built because the Internet has become too loud. Anime sites have become a
+					CloudHub was built because the Internet has become too loud. Anime sites have become a
 					minefield of ads, pop-ups, and clutter. We don't want your data. We don't want your
 					attention for anything other than the show you came to watch.
 				</p>
@@ -442,7 +442,7 @@
 			</div>
 			<div class="order-1 md:order-2 c-w9o47p">
 				<h2 class="mb-4 text-xs font-black tracking-[0.3em] text-primary uppercase c-w9o47p">
-					Why Re:ANIME?
+					Why CloudHub?
 				</h2>
 				<p class="mb-10 text-2xl leading-tight font-light text-white lg:text-3xl c-w9o47p">
 					Engineered for <span class="font-medium text-primary c-w9o47p">performance</span> and pure enjoyment.

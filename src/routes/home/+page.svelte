@@ -204,7 +204,7 @@
 </script>
 
 <svelte:head>
-	<title>Watch Latest Anime Episodes Free in HD | Re:ANIME</title>
+	<title>Watch Latest Anime Episodes Free in HD | CloudHub</title>
 	{#if heroArt.mobile}
 		<link
 			rel="preload"
@@ -230,7 +230,7 @@
 </svelte:head>
 
 <div class="-mt-16 pb-8 text-white">
-	<h1 class="sr-only">Watch the latest anime episodes free on Re:ANIME</h1>
+	<h1 class="sr-only">Watch the latest anime episodes free on CloudHub</h1>
 
 	<Hero slides={data.hero?.length ? data.hero : (data.homeData?.trending ?? [])} />
 

@@ -80,8 +80,8 @@
 
 <svelte:head>
 	<meta name="robots" content="noindex" />
-	<title>Friends · Re:ANIME</title>
-	<meta name="description" content="Manage your ReAnime friends, requests and blocked accounts." />
+	<title>Friends · CloudHub</title>
+	<meta name="description" content="Manage your CloudHub friends, requests and blocked accounts." />
 </svelte:head>
 
 <div class="relative sb-bleed-bg min-h-screen bg-[#06070a] text-gray-100">
