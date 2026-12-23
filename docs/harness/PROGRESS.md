@@ -6355,3 +6355,46 @@ production (`ug25local`, `bellmxzz01we`) with all ten sessions. `purge-test-data
 two accounts, their XP and aura rows and their sessions, `version 9526 -> 9527`, and the
 document is back to exactly `J5rdyn` and `owner`. Neither real account had a live session
 before the purge, so no sign-in was lost.
+
+## ug000026 — dub load speed (2026-12-23)
+
+**What was slow.** A dub watch page mounted the prefill source, then remounted the whole
+player two or three times as the dub rows and the background sweep landed. Every remount
+emptied the element and buffered again, so the dub first frame ran to 33.6 s (and 125.9 s
+on a cold provider). The manifests already carry both renditions (`#EXT-X-MEDIA … jpn`,
+`… eng`), so the row that was playing was usually the dub already — the swaps were the
+menu filling in, not a source change the viewer asked for.
+
+**Fix (code, not docs).**
+
+1. `src/routes/watch/[id]/+page.svelte` pins the playing source per episode and track
+   (`pinnedStream`). A resolved row that arrives later no longer replaces a source that is
+   already playing; only an explicit pick, a failover, or a source that cannot play the
+   requested track swaps it.
+2. `VideoPlayer.tsx` reports the rendition languages its manifest carries
+   (`onAudioTracks`), so the page can tell "this source has English" from "this source is
+   the other track". The dub swap now happens once, deliberately, and only when needed.
+3. The `{#key}` that mounts the player is keyed on the source actually playing
+   (`episode-lang-retry-STREAM`) instead of the auto-picked server id, so the card filling
+   in cannot tear the player down.
+4. Rows whose playlist the resolver already fetched (`manifest`) sort ahead of rows that
+   are only promised, so the first row is one that answered instead of one that costs the
+   8 s manifest timeout before the failover ladder moves.
+
+**Measured.**
+
+| where | before | after |
+| --- | --- | --- |
+| live `ch.4kun.top`, dub, signed in | 33.6 s (4 source loads), 125.9 s cold | — |
+| local node build, dub, signed in | 4 source loads, never settled | **5.6 s / 2.8 s / 3.2 s, 1 source load** |
+| local node build, sub, signed in | — | 23 s when the first rows are dead (failovers), 6 s when alive |
+| live, dub `one-piece-xamk74` ep5 | 13.6 s (1 swap) | 13.6 s / 14.4 s (1 swap) |
+| live, dub `jujutsu-kaisen` ep1 | 3 source loads | 3 → 2 loads, first swap at 2.9 s is the required sub→dub swap |
+
+The remaining live wait is provider health: `stream/availability` answers in 5.2 s,
+`resolve?lang=sub&all=1` in 6.6 s, and a dead row 502s at 10.8 s. The player logic no
+longer adds to it.
+
+**Verified.** `svelte-check` 0 errors; `vitest` 682 passed; 22-case playback audit on the
+local node build with a signed-in session (`qa-dub`); live `GET /api/v1/health` reports the
+deployed commit; live dub plays (screenshot `docs/parity/matrix/dub-speed-after-live.png`).
