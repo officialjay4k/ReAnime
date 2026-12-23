@@ -126,13 +126,19 @@ check(
 	`${probes.filter(Boolean).length}/9`
 );
 
-// the dead strip between trigger and panel is the classic miss
-const gapHit = await page.evaluate(
-	({ tx, ty, px }) =>
-		Boolean(document.elementFromPoint(px, ty - 1)?.closest('[role="menu"], button')),
-	{ tx: 0, ty: mBox.y, px: mBox.x + mBox.width / 2 }
+// A dead strip between the trigger and the panel is the classic miss: the pointer
+// crosses it, the outside-click shuts the menu, and the item is never reached.
+const tBox = await trigger.boundingBox();
+const gap = Math.round(mBox.y - (tBox.y + tBox.height));
+const aboveHit = await page.evaluate(
+	({ px, py }) => Boolean(document.elementFromPoint(px, py)?.closest('[role="menu"], button')),
+	{ px: mBox.x + mBox.width / 2, py: mBox.y - 2 }
 );
-check('no dead strip above the panel', gapHit, `y=${Math.round(mBox.y)}`);
+check(
+	'panel reaches its trigger',
+	gap <= 1 && (gap <= 0 || aboveHit),
+	`gap=${gap}px above=${aboveHit}`
+);
 
 // ---- one popup at a time
 await page.locator('button[aria-label="User Menu"]').click({ force: true });
@@ -160,7 +166,8 @@ check(
 );
 
 // outside click closes the open one
-await page.mouse.click(20, 700);
+// A quiet patch of the post header, well away from any control.
+await page.mouse.click(320, 150);
 await page.waitForTimeout(150);
 check(
 	'outside click closes it',
@@ -200,7 +207,7 @@ await page
 	.first()
 	.click();
 await page.waitForTimeout(900);
-const placeholder = page.locator(`#comment-${a} [data-row]`);
+const placeholder = page.locator(`#comment-${a} [data-row]`).first();
 const placeholderText = (await placeholder.innerText().catch(() => '')).replace(/\s+/g, ' ').trim();
 const childStill = await page.locator(`#comment-${b}`).count();
 const grandchildren = await page.locator(`#comment-${c}`).count();
