@@ -937,15 +937,20 @@
 							></div>
 							<button
 								class="group flex items-center gap-2 text-xs font-bold text-zinc-400 transition-colors hover:text-zinc-200"
-								aria-expanded={Boolean(repliesOpen[comment.id])}
+								aria-expanded={repliesOpen[comment.id] !== false}
 								onclick={() =>
-									(repliesOpen = { ...repliesOpen, [comment.id]: !repliesOpen[comment.id] })}
+									(repliesOpen = {
+										...repliesOpen,
+										[comment.id]: repliesOpen[comment.id] === false
+									})}
 							>
 								<div class="h-px w-3 bg-zinc-700 transition-colors group-hover:bg-zinc-400"></div>
 								<svg
 									viewBox="0 0 20 20"
 									fill="currentColor"
-									class="h-3 w-3 transition-transform {repliesOpen[comment.id] ? 'rotate-180' : ''}"
+									class="h-3 w-3 transition-transform {repliesOpen[comment.id] !== false
+										? 'rotate-180'
+										: ''}"
 									aria-hidden="true"
 									><path
 										fill-rule="evenodd"
@@ -953,12 +958,12 @@
 										clip-rule="evenodd"
 									></path></svg
 								>
-								{repliesOpen[comment.id] ? 'Hide' : 'View'}
+								{repliesOpen[comment.id] !== false ? 'Hide' : 'View'}
 								{(comment.replies ?? []).length}
 								{(comment.replies ?? []).length === 1 ? 'reply' : 'replies'}
 							</button>
 						</div>
-						{#if repliesOpen[comment.id]}
+						{#if repliesOpen[comment.id] !== false}
 							{#each comment.replies ?? [] as reply (reply.id)}
 								{@render commentRow(reply, true)}
 							{/each}
