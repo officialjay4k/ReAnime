@@ -1,4 +1,5 @@
 <script lang="ts">
+	import '$lib/vendor/ranked-name.css';
 	import { bandFor, nameplate, platePhase, waveCount } from '$lib/nameplates';
 	import { observeVisibility, quantizeStartTimes } from '$lib/motion';
 	import { tierForLevel } from '$lib/tier';
