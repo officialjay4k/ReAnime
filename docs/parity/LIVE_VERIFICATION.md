@@ -17,6 +17,8 @@ the deployed alias, not localhost. Screenshots sit next to this file as
 | 3D/flip constructs on the profile | 0 | 0 | 0 | ug000003 — the reference has 0 at 1440 and 390 too, hovering included |
 | Console errors | none | none | none | — |
 
+| New chat message pulses (`is-flash`) | applies, `c-87anbi-gc-flash 1.4s` | same rule | same rule | ug000019 |
+
 ## How each ticket was closed
 
 - **ug000005** — drag advances exactly one slide, swallow-click after a drag,
@@ -29,6 +31,11 @@ the deployed alias, not localhost. Screenshots sit next to this file as
   mounts `.xs xs-showers xs-deep` with three tilted sheets after the header
   Christmas button sets `html="dark xmas"`, and the auth dialog opens from a
   settings lock with both tabs, six inputs and `Forgot Password?`.
-- **ug000019** — UNKNOWN. Seven approaches (guest class scans on both sites,
-  `/login`, button role, `?auth=login`, JS click, markup sweep) never reach a
-  signed-in reference room; the flash only exists inside one.
+- **ug000019** — **done, by reading the reference stylesheet instead of its DOM.**
+  `/watch2gether` links 14 CSS files; `0.D4djxAG8.css` carries
+  `.gc-msg.is-flash::after{...animation:c-87anbi-gc-flash 1.4s ease-out both}`
+  with keyframes `0%{opacity:0}18%{opacity:.22}to{opacity:0}`. The rule was
+  already vendored here; only the trigger was missing. `ChatDock` now stamps it
+  on rows that arrive between polls (`src/lib/chat-flash.ts`) for 1.5 s. Live at
+  `8342d71`: a stubbed poll delta produced `flashed: 1` with computed
+  `animation: c-87anbi-gc-flash 1.4s` on the new row.

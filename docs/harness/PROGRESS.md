@@ -5812,3 +5812,9 @@ Tests: three cases on the helper (first batch, new id, unchanged list).
 - **note** repeated automated page loads from one IP get their segment requests throttled
   upstream, so a sweep of five loads in a row can read `readyState 0` on every source; a
   single clean load plays. Not a player regression — the same run replays fine.
+
+
+**ug000019 verified live at `8342d71`.** A Playwright route stub made the second
+poll of `/api/v1/chat/messages` return one extra row; sampled every 200 ms, the
+new `.gc-msg` carried `is-flash` and its `::after` computed
+`animation: c-87anbi-gc-flash 1.4s`, then dropped back to `none`. Card closed.
