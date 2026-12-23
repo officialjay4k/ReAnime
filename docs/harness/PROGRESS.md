@@ -5773,3 +5773,25 @@ on localhost, and pins the evidence files.
   and playback on the dub row reaches `readyState 4`, `currentTime 4`, `paused false`.
   `docs/parity/live-watch-slots-final-1440.png`. The owner's board could not be written from
   this session (its `X-Board-Key` is chat-only), so this file is the record of evidence.
+
+### 2026-12-16 — the "flash" is real, and it is the chat message pulse (ug000019)
+
+Pulled the reference's own stylesheet instead of guessing (`/watch2gether` links
+14 CSS files; the class lives in `0.D4djxAG8.css`):
+
+```
+.gc-msg.is-flash.c-87anbi:after{position:absolute;inset:0;background:var(--primary);
+  content:"";pointer-events:none;animation:c-87anbi-gc-flash 1.4s ease-out both}
+@keyframes c-87anbi-gc-flash{0%{opacity:0}18%{opacity:.22}to{opacity:0}}
+.gc-msg.is-flash.c-87anbi:after{animation:none}   /* prefers-reduced-motion */
+```
+
+The rule is already vendored in `src/lib/vendor/bundle.css`; what was missing was
+the trigger. `ChatDock` now watches its 4 s poll, marks ids that arrived since the
+previous batch (`$lib/chat-flash.ts`, ignoring the first batch and the same-list
+case) and stamps `is-flash` on those rows for 1.5 s — but only when the dock is
+closed, so a message you are already looking at does not pulse. The class is
+removed again after the reference's 1.4 s animation window.
+
+Tests: three cases on the helper (first batch, new id, unchanged list).
+637/637 tests, `svelte-check` 0 errors, build clean.

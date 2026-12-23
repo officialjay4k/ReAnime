@@ -2,6 +2,7 @@
 	import { FRAME_ART } from '$lib/cosmetics';
 	import { ui } from '$lib/stores/app.svelte';
 	import { post } from '$lib/api';
+import { arrivedIds } from '$lib/chat-flash';
 	import { toasts } from '$lib/stores/app.svelte';
 
 	let { user }: { user: any } = $props();
@@ -44,6 +45,7 @@
 	let settled = $state(false);
 	let online = $state(0);
 	let rulesOpen = $state(false);
+let flashIds = $state<string[]>([]);
 	let draft = $state('');
 	let scroller: HTMLDivElement | undefined = $state();
 	const open = $derived(ui.chatOpen);
@@ -81,7 +83,15 @@
 				});
 				if (res.ok) {
 					const data = await res.json();
-					if (Array.isArray(data.messages)) messages = data.messages.slice(-200);
+					if (Array.isArray(data.messages)) {
+const next = data.messages.slice(-200);
+const fresh = ui.chatOpen ? [] : arrivedIds(messages.map((m) => m.id), next);
+messages = next;
+if (fresh.length) {
+flashIds = fresh;
+setTimeout(() => (flashIds = []), 1500);
+}
+}
 					if (typeof data.online === 'number') online = data.online;
 				}
 			} catch {
@@ -379,7 +389,10 @@
 				<div class="gc-main c-87anbi">
 					<div class="gc-log c-87anbi" bind:this={scroller}>
 						{#each messages as m, __key (m.id + ':' + __key)}
-							<div class="gc-msg c-87anbi">
+							<div
+class="gc-msg c-87anbi"
+class:is-flash={flashIds.includes(String(m.id))}
+>
 								<div class="gc-av c-87anbi">
 									<span class="gc-av-fb c-87anbi">{(m.name || '?').slice(0, 1).toUpperCase()}</span>
 									{#if m.avatar}
