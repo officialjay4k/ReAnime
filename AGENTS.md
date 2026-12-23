@@ -407,6 +407,34 @@ Rules that follow:
 - A branch-precedence change inside a component is not extraction. Report it as
   what it is.
 
+## A component's CSS lives in its own asset, and the asset base is `/assets/` (2026-12-23)
+
+Copying a reference component's markup without its stylesheet gives a broken
+component that passes a DOM check: `RankTag.svelte` had the right `svg` art and
+no CSS, so the browser gave the SVG its default 300x150 box and the community
+list painted a 105px empty circle. Svelte scopes styles per component and the
+reference emits one CSS asset per component, named after it:
+
+    https://reanime.cz/assets/immutable/assets/RankTag.CniCcU_k.css
+    https://reanime.cz/assets/immutable/assets/RankedName.BGe71cyZ.css
+    https://reanime.cz/assets/immutable/assets/AvatarFrame.BkaCuedQ.css
+
+Every `<link rel="stylesheet">` in a saved page lists them, so the hash is in the
+HTML you already have. Two traps:
+
+- The asset base is `https://reanime.cz/assets/immutable/…`, **not**
+  `/_app/immutable/…`; `/_app/...` answers 404 with the app shell, and so does any
+  wrong guess, so check `http_code` and file size before trusting a download.
+- Scoped class names (`c-1htmi61`) appear in both markup and CSS. Strip them by
+  rewriting `.foo.c-hash` to `.foo`, `:where(.c-hash)` to nothing, and the
+  keyframe prefix `c-hash-rt-orbit` to `rt-orbit`, then delete rules whose
+  elements we do not render so `svelte-check` stays clean.
+
+Rule: before shipping a copied component, fetch its named CSS asset, and measure
+the result against the reference element (bounding box, computed font-size), not
+against a screenshot's impression. The reference `RankTag` is 50-76x20px at its
+default 10px size.
+
 ## HANDOFF — extraction priority queue (2026-12-16, HEAD 37b179e)
 
 Work in THIS order only. Verify each with Playwright + screenshots; no card is

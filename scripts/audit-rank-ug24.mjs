@@ -67,6 +67,12 @@ box: el.getBoundingClientRect().toJSON()
 });
 check(`${label}: the ring is the reference art`, shape.hasSvg && shape.kids.includes('circle'), shape.kids.join(','));
 check(`${label}: no CSS ring layer is left`, !shape.ring);
+// The reference measures 50-76px wide and 20px tall at its default 10px size.
+check(
+`${label}: the badge has the reference's size`,
+shape.box.height === 20 && shape.box.width >= 40 && shape.box.width <= 100,
+`${shape.box.width.toFixed(1)}x${shape.box.height}`
+);
 check(`${label}: nothing animates inside the badge`, shape.anims.length === 0, shape.anims.join(',') || 'static');
 
 // Six frames while the thread scrolls: the badge must keep its box and its pixels.
