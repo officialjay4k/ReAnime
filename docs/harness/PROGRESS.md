@@ -5833,3 +5833,10 @@ new `.gc-msg` carried `is-flash` and its `::after` computed
 - **done (local)** fresh load ep1 `SUB HD-2 HD-1 HD-3 HD-4 / DUB HD-5 HD-6`; rail ep1→ep2
   `SUB HD-2 HD-1 / DUB HD-5 HD-6 / H-SUB HD-3`; rail →ep3 `SUB HD-2 HD-1 HD-4 HD-7 / DUB HD-5
   HD-6 / H-SUB HD-3`; cold `?ep=2&lang=dub` identical to the rail click. 643 tests, 0 type errors.
+- **done (d2)** Numbering by arrival still split the two paths: a cold `?ep=3&lang=dub` read
+  `H-SUB HD-7` while a cold `?ep=3&lang=sub` read `H-SUB HD-3`, because providers answer in
+  whichever order they finish. `sortServerRows()` now orders the ladder by provider
+  preference (`PROVIDERS`) with a hardsub row after its provider's plain encode, and both
+  `/api/v1/watch` and `/api/v1/stream/resolve` number from that order. Local: cold ep1, rail
+  ep1→ep2, rail →ep3 and cold `?ep=2&lang=dub` all read `SUB HD-2 HD-1 HD-4 HD-7 / DUB HD-5
+  HD-6 / H-SUB HD-3`. 643 tests, 0 type errors.

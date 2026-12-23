@@ -32,7 +32,7 @@ import { providerAvailability, type ProviderAvailability } from '$lib/server/pro
 import { flattenManifest, upstreamOfRelay } from '$lib/server/flat-manifest';
 import { pinKey, readPin, readPinFresh, writePin } from '$lib/server/resolve-cache';
 import { dedupeTracks, mergeTracks, playlistKey } from '$lib/provider-list';
-import { SLOTS, numberServerRows } from '$lib/server-menu';
+import { SLOTS, numberServerRows, sortServerRows } from '$lib/server-menu';
 import { clearartFor } from '$lib/hero-art';
 import { isThrowawayEmail } from '$lib/server/email-guard';
 import { getEdgeCache } from '$lib/server/edge-cache';
@@ -2662,6 +2662,13 @@ const watchData: Handler = async (ctx) => {
 	// HD-5 on one episode and HD-3 on the next. Dubs keep the four names after the
 	// subtitle block and subtitles skip past them, so a chip means the same source on
 	// every episode.
+	// The ladder is sorted by provider preference first: providers answer in whichever
+	// order they finish, so numbering by arrival read one way cold and another after a click.
+	servers = sortServerRows(servers as { id: string; label: string; provider?: string | null }[], PROVIDERS) as typeof servers;
+	for (const row of servers) {
+		const dub = (row as { dub?: { id: string; label: string; provider?: string | null } }).dub;
+		if (dub) (row as { dub?: unknown }).dub = sortServerRows([dub], PROVIDERS)[0];
+	}
 	const dubCount = servers.filter((row) => (row as { dub?: unknown }).dub).length;
 	// Two names stay reserved for dubs even on an episode without one, so a subtitle chip
 	// keeps its number whether or not this episode has a dub row.
@@ -5604,7 +5611,7 @@ const streamResolve: Handler = async (ctx) => {
 				provider: playback.provider ?? null,
 				// The menu is numbered here, not by the providers: their ids move from
 				// episode to episode, so HD-5 would name a different source on the next one.
-				servers: numberServerRows(playback.servers as unknown as { id: string; label: string; language?: string }[], lang),
+				servers: numberServerRows(playback.servers as unknown as { id: string; label: string; language?: string }[], lang, PROVIDERS),
 				manifest,
 				flat,
 				cache: playback.cache ?? 'miss',
@@ -5625,7 +5632,7 @@ const streamResolve: Handler = async (ctx) => {
 	const shape = (playback: typeof sub, track: 'sub' | 'dub') => ({
 		success: playback.servers.length > 0,
 		provider: playback.provider ?? null,
-		servers: numberServerRows(playback.servers as unknown as { id: string; label: string }[], track),
+		servers: numberServerRows(playback.servers as unknown as { id: string; label: string }[], track, PROVIDERS),
 		cache: playback.cache ?? 'miss',
 		providers: playback.providers ?? null,
 		error: playback.error ?? null

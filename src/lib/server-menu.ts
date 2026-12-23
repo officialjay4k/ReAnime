@@ -10,6 +10,26 @@ export interface ServerRow {
 export const SLOTS = ['HD-2', 'HD-1', ...Array.from({ length: 24 }, (_, index) => `HD-${index + 3}`)];
 
 /**
+ * A stable provider ladder. Sweeps answer in whichever order the hosts reply, so numbering
+ * by arrival gave the same source a different name on two visits to one episode. Rows are
+ * ordered by provider preference, and a hardsub row always sits after its provider's plain
+ * encode instead of taking the best slot.
+ */
+export function sortServerRows<T extends ServerRow>(rows: T[], order: string[] = []): T[] {
+        const rank = (row: T) => {
+                const index = order.indexOf(String(row.provider ?? ''));
+                return index === -1 ? order.length : index;
+        };
+        const hardsub = (row: T) => (/^h-?sub$/i.test(String(row.label ?? '')) ? 1 : 0);
+        return [...rows].sort(
+                (a, b) =>
+                        rank(a) - rank(b) ||
+                        hardsub(a) - hardsub(b) ||
+                        String(a.label ?? '').localeCompare(String(b.label ?? ''))
+        );
+}
+
+/**
  * Canonical names for one menu: subtitle sources take the first four slots, dubs take the
  * two after them. Providers hand back per-episode ids, so without this the same dub source
  * reads HD-5, HD-3 or HD-4 depending on which gaps the subtitle row left behind.
@@ -17,16 +37,19 @@ export const SLOTS = ['HD-2', 'HD-1', ...Array.from({ length: 24 }, (_, index) =
 export function numberServerRows<T extends ServerRow & { language?: string | null }>(
         rows: T[],
         /** The row these sources all belong to, when the payload does not say. */
-        track?: 'sub' | 'dub'
+        track?: 'sub' | 'dub',
+        /** Providers, most reliable first; the ladder is numbered in this order. */
+        order: string[] = []
 ): T[] {
+        const ordered = order.length ? sortServerRows(rows, order) : rows;
         const trackOf = (row: T) => String(row.language ?? track ?? 'sub');
-        const dubs = rows.filter((row) => trackOf(row) === 'dub');
+        const dubs = ordered.filter((row) => trackOf(row) === 'dub');
         const reserved = Math.max(2, dubs.length);
         const dubSlots = SLOTS.slice(4, 4 + reserved);
         const subPool = [...SLOTS.slice(0, 4), ...SLOTS.slice(4 + reserved)];
         let subIndex = 0;
         let dubIndex = 0;
-        return rows.map((row) => {
+        return ordered.map((row) => {
                 const slot = trackOf(row) === 'dub' ? dubSlots[dubIndex++] : subPool[subIndex++];
                 return slot ? { ...row, id: slot } : row;
         });
