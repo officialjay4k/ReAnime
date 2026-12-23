@@ -322,7 +322,196 @@ for (const [label, viewport] of [
 		);
 	}
 
+	// `green dot everywhere`: every surface that draws a member's name has to
+	// draw the plate, not a bare span. The page-by-page counters below fail if a
+	// route regresses to text alone (the bug behind this queue item).
+	if (label === 'desktop') {
+		const surfaces = ['/home', '/community', '/leaderboard', '/shop', '/search?q=one', '/schedule'];
+		for (const path of surfaces) {
+			await page.goto(BASE + path, { waitUntil: 'networkidle' });
+			await page.waitForTimeout(1400);
+			const sweep = await page.evaluate(() => {
+				const plates = [...document.querySelectorAll('.rn')].filter(
+					(el) => !el.classList.contains('c-87anbi')
+				);
+				const tiered = plates.filter((el) =>
+					/(rn-(basic|bronze|silver|gold|platinum|emerald|ruby|diamond|radiant|eternal)|rn-th-\w+)/.test(
+						el.className
+					)
+				);
+				const named = tiered.filter(
+					(el) => (el.querySelector('.rn-t')?.textContent ?? '').trim().length > 0
+				);
+				const coloured = named.filter((el) => {
+					const text = el.querySelector('.rn-t');
+					const color = text ? getComputedStyle(text).color : '';
+					const token = el.style.getPropertyValue('--rn-color').trim();
+					return token !== '' || !/rgba?\(0, 0, 0/.test(color);
+				});
+				// Names drawn as plain text would leave the plate count at
+				// zero while the page still holds member links, which is the
+				// regression this sweep exists to catch.
+				const memberLinks = [...document.querySelectorAll('a[href^="/@"]')].length;
+				return {
+					plates: plates.length,
+					tiered: tiered.length,
+					named: named.length,
+					coloured: coloured.length,
+					bare: plates.length - tiered.length,
+					memberLinks
+				};
+			});
+			const empty = sweep.plates === 0 && sweep.memberLinks === 0;
+			check(
+				`desktop: ${path} draws its names with the plate`,
+				empty || (sweep.tiered > 0 && sweep.bare === 0 && sweep.named === sweep.tiered),
+				empty
+					? 'no member names on this surface (empty)'
+					: `plates=${sweep.plates} tiered=${sweep.tiered} named=${sweep.named} bare=${sweep.bare} links=${sweep.memberLinks}`
+			);
+			if (!empty) {
+				check(
+					`desktop: ${path} draws every plate in its tier colour`,
+					sweep.coloured === sweep.named,
+					`${sweep.coloured}/${sweep.named} coloured`
+				);
+			}
+		}
+
+		// Flicker: with the page settled, nothing may restart on its own — the
+		// "flicker everywhere" report was plates losing and regaining `rn-on`. A
+		// running plate is watched for two and a half seconds and must keep the same
+		// class list, the same animation, and a name that never fades.
+		await page.goto(BASE + '/community', { waitUntil: 'networkidle' });
+		await page.waitForTimeout(1500);
+		// The guard only switches a plate on once it is on screen, so put one there
+		// and wait for it instead of assuming the feed starts above the fold.
+		await page.locator('.rn:visible').first().scrollIntoViewIfNeeded();
+		await page
+			.waitForFunction(
+				() =>
+					[...document.querySelectorAll('.rn')].some(
+						(el) => el.classList.contains('rn-on') && !el.classList.contains('c-87anbi')
+					),
+				null,
+				{ timeout: 6000 }
+			)
+			.catch(() => {});
+		await page.waitForTimeout(300);
+		const marked = await page.evaluate(() => {
+			const el = [...document.querySelectorAll('.rn')].find(
+				(n) =>
+					n.classList.contains('rn-on') &&
+					n.offsetParent !== null &&
+					!n.classList.contains('c-87anbi')
+			);
+			if (!el) return false;
+			el.dataset.ug24 = '1';
+			const state = { minOpacity: 1, times: [], gaps: 0, toggles: 0, ticks: 0 };
+			state.timer = setInterval(() => {
+				state.ticks += 1;
+				const now = document.querySelector('.rn[data-ug24]');
+				if (!now) {
+					state.gaps += 1;
+					return;
+				}
+				const anims = now.getAnimations({ subtree: true });
+				if (!anims.length) {
+					state.gaps += 1;
+					return;
+				}
+				const times = anims.map((a) => {
+					const t = a.currentTime;
+					return typeof t === 'number'
+						? t
+						: t && typeof t === 'object' && 'value' in t
+							? Number(t.value)
+							: 0;
+				});
+				state.times.push(Math.max(...times));
+				const text = now.querySelector('.rn-t');
+				state.minOpacity = Math.min(
+					state.minOpacity,
+					Number(getComputedStyle(text ?? now).opacity)
+				);
+			}, 40);
+			state.observer = new MutationObserver(() => {
+				state.toggles += 1;
+			});
+			state.observer.observe(el, { attributes: true, attributeFilter: ['class'] });
+			window.__ug24 = state;
+			return true;
+		});
+		check('desktop: a running plate can be watched', marked, marked ? 'marked' : 'no rn-on plate');
+		if (marked) {
+			await page.waitForTimeout(2500);
+			const flicker = await page.evaluate(() => {
+				const s = window.__ug24;
+				clearInterval(s.timer);
+				s.observer.disconnect();
+				const restarts = s.times.filter((t, i) => i > 0 && t < s.times[i - 1]).length;
+				const el = document.querySelector('.rn[data-ug24]');
+				return {
+					exists: Boolean(el),
+					on: el?.classList.contains('rn-on') ?? false,
+					ticks: s.ticks,
+					samples: s.times.length,
+					gaps: s.gaps,
+					restarts,
+					toggles: s.toggles,
+					span: s.times.length ? s.times[s.times.length - 1] - s.times[0] : 0,
+					minOpacity: s.minOpacity
+				};
+			});
+			check(
+				'desktop: a settled plate keeps its class list',
+				flicker.exists && flicker.on && flicker.toggles === 0,
+				`exists=${flicker.exists} rn-on=${flicker.on} class changes=${flicker.toggles}`
+			);
+			check(
+				'desktop: a settled plate never restarts its shine',
+				flicker.samples > 20 && flicker.restarts === 0 && flicker.span > 1000,
+				`${flicker.samples}/${flicker.ticks} samples, ${flicker.restarts} restarts, span=${Math.round(flicker.span)}ms, gaps=${flicker.gaps}`
+			);
+			check(
+				'desktop: the name never fades while it runs',
+				flicker.minOpacity > 0.99,
+				`min opacity=${flicker.minOpacity}`
+			);
+		}
+
+		// Every plate on every surface is switched on once the page settles: a plate
+		// stuck bare is the "the green dot is missing" report.
+		for (const path of ['/community', '/leaderboard', '/shop']) {
+			await page.goto(BASE + path, { waitUntil: 'networkidle' });
+			await page.waitForTimeout(1200);
+			// Plates are only expected to shine once they are on screen, so scroll a
+			// screenful before counting.
+			await page.mouse.wheel(0, 700);
+			await page.waitForTimeout(900);
+			const stuck = await page.evaluate(() => {
+				const plates = [...document.querySelectorAll('.rn')].filter((el) => {
+					// The shop cards' previews are static in the reference capture too (no
+					// rn-on on any of its 25 plates), so they are not expected to shine.
+					if (el.classList.contains('c-87anbi') || el.closest('.plate-preview')) return false;
+					if (el.offsetParent === null) return false;
+					const box = el.getBoundingClientRect();
+					return box.bottom > 0 && box.top < window.innerHeight;
+				});
+				return {
+					visible: plates.length,
+					off: plates.filter((el) => !el.classList.contains('rn-on')).length
+				};
+			});
+			check(
+				`desktop: ${path} leaves no plate switched off`,
+				stuck.visible === 0 || stuck.off === 0,
+				`${stuck.off}/${stuck.visible} plates off`
+			);
+		}
+	}
 	// The full feed has several authors, so the phase rule can be checked across
+
 	// names there; on phones the byline is hidden and the check is skipped.
 	if (label === 'desktop') {
 		await page.goto(BASE + '/community', { waitUntil: 'networkidle' });

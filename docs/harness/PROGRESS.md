@@ -1,3 +1,25 @@
+# Harness progress
+
+## 2026-12-16 — The bell's empty tab, and the plate on every surface
+
+**ug000025.** Two defects were hiding behind one failing check. The panel always
+opened on Community while every unread notice was filed under System, so the badge
+read `3` above an empty list and `.nm-row.is-unread` never appeared; and the probe
+borrowed whatever production rows existed, so it could not prove that a social
+action produces an alert at all. `src/lib/notifications.ts` now owns the folder
+rules and the menu opens on the folder with unread rows; the probe builds its own
+fixtures (post → peer signup → like + comment → reply), asserts both directions and
+then deletes everything, checking the unread count returns to its starting value.
+24/24 locally. `docs/parity/ug25-notifications-verification.md`.
+
+**ug000024 (remainder).** The probe sweeps six surfaces for tiered, named,
+tier-coloured plates and then watches a settled page for 2.5 s: `0` class changes,
+`0` restarts, min opacity `1`. Two earlier attempts were wrong and are written down
+so they are not retried: reordering the feed moves a plate out of view (the guard is
+supposed to drop `rn-on`), and the reference inserts its wave layer on `rn-on` at
+the same moment we do. The shop's previews are static in the reference capture too,
+so they are excluded. 54/54 locally; `docs/parity/ug24-nameplate-verification.md`.
+
 ## Phase pass — episode tags restored
 
 Done: sub/dub/filler chips back on episode cards, driven by per-episode flags,
@@ -5213,7 +5235,7 @@ authenticated live comparison, since this pass does not create accounts.
   21,266; clicking the checked row again writes `studio=!NHK` → 20,327.
 - **Profile stats card (ug000003)** — the card opens from the crest on `/@name`, signed in
   and as a guest, at 390 and 1440: `.sc-card` 360×399, `PROFILE STATS / LVL 1 /
-  USR_ID // @J5RDYN` plus the five-axis radar. The crest itself was 38×44 and is now 44×44.
+USR_ID // @J5RDYN` plus the five-axis radar. The crest itself was 38×44 and is now 44×44.
   It is not reachable from `/profile`: the reference's settings page sits behind a
   "Sign in required" overlay with no crest, so there is nothing to match there.
   Shots: `docs/parity/live-stats-card-95b079c.png`, `live-stats-guest-390.png`,
@@ -5253,20 +5275,21 @@ authenticated live comparison, since this pass does not create accounts.
   middle tool button (previously a dead "Reset stats card") flips it with
   `rotateY(180deg)` over 0.72s, and the back face carries what the reference prints there:
   the wordmark, an accent rule, the six-digit `NO` report number and `MEMBER SINCE //
-  YYYY.MM.DD` (fed from `joinDate` via `etDayKey`). Crossing back closes front-up, and
+YYYY.MM.DD` (fed from `joinDate` via `etDayKey`). Crossing back closes front-up, and
   `prefers-reduced-motion` drops the animation. The radar also had to be redrawn: the ring
   and shape polygons joined the axes in label order (YAPPER, GRIND, SUPPORT, BINGE, STREAK),
   which draws a bow tie, so they now walk the circle in angle order, and the labels/chips are
   SVG text instead of absolutely-positioned HTML, which is what put `// SUPPORT` outside the
   card. At ≤520px the tools move under a full-width card as three round buttons, matching the
   reference at 390. Captures: `docs/parity/{ref,ours}-stats-{front,back,390}.png`,
-  `docs/parity/cmp-stats.png`.  `docs/parity/cmp-stats.png`.
+  `docs/parity/cmp-stats.png`. `docs/parity/cmp-stats.png`.
 
   Follow-up the same day: the front footer legend now prints the reference's
   `DATA_LINK_SECURE` / brighter `SYS.REPORT` pair, and the corner dot texture is a
   shallow strip that no longer runs under the text. Captures refreshed from the real
   `/@J5rdyn` page (`ours-stats-{front,back}-1440.png`). The report number stays a
   username hash and member-since stays the account's own `createdAt` — see DECISIONS.
+
 - **Search answers fuzzy queries (parity sweep)** — a multi-word query where only some words
   exist ("atac on tian") used to come back empty. `store.search` now falls back in two steps
   after the exact tiers: corrected words may match on their own, and if even that misses, the
@@ -5334,12 +5357,12 @@ every read below is the code in this commit.
   shared `signOut()` that shows the `signing out..` overlay (snowflake under the Christmas
   look), POSTs `/api/v1/auth/logout` and lands on `/`. A signed-out visitor gets three
   blurred sections, each with the lock ring, `Sign in required`, `Please connect your account
-  to edit your profile.` and a crisp green Sign In button — its computed `filter` is `none`,
+to edit your profile.` and a crisp green Sign In button — its computed `filter` is `none`,
   so the button is no longer blurred with the page (`.tmp/live-guest-settings.png`).
   Blocker recorded on the card: the AniList / MyAnimeList connection needs OAuth clients the
   owner has to register (id + secret per service) before those buttons can do more than
   explain what is missing.
-- **Reference detail worth keeping:** the reference does *not* put `xmas` on `<html>`; it
+- **Reference detail worth keeping:** the reference does _not_ put `xmas` on `<html>`; it
   writes `data-xmas-style="frost"` on the root and keeps `class="dark"`. Our class-based
   toggle is an implementation difference that costs nothing visually, but it is why the
   signed-out probe reads `class="dark xmas-swap xmas"` on our side and `class="dark"` there.
@@ -5349,7 +5372,7 @@ every read below is the code in this commit.
 The "search bar that appears and then jumps to No parties right now" is the loading skeleton:
 two pulsing rounded bars (`animate-pulse`, one 160 px wide) that rendered whenever the
 current tab had no rooms and a fetch was in flight — which is exactly the state you land in
-when switching *between two empty tabs*. It now belongs to the first load only
+when switching _between two empty tabs_. It now belongs to the first load only
 (`loadedOnce`), so a tab switch goes from the previous state straight to the settled one.
 Measured with a rAF counter across a Waiting-tab click: **0 frames** contained the skeleton,
 and the empty state was present afterwards. 626 tests pass, build green.
@@ -5366,6 +5389,7 @@ the same effect for a browser, but not for a crawler or a cold render. Making th
 the class would need an HTML transform in `hooks.server.ts`; recorded here as a known
 difference rather than done, because it cannot be verified without also proving the edge cache
 does not serve one variant to both kinds of visitor.
+
 ## Provider row and About card (build b6d6c80 = git HEAD)
 
 `/api/v1/health` reported `.build.commit: b6d6c80`, the same as `git rev-parse --short HEAD`
@@ -5420,6 +5444,7 @@ Two more of the card's items are now matched against the reference in the same s
   reference serves (`curl -H 'Cookie: xmasTheme=1' https://reanime.cz/home` contains
   `src="/logo-xmas-480.png"`, the plain request contains `/logo-480.png`). Our swap happens in
   Svelte after hydration; the reference ships the right `src` in the HTML.
+
 ### Same build, second and third viewport
 
 ```
@@ -5466,12 +5491,13 @@ dub click         ?ep=1&lang=dub&server=HD-3, resolve?…&lang=dub then &slow=1,
 commit is green, so the fixes are on the live edge. Re-running the three probes against
 `https://ch.4kun.top` with only a `xmasTheme=1` cookie and empty localStorage:
 
-| probe | result |
-|---|---|
-| `.xs` snow layer on `/`, `/home`, `/search` | `1` on each (was `0` before) |
-| `::before` crest on `form button[type=submit]` | `capped` |
-| `::before` crest on the settings sign-in button | `capped` |
-| watch2gether skeleton frames across a tab click | `0`, empty state settled |
+| probe                                           | result                       |
+| ----------------------------------------------- | ---------------------------- |
+| `.xs` snow layer on `/`, `/home`, `/search`     | `1` on each (was `0` before) |
+| `::before` crest on `form button[type=submit]`  | `capped`                     |
+| `::before` crest on the settings sign-in button | `capped`                     |
+| watch2gether skeleton frames across a tab click | `0`, empty state settled     |
+
 ### The external card board is not reachable from this sandbox
 
 Both cards are closed in this file, but the owner's board (`GET /api/board`, `X-Board-Key`) has
@@ -5498,9 +5524,10 @@ streaming lane still in_progress: []
 ```
 
 Live now answers `93bc0ed`, which is `git HEAD`, so the earlier deploy-cap gap has closed.
+
 ## Christmas reload, second pass (ug000019): the logo was the flash
 
-The reference ships the Christmas logo in its HTML: `curl -H 'Cookie: xmasTheme=1' https://reanime.cz/home` contains `src="/logo-xmas-480.png"`, and the plain request contains `/logo-480.png`. We decided that src in Svelte, so on every reload the browser painted the plain logo from the HTML, hydrated, and swapped — a real, visible "normal mode, then Christmas" blink that no amount of sampling the `html` class could see, because the class was already right and the *image* was late.
+The reference ships the Christmas logo in its HTML: `curl -H 'Cookie: xmasTheme=1' https://reanime.cz/home` contains `src="/logo-xmas-480.png"`, and the plain request contains `/logo-480.png`. We decided that src in Svelte, so on every reload the browser painted the plain logo from the HTML, hydrated, and swapped — a real, visible "normal mode, then Christmas" blink that no amount of sampling the `html` class could see, because the class was already right and the _image_ was late.
 
 Both pictures are now server-rendered, and the `html.xmas` class chooses between them in CSS
 (`.only-xmas` is `display:none` until `html.xmas`, `.only-plain` is hidden when it is set). The
@@ -5514,18 +5541,18 @@ reference, whose HTML contains only the header snowflake icon and no flake layer
 
 Read from `https://reanime.cz/@J5rdyn` with the owner session, and from our live `/@J5rdyn`:
 
-| property | reference | ours before | ours now |
-|---|---|---|---|
-| crest button | `aria-label="LV 23, view player stats"`, `title="Level 23 (Silver) — Click to view Stats Card"` | same markup | same |
-| card box | 360 x 508, `padding:32px` | 360 x 505, `padding:32px` | unchanged |
-| radar | 300 x 300 at y=369 | 300 x 300 at y=368 | unchanged |
-| card transform | `.flip-card` inline `rotateY/rotateX`, `preserve-3d`, faces `backface:hidden` | same structure | same |
-| tilt range | 3.85deg at the point sampled | 7.2deg at 90/15% of the card | same |
-| opening animation | scale 0.971 -> 1, opacity 0.42 -> 1, ~250ms | **none, appeared at opacity 1** | `.sc-modal` pops 0.971 -> 1 over 240ms, scrim fades 200ms |
-| flip control | `aria-label="Flip card"`, lucide **arrow-left-right** | ours drew a rotate-ccw arrow | lucide arrow-left-right paths |
-| download control | lucide download (`M12 15V3` / tray / arrow) | different arrow + baseline | lucide download paths |
-| back face | `NO. 052039 MEMBER_SINCE // 2026.07.28 SYS.REPORT @J5RDYN` | `NO. 452269 MEMBER_SINCE // 2026.12.20 ...` | same format |
-| level bar | mounts at 0%, eases to ratio | `0%` -> `45.4545%` with a 1s width transition | same |
+| property          | reference                                                                                       | ours before                                   | ours now                                                  |
+| ----------------- | ----------------------------------------------------------------------------------------------- | --------------------------------------------- | --------------------------------------------------------- |
+| crest button      | `aria-label="LV 23, view player stats"`, `title="Level 23 (Silver) — Click to view Stats Card"` | same markup                                   | same                                                      |
+| card box          | 360 x 508, `padding:32px`                                                                       | 360 x 505, `padding:32px`                     | unchanged                                                 |
+| radar             | 300 x 300 at y=369                                                                              | 300 x 300 at y=368                            | unchanged                                                 |
+| card transform    | `.flip-card` inline `rotateY/rotateX`, `preserve-3d`, faces `backface:hidden`                   | same structure                                | same                                                      |
+| tilt range        | 3.85deg at the point sampled                                                                    | 7.2deg at 90/15% of the card                  | same                                                      |
+| opening animation | scale 0.971 -> 1, opacity 0.42 -> 1, ~250ms                                                     | **none, appeared at opacity 1**               | `.sc-modal` pops 0.971 -> 1 over 240ms, scrim fades 200ms |
+| flip control      | `aria-label="Flip card"`, lucide **arrow-left-right**                                           | ours drew a rotate-ccw arrow                  | lucide arrow-left-right paths                             |
+| download control  | lucide download (`M12 15V3` / tray / arrow)                                                     | different arrow + baseline                    | lucide download paths                                     |
+| back face         | `NO. 052039 MEMBER_SINCE // 2026.07.28 SYS.REPORT @J5RDYN`                                      | `NO. 452269 MEMBER_SINCE // 2026.12.20 ...`   | same format                                               |
+| level bar         | mounts at 0%, eases to ratio                                                                    | `0%` -> `45.4545%` with a 1s width transition | same                                                      |
 
 The flip was never broken in the geometry sense — the faces, `preserve-3d` and the 180deg state all
 matched. What was missing is the pop on open: the card appeared fully formed, which reads as "the
@@ -5596,6 +5623,7 @@ bundle answers on the sandbox host
 `"commit":"0e92e32"`). Retry the deploy once the daily window rolls over.
 
 ### 2026-12-22 — watch page, five local proofs
+
 - **done** Dead source (`HD-1`, segments 502) no longer strands the player: retries cap at
   three, a source that has not produced a frame in ten seconds returns to the page, and the
   page swept HD-1 → HD-2 → HD-7 on its own. Screenshot `docs/parity/local-watch-failover-1440.png`.
@@ -5615,10 +5643,11 @@ bundle answers on the sandbox host
   the fallback notice with HD-2 active, ep5 switches HD-1 → HD-2 (`?ep=5&lang=sub&server=HD-2`,
   `readyState 4` after the swap), and the 390 px chip row scrolls (`scrollWidth 320 / clientWidth 260`).
   Screenshots `docs/parity/live-watch-*.png`.
-- **corrected** Pushes to `main` *do* deploy: the running build's commit matches `main`
+- **corrected** Pushes to `main` _do_ deploy: the running build's commit matches `main`
   even though `vercel deploy` from the CLI is refused by the daily deployment quota.
 
 ### 2026-12-22 — watch page, five local proofs
+
 - **done** Dead source (`HD-1`, segments 502) no longer strands the player: retries cap at
   three, a source that has not produced a frame in ten seconds returns to the page, and the
   page swept HD-1 → HD-2 → HD-7 on its own. Screenshot `docs/parity/local-watch-failover-1440.png`.
@@ -5638,20 +5667,20 @@ bundle answers on the sandbox host
   the fallback notice with HD-2 active, ep5 switches HD-1 → HD-2 (`?ep=5&lang=sub&server=HD-2`,
   `readyState 4` after the swap), and the 390 px chip row scrolls (`scrollWidth 320 / clientWidth 260`).
   Screenshots `docs/parity/live-watch-*.png`.
-- **corrected** Pushes to `main` *do* deploy: the running build's commit matches `main`
+- **corrected** Pushes to `main` _do_ deploy: the running build's commit matches `main`
   even though `vercel deploy` from the CLI is refused by the daily deployment quota.
 
 ## 2026-12-16 — hero drag, logos, notice, settings locks
 
 Shipped to `main` in four pushes and confirmed on the live alias:
 
-| Item | Commit | Live evidence |
-|---|---|---|
+| Item                                                                            | Commit    | Live evidence                                                                                                                                      |
+| ------------------------------------------------------------------------------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Hero carousel drag (LMB only, grab cursor, one slide per drag, click swallowed) | `6bbe1bb` | `.hero-surface` cursor `grab` → `grabbing` while pressed; `aria-hidden` flips one slide per drag; no `transform` on the art layers during the drag |
-| Notice strip stops showing the admin form's own placeholders | `78a7243` | `grep -c "Testing notice"` on `/home` = 0; `/api/v1/site` reports `enabled:false` |
-| Auth dialog module contract left alone, tab request narrowed at the layout | `ba6b2ed` | `svelte-check` 0 errors in CI |
-| One lock card per settings section for guests | `92536ff` | Account/Sync/Security already had theirs; Preferences now blurs and shows "Sign in required" + Sign In |
-| Clearart logos resolve for capitalised titles | `03de306` | `/home` HTML carries 9 `clearart-shadow` images; Nia Liston (`rOqrplg…Pye.png`) renders on both art layers |
+| Notice strip stops showing the admin form's own placeholders                    | `78a7243` | `grep -c "Testing notice"` on `/home` = 0; `/api/v1/site` reports `enabled:false`                                                                  |
+| Auth dialog module contract left alone, tab request narrowed at the layout      | `ba6b2ed` | `svelte-check` 0 errors in CI                                                                                                                      |
+| One lock card per settings section for guests                                   | `92536ff` | Account/Sync/Security already had theirs; Preferences now blurs and shows "Sign in required" + Sign In                                             |
+| Clearart logos resolve for capitalised titles                                   | `03de306` | `/home` HTML carries 9 `clearart-shadow` images; Nia Liston (`rOqrplg…Pye.png`) renders on both art layers                                         |
 
 The logo bug was a lookup bug, not a data bug: the map was keyed with capitals
 (`Nia Liston`, `The Apothecary Diaries Season 3`) while lookups lowercased the
@@ -5715,6 +5744,7 @@ on localhost, and pins the evidence files.
   room, which needs a signed-in reference session that could not be opened.
 
 ### 2026-12-23 — dub slots, empty-dub truth, stalled source, About card
+
 - **done** `?lang=dub` now selects a dub row on load. The dub sweep's rows were reusing the
   subtitle row's slot names (`HD-3`, `HD-6`), so `isActiveSource()` matched the subtitle chip
   first and the DUB row read as unselected. `mergeServers`/`publishRows` take a `reserved`
@@ -5749,6 +5779,7 @@ on localhost, and pins the evidence files.
   from here, so the in-room flash stays UNKNOWN.
 
 ### 2026-12-23 (b) — slot names stay put across episodes
+
 - **root cause** of "HD providers inconsistent": slot names came from the ids the providers
   hand back, and only a clash was repaired. So the dub row read `HD-5` on ep2 and `HD-3` on
   ep10 (the subtitle row had left a gap), and the subtitle row's fifth source was `HD-7` on
@@ -5797,6 +5828,7 @@ Tests: three cases on the helper (first batch, new id, unchanged list).
 637/637 tests, `svelte-check` 0 errors, build clean.
 
 ### 2026-12-23 (c) — HD row parity
+
 - **done** The third row was headed `HD`; the reference heads it with the track it
   carries — `SUB`, `DUB`, `H-SUB` (`docs/reanime-notes/WATCH-PAGE.md` § Servers card).
   The header now reads `H-SUB` while its chips stay slot names (`HD-3`).
@@ -5813,13 +5845,13 @@ Tests: three cases on the helper (first batch, new id, unchanged list).
   upstream, so a sweep of five loads in a row can read `readyState 0` on every source; a
   single clean load plays. Not a player regression — the same run replays fine.
 
-
 **ug000019 verified live at `8342d71`.** A Playwright route stub made the second
 poll of `/api/v1/chat/messages` return one extra row; sampled every 200 ms, the
 new `.gc-msg` carried `is-flash` and its `::after` computed
 `animation: c-87anbi-gc-flash 1.4s`, then dropped back to `none`. Card closed.
 
 ### 2026-12-23 (d) — the client was renumbering the menu
+
 - **root cause of "HD providers inconsistent"**: `/api/v1/watch` numbered rows canonically, but
   the browser also sweeps `/api/v1/stream/resolve` (which returned the providers' own ids) and
   `mergeServers` gave every arriving row "the first free slot". Ep1 therefore rendered
@@ -5832,16 +5864,17 @@ new `.gc-msg` carried `is-flash` and its `::after` computed
   only routes a genuine clash to a free slot.
 - **done (local)** fresh load ep1 `SUB HD-2 HD-1 HD-3 HD-4 / DUB HD-5 HD-6`; rail ep1→ep2
   `SUB HD-2 HD-1 / DUB HD-5 HD-6 / H-SUB HD-3`; rail →ep3 `SUB HD-2 HD-1 HD-4 HD-7 / DUB HD-5
-  HD-6 / H-SUB HD-3`; cold `?ep=2&lang=dub` identical to the rail click. 643 tests, 0 type errors.
+HD-6 / H-SUB HD-3`; cold `?ep=2&lang=dub` identical to the rail click. 643 tests, 0 type errors.
 - **done (d2)** Numbering by arrival still split the two paths: a cold `?ep=3&lang=dub` read
   `H-SUB HD-7` while a cold `?ep=3&lang=sub` read `H-SUB HD-3`, because providers answer in
   whichever order they finish. `sortServerRows()` now orders the ladder by provider
   preference (`PROVIDERS`) with a hardsub row after its provider's plain encode, and both
   `/api/v1/watch` and `/api/v1/stream/resolve` number from that order. Local: cold ep1, rail
   ep1→ep2, rail →ep3 and cold `?ep=2&lang=dub` all read `SUB HD-2 HD-1 HD-4 HD-7 / DUB HD-5
-  HD-6 / H-SUB HD-3`. 643 tests, 0 type errors.
+HD-6 / H-SUB HD-3`. 643 tests, 0 type errors.
 
 ### 2026-12-23 (e) — a sweep where nothing answers now says so
+
 - **bug (live)** ep1's source host answered the manifest with `403`. The stall watchdog fired,
   the page probed every other row, every probe failed, and `fallbackFromError` returned without
   a word: the player sat on "Fetching manifest" for the whole minute the test watched. Losing
@@ -5851,6 +5884,7 @@ new `.gc-msg` carried `is-flash` and its `::after` computed
   that never resolves.
 
 ### 2026-12-23 (f) — empty first answer was the "inconsistent HD providers"
+
 - **bug (live)** `/api/v1/watch?ep=6&lang=sub` answered `servers: []` on the first request and
   five rows on the second, while `/api/v1/stream/resolve` for the same episode found five at
   once. A cold episode's menu sweep can answer before it finishes, so the card rendered with no
@@ -5862,6 +5896,7 @@ new `.gc-msg` carried `is-flash` and its `::after` computed
   dub, identical on every episode that answered; ep5/6/11 intermittently answered no sub rows.
 
 ### 2026-12-23 (g) — the dub row answers instead of disappearing
+
 - **done** when the dub answer is empty the DUB row now stays on the card with a disabled
   `DUB UNAVAILABLE` chip (dashed border, `aria-disabled`, tooltip) and the subtitle source
   keeps playing under the notice "No dub for this episode — playing the subtitled source."
@@ -5870,6 +5905,7 @@ new `.gc-msg` carried `is-flash` and its `::after` computed
   `H-SUB: HD-3`, notice present. `docs/parity/local-dub-unavailable-1440.png`.
 
 ### 2026-12-23 (h) — playback failure matrix, round one (live, signed in)
+
 - **run** `.tmp/playback-matrix.mjs` against `ch.4kun.top` with a signed-in storage state,
   eight scenarios, screenshots in `docs/parity/matrix/`.
 - **5/8 passed**: sub ep1, dub ep3 (plays on HD-5), provider-switch storm, network-error
@@ -5891,6 +5927,7 @@ new `.gc-msg` carried `is-flash` and its `::after` computed
   cards (`lg:hidden` / `hidden lg:block`); one is always display:none.
 
 ### 2026-12-23 (i) — playback cards closed (ug000022, ug000021)
+
 - **deployed** `318124d` on `ch.4kun.top` (health `build.commit` read back after the deploy).
 - **bug found and fixed** the watch card drew SSR rows that carried no `language`, and the
   player matches a row to the track it is on by that field, so a dub page showed chips and no

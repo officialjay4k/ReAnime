@@ -1,20 +1,8 @@
 <script lang="ts">
 	import { inbox, toasts } from '$lib/stores/app.svelte';
+	import { openingFolder, rowsIn, type Folder, type Row } from '$lib/notifications';
 
 	let { open = false, onClose }: { open?: boolean; onClose?: () => void } = $props();
-
-	type Row = {
-		id: string;
-		folder?: string;
-		title?: string;
-		body?: string;
-		label?: string;
-		kind?: string;
-		href?: string;
-		cover_image?: string;
-		created_at?: string;
-		read?: boolean;
-	};
 
 	const tabs = [
 		{ id: 'community', label: 'Community', icon: 'users' },
@@ -22,13 +10,18 @@
 		{ id: 'system', label: 'System', icon: 'settings' }
 	] as const;
 
-	let folder = $state<(typeof tabs)[number]['id']>('community');
+	let folder = $state<Folder>('community');
 	let items = $state<Row[]>([]);
 
 	async function load() {
 		const res = await fetch('/api/v1/notifications').catch(() => null);
 		const body = res?.ok ? await res.json() : null;
 		items = (body?.notifications ?? []).map((n: Row) => ({ ...n }));
+		folder = openingFolder(
+			items,
+			folder,
+			tabs.map((t) => t.id)
+		);
 	}
 	// Opening the menu re-reads the list, so a notice that arrived since the last
 	// open is there without a reload.
@@ -39,9 +32,7 @@
 		}
 	});
 
-	const inFolder = $derived(
-		items.filter((n) => (n.folder === 'friends' ? folder === 'system' : n.folder === folder))
-	);
+	const inFolder = $derived(rowsIn(items, folder));
 	const preview = $derived(inFolder.slice(0, 4));
 	const anyUnread = $derived(items.some((n) => !n.read));
 

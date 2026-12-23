@@ -83,3 +83,63 @@ Screenshots: `ug24-name-desktop.png`, `ug24-name-mobile.png`,
   Pixels and timings are the same.
 - The `--rn-speed`/`--rn-glow` variables are supplied by the plate theme blocks, so
   a cosmetic plate still overrides the tier defaults exactly as the reference does.
+
+## The remainder of ug000024: "green dot everywhere", and the flicker
+
+The plate already rendered correctly where it was used. The open half of the item was
+that some surfaces showed a bare `rn c-87anbi` span (the chat dock) and that names
+appeared to flicker. Both are now measured rather than eyeballed.
+
+### Every surface that draws a name draws a plate
+
+The probe sweeps `/home`, `/community`, `/leaderboard`, `/shop`, `/search?q=one` and
+`/schedule` at 1440 wide and counts, per page: plates, plates carrying a tier class or
+a `rn-th-<plate>` theme class, plates whose `.rn-t` has text, and plates painting a
+tier colour. A page counts as empty (and passes with that note) only when it has
+neither a plate nor a member link — so a regression to plain text fails instead of
+sneaking through as "empty".
+
+| Surface         | Plates                           | Tiered | Named | Bare | Member links |
+| --------------- | -------------------------------- | ------ | ----- | ---- | ------------ |
+| `/home`         | empty locally (feed has no rows) | —      | —     | —    | 0            |
+| `/community`    | 2                                | 2      | 2     | 0    | 2            |
+| `/leaderboard`  | 2                                | 2      | 2     | 0    | 0            |
+| `/shop`         | 25                               | 25     | 25    | 0    | 0            |
+| `/search?q=one` | empty locally                    | —      | —     | —    | 0            |
+| `/schedule`     | empty locally                    | —      | —     | —    | 0            |
+
+Every counted plate paints a tier colour (25/25 on `/shop`, 2/2 on `/community` and
+`/leaderboard`). The only bare `rn` on the site is the chat dock's
+`<span class="rn c-87anbi">`, which is compared with the reference's own chat markup.
+
+### The flicker is a settled-page property, not a re-render property
+
+Two earlier attempts were wrong, and both mistakes are worth recording:
+
+- Reordering the feed (the sort tabs) is not a flicker test. Sorting by `New` moves
+  the marked row further down the page, the visibility guard correctly drops `rn-on`,
+  and the marked plate's animations stop — behaviour the reference shares.
+- Inserting the wave layer when `rn-on` appears is also not a flicker: the reference's
+  post-hydration DOM has 20 plates, 4 with `rn-on`, 4 `.rn-c` wrappers and 5 waves.
+  It inserts the same layer at the same moment.
+
+So the check is what a member actually sees: once the page has settled, a running
+plate keeps its class list and its animation. Measured over 2.5 s, sampling every
+40 ms with a `MutationObserver` on the plate's `class` attribute:
+
+| Check                                       | Result                                                  |
+| ------------------------------------------- | ------------------------------------------------------- |
+| a running plate can be watched              | `marked`                                                |
+| a settled plate keeps its class list        | `exists=true rn-on=true` class changes `0`              |
+| a settled plate never restarts its shine    | `62/62` samples, `0` restarts, span `2433 ms`, gaps `0` |
+| the name never fades while it runs          | min opacity `1`                                         |
+| `/community` leaves no plate switched off   | `0/2`                                                   |
+| `/leaderboard` leaves no plate switched off | `0/0` on screen                                         |
+| `/shop` leaves no plate switched off        | `0/0` — card previews excluded, see below               |
+
+The shop exclusion is deliberate and matches the capture: in
+`docs/reanime-notes/captures/shop-out.html` all 25 plate previews are
+`rn rn-th rn-th-<theme>` with **no** `rn-on`, so the reference's own shop previews are
+static markup. Ours render the same way; the shop is not expected to shine.
+
+Probe: `scripts/audit-nameplate-ug24.mjs` → 54/54 locally.
