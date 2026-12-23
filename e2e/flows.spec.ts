@@ -120,8 +120,8 @@ describeFlows('@flows signed-in surfaces', () => {
 	test('saving a title to the watchlist shows it on the watchlist page', async ({ page }) => {
 		await page.goto(`${BASE}/anime/${ANIME}`);
 		await page.getByRole('button', { name: /Add to List|In List/ }).click();
-		await page.getByRole('button', { name: 'watching', exact: true }).click();
-		await expect(page.getByText(/saved as watching/i)).toBeVisible({ timeout: 5000 });
+		await page.getByRole('button', { name: 'Watching', exact: true }).click();
+		await expect(page.getByText(/added to watching|saved as watching/i)).toBeVisible({ timeout: 5000 });
 
 		await page.goto(`${BASE}/watchlist`);
 		await expect(page.getByText('ONE PIECE', { exact: false }).first()).toBeVisible();
