@@ -709,6 +709,28 @@ export function markStreamDead(url: string): void {
 }
 
 /**
+ * An upstream 5xx on a segment is usually a blip, so one is not enough to condemn a row.
+ * Two inside a minute is a host that is gone, and the row leaves the menu for everyone
+ * instead of being handed out until its pin expires.
+ */
+const strikes = new Map<string, { n: number; at: number }>();
+const STRIKE_WINDOW_MS = 60_000;
+
+export function noteStreamFault(url: string): void {
+	const key = streamFingerprint(url);
+	if (!key) return;
+	const now = Date.now();
+	const seen = strikes.get(key);
+	const n = seen && now - seen.at < STRIKE_WINDOW_MS ? seen.n + 1 : 1;
+	if (strikes.size > 2000) strikes.clear();
+	strikes.set(key, { n, at: now });
+	if (n >= 2) {
+		strikes.delete(key);
+		markStreamDead(url);
+	}
+}
+
+/**
  * The head row is checked once per fingerprint per few minutes: enough that a viewer never
  * waits twice for the same answer, short enough that a row which dies mid-session is caught.
  */

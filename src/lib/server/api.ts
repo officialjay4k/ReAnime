@@ -754,7 +754,8 @@ const verifyEmail: Handler = async (ctx) => {
 		if (err instanceof SessionWriteError)
 			return json(
 				{
-					message: 'The email was confirmed, but the session could not be saved. Sign in to continue.',
+					message:
+						'The email was confirmed, but the session could not be saved. Sign in to continue.',
 					success: false
 				},
 				{ status: 503 }
@@ -954,7 +955,8 @@ const getUser: Handler = async (ctx) => {
 	};
 	// ?debug=1 says where the cookie resolved, which is how a session that outlives
 	// its row becomes visible instead of looking like a working sign-in.
-	if (ctx.url.searchParams.get('debug') === '1') body.session_source = await sessionSource(ctx.cookies);
+	if (ctx.url.searchParams.get('debug') === '1')
+		body.session_source = await sessionSource(ctx.cookies);
 	return ok(body);
 };
 
@@ -1551,13 +1553,18 @@ const diagUpstream: Handler = async () => {
  * took to answer the same question.
  */
 const diagStore: Handler = async () => {
-	const timed = async <T>(work: () => Promise<T>): Promise<{ ms: number; value?: T; error?: string }> => {
+	const timed = async <T>(
+		work: () => Promise<T>
+	): Promise<{ ms: number; value?: T; error?: string }> => {
 		const started = Date.now();
 		try {
 			const value = await work();
 			return { ms: Date.now() - started, value };
 		} catch (error) {
-			return { ms: Date.now() - started, error: String((error as Error)?.message ?? error).slice(0, 120) };
+			return {
+				ms: Date.now() - started,
+				error: String((error as Error)?.message ?? error).slice(0, 120)
+			};
 		}
 	};
 	const ping = await timed(() =>
@@ -6371,6 +6378,10 @@ const streamManifest: Handler = async (ctx) => {
 			const { evictStreams, markStreamDead } = await import('./anivexa');
 			evictStreams(url);
 			markStreamDead(url);
+		} else if (/\b5\d\d\b/.test(message)) {
+			// One upstream 5xx is a blip; a second inside a minute means the host is gone.
+			const { noteStreamFault } = await import('./anivexa');
+			noteStreamFault(url);
 		}
 		return json({ success: false, message }, { status: 502 });
 	}
@@ -6411,6 +6422,10 @@ const streamSegment: Handler = async (ctx) => {
 			const { evictStreams, markStreamDead } = await import('./anivexa');
 			evictStreams(url);
 			markStreamDead(url);
+		} else if (/\b5\d\d\b/.test(message)) {
+			// One upstream 5xx is a blip; a second inside a minute means the host is gone.
+			const { noteStreamFault } = await import('./anivexa');
+			noteStreamFault(url);
 		}
 		return json({ success: false, message }, { status: 502 });
 	}
