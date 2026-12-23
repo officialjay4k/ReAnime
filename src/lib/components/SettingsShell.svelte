@@ -3461,6 +3461,8 @@ $effect(() => {
 		justify-self: center;
 		margin-top: 8px;
 		padding: 9px 22px;
+		min-height: 44px;
+		min-width: 44px;
 		border-radius: 8px;
 		background: var(--primary);
 		color: #0b0c0f;
