@@ -252,6 +252,31 @@ async function dropPool(): Promise<void> {
 	}
 }
 
+/**
+ * A statement that must not be answered from a cache.
+ *
+ * The Worker reaches Postgres through Hyperdrive, which caches ordinary reads: a
+ * session row that was deleted upstream kept being served for a minute after the
+ * delete, which is exactly how long a signed-out cookie went on working. An explicit
+ * transaction is not cached, so a session lookup runs inside one.
+ */
+export async function queryFresh<T = unknown>(sql: string, params: unknown[] = []): Promise<T[]> {
+        const client = await getPool().connect();
+        try {
+                await client.query('begin');
+                try {
+                        const res = await client.query(sql, params);
+                        await client.query('commit');
+                        return res.rows as T[];
+                } catch (err) {
+                        await client.query('rollback').catch(() => {});
+                        throw err;
+                }
+        } finally {
+                client.release();
+        }
+}
+
 export async function ensureSchema(): Promise<void> {
 // One round trip: a cold isolate pays the TLS and pooler handshake once, not four times.
 // Sessions live beside the document rather than inside it: a sign-in has to be durable

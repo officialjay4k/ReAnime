@@ -9,27 +9,31 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 let queries = 0;
 let rows: { token: string; user_id: string; created_at: Date; last_seen: Date }[] = [];
 
+const run = async (sql: string, params?: unknown[]) => {
+        queries++;
+        if (/^select token/i.test(sql.trim())) return rows.filter((r) => r.token === params?.[0]);
+        if (/^delete from/i.test(sql.trim())) {
+                rows = rows.filter((r) => r.token !== params?.[0]);
+                return [];
+        }
+        if (/^insert into/i.test(sql.trim())) {
+                rows.push({
+                        token: String(params?.[0]),
+                        user_id: String(params?.[1]),
+                        created_at: new Date(),
+                        last_seen: new Date()
+                });
+                return [];
+        }
+        return [];
+};
+
+// The session read takes the uncached path; both are the same fake here.
 vi.mock('$lib/server/pg', () => ({
-	pgEnabled: () => true,
-	schemaName: () => 'test',
-	query: async (sql: string, params?: unknown[]) => {
-		queries++;
-		if (/^select token/i.test(sql.trim())) return rows.filter((r) => r.token === params?.[0]);
-		if (/^delete from/i.test(sql.trim())) {
-			rows = rows.filter((r) => r.token !== params?.[0]);
-			return [];
-		}
-		if (/^insert into/i.test(sql.trim())) {
-			rows.push({
-				token: String(params?.[0]),
-				user_id: String(params?.[1]),
-				created_at: new Date(),
-				last_seen: new Date()
-			});
-			return [];
-		}
-		return [];
-	}
+        pgEnabled: () => true,
+        schemaName: () => 'test',
+        query: run,
+        queryFresh: run
 }));
 
 const store = await import('../src/lib/server/session-store');
@@ -85,7 +89,7 @@ await store.persistSession('tok-revoked', 'user-1');
 await store.deleteSession('tok-revoked');
 // Now the floor is unreachable: the answer must still be no.
 const pg = await import('$lib/server/pg');
-const spy = vi.spyOn(pg, 'query').mockRejectedValue(new Error('pooler gone'));
+const spy = vi.spyOn(pg, 'queryFresh').mockRejectedValue(new Error('pooler gone'));
 expect(await store.readSession('tok-revoked')).toBeNull();
 spy.mockRestore();
 });
@@ -95,7 +99,7 @@ vi.useFakeTimers({ now: new Date('2026-01-01T00:00:00Z') });
 const store = await import('../src/lib/server/session-store');
 await store.persistSession('tok-grace', 'user-1');
 const pg = await import('$lib/server/pg');
-const spy = vi.spyOn(pg, 'query').mockRejectedValue(new Error('pooler gone'));
+const spy = vi.spyOn(pg, 'queryFresh').mockRejectedValue(new Error('pooler gone'));
 vi.advanceTimersByTime(30_000);
 expect((await store.readSession('tok-grace'))?.user_id).toBe('user-1');
 vi.advanceTimersByTime(40_000);

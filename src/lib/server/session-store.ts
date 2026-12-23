@@ -12,7 +12,7 @@
  * a sign-out is a delete no stale copy can undo, and `last_seen` gives presence --
  * which the online counter needs anyway.
  */
-import { pgEnabled, schemaName, query } from '$lib/server/pg';
+import { pgEnabled, schemaName, query, queryFresh } from '$lib/server/pg';
 
 export interface SessionRow {
 	token: string;
@@ -142,7 +142,7 @@ export async function readSession(token: string): Promise<SessionRow | null> {
 	// lifetime. The copy is kept for the one case it is good for -- a query that failed.
 	sessionReads.queries++;
 	try {
-		const rows = await query<{ token: string; user_id: string; created_at: unknown; last_seen: unknown }>(
+		const rows = await queryFresh<{ token: string; user_id: string; created_at: unknown; last_seen: unknown }>(
 			`select token, user_id, created_at, last_seen from ${table()} where token = $1`,
 			[token]
 		);
@@ -251,7 +251,7 @@ export async function sessionIdentity(): Promise<string | null> {
 export async function sessionRowCount(token: string): Promise<number | null> {
 	if (!pgEnabled()) return null;
 	try {
-		const rows = await query<{ n: string }>(`select count(*)::text as n from ${table()} where token = $1`, [token]);
+		const rows = await queryFresh<{ n: string }>(`select count(*)::text as n from ${table()} where token = $1`, [token]);
 		return rows.length ? Number(rows[0].n) : null;
 	} catch {
 		return null;

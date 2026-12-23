@@ -12,15 +12,19 @@ const calls: Call[] = [];
 let answer: (sql: string) => unknown[] = () => [];
 let hold: Promise<void> | null = null;
 
-vi.mock('$lib/server/pg', () => ({
-	pgEnabled: () => true,
-	schemaName: () => 'test',
-	query: async (sql: string, params: unknown[] = []) => {
-		calls.push({ sql, params });
-		if (hold) await hold;
-		return answer(sql);
-	}
-}));
+vi.mock('$lib/server/pg', () => {
+        const answerSql = async (sql: string, params: unknown[] = []) => {
+                calls.push({ sql, params });
+                if (hold) await hold;
+                return answer(sql);
+        };
+        return {
+                pgEnabled: () => true,
+                schemaName: () => 'test',
+                query: answerSql,
+                queryFresh: answerSql
+        };
+});
 
 const store = await import('../src/lib/server/session-store');
 
