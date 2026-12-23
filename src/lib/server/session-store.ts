@@ -32,10 +32,23 @@ const ON = '10 minutes';
  * short enough that a sign-out reaches the next request a person makes, and on the hot
  * path the cache still costs nothing.
  */
-const CACHE_MS = Number(process.env.SESSION_CACHE_MS ?? 5_000);
+/**
+ * How long an entry may answer, clamped so no environment can turn it into an hour.
+ *
+ * Production had this at a value that outlived a sign-out by minutes: the row was gone,
+ * the cache was not, and every request in that isolate kept answering with the deleted
+ * member. A tuning knob is fine; a knob that can disable revocation is not.
+ */
+const budget = (raw: string | undefined, fallback: number, ceiling: number): number => {
+	const value = Number(raw ?? fallback);
+	if (!Number.isFinite(value) || value <= 0) return fallback;
+	return Math.min(value, ceiling);
+};
+
+export const SESSION_CACHE_MS = budget(process.env.SESSION_CACHE_MS, 5_000, 30_000);
 
 /** How long a row this isolate already resolved may stand in for a query that failed. */
-const FALLBACK_MS = Number(process.env.SESSION_FALLBACK_MS ?? 60_000);
+const FALLBACK_MS = budget(process.env.SESSION_FALLBACK_MS, 60_000, 120_000);
 
 const cache = new Map<string, { row: SessionRow; at: number }>();
 
@@ -51,7 +64,7 @@ const rememberRevoked = (token: string): void => {
 };
 
 const fresh = (hit: { row: SessionRow; at: number } | undefined): SessionRow | null =>
-	hit && Date.now() - hit.at < CACHE_MS ? hit.row : null;
+	hit && Date.now() - hit.at < SESSION_CACHE_MS ? hit.row : null;
 const touched = new Map<string, number>();
 const TOUCH_INTERVAL = 60_000;
 

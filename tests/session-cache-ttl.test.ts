@@ -96,3 +96,11 @@ expect(await store.readSession('tok-grace')).toBeNull();
 spy.mockRestore();
 });
 });
+
+describe('the budget', () => {
+it('cannot be configured past half a minute', async () => {
+const store = await import('../src/lib/server/session-store');
+expect(store.SESSION_CACHE_MS).toBeLessThanOrEqual(30_000);
+expect(store.SESSION_CACHE_MS).toBeGreaterThan(0);
+});
+});

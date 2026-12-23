@@ -10,6 +10,7 @@ import { getSession } from '$lib/server/upstash';
 import {
 	cachedSession,
 	cachedSessionAge,
+	SESSION_CACHE_MS,
 	persistSession,
 	readSession,
 	deleteSession as deleteSessionRow,
@@ -761,9 +762,11 @@ export async function sessionSource(cookies: Cookies): Promise<{
 	in_document: boolean;
 	in_redis: boolean | null;
 	cached_age_ms: number | null;
+	cache_ms: number;
 }> {
 	const token = cookies.get(TOKEN_COOKIE) ?? '';
-	if (!token) return { token: false, in_document: false, in_redis: null, cached_age_ms: null };
+	if (!token)
+		return { token: false, in_document: false, in_redis: null, cached_age_ms: null, cache_ms: SESSION_CACHE_MS };
 	let inRedis: boolean | null = null;
 	try {
 		inRedis = Boolean(await getSession(token));
@@ -774,7 +777,8 @@ export async function sessionSource(cookies: Cookies): Promise<{
 		token: true,
 		in_document: db().sessions.some((s) => s.token === token),
 		in_redis: inRedis,
-		cached_age_ms: cachedSessionAge(token)
+		cached_age_ms: cachedSessionAge(token),
+		cache_ms: SESSION_CACHE_MS
 	};
 }
 
