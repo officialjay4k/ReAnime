@@ -406,3 +406,37 @@ Rules that follow:
   the block whole.
 - A branch-precedence change inside a component is not extraction. Report it as
   what it is.
+
+## HANDOFF — extraction priority queue (2026-12-16, HEAD 37b179e)
+
+Work in THIS order only. Verify each with Playwright + screenshots; no card is
+done without evidence. Settings ug000018 is HELD (do not start). No snow/cosmetics.
+
+1. **ug000003 public profile — exactly like reanime.** `/user/<name>` and
+   `/@<name>` both 200 via shared `ProfilePage.svelte`. The 3D/flip is UNPROVEN:
+   two probes of `reanime.cz/user/J5rdyn` at 1440/390 found no `matrix3d`,
+   `preserve-3d`, `backface-visibility`, or non-`none` `perspective`. Capture
+   reanime live at 1366x679 (the viewport the user's screenshot used), logged in,
+   and dump computed transforms down the avatar/banner ancestor chain, hovered
+   and unhovered, before changing anything.
+2. **ug000006 global chat.** Refs: `/workspace/project/reference/global-chat-reanime.png`
+   and `global-chat-ours.png`; full delta table in `docs/parity/chat-diff.md`.
+   Five fixes: ON AIR footer clipped (dock `max-height`, `.rd-mini { min-height:0 }`),
+   stars on own row under title, centred `for <user>` between elapsed and duration,
+   `LIVE` badge instead of `AutoDJ`, reply chip. Put overrides in `ChatDock.svelte`'s
+   own `<style>` — `.rd-mini` base lives in the minified `src/lib/vendor/bundle.css`;
+   grepping it dumps megabytes and destroys context.
+3. **ug000010 preview recommendations — rank BY SIMILARITY** (genre/relations from
+   AniList), never studio or artwork. The hover preview does not exist yet; the
+   only node on poster hover is the search palette.
+4. **ug000011 community.** Composer sits behind a row button labelled
+   `? <user> Create a post…`; `getByRole('button',{name:/create a post/i})` times
+   out — use `getByText`/`has-text`. Then create → edit → delete with screenshots.
+   Online count already verified (`1 ONLINE`).
+5. **ug000004 continue-watching.** Not on home (0 `[class*="continue"]` nodes) nor
+   a detail page (2 `/watch` links, no resume text). Check `/watch` and profile next.
+
+**Already proven** (see `docs/parity/CRITICAL_PATH.md`): auth end to end — PoW
+200, signup 200, login 200, HttpOnly `project_r_token`, `/api/v1/user` returns the
+session; test user `demofah2`; profile 200 on both paths; community online count;
+settings both states; no Testing-notice banner.
