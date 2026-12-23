@@ -1783,13 +1783,27 @@ const mirrored = new Set<string>();
  */
 async function mirrorSessions(): Promise<void> {
 	if (!cache || !upstashEnabled()) return;
+	// The mirror exists so another isolate can find a sign-in before Postgres has it.
+	// Once the store has pinned itself to Postgres, Redis is known to be out, and a
+	// mirror attempt would only add the timeout to every response.
+	if (storeBackend() !== 'redis') return;
 	const since = Date.now() - 5 * 60_000;
 	const fresh = (cache.sessions ?? [])
 		.filter((s) => !mirrored.has(s.token) && (Date.parse(s.created_at) || 0) >= since)
 		.slice(-10);
+	// This runs inside flush(), so it answers to the response's deadline rather than
+	// its own: a photo-finish mirror is not worth a slow page.
+	const deadline = Date.now() + 800;
 	for (const session of fresh) {
+		if (Date.now() > deadline) return;
 		try {
-			await putSession(session.token, session.user_id, session.created_at);
+			await Promise.race([
+				putSession(session.token, session.user_id, session.created_at),
+				new Promise((_done, fail) => {
+					const timer = setTimeout(() => fail(new Error('mirror budget spent')), 800);
+					timer.unref?.();
+				})
+			]);
 			mirrored.add(session.token);
 		} catch (err) {
 			console.warn('[db] session mirror failed:', (err as Error).message);

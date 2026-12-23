@@ -19,16 +19,23 @@ const token = (): string => (process.env.UPSTASH_REDIS_REST_TOKEN ?? '').trim();
 
 export const upstashEnabled = (): boolean => Boolean(endpoint() && token());
 
+/** One Redis round trip gets this long before the caller falls back to Postgres. */
+export const REDIS_TIMEOUT_MS = Number(process.env.REDIS_TIMEOUT_MS ?? 5_000);
+
 /** Sends one command as a JSON array, which needs no URL encoding of the payload. */
 export async function redis<T = unknown>(command: (string | number)[]): Promise<T | null> {
 	if (!upstashEnabled()) return null;
+	// A REST call that never answers must not become the request's answer: the store
+	// has a Postgres floor underneath, and five seconds is long enough for a healthy
+	// round trip and short enough that the page still renders.
 	const res = await fetch(endpoint(), {
 		method: 'POST',
 		headers: {
 			authorization: `Bearer ${token()}`,
 			'content-type': 'application/json'
 		},
-		body: JSON.stringify(command)
+		body: JSON.stringify(command),
+		signal: AbortSignal.timeout(REDIS_TIMEOUT_MS)
 	});
 	if (!res.ok) throw new Error(`upstash ${res.status}`);
 	const body = (await res.json()) as { result?: T; error?: string };

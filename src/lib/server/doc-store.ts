@@ -54,11 +54,29 @@ export const storePreference = (): 'redis' | 'postgres' | 'none' =>
 	upstashEnabled() ? 'redis' : pgEnabled() ? 'postgres' : 'none';
 export const storeFailedOver = (): boolean => failedOverTo !== null;
 
-/** Reads and writes answer from the same store; a throw is the only failure signal. */
+/**
+ * Reads and writes answer from the same store; a throw is the only failure signal.
+ *
+ * A pooler that accepts the connection and then says nothing throws nothing, so the
+ * wait is bounded here as well: past `STORE_BUDGET` the call is abandoned, the
+ * isolate pins to Postgres, and the request is served from the floor.
+ */
+const STORE_BUDGET = Number(process.env.STORE_FAILOVER_MS ?? 5_000);
+
 async function preferRedis<T>(call: () => Promise<T>, fallback: () => Promise<T>): Promise<T> {
 	if (!useRedis()) return fallback();
+	const slow = new Promise<never>((_, reject) => {
+		const timer = setTimeout(
+			() => reject(new Error(`redis did not answer in ${STORE_BUDGET}ms`)),
+			STORE_BUDGET
+		);
+		timer.unref?.();
+	});
+	const work = call();
+	// The abandoned call still settles; its rejection must not surface as unhandled.
+	work.catch(() => {});
 	try {
-		return await call();
+		return await Promise.race([work, slow]);
 	} catch (err) {
 		noteFailure(err);
 		if (pgEnabled()) return fallback();
