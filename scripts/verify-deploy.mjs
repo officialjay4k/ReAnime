@@ -64,7 +64,7 @@ for (let attempt = 0; attempt < 20; attempt++) {
 	try {
 		const res = await get('/api/v1/health?fresh=1');
 		health = await res.json();
-	} catch (err) {
+	} catch {
 		health = null;
 	}
 	if (!localCommit || health?.build?.commit === localCommit || attempt === 19) break;

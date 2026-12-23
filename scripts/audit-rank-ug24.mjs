@@ -89,7 +89,7 @@ const heights = new Set(frames.map((f) => Math.round((f.box?.height ?? 0) * 10))
 check(`${label}: the badge keeps its size while scrolling`, widths.size === 1 && heights.size === 1, `${[...widths]}x${[...heights]}`);
 
 const svgs = await Promise.all(
-frames.map(async (f) => (await tag.evaluate((el) => el.querySelector('svg')?.outerHTML ?? '')) ?? '')
+frames.map(async () => (await tag.evaluate((el) => el.querySelector('svg')?.outerHTML ?? '')) ?? '')
 );
 check(`${label}: scrolling does not re-render the art`, new Set(svgs).size === 1);
 

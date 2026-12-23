@@ -16,7 +16,7 @@ byline on phones).
 ## The two halves of the "green dot"
 
 1. **The colour.** The plate paints `.rn-t` with `-webkit-text-fill-color:
-   transparent` over `background-color: var(--rn-color)`, so the name is literally
+transparent` over `background-color: var(--rn-color)`, so the name is literally
    the tier colour clipped to the glyphs. A Basic member's `--rn-color` is
    `#a3e635`, which is the green that reads as a dot on a dark feed.
 2. **The band.** `rn rn-<tier>` (or `rn rn-th rn-th-<plate>` for cosmetics) is what
@@ -54,23 +54,27 @@ the rules.
 
 ## Result
 
-30/30 on the worker (`https://ch.4kun.top`, build `49d9e0b`) and the same probe passes locally.
+38/38 on the worker (`https://ch.4kun.top`, build `9d14514`) and the same probe passes locally.
 Screenshots: `ug24-name-desktop.png`, `ug24-name-mobile.png`,
 `ug24-feed-desktop.png`, `ug24-feed-mobile.png`.
 
-| Check | Evidence |
-| --- | --- |
-| plate names its tier or theme, never a bare `rn-th` | `rn rn-basic rn-on` |
-| switched on once on screen | `rn-on` true after scroll-into-view |
-| name drawn in the tier colour | `color=rgb(163, 230, 53)`, token `#a3e635` |
-| text carries its own name for the mask | `data-name="owner"` |
-| wave count follows the band | `rn-basic:1` |
-| phases on the 25 ms grid | `-2875ms` (115 × 25) |
-| the same name always gets the same phase | `J5rdyn:-2050ms` on both of its plates |
-| shine keeps advancing, never restarts | `advanced=650,650,650ms` over a 650 ms window |
-| animations start on the grid | start times `3150 3150 3150` |
-| out of view stops animating | `on true->false->true` with the plate moved off screen |
-| separate authors carry separate phases | `J5rdyn:-2050 owner:-2875 demofah2:-1800 qa_audit_r8y9ct:-2650 qamxz9tfcq:-2250` (all 25 ms multiples) |
+| Check                                               | Evidence                                                                                               |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| plate names its tier or theme, never a bare `rn-th` | `rn rn-basic rn-on`                                                                                    |
+| switched on once on screen                          | `rn-on` true after scroll-into-view                                                                    |
+| name drawn in the tier colour                       | `color=rgb(163, 230, 53)`, token `#a3e635`                                                             |
+| text carries its own name for the mask              | `data-name="owner"`                                                                                    |
+| wave count follows the band                         | `rn-basic:1`                                                                                           |
+| phases on the 25 ms grid                            | `-2875ms` (115 × 25)                                                                                   |
+| the same name always gets the same phase            | `J5rdyn:-2050ms` on both of its plates                                                                 |
+| shine keeps advancing, never restarts               | `advanced=650,650,650ms` over a 650 ms window                                                          |
+| animations start on the grid                        | start times `3150 3150 3150`                                                                           |
+| out of view stops animating                         | `on true->false->true` with the plate moved off screen                                                 |
+| separate authors carry separate phases              | `J5rdyn:-2050 owner:-2875 demofah2:-1800 qa_audit_r8y9ct:-2650 qamxz9tfcq:-2250` (all 25 ms multiples) |
+| the shop previews the member's own name             | `demofah2 → "demofah2"`                                                                                |
+| the preview's stage is sized to that name           | `--len: 8` for an 8-character name (`--len: 6` for `J5rdyn` in the reference capture)                  |
+| the preview's phase is that name's phase            | `-1800ms`, the same phase the feed gives `demofah2`                                                    |
+| the theme supplies the preview's speed              | `--rn-speed: 9s`, `--rn-glow: 18%` for carbon                                                          |
 
 ## Known differences
 
