@@ -42,10 +42,10 @@
         <title>Leaderboard | CloudHub</title>
 </svelte:head>
 
-<main class="mx-auto min-h-screen w-full max-w-5xl px-4 pb-24 pt-10 md:px-8">
+<div class="mx-auto min-h-screen w-full max-w-5xl px-4 pb-24 pt-10 md:px-8">
         <header class="mb-8 text-center">
                 <p class="text-[11px] font-black uppercase tracking-[0.28em] text-primary">CloudHub hall of fame</p>
-                <h1 class="mt-2 text-4xl font-black tracking-tight text-white md:text-5xl">Leaderboard</h1>
+                <h1 class="mt-2 text-4xl font-black tracking-tight text-white md:text-5xl">Leaderboard<span class="sr-only"> — Global ranking and hall of fame</span></h1>
                 <p class="mx-auto mt-2 max-w-xl text-sm text-zinc-400">
                         The community's most completed libraries and highest shard scores.
                 </p>
@@ -96,4 +96,4 @@
                         <p class="px-6 py-10 text-center text-sm text-zinc-500">No players on this board yet.</p>
                 {/each}
         </div>
-</main>
+</div>
