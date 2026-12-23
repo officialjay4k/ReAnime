@@ -3221,6 +3221,7 @@ const commentEdit: Handler = async (ctx) => {
 	const user = authed(ctx);
 	const row = db().comments.find((c) => c.id === (ctx.params.id ?? ctx.params.slug));
 	if (!row) throw error(404, 'Comment not found');
+	if (row.deleted_at) throw error(400, 'Comment was deleted');
 	if (row.user_id !== user.id && user.role === 'User') throw error(403, 'Not your comment');
 	const body = (await ctx.request.json().catch(() => ({}))) as { body?: string };
 	const text = String(body.body ?? '').trim();
@@ -3238,14 +3239,25 @@ const commentDelete: Handler = (ctx) => {
 	if (idx < 0) throw error(404, 'Comment not found');
 	const row = store.comments[idx];
 	if (row.user_id !== user.id && user.role === 'User') throw error(403, 'Not your comment');
-	store.comments.splice(idx, 1);
-	store.comments
-		.filter((c) => c.parent_id === row.id)
-		.forEach((c) => {
-			store.comments.splice(store.comments.indexOf(c), 1);
-		});
+	// Answers to a row outlive it: the row becomes a placeholder so the replies it
+	// gathered keep their place in the thread instead of being torn out with it.
+	if (store.comments.some((c) => c.parent_id === row.id)) {
+		row.deleted_at = new Date().toISOString();
+		row.body = '';
+		row.likes = 0;
+		row.dislikes = 0;
+		row.edited_at = undefined;
+		store.votes = (store.votes ?? []).filter(
+			(v) => !(v.target_type === 'comment' && v.target_id === row.id)
+		);
+	} else {
+		store.comments.splice(idx, 1);
+		store.votes = (store.votes ?? []).filter(
+			(v) => !(v.target_type === 'comment' && v.target_id === row.id)
+		);
+	}
 	save();
-	return ok({ success: true });
+	return ok({ success: true, deleted: true, tombstone: Boolean(row.deleted_at) });
 };
 
 /**
@@ -3271,10 +3283,12 @@ const commentShape = (
 	viewer: string | null = null
 ) => {
 	const author = commentAuthor(c);
+	const deleted = Boolean(c.deleted_at);
 	return {
 		id: c.id,
-		body: c.body,
-		content: c.body,
+		body: deleted ? '' : c.body,
+		content: deleted ? '' : c.body,
+		deleted,
 		parent_id: c.parent_id,
 		parentCommentId: c.parent_id ?? '',
 		likes: c.likes,
@@ -3581,6 +3595,7 @@ const likeComment: Handler = async (ctx) => {
 	const body = await ctx.request.json().catch(() => ({}));
 	const c = db().comments.find((x) => x.id === body.id);
 	if (!c) return json({ success: false }, { status: 404 });
+	if (c.deleted_at) return json({ success: false, message: 'Comment was deleted' }, { status: 400 });
 	const want =
 		body.likeState === 'dislike' ? -1 : body.likeState === 'none' ? 0 : body.like === false ? 0 : 1;
 	const { likes, dislikes, state } = commentVote(c, user.id, want as 1 | -1 | 0);

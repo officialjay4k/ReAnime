@@ -169,6 +169,12 @@ export interface Comment {
 	hidden: boolean;
 	spoiler: boolean;
 	edited_at?: string;
+	/**
+	 * Set when the author took the row back after somebody had already answered it.
+	 * The row stays so its replies keep a parent to hang from, and reads as a
+	 * placeholder: the body is emptied and no action is offered on it.
+	 */
+	deleted_at?: string;
 	/** Author identity for a row imported from upstream, which has no local account. */
 	author_snapshot?: {
 		username: string;
