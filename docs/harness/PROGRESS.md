@@ -5930,6 +5930,32 @@ new `.gc-msg` carried `is-flash` and its `::after` computed
 - **board** `GET /api/board` answers 403 from this session, so `ug000022` / `ug000021` stay
   open on the board and are closed here on evidence.
 
+### 2026-12-23 (j) — playback card bar met again on live `56c7a78`
+
+- **live build** `GET /api/v1/health` → `build.commit 56c7a78`, which carries `2f94027`,
+  `0d77505`, `74a0e70` and `c1530ac`.
+- **16 scenarios, signed in, local and live: 16/16 each.** `.tmp/playback-matrix.mjs` (the
+  eight flows) and `.tmp/deep2.mjs` (the eight edge cases). Detail and the per-scenario table:
+  `docs/parity/playback-verification.md`.
+- **keys that were listed and did nothing**: `T` (theatre) measured 1056 → 1728 px at 1920,
+  `N`/`P` switch episodes, `,`/`.` step a frame while paused. They were in the shortcuts panel
+  and bound nowhere, because the player's key map stops at its own transport controls.
+- **a source that dies mid-episode** spun forever: a twelve-second stall watchdog now escalates
+  to the page, a second stall says the row is dead instead of probing again, and the notice
+  stays up while the retry chain runs (it used to blink off every few seconds).
+- **volume and mute** persist from the element, so a level set by the browser or a keyboard
+  gesture survives reload (`0.4` read back after a reload).
+- **a missing `?ep=`** rewrites to the nearest real episode (`?ep=99` → `ep=1`).
+- **the dub row** had three faults behind one symptom: subtitled rows published under the dub
+  key, a timed-out ask retried as a network miss forever, and the request flag recomputed after
+  a fallback. Verified on a title with `dubbed: 0`: `DUB UNAVAILABLE` plus the notice at 16–20 s
+  with the subtitled picture at `readyState 4`.
+- **gates** `svelte-check` 0 errors / 120 warnings, `vitest` 660 passed (98 files),
+  `ADAPTER=node PORT=12001 npm run build` exit 0.
+- **cards** `ug000022` / `ug000021` are done on the evidence above. The board endpoint still
+  refuses writes from this session (no `X-Board-Key`), so the closure is recorded here and in
+  `docs/parity/playback-verification.md` for the Manager to sync.
+
 ## 2026-12-23 (ug000017 comments — closed)
 
 Six faults behind "comments don't match reanime", each fixed at its cause and measured on the
