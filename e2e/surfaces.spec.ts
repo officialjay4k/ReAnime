@@ -20,7 +20,8 @@ for (const viewport of WIDTHS) {
                 test.use({ viewport: { width: viewport.width, height: viewport.height } });
 
                 // Each describe pins its own width, so it runs once, in the project of that name.
-                test.beforeEach(({}, testInfo) => {
+                // eslint-disable-next-line no-empty-pattern
+test.beforeEach(({}, testInfo) => {
                         test.skip(!testInfo.project.name.startsWith(viewport.name));
                 });
 
