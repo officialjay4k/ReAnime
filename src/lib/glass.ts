@@ -47,11 +47,12 @@ tint: 'rgba(4, 5, 9, 0.76)'
 export const menuGlass = createMaterial({
 material: 'tinted',
 radius: 10,
-thickness: 6,
-ior: 1.35,
-blur: 14,
-saturation: 1.12,
-tint: 'rgba(7, 8, 12, 0.5)'
+thickness: 14,
+ior: 1.58,
+blur: 5,
+dispersion: 0.12,
+saturation: 1.18,
+tint: 'rgba(7, 8, 12, 0.42)'
 });
 
 /** Large translucent bars outside the header (footer). */

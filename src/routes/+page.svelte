@@ -20,7 +20,7 @@
 		wrap.appendChild(panel);
 		// A DOM-built panel cannot use {@attach}; the attachment is a plain
 		// function, so it is invoked directly on the element.
-		glass({ material: 'tinted', radius: 12, thickness: 6, ior: 1.35, blur: 14, tint: 'rgba(7, 8, 12, 0.5)' })(panel);
+		glass({ material: 'tinted', radius: 12, thickness: 14, ior: 1.58, blur: 5, dispersion: 0.12, tint: 'rgba(7, 8, 12, 0.42)' })(panel);
 
 		let timer: ReturnType<typeof setTimeout> | undefined;
 		let seq = 0;
