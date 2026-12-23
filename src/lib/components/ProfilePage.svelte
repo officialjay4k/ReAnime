@@ -195,7 +195,7 @@
 					</div>
 					<button
 						type="button"
-						class="group/crest absolute -bottom-2 lg:-bottom-2.5 left-1/2 z-30 flex min-h-11 min-w-11 -translate-x-1/2 items-center justify-center cursor-pointer transition-all duration-300 hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#06b6d4]/60 rounded-full"
+						class="group/crest absolute -bottom-2 lg:-bottom-2.5 left-1/2 z-30 flex min-h-11 w-[38px] -translate-x-1/2 items-center justify-center cursor-pointer transition-all duration-300 hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#06b6d4]/60 rounded-full"
 						aria-label="LV {xp.level}, view player stats"
 						title="Level {xp.level} ({tier.label}) — Click to view Stats Card"
 						onclick={() => (cardOpen = true)}

@@ -74,3 +74,25 @@ therefore not verified — this is a missing UI, not a passing test.
   (`/anime/…-season-3-4gk322`) the body has 2 `/watch` links but no
   `continue watching` / `resume` text → the continue-watching entry point is not
   on the detail page either → **ug000004 unproven**.
+
+## ug000003 profile — reanime has no 3D/flip; depth is layered blur
+
+Probed reanime signed in (owner account) at **1366x679**, `docs/parity/ref-at-J5rdyn-1366.png`:
+
+- `/@J5rdyn` is the real profile route; **`/user/J5rdyn` is a 404 on reanime**
+  ("We couldn't find the page you're looking for").
+- A full-document scan of every element >= 8x8 px found **zero** `matrix3d`,
+  zero non-`flat` `transform-style`, zero non-`visible` `backface-visibility`
+  and zero non-`none` `perspective`. The only transforms are nav chrome
+  (`matrix(0.6,...)`), nothing on the profile.
+- The perceived depth comes from the cover stack: `cover-canvas` with three
+  blurred gradient blobs (`blur(90px)`, `blur(100px)`, `blur(64px)`),
+  `cover-micro-grid`, `cover-vignette`, and `banner-glass-top` /
+  `banner-glass-bottom`. Cover height 383 px, avatar 144 px at y=304.
+- Our `/@J5rdyn` renders the **same class stack with the same metrics**
+  (`cover-canvas` 383x1356, glass banners 128/383, avatar 144 at y=304, stats
+  at y=397): `docs/parity/ours-at-J5rdyn-1366.png`.
+- Name colour difference is the tier system, not a bug: reanime at LV 23 uses
+  `tier-trophy-silver` (slate glow `#94a3b8`), ours at LV 1 uses
+  `tier-trophy-basic` (lime). Both tiers are the vendored rules.
+- Fixed: crest badge width 44 -> **38 px** to match the reference badge box.

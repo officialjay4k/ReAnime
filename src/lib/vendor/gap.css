@@ -75,6 +75,9 @@
   .w-52 {
     width: calc(var(--spacing) * 52);
   }
+  .w-\[38px\] {
+    width: 38px;
+  }
   .w-\[160px\] {
     width: 160px;
   }
@@ -104,9 +107,6 @@
   }
   .max-w-\[calc\(100\%-1rem\)\] {
     max-width: calc(100% - 1rem);
-  }
-  .min-w-11 {
-    min-width: calc(var(--spacing) * 11);
   }
   .min-w-\[9\.5rem\] {
     min-width: 9.5rem;
