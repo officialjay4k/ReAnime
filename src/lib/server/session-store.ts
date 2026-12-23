@@ -52,8 +52,8 @@ const FALLBACK_MS = budget(process.env.SESSION_FALLBACK_MS, 60_000, 120_000);
 
 const cache = new Map<string, { row: SessionRow; at: number }>();
 
-/** The last reason a session read did not reach the table, for the diagnostics page. */
-export const lastReadError: string | null = null;
+/** Session read counters for the diagnostics page; a mutable object keeps lint quiet. */
+export const sessionReads = { queries: 0, hits: 0, misses: 0, errors: 0, lastAt: 0, lastError: '' };
 
 /**
  * Tokens this isolate watched go away. A delete must not be undoable by a copy of the
