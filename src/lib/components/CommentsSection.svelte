@@ -761,6 +761,7 @@
 							>
 								<RankedName
 									name={comment.author ?? 'Guest'}
+									level={comment.author_level ?? 1}
 									color={rankColor(comment.author_level)}
 									cls={comment.author_plate ? `rn-th-${comment.author_plate}` : ''}
 								/>

@@ -647,6 +647,7 @@
 														><span class="min-w-0 truncate"
 															><RankedName
 																name={item.author}
+																level={item.author_level ?? 1}
 																color={item.author_rn_color || rankColor(item.author_level)}
 																cls={item.author_plate ? `rn-th-${item.author_plate}` : ''}
 																delay={item.author_rn_delay}

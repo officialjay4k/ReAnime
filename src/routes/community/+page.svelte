@@ -393,6 +393,7 @@
 												<span class="hover:text-primary hover:underline">
 													<RankedName
 														name={item.author_display_name ?? item.author}
+														level={item.author_level ?? 1}
 														color={item.author_rn_color || rankColor(item.author_level)}
 														cls={item.author_rn_class}
 														delay={item.author_rn_delay}
@@ -1117,6 +1118,7 @@
 										<span class="text-xs font-black tracking-tight text-foreground lg:text-sm">
 											<RankedName
 												name={item.author_display_name}
+												level={item.author_level ?? 1}
 												color={item.author_rn_color || rankColor(item.author_level)}
 												cls={item.author_rn_class}
 												delay={item.author_rn_delay}
@@ -1618,6 +1620,7 @@
 										<span class="truncate text-sm font-black tracking-tight">
 											<RankedName
 												name={person.display}
+												level={person.level ?? 1}
 												color={person.color}
 												cls={person.rn_class}
 												delay={person.delay}

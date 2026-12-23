@@ -165,6 +165,7 @@
 							>
 								<RankedName
 									name={thread?.author_display_name ?? thread?.author ?? ''}
+									{level}
 									color={thread?.author_rn_color || rankColor(level)}
 									cls={thread?.author_rn_class ?? ''}
 									delay={thread?.author_rn_delay ?? '0s'}

@@ -1849,9 +1849,12 @@ export const plateClass = (plate?: string) => (plate ? `rn-th-${plate}` : '');
 /** Neighbouring names should not animate in lockstep, so each member gets a
  *  stable negative delay derived from their name. */
 export const plateDelay = (seed?: string) => {
-	let h = 0;
-	for (const ch of seed ?? '') h = (h * 31 + ch.charCodeAt(0)) % 4000;
-	return `-${h}ms`;
+   // Same hash and quantum as the reference: a 32-bit 31-multiplier over the
+   // name, mod 160, times 25 ms. The quantum keeps two names from shining in
+   // lockstep and is the grid the client re-aligns animations onto later.
+   let h = 0;
+   for (const ch of seed ?? '') h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+   return `-${(h % 160) * 25}ms`;
 };
 
 export const publicUser = (u: User) => ({

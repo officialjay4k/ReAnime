@@ -42,6 +42,22 @@ const call = async (method, path, body) => {
 	return { status: res.status, json: await res.json().catch(() => null) };
 };
 
+// The probe must not disturb anyone's rows: remember what the real post holds
+// before it writes anything and prove the same numbers afterwards.
+const realBefore = await (async () => {
+	const posts = await call('GET', '/api/v1/community/posts?limit=100');
+	const comments = await call('GET', '/api/v1/community/posts/testing/comments');
+	return {
+		posts: posts.json?.posts?.length ?? -1,
+		comments: comments.json?.total_comments ?? -1
+	};
+})();
+check(
+	'production rows are counted before the probe writes',
+	realBefore.posts >= 0 && realBefore.comments >= 0,
+	`posts=${realBefore.posts} comments=${realBefore.comments}`
+);
+
 const stamp = Date.now().toString(36);
 const created = await call('POST', '/api/v1/community/posts', {
 	title: `ug17 probe ${stamp}`,
@@ -64,6 +80,15 @@ const comment = async (body, parentId) => {
 	});
 	return res.json?.comment?.id ?? null;
 };
+
+const flatComments = async () => {
+	const shaped = await call('GET', `/api/v1/community/posts/${post.slug}/comments`);
+	const flat = [];
+	const walk = (rows) => rows.forEach((r) => (flat.push(r), walk(r.replies ?? [])));
+	walk(shaped.json?.comments ?? []);
+	return flat;
+};
+const readRowRaw = async (id) => (await flatComments()).find((x) => x.id === id);
 
 const a = await comment('root of the probe thread');
 const b = a ? await comment('answer one', a) : null;
@@ -138,6 +163,52 @@ check(
 	'panel reaches its trigger',
 	gap <= 1 && (gap <= 0 || aboveHit),
 	`gap=${gap}px above=${aboveHit}`
+);
+
+// ---- the pointer walks from the trigger into the panel and still lands the item
+// A dead strip anywhere on the way shuts the menu, so the path is stepped like a
+// hand would move, not jumped in one call.
+const item = page.locator(`#comment-${b} [data-row] [role="menu"] button`).first();
+const itemBox = await item.boundingBox();
+const path = [];
+for (let step = 1; step <= 12; step += 1) {
+	path.push([
+		tBox.x + tBox.width / 2 + ((itemBox.x + itemBox.width / 2 - (tBox.x + tBox.width / 2)) * step) / 12,
+		tBox.y + tBox.height / 2 + ((itemBox.y + itemBox.height / 2 - (tBox.y + tBox.height / 2)) * step) / 12
+	]);
+}
+let survived = true;
+for (const [px, py] of path) {
+	await page.mouse.move(px, py);
+	survived = survived && (await page.locator(`#comment-${b} [data-row] [role="menu"]`).count()) === 1;
+}
+check('a pointer path from trigger to item never loses the menu', survived, `${path.length} steps`);
+
+// ---- one vote per member, both directions toggle
+const oneVote = page.locator(`#comment-${c} [data-row]`).first();
+await oneVote.locator('button[aria-label="Like"]').first().click();
+await page.waitForTimeout(300);
+await oneVote.locator('button[aria-label="Like"]').first().click();
+await page.waitForTimeout(350);
+const toggledOff = {
+	like: await oneVote.locator('button[aria-label="Like"]').first().getAttribute('aria-pressed'),
+	row: await readRowRaw(c)
+};
+check(
+	'a second press on the same direction clears it',
+	toggledOff.like === 'false' && toggledOff.row?.likes === 0,
+	`like=${toggledOff.like} likes=${toggledOff.row?.likes}`
+);
+// The two buttons are one control: pressing the other swaps the vote, never adds one.
+await oneVote.locator('button[aria-label="Like"]').first().click();
+await page.waitForTimeout(300);
+await oneVote.locator('button[aria-label="Dislike"]').first().click();
+await page.waitForTimeout(400);
+const swapped = await readRowRaw(c);
+check(
+	'liking then disliking leaves exactly one vote',
+	swapped?.likes === 0 && swapped?.dislikes === 1,
+	`likes=${swapped?.likes} dislikes=${swapped?.dislikes}`
 );
 
 // ---- one popup at a time
@@ -282,6 +353,38 @@ check(
 const placeholderVotes = await placeholder.locator('button[aria-label="Like"]').count();
 check('a placeholder offers no vote', placeholderVotes === 0);
 
+// ---- a tombstone in the middle of the tree behaves the same way
+await page.locator(`#comment-${b} [data-row] button[aria-haspopup="menu"]`).first().click();
+await page
+	.locator(`#comment-${b} [data-row] [role="menu"] button`, { hasText: 'Delete' })
+	.first()
+	.click();
+await page.waitForTimeout(900);
+const middleText = ((await page.locator(`#comment-${b} [data-row]`).first().innerText().catch(() => '')) ?? '')
+	.replace(/\s+/g, ' ')
+	.trim();
+check(
+	'a deleted answer keeps its own answers',
+	/deleted comment/i.test(middleText) &&
+		(await page.locator(`#comment-${c}`).count()) === 1 &&
+		(await page.locator(`#comment-${d}`).count()) === 1,
+	JSON.stringify(middleText.slice(0, 34))
+);
+
+// ---- the bell is the same one-popup registry as the header and the row
+await page.locator(`#comment-${d} [data-row] button[aria-haspopup="menu"]`).first().click();
+await page.waitForTimeout(150);
+const bell = page.locator('button[aria-label*="otification"]').first();
+await bell.click({ force: true });
+await page.waitForTimeout(250);
+check(
+	'the bell closes an open comment menu',
+	(await page.locator(`#comment-${d} [data-row] [role="menu"]`).count()) === 0,
+	`bell=${await bell.getAttribute('aria-expanded')}`
+);
+await page.keyboard.press('Escape');
+await page.waitForTimeout(200);
+
 mkdirSync('docs/parity', { recursive: true });
 await placeholder.scrollIntoViewIfNeeded();
 await page.screenshot({ path: 'docs/parity/ug17-tree-desktop.png', fullPage: false });
@@ -290,9 +393,23 @@ await page.reload({ waitUntil: 'networkidle' });
 await page.waitForSelector(`#comment-${a}`);
 await page.screenshot({ path: 'docs/parity/ug17-tree-mobile.png', fullPage: false });
 
-// ---- leave nothing behind
+// ---- leave nothing behind, and prove the real rows never moved
 const removed = await call('DELETE', `/api/v1/community/posts/${post.id}`);
 check('probe post removed', removed.status < 300, `status=${removed.status}`);
+
+const realAfter = await (async () => {
+	const posts = await call('GET', '/api/v1/community/posts?limit=100');
+	const comments = await call('GET', '/api/v1/community/posts/testing/comments');
+	return {
+		posts: posts.json?.posts?.length ?? -1,
+		comments: comments.json?.total_comments ?? -1
+	};
+})();
+check(
+	"the probe left production's rows exactly as it found them",
+	realAfter.posts === realBefore.posts && realAfter.comments === realBefore.comments,
+	`posts ${realBefore.posts}->${realAfter.posts} comments ${realBefore.comments}->${realAfter.comments}`
+);
 
 await browser.close();
 const failed = results.filter((r) => !r.ok);

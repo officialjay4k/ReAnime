@@ -1,6 +1,8 @@
 import './isolate-data-dir';
 import { describe, it, expect } from 'vitest';
 import { plateClass, plateDelay, publicUser, xpForLevel } from '../src/lib/server/db';
+import { NAMEPLATES, bandFor, nameplate, platePhase, waveCount } from '../src/lib/nameplates';
+import { TIERS } from '../src/lib/tier';
 
 const account = (nameplate: string, username = 'kaz') => ({
 	id: 'u1',
@@ -52,5 +54,46 @@ describe('equipped plates reach the name', () => {
 	it('sends no theme class for a member wearing no plate', () => {
 		const shown = publicUser(account('') as never) as Record<string, unknown>;
 		expect(shown.rn_class).toBe('');
+	});
+});
+
+describe('the browser-side nameplate rules', () => {
+	it('carries every plate the reference ships', () => {
+		expect(NAMEPLATES).toHaveLength(25);
+		expect(nameplate('nebula')?.color).toBe('#c084fc');
+		expect(nameplate('nope')).toBeUndefined();
+	});
+
+	it('infers the band from the tier when no plate is worn', () => {
+		expect(bandFor('basic')).toBe('plain');
+		expect(bandFor('gold')).toBe('molten');
+		expect(bandFor('diamond')).toBe('molten');
+		expect(bandFor('radiant')).toBe('drift');
+		expect(waveCount('plain', false)).toBe(1);
+		expect(waveCount('molten', false)).toBe(2);
+		expect(waveCount('drift', false)).toBe(3);
+		expect(waveCount('plain', true)).toBe(0);
+	});
+
+	it('lets a worn plate override the tier', () => {
+		expect(bandFor('basic', 'ember')).toBe('molten');
+		expect(bandFor('ruby', 'matcha')).toBe('plain');
+		expect(bandFor('bronze', 'aurora')).toBe('drift');
+	});
+
+	it('phases every name on the reference 25 ms grid', () => {
+		for (const name of ['J5rdyn', 'owner', 'a', 'x'.repeat(40)]) {
+			const ms = Number(platePhase(name).slice(1, -2));
+			expect(platePhase(name)).toMatch(/^-\d+ms$/);
+			expect(ms % 25).toBe(0);
+			expect(ms).toBeLessThan(4000);
+			expect(platePhase(name)).toBe(platePhase(name));
+		}
+		expect(platePhase('J5rdyn')).not.toBe(platePhase('owner'));
+		expect(platePhase('J5rdyn', true)).toBe('-0ms');
+	});
+
+	it('gives basic the lime the green dot is drawn with', () => {
+		expect(TIERS.basic.colorHex).toBe('#a3e635');
 	});
 });

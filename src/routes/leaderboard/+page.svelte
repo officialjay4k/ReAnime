@@ -293,6 +293,7 @@
 								>
 									<RankedName
 										name={c.author}
+										level={c.level ?? 1}
 										color={c.rn_color || rankColor(c.level)}
 										cls={c.rn_class}
 										delay={c.rn_delay}
@@ -472,6 +473,7 @@
 									>
 										<RankedName
 											name={p.name}
+											level={p.level ?? 1}
 											color={p.rn_color || rankColor(p.level)}
 											cls={p.rn_class}
 											delay={p.rn_delay}

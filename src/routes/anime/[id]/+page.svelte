@@ -1062,6 +1062,7 @@
 																	<span class="min-w-0 max-w-[12rem] truncate text-zinc-200">
 																		<RankedName
 																			name={post.author_display_name ?? post.author}
+																			level={post.author_level ?? 1}
 																			color={post.author_rn_color || rankColor(post.author_level)}
 																			cls={post.author_rn_class ?? ''}
 																			delay={post.author_rn_delay ?? '0s'}
