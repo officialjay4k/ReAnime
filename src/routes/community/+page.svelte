@@ -11,6 +11,7 @@
 	import { toasts } from '$lib/stores/app.svelte';
 	import { renderMarkdown } from '$lib/markdown';
 	import { dragScroll } from '$lib/actions/drag-scroll';
+	import { menuGlass } from '$lib/glass';
 
 	const TITLE_LIMIT = 50;
 	const data = page.data as any;
@@ -679,7 +680,7 @@
 									{#if pickerOpen}
 										<div
 											role="menu"
-											class="absolute left-0 top-full z-50 mt-1 min-w-32 overflow-hidden rounded-lg bg-popover p-1 text-popover-foreground shadow-md ring-1 ring-foreground/10"
+											{@attach menuGlass({ radius: 8 })} class="lg-frost absolute left-0 top-full z-50 mt-1 min-w-32 overflow-hidden rounded-lg bg-popover p-1 text-popover-foreground shadow-md ring-1 ring-foreground/10"
 										>
 											{#each categoryNames as name, __key (name + ':' + __key)}
 												<button

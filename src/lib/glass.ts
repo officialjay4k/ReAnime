@@ -38,3 +38,49 @@ blur: 18,
 saturation: 1.15,
 tint: 'rgba(4, 5, 9, 0.76)'
 });
+
+/**
+ * Dropdown and popover glass. These menus sit over page content, so the
+ * material provides the refracted rim while a `.lg-frost` pseudo-element
+ * inside keeps the options readable. Pass `radius` per menu to keep its shape.
+ */
+export const menuGlass = createMaterial({
+material: 'tinted',
+radius: 10,
+thickness: 6,
+ior: 1.35,
+blur: 14,
+saturation: 1.12,
+tint: 'rgba(7, 8, 12, 0.5)'
+});
+
+/** Large translucent bars outside the header (footer). */
+export const footerGlass = createMaterial({
+material: 'tinted',
+radius: 0,
+thickness: 8,
+ior: 1.4,
+blur: 16,
+saturation: 1.15,
+tint: 'rgba(5, 6, 10, 0.74)'
+});
+
+/** Landing hero search field and similar transparent inputs/controls. */
+export const fieldGlass = createMaterial({
+material: 'clear',
+radius: 12,
+thickness: 8,
+blur: 4,
+saturation: 1.2,
+tint: 'rgba(0, 0, 0, 0.34)'
+});
+
+/** Small transparent controls over artwork (hero arrows). */
+export const controlGlass = createMaterial({
+material: 'clear',
+radius: 4,
+thickness: 6,
+blur: 3,
+saturation: 1.2,
+tint: 'rgba(0, 0, 0, 0.38)'
+});

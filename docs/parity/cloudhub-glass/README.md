@@ -41,6 +41,53 @@ the material adds refraction, not a new palette.
 | Community composer header (`bg-muted/20` + blur) | inner card header, not a floating surface |
 | `ContinueWatchingV1` cards | component not mounted anywhere |
 
+
+## Dropdown / popover inventory (glass + frost)
+
+Every dropdown box gets `menuGlass` (tinted, radius overridden to its own) and
+the `.lg-frost` readable layer (`::before`, `rgba(9,10,15,.86)`).
+
+| # | Dropdown | Location | radius | Reachable in local build |
+|---|---|---|---|---|
+| 1 | Header nav ("More"/groups) | `Header.svelte .hud-menu` | 0 (chamfer clip) | yes (768/390) |
+| 2 | Header account menu | `Header.svelte .user-menu` | 12 | no (signed-in only) |
+| 3 | Christmas options | `Header.svelte .xt-pop` | 12 | yes (Christmas) |
+| 4 | Notifications | `NotificationsMenu.svelte .nm-panel` | 10 | no (signed-in only) |
+| 5 | Search filter dropdowns | `FilterDropdown.svelte .dropdown-menu` | 8 | yes (390/768) |
+| 6 | Leaderboard range select | `RangeSelect.svelte .rs-menu` | 0 (chamfer clip) | yes |
+| 7 | Leaderboard limit select | `LimitSelect.svelte .rs-menu` | 0 (chamfer clip) | yes |
+| 8 | News sort | `news/+page.svelte .news-menu` | 8 | yes |
+| 9 | Anime language picker | `anime/[id]/+page.svelte [role=listbox]` | 6 | no (needs episode data) |
+| 10 | Community post-type picker | `community/+page.svelte [role=menu]` | 8 | no (signed-in only) |
+| 11 | Community thread actions | `community/[slug]/+page.svelte [role=menu]` | 8 | no (needs a thread + session) |
+| 12 | Comment actions | `CommentsSection.svelte [role=menu]` | 8 | no (own comment + session) |
+| 13 | Profile actions | `ProfilePage.svelte .pf-menu` | 10 | no (profile needs account store) |
+| 14 | Landing search suggestions | `+page.svelte` DOM panel | 12 | yes |
+
+Native `<select>` elements are not listed: their option list is painted by the
+OS and cannot be styled. There is no rendered settings "export menu" (the
+`export-menu` CSS is unused; Export is a button).
+
+Measured on the reachable ones: `backdrop-filter` is
+`url("#sgl-map-N") blur(14px) saturate(1.12)` in Chromium, `::before` frost is
+`rgba(9, 10, 15, 0.86)`, radii match the table. Escape closes the header menu and
+the filter dropdown; clicking outside closes both. All boxes stayed inside the
+viewport at 390/768/1440.
+
+## Further transparent surfaces now covered
+
+| Surface | Rule |
+|---|---|
+| Footer | `footerGlass` (blurred `bg-black/90` bar) |
+| Landing hero search field | `fieldGlass`, radius 12 |
+| Hero carousel arrows | `controlGlass`, radius 4 |
+
+Still deliberately skipped as opaque/solid: auth/palette/confirm/share dialogs,
+toasts, chat dock panels, user-menu was *not* skipped (it is a dropdown), modal
+scrims, sidebar gradient rail, `banner-glass-top`, shop price/state pills and the
+profile mini buttons (micro badges, repeated per card), community composer header
+(its backdrop is the opaque card).
+
 ## Verification
 
 - Chromium: `backdrop-filter: url("#sgl-map-N") blur(...) saturate(...)` on all

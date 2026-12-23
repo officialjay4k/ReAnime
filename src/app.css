@@ -380,3 +380,20 @@ html.xmas .group-spoiler:hover,
 html.xmas span.group-spoiler:hover {
 	color: color-mix(in oklch, #d9f99d 85%, #fff);
 }
+
+/* Readable frost inside a liquid-glass dropdown. The material owns the host
+   background, so the readable layer is a pseudo-element painted above that
+   background and below the menu content (the material gives the host its own
+   stacking context; isolation keeps the -1 layer inside it). */
+.lg-frost {
+isolation: isolate;
+}
+.lg-frost::before {
+content: '';
+position: absolute;
+inset: 0;
+z-index: -1;
+border-radius: inherit;
+background: rgba(9, 10, 15, 0.86);
+pointer-events: none;
+}

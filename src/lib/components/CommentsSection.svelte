@@ -10,6 +10,7 @@
 	import { popover } from '$lib/popover.svelte';
 	import '$lib/vendor/rank-tag.css';
 	import '$lib/vendor/ranked-name.css';
+	import { menuGlass } from '$lib/glass';
 
 	let {
 		targetType,
@@ -906,7 +907,7 @@
 								{#if openMenu === comment.id}
 									<div
 										transition:fly={{ y: -6, duration: 120 }}
-										class="absolute top-full right-0 z-50 mt-0 min-w-[10.5rem] origin-top-right rounded-lg border border-zinc-800 bg-zinc-950 p-1 shadow-xl"
+										{@attach menuGlass({ radius: 8 })} class="lg-frost absolute top-full right-0 z-50 mt-0 min-w-[10.5rem] origin-top-right rounded-lg border border-zinc-800 bg-zinc-950 p-1 shadow-xl"
 										role="menu"
 									>
 										{#if session.user && session.user.id === comment.author_id}

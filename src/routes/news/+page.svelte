@@ -3,6 +3,7 @@
 	import { replaceState } from '$app/navigation';
 	import '$lib/vendor/news.css';
 	import { etDateShort } from '$lib/time';
+	import { menuGlass } from '$lib/glass';
 
 	const data = $derived(page.data as any);
 	const articles = $derived<any[]>(data.data ?? []);
@@ -155,7 +156,7 @@
 						</svg>
 					</button>
 					{#if sortOpen}
-						<div class="news-menu" role="listbox">
+						<div {@attach menuGlass({ radius: 8 })} class="lg-frost news-menu" role="listbox">
 							{#each SORTS as s}
 								<button
 									type="button"

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import '$lib/vendor/leaderboard.css';
+	import { menuGlass } from '$lib/glass';
 
 	/** The "TOP N" dropdown the global ranking carries next to the range picker. */
 	export type LimitId = 3 | 10 | 25;
@@ -53,7 +54,7 @@
 		</svg>
 	</button>
 	{#if open}
-		<div class="rs-menu absolute top-full left-1/2 z-50 mt-2 flex w-max min-w-[10rem] origin-top -translate-x-1/2 flex-col animate-in fade-in-0 zoom-in-95 slide-in-from-top-1 duration-150 c-af3y0y" role="listbox" aria-label="Ranking size">
+		<div {@attach menuGlass({ radius: 0 })} class="lg-frost rs-menu absolute top-full left-1/2 z-50 mt-2 flex w-max min-w-[10rem] origin-top -translate-x-1/2 flex-col animate-in fade-in-0 zoom-in-95 slide-in-from-top-1 duration-150 c-af3y0y" role="listbox" aria-label="Ranking size">
 			{#each LIMITS as option, __key (option.id + ':' + __key)}
 				<button
 					type="button"

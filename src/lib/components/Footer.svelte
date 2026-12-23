@@ -1,10 +1,10 @@
 <script lang="ts">
 	import { ui } from '$lib/stores/app.svelte';
 	import { xmas } from '$lib/stores/xmas.svelte';
+	import { footerGlass } from '$lib/glass';
 </script>
 
-<footer
-	class="relative mt-8 border-t border-white/5 bg-black/90 pb-[calc(3rem+env(safe-area-inset-bottom))] backdrop-blur-xl lg:pb-0"
+<footer {@attach footerGlass({})} class="relative mt-8 border-t border-white/5 bg-black/90 pb-[calc(3rem+env(safe-area-inset-bottom))] backdrop-blur-xl lg:pb-0"
 >
 	<div class="relative w-full px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
 		<div class="max-w-2xl">

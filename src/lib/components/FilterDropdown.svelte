@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { tick } from 'svelte';
+	import { menuGlass } from '$lib/glass';
 
 	type MenuKind = 'grid' | 'year' | 'search' | 'search-xl' | 'list';
 
@@ -196,7 +197,7 @@
 {#if open}
 	<div
 		bind:this={menu}
-		class="dropdown-menu c-1lw77zl z-[9999] {kind === 'list' ? '' : 'mt-2'} {menuClass}"
+		{@attach menuGlass({ radius: 8 })} class="lg-frost dropdown-menu c-1lw77zl z-[9999] {kind === 'list' ? '' : 'mt-2'} {menuClass}"
 		style="position: fixed; top: {pos.top}px; left: {pos.left}px; width: {pos.width}px;"
 	>
 		<div

@@ -3,7 +3,7 @@
 
 	import { page } from '$app/state';
 	import { xmas } from '$lib/stores/xmas.svelte';
-	import { headerGlass, searchGlass } from '$lib/glass';
+	import { headerGlass, menuGlass, searchGlass } from '$lib/glass';
 	import SnowCap from '$lib/components/SnowCap.svelte';
 	import { ui } from '$lib/stores/app.svelte';
 	import { icons } from '$lib/icons';
@@ -255,7 +255,7 @@
 					>
 				</button>
 				{#if menuOpen}
-					<div class="hud-menu c-1xr3cp0">
+					<div {@attach menuGlass({ radius: 0 })} class="lg-frost hud-menu c-1xr3cp0">
 						<span class="hud-menu-hatch c-1xr3cp0" aria-hidden="true"></span>
 						<span class="hud-menu-arc c-1xr3cp0" aria-hidden="true"></span>
 						{#each menuGroups as group}
@@ -455,8 +455,7 @@
 				</button>
 
 				{#if xmas.enabled && popOpen}
-					<div
-						class="xt-pop c-hqtvcl"
+					<div {@attach menuGlass({ radius: 12 })} class="lg-frost xt-pop c-hqtvcl"
 						role="dialog"
 						aria-label="Christmas look"
 						style="left: {popLeft}px; width: {popWidth}px;"
@@ -618,7 +617,7 @@
 						</span>
 					</button>
 					{#if userMenu}
-						<div class="user-menu" role="menu" aria-label="Account">
+						<div {@attach menuGlass({ radius: 12 })} class="lg-frost user-menu" role="menu" aria-label="Account">
 							<div class="user-menu-accent" aria-hidden="true"></div>
 							<div class="user-menu-inner">
 								<div class="user-menu-head">

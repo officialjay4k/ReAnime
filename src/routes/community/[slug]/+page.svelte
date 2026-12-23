@@ -12,6 +12,7 @@
 	import RankedName from '$lib/components/RankedName.svelte';
 	import RankTag from '$lib/components/RankTag.svelte';
 	import { rankColor } from '$lib/rank';
+	import { menuGlass } from '$lib/glass';
 
 	const data = $derived(page.data as any);
 	const thread = $derived(data.post ?? data.thread ?? data);
@@ -275,7 +276,7 @@
 						</button>
 						{#if optionsOpen}
 							<div
-								class="absolute right-0 z-40 mt-2 w-40 overflow-hidden rounded-lg border border-white/10 bg-[#0b0b0d] py-1 shadow-xl"
+								{@attach menuGlass({ radius: 8 })} class="lg-frost absolute right-0 z-40 mt-2 w-40 overflow-hidden rounded-lg border border-white/10 bg-[#0b0b0d] py-1 shadow-xl"
 								role="menu"
 							>
 								<a

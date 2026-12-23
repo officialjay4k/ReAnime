@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { inbox, toasts } from '$lib/stores/app.svelte';
 	import { openingFolder, rowsIn, type Folder, type Row } from '$lib/notifications';
+	import { menuGlass } from '$lib/glass';
 
 	let { open = false, onClose }: { open?: boolean; onClose?: () => void } = $props();
 
@@ -83,7 +84,7 @@
 </script>
 
 {#if open}
-	<div class="nm-panel" role="dialog" aria-label="Notifications">
+	<div {@attach menuGlass({ radius: 10 })} class="lg-frost nm-panel" role="dialog" aria-label="Notifications">
 		<div class="nm-tabs" role="tablist">
 			{#each tabs as t (t.id)}
 				<button

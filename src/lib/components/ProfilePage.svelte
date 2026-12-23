@@ -10,6 +10,7 @@
 	import { etDate, etDayKey } from '$lib/time';
 	import { tierForLevel } from '$lib/tier';
 	import StatsCard from '$lib/components/StatsCard.svelte';
+	import { menuGlass } from '$lib/glass';
 
 	const data = $derived(page.data as any);
 	const user = $derived(data.user);
@@ -301,7 +302,7 @@
 									aria-label="Close menu"
 									onclick={() => closeOptions()}
 								></div>
-								<div class="pf-menu" role="menu">
+								<div {@attach menuGlass({ radius: 10 })} class="lg-frost pf-menu" role="menu">
 									<p class="pf-menu-note">Also known as #{user?.username}</p>
 									<button
 										type="button"

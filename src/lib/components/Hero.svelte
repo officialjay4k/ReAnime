@@ -4,6 +4,7 @@
 	import { titleOf, type AnimeCardData } from '$lib/api';
 	import { ui } from '$lib/stores/app.svelte';
 	import { goto } from '$app/navigation';
+	import { controlGlass } from '$lib/glass';
 
 	let { slides = [] }: { slides: AnimeCardData[] } = $props();
 
@@ -244,7 +245,7 @@
 			<div class="absolute top-20 right-4 z-40 flex gap-2">
 				<button
 					aria-label="Previous slide"
-					class="rounded border border-white/10 bg-black/60 p-2 text-white backdrop-blur-sm transition-colors duration-200 hover:bg-black/80"
+					{@attach controlGlass({})} class="rounded border border-white/10 bg-black/60 p-2 text-white backdrop-blur-sm transition-colors duration-200 hover:bg-black/80"
 					onclick={() => (index = (index - 1 + slides.length) % slides.length)}
 				>
 					<svg
@@ -263,7 +264,7 @@
 				</button>
 				<button
 					aria-label="Next slide"
-					class="rounded border border-white/10 bg-black/60 p-2 text-white backdrop-blur-sm transition-colors duration-200 hover:bg-black/80"
+					{@attach controlGlass({})} class="rounded border border-white/10 bg-black/60 p-2 text-white backdrop-blur-sm transition-colors duration-200 hover:bg-black/80"
 					onclick={() => (index = (index + 1) % slides.length)}
 				>
 					<svg

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import '$lib/vendor/leaderboard.css';
+	import { menuGlass } from '$lib/glass';
 
 	/** The time-range dropdown the leaderboard sections carry. */
 	export type RangeId = 'day' | 'week' | 'month';
@@ -53,7 +54,7 @@
 		</svg>
 	</button>
 	{#if open}
-		<div class="rs-menu absolute top-full left-1/2 z-50 mt-2 flex w-max min-w-[10rem] origin-top -translate-x-1/2 flex-col animate-in fade-in-0 zoom-in-95 slide-in-from-top-1 duration-150 c-af3y0y" role="listbox" aria-label="Time range">
+		<div {@attach menuGlass({ radius: 0 })} class="lg-frost rs-menu absolute top-full left-1/2 z-50 mt-2 flex w-max min-w-[10rem] origin-top -translate-x-1/2 flex-col animate-in fade-in-0 zoom-in-95 slide-in-from-top-1 duration-150 c-af3y0y" role="listbox" aria-label="Time range">
 			{#each RANGES as option, __key (option.id + ':' + __key)}
 				<button
 					type="button"

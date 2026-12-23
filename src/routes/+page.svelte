@@ -2,6 +2,8 @@
 	import { xmas } from '$lib/stores/xmas.svelte';
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
+	import { fieldGlass } from '$lib/glass';
+	import { glass } from 'svelte-liquid-glass';
 
 	// The landing page is the signed-out front door: static copy, copied as
 	// served, with a live typeahead that mirrors the search endpoint.
@@ -14,8 +16,11 @@
 		const wrap = form.parentElement as HTMLElement;
 		const panel = document.createElement('div');
 		panel.className =
-			'absolute top-full right-0 left-0 z-50 mt-2 hidden overflow-hidden rounded-xl border border-white/10 bg-[#0a0a0a]/95 shadow-2xl shadow-black/60 backdrop-blur-xl';
+			'lg-frost absolute top-full right-0 left-0 z-50 mt-2 hidden overflow-hidden rounded-xl border border-white/10 bg-[#0a0a0a]/95 shadow-2xl shadow-black/60 backdrop-blur-xl';
 		wrap.appendChild(panel);
+		// A DOM-built panel cannot use {@attach}; the attachment is a plain
+		// function, so it is invoked directly on the element.
+		glass({ material: 'tinted', radius: 12, thickness: 6, ior: 1.35, blur: 14, tint: 'rgba(7, 8, 12, 0.5)' })(panel);
 
 		let timer: ReturnType<typeof setTimeout> | undefined;
 		let seq = 0;
@@ -177,7 +182,7 @@
 		>
 			<form class="xmas-caps relative w-full c-w9o47p">
 				<div
-					class="search-container relative flex items-center overflow-hidden rounded-xl border border-white/10 bg-black/50 shadow-2xl shadow-black/50 backdrop-blur-xl transition focus-within:border-white/30 focus-within:bg-black/70 c-w9o47p"
+					{@attach fieldGlass({})} class="search-container relative flex items-center overflow-hidden rounded-xl border border-white/10 bg-black/50 shadow-2xl shadow-black/50 backdrop-blur-xl transition focus-within:border-white/30 focus-within:bg-black/70 c-w9o47p"
 				>
 					<div class="pl-4 text-zinc-500 c-w9o47p">
 						<svg

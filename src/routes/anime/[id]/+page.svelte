@@ -12,6 +12,7 @@
 	import { ui, toasts } from '$lib/stores/app.svelte';
 	import { session } from '$lib/stores/session.svelte';
 	import { dragScroll } from '$lib/actions/drag-scroll';
+	import { menuGlass } from '$lib/glass';
 
 	const data = $derived(page.data as any);
 	const anime = $derived(data.anime);
@@ -1265,7 +1266,7 @@
 													{#if languageMenu}
 														<div
 															role="listbox"
-															class="absolute top-full right-0 z-50 mt-1 max-h-64 w-40 overflow-y-auto rounded-md border border-zinc-700 bg-zinc-900 py-1 shadow-xl"
+															{@attach menuGlass({ radius: 6 })} class="lg-frost absolute top-full right-0 z-50 mt-1 max-h-64 w-40 overflow-y-auto rounded-md border border-zinc-700 bg-zinc-900 py-1 shadow-xl"
 														>
 															{#each languages as option}
 																<button
