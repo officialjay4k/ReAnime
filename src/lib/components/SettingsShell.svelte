@@ -2553,9 +2553,11 @@
 		color: var(--muted-foreground);
 		margin-bottom: 8px;
 	}
+	/* The reference's own rule for a locked scope, taken from its stylesheet: the class
+	   is called blur-content but the effect is a dim, not a blur. */
 	.blur-content {
-		opacity: 0.6;
-		filter: blur(2px);
+		opacity: 0.4;
+		filter: none;
 		pointer-events: none;
 		user-select: none;
 	}
@@ -3443,13 +3445,9 @@
 	.settings-main {
 		position: relative;
 	}
-	/* The overlay sits inside its section, so blurring the section blurred the Sign In
-	   button with it. Only the section content blurs; the card stays crisp. */
-	.settings-main.is-locked > *:not(.settings-lock):not(.settings-section) {
-		filter: blur(3px);
-		pointer-events: none;
-		user-select: none;
-	}
+	/* The lock is carried by the four scopes themselves. Blurring every other child of
+	   the pane caught the section tabs with it, so a guest saw a soft, dead tab bar
+	   above readable sections; the reference never blurs the pane. */
 	.settings-lock {
 		position: absolute;
 		inset: 0;

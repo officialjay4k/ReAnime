@@ -6468,3 +6468,38 @@ stream failures. Segments answer `cf-cache-status: HIT` in 40–113 ms.
 **Verified.** `tsc --noEmit` clean, prettier clean, `vitest` 112 files / 728 tests
 passing, `npm run build` clean. CI at `71f9d3c7` (rebased onto the rebrand's
 `71f0f35e`): verify and deploy green, worker reports the new `resolver.rows`.
+
+## 2026-12-23 (freeze pass — ug000018, ug000024, ug000003, frontend only)
+
+The database is frozen (v1 and v2 both paused), so every check in this pass ran
+against `scripts/fixture-harness`, a standalone Vite root that mounts the real
+components with fixture props and stubs `$app/*`; no page load touched the DB.
+
+- **ug000018 — closed.** The reference's `.blur-content` is `opacity:.4;
+  pointer-events:none; user-select:none` — a dim, not a blur — and it never
+  blurs the pane. Ours added `filter: blur(2px)` and a
+  `.settings-main.is-locked > *` rule that blurred the section tabs. Both are
+  removed. Fixture at 1440: 20 rows, 8 locked across exactly four scopes
+  (comments 1, notifications 4, privacy 2, tracking 1), every locked row at
+  `opacity:.4 / filter:none`, tab bar `filter:none / pointer-events:auto`.
+  Rail spy unchanged (verified live earlier: one active item per list,
+  Account → Preferences → Security, URL rewritten). `docs/parity/ug18-settings-fixture.md`.
+- **ug000024 — no change needed, evidence recorded.** The reference's un-plated
+  Basic nameplate is `rn rn-basic` with `--rn-color:#a3e635` and a transparent
+  text fill; ours emits the same class, the same lime, a negative `--rn-delay`
+  and `rn-on` on visibility. Animations advance monotonically (breathe/pass at
+  989 → 2239 ms with no reset), so there is no flicker to fix.
+- **ug000003 — tilt corrected, flip proven.** The reference does have 3D: the
+  Profile Stats card opens from the crest as `tilt-wrap` (perspective 1100px)
+  → `flip-card` (preserve-3d, `.6s cubic-bezier(.22,1,.36,1)`, `transition:none`
+  while tilting) → two faces, the back pre-rotated 180°. Measured tilt at a 45%
+  offset is 8.10° Y / 1.14° X, i.e. 18° across the half-width and 2.5° across
+  the half-height, leaning toward the pointer. Ours had 18° on both axes and the
+  Y sign reversed; the maths now lives in `src/lib/stats-tilt.ts`, is unit-tested,
+  and the flipped matrix matches the reference's byte for byte
+  (`matrix3d(-1,0,0,0,0,1,0,0,0,0,-1,0,0,0,0,1)`). Modal pop starts at `.95` like
+  the reference's wrapper. `docs/parity/ug03-stats-card.md`.
+
+Gates: `tsc` 0 errors, `svelte-check` 0 errors, `vitest` 732 passed / 113 files,
+`vite build` clean. Screenshots: `docs/parity/ug18-settings-{1440,390}.png`,
+`docs/parity/ug03-stats-{1440,390}-{front,tilt,back}.png`.

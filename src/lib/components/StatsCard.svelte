@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
 	import { xmas } from '$lib/stores/xmas.svelte';
+	import { tiltTransform } from '$lib/stats-tilt';
 
 	export type StatsCardMetrics = {
 		grind: number;
@@ -32,16 +33,17 @@
 	let glareX = $state(50);
 	let glareY = $state(35);
 
-	const transform = $derived(`rotateY(${(flipped ? 180 : 0) + tiltY}deg) rotateX(${tiltX}deg)`);
+	const transform = $derived(tiltTransform(flipped, tiltY, tiltX));
 	const glare = $derived(`--gx: ${glareX}%; --gy: ${glareY}%; opacity: ${over ? 1 : 0}`);
 
-	/** The reference tilts the card toward the pointer, up to 9deg at the edges. */
+	/** The shared tilt carries the reference's own 18deg / 2.5deg split and its
+	 *  lean toward the pointer, so the card is fed the normalised offset only. */
 	function onTilt(e: PointerEvent) {
 		const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
 		const dx = (e.clientX - r.left) / r.width - 0.5;
 		const dy = (e.clientY - r.top) / r.height - 0.5;
-		tiltY = dx * 18;
-		tiltX = -dy * 18;
+		tiltY = dx;
+		tiltX = dy;
 		glareX = Math.round((dx + 0.5) * 1000) / 10;
 		glareY = Math.round((dy + 0.5) * 1000) / 10;
 		tilting = true;
@@ -416,8 +418,9 @@
 		align-items: center;
 		gap: 16px;
 	}
-	/* The reference's dialog pops in: 240ms from scale(0.971) with the scrim fading
-	 * behind it. The scale lives on .sc-modal because .sc-card's transform is the tilt. */
+	/* The reference's tilt-wrap runs matrix(0.95) -> none on open, with the scrim
+	 * fading behind it. The scale lives on .sc-modal because .sc-card's transform is
+	 * the tilt. */
 	.sc-modal {
 		animation: sc-pop 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
 	}
@@ -427,7 +430,7 @@
 	@keyframes sc-pop {
 		from {
 			opacity: 0;
-			transform: scale(0.971);
+			transform: scale(0.95);
 		}
 	}
 	@keyframes sc-fade {

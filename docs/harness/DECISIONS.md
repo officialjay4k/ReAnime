@@ -2542,3 +2542,30 @@ timer, no blur fill and no art upscaling.
   from this sandbox answers 200 from the worker's egress, so one probe result cannot
   condemn a row that plays. A row leaves the answer it failed in, and leaves the menu on
   the second fault inside the window, the same rule the 5xx path already used.
+
+## 2026-12-23 — freeze work: three cards closed from the reference's own stylesheet
+
+- **The reference's `.blur-content` is a dim, not a blur.** Its rule is
+  `opacity:.4; pointer-events:none; user-select:none`. Ours had invented
+  `filter: blur(2px)` on top and, worse, a pane-wide
+  `.settings-main.is-locked > *` rule that blurred the section tabs. Both are gone;
+  the lock now reaches exactly the four scopes (comments, notifications, privacy,
+  tracking — 8 rows of 20) and the tab bar measures `filter:none`.
+- **We keep `inert`/`aria-disabled` on locked rows** although the reference uses
+  `pointer-events` only. Pointer events do not stop the keyboard; `inert` does. The
+  difference is invisible, so parity holds where it is measurable.
+- **The stats card's flip has no trigger in the reference's guest state.** It ships
+  `.tilt-wrap`/`.flip-card` with a pre-rotated back face and a `.6s` transform
+  transition, but nothing inside the card is clickable and clicking the card leaves
+  its matrix at identity. Ours exposes the same flip on a `Flip card` button. Kept:
+  without it the back face is unreachable, and the maths now matches the measured
+  tilt (18° Y, 2.5° X, toward the pointer) to the degree.
+- **Nameplates needed no change (ug000024).** A Basic member's name is lime
+  (`#a3e635`) because the reference's own un-plated markup is `rn rn-basic` with
+  `--rn-color:#a3e635`; our markup, negative `--rn-delay`, transparent text fill and
+  `rn-on`-on-visibility match it, and the breathe/pass animations advance without
+  resetting (no flicker).
+- **UI verification now runs on `scripts/fixture-harness`** (`vite --config
+  scripts/fixture-harness/vite.config.ts`, port 12005), which mounts components with
+  fixture props and stubs `$app/*`. The database stays frozen; no page load in this
+  pass touched it.
