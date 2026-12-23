@@ -5889,3 +5889,35 @@ new `.gc-msg` carried `is-flash` and its `::after` computed
   (`docs/parity/matrix/selfheal2-recovered.png`).
 - **not a product bug** the two identical server-row sets in the DOM are the mobile and desktop
   cards (`lg:hidden` / `hidden lg:block`); one is always display:none.
+
+### 2026-12-23 (i) — playback cards closed (ug000022, ug000021)
+- **deployed** `318124d` on `ch.4kun.top` (health `build.commit` read back after the deploy).
+- **bug found and fixed** the watch card drew SSR rows that carried no `language`, and the
+  player matches a row to the track it is on by that field, so a dub page showed chips and no
+  picture until the sweep answered (~20-30 s). `expandTracks` now names an unnamed row as `sub`
+  (`src/lib/provider-list.ts`, test in `tests/provider-list.test.ts`).
+- **bug found and fixed** a dub request on a dub-less episode said "no dub" on the first empty
+  answer. The ladder now asks three times (the last ask walks every provider) before the row
+  reads `DUB UNAVAILABLE`, the subtitled row starts the picture meanwhile, the notice is only
+  shown to a viewer who asked for the dub, and the answer resets with the episode.
+- **live matrix, round two** `.tmp/playback-matrix.mjs` on `318124d`: **8/8 pass** — sub ep1
+  plays, dub ep3 plays on HD-5, no-dub ep4 reads unavailable with the notice and plays sub,
+  network error shows a state and recovers, rapid episode switch lands on ep4, provider-switch
+  storm ends playing, mobile 390 dub plays, dub choice survives reload.
+  Screenshots `docs/parity/matrix/01..08*.png`, results in `docs/parity/matrix/results.json`.
+- **live self-heal** cold outage on `ch.4kun.top` (abort `/api/v1/stream/**`): blocked at t+8 s,
+  unblocked at t+21 s, playing at t+42 s with no click (`.tmp/selfheal2.mjs`).
+- **subtitles** pipeline is libass (`/libass/subtitles-octopus-worker.js` + `.wasm`, `.ass` via
+  `/api/v1/stream/subtitle?u=…`). Paused A/B frame diff with the control toggled: 5.96 % of the
+  frame changes, so captions render and the control hides them. The control's `aria-label`
+  stays "Subtitles: on" after a click — that is Artplayer's own control, not our code.
+- **not a product bug** one matrix run failed "rapid episode switch" because the test clicked an
+  episode tile that the previous navigation had replaced; the click was swallowed by the test's
+  own `catch`. Four probe runs (`.tmp/rapid.mjs`) end on `ep=4` every time. The scenario now
+  waits for the URL and clicks once more, and passes.
+- **video verified** `videoWidth/videoHeight` 1440x1080, `currentTime` advancing, frame diff
+  48.5 % over 4 s (so the picture is live, not a poster).
+- **cards** `ug000022` and `ug000021` are done on evidence above; the board endpoint refused
+  writes from this session (no `X-Board-Key` available), so closure is recorded here.
+- **gates** `svelte-check` 0 errors / 120 warnings, `vitest` 650 passed (96 files),
+  `ADAPTER=node PORT=12001 npm run build` exit 0.

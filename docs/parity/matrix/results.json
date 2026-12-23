@@ -4,7 +4,7 @@
     "ok": true,
     "info": {
       "ready": 4,
-      "t": 1,
+      "t": 2,
       "paused": false,
       "rows": [
         "SUB: HD-2,HD-1,HD-3,HD-4",
@@ -55,7 +55,7 @@
       ],
       "notice": "No dub for this episode — playing the subtitled source.",
       "ready": 4,
-      "t": 1
+      "t": 16
     }
   },
   {
@@ -81,7 +81,7 @@
       },
       "after": {
         "ready": 4,
-        "t": 1,
+        "t": 2,
         "paused": false,
         "rows": [
           "SUB: HD-2,HD-1,HD-3,HD-4",
@@ -119,7 +119,7 @@
           "HD-2",
           "HD-2"
         ],
-        "notice": "No dubbed source turned up for this episode yet.",
+        "notice": null,
         "busy": null
       }
     }
@@ -152,7 +152,7 @@
     "ok": true,
     "info": {
       "ready": 4,
-      "t": 1,
+      "t": 2,
       "paused": false,
       "rows": [
         "SUB: HD-2,HD-1,HD-4,HD-7",
@@ -175,7 +175,7 @@
     "ok": true,
     "info": {
       "ready": 4,
-      "t": 6,
+      "t": 5,
       "paused": false,
       "rows": [
         "SUB: HD-2,HD-1,HD-4,HD-7",
