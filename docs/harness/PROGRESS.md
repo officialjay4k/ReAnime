@@ -5610,27 +5610,33 @@ bundle answers on the sandbox host
 - **done** Notice and chip row checked at 390 / 768 / 1920: notice visible at all three
   (402 px wide at 1920, zero-width only in the duplicated off-screen card), row scrolls
   at 390 where it overflows.
+- **done (live)** `ch.4kun.top` runs the fix (health `build.commit f073f1e`): ep3 plays
+  (`readyState 4`, `paused false`, every manifest/segment/key 200), ep4 `?lang=dub` shows
+  the fallback notice with HD-2 active, ep5 switches HD-1 → HD-2 (`?ep=5&lang=sub&server=HD-2`,
+  `readyState 4` after the swap), and the 390 px chip row scrolls (`scrollWidth 320 / clientWidth 260`).
+  Screenshots `docs/parity/live-watch-*.png`.
+- **corrected** Pushes to `main` *do* deploy: the running build's commit matches `main`
+  even though `vercel deploy` from the CLI is refused by the daily deployment quota.
 
-## 2026-12-16 — hero drag, logos, notice, settings locks
-
-Shipped to `main` in four pushes and confirmed on the live alias:
-
-| Item | Commit | Live evidence |
-|---|---|---|
-| Hero carousel drag (LMB only, grab cursor, one slide per drag, click swallowed) | `6bbe1bb` | `.hero-surface` cursor `grab` → `grabbing` while pressed; `aria-hidden` flips one slide per drag; no `transform` on the art layers during the drag |
-| Notice strip stops showing the admin form's own placeholders | `78a7243` | `grep -c "Testing notice"` on `/home` = 0; `/api/v1/site` reports `enabled:false` |
-| Auth dialog module contract left alone, tab request narrowed at the layout | `ba6b2ed` | `svelte-check` 0 errors in CI |
-| One lock card per settings section for guests | `92536ff` | Account/Sync/Security already had theirs; Preferences now blurs and shows "Sign in required" + Sign In |
-| Clearart logos resolve for capitalised titles | `03de306` | `/home` HTML carries 9 `clearart-shadow` images; Nia Liston (`rOqrplg…Pye.png`) renders on both art layers |
-
-The logo bug was a lookup bug, not a data bug: the map was keyed with capitals
-(`Nia Liston`, `The Apothecary Diaries Season 3`) while lookups lowercased the
-title, so those titles silently fell back to plain text. Keys are normalised
-once at module load, and a third pass matches a filed name found anywhere inside
-a longer title (`Nia Liston: The Merciless Maiden`).
-
-**Profile 3D/flip (ug000003) — not observed.** A 1440 probe of
-`https://reanime.cz/user/J5rdyn` finds zero `matrix3d`, `perspective`,
-`preserve-3d` or `backface-visibility` nodes at load and no card that flips, so
-there is nothing to copy. No flip was invented; the probe and screenshot are
-kept at `docs/parity/ref-profile-1440.png`.
+### 2026-12-22 — watch page, five local proofs
+- **done** Dead source (`HD-1`, segments 502) no longer strands the player: retries cap at
+  three, a source that has not produced a frame in ten seconds returns to the page, and the
+  page swept HD-1 → HD-2 → HD-7 on its own. Screenshot `docs/parity/local-watch-failover-1440.png`.
+- **done** `?lang=dub` on an episode without a dub now says "No dub for this episode —
+  playing the subtitled source." within ~2s and plays HD-2, instead of ~25s of spinners.
+  `docs/parity/local-watch-dub-fallback-1440.png`.
+- **done** A real dub episode (`ep=1&lang=dub`) still picks the dub row (HD-3) with no notice.
+- **done** Server switching: `?server=HD-1` → click HD-2 → URL and player both move.
+- **done** Chip row scrolls: `scrollWidth 1471 / clientWidth 766`, reaches scrollLeft 705.
+- **blocked** Vercel deploy (`api-deployments-free-per-day`); retried after the UTC reset.
+- **tests** 630/630, svelte-check 0 errors, `build:node` clean.
+- **done** Notice and chip row checked at 390 / 768 / 1920: notice visible at all three
+  (402 px wide at 1920, zero-width only in the duplicated off-screen card), row scrolls
+  at 390 where it overflows.
+- **done (live)** `ch.4kun.top` runs the fix (health `build.commit f073f1e`): ep3 plays
+  (`readyState 4`, `paused false`, every manifest/segment/key 200), ep4 `?lang=dub` shows
+  the fallback notice with HD-2 active, ep5 switches HD-1 → HD-2 (`?ep=5&lang=sub&server=HD-2`,
+  `readyState 4` after the swap), and the 390 px chip row scrolls (`scrollWidth 320 / clientWidth 260`).
+  Screenshots `docs/parity/live-watch-*.png`.
+- **corrected** Pushes to `main` *do* deploy: the running build's commit matches `main`
+  even though `vercel deploy` from the CLI is refused by the daily deployment quota.
