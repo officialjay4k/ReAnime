@@ -106,6 +106,9 @@ class XmasState {
 			if (on) this.triggerArrival();
 			return;
 		}
+		// The flakes mount as soon as `enabled` flips, so the root class must be there
+		// too; leaving it to the swap timer painted snow over the plain theme first.
+		if (on) this.apply();
 		this.origin = origin ?? { x: window.innerWidth / 2, y: window.innerHeight * 0.12 };
 		this.phase = on ? 'freeze' : 'thaw';
 		const swapAt = on ? FREEZE.swap : THAW.swap;
