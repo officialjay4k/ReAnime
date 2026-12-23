@@ -8,6 +8,7 @@ import {
 	storeEnabled,
 	ensureSchema,
 	loadDoc,
+	forgetDoc,
 	writeCollection,
 	writeDoc,
 	insertDoc,
@@ -1553,6 +1554,30 @@ async function commit(delta: Delta, origin: DB): Promise<boolean> {
 
 /** Replaces the live document in place, so a handler holding a reference to it
  *  keeps seeing the current state instead of a detached copy. */
+/**
+ * The document as another instance committed it, timed now.
+ *
+ * `loadDoc` memoises for three seconds, which is right for a poll and wrong
+ * for a lookup that just answered 404: the row exists, this copy simply has
+ * not heard about it yet.
+ */
+export async function readCommittedNow(): Promise<DB | null> {
+	if (!storeEnabled()) return cache;
+	try {
+		forgetDoc();
+		const row = await loadDoc<DB>();
+		if (!row?.doc) return cache;
+		adopt(pruneDoc(row.doc));
+		base = cloneDoc(row.doc);
+		pgVersion = row.version;
+		lastRefresh = Date.now();
+		return cache;
+	} catch (err) {
+		console.error('[db] forced read failed:', (err as Error).message);
+		return cache;
+	}
+}
+
 function adopt(next: DB): void {
 	if (!cache) {
 		cache = next;

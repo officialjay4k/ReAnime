@@ -50,7 +50,7 @@ import {
 	db,
 	save,
 	flush,
-	refreshStore,
+	readCommittedNow,
 	writeMark,
 	uid,
 	publicUser,
@@ -3058,7 +3058,7 @@ const getPost: Handler = async (ctx) => {
 	if (!post) {
 		// A thread opened right after it was created can land on an instance whose
 		// copy predates it; one read of the committed row is cheaper than a 404.
-		await refreshStore({ force: true }).catch(() => {});
+		await readCommittedNow().catch(() => {});
 		post = find();
 	}
 	if (!post) return json({ success: false }, { status: 404 });
