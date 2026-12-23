@@ -5747,3 +5747,24 @@ on localhost, and pins the evidence files.
   `[class*="signin"|"auth"]` element, and a JS click on the header control opens
   no dialog and mounts no inputs. A signed-in reference session is not reachable
   from here, so the in-room flash stays UNKNOWN.
+
+### 2026-12-23 (b) — slot names stay put across episodes
+- **root cause** of "HD providers inconsistent": slot names came from the ids the providers
+  hand back, and only a clash was repaired. So the dub row read `HD-5` on ep2 and `HD-3` on
+  ep10 (the subtitle row had left a gap), and the subtitle row's fifth source was `HD-7` on
+  one episode and `HD-5` on the next.
+- **done** `/api/v1/watch` now numbers rows by their place in the provider order: subtitles
+  take `HD-2 HD-1 HD-3 HD-4` then skip the two reserved dub names, dubs always take
+  `HD-5 HD-6`. Verified local ep1/2/4/10: every episode lists the same ids for the same
+  provider, and ep4 (no dub) leaves `HD-5`/`HD-6` empty instead of renumbering.
+- **done** The HD row's chip showed the provider's own label (`H-SUB`) while every other row
+  showed a slot name. It now reads `HD-3` with the provider in the tooltip, like the rest.
+- **done (live)** deployed `7cea038` then this follow-up; dub rows select on load
+  (`?lang=dub` → DUB `HD-5*`, subtitles `HD-2 HD-1 HD-4 HD-7`), a stale `?server=HD-2`
+  with `?lang=dub` plays the dub (`readyState 4`, `currentTime 8`, `paused false`), and ep4
+  says "No dub for this episode — playing the subtitled source." at 390 too.
+  Screenshots `docs/parity/live-watch-dub-playing-1440.png`,
+  `live-watch-dubslots-390.png`, `live-watch-nodub-390.png`, `live-about-card-1440.png`.
+- **known, provider-side** ep1 renders no HD row because no provider returns an hsub
+  encode for it; ep2 and later do. The row is built from what the providers answer, so it
+  cannot be invented for ep1 without faking a source.

@@ -32,7 +32,7 @@ import { providerAvailability, type ProviderAvailability } from '$lib/server/pro
 import { flattenManifest, upstreamOfRelay } from '$lib/server/flat-manifest';
 import { pinKey, readPin, readPinFresh, writePin } from '$lib/server/resolve-cache';
 import { dedupeTracks, mergeTracks, playlistKey } from '$lib/provider-list';
-import { nextFreeSlot } from '$lib/server-menu';
+import { SLOTS } from '$lib/server-menu';
 import { clearartFor } from '$lib/hero-art';
 import { isThrowawayEmail } from '$lib/server/email-guard';
 import { getEdgeCache } from '$lib/server/edge-cache';
@@ -2657,13 +2657,27 @@ const watchData: Handler = async (ctx) => {
 	// Both tracks are numbered from their own list, so a dub row can read the same slot as a
 	// sub row while pointing at another host. The card draws them side by side, so a dub takes
 	// the next free name instead of repeating one.
-	const usedSlots = new Set(servers.map((row) => row.id));
+	// Slot names come from the row's place in the provider order, not from the ids the
+	// providers hand back: those differ per episode, which is how the same dub source read
+	// HD-5 on one episode and HD-3 on the next. Dubs keep the four names after the
+	// subtitle block and subtitles skip past them, so a chip means the same source on
+	// every episode.
+	const dubCount = servers.filter((row) => (row as { dub?: unknown }).dub).length;
+	// Two names stay reserved for dubs even on an episode without one, so a subtitle chip
+	// keeps its number whether or not this episode has a dub row.
+	const reserved = Math.max(2, dubCount);
+	const dubSlots = SLOTS.slice(4, 4 + reserved);
+	const subPool = [...SLOTS.slice(0, 4), ...SLOTS.slice(4 + reserved)];
+	servers.forEach((row, index) => {
+		const slot = subPool[index];
+		if (slot) row.id = slot;
+	});
+	let dubIndex = 0;
 	for (const row of servers) {
-		const dub = (row as { dub?: typeof row }).dub;
+		const dub = (row as { dub?: { id?: string } }).dub;
 		if (!dub) continue;
-		const free = usedSlots.has(dub.id) ? nextFreeSlot(usedSlots) : dub.id;
-		if (free && free !== dub.id) dub.id = free;
-		usedSlots.add(dub.id);
+		const slot = dubSlots[dubIndex++];
+		if (slot) dub.id = slot;
 	}
 	const links = (animeFor(card.anime_id)?.external_links ?? anime.external_links ?? []) as {
 		site?: string;

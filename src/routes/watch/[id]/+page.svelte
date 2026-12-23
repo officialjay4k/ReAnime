@@ -1371,7 +1371,9 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 			if (seen && (seen.lang === lang || track !== lang)) continue;
 			picked.set(id, {
 				id,
-				label: String(entry.label ?? id),
+				// Chips read the slot name in every row, the way the reference numbers its
+				// servers; the provider behind it is the tooltip.
+				label: id,
 				provider: String(entry.provider ?? ''),
 				lang: track
 			});
