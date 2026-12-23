@@ -1,6 +1,14 @@
 import type { RequestHandler } from './$types';
 import { currentVersion, schemaName, storeBackend } from '$lib/server/doc-store';
-import { db, initStore, storeBytes, storeMetrics, storeReady, storeVersion } from '$lib/server/db';
+import {
+	db,
+	initStore,
+	storeBytes,
+	storeDiagnostics,
+	storeMetrics,
+	storeReady,
+	storeVersion
+} from '$lib/server/db';
 import { edgeMetrics } from '$lib/server/edge-cache';
 import { buildInfo } from '$lib/server/build-info';
 import { pgEnabled } from '$lib/server/pg';
@@ -57,8 +65,16 @@ export const GET: RequestHandler = async ({ url }: { url?: URL } = {}) => {
 		schema: schemaName(),
 		latency_ms: Date.now() - started,
 		uptime_s: Math.round(process.uptime()),
+		// `hydrated` says whether the count came from the database or from a placeholder.
 		users: storeReady() || wantStore ? db().users.length : null,
-		store: storeReady() ? { ...storeMetrics, version: storeVersion(), bytes: storeBytes() } : null,
+		// Diagnostics ride along whenever the store is asked for: a page that serves a
+		// placeholder because Postgres was unreachable has to say so, and "UP" over an
+		// empty member list is exactly the shape that hid it for an hour.
+		store: storeReady()
+			? { ...storeMetrics, version: storeVersion(), bytes: storeBytes(), ...storeDiagnostics() }
+			: wantStore
+				? { ...storeDiagnostics(), version: 0, bytes: 0 }
+				: null,
 		edge: { ...edgeMetrics },
 		...(dbOk === null ? { checking: true } : {})
 	});

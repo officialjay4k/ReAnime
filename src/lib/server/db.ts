@@ -786,6 +786,15 @@ export function db(): DB {
 	try {
 		mkdirSync(resolveDataDir(), { recursive: true });
 	} catch {
+		// The store is on but nothing has loaded yet: this request gets a throwaway
+		// seed so the page can paint, and the next request retries. Keeping the seed
+		// in `cache` made the isolate look hydrated, so one failed load turned into a
+		// site with no members until the worker recycled.
+		if (storeEnabled()) {
+			const placeholder = seed();
+			if (!placeholder.chat) placeholder.chat = [];
+			return placeholder;
+		}
 		cache ??= seed();
 		return cache;
 	}
@@ -849,6 +858,7 @@ export async function recoverFromEdge(): Promise<boolean> {
 		const stored = (await last.json()) as { doc: DB; version: number };
 		cache = stored.doc;
 		pgVersion = stored.version;
+		hydrated = true;
 		console.warn('[db] serving the cached document after a failed load');
 		return true;
 	} catch {
@@ -859,6 +869,12 @@ export async function recoverFromEdge(): Promise<boolean> {
 // A flag, not the promise: on Workers a promise started by one request can never
 // settle in another, and awaiting it here failed the whole call.
 let initialising = false;
+/** Set only when `cache` came out of the store, never from a placeholder. */
+let hydrated = false;
+/** Why the last load failed, for `/api/v1/health?store=1`. Sanitised. */
+let initFailure: string | null = null;
+let initAttempts = 0;
+let nextInitAt = 0;
 /** Set once the document (or the decision not to have one) is in memory. */
 let loaded = false;
 
@@ -906,6 +922,9 @@ async function purgeOnce(): Promise<void> {
 
 export async function initStore(): Promise<void> {
 	if (loaded) return;
+	// A load that just failed leaves a timestamp here: a site under load should retry the
+	// database, not queue one attempt per request on top of a store that is down.
+	if (Date.now() < nextInitAt) return;
 	if (initialising) {
 		// Another request is mid-init. Wait for its result on this request's own clock;
 		// if it dies, run the init here rather than wait for a promise that cannot settle.
@@ -916,26 +935,54 @@ export async function initStore(): Promise<void> {
 		if (loaded) return;
 	}
 	initialising = true;
+	initAttempts += 1;
 	try {
 		await initStoreOnce();
 		await purgeOnce();
 	} catch (err) {
-		console.error('[db] init failed:', (err as Error).message);
+		const message = describeStoreError(err);
+		initFailure = message;
+		nextInitAt = Date.now() + 1_000;
+		console.error('[db] init failed:', message);
 		const recovered = await recoverFromEdge();
-		if (!recovered) {
-			// Nothing cached: allow a later request to try the database again.
-			initialised = false;
-		}
+		// Whatever happens the attempt is over: `initialised` gates `loadStoreDocument`, and
+		// leaving it set meant a single failure was never retried, cached copy or not.
+		initialised = false;
+		if (recovered) nextInitAt = 0;
 	} finally {
 		initialising = false;
 	}
 }
 
+/**
+ * A store error as it is safe to publish: the driver's message can name the pooler
+ * host and the database user, so everything but the code and first line goes.
+ */
+function describeStoreError(err: unknown): string {
+	const e = err as { code?: string; message?: string; cause?: { message?: string } };
+	const raw = e?.message ?? e?.cause?.message ?? String(err);
+	const first = raw.split('\n')[0].slice(0, 160);
+	const redacted = first
+		.replace(/postgres(ql)?:\/\/[^\s]+/gi, 'postgres://…')
+		.replace(/@[^\s/]+/g, '@…');
+	return e?.code ? `${e.code}: ${redacted}` : redacted;
+}
+
+/** What the store is doing, for `/api/v1/health?store=1`. */
+export const storeDiagnostics = () => ({
+	hydrated,
+	initialised,
+	attempts: initAttempts,
+	failure: initFailure
+});
+
 async function initStoreOnce(): Promise<void> {
 	try {
 		await loadStoreDocument();
 	} finally {
-		loaded = cache !== null || !storeEnabled();
+		// A seed left by a failed load is not a document: keeping `loaded` for it meant
+		// the isolate never tried Postgres again.
+		loaded = hydrated || !storeEnabled();
 	}
 }
 
@@ -959,6 +1006,7 @@ async function loadStoreDocument(): Promise<void> {
 				const stored = (await hit.json()) as { doc: DB; version: number };
 				cache = stored.doc;
 				pgVersion = stored.version;
+				hydrated = true;
 				return;
 			}
 		} catch {
@@ -973,6 +1021,8 @@ async function loadStoreDocument(): Promise<void> {
 	if (row) {
 		cache = row.doc;
 		pgVersion = row.version;
+		hydrated = true;
+		initFailure = null;
 		if (edge) {
 			try {
 				const body = JSON.stringify({ doc: cache, version: pgVersion });
@@ -1004,6 +1054,7 @@ async function loadStoreDocument(): Promise<void> {
 	if (after) {
 		cache = after.doc;
 		pgVersion = after.version;
+		hydrated = true;
 	}
 }
 
@@ -1100,6 +1151,8 @@ export async function refreshStore(options: { force?: boolean } = {}): Promise<v
 			// The awaits above are real interleaving points: a handler in this isolate
 			// may have started mutating while the read was in flight.
 			if (!row) return;
+			hydrated = true;
+			loaded = true;
 			if (!inlineWrites && (dirty || pending)) return;
 			if (row.version > pgVersion) {
 				adopt(dirty && !remoteWins(cache, row.doc) ? mergeDocs(row.doc, cache) : row.doc);
@@ -1108,7 +1161,8 @@ export async function refreshStore(options: { force?: boolean } = {}): Promise<v
 				pgVersion = row.version;
 			}
 		} catch (err) {
-			console.error('[db] refresh failed:', (err as Error).message);
+			initFailure = describeStoreError(err);
+			console.error('[db] refresh failed:', initFailure);
 		} finally {
 			probing = false;
 		}
@@ -1877,12 +1931,12 @@ export const plateClass = (plate?: string) => (plate ? `rn-th-${plate}` : '');
 /** Neighbouring names should not animate in lockstep, so each member gets a
  *  stable negative delay derived from their name. */
 export const plateDelay = (seed?: string) => {
-   // Same hash and quantum as the reference: a 32-bit 31-multiplier over the
-   // name, mod 160, times 25 ms. The quantum keeps two names from shining in
-   // lockstep and is the grid the client re-aligns animations onto later.
-   let h = 0;
-   for (const ch of seed ?? '') h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-   return `-${(h % 160) * 25}ms`;
+	// Same hash and quantum as the reference: a 32-bit 31-multiplier over the
+	// name, mod 160, times 25 ms. The quantum keeps two names from shining in
+	// lockstep and is the grid the client re-aligns animations onto later.
+	let h = 0;
+	for (const ch of seed ?? '') h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+	return `-${(h % 160) * 25}ms`;
 };
 
 export const publicUser = (u: User) => ({
