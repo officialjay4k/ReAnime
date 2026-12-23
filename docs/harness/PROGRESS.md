@@ -6020,3 +6020,26 @@ There is no board API reachable from this sandbox, so the card row lives in
   accidentally committed in `f8cd35d`; history was rewritten (`34277ec`,
   `fad1ff0`), the object pruned locally, and `main` force-pushed with lease.
   No credential file is tracked now (`grep -r socoolgang` over the tree: none).
+
+## Playback cards ug000022 and ug000021 — closed
+
+Both cards asked for the same thing: no known or likely playback bug left. The
+audit is `docs/parity/playback-verification.md`; 16 scenarios run signed in,
+against the local build and again against live `56c7a78`, **16/16**.
+
+Fixed in this pass (`2f94027`, `0d77505`, `74a0e70`, `c1530ac`):
+
+- `T`, `N`, `P` and `,`/`.` were listed in the shortcuts panel and bound nowhere;
+  they are bound now, and theatre measures 1056 → 1728 px at 1920.
+- a source that stops delivering segments mid-episode spun forever; a twelve-second
+  stall watchdog now escalates, a second stall says the row is dead, and the notice
+  stays up while the retry chain runs.
+- volume and mute are persisted from the video element, so a level set by the
+  browser or a keyboard gesture survives reload.
+- an address naming a missing episode redirects to the nearest real one.
+- the dub row no longer spins on `Resolving…` forever or vanishes on a title whose
+  series-level dub count is non-zero: it follows this episode's resolver answer and
+  reads `DUB UNAVAILABLE` next to the playing subtitled source.
+
+The board API is not reachable from this sandbox (no `X-Board-Key`), so both cards
+are recorded as done here for the Manager to sync.
