@@ -95,3 +95,68 @@ promised and did not keep.
 - One Piece episode 1180 has no working source upstream (the provider answers
   with playlists whose segments 502). It ends on the notice; nothing to fix on
   our side until the provider serves it.
+
+## Reopen sweep — 13 scenarios, 664 unit tests, live `690d1ec`
+
+The cards were reopened after the first close, so this pass went looking for the
+bugs a viewer meets after the picture is already up. A third suite,
+`.tmp/audit3.mjs`, covers them; it is stricter than the first two about what
+"playing" means (the playhead has to advance across two samples, so a source
+swap cannot be mistaken for playback).
+
+| # | Scenario | Local | Live |
+| - | -------- | ----- | ---- |
+| 1 | sub ep1 plays | pass | pass |
+| 2 | dub ep3 plays | pass | pass |
+| 3 | no-dub episode: row reads unavailable, sub plays | pass | pass |
+| 4 | quality: a fixed level applies | pass | pass |
+| 5 | quality: Auto returns to adaptive | pass | pass |
+| 6 | subtitle menu: Off hides captions | pass | pass |
+| 7 | subtitle menu: the track can be turned back on | pass | pass |
+| 8 | server switch keeps the playhead | pass | pass |
+| 9 | unknown `?server=` recovers to a working row | pass | pass |
+| 10 | autoplay blocked: the click starts playback | pass | pass |
+| 11 | a finished episode starts from the top | pass | pass |
+| 12 | 390: no horizontal overflow, picture fits | pass | pass |
+| 13 | resolver down: honest state or prefill, never a bare spinner | pass | pass |
+
+Result: **13/13 local** (`/tmp/audit3-local4.log`) and **13/13 live**
+(`/tmp/audit3-live3.log`), with the earlier suites re-run on the same build —
+`playback-matrix` 8/8 (`/tmp/matrix-live6.log`), `deep2` 8/8
+(`/tmp/deep2-live3.log`) — and `vitest` 664/664 over 98 files.
+
+### Four bugs the sweep found, and where each was
+
+1. **A finished episode replayed its last seconds.** `initialTime` resumed from
+   any stored position, including 98%. The resume button already refused to
+   offer a position past `RESUME_THRESHOLD` (92%); the watch page now applies the
+   same line through `resumeStart()` in `src/lib/player-v1/progress.ts`.
+2. **Switching servers lost the place.** The player is keyed on
+   `episode-lang-server-retry`, so every switch remounts it, and the remount read
+   `initialTime` from state that only updated with the episode. `pickSource` and
+   both retry paths now read the playhead off the element (`rememberPlayhead`)
+   and the new source opens where the old one stopped.
+3. **The centre button could pause instead of play.** It decided by
+   `video.paused`, and a play request the source aborted leaves the element
+   unpaused with nothing buffered — so the click that meant "start" became a
+   pause. It now follows what the button says (`isPlaying`).
+4. **A play intent died with the source.** Under a browser that blocks autoplay,
+   a swap mid-click left a paused player with no explanation. The intent is kept
+   across the remount (`wantsPlayRef`), honoured on `canplay`, and covered by a
+   bounded poll for the swaps that finish buffering without one.
+
+### Screenshots (live `690d1ec`, signed in, 1440×1000)
+
+- `docs/parity/matrix/live-quality-level-1440.png` — a fixed level applied, then
+  Auto back to adaptive.
+- `docs/parity/matrix/live-subs-off-1440.png` — captions off from the menu.
+- `docs/parity/matrix/live-switch-carried-1440.png` — HD-1 dead, the ladder on
+  HD-4, playhead carried from 47.2 s to 51.8 s.
+
+### Known latencies, unchanged by this pass
+
+- A row that is dead for the viewer costs the failover its probe window (~8 s on
+  live before the ladder takes over). The chip updates and the place is kept;
+  the wait is the price of probing the row the viewer asked for first.
+- The below-player *server* row on live carries the manifest the page was
+  rendered with; a late resolve adds rows (HD-7, H-SUB) a few seconds in.

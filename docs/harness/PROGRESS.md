@@ -6121,3 +6121,43 @@ are recorded as done here for the Manager to sync.
   screenshots at 390/768/1440 in `docs/parity/ug026-*`, tsc 0, vitest 676/676, build 0.
 - ug000018 stays held; this touched one row of the shipped shell and did not start
   the card.
+
+## 2026-12-23 (k) — ug000022 and ug000021 closed again, four more bugs
+
+The two cards were reopened, so this pass hunted the bugs that show up after the
+picture is already playing. They were real, and all four are fixed on live
+`690d1ec`:
+
+1. a finished episode replayed its last seconds instead of starting over
+   (`resumeStart()` puts the 92% line the resume button already used on the
+   player's `initialTime`);
+2. switching servers — or letting the ladder switch for you — restarted the
+   episode at 0:00, because the player remounts on `episode-lang-server-retry`
+   and the remount read a stale start;
+3. the centre button could *pause* when the viewer meant to play, because it read
+   `video.paused` on an element whose play request had just aborted;
+4. under a browser that blocks autoplay, a swap during the click left a paused
+   player with no explanation; the intent now survives the remount.
+
+Evidence, all on `690d1ec`:
+
+- `.tmp/audit3.mjs` — 13 scenarios, **13/13 local** (`/tmp/audit3-local4.log`),
+  **13/13 live** (`/tmp/audit3-live3.log`);
+- `playback-matrix` **8/8 live** (`/tmp/matrix-live6.log`), `deep2` **8/8 live**
+  (`/tmp/deep2-live3.log`);
+- `vitest` **664/664** over 98 files, `svelte-check` 0 errors (120 warnings),
+  `ADAPTER=node npm run build` clean;
+- live screenshots in `docs/parity/matrix/`: `live-quality-level-1440.png`,
+  `live-subs-off-1440.png`, `live-switch-carried-1440.png`.
+
+`docs/parity/playback-verification.md` carries the scenario table, the four
+root causes with their files, and the two latencies that remain (a dead row costs
+the failover its probe window; the server row fills in after a late resolve).
+
+- **done**: ug000022 (dub/no-dub path) and ug000021 (provider row / watch read).
+- **next**: nothing on these cards. Older open items unchanged: public profile
+  surface, leaderboard three-column clone, W2G verify, home carousel truncation,
+  Random.
+- **board**: the board API still needs `X-Board-Key`, which this session does not
+  have, so closure is recorded here with commit `690d1ec` + live `build.commit`
+  `690d1ec` for the Manager to sync.

@@ -26,7 +26,7 @@
    "switched": true,
    "started": true,
    "s": {
-    "t": 0.02,
+    "t": 0.03,
     "paused": false,
     "muted": false,
     "vol": 1
@@ -46,7 +46,7 @@
   "detail": {
    "lowered": 0.4,
    "after": {
-    "t": 2.57,
+    "t": 2.58,
     "paused": false,
     "muted": false,
     "vol": 0.4
@@ -67,13 +67,13 @@
   "ok": true,
   "detail": {
    "s": {
-    "t": 1477.04,
+    "t": 3.01,
     "paused": false,
     "muted": false,
     "vol": 1
    },
-   "url": "https://ch.4kun.top/watch/one-piece-xamk74?ep=2&lang=sub",
-   "ep": "2"
+   "url": "https://ch.4kun.top/watch/one-piece-xamk74?ep=3&lang=sub&server=HD-2",
+   "ep": "3"
   }
  },
  {
@@ -97,7 +97,7 @@
   "detail": {
    "seen": true,
    "retry": 1,
-   "snippet": "Skip to content Search anime... ⌘ S EN JP Watch ONE PIECE Episode 1 Home ONE PIECE Episode 1 Stream failed 10 10 0:00 -0:00 That server is n"
+   "snippet": "Skip to content Search anime... ⌘ S EN JP Watch ONE PIECE Episode 1 Home ONE PIECE Episode 1 Stream failed 10 10 5:00 -0:00 That server is n"
   }
  }
 ]

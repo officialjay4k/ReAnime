@@ -4,7 +4,7 @@
     "ok": true,
     "info": {
       "ready": 4,
-      "t": 2,
+      "t": 1,
       "paused": false,
       "rows": [
         "SUB: HD-2,HD-1,HD-3,HD-4",
@@ -54,7 +54,7 @@
       ],
       "notice": "No dub for this episode — playing the subtitled source.",
       "ready": 4,
-      "t": 1
+      "t": 2
     }
   },
   {
@@ -175,7 +175,7 @@
     "ok": true,
     "info": {
       "ready": 4,
-      "t": 3,
+      "t": 5,
       "paused": false,
       "rows": [
         "SUB: HD-2,HD-1,HD-4,HD-7",
