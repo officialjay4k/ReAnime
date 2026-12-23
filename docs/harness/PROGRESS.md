@@ -5607,3 +5607,6 @@ bundle answers on the sandbox host
 - **done** Chip row scrolls: `scrollWidth 1471 / clientWidth 766`, reaches scrollLeft 705.
 - **blocked** Vercel deploy (`api-deployments-free-per-day`); retried after the UTC reset.
 - **tests** 630/630, svelte-check 0 errors, `build:node` clean.
+- **done** Notice and chip row checked at 390 / 768 / 1920: notice visible at all three
+  (402 px wide at 1920, zero-width only in the duplicated off-screen card), row scrolls
+  at 390 where it overflows.
