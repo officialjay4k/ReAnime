@@ -160,3 +160,11 @@ Result: **13/13 local** (`/tmp/audit3-local4.log`) and **13/13 live**
   the wait is the price of probing the row the viewer asked for first.
 - The below-player *server* row on live carries the manifest the page was
   rendered with; a late resolve adds rows (HD-7, H-SUB) a few seconds in.
+
+### Which build these numbers describe
+
+Everything above ran against `690d1ec`. The two commits after it are
+documentation (`b682371`) and another card's settings row (`3b96565`,
+`816a5dd`) — no player code. Live now serves `b682371`
+(`build.commit` from `/api/v1/health`), and a signed-in smoke on that build
+played ep 1 at 1080p with the playhead advancing across two samples.
