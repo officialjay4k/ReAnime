@@ -1,4 +1,4 @@
-# Re:ANIME rebuild
+# CloudHub rebuild
 
 A faithful rebuild of [reanime.cz](https://reanime.cz) — an anime streaming site —
 as a SvelteKit 2 / Svelte 5 application, with a local mirror of the site's JSON
