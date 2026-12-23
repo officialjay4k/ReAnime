@@ -115,6 +115,7 @@ import {
 	nextAiring,
 	currentUser,
 	sessionSource,
+	authSource,
 	createSession,
 	createSessionDurable,
 	SessionWriteError,
@@ -957,7 +958,9 @@ const getUser: Handler = async (ctx) => {
 	// its row becomes visible instead of looking like a working sign-in.
 	if (ctx.url.searchParams.get('debug') === '1')
 		body.session_source = await sessionSource(ctx.cookies);
-	return ok(body);
+	const res = ok(body);
+	res.headers.set('x-auth-source', authSource(ctx.cookies));
+	return res;
 };
 
 const getSettings: Handler = (ctx) => {

@@ -785,6 +785,14 @@ export async function sessionSource(cookies: Cookies): Promise<{
 	};
 }
 
+/** Which of the two answers `currentUser` would give, for the diagnostics header. */
+export function authSource(cookies: Cookies): 'doc' | 'cache' | 'none' {
+	const token = cookies.get(TOKEN_COOKIE);
+	if (!token) return 'none';
+	if (db().sessions.some((s) => s.token === token)) return 'doc';
+	return cachedSession(token) ? 'cache' : 'none';
+}
+
 export function currentUser(cookies: Cookies): SessionUser | null {
 	const token = cookies.get(TOKEN_COOKIE);
 	if (!token) return null;
