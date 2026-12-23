@@ -816,13 +816,39 @@
 				paintSkipProgress();
 				art.on('video:volumechange', () => {
 					if (!art) return;
+					// The element is the answer, not the shell: a volume set on the video, or by the
+					// browser, reaches the store even when art.volume has not caught up yet.
+					const v = art.video;
 					try {
-						localStorage.setItem(VOLUME_KEY, String(art.volume));
-						localStorage.setItem(MUTED_KEY, art.muted ? '1' : '0');
+						localStorage.setItem(VOLUME_KEY, String(v.volume));
+						localStorage.setItem(MUTED_KEY, v.muted ? '1' : '0');
 					} catch {
 						/* private mode */
 					}
 				});
+				// A source that stops delivering segments mid-episode leaves the player on its
+				// spinner with nothing to say. After a dozen silent seconds the page is handed the
+				// source so it can fail over and, if every row is dead, say so.
+				let stallWatch: ReturnType<typeof setTimeout> | null = null;
+				const clearStallWatch = () => {
+					if (stallWatch) clearTimeout(stallWatch);
+					stallWatch = null;
+				};
+				const armStallWatch = () => {
+					if (stallWatch) return;
+					stallWatch = setTimeout(() => {
+						stallWatch = null;
+						const v = art?.video;
+						if (!v || v.paused || v.readyState >= 3) return;
+						onstall?.();
+					}, 12000);
+				};
+				art.on('video:waiting', armStallWatch);
+				art.on('video:stalled', armStallWatch);
+				art.on('video:playing', clearStallWatch);
+				art.on('video:canplay', clearStallWatch);
+				art.on('video:pause', clearStallWatch);
+				art.on('video:seeked', clearStallWatch);
 			});
 
 			art.on('video:timeupdate', () => {

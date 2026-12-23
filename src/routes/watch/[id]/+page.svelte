@@ -1,5 +1,6 @@
 <script lang="ts">
 	import EpisodeTags from '$lib/components/EpisodeTags.svelte';
+	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import { aboutHtml, cleanText } from '$lib/utils/text';
 	import { etDateTime } from '$lib/format/time';
@@ -511,6 +512,7 @@
 		pickedLang = nextLang;
 		pickedServer = nextServer;
 		stalledSource = false;
+		playerTrouble = 0;
 		if (nextLang === 'dub') dubFallback = false;
 		// Signed out, the browser is the profile: the audio and the server stick to it
 		// so a fresh link (no ?lang/?server) reopens the way this viewer left it.
@@ -597,6 +599,20 @@
 		} finally {
 			failingOver = false;
 		}
+	};
+
+	// A stall on a source that answered its manifest is a different animal: the probe keeps
+	// picking the same row because the manifest is fine, so the second stall in a row is the
+	// card's cue to say the row is dead instead of probing again.
+	let playerTrouble = 0;
+	const onPlayerTrouble = (): void => {
+		playerTrouble += 1;
+		if (playerTrouble >= 2) {
+			stalledSource = true;
+			scheduleStallRetry();
+			return;
+		}
+		void fallbackFromError();
 	};
 
 	// The row the page renders with can be one of our own, which carries no markers;
@@ -972,6 +988,35 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 		const params = new URLSearchParams({ ep: String(nextEp), lang, server, ...extra });
 		return `/watch/${anime?.anime_id ?? data.slug}?${params.toString()}`;
 	};
+
+	// The keys dialog lists theater and the neighbour episodes, and the player's own key map
+	// stops at playback controls, so these three live here.
+	onMount(() => {
+		const onKey = (event: KeyboardEvent): void => {
+			if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
+			const target = event.target as HTMLElement | null;
+			if (target?.closest('input, textarea, select, [contenteditable="true"]')) return;
+			const key = event.key.toLowerCase();
+			if (key === 't') {
+				event.preventDefault();
+				theatre = !theatre;
+			} else if (key === 'n' && epNumber < episodes.length) {
+				location.href = link(epNumber + 1);
+			} else if (key === 'p' && epNumber > 1) {
+				location.href = link(epNumber - 1);
+			}
+		};
+		window.addEventListener('keydown', onKey);
+		return () => window.removeEventListener('keydown', onKey);
+	});
+
+	// A link naming an episode the title does not have still opens the nearest one, so the
+	// address bar has to name the episode that is actually playing.
+	onMount(() => {
+		const asked = new URL(location.href).searchParams.get('ep');
+		if (asked && Number(asked) !== epNumber)
+			history.replaceState(history.state, '', link(epNumber));
+	});
 
 	$effect(() => {
 		// Guests count too: the beat carries a random per-tab token and nothing else, so a
@@ -2066,6 +2111,7 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 											playerDuration = d;
 											if (t > 0.5) {
 												playedOnce = true;
+												playerTrouble = 0;
 												if (resumeAfterFailover) resumeAfterFailover = false;
 											}
 										}}
@@ -2073,8 +2119,8 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 											if (autonext && epNumber < episodes.length)
 												location.href = link(epNumber + 1);
 										}}
-										onError={fallbackFromError}
-										onstall={fallbackFromError}
+										onError={onPlayerTrouble}
+										onstall={onPlayerTrouble}
 									/>
 								{/key}
 							{:else}

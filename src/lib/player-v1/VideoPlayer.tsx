@@ -416,6 +416,7 @@ export default function VideoPlayer({
   });
   
   // Mirrors for the Artplayer callbacks, which are registered once.
+  const stallTimerRef = useRef<number | null>(null);
   const volumeRef = useRef(volume);
   const mutedRef = useRef(isMuted);
   volumeRef.current = volume;
@@ -1047,7 +1048,34 @@ export default function VideoPlayer({
         art.on('video:error', () => { setError('Video error'); setIsLoading(false); onError?.(); });
         // `waiting` is the browser saying it ran dry mid-playback: that is buffering, not
         // a manifest fetch, and the label should say so.
-        art.on('video:waiting', () => { if (isMounted) { setStage('buffering'); setIsLoading(true); } });
+        // A source that stops delivering segments mid-episode leaves the spinner turning with
+        // nothing to say: `waiting` is the browser asking for data it never gets. Twelve silent
+        // seconds is a dead source, not a slow one, so the page is handed the failure and it
+        // can move to another row and, when every row is dead, say so.
+        const armStall = () => {
+          if (stallTimerRef.current !== null) return;
+          stallTimerRef.current = window.setTimeout(() => {
+            stallTimerRef.current = null;
+            const video = artRef.current?.video;
+            if (!isMounted || !video || video.paused || video.readyState >= 3) return;
+            setAudioNotice('This server stopped answering — switching to another');
+            void onError?.();
+          }, 12000);
+        };
+        const clearStall = () => {
+          if (stallTimerRef.current !== null) {
+            window.clearTimeout(stallTimerRef.current);
+            stallTimerRef.current = null;
+          }
+        };
+        art.on('video:playing', clearStall);
+        art.on('video:canplay', clearStall);
+        art.on('video:seeked', clearStall);
+        art.on('video:pause', clearStall);
+        art.on('video:waiting', () => {
+          if (isMounted) { setStage('buffering'); setIsLoading(true); }
+          armStall();
+        });
         art.on('video:playing', () => {
           if (isMounted) setIsLoading(false);
           setStarted(true);
@@ -1845,14 +1873,29 @@ export default function VideoPlayer({
           h.togglePip();
           break;
         case '>':
-        case '.':
           e.preventDefault();
           h.setSpeed(Math.min(2, Math.round((h.getSpeed() + 0.25) * 100) / 100));
           break;
         case '<':
-        case ',':
           e.preventDefault();
           h.setSpeed(Math.max(0.25, Math.round((h.getSpeed() - 0.25) * 100) / 100));
+          break;
+        // The keys dialog promises frame stepping on `,`/`.`, so those step a frame while the
+        // picture is held and change speed while it runs.
+        case '.':
+        case ',':
+          e.preventDefault();
+          {
+            const video = artRef.current?.video;
+            if (video && video.paused) {
+              const step = 1 / 30;
+              h.seekTo(Math.max(0, video.currentTime + (e.key === '.' ? step : -step)));
+            } else if (e.key === '.') {
+              h.setSpeed(Math.min(2, Math.round((h.getSpeed() + 0.25) * 100) / 100));
+            } else {
+              h.setSpeed(Math.max(0.25, Math.round((h.getSpeed() - 0.25) * 100) / 100));
+            }
+          }
           break;
         default:
           if (/^[0-9]$/.test(e.key)) {
