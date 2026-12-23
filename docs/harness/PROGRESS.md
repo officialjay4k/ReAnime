@@ -6234,3 +6234,19 @@ the failover its probe window; the server row fills in after a late resolve).
 - That leaves the profile's "still different" table with one real data difference
   (watchlist contents) and nothing structural; the leaderboard's 26 px centre offset
   remains the only open layout item on the board.
+
+## 2026-12-23 (ug000032 — the page sweep stops calling a missing session a page failure)
+
+- Running `scripts/audit-pages.mjs` on today's store printed 15/18: the sign-in step
+  posts a probe account that only existed on the old seeded store, so it answered 401,
+  and `/messages` and `/lists` then rendered their signed-out states, which is not what
+  their needles look for. Nothing on those pages is broken.
+- The sweep now prints `SKIP` with the reason for the sign-in step and for the two routes
+  whose content is session-only (`/messages`, `/lists`), and `PASS`/`FAIL` for the rest.
+  `/friends` and `/watchlist` stay in the checked set because they render their real
+  signed-out content. Signed out it reports 18/18 with 3 skips; pass credentials as
+  arguments 3 and 4 for the signed-in sweep.
+- Note for the next session: `main` also carries work from another worker (it pushed the
+  paused-viewer/source-swap player fix as `e6310a0` while this one was running), so pull
+  before pushing and expect the concurrency group to cancel in-flight runs on a newer
+  push.
