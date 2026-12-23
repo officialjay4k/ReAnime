@@ -944,7 +944,7 @@ const testAccountDelete: Handler = (ctx) => {
 
 /* ------------------------------------------------------------------- user -- */
 
-const getUser: Handler = (ctx) => {
+const getUser: Handler = async (ctx) => {
 	const session = currentUser(ctx.cookies);
 	if (!session) return json({ success: false, user: null }, { status: 401 });
 	const body: Record<string, unknown> = {
@@ -954,7 +954,7 @@ const getUser: Handler = (ctx) => {
 	};
 	// ?debug=1 says where the cookie resolved, which is how a session that outlives
 	// its row becomes visible instead of looking like a working sign-in.
-	if (ctx.url.searchParams.get('debug') === '1') body.session_source = sessionSource(ctx.cookies);
+	if (ctx.url.searchParams.get('debug') === '1') body.session_source = await sessionSource(ctx.cookies);
 	return ok(body);
 };
 

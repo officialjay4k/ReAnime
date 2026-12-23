@@ -6,6 +6,7 @@ import slugAliases from '../../../data/slug-aliases.json';
 import { db, save, uid, levelFromXp, type User } from '$lib/server/db';
 import { countersFor, searchCatalog } from '$lib/server/search-catalog';
 import { animeHas } from '$lib/server/filters';
+import { getSession } from '$lib/server/upstash';
 import {
 	cachedSession,
 	cachedSessionAge,
@@ -755,16 +756,24 @@ export interface SessionUser {
  * Where a cookie resolved, for /diag. A session that answers from a copy that no
  * longer exists upstream is the bug this has to be able to see.
  */
-export function sessionSource(cookies: Cookies): {
+export async function sessionSource(cookies: Cookies): Promise<{
 	token: boolean;
 	in_document: boolean;
+	in_redis: boolean | null;
 	cached_age_ms: number | null;
-} {
+}> {
 	const token = cookies.get(TOKEN_COOKIE) ?? '';
-	if (!token) return { token: false, in_document: false, cached_age_ms: null };
+	if (!token) return { token: false, in_document: false, in_redis: null, cached_age_ms: null };
+	let inRedis: boolean | null = null;
+	try {
+		inRedis = Boolean(await getSession(token));
+	} catch {
+		inRedis = null;
+	}
 	return {
 		token: true,
 		in_document: db().sessions.some((s) => s.token === token),
+		in_redis: inRedis,
 		cached_age_ms: cachedSessionAge(token)
 	};
 }
