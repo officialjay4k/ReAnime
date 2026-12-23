@@ -25,13 +25,23 @@ Screenshots: `docs/reanime-notes/profile-1440.png`, `profile-390.png`,
 
 ## Still different, and why
 
-| Piece             | Reference                                                                                                                  | Ours                                                       | Status                                                                                                                      |
-| ----------------- | -------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| Christmas mode    | freezes the page and covers the viewport with a winter card (frost fronds, snowflake, `MERRY CHRISTMAS`) plus falling snow | falling snow only                                          | not built; the winter card art is a reference asset and the freeze needs a page snapshot                                    |
-| Name treatment    | `tier-trophy-silver` gradient on the h1 for Silver tier                                                                    | gradient-clipped text, stroke and glow via `tier-trophy-*` | wired; the level-1 account shows `tier-trophy-basic`, silver starts at 20. Computed style in `ug028-open-items-verified.md` |
-| Radar values      | `T-0` chips with a filled pentagon                                                                                         | `T-0` chips, 40x20 at 10 px, `T-` in bold                  | matched; measured below                                                                                                     |
-| Rail              | floating rail, 4rem, active item pill                                                                                      | same structure                                             | visually equivalent                                                                                                         |
-| Watchlist content | 9 anime, 2 watching, 6 planning                                                                                            | 1 anime (real account)                                     | data difference, not layout                                                                                                 |
+| Piece             | Reference                                                                                                                  | Ours                                                               | Status                                                                                                                      |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
+| Christmas mode    | freezes the page and covers the viewport with a winter card (frost fronds, snowflake, `MERRY CHRISTMAS`) plus falling snow | same overlay: 121 `.xo*` nodes, 3 frost bands, 46 shards, `xo-run` | built; peak frame in `xmas-freeze-1440.png`                                                                                 |
+| Name treatment    | `tier-trophy-silver` gradient on the h1 for Silver tier                                                                    | gradient-clipped text, stroke and glow via `tier-trophy-*`         | wired; the level-1 account shows `tier-trophy-basic`, silver starts at 20. Computed style in `ug028-open-items-verified.md` |
+| Radar values      | `T-0` chips with a filled pentagon                                                                                         | `T-0` chips, 40x20 at 10 px, `T-` in bold                          | matched; measured below                                                                                                     |
+| Rail              | floating rail, 4rem, active item pill                                                                                      | same structure                                                     | visually equivalent                                                                                                         |
+| Watchlist content | 9 anime, 2 watching, 6 planning                                                                                            | 1 anime (real account)                                             | data difference, not layout                                                                                                 |
+
+### The Christmas row, checked
+
+Toggling the header's snowflake on `/@J5rdyn` at 1440×900 puts the freeze overlay on the
+page: `document.querySelectorAll('[class*="xo"]')` returns 121 nodes with
+`xo c-7l82dr xo-run … xo-clip-near xo-clip-on`, three `.xo-band` frost bands, 46
+`.xo-shard` polygons, and `MERRY` present in the text. The peak frame is
+`docs/parity/xmas-freeze-1440.png`. The overlay is shared with the rest of the site, so
+this is not a profile-only behaviour; it was listed as missing here because the last
+audit looked at the profile before the overlay landed.
 
 ## Notes on honesty of the comparison
 

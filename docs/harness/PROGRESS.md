@@ -6223,3 +6223,14 @@ the failover its probe window; the server row fills in after a late resolve).
   `ours-statscard-1440.png`.
 - The one thing a zero-value reference screenshot cannot settle — the polygon fill at
   non-zero values — is stated as such rather than guessed at.
+
+## 2026-12-23 (ug000031 — the profile's Christmas row was also stale)
+
+- `PROFILE.md` said the freeze card was not built. Toggling the header snowflake on
+  `/@J5rdyn` at 1440x900 shows the overlay the rest of the site already ships: 121
+  `.xo*` nodes, `xo-run`, 3 `.xo-band` frost bands, 46 `.xo-shard` polygons, `MERRY` in
+  the text. Peak frame saved as `docs/parity/xmas-freeze-1440.png` and the row rewritten
+  with the counts.
+- That leaves the profile's "still different" table with one real data difference
+  (watchlist contents) and nothing structural; the leaderboard's 26 px centre offset
+  remains the only open layout item on the board.
