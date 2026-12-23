@@ -521,13 +521,11 @@ class:is-flash={flashIds.includes(String(m.id))}
 								<div class="rd-prog-fill c-87anbi" style="width:{pct}%"></div>
 							</div>
 							<div class="rd-times c-87anbi">
-								<span class="c-87anbi">{fmt(elapsed)}</span>
-								<span class="c-87anbi">{fmt(radio.now!.duration)}</span>
-							</div>
-							<div class="rd-by c-87anbi">
-								{#if radio.now!.requester}for <b class="c-87anbi">{radio.now!.requester}</b>{:else}AutoDJ{/if}
-							</div>
-							<div class="rd-controls c-87anbi">
+							<span class="c-87anbi">{fmt(elapsed)}</span>
+							<span class="rd-times-for c-87anbi">{#if radio.now!.requester}for <b class="c-87anbi">{radio.now!.requester}</b>{:else}AutoDJ{/if}</span>
+							<span class="c-87anbi">{fmt(radio.now!.duration)}</span>
+						</div>
+						<div class="rd-controls c-87anbi">
 								<button class="rd-tune c-87anbi" type="button" onclick={toggleTune}>
 									<svg
 										viewBox="0 0 16 16"
@@ -653,18 +651,6 @@ class:is-flash={flashIds.includes(String(m.id))}
 {/if}
 
 <style>
-	.rd-by {
-		margin-top: 5px;
-		text-align: center;
-		color: rgb(231 233 228 / 0.5);
-		font-family: var(--font-mono, ui-monospace, monospace);
-		font-size: 10px;
-		letter-spacing: 0.04em;
-	}
-	.rd-by b {
-		color: rgb(231 233 228 / 0.78);
-		font-weight: 600;
-	}
 	.gc-av {
 		overflow: visible;
 	}
@@ -788,5 +774,17 @@ class:is-flash={flashIds.includes(String(m.id))}
 	.gc-radio-tune:hover {
 		background: rgb(239 68 68 / 0.26);
 		color: #fff;
+	}
+	.rd-times-for {
+		margin: 0 auto;
+		color: rgb(231 233 228 / 0.5);
+		font-family: var(--font-mono, ui-monospace, monospace);
+		font-size: 10px;
+		letter-spacing: 0.04em;
+		text-align: center;
+	}
+	.rd-times-for b {
+		color: rgb(231 233 228 / 0.78);
+		font-weight: 600;
 	}
 </style>
