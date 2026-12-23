@@ -83,7 +83,7 @@ import {
 	initStore
 } from '$lib/server/db';
 import { radio } from '$lib/server/radio';
-import { randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { avatarOf, DEFAULT_AVATAR } from '$lib/avatar';
 import { askKind, canAccept, pairOf } from '$lib/server/friends';
 import { nextLikeCount, resolveVote, type Vote } from '$lib/server/comment-votes';
@@ -100,7 +100,9 @@ import {
 	nextAiring,
 	currentUser,
 	createSession,
+	createSessionDurable,
 	destroySession,
+	destroySessionDurable,
 	grantXp,
 	applyAward,
 	awardLedger,
@@ -139,7 +141,8 @@ import { tagsFor } from '$lib/server/tags';
 import { remoteRelated, resolveAnime as resolveRemoteAnime } from '$lib/server/anime-resolve';
 import { QUESTS, claimDaily, dailyState } from '$lib/server/economy';
 import { lobbyPage } from '$lib/server/w2g';
-import { commentTargetId, animeOfTarget } from '$lib/server/comment-key';
+import { commentTargetId, animeOfTarget, resolveKey } from '$lib/server/comment-key';
+import { onlineMembers } from '$lib/server/session-store';
 import { shopPayload, shopItems, SLOT_OF, findItem } from '$lib/server/shop';
 import { chat } from '$lib/server/chat';
 import { sendMail, verificationEmail, resetEmail, mailEnabled } from '$lib/server/mail';
@@ -437,7 +440,7 @@ const login: Handler = async (ctx) => {
 			{ status: 403 }
 		);
 	}
-	const token = createSession(user.id);
+	const token = await createSessionDurable(user.id);
 	setSessionCookie(ctx, token);
 	return ok({
 		message: 'Logged in successfully',
@@ -658,7 +661,7 @@ const signup: Handler = async (ctx) => {
 	save();
 
 	if (!sent) {
-		const token = createSession(user.id);
+		const token = await createSessionDurable(user.id);
 		setSessionCookie(ctx, token);
 		return ok({
 			message: 'Account created',
@@ -696,7 +699,7 @@ const verifyEmail: Handler = async (ctx) => {
 	user.verify_token = null;
 	user.verify_expires = null;
 	save();
-	const session = createSession(user.id);
+	const session = await createSessionDurable(user.id);
 	setSessionCookie(ctx, session);
 	return ok({
 		message: 'Email confirmed',
@@ -834,7 +837,9 @@ const maintenance: Handler = async (ctx) => {
 const logout: Handler = async (ctx) => {
 	const session = currentUser(ctx.cookies);
 	// Both stores: the local row stops this isolate, the Redis key stops the others.
-	if (session) await revokeSession(session.token);
+	// The row is deleted before the cookie is cleared, so a stale isolate holding the
+	// document copy cannot sign this cookie back in.
+	if (session) await destroySessionDurable(session.token);
 	ctx.cookies.delete('project_r_token', { path: '/' });
 	return ok({ message: 'Logged out', success: true });
 };
@@ -1016,6 +1021,37 @@ const changeEmail: Handler = async (ctx) => {
 	user.verify_expires = null;
 	save();
 	return ok({ success: true, email: user.email, verified: false });
+};
+
+/**
+ * Serves a stored avatar as its own cacheable response.
+ *
+ * A member's face is kept as a data URL, and inlining it into every list row made
+ * the leaderboard rail the heaviest thing on the page. One request per face, with
+ * an ETag, keeps the document small and lets the browser cache the picture.
+ */
+const avatarImage: Handler = async (ctx) => {
+	const user = db().users.find((u) => u.id === ctx.params.id);
+	const pfp = user?.pfp?.trim() ?? '';
+	if (!pfp) return new Response(null, { status: 404 });
+	if (/^https?:\/\//i.test(pfp))
+		return new Response(null, { status: 302, headers: { location: pfp } });
+	const match = /^data:(image\/(?:png|jpe?g|gif|webp));base64,([A-Za-z0-9+/=_-]+)$/.exec(pfp);
+	if (!match) return new Response(null, { status: 404 });
+	const binary = atob(match[2]);
+	const bytes = new Uint8Array(binary.length);
+	for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+	const etag = `"${createHash('sha1').update(match[2]).digest('hex').slice(0, 20)}"`;
+	if (ctx.request.headers.get('if-none-match') === etag)
+		return new Response(null, { status: 304, headers: { etag } });
+	return new Response(bytes, {
+		headers: {
+			'content-type': match[1],
+			'cache-control': 'public, max-age=3600, stale-while-revalidate=86400',
+			etag,
+			'x-content-type-options': 'nosniff'
+		}
+	});
 };
 
 /** Store an avatar. Data URLs are capped so the JSON store stays small; an
@@ -1399,9 +1435,18 @@ const animeRating: Handler = (ctx) => {
 	});
 };
 
-const animeCharacters: Handler = (ctx) => {
-	const cast = charactersFor(ctx.params.slug);
-	if (!cast?.characters?.length) return json({ success: false }, { status: 404 });
+const animeCharacters: Handler = async (ctx) => {
+	const slug = ctx.params.slug;
+	let cast = charactersFor(slug);
+	if (!cast?.characters?.length) {
+		// The mirror only holds what was captured. A title reached without one (a share
+		// link, /random) still has a cast upstream, and asking for it once is cheaper
+		// than a 404 the page has to explain.
+		await resolveRemoteAnime(slug).catch(() => null);
+		cast = charactersFor(slug) ?? remoteRelated(slug)?.characters ?? null;
+	}
+	// An anime with no listed cast is an empty section, not a missing title.
+	if (!cast?.characters?.length) return ok({ success: true, characters: [], languages: [] });
 	return ok({
 		success: true,
 		characters: cast.characters,
@@ -1468,10 +1513,17 @@ export const similarityScore = (
 	return overlap * 2 + (relationIds.has(String(candidate.anime_id)) ? 3 : 0);
 };
 
-const animeRecommendations: Handler = (ctx) => {
-	const anime = byId(ctx.params.slug) ?? resolveAnime(ctx.params.slug);
-	const mirrored =
-		relatedFor(ctx.params.slug)?.recommendations ?? remoteRelated(ctx.params.slug)?.recommendations;
+const animeRecommendations: Handler = async (ctx) => {
+	const slug = ctx.params.slug;
+	let anime = byId(slug) ?? resolveAnime(slug);
+	let mirrored = relatedFor(slug)?.recommendations ?? remoteRelated(slug)?.recommendations;
+	if (!mirrored?.length) {
+		// Nothing captured for this title: the upstream payload also carries the
+		// recommendation rail, so one resolve fills both.
+		const remote = await resolveRemoteAnime(slug).catch(() => null);
+		anime = anime ?? (remote ? { anime_id: slug, ...remote } : undefined);
+		mirrored = remoteRelated(slug)?.recommendations ?? mirrored;
+	}
 	const resolved = mirrored ? resolveRecommendations(mirrored) : [];
 	// Mirrored recs only survive when the title is in our catalogue, which can
 	// leave the row short; top it up with genre neighbours to the usual twelve.
@@ -1496,7 +1548,9 @@ const animeRecommendations: Handler = (ctx) => {
 	}
 	if (resolved.length)
 		return json({ ...(mirrored ?? { success: true }), recommendations: resolved });
-	if (!anime) return json({ success: false }, { status: 404 });
+	// A title that resolves to a show but has no neighbours yet answers with an empty
+	// rail; only an id no catalogue and no upstream knows is a 404.
+	if (!anime && !mirrored) return json({ success: false }, { status: 404 });
 	return ok({ success: true, data: [] });
 };
 
@@ -2987,15 +3041,20 @@ const COMMUNITY_CATEGORIES = [
 
 const communityCategories: Handler = () => ok({ categories: COMMUNITY_CATEGORIES });
 
-const communityStats: Handler = () => {
+const communityStats: Handler = async () => {
 	const data = db();
+	// `sessions` in the document only ever carries the moment a session was created, so
+	// a member who is reading right now looked offline ten minutes later. The session
+	// table's `last_seen` is the heartbeat the online counter actually needs.
+	const online = await onlineMembers();
+	if (online !== null) return ok({ online_count: online, members: data.users.length });
 	const cutoff = Date.now() - 10 * 60 * 1000;
-	const online = new Set(
+	const recent = new Set(
 		data.sessions
 			.filter((s: any) => new Date(s.updated_at ?? s.created_at ?? 0).getTime() > cutoff)
 			.map((s: any) => s.user_id ?? s.userId)
 	);
-	return ok({ online_count: online.size, members: data.users.length });
+	return ok({ online_count: recent.size, members: data.users.length });
 };
 
 const communityTrending: Handler = (ctx) => {
@@ -3469,7 +3528,12 @@ const commentHref = (targetType: string, targetId: string): string => {
 		return `/community/${post?.slug ?? targetId}`;
 	}
 	if (targetType === 'news') return `/news/${targetId}`;
-	return `/watch/${animeOfTarget(targetId)}`;
+	const anime = resolveKey(targetId, resolveAnime);
+	// A key no catalogue entry answers is not a link: a row that opens "Unknown
+	// Title" is worse than one that stays plain text.
+	if (!anime) return '';
+	const episode = targetType === 'episode' ? String(targetId).split(':')[1] : '';
+	return episode ? `/watch/${anime.anime_id}/${episode}` : `/watch/${anime.anime_id}`;
 };
 
 /**
@@ -3582,7 +3646,9 @@ const postComment: Handler = async (ctx) => {
 	const namedId =
 		targetType === 'post'
 			? (db().posts.find((p) => p.slug === rawId || p.id === rawId)?.id ?? rawId)
-			: rawId;
+			: targetType === 'anime' || targetType === 'episode'
+				? (resolveKey(rawId, resolveAnime)?.anime_id ?? rawId)
+				: rawId;
 	const targetId = commentTargetId(targetType, namedId, body.episode as string | number | null);
 	if (!body.body || !rawId)
 		return json({ success: false, message: 'Empty comment' }, { status: 400 });
@@ -3631,7 +3697,6 @@ const commentVote = (c: CommentRow, userId: string, want: 1 | -1 | 0) => {
 	const prev = voteOf('comment', c.id, userId);
 	const { state } = applyVote('comment', c.id, userId, want);
 	c.likes = nextLikeCount(c.likes, prev as Vote, state as Vote);
-	save();
 	if (state === 1 && prev !== 1) {
 		const actor = db().users.find((u) => u.id === userId);
 		if (actor) notifyLike(actor, 'comment', c.id);
@@ -3640,6 +3705,9 @@ const commentVote = (c: CommentRow, userId: string, want: 1 | -1 | 0) => {
 		(v) => v.target_type === 'comment' && v.target_id === c.id && v.direction === -1
 	).length;
 	c.dislikes = dislikes;
+	// Saved after both counters are set: the row that reaches the store is the one the
+	// response describes, not the one before the dislike count was known.
+	save();
 	return { likes: c.likes, dislikes, state };
 };
 
@@ -5353,7 +5421,8 @@ const leaderboard: Handler = (ctx) => {
 					).length
 				),
 				replies: String(db().comments.filter((r) => r.parent_id === c.id).length),
-				href: c.target_type === 'post' ? `/community/${c.target_id}` : `/watch/${c.target_id}`
+				// The stored key may predate a catalogue refresh, so the link is resolved
+				href: commentHref(c.target_type, c.target_id)
 			};
 		});
 	const topComments = liveComments.slice(0, 5);
@@ -5463,18 +5532,19 @@ const chatReact: Handler = (ctx) => {
 	return ok({ success: true });
 };
 
-const onlineStats: Handler = () => {
+const onlineStats: Handler = async () => {
 	const data = db();
 	const cutoff = Date.now() - 10 * 60 * 1000;
 	const recent = (row: any) =>
 		new Date(row.updated_at ?? row.created_at ?? row.at ?? 0).getTime() > cutoff;
 	// Guest rows carry no user id; counting them put a phantom member in "online now".
 	const owner = (row: any) => row.user_id ?? row.userId ?? null;
-	const live = new Set(data.sessions.filter(recent).map(owner).filter(Boolean));
 	const watching = new Set(data.progress.filter(recent).map(owner).filter(Boolean));
+	const online = await onlineMembers();
+	const live = new Set(data.sessions.filter(recent).map(owner).filter(Boolean));
 	return ok({
 		success: true,
-		online: live.size,
+		online: online ?? live.size,
 		watching: watching.size,
 		members: data.users.length
 	});
@@ -6286,6 +6356,7 @@ const ROUTES: [RegExp, Record<string, Handler>][] = [
 	[/^\/chat\/send$/, { POST: chatSend }],
 	[/^\/chat\/react$/, { POST: chatReact }],
 	[/^\/stats\/online$/, { GET: onlineStats }],
+	[/^\/avatar\/([^/]+)$/, { GET: avatarImage }],
 	[/^\/contact$/, { POST: () => ok({ success: true }) }],
 	[/^\/report$/, { POST: () => ok({ success: true }) }],
 	[/^\/auth\/verify$/, { POST: verifyEmail, GET: verifyEmail }],

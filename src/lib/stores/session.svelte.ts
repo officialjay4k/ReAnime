@@ -33,6 +33,34 @@ class Session {
 		this.ready = true;
 	}
 
+	/**
+	 * Reads the member back from the server and says whether the cookie works.
+	 *
+	 * Signing in used to close the dialog and toast "Welcome back" whatever the
+	 * refresh returned, so a sign-in whose session did not survive produced a member
+	 * who believed they were logged in. This answers with the person the server
+	 * named, and nothing else, so the caller can keep the dialog open on a failure.
+	 */
+	async verify(): Promise<any | null> {
+		if (!browser) return null;
+		for (let attempt = 0; attempt < 3; attempt++) {
+			try {
+				const res = await get<{ success: boolean; user: any }>('/api/v1/user');
+				if (res?.user) {
+					this.user = res.user;
+					this.ready = true;
+					return res.user;
+				}
+			} catch {
+				// The row may not be readable on the request that follows the write yet.
+			}
+			await new Promise((resolve) => setTimeout(resolve, 250 * (attempt + 1)));
+		}
+		this.user = null;
+		this.ready = true;
+		return null;
+	}
+
 	async loadSettings() {
 		try {
 			this.settings = await get('/api/v1/user/settings');

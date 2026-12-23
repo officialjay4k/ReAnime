@@ -6,6 +6,13 @@ import slugAliases from '../../../data/slug-aliases.json';
 import { db, save, uid, levelFromXp, type User } from '$lib/server/db';
 import { countersFor, searchCatalog } from '$lib/server/search-catalog';
 import { animeHas } from '$lib/server/filters';
+import {
+	cachedSession,
+	persistSession,
+	readSession,
+	deleteSession as deleteSessionRow,
+	forgetSession
+} from '$lib/server/session-store';
 
 export interface Anime {
 	anime_id: string;
@@ -747,7 +754,11 @@ export function currentUser(cookies: Cookies): SessionUser | null {
 	const token = cookies.get(TOKEN_COOKIE);
 	if (!token) return null;
 	const store = db();
-	const session = store.sessions.find((s) => s.token === token);
+	const session =
+		store.sessions.find((s) => s.token === token) ??
+		// The sign-in may have landed in another isolate. A session row the hook has
+		// already pulled for this request is enough to answer with.
+		cachedSession(token);
 	if (!session) return null;
 	const user = store.users.find((u) => u.id === session.user_id);
 	if (!user) return null;
@@ -775,7 +786,32 @@ export function destroySession(token: string): void {
 	const store = db();
 	store.sessions = store.sessions.filter((s) => s.token !== token);
 	save();
+	forgetSession(token);
 }
+
+/**
+ * Signs a member in and does not answer until the session is durable.
+ *
+ * The cookie may only leave together with a stored row: a fire-and-forget write is
+ * how a sign-in answered 200 and the next request logged the member straight back
+ * out. The row also goes into the document, so an isolate that never reads the
+ * table still recognises the cookie.
+ */
+export async function createSessionDurable(userId: string): Promise<string> {
+	const token = createSession(userId);
+	await persistSession(token, userId);
+	return token;
+}
+
+/** Signs a session out of every store, and waits for the delete. */
+export async function destroySessionDurable(token: string): Promise<void> {
+	destroySession(token);
+	await deleteSessionRow(token);
+}
+
+/** Reads a session row this isolate has not seen, for the request hook. */
+export const loadSession = readSession;
+
 
 /**
  * Records a decision from `xp-award` and pays it. A refusal is still recorded, so

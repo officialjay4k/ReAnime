@@ -174,10 +174,18 @@
 		message = '';
 		busy = true;
 		try {
-			await post('/api/v1/auth/login', { identifier, password });
-			await session.refresh();
+			const answer = await post<{ user_id?: string }>('/api/v1/auth/login', {
+				identifier,
+				password
+			});
+			// The dialog only closes on a session the server can name back. A cookie the
+			// next request does not accept is a failed sign-in, not a welcome back.
+			const me = await session.verify();
+			if (!me) return fail('Signed in, but this browser did not keep the session. Try again.');
+			if (answer?.user_id && me.id && answer.user_id !== me.id)
+				return fail('Signed in as a different account than the one requested. Try again.');
 			open = false;
-			toasts.push('Signed in', 'Welcome back.', 'success');
+			toasts.push('Signed in', `Welcome back, ${me.display_name || me.username}.`, 'success');
 		} catch (err: any) {
 			fail(err?.message ?? 'Could not sign in');
 		} finally {
@@ -192,16 +200,19 @@
 		if (turnstileSiteKey && !turnstileToken) return fail('Finish the bot check and try again');
 		busy = true;
 		try {
-			await post('/api/v1/auth/signup', {
+			const answer = await post<{ user_id?: string }>('/api/v1/auth/signup', {
 				email,
 				username,
 				password,
 				human,
 				code: inviteCode.trim()
 			});
-			await session.refresh();
+			const me = await session.verify();
+			if (!me) return fail('Account created, but this browser did not keep the session. Sign in to continue.');
+			if (answer?.user_id && me.id && answer.user_id !== me.id)
+				return fail('Account created, but the session names another account. Sign in to continue.');
 			open = false;
-			toasts.push('Account created', 'You are signed in.', 'success');
+			toasts.push('Account created', `You are signed in as ${me.display_name || me.username}.`, 'success');
 		} catch (err: any) {
 			fail(err?.message ?? 'Could not create the account');
 		} finally {

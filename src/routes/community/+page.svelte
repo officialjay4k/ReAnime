@@ -31,8 +31,12 @@
 	// the two from doubling up.
 	let fresh = $state<any[]>([]);
 	let removed = $state<string[]>([]);
+	// A sort chosen after the page loaded replaces the server's first page rather
+	// than stacking on top of it, which would show two orders at once.
+	let replaced = $state(false);
+	let sorting = $state(false);
 	const posts = $derived(
-		([...fresh, ...(data.posts ?? []), ...more] as any[])
+		([...fresh, ...(replaced ? [] : [...(data.posts ?? []), ...more])] as any[])
 			.filter((p) => !removed.includes(p.id))
 			.filter((p, i, all) => all.findIndex((other) => other.id === p.id) === i)
 	);
@@ -103,15 +107,44 @@
 		slide = Math.min(max, Math.max(0, slide + delta));
 	}
 
+	const feedUrl = (offset: number) =>
+		`/api/v1/community/posts?sort=${sort}${data.discuss ? `&anime=${encodeURIComponent(data.discuss)}` : ''}&category=all&limit=10&offset=${offset}`;
+
+	/** Re-reads page one in the order the tab names, dropping every page below it. */
+	async function reloadFeed() {
+		sorting = true;
+		try {
+			const res = await fetch(feedUrl(0), { cache: 'no-store' });
+			const json = res.ok ? await res.json() : null;
+			if (json?.posts) {
+				fresh = json.posts;
+				replaced = true;
+				more = [];
+				pageNo = 1;
+				exhausted = !json.hasMore;
+				removed = [];
+			}
+		} catch {
+			// The feed keeps what it already showed rather than emptying on a blip.
+		} finally {
+			sorting = false;
+		}
+	}
+
+	async function selectSort(option: (typeof sorts)[number]) {
+		if (option === sort) return;
+		sort = option;
+		await reloadFeed();
+	}
+
 	async function loadMore() {
 		if (loadingMore || exhausted) return;
 		loadingMore = true;
 		try {
-			const res = await fetch(
-				`/api/v1/community/posts?sort=${sort}${data.discuss ? `&anime=${encodeURIComponent(data.discuss)}` : ''}&category=all&limit=10&offset=${pageNo * 10}`
-			);
+			const res = await fetch(feedUrl(pageNo * 10));
 			const json = await res.json();
 			more = [...more, ...(json.posts ?? [])];
+			replaced = true;
 			pageNo += 1;
 			if (!json.posts?.length || !json.hasMore) exhausted = true;
 		} finally {
@@ -188,7 +221,10 @@
 			)
 				.then((r) => (r.ok ? r.json() : null))
 				.catch(() => null);
-			if (listed?.posts) fresh = listed.posts;
+			if (listed?.posts) {
+				fresh = listed.posts;
+				replaced = true;
+			}
 			await invalidateAll();
 		} catch {
 			toasts.push('Post', 'Could not publish that post.', 'error');
@@ -1012,7 +1048,10 @@
 								data-state={sort === option ? 'active' : 'inactive'}
 								role="tab"
 								type="button"
-								onclick={() => (sort = option)}
+								aria-busy={sorting && sort === option}
+								data-loading={sorting && sort === option ? 'true' : undefined}
+								onpointerdown={(event) => event.stopPropagation()}
+								onclick={() => void selectSort(option)}
 							>
 								{#if option === 'hot'}
 									<svg

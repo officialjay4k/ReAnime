@@ -66,7 +66,11 @@ function connectionString(): string {
 	if (!raw) return '';
 	const parsed = new URL(raw);
 	parsed.searchParams.delete('sslmode');
-	if (parsed.hostname.endsWith('.pooler.supabase.com') && parsed.port === '5432' && transactionPooler()) {
+	if (
+		parsed.hostname.endsWith('.pooler.supabase.com') &&
+		parsed.port === '5432' &&
+		transactionPooler()
+	) {
 		parsed.port = '6543';
 	}
 	return parsed.toString();
@@ -87,6 +91,26 @@ export const beginRequest = (): void => {
 	requestSeq += 1;
 };
 
+/**
+ * One statement at a time per pool on Workers.
+ *
+ * Workerd scopes a socket to the invocation that opened it, so a query that lands
+ * on a socket from an earlier request never settles -- which surfaced as a
+ * four-second "pg deadline exceeded" on sign-up, comment deletes and votes, and
+ * as a 401 whenever the session lookup behind it lost the same race. Requests now
+ * rotate the pool (`beginRequest`) and queue behind each other inside it.
+ */
+const queues = new WeakMap<Pool, Promise<unknown>>();
+function serialise<T>(pool: Pool, work: () => Promise<T>): Promise<T> {
+	const previous = queues.get(pool) ?? Promise.resolve();
+	const run = previous.then(work, work);
+	queues.set(
+		pool,
+		run.catch(() => {})
+	);
+	return run;
+}
+
 function getPool(): Pool {
 	if (pool && poolSeq === requestSeq) return pool;
 	if (pool) {
@@ -106,14 +130,14 @@ function getPool(): Pool {
 			connectionString: connectionString(),
 			// One client per request is a Worker's ceiling; a Node process can keep
 			// several, which is what a page fanning out over /watch needs.
-			max: Number(process.env.PG_POOL_MAX ?? (workers ? 1 : 4)),
+			max: Number(process.env.PG_POOL_MAX ?? (workers ? 4 : 6)),
 			// Keeping a client past the pooler's idle timeout is what makes the next
 			// request warm; ten seconds meant nearly every page view paid the handshake.
 			min: workers ? 0 : 1,
 			idleTimeoutMillis: Number(process.env.PG_IDLE_TIMEOUT ?? 60_000),
 			// Workers cancel a request that never answers, so a stalled socket has to fail
 			// on its own timer instead of holding the page open.
-			connectionTimeoutMillis: Number(process.env.PG_CONNECT_TIMEOUT ?? 3_000),
+			connectionTimeoutMillis: Number(process.env.PG_CONNECT_TIMEOUT ?? 12_000),
 			keepAlive: true,
 			// Transaction mode refuses a startup parameter it does not know, and the
 			// statement deadline is enforced client-side anyway.
@@ -134,15 +158,15 @@ function getPool(): Pool {
 			console.log('[pg] client connected', Date.now() - connectStarted, 'ms after pool start');
 		});
 		pool.on('error', (err) => console.error('[pg] idle client error', err.message));
-			if (!workers) {
-				// Connect once at boot so the first visitor does not pay the handshake, then
-				// touch the pool every twenty seconds to keep the pooler's backend assigned.
-				void pool.query('select 1').catch(() => {});
-				const beat = setInterval(() => {
-					void pool?.query('select 1').catch(() => {});
-				}, 20_000);
-				beat.unref?.();
-			}
+		if (!workers) {
+			// Connect once at boot so the first visitor does not pay the handshake, then
+			// touch the pool every twenty seconds to keep the pooler's backend assigned.
+			void pool.query('select 1').catch(() => {});
+			const beat = setInterval(() => {
+				void pool?.query('select 1').catch(() => {});
+			}, 20_000);
+			beat.unref?.();
+		}
 	}
 	return pool;
 }
@@ -193,7 +217,9 @@ export async function query<T = unknown>(sql: string, params: unknown[] = []): P
 	let attempt = 0;
 	for (;;) {
 		try {
-			const res = await withDeadline(getPool().query(sql, params));
+			const pool = getPool();
+			const run = () => pool.query(sql, params);
+			const res = await withDeadline(onWorkers() ? serialise(pool, run) : run());
 			if (TRACE) console.log('[pg]', sql.slice(0, 40).replace(/\s+/g, ' '));
 			const spent = Date.now() - started;
 			if (spent > 500)
@@ -227,8 +253,11 @@ async function dropPool(): Promise<void> {
 }
 
 export async function ensureSchema(): Promise<void> {
-	// One round trip: a cold isolate pays the TLS and pooler handshake once, not four times.
-	await query(`
+// One round trip: a cold isolate pays the TLS and pooler handshake once, not four times.
+// Sessions live beside the document rather than inside it: a sign-in has to be durable
+// the moment it answers, and one row per session is a point read instead of a pull of
+// the whole document.
+await query(`
 create schema if not exists ${SCHEMA};
 create table if not exists ${SCHEMA}.state (
 id text primary key,
@@ -236,6 +265,14 @@ doc jsonb not null,
 version bigint not null default 1,
 updated_at timestamptz not null default now()
 );
+create table if not exists ${SCHEMA}.sessions (
+token text primary key,
+user_id text not null,
+created_at timestamptz not null default now(),
+last_seen timestamptz not null default now()
+);
+create index if not exists sessions_user_idx on ${SCHEMA}.sessions (user_id);
+create index if not exists sessions_seen_idx on ${SCHEMA}.sessions (last_seen desc);
 revoke all on schema ${SCHEMA} from public;
 `);
 }
@@ -250,7 +287,12 @@ export const stateTable = (): string => `${SCHEMA}.state`;
  * never win the race and drop them: the diff-based commit reloads the document,
  * and a row added between the reload and the write would be lost with it.
  */
-export async function appendRow(list: string, row: unknown, key: string, value: string): Promise<void> {
+export async function appendRow(
+	list: string,
+	row: unknown,
+	key: string,
+	value: string
+): Promise<void> {
 	try {
 		await query(
 			`update ${SCHEMA}.state s

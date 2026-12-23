@@ -5,6 +5,8 @@
 	import { page } from '$app/state';
 	import AnimeCard from '$lib/components/AnimeCard.svelte';
 	import { toasts } from '$lib/stores/app.svelte';
+	import { post } from '$lib/api';
+	import { session } from '$lib/stores/session.svelte';
 	import { etDate, etDayKey } from '$lib/time';
 	import { tierForLevel } from '$lib/tier';
 	import StatsCard from '$lib/components/StatsCard.svelte';
@@ -49,6 +51,22 @@
 	// The reference fills the level bar on arrival: it mounts at zero and eases to
 	// the real ratio over 1s, so the bar reads as progress rather than a rule.
 	let barPct = $state(0);
+	// The reference keeps the add-friend control on the profile itself, beside the
+	// info and activity buttons; a guest gets the sign-in nudge instead.
+	let friendState = $state<'idle' | 'sent' | 'friend'>('idle');
+	async function addFriend() {
+		if (!session.user) {
+			toasts.push('Sign in', 'Sign in to add friends.', 'error');
+			return;
+		}
+		try {
+			await post('/api/v1/friends/add', { username: user?.username });
+			friendState = 'sent';
+			toasts.push('Request sent', `${user?.username} will see it in Requests.`, 'success');
+		} catch (err) {
+			toasts.push('Could not send', err instanceof Error ? err.message : 'Try again.', 'error');
+		}
+	}
 	let optionsBtn = $state<HTMLButtonElement | null>(null);
 	let optionsWrap = $state<HTMLElement | null>(null);
 
@@ -297,6 +315,34 @@
 								</div>
 							{/if}
 						</div>
+						<button
+							type="button"
+							class="flex h-7 w-7 items-center justify-center rounded-full bg-black/60 border border-white/10 backdrop-blur-md text-zinc-200 shadow-sm transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 disabled:opacity-60"
+							aria-label="Add friend"
+							title={friendState === 'friend'
+								? 'Friends'
+								: friendState === 'sent'
+									? 'Request sent'
+									: 'Add friend'}
+							disabled={friendState !== 'idle'}
+							onclick={addFriend}
+						>
+							<svg
+								viewBox="0 0 24 24"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="2"
+								stroke-linecap="round"
+								class="h-4 w-4"
+								aria-hidden="true"
+								><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle
+									cx="9"
+									cy="7"
+									r="4"
+								/>
+								<line x1="19" x2="19" y1="8" y2="14" /><line x1="22" x2="16" y1="11" y2="11" /></svg
+							>
+						</button>
 						<a
 							href="/@{user?.username}/activity"
 							aria-label="Activity"
@@ -387,11 +433,6 @@
 								></div>
 							</div>
 						</div>
-						<a
-							href="/xp"
-							class="mt-1.5 cursor-pointer self-center px-0.5 text-[10px] font-semibold text-zinc-300 drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)] transition-colors hover:text-white lg:self-end"
-							>XP details and daily limits</a
-						>
 					</div>
 				</div>
 			</div>
@@ -442,11 +483,15 @@
 						>
 						Watchlist
 					</span>
-					<span class="text-sm text-gray-400"
-						><span class="font-bold text-white tabular-nums"
-							>{data.watchlist?.total ?? items.length}</span
-						> anime</span
-					>
+					{#if data.watchlistPrivate}
+						<span class="text-sm text-gray-400">Private</span>
+					{:else}
+						<span class="text-sm text-gray-400"
+							><span class="font-bold text-white tabular-nums"
+								>{data.watchlist?.total ?? items.length}</span
+							> anime</span
+						>
+					{/if}
 				</h2>
 				{#if !data.watchlistPrivate}
 					<div class="folder-embla overflow-hidden">
@@ -521,15 +566,21 @@
 		<div class="px-4 pt-6 pb-8 sm:px-6 md:px-8">
 			{#if data.watchlistPrivate}
 				<div class="pf-empty">
-					<div class="pf-empty-icon is-private">
-						<svg
-							viewBox="0 0 24 24"
-							fill="none"
-							stroke="currentColor"
-							stroke-width="1.6"
-							aria-hidden="true"
-							><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z" /></svg
-						>
+					<div class="pf-tile" aria-hidden="true">
+						<div class="pf-tile-back"></div>
+						<div class="pf-tile-front">
+							<svg
+								viewBox="0 0 24 24"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="2"
+								stroke-linecap="round"
+								stroke-linejoin="round"
+								><path
+									d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"
+								/></svg
+							>
+						</div>
 					</div>
 					<h3>Private Watchlist</h3>
 					<p>This user has set their watchlist to private.</p>
@@ -549,21 +600,43 @@
 					</div>
 				{:else}
 					<div class="pf-empty">
+						<div class="pf-tile" aria-hidden="true">
+							<div class="pf-tile-back"></div>
+							<div class="pf-tile-front">
+								<svg
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="2"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+									><rect width="18" height="18" x="3" y="3" rx="2" /><path d="M8 12h8" /><path
+										d="M12 8v8"
+									/></svg
+								>
+							</div>
+						</div>
 						<h3>No Anime Found</h3>
 						<p>Nothing in {tab}.</p>
 					</div>
 				{/if}
 			{:else}
 				<div class="pf-empty">
-					<div class="pf-empty-icon">
-						<svg
-							viewBox="0 0 24 24"
-							fill="none"
-							stroke="currentColor"
-							stroke-width="1.6"
-							aria-hidden="true"
-							><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M8 9h8M8 13h5" /></svg
-						>
+					<div class="pf-tile" aria-hidden="true">
+						<div class="pf-tile-back"></div>
+						<div class="pf-tile-front">
+							<svg
+								viewBox="0 0 24 24"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="2"
+								stroke-linecap="round"
+								stroke-linejoin="round"
+								><path d="M4 19.5V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v13.5" /><path
+									d="M8 9h8M8 13h5"
+								/></svg
+							>
+						</div>
 					</div>
 					<h3>No Anime Found</h3>
 					<p>This user has not added anything to their watchlist.</p>
@@ -649,44 +722,67 @@
 		color: #fff;
 		background: rgb(255 255 255 / 0.06);
 	}
+	/* Two squares, one turned six degrees behind the other: the reference's empty
+	   states read at a glance as a stack of cards rather than a lone glyph. */
 	.pf-empty {
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		padding: 6rem 1.5rem 1rem;
+		justify-content: center;
+		padding: 6rem 0;
 		text-align: center;
 	}
-	.pf-empty-icon {
-		display: grid;
-		place-items: center;
-		width: 68px;
-		height: 68px;
-		border-radius: 16px;
-		border: 1px solid rgb(255 255 255 / 0.1);
-		background: rgb(255 255 255 / 0.02);
-		color: #52525b;
+	.pf-tile {
+		position: relative;
+		width: 80px;
+		height: 80px;
+		margin-bottom: 1.5rem;
 	}
-	.pf-empty-icon.is-private {
-		border-color: color-mix(in oklab, var(--primary) 40%, transparent);
-		background: color-mix(in oklab, var(--primary) 5%, transparent);
+	.pf-tile-back,
+	.pf-tile-front {
+		position: absolute;
+		inset: 0;
+		border-radius: 6px;
+	}
+	.pf-tile-back {
+		transform: rotate(6deg);
+		background: linear-gradient(
+			to top right,
+			color-mix(in oklab, var(--primary) 20%, transparent),
+			color-mix(in oklab, var(--primary) 5%, transparent)
+		);
+	}
+	.pf-tile-front {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		transform: rotate(-3deg);
+		border: 1px solid rgb(255 255 255 / 0.1);
+		background: #141414;
+		box-shadow:
+			0 10px 15px -3px rgb(0 0 0 / 0.4),
+			0 4px 6px -4px rgb(0 0 0 / 0.4);
 		color: var(--primary);
 	}
-	.pf-empty-icon svg {
-		width: 28px;
-		height: 28px;
+	.pf-tile-front svg {
+		width: 32px;
+		height: 32px;
 	}
 	.pf-empty h3 {
-		margin: 1rem 0 0;
-		font-size: 16px;
-		font-weight: 700;
+		margin: 0 0 0.5rem;
+		font-size: 1.25rem;
+		line-height: 1.75rem;
+		font-weight: 900;
+		letter-spacing: -0.025em;
 		color: #fff;
 	}
 	.pf-empty p {
-		margin: 0.5rem 0 0;
-		max-width: 210px;
-		font-size: 13px;
-		line-height: 1.6;
-		color: #71717a;
+		margin: 0;
+		max-width: 280px;
+		font-size: 0.875rem;
+		font-weight: 500;
+		line-height: 1.625;
+		color: #a1a1aa;
 	}
 	@media (max-width: 767px) {
 		.pf-head {

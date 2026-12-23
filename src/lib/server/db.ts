@@ -1646,6 +1646,30 @@ async function commit(delta: Delta, origin: DB): Promise<boolean> {
  * for a lookup that just answered 404: the row exists, this copy simply has
  * not heard about it yet.
  */
+/** The version this isolate holds, so a caller can tell whether it is stale. */
+export const localVersion = (): number => pgVersion;
+
+/**
+ * Pulls the committed document only when it actually moved.
+ *
+ * A signed-in request used to read the whole document before rendering, on every
+ * page view, to make sure it was not acting on a copy another isolate had moved
+ * past. One `select version` answers the same question for a few dozen bytes, and
+ * the document is only read when the answer says it changed.
+ */
+export async function syncIfMoved(): Promise<boolean> {
+	if (!storeEnabled() || !cache) return false;
+	try {
+		const remote = await currentVersion();
+		if (!remote || remote === pgVersion) return false;
+	} catch (err) {
+		console.error('[db] version probe failed:', (err as Error).message);
+		return false;
+	}
+	await readCommittedNow();
+	return true;
+}
+
 export async function readCommittedNow(): Promise<DB | null> {
 	if (!storeEnabled()) return cache;
 	try {
@@ -1850,8 +1874,23 @@ export async function flush(): Promise<void> {
 	// document for each one queued every reader behind the previous update. Reads
 	// batch to one write a second; anything that is not a GET writes immediately.
 	if (!urgentWrite && Date.now() - lastInlineWrite < INLINE_WRITE_INTERVAL) return;
-	if (base && diffDoc(base, cache).empty) {
+	// The same narrow write the scheduler uses: a comment, a vote or a progress tick
+	// lands as `jsonb_set` on one key, so the statement carries kilobytes instead of
+	// the whole document, and a conflicting writer only costs a reload-and-replay.
+	if (base) {
+		const origin = cloneDoc(cache);
+		const delta = diffDoc(base, origin);
+		if (delta.empty) {
+			dirty = false;
+			return;
+		}
 		dirty = false;
+		lastInlineWrite = Date.now();
+		const landed = await commit(delta, origin).catch((err: Error) => {
+			console.error('[db] inline commit failed:', err.message);
+			return false;
+		});
+		if (!landed) dirty = true;
 		return;
 	}
 	dirty = false;

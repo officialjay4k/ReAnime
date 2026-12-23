@@ -23,29 +23,34 @@
 
 	const sections = ['account', 'preferences', 'sync', 'security'] as const;
 
-	// scroll-spy: the rail marks whichever section the reader is in. The old observer
-	// used the settings column as its root, but the page scrolls on the window, so the
-	// highlight never moved; reading the scroll position is what tracks it.
+	// Four controls cannot work without an account: the comment toggle, notification
+	// preferences, privacy and tracking. They are marked where they live, so a guest
+	// still reads and uses the rest of the pane instead of facing a blurred page.
+	const LOCKED_GROUPS = ['Notifications', 'Privacy', 'Tracking'];
+	const LOCKED_ROWS = ['Show comments'];
+
 	$effect(() => {
-		if (typeof window === 'undefined') return;
-		const blocks = [...document.querySelectorAll<HTMLElement>('.settings-main .settings-section')];
-		const items = [...document.querySelectorAll<HTMLElement>('.sidebar-nav-item')];
-		if (!blocks.length || !items.length) return;
-		const mark = () => {
-			const line = window.scrollY + 160;
-			let active = 0;
-			blocks.forEach((block, i) => {
-				if (block.getBoundingClientRect().top + window.scrollY <= line) active = i;
-			});
-			items.forEach((item, i) => item.classList.toggle('active', i === active));
+		if (typeof document === 'undefined') return;
+		const locked = !signedIn;
+		const lock = (node: HTMLElement) => {
+			node.classList.toggle('blur-content', locked);
+			node.toggleAttribute('inert', locked);
+			node.setAttribute('aria-disabled', locked ? 'true' : 'false');
 		};
-		mark();
-		window.addEventListener('scroll', mark, { passive: true });
-		window.addEventListener('resize', mark);
-		return () => {
-			window.removeEventListener('scroll', mark);
-			window.removeEventListener('resize', mark);
-		};
+		for (const row of document.querySelectorAll<HTMLElement>('.settings-main .pref-item')) {
+			if (LOCKED_ROWS.includes(row.querySelector('h3')?.textContent?.trim() ?? '')) lock(row);
+		}
+		for (const title of document.querySelectorAll<HTMLElement>(
+			'.settings-main .pref-group-title'
+		)) {
+			if (!LOCKED_GROUPS.includes(title.textContent?.trim() ?? '')) continue;
+			lock(title);
+			// A group owns the rows between its title and the next title.
+			for (let row = title.nextElementSibling; row; row = row.nextElementSibling) {
+				if (!(row instanceof HTMLElement) || !row.classList.contains('pref-item')) break;
+				lock(row);
+			}
+		}
 	});
 
 	type Section = (typeof sections)[number];
@@ -618,29 +623,47 @@
 		if (!shellEl || !main || main.dataset.spy) return;
 		main.dataset.spy = '1';
 		const ids = sections.filter((id) => document.getElementById(`section-${id}`));
+		// Above 1024 the settings column is the scroll container; below it the column is as
+		// tall as its content and the page scrolls. Reading whichever one is scrolling is
+		// what makes the rail follow in both layouts.
+		const columnScrolls = () => main.scrollHeight > main.clientHeight + 1;
+		const sectionOffset = (section: HTMLElement) =>
+			columnScrolls()
+				? sectionTop(section, main) - main.scrollTop
+				: section.getBoundingClientRect().top;
+		const currentSection = () => {
+			let current = ids[0] ?? 'account';
+			for (const id of ids) {
+				const section = document.getElementById(`section-${id}`);
+				if (section && sectionOffset(section) <= 140) current = id;
+			}
+			return current;
+		};
+		const mark = () => {
+			const current = currentSection();
+			setActiveNav(current);
+			if (location.pathname.startsWith('/profile')) {
+				const path = current === 'account' ? '/profile' : `/profile/${current}`;
+				if (location.pathname !== path) history.replaceState(history.state, '', path);
+			}
+		};
 		let frame = 0;
-		main.addEventListener(
+		const onScroll = () => {
+			if (frame) return;
+			frame = requestAnimationFrame(() => {
+				frame = 0;
+				mark();
+			});
+		};
+		main.addEventListener('scroll', onScroll, { passive: true });
+		window.addEventListener(
 			'scroll',
 			() => {
-				if (frame) return;
-				frame = requestAnimationFrame(() => {
-					frame = 0;
-					let current = ids[0] ?? 'account';
-					for (const id of ids) {
-						const section = document.getElementById(`section-${id}`);
-						if (section && sectionTop(section, main) - main.scrollTop <= 140) current = id;
-					}
-					setActiveNav(current);
-
-					if (location.pathname.startsWith('/profile')) {
-						const path = current === 'account' ? '/profile' : `/profile/${current}`;
-						if (location.pathname !== path) history.replaceState(history.state, '', path);
-					}
-				});
+				if (!columnScrolls()) onScroll();
 			},
 			{ passive: true }
 		);
-		setActiveNav(ids[0] ?? 'account');
+		mark();
 	}
 
 	function wireProfile() {
@@ -1283,12 +1306,7 @@
 						</div>
 					</div>
 				{/if}
-				<div
-					class="section-inner c-vqvdfg"
-					class:blur-content={!signedIn}
-					inert={!signedIn}
-					aria-hidden={!signedIn}
-				>
+				<div class="section-inner c-vqvdfg" aria-hidden={!signedIn}>
 					<h1 class="section-heading animate-fade-in-up c-vqvdfg" style="animation-delay: 100ms;">
 						Preferences
 					</h1>
@@ -1837,12 +1855,7 @@
 						</div>
 					</div>
 				{/if}
-				<div
-					class="section-inner c-vqvdfg"
-					class:blur-content={!signedIn}
-					inert={!signedIn}
-					aria-hidden={!signedIn}
-				>
+				<div class="section-inner c-vqvdfg" aria-hidden={!signedIn}>
 					<div class="sync-heading-row animate-fade-in-up c-vqvdfg" style="animation-delay: 100ms;">
 						<h1 class="section-heading c-vqvdfg" style="margin-bottom: 0;">Sync</h1>
 						<div class="relative inline-block c-vqvdfg">
@@ -2194,12 +2207,7 @@
 						</div>
 					</div>
 				{/if}
-				<div
-					class="section-inner c-vqvdfg"
-					class:blur-content={!signedIn}
-					inert={!signedIn}
-					aria-hidden={!signedIn}
-				>
+				<div class="section-inner c-vqvdfg" aria-hidden={!signedIn}>
 					<h1 class="section-heading animate-fade-in-up c-vqvdfg" style="animation-delay: 100ms;">
 						Security
 					</h1>
@@ -2540,8 +2548,8 @@
 		margin-bottom: 8px;
 	}
 	.blur-content {
-		opacity: 0.55;
-		filter: blur(3.5px);
+		opacity: 0.6;
+		filter: blur(2px);
 		pointer-events: none;
 		user-select: none;
 	}

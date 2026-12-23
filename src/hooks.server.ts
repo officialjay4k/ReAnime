@@ -11,12 +11,14 @@ import {
 	setInlineWrites,
 	setUrgentWrite,
 	readCommittedNow,
+	syncIfMoved,
 	storeReady,
 	restoreSession
 } from '$lib/server/db';
 import { storeBackend } from '$lib/server/doc-store';
-import { currentUser, TOKEN_COOKIE } from '$lib/server/store';
-import { setDatabaseUrl, setSchema } from '$lib/server/pg';
+import { currentUser, loadSession, TOKEN_COOKIE } from '$lib/server/store';
+import { touchSession } from '$lib/server/session-store';
+import { setDatabaseUrl, setSchema, beginRequest } from '$lib/server/pg';
 import { setAnivexaBase, setAnivexaFetch } from '$lib/server/anivexa';
 import { setEdgeCache } from '$lib/server/edge-cache';
 import { setStreamSecret } from '$lib/server/stream-token';
@@ -112,6 +114,10 @@ let feedsWarmed = false;
 export const handle: Handle = async ({ event, resolve }) => {
 	const handled = await edgeRoute(event);
 	if (handled) return handled;
+	// A Worker's socket belongs to the invocation that opened it, so the pool is
+	// rotated per request and dropped with it. Sharing one across requests is what
+	// made a query never settle and the write behind it fail on a deadline.
+	beginRequest();
 	// Old paths keep working; a redirect costs one round trip and no store access.
 	if (event.request.method === 'GET' || event.request.method === 'HEAD') {
 		const alias = aliasTarget(event.url.pathname, event.url.search);
@@ -183,7 +189,9 @@ export const handle: Handle = async ({ event, resolve }) => {
 				if (!storeReady()) await deadline(recoverFromEdge(), 'recover', 800);
 			}
 		}
-		void initStore().catch(() => {});
+		// A background hydrate is the first request's safety net, not a per-request
+		// chore: run every time it competed with the user's own write for the pool.
+		if (!storeReady()) void initStore().catch(() => {});
 		// Redis answers a version probe in one small round trip, so a stale copy is worth
 		// waiting out rather than answering from: a sign-in committed by another isolate
 		// has to be visible to the request that follows it. The probe is one small key,
@@ -196,23 +204,29 @@ export const handle: Handle = async ({ event, resolve }) => {
 		// edit vanish until something else refreshes. Read the committed document
 		// itself instead of comparing version numbers and hoping the copy is new.
 		if (storeReady() && event.cookies.get(TOKEN_COOKIE)) {
+			// One small version probe decides whether this isolate is behind; the document
+			// is only pulled when it moved, and a conflicting write reloads on its own.
 			await deadline(flush(), 'pre-read-flush', 800).catch(() => {});
-			await deadline(readCommittedNow(), 'read-committed', 1_500).catch(() => {});
+			await deadline(syncIfMoved(), 'version-sync', 1_500).catch(() => {});
 		}
-		// A session this isolate has not seen yet is not a missing session: the sign-in
-		// may have been committed by another isolate a moment ago. Redis answers that
-		// in one round trip; the document read behind it is the slow fallback.
-		if (storeReady() && event.cookies.get(TOKEN_COOKIE) && !currentUser(event.cookies)) {
-			await deadline(
-				restoreSession(event.cookies.get(TOKEN_COOKIE) ?? ''),
-				'session-restore',
-				1_200
-			);
+		// A cookie is checked against the session rows, not only against this copy of
+		// the document: a sign-in lands on one isolate and the next request may reach
+		// another. The row is the truth; the document and Redis are only fallbacks.
+		if (storeReady() && event.cookies.get(TOKEN_COOKIE)) {
+			const token = event.cookies.get(TOKEN_COOKIE) ?? '';
+			if (!currentUser(event.cookies)) await deadline(loadSession(token), 'session-row', 1_500);
 			if (!currentUser(event.cookies)) {
-				await deadline(refreshStore({ force: true }), 'auth-refresh', 1_500);
+				await deadline(restoreSession(token), 'session-restore', 1_200);
+				if (!currentUser(event.cookies)) await deadline(readCommittedNow(), 'auth-refresh', 2_000);
 			}
+			// Presence: the heartbeat the online counters read, once a minute per session.
+			const beat = touchSession(token);
+			if (event.platform?.ctx?.waitUntil) event.platform.ctx.waitUntil(beat);
+			else void beat;
 		}
-		void refreshStore().catch(() => {});
+		if (event.request.method === 'GET' || event.request.method === 'HEAD') {
+			void refreshStore().catch(() => {});
+		}
 	}
 	// The feed's first fetch costs seconds -- three publishers, cold DNS and TLS --
 	// and whichever page arrives first should not be the one that pays for it.

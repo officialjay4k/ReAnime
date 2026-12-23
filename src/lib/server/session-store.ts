@@ -1,0 +1,146 @@
+/**
+ * Sessions as their own rows.
+ *
+ * A sign-in used to be one array element inside the shared document, and that is
+ * what logged people out: the row only became durable when some later whole-document
+ * write happened to include it, another isolate could overwrite it with a copy that
+ * predated the sign-in, and a reader whose request landed on an isolate without the
+ * row had no way back once Redis stopped answering.
+ *
+ * One row per session fixes all three. `insert ... on conflict do nothing` is
+ * idempotent, a lookup is an indexed point read instead of a thirty-kilobyte pull,
+ * a sign-out is a delete no stale copy can undo, and `last_seen` gives presence --
+ * which the online counter needs anyway.
+ */
+import { pgEnabled, schemaName, query } from '$lib/server/pg';
+
+export interface SessionRow {
+	token: string;
+	user_id: string;
+	created_at: string;
+	last_seen: string;
+}
+
+const ON = '10 minutes';
+
+/** Rows this isolate has already read or written, so a page's fan-out pays once. */
+const cache = new Map<string, SessionRow>();
+const touched = new Map<string, number>();
+const TOUCH_INTERVAL = 60_000;
+
+export const sessionsInPostgres = (): boolean => pgEnabled();
+
+const table = (): string => `${schemaName()}.sessions`;
+
+export async function ensureSessionTable(): Promise<void> {
+	await query(`
+create table if not exists ${table()} (
+  token text primary key,
+  user_id text not null,
+  created_at timestamptz not null default now(),
+  last_seen timestamptz not null default now()
+);
+create index if not exists sessions_user_idx on ${table()} (user_id);
+create index if not exists sessions_seen_idx on ${table()} (last_seen desc);
+`);
+}
+
+const iso = (value: unknown): string => {
+	const at = value instanceof Date ? value : new Date(String(value ?? ''));
+	return Number.isFinite(at.getTime()) ? at.toISOString() : new Date().toISOString();
+};
+
+/** Writes the row and does not answer until the database has it. */
+export async function persistSession(token: string, userId: string, createdAt?: string): Promise<boolean> {
+	const row: SessionRow = {
+		token,
+		user_id: userId,
+		created_at: createdAt ?? new Date().toISOString(),
+		last_seen: new Date().toISOString()
+	};
+	cache.set(token, row);
+	if (!pgEnabled()) return false;
+	try {
+		await query(
+			`insert into ${table()} (token, user_id, created_at, last_seen)
+			 values ($1, $2, $3, now())
+			 on conflict (token) do update set user_id = excluded.user_id`,
+			[token, userId, row.created_at]
+		);
+		return true;
+	} catch (err) {
+		console.error('[session] write failed:', (err as Error).message);
+		return false;
+	}
+}
+
+export async function readSession(token: string): Promise<SessionRow | null> {
+	if (!token) return null;
+	const known = cache.get(token);
+	if (known) return known;
+	if (!pgEnabled()) return null;
+	try {
+		const rows = await query<{ token: string; user_id: string; created_at: unknown; last_seen: unknown }>(
+			`select token, user_id, created_at, last_seen from ${table()} where token = $1`,
+			[token]
+		);
+		if (!rows.length) return null;
+		const row: SessionRow = {
+			token: rows[0].token,
+			user_id: rows[0].user_id,
+			created_at: iso(rows[0].created_at),
+			last_seen: iso(rows[0].last_seen)
+		};
+		cache.set(token, row);
+		return row;
+	} catch (err) {
+		console.error('[session] read failed:', (err as Error).message);
+		return null;
+	}
+}
+
+/** Presence: one update a minute per session, which is what "online" reads. */
+export async function touchSession(token: string): Promise<void> {
+	if (!token || !pgEnabled()) return;
+	const last = touched.get(token) ?? 0;
+	if (Date.now() - last < TOUCH_INTERVAL) return;
+	touched.set(token, Date.now());
+	try {
+		await query(`update ${table()} set last_seen = now() where token = $1`, [token]);
+	} catch (err) {
+		console.error('[session] heartbeat failed:', (err as Error).message);
+	}
+}
+
+export async function deleteSession(token: string): Promise<void> {
+	cache.delete(token);
+	touched.delete(token);
+	if (!pgEnabled()) return;
+	try {
+		await query(`delete from ${table()} where token = $1`, [token]);
+	} catch (err) {
+		console.error('[session] delete failed:', (err as Error).message);
+	}
+}
+
+/** Sessions seen inside the window, counted by member. */
+export async function onlineMembers(): Promise<number | null> {
+	if (!pgEnabled()) return null;
+	try {
+		const rows = await query<{ online: string }>(
+			`select count(distinct user_id)::text as online from ${table()} where last_seen > now() - interval '${ON}'`
+		);
+		return Number(rows[0]?.online ?? 0);
+	} catch (err) {
+		console.error('[session] presence count failed:', (err as Error).message);
+		return null;
+	}
+}
+
+/** Drops this isolate's copy of a session another one revoked. */
+export const forgetSession = (token: string): void => {
+	cache.delete(token);
+	touched.delete(token);
+};
+
+export const cachedSession = (token: string): SessionRow | undefined => cache.get(token);
