@@ -5610,3 +5610,27 @@ bundle answers on the sandbox host
 - **done** Notice and chip row checked at 390 / 768 / 1920: notice visible at all three
   (402 px wide at 1920, zero-width only in the duplicated off-screen card), row scrolls
   at 390 where it overflows.
+
+## 2026-12-16 — hero drag, logos, notice, settings locks
+
+Shipped to `main` in four pushes and confirmed on the live alias:
+
+| Item | Commit | Live evidence |
+|---|---|---|
+| Hero carousel drag (LMB only, grab cursor, one slide per drag, click swallowed) | `6bbe1bb` | `.hero-surface` cursor `grab` → `grabbing` while pressed; `aria-hidden` flips one slide per drag; no `transform` on the art layers during the drag |
+| Notice strip stops showing the admin form's own placeholders | `78a7243` | `grep -c "Testing notice"` on `/home` = 0; `/api/v1/site` reports `enabled:false` |
+| Auth dialog module contract left alone, tab request narrowed at the layout | `ba6b2ed` | `svelte-check` 0 errors in CI |
+| One lock card per settings section for guests | `92536ff` | Account/Sync/Security already had theirs; Preferences now blurs and shows "Sign in required" + Sign In |
+| Clearart logos resolve for capitalised titles | `03de306` | `/home` HTML carries 9 `clearart-shadow` images; Nia Liston (`rOqrplg…Pye.png`) renders on both art layers |
+
+The logo bug was a lookup bug, not a data bug: the map was keyed with capitals
+(`Nia Liston`, `The Apothecary Diaries Season 3`) while lookups lowercased the
+title, so those titles silently fell back to plain text. Keys are normalised
+once at module load, and a third pass matches a filed name found anywhere inside
+a longer title (`Nia Liston: The Merciless Maiden`).
+
+**Profile 3D/flip (ug000003) — not observed.** A 1440 probe of
+`https://reanime.cz/user/J5rdyn` finds zero `matrix3d`, `perspective`,
+`preserve-3d` or `backface-visibility` nodes at load and no card that flips, so
+there is nothing to copy. No flip was invented; the probe and screenshot are
+kept at `docs/parity/ref-profile-1440.png`.
