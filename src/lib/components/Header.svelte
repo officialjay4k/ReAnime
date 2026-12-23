@@ -3,6 +3,7 @@
 
 	import { page } from '$app/state';
 	import { xmas } from '$lib/stores/xmas.svelte';
+	import { headerGlass, searchGlass } from '$lib/glass';
 	import SnowCap from '$lib/components/SnowCap.svelte';
 	import { ui } from '$lib/stores/app.svelte';
 	import { icons } from '$lib/icons';
@@ -216,10 +217,11 @@
 	class="hdr fixed top-0 right-0 left-0 z-[10000] border-b c-1xr3cp0 with-rail"
 	style="--hdr-line: rgba(255, 255, 255, {0.05 * depth}); --hdr-rail: 4rem;"
 >
-	<div
-		class="absolute inset-0 z-[-1] bg-black/80 backdrop-blur-2xl c-1xr3cp0"
-		style="opacity: {depth};"
-	></div>
+		<!-- Scroll-driven opacity sits on a wrapper: writing `style` on the glass host
+		     would rewrite the attribute and wipe the material's inline styles. -->
+		<div class="absolute inset-0 z-[-1]" style="opacity: {depth};">
+			<div {@attach headerGlass({})} class="absolute inset-0 bg-black/80 backdrop-blur-2xl c-1xr3cp0"></div>
+		</div>
 	<div
 		class="pointer-events-none absolute inset-y-0 left-0 z-[-2] w-64 bg-gradient-to-r from-black/80 to-transparent md:w-[400px] c-1xr3cp0"
 		style="opacity: {1 -
@@ -345,7 +347,7 @@
 			</a>
 
 			<button
-				class="header-search hidden min-w-[260px] items-center gap-3 rounded-full border border-white/20 bg-black/40 px-4 py-2.5 text-left text-gray-300 backdrop-blur-sm transition-[border-color,background-color,color] duration-300 hover:border-white/40 hover:bg-black/60 hover:text-white sm:flex xl:min-w-[320px] c-1xr3cp0"
+				{@attach searchGlass({})} class="header-search hidden min-w-[260px] items-center gap-3 rounded-full border border-white/20 bg-black/40 px-4 py-2.5 text-left text-gray-300 backdrop-blur-sm transition-[border-color,color] duration-300 hover:border-white/40 hover:text-white sm:flex xl:min-w-[320px] c-1xr3cp0"
 				onclick={() => onsearch?.()}
 			>
 				<svg

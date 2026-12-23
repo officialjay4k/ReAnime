@@ -1,0 +1,40 @@
+/**
+ * Liquid-glass materials for the three surfaces that already blurred a
+ * translucent backdrop: the header bar, its search pill and the mobile bottom
+ * nav. Presets keep each surface's own radius and base tint so the material
+ * adds refraction rather than a new look. `createMaterial` is safe to build on
+ * the server; the browser applies it after hydration.
+ */
+import { createMaterial } from 'svelte-liquid-glass';
+
+/** Full-width header bar: square, mostly opaque so menu text keeps its contrast. */
+export const headerGlass = createMaterial({
+material: 'tinted',
+radius: 0,
+thickness: 10,
+ior: 1.4,
+blur: 20,
+saturation: 1.15,
+tint: 'rgba(5, 6, 10, 0.66)'
+});
+
+/** The pill search trigger: clear glass, radius pinned to the pill shape. */
+export const searchGlass = createMaterial({
+material: 'clear',
+radius: 9999,
+thickness: 10,
+blur: 3,
+saturation: 1.3,
+tint: 'rgba(0, 0, 0, 0.32)'
+});
+
+/** Mobile bottom nav: square, slightly darker than the header for legibility. */
+export const bottomNavGlass = createMaterial({
+material: 'tinted',
+radius: 0,
+thickness: 8,
+ior: 1.4,
+blur: 18,
+saturation: 1.15,
+tint: 'rgba(4, 5, 9, 0.76)'
+});
