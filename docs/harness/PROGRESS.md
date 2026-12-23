@@ -5795,3 +5795,12 @@ removed again after the reference's 1.4 s animation window.
 
 Tests: three cases on the helper (first batch, new id, unchanged list).
 637/637 tests, `svelte-check` 0 errors, build clean.
+
+### 2026-12-23 (c) — HD row parity
+- **done** The third row was headed `HD`; the reference heads it with the track it
+  carries — `SUB`, `DUB`, `H-SUB` (`docs/reanime-notes/WATCH-PAGE.md` § Servers card).
+  The header now reads `H-SUB` while its chips stay slot names (`HD-3`).
+- **done (live)** Clicking the HD chip plays that encode: ep2 `HD-3` → `?server=HD-3`,
+  chip pressed, `readyState 4`, segments 200 (`docs/parity/live-watch-hd-click-1440.png`).
+- **known, upstream** ep1 has no hardsub encode at the provider, so the row is absent
+  there; ep2 lists `HD-3` labelled `H-SUB` by the provider and lands in the row.

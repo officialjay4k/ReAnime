@@ -1388,7 +1388,9 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 			? [
 					['SUB', 'sub'],
 					['DUB', 'dub'],
-					['HD', 'hsub']
+					// The reference heads this row with the track name it carries, not a
+					// quality word: SUB, DUB, H-SUB.
+					['H-SUB', 'hsub']
 				]
 			: [
 					['SUB', 'sub'],
