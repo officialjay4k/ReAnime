@@ -260,11 +260,13 @@
 					<article
 						class="dg-card relative flex items-start gap-3 w-full p-4 rounded-xl hover:-translate-y-[1px] animate-in fade-in-0 slide-in-from-top-2 duration-300 ease-out fill-mode-backwards"
 					>
-						<a
-							class="absolute inset-0 z-0 rounded-xl"
-							href={c.href}
-							aria-label="Open comment thread"
-						></a>
+						{#if c.href}
+							<a
+								class="absolute inset-0 z-0 rounded-xl"
+								href={c.href}
+								aria-label="Open comment thread"
+							></a>
+						{/if}
 						<div class="flex flex-col items-center gap-2 shrink-0">
 							<span class="rank-digit {c.rank <= 3 ? `rank-${c.rank}` : ''}">{c.rank}</span>
 							<div class="relative size-8 shrink-0">
@@ -287,9 +289,10 @@
 						</div>
 						<div class="flex flex-col flex-1 min-w-0">
 							<div class="flex items-center gap-2 mb-1">
+								<!-- Sits above the row-wide overlay: the name opens the profile, not the thread. -->
 								<a
 									href={`/@${c.author}`}
-									class="font-bold text-[11px] uppercase tracking-wider truncate hover:text-primary"
+									class="relative z-10 font-bold text-[11px] uppercase tracking-wider truncate hover:text-primary"
 								>
 									<RankedName
 										name={c.author}

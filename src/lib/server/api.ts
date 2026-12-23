@@ -5433,8 +5433,13 @@ const leaderboard: Handler = (ctx) => {
 					).length
 				),
 				replies: String(db().comments.filter((r) => r.parent_id === c.id).length),
-				// The stored key may predate a catalogue refresh, so the link is resolved
-				href: commentHref(c.target_type, c.target_id)
+				// The stored key may predate a catalogue refresh, so the link is resolved;
+				// the fragment is what makes the row open *this* comment rather than the
+				// top of a page holding forty of them.
+				href: (() => {
+					const base = commentHref(c.target_type, c.target_id);
+					return base ? `${base}#comment-${c.id}` : '';
+				})()
 			};
 		});
 	const topComments = liveComments.slice(0, 5);

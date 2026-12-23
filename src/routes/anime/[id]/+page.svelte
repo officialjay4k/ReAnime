@@ -285,6 +285,23 @@
 		}
 	}
 
+	// A move to another title reuses this component, so anything fetched for the
+	// last one has to be dropped or the new page shows the old show's cast and rail.
+	let loadedFor = $state('');
+	$effect(() => {
+		const id = anime?.anime_id ?? '';
+		if (!id || id === loadedFor) return;
+		loadedFor = id;
+		characters = [];
+		languages = [];
+		recommendations = [];
+		castLoaded = false;
+		recsLoaded = false;
+		castLimit = 18;
+		if (tab === 1) loadCast();
+		if (tab === 3) loadRecs();
+	});
+
 	async function loadCast() {
 		if (castLoaded || !anime) return;
 		castLoaded = true;
