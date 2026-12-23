@@ -69,6 +69,7 @@
 		"artplayer": "^5.4.0",
 		"artplayer-plugin-chapter": "^1.1.0",
 		"artplayer-plugin-vtt-thumbnail": "^1.1.0",
+		"bcryptjs": "^3.0.3",
 		"chess.js": "^1.4.0",
 		"compression": "^1.8.2",
 		"hls.js": "^1.5.20",

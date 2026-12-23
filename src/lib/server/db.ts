@@ -3,6 +3,7 @@ import { attributedOnly } from '$lib/server/comment-visibility';
 import { readFileSync, writeFileSync, mkdirSync, existsSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
+import { compareSync } from 'bcryptjs';
 
 import {
 	storeEnabled,
@@ -507,7 +508,12 @@ export const hashPassword = (password: string): string => {
 	return `${salt}:${scryptSync(password, salt, 32).toString('hex')}`;
 };
 
+export const isLegacyPasswordHash = (stored: string): boolean => /^\$2[aby]\$/.test(stored);
+
 export const verifyPassword = (password: string, stored: string): boolean => {
+	// CloudHub v1 used Supabase Auth bcrypt hashes. Keep those verifiable for the
+	// migration window; login rewrites the hash to the local scrypt format.
+	if (isLegacyPasswordHash(stored)) return compareSync(password, stored);
 	const [salt, hash] = stored.split(':');
 	if (!salt || !hash) return false;
 	const candidate = scryptSync(password, salt, 32);
@@ -1468,7 +1474,9 @@ export function save(): void {
  */
 const SESSION_KEEP = 8;
 const SESSION_MAX_AGE_DAYS = 30;
-const AWARD_KEEP = 200;
+// The v1 migration carries 6,045 credit rows; pruning at 200/user would erase
+// real ledger history on the first v2 write. Keep a migration-sized window.
+const AWARD_KEEP = 10_000;
 const LEVEL_EVENT_KEEP = 40;
 
 export function pruneDoc(doc: DB): DB {
