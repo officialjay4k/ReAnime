@@ -99,6 +99,12 @@ class XmasState {
 		this.enabled = on;
 
 		const root = document.documentElement;
+		// clearTimers() above cancels the timer that would drop the arrival class, so a
+		// switch-off during the arrival left `<html class="xmas-arrive">` stuck forever.
+		if (!on) {
+			root.classList.remove('xmas-arrive');
+			this.arriving = false;
+		}
 		if (reduce) {
 			this.phase = null;
 			this.apply();
