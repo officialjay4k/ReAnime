@@ -5547,6 +5547,13 @@ const streamResolve: Handler = async (ctx) => {
 			const kept = realDub(playback.servers as { hls?: string }[]) as typeof playback.servers;
 			if (kept.length !== playback.servers.length) playback = { ...playback, servers: kept };
 		}
+		// A cold episode can answer before its sweep finishes, and the page then renders a
+		// card with no HD row while the same title answers fine on a reload. One cheap
+		// retry that stops at the first playable source is a slower page, not an empty one.
+		if (!playback.servers.length && !pinned) {
+			const retry = await resolvePlayback(id, anilist, ep, lang, { fast: true }).catch(() => null);
+			if (retry?.servers.length) playback = retry;
+		}
 		// Four labels on one file is one source, and the payload says so before the browser sees it.
 		playback = {
 			...playback,

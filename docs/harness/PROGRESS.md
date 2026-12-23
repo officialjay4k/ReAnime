@@ -5849,3 +5849,14 @@ new `.gc-msg` carried `is-flash` and its `::after` computed
 - **done** when the sweep finds no winner the page now sets `stalledSource`, so the player is
   replaced by "That server is not responding" with a Try again button instead of a spinner
   that never resolves.
+
+### 2026-12-23 (f) — empty first answer was the "inconsistent HD providers"
+- **bug (live)** `/api/v1/watch?ep=6&lang=sub` answered `servers: []` on the first request and
+  five rows on the second, while `/api/v1/stream/resolve` for the same episode found five at
+  once. A cold episode's menu sweep can answer before it finishes, so the card rendered with no
+  HD row and a reload fixed it — which is what "HD providers are inconsistent across episodes"
+  looks like from a viewer's seat. Same title, same episode, 0 then 5.
+- **done** when an unpinned answer comes back empty the endpoint makes one `fast` retry (first
+  playable source) before answering, so a cold page is slower rather than empty.
+- **live sweep** ep1-12 slot names before the fix: `HD-2 HD-1 HD-3 HD-4 (HD-7)` sub, `HD-5 HD-6`
+  dub, identical on every episode that answered; ep5/6/11 intermittently answered no sub rows.
