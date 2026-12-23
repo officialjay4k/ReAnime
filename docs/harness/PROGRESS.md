@@ -5921,3 +5921,11 @@ new `.gc-msg` carried `is-flash` and its `::after` computed
   writes from this session (no `X-Board-Key` available), so closure is recorded here.
 - **gates** `svelte-check` 0 errors / 120 warnings, `vitest` 650 passed (96 files),
   `ADAPTER=node PORT=12001 npm run build` exit 0.
+- **live re-check on `9f518ad`** (the build that carries the provider fix plus the comments work):
+  sub ep1, dub ep3 and dub ep4 all reach `readyState 4` with `videoWidth 1440` and a running
+  clock (`docs/parity/matrix/smoke-*.png`). A dub request on the dub-less ep4 now shows a
+  picture at **4.7 s** (it was ~30 s before the `expandTracks` fix) and the honest notice at
+  **19.7 s** (`docs/parity/matrix/nodub-live-notice-1440.png`: notice, `DUB UNAVAILABLE`,
+  `HD-2` active and playing).
+- **board** `GET /api/board` answers 403 from this session, so `ug000022` / `ug000021` stay
+  open on the board and are closed here on evidence.
