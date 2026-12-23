@@ -14,8 +14,8 @@
         "Subtitles: on",
         "Auto Play",
         "Auto Next",
-        "HD-2",
-        "HD-2"
+        "HD-3",
+        "HD-3"
       ],
       "notice": null,
       "busy": null
@@ -46,15 +46,15 @@
   },
   {
     "name": "no-dub episode: row says unavailable, sub plays",
-    "ok": false,
+    "ok": true,
     "info": {
       "rows": [
-        "SUB: HD-2,HD-1,HD-4",
-        "H-SUB: HD-3"
+        "SUB: HD-2,HD-1",
+        "DUB: DUB UNAVAILABLE"
       ],
-      "notice": null,
+      "notice": "No dub for this episode — playing the subtitled source.",
       "ready": 4,
-      "t": 32
+      "t": 23
     }
   },
   {
@@ -76,18 +76,17 @@
           "HD-2"
         ],
         "notice": null,
-        "busy": "Fetching manifest,not responding"
+        "busy": "not responding"
       },
       "after": {
-        "ready": 4,
-        "t": 18,
-        "paused": false,
+        "ready": 0,
+        "t": 0,
+        "paused": true,
         "rows": [
           "SUB: HD-2,HD-1,HD-3,HD-4",
           "DUB: HD-5,HD-6"
         ],
         "pressed": [
-          "Subtitles: on",
           "Auto Play",
           "Auto Next",
           "HD-2",
@@ -102,22 +101,22 @@
     "name": "rapid episode switch ends playing ep4",
     "ok": true,
     "info": {
-      "url": "https://ch.4kun.top/watch/one-piece-xamk74?ep=4&lang=sub&server=HD-2",
+      "url": "http://127.0.0.1:12001/watch/one-piece-xamk74?ep=4&lang=sub&server=HD-4",
       "s": {
         "ready": 4,
         "t": 1,
         "paused": false,
         "rows": [
-          "SUB: HD-2,HD-1,HD-4,HD-7",
+          "SUB: HD-19,HD-20,HD-4,HD-7",
           "DUB: HD-5,HD-6",
-          "H-SUB: HD-3"
+          "H-SUB: HD-21"
         ],
         "pressed": [
           "Subtitles: on",
           "Auto Play",
           "Auto Next",
-          "HD-2",
-          "HD-2"
+          "HD-4",
+          "HD-4"
         ],
         "notice": null,
         "busy": null
@@ -129,7 +128,7 @@
     "ok": true,
     "info": {
       "ready": 4,
-      "t": 124,
+      "t": 123,
       "paused": false,
       "rows": [
         "SUB: HD-2,HD-1,HD-4,HD-7",
@@ -140,8 +139,8 @@
         "Subtitles: on",
         "Auto Play",
         "Auto Next",
-        "HD-2",
-        "HD-2"
+        "HD-4",
+        "HD-4"
       ],
       "notice": null,
       "busy": null
@@ -175,7 +174,7 @@
     "ok": true,
     "info": {
       "ready": 4,
-      "t": 5,
+      "t": 2,
       "paused": false,
       "rows": [
         "SUB: HD-2,HD-1,HD-4,HD-7",
