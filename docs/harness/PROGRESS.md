@@ -5968,3 +5968,31 @@ that names the parent differently still nests.
 Gates: `svelte-check` 0 errors / 120 warnings, `vitest` 650 passed, `npm run build` green.
 Commits `9f518ad`, `772ca3b`, `2d94b5a` on `main`. Probe threads and their comments were
 deleted from production; `GET /api/v1/community/posts` lists no leftover probes.
+
+## Session log — 2026-12-16 (ug000017 verified against the live worker)
+
+The thread work was already committed; what was missing was proof that the
+deployed build behaves, and the deployed build did not. `scripts/audit-comments-ug17.mjs`
+builds a four-deep thread through the API, drives the page as a reader would,
+and deletes the post afterwards. Four defects only showed up there:
+
+- `POST /anime/comment` stored a post comment under the slug while
+  `/community/posts/:slug/comments` resolves the slug to the post id first, so
+  the write succeeded and the thread read `0 comments` (`cf0fa06`, regression test
+  in `tests/comment-tombstones.test.ts`).
+- The indent cap still applied `ml-1`, so the third level drifted 4px past the
+  second; it is `ml-0` and the connector stops at depth 2 (`0e587c9`).
+- An open More menu sat under its own replies: the panel is inside the row's
+  `z-10` bar and the replies block is a later sibling, so its `z-50` was trapped.
+  The row raises to `z-30` while its menu is open (`0e587c9`).
+- The header account menu shut on the click that opened it, because the
+  close-on-navigation effect read `popover.current` and so re-ran on every
+  registry change (`0e587c9`).
+
+Live run: **15/15**. Evidence, screenshots and the open follow-ups (the
+gamification bubble covering content at 390px; leftover audit accounts) are in
+`docs/parity/ug17-verification.md`.
+
+Board card `51265137167` is done: owner `J5rdyn`, acceptance met, blocker none.
+There is no board API reachable from this sandbox, so the card row lives in
+`docs/harness/QUEUE-STATUS.md` for the Manager to sync.
