@@ -213,8 +213,19 @@ illusion.
 
 | Where | Cases | Result |
 | --- | --- | --- |
-| local `ADAPTER=node`, `e6310a0` | 22 | **22/22.** reload resumes 63.5→65.9; finished episode starts at 4 s of 1477; language switch 48.2→50.8; paused switch stays at 72.0 paused; quality 480p held across a switch and a reload; subs stay off; theatre 1056→1728 px; 390 has no overflow; space/→/m all work |
+| live `ch.4kun.top`, `5b91d06` | 22 | **22/22.** reload resumes 63.3→69.8; finished episode starts at 4 s of 1477; language switch 48.0→50.6; paused switch stays at 71.8 paused; rendition 480p held across a switch and a reload; subs stay off; theatre 1056→1728 px; 390 has no overflow; space/→/m all work; the server-side position survives without localStorage (90.2 s); the dub row plays episodes 3 and 4; a paused viewer stays at 71.8 through a dead host and resumes at 75.7 on play |
 | live `ch.4kun.top`, `a10d8c1` | 18 endpoint probes | **18/18 `200`** (12 concurrent + 6 serial) on two titles, each carrying anime, 4–5 servers and 2 subtitle tracks |
+
+### One case changed meaning, not behaviour
+
+"a fixed level survives a server switch" failed twice on live for a reason the
+player cannot fix: HD-2 offers `1080p` and `480p`, HD-4 offers **only `1080p`**
+(`ladder: [1080]`). The preference still persists (`saved: 480`), but the host
+has nothing at or below it, so the picture plays the only rendition. The case now
+reads the new host's ladder and expects the pick when it exists, otherwise that
+host's lowest step — and the player matches a pick to the closest step at or
+below it instead of jumping to the top when a ladder differs (360/720/1080 where
+the other was 480).
 
 Before the server fix the same endpoint answered `500` on two of three probes
 (0.1–0.3 s, the dead-promise message) and the watch page never got a player.

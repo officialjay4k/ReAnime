@@ -6286,3 +6286,43 @@ the failover its probe window; the server row fills in after a late resolve).
   commits changes runtime, so it does not hide the comments fix, but the next `main` push
   will re-deploy from git and put the invariant back. **Do not** deploy from a local
   checkout: CI's `verify-deploy` step is the only thing that keeps live and `main` equal.
+
+## 2026-12-23 (playback: the 500 behind "Unknown Title")
+
+**Doing** — the standing instruction (keep playback solid) turned up a defect that
+made the watch page unplayable under load, and three player fixes from earlier in
+the day were verified on the wire.
+
+- **The bug.** A live sweep saw `/watch/one-piece-xamk74` render **Unknown Title**,
+  request `/api/v1/watch//presence` (empty id) and spin on "Gathering providers.."
+  for two minutes. The cause was one level down: `/api/v1/watch/<id>` answered
+  `500 {"message":"This promise was created by a request that has since ended…"}`
+  on two of three probes. Module-level caches were handing one request's promise to
+  the next — `race.ts` (in-flight provider resolve), `news-feed.ts` (feed refresh)
+  and `db.ts` (`initStore`, `refreshStore`, `flush`). Workers refuse to settle a
+  promise outside the request that created it, so the follower died instantly and
+  the route turned that into `anime: null`.
+- **Fix.** Every one of those caches now holds plain data, not a promise. A follower
+  waits on its own timers for the leader's value and, if the leader died, runs the
+  (idempotent) work itself: a duplicate scrape or read instead of a failed request.
+  `db.ts` gained a `loaded` flag so a concurrent request still waits for the document
+  rather than serving an empty store.
+- **Evidence.** 18/18 endpoint probes `200` (12 concurrent + 6 serial, two titles,
+  each with anime, 4–5 servers, 2 subtitle tracks). Then the full Playwright suite on
+  `5b91d06`: **22/22 PASS** live and **22/22 PASS** on the local node build (resume, finished-episode, language, episode, paused
+  server switch, rendition across switch and reload, subtitles, theatre ×3, rapid
+  switches, 390 no overflow, space/→/m, server-side position, dub row, paused through a dead host).
+- **Player follow-up.** A failover kept the picked height but a host's ladder may not
+  carry it (HD-2 has 1080p+480p, HD-4 only 1080p). The pick now matches exactly, else
+  the closest step at or below it, instead of ABR jumping to the top.
+- **Harness, not product.** Three failures in the sweeps were the probe's own: a
+  programmatic `pause()` is undone by the intent poll (pause through the UI), libass
+  tracks are `kind="metadata"` (read the caption button), and reads raced a remounting
+  `<video>` (all reads null-safe, seeks retried, duration awaited).
+- **Docs.** `docs/parity/playback-verification.md` carries the full table and the one
+  case whose expectation changed (a host that lacks the rendition).
+- **Deploy note.** Live is `5b91d06`, which is on `origin/main` (pushed before the
+  deploy), so the earlier "unpushed build" warning does not apply to this one.
+
+**Next** — keep sweeping: the suite now covers 22 behaviours; the next additions are
+PiP/cast, subtitle track switching while paused, and a 768-wide pass.
