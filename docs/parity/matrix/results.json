@@ -26,7 +26,7 @@
     "ok": true,
     "info": {
       "ready": 4,
-      "t": 2,
+      "t": 1,
       "paused": false,
       "rows": [
         "SUB: HD-2,HD-1,HD-4,HD-7",
@@ -46,16 +46,15 @@
   },
   {
     "name": "no-dub episode: row says unavailable, sub plays",
-    "ok": true,
+    "ok": false,
     "info": {
       "rows": [
-        "SUB: HD-2,HD-1,HD-4,HD-7",
-        "DUB: DUB UNAVAILABLE",
+        "SUB: HD-2,HD-1,HD-4",
         "H-SUB: HD-3"
       ],
-      "notice": "No dub for this episode — playing the subtitled source.",
+      "notice": null,
       "ready": 4,
-      "t": 16
+      "t": 32
     }
   },
   {
@@ -77,11 +76,11 @@
           "HD-2"
         ],
         "notice": null,
-        "busy": "Fetching manifest"
+        "busy": "Fetching manifest,not responding"
       },
       "after": {
         "ready": 4,
-        "t": 2,
+        "t": 18,
         "paused": false,
         "rows": [
           "SUB: HD-2,HD-1,HD-3,HD-4",
@@ -91,11 +90,11 @@
           "Subtitles: on",
           "Auto Play",
           "Auto Next",
-          "HD-3",
-          "HD-3"
+          "HD-2",
+          "HD-2"
         ],
         "notice": null,
-        "busy": null
+        "busy": "not responding"
       }
     }
   },
@@ -110,6 +109,7 @@
         "paused": false,
         "rows": [
           "SUB: HD-2,HD-1,HD-4,HD-7",
+          "DUB: HD-5,HD-6",
           "H-SUB: HD-3"
         ],
         "pressed": [
@@ -152,7 +152,7 @@
     "ok": true,
     "info": {
       "ready": 4,
-      "t": 2,
+      "t": 1,
       "paused": false,
       "rows": [
         "SUB: HD-2,HD-1,HD-4,HD-7",

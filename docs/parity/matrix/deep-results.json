@@ -1,0 +1,167 @@
+[
+ {
+  "name": "Space toggles play/pause",
+  "ok": true,
+  "detail": {
+   "before": {
+    "t": 0.08,
+    "paused": false,
+    "vol": 1,
+    "muted": false,
+    "rate": 1,
+    "fs": false
+   },
+   "paused": {
+    "t": 0.09,
+    "paused": true,
+    "vol": 1,
+    "muted": false,
+    "rate": 1,
+    "fs": false
+   },
+   "resumed": {
+    "t": 0.69,
+    "paused": false,
+    "vol": 1,
+    "muted": false,
+    "rate": 1,
+    "fs": false
+   }
+  }
+ },
+ {
+  "name": "arrows seek",
+  "ok": true,
+  "detail": {
+   "resumed": {
+    "t": 0.69,
+    "paused": false,
+    "vol": 1,
+    "muted": false,
+    "rate": 1,
+    "fs": false
+   },
+   "fwd": {
+    "t": 11.36,
+    "paused": false,
+    "vol": 1,
+    "muted": false,
+    "rate": 1,
+    "fs": false
+   },
+   "back": {
+    "t": 2.15,
+    "paused": false,
+    "vol": 1,
+    "muted": false,
+    "rate": 1,
+    "fs": false
+   }
+  }
+ },
+ {
+  "name": "M mutes and restores",
+  "ok": true,
+  "detail": {
+   "muted": {
+    "t": 2.59,
+    "paused": false,
+    "vol": 1,
+    "muted": true,
+    "rate": 1,
+    "fs": false
+   },
+   "unmuted": {
+    "t": 2.98,
+    "paused": false,
+    "vol": 1,
+    "muted": false,
+    "rate": 1,
+    "fs": false
+   }
+  }
+ },
+ {
+  "name": "F toggles fullscreen",
+  "ok": true,
+  "detail": {
+   "t": 3.88,
+   "paused": false,
+   "vol": 1,
+   "muted": false,
+   "rate": 1,
+   "fs": true
+  }
+ },
+ {
+  "name": "reload resumes where it stopped",
+  "ok": true,
+  "detail": {
+   "saved": "[[\"project_r_progress:one-piece-xamk74:1\",\"{\\\"currentTime\\\":65,\\\"duration\\\":1478.0260000000026,\\\"timestamp\\\":\"]]",
+   "after": {
+    "t": 70.57,
+    "paused": false,
+    "vol": 1,
+    "muted": false,
+    "rate": 1,
+    "fs": false
+   }
+  }
+ },
+ {
+  "name": "speed keys change rate",
+  "ok": true,
+  "detail": {
+   "rate": 1,
+   "fast": 1.25,
+   "back": 1
+  }
+ },
+ {
+  "name": "dub switch keeps the position",
+  "ok": true,
+  "detail": {
+   "subT": 0.02,
+   "after": {
+    "t": 6.01,
+    "paused": false,
+    "vol": 1,
+    "muted": false,
+    "rate": 1,
+    "fs": false
+   }
+  }
+ },
+ {
+  "name": "H-SUB row plays",
+  "ok": false,
+  "detail": {
+   "rows": 0,
+   "s": {
+    "t": 6.01,
+    "paused": false,
+    "vol": 1,
+    "muted": false,
+    "rate": 1,
+    "fs": false
+   }
+  }
+ },
+ {
+  "name": "missing episode shows a state",
+  "ok": true,
+  "detail": {
+   "snippet": "Skip to content Search anime... ⌘ S EN JP Watch ONE PIECE Episode 1 Home ONE PIECE Episode 1 10 10 0:02 -24:35 If episode is not working, please report it, and "
+  }
+ },
+ {
+  "name": "mobile 390 plays with controls",
+  "ok": true,
+  "detail": {
+   "w": 364,
+   "h": 204.75,
+   "toggle": true,
+   "rows": 12
+  }
+ }
+]

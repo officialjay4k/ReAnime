@@ -1,0 +1,103 @@
+[
+ {
+  "name": "H-SUB chip plays",
+  "ok": true,
+  "detail": {
+   "rows": [
+    "HD-2",
+    "HD-1",
+    "HD-4",
+    "HD-7",
+    "HD-5",
+    "HD-6",
+    "HD-3",
+    "HD-2",
+    "HD-1",
+    "HD-4",
+    "HD-7",
+    "HD-5",
+    "HD-6",
+    "HD-3"
+   ],
+   "box": {
+    "x": 560,
+    "y": 836
+   },
+   "switched": true,
+   "started": true,
+   "s": {
+    "t": 0.02,
+    "paused": false,
+    "muted": false,
+    "vol": 1
+   }
+  }
+ },
+ {
+  "name": "missing episode redirects to a real one",
+  "ok": true,
+  "detail": {
+   "url": "https://ch.4kun.top/watch/one-piece-xamk74?ep=1&lang=sub&server=HD-2"
+  }
+ },
+ {
+  "name": "volume survives reload",
+  "ok": true,
+  "detail": {
+   "lowered": 0.4,
+   "after": {
+    "t": 3.92,
+    "paused": false,
+    "muted": false,
+    "vol": 0.4
+   }
+  }
+ },
+ {
+  "name": "auto next toggles its state",
+  "ok": true,
+  "detail": {
+   "n": 1,
+   "pressedBefore": "true",
+   "pressedAfter": "false"
+  }
+ },
+ {
+  "name": "end of episode advances or stops cleanly",
+  "ok": true,
+  "detail": {
+   "s": {
+    "t": 1477.04,
+    "paused": false,
+    "muted": false,
+    "vol": 1
+   },
+   "url": "https://ch.4kun.top/watch/one-piece-xamk74?ep=2&lang=sub",
+   "ep": "2"
+  }
+ },
+ {
+  "name": "picture-in-picture available",
+  "ok": true,
+  "detail": {
+   "pip": true
+  }
+ },
+ {
+  "name": "theater mode widens the player at 1920",
+  "ok": true,
+  "detail": {
+   "narrow": 1056,
+   "wide": 1728
+  }
+ },
+ {
+  "name": "dead segments surface a state",
+  "ok": true,
+  "detail": {
+   "seen": true,
+   "retry": 1,
+   "snippet": "Skip to content Search anime... ⌘ S EN JP Watch ONE PIECE Episode 1 Home ONE PIECE Episode 1 Stream failed 10 10 0:00 -0:00 That server is n"
+  }
+ }
+]
