@@ -6,6 +6,9 @@
  * Route table and evidence for each entry: docs/reanime-notes/ENDPOINTS.md.
  */
 import { json, error, type Cookies } from '@sveltejs/kit';
+import { pingRedis } from '$lib/server/upstash';
+import { query as pgQuery } from '$lib/server/pg';
+import { storeBackend, storeFailedOver, storePreference } from '$lib/server/doc-store';
 import { noticeForDisplay } from '$lib/notice';
 import { isAttributed } from '$lib/server/comment-visibility';
 import { activityFeed } from '$lib/server/activity';
@@ -101,6 +104,7 @@ import {
 	currentUser,
 	createSession,
 	createSessionDurable,
+	SessionWriteError,
 	destroySession,
 	destroySessionDurable,
 	grantXp,
@@ -444,7 +448,20 @@ const login: Handler = async (ctx) => {
 			{ status: 403 }
 		);
 	}
-	const token = await createSessionDurable(user.id);
+	let token: string;
+	try {
+		token = await createSessionDurable(user.id);
+	} catch (err) {
+		if (err instanceof SessionWriteError)
+			return json(
+				{
+					message: 'The session could not be saved, so nothing was signed in. Try again.',
+					success: false
+				},
+				{ status: 503 }
+			);
+		throw err;
+	}
 	setSessionCookie(ctx, token);
 	return ok({
 		message: 'Logged in successfully',
@@ -665,7 +682,21 @@ const signup: Handler = async (ctx) => {
 	save();
 
 	if (!sent) {
-		const token = await createSessionDurable(user.id);
+		let token: string;
+		try {
+			token = await createSessionDurable(user.id);
+		} catch (err) {
+			if (err instanceof SessionWriteError)
+				return json(
+					{
+						message:
+							'The account was created, but the session could not be saved. Sign in to continue.',
+						success: false
+					},
+					{ status: 503 }
+				);
+			throw err;
+		}
 		setSessionCookie(ctx, token);
 		return ok({
 			message: 'Account created',
@@ -703,7 +734,20 @@ const verifyEmail: Handler = async (ctx) => {
 	user.verify_token = null;
 	user.verify_expires = null;
 	save();
-	const session = await createSessionDurable(user.id);
+	let session: string;
+	try {
+		session = await createSessionDurable(user.id);
+	} catch (err) {
+		if (err instanceof SessionWriteError)
+			return json(
+				{
+					message: 'The email was confirmed, but the session could not be saved. Sign in to continue.',
+					success: false
+				},
+				{ status: 503 }
+			);
+		throw err;
+	}
 	setSessionCookie(ctx, session);
 	return ok({
 		message: 'Email confirmed',
@@ -1479,6 +1523,55 @@ const diagUpstream: Handler = async () => {
 		}
 	}
 	return ok(out);
+};
+
+/**
+ * What the store is doing, from the deployment itself.
+ *
+ * Workers cannot be inspected, so a latency question ("why do writes sometimes sit
+ * for five seconds") has to be answerable with one curl: which backend the isolate
+ * picked, whether Upstash answers a ping and how long it took, and how long the floor
+ * took to answer the same question.
+ */
+const diagStore: Handler = async () => {
+	const timed = async <T>(work: () => Promise<T>): Promise<{ ms: number; value?: T; error?: string }> => {
+		const started = Date.now();
+		try {
+			const value = await work();
+			return { ms: Date.now() - started, value };
+		} catch (error) {
+			return { ms: Date.now() - started, error: String((error as Error)?.message ?? error).slice(0, 120) };
+		}
+	};
+	const ping = await timed(() =>
+		Promise.race([
+			pingRedis(),
+			new Promise<never>((_, reject) => {
+				const timer = setTimeout(() => reject(new Error('ping budget spent')), 2000);
+				timer.unref?.();
+			})
+		])
+	);
+	const floor = await timed(() => pgQuery('select 1 as ok'));
+	const doc = await timed(() => readCommittedNow());
+	return ok({
+		preferred: storePreference(),
+		backend: storeBackend(),
+		failed_over: storeFailedOver(),
+		configured: {
+			upstash_url: Boolean((process.env.UPSTASH_REDIS_REST_URL ?? '').trim()),
+			upstash_token: Boolean((process.env.UPSTASH_REDIS_REST_TOKEN ?? '').trim()),
+			postgres: Boolean((process.env.DATABASE_URL ?? '').trim())
+		},
+		budgets: {
+			store_failover_ms: Number(process.env.STORE_FAILOVER_MS ?? 1200),
+			store_probe_ms: Number(process.env.STORE_PROBE_MS ?? 400),
+			redis_timeout_ms: Number(process.env.REDIS_TIMEOUT_MS ?? 1500)
+		},
+		ping: { ms: ping.ms, result: ping.value ?? null, error: ping.error ?? null },
+		postgres: { ms: floor.ms, error: floor.error ?? null },
+		committed_doc: { ms: doc.ms, error: doc.error ?? null }
+	});
 };
 
 const diagAniList: Handler = async () => {
@@ -6320,6 +6413,7 @@ const ROUTES: [RegExp, Record<string, Handler>][] = [
 	[/^\/anime\/([^/]+)\/rating$/, { GET: animeRating }],
 	[/^\/diag\/anilist$/, { GET: diagAniList }],
 	[/^\/diag\/upstream$/, { GET: diagUpstream }],
+	[/^\/diag\/store$/, { GET: diagStore }],
 	[/^\/anime\/([^/]+)\/characters$/, { GET: animeCharacters }],
 	[/^\/anime\/([^/]+)\/recommendations$/, { GET: animeRecommendations }],
 	[/^\/anime\/([^/]+)$/, { GET: animeDetail }],

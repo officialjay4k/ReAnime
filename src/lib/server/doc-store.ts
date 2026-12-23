@@ -60,11 +60,46 @@ export const storeFailedOver = (): boolean => failedOverTo !== null;
  * A pooler that accepts the connection and then says nothing throws nothing, so the
  * wait is bounded here as well: past `STORE_BUDGET` the call is abandoned, the
  * isolate pins to Postgres, and the request is served from the floor.
+ * The budget used to be five seconds, which a dead Upstash turned into a five second
+ * floor on the first store call of every fresh isolate: Cloudflare starts isolates
+ * constantly, so comments and posts kept landing on the full wait. A REST round trip
+ * answers in tens of milliseconds when it answers at all, so the budget is short and
+ * one ping per isolate decides whether the document is even worth asking for.
  */
-const STORE_BUDGET = Number(process.env.STORE_FAILOVER_MS ?? 5_000);
+const STORE_BUDGET = Number(process.env.STORE_FAILOVER_MS ?? 1_200);
+const PROBE_BUDGET = Number(process.env.STORE_PROBE_MS ?? 400);
+
+/** One ping per isolate: null until asked, false once Redis has failed to answer. */
+let probed: boolean | null = null;
+
+async function redisAlive(): Promise<boolean> {
+	if (probed !== null) return probed;
+	if (!upstashEnabled()) {
+		probed = false;
+		return false;
+	}
+	try {
+		const pong = await Promise.race([
+			redis<string>(['PING']),
+			new Promise<never>((_, reject) => {
+				const timer = setTimeout(() => reject(new Error('ping budget spent')), PROBE_BUDGET);
+				timer.unref?.();
+			})
+		]);
+		probed = pong === 'PONG';
+	} catch {
+		probed = false;
+	}
+	if (!probed) {
+		failedOverTo = 'postgres';
+		console.warn('[store] redis did not answer a ping, using postgres');
+	}
+	return probed;
+}
 
 async function preferRedis<T>(call: () => Promise<T>, fallback: () => Promise<T>): Promise<T> {
 	if (!useRedis()) return fallback();
+	if (!(await redisAlive())) return fallback();
 	const slow = new Promise<never>((_, reject) => {
 		const timer = setTimeout(
 			() => reject(new Error(`redis did not answer in ${STORE_BUDGET}ms`)),

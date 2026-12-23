@@ -789,6 +789,9 @@ export function destroySession(token: string): void {
 	forgetSession(token);
 }
 
+/** A sign-in whose session row did not reach the database must not answer with a cookie. */
+export class SessionWriteError extends Error {}
+
 /**
  * Signs a member in and does not answer until the session is durable.
  *
@@ -799,7 +802,13 @@ export function destroySession(token: string): void {
  */
 export async function createSessionDurable(userId: string): Promise<string> {
 	const token = createSession(userId);
-	await persistSession(token, userId);
+	const stored = await persistSession(token, userId);
+	if (stored === 'failed') {
+		// A cookie the next request cannot resolve is a sign-in that looked fine and undid
+		// itself; answering with it is what produced a false welcome back.
+		destroySession(token);
+		throw new SessionWriteError('the session row could not be stored');
+	}
 	return token;
 }
 

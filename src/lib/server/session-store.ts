@@ -50,8 +50,19 @@ const iso = (value: unknown): string => {
 	return Number.isFinite(at.getTime()) ? at.toISOString() : new Date().toISOString();
 };
 
-/** Writes the row and does not answer until the database has it. */
-export async function persistSession(token: string, userId: string, createdAt?: string): Promise<boolean> {
+/**
+ * Writes the row and does not answer until the database has it.
+ *
+ * `skipped` means no Postgres is configured and the document is the only store;
+ * `failed` means the database has it not, which the sign-in must not paper over.
+ */
+export type SessionWrite = 'written' | 'skipped' | 'failed';
+
+export async function persistSession(
+        token: string,
+        userId: string,
+        createdAt?: string
+): Promise<SessionWrite> {
 	const row: SessionRow = {
 		token,
 		user_id: userId,
@@ -59,7 +70,7 @@ export async function persistSession(token: string, userId: string, createdAt?: 
 		last_seen: new Date().toISOString()
 	};
 	cache.set(token, row);
-	if (!pgEnabled()) return false;
+	if (!pgEnabled()) return 'skipped';
 	try {
 		await query(
 			`insert into ${table()} (token, user_id, created_at, last_seen)
@@ -67,10 +78,11 @@ export async function persistSession(token: string, userId: string, createdAt?: 
 			 on conflict (token) do update set user_id = excluded.user_id`,
 			[token, userId, row.created_at]
 		);
-		return true;
+		return 'written';
 	} catch (err) {
 		console.error('[session] write failed:', (err as Error).message);
-		return false;
+		cache.delete(token);
+		return 'failed';
 	}
 }
 

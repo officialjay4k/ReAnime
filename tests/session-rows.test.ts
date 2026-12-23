@@ -75,15 +75,17 @@ describe('a session row', () => {
 		expect(await store.readSession('token-missing')).toBeNull();
 	});
 
-	it('keeps the session in this isolate when the database refuses the write', async () => {
+	it('reports a refused write and forgets the row nobody can resolve', async () => {
 		answer = (sql) => {
 			if (/insert into/i.test(sql)) throw new Error('connection refused');
 			return [];
 		};
 		const warned = vi.spyOn(console, 'error').mockImplementation(() => {});
 		const wrote = await store.persistSession('token-d', 'user-1');
-		expect(wrote).toBe(false);
-		expect(store.cachedSession('token-d')?.user_id).toBe('user-1');
+		expect(wrote).toBe('failed');
+		// A cached row would let this isolate accept a cookie the database never got,
+		// which is the asymmetry that looked signed in until the next request.
+		expect(store.cachedSession('token-d')).toBeUndefined();
 		warned.mockRestore();
 	});
 

@@ -19,8 +19,14 @@ const token = (): string => (process.env.UPSTASH_REDIS_REST_TOKEN ?? '').trim();
 
 export const upstashEnabled = (): boolean => Boolean(endpoint() && token());
 
-/** One Redis round trip gets this long before the caller falls back to Postgres. */
-export const REDIS_TIMEOUT_MS = Number(process.env.REDIS_TIMEOUT_MS ?? 5_000);
+/**
+ * One Redis round trip gets this long before the caller falls back to Postgres.
+ *
+ * Five seconds was the old value, which every path that speaks to Upstash paid when
+ * it was not answering. A healthy REST call is tens of milliseconds, so the timeout
+ * only needs to cover a slow-but-alive reply.
+ */
+export const REDIS_TIMEOUT_MS = Number(process.env.REDIS_TIMEOUT_MS ?? 1_500);
 
 /** Sends one command as a JSON array, which needs no URL encoding of the payload. */
 export async function redis<T = unknown>(command: (string | number)[]): Promise<T | null> {
