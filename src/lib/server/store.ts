@@ -12,6 +12,8 @@ import {
 	cachedSessionAge,
 	SESSION_CACHE_MS,
 	lastReadError,
+	sessionIdentity,
+	sessionRowCount,
 	persistSession,
 	readSession,
 	deleteSession as deleteSessionRow,
@@ -765,11 +767,15 @@ export async function sessionSource(cookies: Cookies): Promise<{
 	cached_age_ms: number | null;
 	cache_ms: number;
 	last_read_error: string | null;
+	row_now: number | null;
+	db: string | null;
 }> {
 	const token = cookies.get(TOKEN_COOKIE) ?? '';
 	if (!token)
-		return { token: false, in_document: false, in_redis: null, cached_age_ms: null, cache_ms: SESSION_CACHE_MS, last_read_error: lastReadError };
+		return { token: false, in_document: false, in_redis: null, cached_age_ms: null, cache_ms: SESSION_CACHE_MS, last_read_error: lastReadError, row_now: null, db: null };
 	let inRedis: boolean | null = null;
+	const identity = await sessionIdentity();
+	const rowNow = await sessionRowCount(token);
 	try {
 		inRedis = Boolean(await getSession(token));
 	} catch {
@@ -781,7 +787,9 @@ export async function sessionSource(cookies: Cookies): Promise<{
 		in_redis: inRedis,
 		cached_age_ms: cachedSessionAge(token),
 		cache_ms: SESSION_CACHE_MS,
-		last_read_error: lastReadError
+		last_read_error: lastReadError,
+		row_now: rowNow,
+		db: identity
 	};
 }
 

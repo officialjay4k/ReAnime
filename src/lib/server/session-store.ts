@@ -228,3 +228,25 @@ export const cachedSessionAge = (token: string): number | null => {
 	const hit = cache.get(token);
 	return hit ? Date.now() - hit.at : null;
 };
+
+/** Which database and schema this isolate is actually talking to, for /diag. */
+export async function sessionIdentity(): Promise<string | null> {
+	if (!pgEnabled()) return null;
+	try {
+		const rows = await query<{ db: string; schema: string }>('select current_database() as db, current_schema() as schema');
+		return rows.length ? `${rows[0].db}/${rows[0].schema}` : null;
+	} catch {
+		return null;
+	}
+}
+
+/** How many rows this isolate can see for one token, asked at the same moment it answers. */
+export async function sessionRowCount(token: string): Promise<number | null> {
+	if (!pgEnabled()) return null;
+	try {
+		const rows = await query<{ n: string }>(`select count(*)::text as n from ${table()} where token = $1`, [token]);
+		return rows.length ? Number(rows[0].n) : null;
+	} catch {
+		return null;
+	}
+}
