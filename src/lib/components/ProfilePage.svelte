@@ -11,6 +11,8 @@
 	import { tierForLevel } from '$lib/tier';
 	import StatsCard from '$lib/components/StatsCard.svelte';
 	import { menuGlass } from '$lib/glass';
+	import RankedName from '$lib/components/RankedName.svelte';
+	import { V1_TITLES } from '$lib/v1-titles';
 
 	const data = $derived(page.data as any);
 	const user = $derived(data.user);
@@ -26,8 +28,10 @@
 	const into = $derived(Math.max(0, xp.xpIntoLevel ?? 0));
 	const need = $derived(Math.max(1, xp.xpLevelCost ?? 1));
 	const tier = $derived(tierForLevel(xp.level));
-	const intoLabel = $derived((into * 100).toLocaleString('en-US'));
-	const needLabel = $derived((need * 100).toLocaleString('en-US'));
+	// v1 frames are image URLs; v2 frames are ids into FRAME_ART.
+	const frameSrc = $derived(FRAME_ART[user?.avatarFrame ?? ''] ?? (String(user?.avatarFrame ?? '').startsWith('http') ? user.avatarFrame : ''));
+	const intoLabel = $derived(Math.round(into).toLocaleString('en-US'));
+	const needLabel = $derived(Math.round(need).toLocaleString('en-US'));
 	const pct = $derived(Math.min(100, (into / need) * 100));
 	// The list's own status rides on the row, not on the anime it points at, so
 	// it is carried across: the pills count and filter by it.
@@ -178,6 +182,10 @@
 					class="absolute bottom-0 inset-x-0 h-44 pointer-events-none opacity-20 blur-3xl"
 					style="background: radial-gradient(ellipse 60% 50% at 50% 100%, color-mix(in oklch, var(--primary) 45%, transparent) 0%, transparent 70%)"
 				></div>
+				{#if user?.profileEffect}
+					<img src={`/profile-effects/${user.profileEffect}-b.webp`} alt="" aria-hidden="true" class="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-80 mix-blend-screen" onerror={(e) => ((e.currentTarget as HTMLImageElement).style.display = 'none')} />
+					<img src={`/profile-effects/${user.profileEffect}-f.webp`} alt="" aria-hidden="true" class="pointer-events-none absolute inset-x-0 bottom-0 h-2/3 w-full object-cover" onerror={(e) => ((e.currentTarget as HTMLImageElement).style.display = 'none')} />
+				{/if}
 				<div class="cover-micro-grid absolute inset-0 pointer-events-none opacity-40"></div>
 				<div class="cover-vignette absolute inset-0 pointer-events-none"></div>
 			</div>
@@ -202,9 +210,9 @@
 						class="relative z-10 h-full w-full overflow-hidden rounded-full border-4 border-[#070707] shadow-2xl"
 					>
 						<img src={user?.pfp || '/rover.jpg'} alt="" class="h-full w-full object-cover" />
-						{#if FRAME_ART[user?.avatarFrame ?? '']}
+						{#if frameSrc}
 							<img
-								src={FRAME_ART[user?.avatarFrame ?? '']}
+								src={frameSrc}
 								alt=""
 								aria-hidden="true"
 								class="pointer-events-none absolute object-contain"
@@ -266,11 +274,24 @@
 
 				<div class="text-center lg:mt-3 lg:pb-2 lg:text-left">
 					<div class="mb-1 flex flex-wrap items-center justify-center gap-2 lg:justify-start">
-						<h1
-							class="text-2xl font-extrabold tracking-tight drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)] sm:text-3xl {tier.nameTrophyClass}"
-						>
-							{user?.displayName || user?.username}
-						</h1>
+						<div class="flex flex-col items-center gap-1.5 lg:items-start">
+							{#if (user?.badges?.length ?? 0) > 0 || V1_TITLES[user?.title ?? ''] || V1_TITLES[user?.title2 ?? '']}
+								<div class="flex flex-wrap items-center justify-center gap-1.5 lg:justify-start">
+									{#each user?.badges ?? [] as badge}
+										<span class="rounded-md border border-white/15 bg-white/5 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-zinc-200">{badge}</span>
+									{/each}
+									{#if V1_TITLES[user?.title ?? '']}
+										<span class="rounded-md border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider" style="color:{V1_TITLES[user?.title ?? ''].color};border-color:{V1_TITLES[user?.title ?? ''].color}55;background:{V1_TITLES[user?.title ?? ''].color}14">{V1_TITLES[user?.title ?? ''].name}</span>
+									{/if}
+									{#if V1_TITLES[user?.title2 ?? '']}
+										<span class="rounded-md border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider" style="color:{V1_TITLES[user?.title2 ?? ''].color};border-color:{V1_TITLES[user?.title2 ?? ''].color}55;background:{V1_TITLES[user?.title2 ?? ''].color}14">{V1_TITLES[user?.title2 ?? ''].name}</span>
+									{/if}
+								</div>
+							{/if}
+							<h1 class="text-2xl font-extrabold tracking-tight drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)] sm:text-3xl {tier.nameTrophyClass}">
+								<RankedName name={user?.displayName || user?.username || ''} level={xp.level} plate={user?.nameplate ?? ''} />
+							</h1>
+						</div>
 						<div class="relative -ml-1" bind:this={optionsWrap}>
 							<button
 								bind:this={optionsBtn}

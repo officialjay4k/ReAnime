@@ -37,7 +37,8 @@ export const NAMEPLATES: Nameplate[] = [
 	{ id: 'royal', name: 'Royal', color: '#fbbf24', band: 'molten', fx: true },
 	{ id: 'raijin', name: 'Raijin', color: '#c4b5fd', band: 'molten', fx: true },
 	{ id: 'nebula', name: 'Nebula', color: '#c084fc', band: 'drift', fx: true },
-	{ id: 'kochou', name: 'Kochou', color: '#c084fc', band: 'plain', fx: true }
+	{ id: 'kochou', name: 'Kochou', color: '#c084fc', band: 'plain', fx: true },
+	{ id: 'fallen', name: 'Fallen Angel', color: '#a78bfa', band: 'plain', fx: true }
 ];
 
 const BY_ID = new Map(NAMEPLATES.map((p) => [p.id, p]));
