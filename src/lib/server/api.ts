@@ -32,7 +32,7 @@ import { providerAvailability, type ProviderAvailability } from '$lib/server/pro
 import { flattenManifest, upstreamOfRelay } from '$lib/server/flat-manifest';
 import { pinKey, readPin, readPinFresh, writePin } from '$lib/server/resolve-cache';
 import { dedupeTracks, mergeTracks, playlistKey } from '$lib/provider-list';
-import { SLOTS } from '$lib/server-menu';
+import { SLOTS, numberServerRows } from '$lib/server-menu';
 import { clearartFor } from '$lib/hero-art';
 import { isThrowawayEmail } from '$lib/server/email-guard';
 import { getEdgeCache } from '$lib/server/edge-cache';
@@ -5602,7 +5602,9 @@ const streamResolve: Handler = async (ctx) => {
 			{
 				success: playback.servers.length > 0,
 				provider: playback.provider ?? null,
-				servers: playback.servers,
+				// The menu is numbered here, not by the providers: their ids move from
+				// episode to episode, so HD-5 would name a different source on the next one.
+				servers: numberServerRows(playback.servers as unknown as { id: string; label: string; language?: string }[], lang),
 				manifest,
 				flat,
 				cache: playback.cache ?? 'miss',
@@ -5620,16 +5622,16 @@ const streamResolve: Handler = async (ctx) => {
 		resolvePlayback(id, anilist, ep, 'sub'),
 		dubWanted ? resolvePlayback(id, anilist, ep, 'dub') : Promise.resolve(null)
 	]);
-	const shape = (playback: typeof sub) => ({
+	const shape = (playback: typeof sub, track: 'sub' | 'dub') => ({
 		success: playback.servers.length > 0,
 		provider: playback.provider ?? null,
-		servers: playback.servers,
+		servers: numberServerRows(playback.servers as unknown as { id: string; label: string }[], track),
 		cache: playback.cache ?? 'miss',
 		providers: playback.providers ?? null,
 		error: playback.error ?? null
 	});
-	const primary = shape(lang === 'dub' && dub ? dub : sub);
-	return ok({ ...primary, variants: { sub: shape(sub), dub: dub ? shape(dub) : NO_DUB } });
+	const primary = shape(lang === 'dub' && dub ? dub : sub, lang);
+	return ok({ ...primary, variants: { sub: shape(sub, 'sub'), dub: dub ? shape(dub, 'dub') : NO_DUB } });
 };
 
 /**

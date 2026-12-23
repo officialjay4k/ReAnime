@@ -9,6 +9,29 @@ export interface ServerRow {
 /** The site's slot names: the first source is HD-2, the second HD-1, then upward. */
 export const SLOTS = ['HD-2', 'HD-1', ...Array.from({ length: 24 }, (_, index) => `HD-${index + 3}`)];
 
+/**
+ * Canonical names for one menu: subtitle sources take the first four slots, dubs take the
+ * two after them. Providers hand back per-episode ids, so without this the same dub source
+ * reads HD-5, HD-3 or HD-4 depending on which gaps the subtitle row left behind.
+ */
+export function numberServerRows<T extends ServerRow & { language?: string | null }>(
+        rows: T[],
+        /** The row these sources all belong to, when the payload does not say. */
+        track?: 'sub' | 'dub'
+): T[] {
+        const trackOf = (row: T) => String(row.language ?? track ?? 'sub');
+        const dubs = rows.filter((row) => trackOf(row) === 'dub');
+        const reserved = Math.max(2, dubs.length);
+        const dubSlots = SLOTS.slice(4, 4 + reserved);
+        const subPool = [...SLOTS.slice(0, 4), ...SLOTS.slice(4 + reserved)];
+        let subIndex = 0;
+        let dubIndex = 0;
+        return rows.map((row) => {
+                const slot = trackOf(row) === 'dub' ? dubSlots[dubIndex++] : subPool[subIndex++];
+                return slot ? { ...row, id: slot } : row;
+        });
+}
+
 /** The first slot name the card is not already using. */
 export const nextFreeSlot = (used: Set<string>): string | undefined =>
         SLOTS.find((name) => !used.has(name));
@@ -40,7 +63,13 @@ export function mergeServers<T extends ServerRow>(
 	const labels = new Set([...out.map((row) => row.label), ...reserved]);
 	for (const row of incoming) {
 		if (!row?.hls || seen.has(identity(row))) continue;
-		const slot = SLOTS.find((name) => !ids.has(name) && !labels.has(name));
+		// An answer that already carries a canonical name keeps it: the resolve endpoint
+		// numbers every menu by provider order, and renaming those rows here is what made a
+		// chip mean one source on load and another after a click.
+		const slot =
+			/^HD-\d+$/i.test(row.id) && !ids.has(row.id) && !labels.has(row.id)
+				? row.id
+				: SLOTS.find((name) => !ids.has(name) && !labels.has(name));
 		if (!slot) break;
 		const label = row.label && !labels.has(row.label) ? row.label : slot;
 		seen.add(identity(row));

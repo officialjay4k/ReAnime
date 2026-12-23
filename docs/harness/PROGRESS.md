@@ -5818,3 +5818,18 @@ Tests: three cases on the helper (first batch, new id, unchanged list).
 poll of `/api/v1/chat/messages` return one extra row; sampled every 200 ms, the
 new `.gc-msg` carried `is-flash` and its `::after` computed
 `animation: c-87anbi-gc-flash 1.4s`, then dropped back to `none`. Card closed.
+
+### 2026-12-23 (d) — the client was renumbering the menu
+- **root cause of "HD providers inconsistent"**: `/api/v1/watch` numbered rows canonically, but
+  the browser also sweeps `/api/v1/stream/resolve` (which returned the providers' own ids) and
+  `mergeServers` gave every arriving row "the first free slot". Ep1 therefore rendered
+  `SUB HD-2 HD-1 HD-3 HD-6 / DUB HD-3 HD-4` — two rows sharing `HD-3` — and a rail click on ep2
+  moved the hardsub source to `HD-7`. The names depended on which row arrived first.
+- **done** `numberServerRows()` in `$lib/server-menu` is now the single numbering rule
+  (subtitles `HD-2 HD-1 HD-3 HD-4` then past the two reserved dub names, dubs always
+  `HD-5 HD-6`). `/api/v1/stream/resolve` applies it to both return shapes, so every answer the
+  browser merges is already named. `mergeServers` keeps a name an answer already carries and
+  only routes a genuine clash to a free slot.
+- **done (local)** fresh load ep1 `SUB HD-2 HD-1 HD-3 HD-4 / DUB HD-5 HD-6`; rail ep1→ep2
+  `SUB HD-2 HD-1 / DUB HD-5 HD-6 / H-SUB HD-3`; rail →ep3 `SUB HD-2 HD-1 HD-4 HD-7 / DUB HD-5
+  HD-6 / H-SUB HD-3`; cold `?ep=2&lang=dub` identical to the rail click. 643 tests, 0 type errors.
