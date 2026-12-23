@@ -490,7 +490,9 @@
 			stallTimer = null;
 			stallRetries += 1;
 			failedServers = [];
-			stalledSource = false;
+			// The notice stays up while the retry runs: a message that blinks off every few
+			// seconds reads as a flicker, and the viewer needs the button it carries.
+
 			const first = (servers as any[]).find(
 				(entry) => (entry?.language ?? 'sub') === lang && entry?.hls
 			);
