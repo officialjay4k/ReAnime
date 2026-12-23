@@ -15,6 +15,8 @@ export interface PlayerV1Props {
 	streamUrl: string;
 	isMp4?: boolean;
 	audio?: 'sub' | 'dub';
+	/** Languages of the renditions the manifest carries, reported after it parses. */
+	onAudioTracks?: (langs: string[]) => void;
 	subtitles?: SubtitleTrack[];
 	intro?: SkipSpan | null;
 	outro?: SkipSpan | null;

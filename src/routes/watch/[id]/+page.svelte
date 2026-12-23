@@ -62,6 +62,14 @@
 	// The server rows swap the source in place, so the pick outranks the URL.
 	let pickedLang = $state<string | null>(null);
 	let pickedServer = $state<string | null>(null);
+	// The source on screen is pinned per episode and track. Providers ship one manifest
+	// carrying both audio renditions, so the row already playing a dub usually *is* the dub:
+	// a resolved dub row is another button on the card, not a reason to load a second source.
+	// Without the pin, a menu filling in after the first frame remounted the player two or
+	// three times, and each remount re-buffered from zero.
+	let pinnedStream = $state<{ key: string; url: string; row: any } | null>(null);
+	// Languages of the renditions the loaded manifest carries, reported by the player.
+	let sourceAudioLangs = $state<string[]>([]);
 	const server = $derived.by<string>(
 		() =>
 			pickedServer ??
@@ -491,6 +499,7 @@
 		stallRetries = 0;
 		failedServers = [];
 		stalledSource = false;
+		pinnedStream = null;
 		rememberSourceState();
 		retryTick += 1;
 	};
@@ -509,7 +518,8 @@
 			);
 			if (first) {
 				pickedLang = lang;
-				pickedServer = String(first.id);
+					pickedServer = String(first.id);
+					pinnedStream = { key: `${epNumber}:${lang}`, url: String(first.hls), row: first };
 				rememberSourceState();
 				retryTick += 1;
 			} else {
@@ -526,6 +536,12 @@
 		rememberSourceState();
 		pickedLang = nextLang;
 		pickedServer = nextServer;
+		const pinned = (servers as any[]).find(
+			(entry) => String(entry.id) === nextServer && (entry.language ?? 'sub') === nextLang
+		);
+		pinnedStream = pinned?.hls
+			? { key: `${epNumber}:${nextLang}`, url: String(pinned.hls), row: pinned }
+			: null;
 		stalledSource = false;
 		playerTrouble = 0;
 		if (nextLang === 'dub') dubFallback = false;
@@ -756,7 +772,36 @@
 			? `/api/v1/stream/resolve?anime=${encodeURIComponent(anime.anime_id)}&ep=${epNumber}&lang=${lang}&fast=1`
 			: null
 	);
-	const STREAM = $derived(selectedServer?.hls ?? data.hls ?? data.hlsFallback ?? '');
+	const streamKey = $derived(`${epNumber}:${lang}`);
+	const STREAM = $derived(
+		(pinnedStream?.key === streamKey ? pinnedStream.url : '') ||
+			selectedServer?.hls ||
+			data.hls ||
+			data.hlsFallback ||
+			''
+	);
+	// Pin the first playable source of this episode and track.
+	$effect(() => {
+		if (pinnedStream?.key === streamKey) return;
+		const url = selectedServer?.hls ?? data.hls ?? data.hlsFallback ?? '';
+		if (url) pinnedStream = { key: streamKey, url: String(url), row: selectedServer ?? null };
+	});
+	// A new source parses its own manifest, so the previous report says nothing about it.
+	$effect(() => {
+		void STREAM;
+		sourceAudioLangs = [];
+	});
+	// Keep the pinned source only while it can play the requested track: a dub row that
+	// resolved later is worth one deliberate swap when the row on screen has no English
+	// rendition, and worth nothing when it already does.
+	$effect(() => {
+		if (lang !== 'dub' || !sourceAudioLangs.length) return;
+		if (sourceAudioLangs.some((code) => /^en/i.test(code) || /eng|english|dub/i.test(code))) return;
+		const row = (servers as any[]).find((entry) => (entry.language ?? 'sub') === 'dub' && entry.hls);
+		if (!row || pinnedStream?.url === row.hls) return;
+		pinnedStream = { key: streamKey, url: String(row.hls), row };
+		pickedServer = String(row.id);
+	});
 	// An empty player is a verdict, and there is no verdict while a provider is still
 	// being asked: a cold sweep answers in seconds, and "No streaming servers available"
 	// under a card that already lists eight providers is what viewers kept reporting.
@@ -2140,11 +2185,12 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 							></iframe>
 						{:else if STREAM}
 							{#if data.features?.playerV1}
-								{#key `${epNumber}-${lang}-${pickedServer ?? ''}-${retryTick}`}
+								{#key `${epNumber}-${lang}-${retryTick}-${STREAM}`}
 									<PlayerIsland
 										streamUrl={STREAM_URL}
 										isMp4={isMp4Source(selectedServer?.kind)}
 										audio={lang === 'dub' ? 'dub' : 'sub'}
+										onAudioTracks={(codes: string[]) => (sourceAudioLangs = codes)}
 										subtitles={toV1Subtitles(tracksForPlayer)}
 										intro={selectedServer?.intro ?? markers?.intro ?? skipSpans.intro ?? null}
 										outro={selectedServer?.outro ?? markers?.outro ?? skipSpans.outro ?? null}

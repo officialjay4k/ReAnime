@@ -44,6 +44,12 @@ interface VideoPlayerProps {
   // Japanese and English tracks, and the Japanese one is marked DEFAULT=YES, so
   // hls.js picks it unless we override. Without this the DUB toggle is a no-op.
   audio?: 'sub' | 'dub';
+  /**
+   * Languages of the renditions the loaded manifest actually carries ("jpn", "eng").
+   * The watch page uses it to tell a source that plays the requested track from one
+   * that only has the other, so it can keep a playing source instead of swapping it.
+   */
+  onAudioTracks?: (langs: string[]) => void;
   subtitles?: { url: string; label: string; lang: string }[];
   intro?: { start: number; end: number };
   outro?: { start: number; end: number };
@@ -291,7 +297,7 @@ function safeCss(value: unknown, property: string, fallback: string): string {
 }
 
 export default function VideoPlayer({ 
-  streamUrl, isMp4, isIframe, audio = 'sub', subtitles = [], intro, outro,
+  streamUrl, isMp4, isIframe, audio = 'sub', onAudioTracks, subtitles = [], intro, outro,
   autoPlay, autoSkip, autoNext, pauseOnHidden, initialTime, userId, thumbnails, onProgress, onTimeUpdate, onEnded, onHeartbeat, onWatchMinute, episodeSwitcher, hideChrome = false, poster, fullscreenTargetRef, maxHeight, onError, partySync, partySyncFloorMs = 0, onPlaybackStateChange, subtitleSync, onSubtitleChange, playbackLocked = false, playerRef
 }: VideoPlayerProps) {
   const artContainerRef = useRef<HTMLDivElement>(null);
@@ -815,7 +821,11 @@ export default function VideoPlayer({
               // Apply the SUB/DUB choice as soon as the tracks are known, and
               // again on every update so a reload cannot silently reset it.
               const applyAudio = () => {
-                if (isMounted) selectAudioTrack(myHls, audio);
+                if (!isMounted) return;
+                selectAudioTrack(myHls, audio);
+                onAudioTracks?.(
+                  (myHls.audioTracks ?? []).map((track: any) => String(track.lang || track.name || ''))
+                );
               };
               myHls.on(window.Hls.Events.AUDIO_TRACKS_UPDATED, applyAudio);
               // A level switch swaps in that variant's own audio group, so the choice has
