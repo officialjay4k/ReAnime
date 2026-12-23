@@ -54,7 +54,7 @@ the rules.
 
 ## Result
 
-38/38 on the worker (`https://ch.4kun.top`, build `9d14514`) and the same probe passes locally.
+38/38 on the worker (`https://ch.4kun.top`, build `d373019`) and the same probe passes locally.
 Screenshots: `ug24-name-desktop.png`, `ug24-name-mobile.png`,
 `ug24-feed-desktop.png`, `ug24-feed-mobile.png`.
 
