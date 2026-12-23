@@ -1452,6 +1452,20 @@ const resolveRecommendations = (payload: any) => {
 	return resolved;
 };
 
+/**
+ * Similarity between a title and a candidate: genre overlap plus relation links.
+ * Studio and artwork deliberately do not contribute — a title is "similar" when it
+ * shares genres or is formally related, not when it looks alike.
+ */
+export const similarityScore = (
+genres: string[],
+relationIds: Set<string>,
+candidate: { anime_id: string; genres?: string[] }
+) => {
+const overlap = (candidate.genres ?? []).filter((g) => genres.includes(g)).length;
+return overlap * 2 + (relationIds.has(String(candidate.anime_id)) ? 3 : 0);
+};
+
 const animeRecommendations: Handler = (ctx) => {
 	const anime = byId(ctx.params.slug) ?? resolveAnime(ctx.params.slug);
 	const mirrored =
@@ -1462,11 +1476,16 @@ const animeRecommendations: Handler = (ctx) => {
 	const genres = anime?.genres ?? [];
 	if (anime && genres.length && resolved.length < 12) {
 		const seen = new Set(resolved.map((r: any) => r.anime_id));
-		for (const candidate of catalog()
-			.anime.filter(
-				(a) => a.anime_id !== anime.anime_id && (a.genres ?? []).some((g) => genres.includes(g))
-			)
-			.sort((a, b) => (b.popularity ?? 0) - (a.popularity ?? 0))) {
+		const relationIds = new Set<string>((animeFor(anime.anime_id)?.relations ?? []).map(String));
+for (const candidate of catalog()
+.anime.filter(
+(a) => a.anime_id !== anime.anime_id && (a.genres ?? []).some((g) => genres.includes(g))
+)
+.sort(
+(a, b) =>
+similarityScore(genres, relationIds, b) - similarityScore(genres, relationIds, a) ||
+(b.popularity ?? 0) - (a.popularity ?? 0)
+)) {
 			if (resolved.length >= 12) break;
 			if (seen.has(candidate.anime_id)) continue;
 			seen.add(candidate.anime_id);

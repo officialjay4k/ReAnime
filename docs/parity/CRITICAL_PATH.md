@@ -96,3 +96,17 @@ Probed reanime signed in (owner account) at **1366x679**, `docs/parity/ref-at-J5
   `tier-trophy-silver` (slate glow `#94a3b8`), ours at LV 1 uses
   `tier-trophy-basic` (lime). Both tiers are the vendored rules.
 - Fixed: crest badge width 44 -> **38 px** to match the reference badge box.
+
+## ug000010 recommendations — similarity scoring
+
+`/api/v1/anime/:slug/recommendations` keeps AniList's own recommendation graph
+first, then tops up from the local catalogue. The top-up used to be
+"any shared genre, then popularity". It now scores candidates with
+`similarityScore = 2 x shared genres + 3 if formally related`, tie-breaking on
+popularity. Studio and artwork contribute **nothing** — that is asserted by
+`tests/recommend-similarity.test.ts` (3 cases).
+
+Ref behaviour check: reanime poster cards carry `group block hover:-translate-y-1`
+and no hover preview panel exists (the only `min-w-[260px]` node is the search
+palette; the other floating card is `gc-who-preview`, a chat user card). So the
+"preview" surface is the recommendation rail, not a hover card.
