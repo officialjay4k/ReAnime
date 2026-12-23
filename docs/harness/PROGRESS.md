@@ -6431,3 +6431,40 @@ Three tickets that all read "it looks fine but does the wrong thing".
 **Verified.** `tsc --noEmit` clean, `vitest` 104 files / 695 tests passing, `vite build`
 clean. CI at `60a2700`: build, verify, deploy green — the deploy cancellations from the
 previous queue are gone.
+
+## Streaming hardening — ug000033 (2026-12-23)
+
+The card was provider reliability, timeouts, retries, caching, observability and
+switching. What the measurements found was worse than slow: the watch page's head
+check was deleting the servers it was meant to protect.
+
+- **The head check asked the wrong host.** `firstSegmentStatus` took a line out of
+  `flattenManifest` and resolved it against the provider, but `fetchManifest` rewrites
+  every line it returns to our own relay. The check therefore requested
+  `/api/v1/stream/segment?u=...` from `fetch11.flixcloud.cc`, read the 403 as "this row
+  is gone", and marked the row dead for fifteen minutes. Every resolve of an unchecked
+  episode removed one server, and a pin could erode from five rows to none over a day of
+  traffic. The check now follows the playlists, decodes each relay line back with
+  `upstreamOfRelay`, and probes the upstream URL with playback's headers and no range
+  header. A failed probe is a strike, not a verdict.
+- **One dead file condemned its neighbours.** `streamFingerprint` hashed host plus top
+  folder, and providers serve a whole catalogue under one versioned root
+  (`/_v7/<file>/index.m3u8`), so a single 404 condemned every episode on that root. It
+  now hashes host plus the file's own folder; `tests/stream-fault.test.ts` pins that.
+- **A pinned answer re-fetched the master every time.** `flat-manifest.ts` now memoizes
+  the flattened master→media playlist, so the warm path answers with the flattened copy.
+- **The menu hid rows with no way to ask why.** `/api/v1/stream/diagnostics` reports
+  `resolver.rows` — `dead`, `strikes`, `checked` — because a shrinking menu otherwise
+  reads as a provider that stopped answering.
+
+**Before → after, live at `ch.4kun.top`, `dandadan-189699` ep4 `fast=1`:** rows 1 → 3 →
+2 → 1 with 1180 / 1011 / 1363 / 2418 ms, `manifest` sometimes absent; now 3 rows on every
+call at 677 / 79 / 88 / 150 ms, `manifest` always flattened. ep5 1285 → 89 → 64 ms, ep6
+740 → 104 → 50 ms, both stable. Every listed row serves its manifest (200) and first
+segment (200, 59–95 KB) through the relay. Unknown title answers 404 in 126 ms, dub 200
+in 1763 ms, sub 5 rows in 351 ms. Browser playback of ep4: first frame 3679 ms, zero
+stream failures. Segments answer `cf-cache-status: HIT` in 40–113 ms.
+
+**Verified.** `tsc --noEmit` clean, prettier clean, `vitest` 112 files / 728 tests
+passing, `npm run build` clean. CI at `71f9d3c7` (rebased onto the rebrand's
+`71f0f35e`): verify and deploy green, worker reports the new `resolver.rows`.

@@ -2537,3 +2537,8 @@ timer, no blur fill and no art upscaling.
   page plays the subtitled row and says so.
 - Vercel refused the deploy (`api-deployments-free-per-day`, 100/day). The code is verified
   locally; production verification waits for the quota to reset.
+
+- A failed head probe is a strike, not a verdict. The same segment URL that answers 404
+  from this sandbox answers 200 from the worker's egress, so one probe result cannot
+  condemn a row that plays. A row leaves the answer it failed in, and leaves the menu on
+  the second fault inside the window, the same rule the 5xx path already used.
