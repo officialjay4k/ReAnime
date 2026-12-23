@@ -3534,7 +3534,13 @@ const postComment: Handler = async (ctx) => {
 	const body = await ctx.request.json().catch(() => ({}));
 	const targetType = String(body.targetType ?? 'episode');
 	const rawId = String(body.targetId ?? '');
-	const targetId = commentTargetId(targetType, rawId, body.episode as string | number | null);
+	// A post thread is read under the post's id, so a write that names the slug has to
+	// land on the same key or the comment is stored where nobody reads.
+	const namedId =
+		targetType === 'post'
+			? (db().posts.find((p) => p.slug === rawId || p.id === rawId)?.id ?? rawId)
+			: rawId;
+	const targetId = commentTargetId(targetType, namedId, body.episode as string | number | null);
 	if (!body.body || !rawId)
 		return json({ success: false, message: 'Empty comment' }, { status: 400 });
 	const c = {
@@ -3595,7 +3601,8 @@ const likeComment: Handler = async (ctx) => {
 	const body = await ctx.request.json().catch(() => ({}));
 	const c = db().comments.find((x) => x.id === body.id);
 	if (!c) return json({ success: false }, { status: 404 });
-	if (c.deleted_at) return json({ success: false, message: 'Comment was deleted' }, { status: 400 });
+	if (c.deleted_at)
+		return json({ success: false, message: 'Comment was deleted' }, { status: 400 });
 	const want =
 		body.likeState === 'dislike' ? -1 : body.likeState === 'none' ? 0 : body.like === false ? 0 : 1;
 	const { likes, dislikes, state } = commentVote(c, user.id, want as 1 | -1 | 0);

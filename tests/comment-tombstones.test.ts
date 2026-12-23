@@ -104,3 +104,24 @@ describe('deleting a comment', () => {
 		expect(row).toMatchObject({ user_like: false, isUnliked: true, dislikes: 1 });
 	});
 });
+
+describe('post threads', () => {
+it('stores a comment written by slug where the reader looks', async () => {
+const anna = await signup();
+const made = await call(anna.token, '/community/posts', {
+method: 'POST',
+body: { title: `slug keyed ${Date.now()}`, content: 'body text', category: 'general' }
+});
+expect(made.status).toBe(200);
+const slug = made.body.post.slug as string;
+
+const posted = await call(anna.token, '/anime/comment', {
+method: 'POST',
+body: { targetType: 'post', targetId: slug, body: 'written through the slug' }
+});
+expect(posted.status).toBe(200);
+
+const read = await call(anna.token, `/community/posts/${slug}/comments`);
+expect(read.body.comments.map((c: any) => c.id)).toEqual([posted.body.comment.id]);
+});
+});
