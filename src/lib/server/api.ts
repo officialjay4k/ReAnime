@@ -3074,11 +3074,17 @@ const hotness = (p: { votes: number; comments: number; created_at: string }) => 
 };
 
 const listPosts: Handler = (ctx) => {
-	const page = Number(ctx.url.searchParams.get('page') ?? 1);
-	const limit = pageLimit(ctx.url.searchParams.get('limit'), 10);
-	const offset = Number(ctx.url.searchParams.get('offset') ?? (page - 1) * limit);
 	const perPage = pageLimit(ctx.url.searchParams.get('limit'), 16);
+	const requestedPage = Math.max(1, Number(ctx.url.searchParams.get('page') ?? 1) || 1);
+	// The feed scrolls by offset, so offsets are what it asks for; a page number is
+	// still accepted for links that only know that. Reading only `page` made every
+	// "load more" hand back page one again.
+	const offset = Math.max(
+		0,
+		Number(ctx.url.searchParams.get('offset') ?? (requestedPage - 1) * perPage) || 0
+	);
 	const sort = ctx.url.searchParams.get('sort') ?? 'new';
+	const category = ctx.url.searchParams.get('category') ?? '';
 	// A title's own page asks for the threads filed against it, and the board's
 	// "discuss this anime" link asks for the same list.
 	const anime = ctx.url.searchParams.get('anime') ?? ctx.url.searchParams.get('discuss');
@@ -3099,14 +3105,16 @@ const listPosts: Handler = (ctx) => {
 	};
 	const live = [...db().posts]
 		.filter((p) => !anime || p.anime?.slug === anime)
+		.filter((p) => !category || category === 'all' || p.category === category)
 		.sort((a, b) => Number(b.pinned) - Number(a.pinned) || (ORDER[sort] ?? byAge)(a, b));
 	const all = live.map((p) => postShape(p, viewerId(ctx)));
-	const slice = all.slice((page - 1) * perPage, page * perPage);
 	return ok({
-		hasMore: page * perPage < all.length,
-		posts: slice,
+		hasMore: offset + perPage < all.length,
+		posts: all.slice(offset, offset + perPage),
 		total: all.length,
-		page,
+		page: Math.floor(offset / perPage) + 1,
+		limit: perPage,
+		offset,
 		totalPages: Math.max(1, Math.ceil(all.length / perPage)),
 		sort
 	});
