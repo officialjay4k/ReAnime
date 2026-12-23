@@ -150,7 +150,7 @@
 </script>
 
 <svelte:head>
-	<title>{user?.username ?? 'User'} (@{user?.username ?? 'user'}) — ReAnime</title>
+	<title>{user?.username ?? 'User'} (@{user?.username ?? 'user'}) — CloudHub</title>
 </svelte:head>
 
 <div class="min-h-screen bg-[#070707] text-white">

@@ -922,10 +922,10 @@
 </script>
 
 <svelte:head>
-	<title>{titles[initial]} · Re:ANIME</title>
+	<title>{titles[initial]} · CloudHub</title>
 	<meta
 		name="description"
-		content="Manage your Re:ANIME account, preferences, sync and security."
+		content="Manage your CloudHub account, preferences, sync and security."
 	/>
 </svelte:head>
 
@@ -1998,7 +1998,7 @@
 								<h4 style="margin: 0; font-size: 16px;">Data Management</h4>
 							</div>
 							<p class="data-col-desc c-vqvdfg" style="margin-bottom: 24px;">
-								Export your watchlist for backup or migrate your data by importing it into ReAnime.
+								Export your watchlist for backup or migrate your data by importing it into CloudHub.
 							</p>
 							<input type="file" accept=".json" style="display: none;" />
 							<div class="format-cards-grid animate-fade-in c-vqvdfg">
@@ -2025,7 +2025,7 @@
 											>
 										</div>
 										<div class="fc-info c-vqvdfg">
-											<div class="fc-title c-vqvdfg">JSON (Re:ANIME)</div>
+											<div class="fc-title c-vqvdfg">JSON (CloudHub)</div>
 											<div class="fc-desc c-vqvdfg">Native format with full profile data.</div>
 										</div>
 									</div>
@@ -2122,7 +2122,7 @@
 										</div>
 										<div class="fc-info c-vqvdfg">
 											<div class="fc-title c-vqvdfg">Plain Text</div>
-											<div class="fc-desc c-vqvdfg">Simple list format (legacy Re:ANIME).</div>
+											<div class="fc-desc c-vqvdfg">Simple list format (legacy CloudHub).</div>
 										</div>
 									</div>
 									<div

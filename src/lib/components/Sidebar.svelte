@@ -377,7 +377,7 @@
 					onclick={() => copy('Email', String(session.user?.email ?? ''))}
 				>
 					<span class="sb-acct-label c-1ivvt36">Email</span>
-					<span class="sb-acct-value c-1ivvt36">{session.user?.email ?? 'guest@reanime.local'}</span
+					<span class="sb-acct-value c-1ivvt36">{session.user?.email ?? 'guest@cloudhub.local'}</span
 					>
 				</button>
 				<div class="sb-acct-row is-static c-1ivvt36">

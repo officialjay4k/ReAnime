@@ -38,7 +38,7 @@
 		if (!inviteCode) return;
 		try {
 			await navigator.clipboard.writeText(
-				`Join me on Re:ANIME: https://ch.4kun.top/?invite=${inviteCode}`
+				`Join me on CloudHub: https://ch.4kun.top/?invite=${inviteCode}`
 			);
 			toasts.push('Invite', 'Invite link copied.', 'success');
 		} catch {

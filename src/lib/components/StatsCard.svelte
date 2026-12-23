@@ -207,7 +207,7 @@
 
 		g.fillStyle = '#fff';
 		g.font = `800 13px ${sans}`;
-		g.fillText('Re:ANIME', 30, 452);
+		g.fillText('CloudHub', 30, 452);
 		g.fillStyle = '#8b929e';
 		g.font = `600 7px ${mono}`;
 		g.textAlign = 'right';
