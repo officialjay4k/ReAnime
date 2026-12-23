@@ -6326,3 +6326,32 @@ the day were verified on the wire.
 
 **Next** — keep sweeping: the suite now covers 22 behaviours; the next additions are
 PiP/cast, subtitle track switching while paused, and a 768-wide pass.
+
+## 2026-12-23 — Production was serving an empty site, and why (P0)
+
+`/@J5rdyn` answered 404 with `User not found` and the health probe said `users: 0`, while
+`reanime.state` held four accounts and ten sessions. Two faults stacked:
+
+- **The store's Redis was refusing.** `UPSTASH_REDIS_REST_*` is bound on the Worker and wins
+  over Postgres, and Upstash answered **403** to every command. Reads returned nothing, so
+  the site had no members. `?store=1` now publishes the reason (`failure: "upstash 403"`),
+  and `doc-store.ts` pins an isolate to Postgres after the first refusal — not for a
+  cooldown, because switching back mid-era would serve whichever copy is older. Health
+  reports `preferred: redis, backend: postgres, failover: true`.
+- **A failed load was permanent.** `db()` planted its seed in the module cache, and
+  `initStoreOnce()` read `cache !== null` as "hydrated", so the isolate never tried the
+  database again: one blip became an empty site until the worker recycled. Hydration is
+  now its own flag, set only by a real read, and a failure leaves a retried attempt
+  (`nextInitAt`, one second) and a redacted reason.
+
+Measured after the fix (build `6a40530`): `/api/v1/health?fresh=1&store=1` →
+`users: 4, hydrated: true, version: 9526, bytes: 31169`, `/@J5rdyn` → **200, 50 774 bytes**.
+Tests: `tests/store-hydration.test.ts` (2) and `tests/store-failover.test.ts` (3), both
+against real sockets — a refused port and a stub that answers 403 — no mocks.
+
+The document also carried two probe accounts from a bell run that had been pointed at
+production (`ug25local`, `bellmxzz01we`) with all ten sessions. `purge-test-data.mjs` grew
+`--keep-only`, which treats every name outside `REANIME_KEEP` as a leftover; it removed the
+two accounts, their XP and aura rows and their sessions, `version 9526 -> 9527`, and the
+document is back to exactly `J5rdyn` and `owner`. Neither real account had a live session
+before the purge, so no sign-in was lost.

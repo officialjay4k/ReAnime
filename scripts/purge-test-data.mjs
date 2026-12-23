@@ -19,6 +19,10 @@
 import { Client } from 'pg';
 
 const apply = process.argv.includes('--apply');
+// `--keep-only` inverts the rule: the document is a site for the accounts named in
+// REANIME_KEEP, so any other row is a leftover whether or not its name looks like a
+// probe. Used when a probe has already run against the live document.
+const keepOnly = process.argv.includes('--keep-only');
 const keep = new Set(
 	(process.env.REANIME_KEEP ?? 'J5rdyn,owner')
 		.split(',')
@@ -94,10 +98,11 @@ const before = Object.fromEntries(
 );
 
 const users = Array.isArray(doc.users) ? doc.users : [];
-const testUsers = users.filter(
-	(u) =>
-		TEST_USER.test(String(u.username ?? '')) && !keep.has(String(u.username ?? '').toLowerCase())
-);
+const testUsers = users.filter((u) => {
+	const name = String(u.username ?? '').toLowerCase();
+	if (keep.has(name)) return false;
+	return keepOnly || TEST_USER.test(name);
+});
 const survivors = new Set(users.filter((u) => !testUsers.includes(u)).map((u) => String(u.id)));
 
 const ownerOf = (item) => {
