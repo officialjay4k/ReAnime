@@ -37,11 +37,13 @@ vercel --prod            # requires `vercel login` or VERCEL_TOKEN
 git push origin main     # only deploys if the project has a Git integration
 ```
 
-Pushes *do* reach production, but through a path GitHub does not report: `GET
-/repos/officialjay4k/ReAnime/deployments` stays `[]` while `GET /api/v1/health`
-shows the new `build.commit` a minute or two after a push. Trust the health
-endpoint, not the deployments API. The CLI path below is what the daily
-deployment quota refuses; a push is the way to ship when it does.
+Pushes usually do not deploy this project. `GET
+/repos/officialjay4k/ReAnime/deployments` returns `[]`, yet production has run
+`build.commit f073f1e` since 00:02 on 2026-12-23 although no CLI deploy of that
+commit succeeded — so something outside the documented path ships `main`.
+Docs-only commits after it (`29ada74`, `c4d6f37`) left the running commit
+unchanged, so a change is not live until `GET /api/v1/health` reports its SHA;
+check that endpoint rather than assuming a push shipped.
 Deploys are issued from the CLI with a project-scoped token:
 
 ```
