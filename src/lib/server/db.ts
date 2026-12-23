@@ -856,7 +856,11 @@ export async function recoverFromEdge(): Promise<boolean> {
 	}
 }
 
-let initPromise: Promise<void> | null = null;
+// A flag, not the promise: on Workers a promise started by one request can never
+// settle in another, and awaiting it here failed the whole call.
+let initialising = false;
+/** Set once the document (or the decision not to have one) is in memory. */
+let loaded = false;
 
 /**
  * Single-flight wrapper: requests that arrive during a cold start share one load
@@ -901,22 +905,41 @@ async function purgeOnce(): Promise<void> {
 }
 
 export async function initStore(): Promise<void> {
-	if (initPromise) return initPromise;
-	initPromise = initStoreOnce()
-		.then(purgeOnce)
-		.catch(async (err) => {
-			console.error('[db] init failed:', (err as Error).message);
-			const recovered = await recoverFromEdge();
-			if (!recovered) {
-				// Nothing cached: allow a later request to try the database again.
-				initialised = false;
-				initPromise = null;
-			}
-		});
-	return initPromise;
+	if (loaded) return;
+	if (initialising) {
+		// Another request is mid-init. Wait for its result on this request's own clock;
+		// if it dies, run the init here rather than wait for a promise that cannot settle.
+		const until = Date.now() + 1_500;
+		while (initialising && !loaded && Date.now() < until) {
+			await new Promise((resolve) => setTimeout(resolve, 25));
+		}
+		if (loaded) return;
+	}
+	initialising = true;
+	try {
+		await initStoreOnce();
+		await purgeOnce();
+	} catch (err) {
+		console.error('[db] init failed:', (err as Error).message);
+		const recovered = await recoverFromEdge();
+		if (!recovered) {
+			// Nothing cached: allow a later request to try the database again.
+			initialised = false;
+		}
+	} finally {
+		initialising = false;
+	}
 }
 
 async function initStoreOnce(): Promise<void> {
+	try {
+		await loadStoreDocument();
+	} finally {
+		loaded = cache !== null || !storeEnabled();
+	}
+}
+
+async function loadStoreDocument(): Promise<void> {
 	if (initialised) return;
 	initialised = true;
 	if (!storeEnabled()) return;
@@ -1023,7 +1046,7 @@ export const storeMetrics = {
 };
 
 const VERSION_TTL = 5;
-let probing: Promise<void> | null = null;
+let probing = false;
 
 async function probeVersion(): Promise<number> {
 	const hit = await edgeGet(scopedKey(STORE_VERSION_KEY));
@@ -1061,11 +1084,14 @@ export async function refreshStore(options: { force?: boolean } = {}): Promise<v
 	// Inline mode has no background write to protect, and skipping the check while
 	// dirty left an isolate serving its own stale copy forever.
 	if (!inlineWrites && (dirty || pending)) return;
-	if (probing) return probing;
+	// Skipped, not awaited: that promise belongs to another request, and on Workers
+	// awaiting it here throws. The next request probes again.
+	if (probing) return;
 	const now = Date.now();
 	if (!options.force && now - lastRefresh < 2_000) return;
 	lastRefresh = now;
-	probing = (async () => {
+	probing = true;
+	void (async () => {
 		try {
 			// A version probe is one small row; the document is 30 kB. Most requests
 			// find the version unchanged and stop here.
@@ -1084,10 +1110,9 @@ export async function refreshStore(options: { force?: boolean } = {}): Promise<v
 		} catch (err) {
 			console.error('[db] refresh failed:', (err as Error).message);
 		} finally {
-			probing = null;
+			probing = false;
 		}
 	})();
-	return probing;
 }
 
 export const COLLECTIONS = [
