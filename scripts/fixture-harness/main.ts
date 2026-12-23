@@ -1,3 +1,7 @@
+// The app links the vendored Tailwind sheet from app.html and imports app.css in
+// its layout; the harness has no layout, so it pulls both in directly.
+import '$lib/vendor/0.B7sN7J7q.css';
+import '../../src/app.css';
 import { mount } from 'svelte';
 import StatsCard from '$lib/components/StatsCard.svelte';
 import SettingsShell from '$lib/components/SettingsShell.svelte';

@@ -45,14 +45,21 @@ keyboard or screen-reader user cannot change a value that would not save;
 that is invisible and is the only deliberate addition over the reference,
 which relies on `pointer-events` alone.
 
-Screenshots: `docs/parity/ug18-settings-1440.png`, `docs/parity/ug18-settings-390.png`.
+No screenshot is kept for this card: the harness mounts `SettingsShell` on its own,
+without the page's sidebar and header, so a capture would show the pane out of its
+frame and misrepresent the page. The numbers above are computed styles from the real
+component, which is what the card is about.
 
 ## Rail spy
 
-Unchanged and re-checked on the live build before the freeze: exactly one
+Checked twice. On the live build before the freeze: exactly one
 `.sidebar-nav-item` and one `.mobile-tab` carry `active`, they follow the
 column's own `scrollTop` (Account → Preferences → Security at 0 / 900 / 3600)
 and the URL is rewritten to `/profile/preferences` and `/profile/security`.
-The fixture page does not scroll (the harness body is a single grid cell), so
-the spy cannot be exercised there; the harness confirms the sections and the
-listener target exist.
+
+In the harness, once the vendored Tailwind sheet is loaded so the column really
+scrolls (3888 px of content in 936 px), the same listener drives the rail:
+scrollTop 600 → `Preferences`, 1600 → `Preferences`, 2600 → `Sync`, one item
+active at a time. The listener is bound to `.settings-main`, not the window,
+which is what makes the reference's rail track the pane while the document
+stays put.
