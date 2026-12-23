@@ -140,12 +140,15 @@ export async function readSession(token: string): Promise<SessionRow | null> {
 	// copy in memory is faster by a few milliseconds and wrong by a lot: a delete lands
 	// in the table, and the copy that says otherwise can outlive it by a whole isolate's
 	// lifetime. The copy is kept for the one case it is good for -- a query that failed.
+	sessionReads.queries++;
 	try {
 		const rows = await query<{ token: string; user_id: string; created_at: unknown; last_seen: unknown }>(
 			`select token, user_id, created_at, last_seen from ${table()} where token = $1`,
 			[token]
 		);
 		if (!rows.length) {
+			sessionReads.misses++;
+			sessionReads.lastAt = Date.now();
 			cache.delete(token);
 			return null;
 		}
@@ -155,9 +158,13 @@ export async function readSession(token: string): Promise<SessionRow | null> {
 			created_at: iso(rows[0].created_at),
 			last_seen: iso(rows[0].last_seen)
 		};
+		sessionReads.hits++;
+		sessionReads.lastAt = Date.now();
 		cache.set(token, { row, at: Date.now() });
 		return row;
 	} catch (err) {
+		sessionReads.errors++;
+		sessionReads.lastError = (err as Error).message;
 		console.error('[session] read failed:', (err as Error).message);
 		// The row is the answer, but refusing a cookie this isolate resolved a minute ago
 		// because the pooler blinked is how a member gets logged out mid-page. The grace is

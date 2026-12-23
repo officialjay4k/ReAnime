@@ -214,7 +214,10 @@ export const handle: Handle = async ({ event, resolve }) => {
 		// another. The row is the truth; the document and Redis are only fallbacks.
 		if (storeReady() && event.cookies.get(TOKEN_COOKIE)) {
 			const token = event.cookies.get(TOKEN_COOKIE) ?? '';
-			if (!currentUser(event.cookies)) await deadline(loadSession(token), 'session-row', 1_500);
+			// Asked every time, not only when this isolate cannot answer: the copy that
+			// answers is a copy of a row somebody may have deleted since, and asking
+			// only on a miss is how a signed-out session keeps working.
+			await deadline(loadSession(token), 'session-row', 1_500);
 			if (!currentUser(event.cookies)) {
 				await deadline(restoreSession(token), 'session-restore', 1_200);
 				if (!currentUser(event.cookies)) await deadline(readCommittedNow(), 'auth-refresh', 2_000);
