@@ -99,7 +99,9 @@ interface VideoPlayerProps {
    */
   partySyncFloorMs?: number;
   /** Fired on play, pause and seek so a party host can broadcast immediately. */
-  onPlaybackStateChange?: (position: number, isPlaying: boolean) => void;
+  /** `intent` is the viewer's play intent: it stays true across a source swap
+   *  (where the element pauses with nothing buffered) and only a real pause clears it. */
+  onPlaybackStateChange?: (position: number, isPlaying: boolean, intent: boolean) => void;
   /** Room-wide caption choice followed by every member. */
   subtitleSync?: { enabled: boolean; index?: number; label?: string; lang?: string } | null;
   /** Fired only for a local caption action, never when applying subtitleSync. */
@@ -164,6 +166,29 @@ const DEFAULT_SUB_SETTINGS: SubSettings = {
 
 const VOLUME_KEY = 'ch_volume';
 const MUTED_KEY = 'ch_muted';
+const QUALITY_KEY = 'ch_quality';
+
+/** The rendition a viewer picked, kept across the remount a source swap causes:
+ *  someone who dropped to 480p on mobile data should not be handed 1080p again
+ *  because the host under them failed. `null` is ABR. */
+function readQualityPref(): number | null {
+  try {
+    const raw = localStorage.getItem(QUALITY_KEY);
+    const height = Number(raw);
+    return raw && Number.isFinite(height) && height >= 144 ? height : null;
+  } catch {
+    return null;
+  }
+}
+
+function persistQuality(height: number | null) {
+  try {
+    if (height === null) localStorage.removeItem(QUALITY_KEY);
+    else localStorage.setItem(QUALITY_KEY, String(height));
+  } catch {
+    /* storage may be blocked */
+  }
+}
 
 function persistVolume(level: number, muted: boolean) {
   try {
@@ -757,6 +782,7 @@ export default function VideoPlayer({
               // retries are counted, and after that the source is handed to the page,
               // which owns the list of other servers to try.
               let networkRetries = 0;
+              let mediaRetries = 0;
               const failOver = () => {
                 if (!isMounted) return;
                 setError('Stream failed');
@@ -775,8 +801,12 @@ export default function VideoPlayer({
                 startLevel: -1,
                 abrEwmaDefaultEstimate: 8_000_000,
                 fragLoadingMaxRetry: 4,
-                manifestLoadingMaxRetry: 3,
-                levelLoadingMaxRetry: 4,
+                // A host that blackholes its playlist must reach the failover ladder
+                // quickly: it probes every remaining source in parallel, which is a far
+                // better use of the wait than retrying the dead one.
+                manifestLoadingTimeOut: 8_000,
+                manifestLoadingMaxRetry: 1,
+                levelLoadingMaxRetry: 2,
               });
               hlsRef.current = myHls;
               myHls.loadSource(url);
@@ -812,7 +842,8 @@ export default function VideoPlayer({
                 // never climbs while the buffer stays full, so the first fragment is taken
                 // from the best rendition and ABR is handed back once it is measured.
                 const rendered = myHls.levels ?? [];
-                if (rendered.length > 1) {
+                const preferredHeight = readQualityPref();
+                if (rendered.length > 1 && !preferredHeight) {
                   const top = rendered.reduce((best: number, level: any, i: number) =>
                     (level.height ?? 0) > (rendered[best]?.height ?? 0) ? i : best, 0);
                   if (top > 0) {
@@ -855,6 +886,14 @@ export default function VideoPlayer({
                 // moves the starting level; filtering the list by it hid the button
                 // entirely on single-rendition streams.
                 if (isMounted) setQualityLevels(uniqueLevels);
+
+                const preferred = preferredHeight
+                  ? uniqueLevels.find((l) => l.height === preferredHeight && (!maxHeight || l.height <= maxHeight))
+                  : undefined;
+                if (preferred) {
+                  myHls.currentLevel = preferred.index;
+                  if (isMounted) setCurrentQuality(preferred.height);
+                }
               });
 
               myHls.on(window.Hls.Events.LEVEL_SWITCHED, () => {
@@ -866,13 +905,15 @@ export default function VideoPlayer({
               myHls.on(window.Hls.Events.ERROR, (event: any, data: any) => {
                 if (!data.fatal) return;
                 if (data.type === window.Hls.ErrorTypes.NETWORK_ERROR) {
-                  if (networkRetries < 3) {
+                  // One blip is worth a reload; a dead host is not, because the page
+                  // is already probing every other row while this retry runs.
+                  if (networkRetries < 1) {
                     networkRetries += 1;
                     myHls.startLoad();
                   } else failOver();
                 } else if (data.type === window.Hls.ErrorTypes.MEDIA_ERROR) {
-                  if (networkRetries < 3) {
-                    networkRetries += 1;
+                  if (mediaRetries < 3) {
+                    mediaRetries += 1;
                     myHls.recoverMediaError();
                   } else failOver();
                 } else failOver();
@@ -1011,7 +1052,7 @@ export default function VideoPlayer({
         const reportPlayback = () => {
           lastLocalPlaybackActionRef.current = Date.now();
           const video = art.video;
-          if (video) onPlaybackStateChangeRef.current?.(video.currentTime, !video.paused);
+          if (video) onPlaybackStateChangeRef.current?.(video.currentTime, !video.paused, wantsPlayRef.current);
         };
         // Pausing or landing a seek is the moment a viewer leaves: write through
         // instead of waiting for the next five-second tick.
@@ -1347,9 +1388,12 @@ export default function VideoPlayer({
     if (levelIndex === 'auto') {
       hlsRef.current.currentLevel = -1;
       setCurrentQuality('auto');
+      persistQuality(null);
     } else {
       hlsRef.current.currentLevel = levelIndex;
-      setCurrentQuality(qualityLevels.find(l => l.index === levelIndex)?.height || 'auto');
+      const height = qualityLevels.find(l => l.index === levelIndex)?.height || 0;
+      setCurrentQuality(height || 'auto');
+      persistQuality(height || null);
     }
     setShowQualityMenu(false);
   };

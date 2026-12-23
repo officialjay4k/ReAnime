@@ -21,7 +21,8 @@
 		onTimeUpdate,
 		onEnded,
 		onError,
-		onstall
+		onstall,
+		onPlaybackStateChange
 	}: PlayerV1Props = $props();
 
 	let host = $state<HTMLDivElement | null>(null);
@@ -59,6 +60,7 @@
 			onTimeUpdate,
 			onEnded,
 			onError,
+			onPlaybackStateChange,
 			playerRef,
 			fullscreenTargetRef
 		});

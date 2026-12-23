@@ -32,6 +32,9 @@ export interface PlayerV1Props {
 	onTimeUpdate?: (time: number, duration: number) => void;
 	onEnded?: (position: number, duration: number) => void;
 	onError?: () => void;
+	/** Reports the element's state plus the viewer's play intent, which survives a
+	 *  source swap that pauses an unbuffered element. */
+	onPlaybackStateChange?: (position: number, isPlaying: boolean, intent: boolean) => void;
 	/** Called when the source has produced no frame after a grace period. */
 	onstall?: () => void;
 }

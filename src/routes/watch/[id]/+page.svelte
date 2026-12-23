@@ -491,7 +491,7 @@
 		stallRetries = 0;
 		failedServers = [];
 		stalledSource = false;
-		rememberPlayhead();
+		rememberSourceState();
 		retryTick += 1;
 	};
 
@@ -510,7 +510,7 @@
 			if (first) {
 				pickedLang = lang;
 				pickedServer = String(first.id);
-				rememberPlayhead();
+				rememberSourceState();
 				retryTick += 1;
 			} else {
 				void fallbackFromError();
@@ -523,7 +523,7 @@
 		// the pick keeps the row's own track and only swaps the source id.
 		const nextLang = row === 'hsub' ? (track ?? (lang === 'dub' ? 'dub' : 'sub')) : row;
 		if (nextLang === lang && nextServer === activeServerId) return;
-		rememberPlayhead();
+		rememberSourceState();
 		pickedLang = nextLang;
 		pickedServer = nextServer;
 		stalledSource = false;
@@ -556,6 +556,23 @@
 	/** A source switch remounts the player too, and a remount starts at `initialTime`: the
 	 *  playhead is read off the element, so the new source opens where the old one stopped. */
 	let switchFrom = $state<{ ep: number; t: number } | null>(null);
+	/** Whether the source being replaced was paused. A swap is not a play command: a
+	 *  viewer who paused and changed server stays paused on the new one. */
+	let switchPaused = $state(true);
+	/** The player's own play intent, which survives a swap that pauses an unbuffered
+	 *  element; a DOM `paused` read cannot tell those apart. */
+	let playerIntentPlaying = $state(true);
+	const playerPaused = (): boolean => {
+		if (typeof document === 'undefined') return true;
+		const el = document.querySelector('video');
+		return el ? el.paused : true;
+	};
+	/** What a remount inherits from the source it replaces: the place, and whether it
+	 *  was playing. */
+	const rememberSourceState = (): void => {
+		rememberPlayhead();
+		switchPaused = !playerIntentPlaying;
+	};
 	const readPlayhead = (): number => {
 	  if (typeof document === 'undefined') return 0;
 	  const el = document.querySelector('video');
@@ -590,7 +607,10 @@
 		// One sweep per failure: a player that fires several errors must not fan out into
 		// overlapping probes.
 		if (failingOver) return;
-		if (playedOnce) resumeAfterFailover = true;
+		// Only a viewer who was watching gets the new source started under them.
+		// Someone who paused and then hit a dead row must stay paused: the swap
+		// is not a play instruction.
+		if (playedOnce && !playerPaused()) resumeAfterFailover = true;
 		// The source that just failed is the one on screen, which is not always the id the
 		// URL named, so both the blacklist and the sweep read the playing row.
 		failedServers = [...new Set([...failedServers, activeServerId])];
@@ -2131,7 +2151,8 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 										thumbnails={selectedServer?.thumbnails ??
 											servers.find((s: any) => s.thumbnails)?.thumbnails ??
 											''}
-										autoPlay={autoplay || resumeAfterFailover}
+										autoPlay={resumeAfterFailover ||
+											(switchFrom?.ep === epNumber ? !switchPaused : autoplay)}
 										autoSkip={autoskip}
 										autoNext={autonext}
 										initialTime={switchFrom?.ep === epNumber ? switchFrom.t : startAt}
@@ -2142,6 +2163,9 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 											anime?.cover_image?.large ||
 											''}
 										onProgress={saveFromPlayer}
+										onPlaybackStateChange={(t: number, playing: boolean, intent: boolean) => {
+											playerIntentPlaying = intent ?? playing;
+										}}
 										onTimeUpdate={(t: number, d: number) => {
 											playerDuration = d;
 											if (t > 0.5) {
