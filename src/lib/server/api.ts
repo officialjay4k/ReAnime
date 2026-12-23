@@ -50,6 +50,7 @@ import {
 	db,
 	save,
 	flush,
+	refreshStore,
 	writeMark,
 	uid,
 	publicUser,
@@ -3051,8 +3052,15 @@ const listPosts: Handler = (ctx) => {
 	});
 };
 
-const getPost: Handler = (ctx) => {
-	const post = db().posts.find((p) => p.slug === ctx.params.slug || p.id === ctx.params.slug);
+const getPost: Handler = async (ctx) => {
+	const find = () => db().posts.find((p) => p.slug === ctx.params.slug || p.id === ctx.params.slug);
+	let post = find();
+	if (!post) {
+		// A thread opened right after it was created can land on an instance whose
+		// copy predates it; one read of the committed row is cheaper than a 404.
+		await refreshStore({ force: true }).catch(() => {});
+		post = find();
+	}
 	if (!post) return json({ success: false }, { status: 404 });
 	return ok({ success: true, post: postShape(post, viewerId(ctx)) });
 };
