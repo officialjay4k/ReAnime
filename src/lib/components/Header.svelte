@@ -345,7 +345,7 @@
 			</a>
 
 			<button
-				class="hidden min-w-[260px] items-center gap-3 rounded-xl border border-white/20 bg-black/40 px-4 py-2.5 text-left text-gray-300 backdrop-blur-sm transition-[border-color,background-color,color] duration-300 hover:border-white/40 hover:bg-black/60 hover:text-white sm:flex xl:min-w-[320px] c-1xr3cp0"
+				class="header-search hidden min-w-[260px] items-center gap-3 rounded-full border border-white/20 bg-black/40 px-4 py-2.5 text-left text-gray-300 backdrop-blur-sm transition-[border-color,background-color,color] duration-300 hover:border-white/40 hover:bg-black/60 hover:text-white sm:flex xl:min-w-[320px] c-1xr3cp0"
 				onclick={() => onsearch?.()}
 			>
 				<svg
@@ -805,6 +805,12 @@
 </header>
 
 <style>
+	/* Pill search bar. The shared focus-visible rule resets a control's radius to
+	 * 6px, so the radius is pinned here for both resting and focused states. */
+	.header-search,
+	.header-search:focus-visible {
+		border-radius: 9999px;
+	}
 	/* Reference: a 240px panel under the avatar, 8px below it, offset 16px past the
 	 * right edge, with a 4px accent rail, a glow behind the avatar and 1px rules
 	 * around the item groups. Values are measured from reanime.cz. */
