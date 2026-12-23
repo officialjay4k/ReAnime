@@ -32,6 +32,7 @@ import { providerAvailability, type ProviderAvailability } from '$lib/server/pro
 import { flattenManifest, upstreamOfRelay } from '$lib/server/flat-manifest';
 import { pinKey, readPin, readPinFresh, writePin } from '$lib/server/resolve-cache';
 import { dedupeTracks, mergeTracks, playlistKey } from '$lib/provider-list';
+import { nextFreeSlot } from '$lib/server-menu';
 import { clearartFor } from '$lib/hero-art';
 import { isThrowawayEmail } from '$lib/server/email-guard';
 import { getEdgeCache } from '$lib/server/edge-cache';
@@ -2653,6 +2654,17 @@ const watchData: Handler = async (ctx) => {
 	// for both tracks is then named once, with its dub kept on the same entry, so the list a
 	// client reads carries no repeated provider.
 	servers = mergeTracks(dedupeTracks(servers as typeof servers));
+	// Both tracks are numbered from their own list, so a dub row can read the same slot as a
+	// sub row while pointing at another host. The card draws them side by side, so a dub takes
+	// the next free name instead of repeating one.
+	const usedSlots = new Set(servers.map((row) => row.id));
+	for (const row of servers) {
+		const dub = (row as { dub?: typeof row }).dub;
+		if (!dub) continue;
+		const free = usedSlots.has(dub.id) ? nextFreeSlot(usedSlots) : dub.id;
+		if (free && free !== dub.id) dub.id = free;
+		usedSlots.add(dub.id);
+	}
 	const links = (animeFor(card.anime_id)?.external_links ?? anime.external_links ?? []) as {
 		site?: string;
 		url?: string;

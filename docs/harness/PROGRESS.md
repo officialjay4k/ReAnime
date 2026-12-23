@@ -5713,3 +5713,26 @@ on localhost, and pins the evidence files.
   page, `reanime.cz/login` (404), the header `Sign In` control (not clickable as
   a button role), and `?auth=login` (no modal). The effect lives inside a running
   room, which needs a signed-in reference session that could not be opened.
+
+### 2026-12-23 — dub slots, empty-dub truth, stalled source, About card
+- **done** `?lang=dub` now selects a dub row on load. The dub sweep's rows were reusing the
+  subtitle row's slot names (`HD-3`, `HD-6`), so `isActiveSource()` matched the subtitle chip
+  first and the DUB row read as unselected. `mergeServers`/`publishRows` take a `reserved`
+  set of the slots the other row already shows, and both the server resolve and the client
+  resolve pass it. Local: ep3 SUB `HD-2 HD-1 HD-4 HD-7`, DUB `HD-5* HD-6`, no shared name.
+- **done** A stale `?server=HD-2` with `?lang=dub` no longer lights a subtitle chip; it
+  lands on the dub row.
+- **done** An episode whose dub sweep comes back empty (One Piece 4, 6, 7, 8, 12, 15, 20)
+  says "No dubbed source turned up for this episode yet." instead of showing a dub badge and
+  nothing else. `dubEmpty` is now evidence-driven (an answered empty sweep), not badge-driven.
+- **done** A source that never produces a frame is now caught in the v1 player island too.
+  `PlayerIsland` had no stall guard, so with playerV1 on, a dead host left a black player
+  for over 30 s with no message. It now arms the same twelve-second timer and reports
+  `onstall`, the page sweeps, and if nothing answers it shows "That server is not responding"
+  with a Try again button over the player. Local trace with both providers 502:
+  HD-5 (ready 0) → HD-6 at ~18 s, URL `?ep=3&lang=dub&server=HD-6`.
+- **done** About Anime card: the rating panel was stretched to the full column height
+  (300 × 216) and the Studio line ran past the card edge. The panel is now compact
+  (300 × 100) and the Studio/Genres values ellipsize inside the card.
+  `docs/parity/local-about-card-1440.png`, `local-about-context.png`.
+- **tests** 634/634, svelte-check 0 errors, lint 0 errors, `build:node` clean.

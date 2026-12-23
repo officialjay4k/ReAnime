@@ -7,7 +7,11 @@ export interface ServerRow {
 }
 
 /** The site's slot names: the first source is HD-2, the second HD-1, then upward. */
-const SLOTS = ['HD-2', 'HD-1', ...Array.from({ length: 24 }, (_, index) => `HD-${index + 3}`)];
+export const SLOTS = ['HD-2', 'HD-1', ...Array.from({ length: 24 }, (_, index) => `HD-${index + 3}`)];
+
+/** The first slot name the card is not already using. */
+export const nextFreeSlot = (used: Set<string>): string | undefined =>
+        SLOTS.find((name) => !used.has(name));
 
 /**
  * What makes two rows the same source. The stream URL alone cannot: it is signed, so the
@@ -24,11 +28,16 @@ const identity = (row: ServerRow): string =>
  * the selection by id; new rows take the first free slot, so a button never points at a
  * source the viewer is not already watching.
  */
-export function mergeServers<T extends ServerRow>(existing: T[], incoming: T[]): T[] {
+export function mergeServers<T extends ServerRow>(
+	existing: T[],
+	incoming: T[],
+	/** Slots another row on the same card already uses. */
+	reserved: Iterable<string> = []
+): T[] {
 	const out = [...existing];
 	const seen = new Set(out.map(identity));
-	const ids = new Set(out.map((row) => row.id));
-	const labels = new Set(out.map((row) => row.label));
+	const ids = new Set([...out.map((row) => row.id), ...reserved]);
+	const labels = new Set([...out.map((row) => row.label), ...reserved]);
 	for (const row of incoming) {
 		if (!row?.hls || seen.has(identity(row))) continue;
 		const slot = SLOTS.find((name) => !ids.has(name) && !labels.has(name));

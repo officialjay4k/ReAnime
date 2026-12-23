@@ -20,13 +20,15 @@
 		onProgress,
 		onTimeUpdate,
 		onEnded,
-		onError
+		onError,
+		onstall
 	}: PlayerV1Props = $props();
 
 	let host = $state<HTMLDivElement | null>(null);
 	let stage = $state<HTMLDivElement | null>(null);
 	type ReactRoot = { render: (node: unknown) => void; unmount: () => void };
 	let root: ReactRoot | null = null;
+	let stallTimer: ReturnType<typeof setTimeout> | null = null;
 	let libs: {
 		createElement: (type: unknown, props: Record<string, unknown>) => unknown;
 		Player: unknown;
@@ -85,9 +87,19 @@
 			};
 			root = client.createRoot(host) as unknown as ReactRoot;
 			root?.render(element());
+			// The React player retries a dead segment host without ever declaring the load
+			// fatal, so a source with no frame after twelve seconds is treated as broken.
+			stallTimer = setTimeout(() => {
+				if (disposed) return;
+				const video = host?.querySelector('video');
+				if (video && video.readyState >= 2) return;
+				onstall?.();
+			}, 12_000);
 		})();
 		return () => {
 			disposed = true;
+			if (stallTimer) clearTimeout(stallTimer);
+			stallTimer = null;
 			root?.unmount();
 			root = null;
 		};

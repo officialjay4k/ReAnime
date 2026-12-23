@@ -218,13 +218,13 @@
 	const audioMissing = $derived(
 		isAudioMissing(audioFilter, { sub: subAvailable, dub: dubAvailable })
 	);
-	// A dub row reads as empty only once a resolve answered, and never while the episode's
-	// own badge promises a dub: the row must not contradict the badge above it.
+	// A dub row reads as empty only once a resolve answered for it, and never while a
+	// source that ships dub is on the card.
 	const dubEmpty = $derived(
-		!epDub &&
-			answeredKeys.includes(`${anime?.anime_id}:${epNumber}:dub`) &&
+		answeredKeys.includes(`${anime?.anime_id}:${epNumber}:dub`) &&
 			(resolvedByKey.find((entry) => entry.key === `${anime?.anime_id}:${epNumber}:dub`)?.servers
-				.length ?? 0) === 0
+				.length ?? 0) === 0 &&
+			!servers.some((row: any) => (row.language ?? 'sub') === 'dub' && row.hls)
 	);
 	const lang = $derived<string>(
 		pickedLang ??
@@ -324,7 +324,15 @@
 			// An answer may only add buttons: a sweep that comes back shorter than the one before
 			// it is a provider still scraping, not a menu that shrank.
 			if (rows.length) {
-				resolvedByKey = publishRows(resolvedByKey, key, rows);
+				// The other track's slots are spoken for: a resolve for one language must not hand
+				// out a name the card is already showing under the other.
+				const reserved = [
+					...prefill.map((entry: any) => String(entry.id ?? '')),
+					...resolvedByKey.flatMap((entry) =>
+						entry.key === key ? [] : entry.servers.map((row) => String(row.id ?? ''))
+					)
+				].filter(Boolean);
+				resolvedByKey = publishRows(resolvedByKey, key, rows, reserved);
 				if (target === 'dub') dubFallback = false;
 			}
 			if (responded) markAnswered(key);
@@ -430,6 +438,12 @@
 
 	// Swapping audio or server reuses the already-resolved ladder, so the player
 	// only has to load the new source.
+	const retrySource = (): void => {
+		failedServers = [];
+		stalledSource = false;
+		retryTick += 1;
+	};
+
 	const pickSource = (row: string, nextServer: string, track?: string): void => {
 		// The HD row names a second encode of the same episode, not another audio track, so
 		// the pick keeps the row's own track and only swaps the source id.
@@ -461,6 +475,8 @@
 	// every dead host's timeout, so every remaining source is probed at once and the first
 	// manifest that answers takes over.
 	let failedServers = $state<string[]>([]);
+	/** A retry remounts the player on the same source, so the key carries it. */
+	let retryTick = $state(0);
 	let failingOver = false;
 	const probeSource = async (entry: any): Promise<string | null> => {
 		const url = String(entry?.hls ?? '');
@@ -1483,6 +1499,10 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 		<p class="w-full px-1 text-[11px] leading-relaxed font-semibold text-amber-300/90">
 			No dub for this episode — playing the subtitled source.
 		</p>
+	{:else if dubEmpty && lang === 'sub'}
+		<p class="w-full px-1 text-[11px] leading-relaxed font-semibold text-zinc-500">
+			No dubbed source turned up for this episode yet.
+		</p>
 	{/if}
 	{#each audioRows as [label, audio] (audio)}
 		{@const resolved = audio === 'hsub' ? hdChoices : namesFor(audio)}
@@ -1676,9 +1696,9 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 				class="flex flex-col gap-2 rounded border border-white/5 bg-black/40 p-3 text-[12px] lg:col-start-1 lg:row-start-2 lg:flex-row lg:flex-wrap lg:gap-x-8 lg:gap-y-2 lg:text-[13px]"
 			>
 				{#if studioNames.length}
-					<div class="flex gap-2">
+					<div class="flex min-w-0 gap-2">
 						<span class="w-[60px] shrink-0 font-medium text-zinc-500">Studio:</span>
-						<span class="line-clamp-1 text-zinc-200">
+						<span class="min-w-0 truncate text-zinc-200">
 							{#each studioNames as studio, index (studio + '-' + index)}<a
 									href="/search?studio={encodeURIComponent(studio)}"
 									class="transition-colors hover:text-primary">{studio}</a
@@ -1705,9 +1725,9 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 					</div>
 				{/if}
 				{#if genreNames.length}
-					<div class="flex gap-2">
+					<div class="flex min-w-0 gap-2">
 						<span class="w-[70px] shrink-0 font-medium text-zinc-500">Genres:</span>
-						<span class="line-clamp-2 text-zinc-200">
+						<span class="min-w-0 line-clamp-2 text-zinc-200">
 							{#each genreNames as genre, index (genre)}<a
 									href="/search?genre={encodeURIComponent(genre)}"
 									class="transition-colors hover:text-primary">{genre}</a
@@ -1717,7 +1737,7 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 				{/if}
 			</div>
 			<div
-				class="lg:col-start-2 lg:row-start-1 lg:self-stretch lg:[&>.anime-rating]:flex lg:[&>.anime-rating]:h-full lg:[&>.anime-rating]:flex-col lg:[&>.anime-rating]:justify-center"
+				class="lg:col-start-2 lg:row-start-1 lg:self-center lg:[&>.anime-rating]:w-full"
 			>
 				<AnimeRating
 					animeId={anime.anime_id}
@@ -1920,7 +1940,7 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 							></iframe>
 						{:else if STREAM}
 							{#if data.features?.playerV1}
-								{#key `${epNumber}-${lang}-${pickedServer ?? ''}`}
+								{#key `${epNumber}-${lang}-${pickedServer ?? ''}-${retryTick}`}
 									<PlayerIsland
 										streamUrl={STREAM_URL}
 										isMp4={isMp4Source(selectedServer?.kind)}
@@ -1955,6 +1975,7 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 												location.href = link(epNumber + 1);
 										}}
 										onError={fallbackFromError}
+										onstall={fallbackFromError}
 									/>
 								{/key}
 							{:else}
@@ -1993,6 +2014,24 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 									ontheater={() => (theatre = !theatre)}
 									onstall={fallbackFromError}
 								/>
+							{/if}
+							{#if stalledSource}
+								<div
+									class="absolute inset-0 z-30 grid place-items-center bg-black/80 px-6 text-center"
+									role="status"
+								>
+									<div class="max-w-sm">
+										<p class="text-base font-bold text-white">That server is not responding</p>
+										<p class="mt-1 text-xs leading-relaxed text-zinc-400">
+											Pick another server above, or try this one again.
+										</p>
+										<button
+											type="button"
+											class="mt-3 rounded-[7.2px] bg-white/10 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-white/20"
+											onclick={retrySource}>Try again</button
+										>
+									</div>
+								</div>
 							{/if}
 						{:else}
 							<div

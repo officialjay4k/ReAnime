@@ -32,6 +32,8 @@ export interface PlayerV1Props {
 	onTimeUpdate?: (time: number, duration: number) => void;
 	onEnded?: (position: number, duration: number) => void;
 	onError?: () => void;
+	/** Called when the source has produced no frame after a grace period. */
+	onstall?: () => void;
 }
 
 /** Our resolver's subtitle rows carry a format field; libass only needs url/label/lang. */

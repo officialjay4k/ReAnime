@@ -23,11 +23,13 @@ export interface ProviderEntry<T extends ServerRow = ServerRow> {
 export function publishRows<T extends ServerRow>(
 	entries: ProviderEntry<T>[],
 	key: string,
-	incoming: T[]
+	incoming: T[],
+	/** Slots the rest of the card already uses, so two rows never share a name. */
+	reserved: Iterable<string> = []
 ): ProviderEntry<T>[] {
 	if (!incoming.length) return entries;
 	const current = entries.find((entry) => entry.key === key);
-	const servers = mergeServers(current?.servers ?? [], incoming);
+	const servers = mergeServers(current?.servers ?? [], incoming, reserved);
 	if (current) {
 		if (servers.length === current.servers.length) return entries;
 		return entries.map((entry) => (entry.key === key ? { ...entry, servers } : entry));
