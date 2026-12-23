@@ -1,0 +1,562 @@
+[
+  {
+    "label": "all-1440-normal",
+    "path": "/",
+    "status": 200,
+    "finalUrl": "/",
+    "brandHits": []
+  },
+  {
+    "label": "all-1440-normal",
+    "path": "/home",
+    "status": 200,
+    "finalUrl": "/home",
+    "brandHits": []
+  },
+  {
+    "label": "all-1440-normal",
+    "path": "/search",
+    "status": 200,
+    "finalUrl": "/search",
+    "brandHits": []
+  },
+  {
+    "label": "all-1440-normal",
+    "path": "/schedule",
+    "status": 200,
+    "finalUrl": "/schedule",
+    "brandHits": []
+  },
+  {
+    "label": "all-1440-normal",
+    "path": "/news",
+    "status": 200,
+    "finalUrl": "/news",
+    "brandHits": []
+  },
+  {
+    "label": "all-1440-normal",
+    "path": "/community",
+    "status": 200,
+    "finalUrl": "/community",
+    "brandHits": []
+  },
+  {
+    "label": "all-1440-normal",
+    "path": "/watch2gether",
+    "status": 200,
+    "finalUrl": "/watch2gether",
+    "brandHits": []
+  },
+  {
+    "label": "all-1440-normal",
+    "path": "/shop",
+    "status": 200,
+    "finalUrl": "/shop",
+    "brandHits": []
+  },
+  {
+    "label": "all-1440-normal",
+    "path": "/leaderboard",
+    "status": 200,
+    "finalUrl": "/leaderboard",
+    "brandHits": []
+  },
+  {
+    "label": "all-1440-normal",
+    "path": "/quests",
+    "status": 200,
+    "finalUrl": "/",
+    "brandHits": []
+  },
+  {
+    "label": "all-1440-normal",
+    "path": "/xp",
+    "status": 200,
+    "finalUrl": "/xp",
+    "brandHits": []
+  },
+  {
+    "label": "all-1440-normal",
+    "path": "/guides",
+    "status": 200,
+    "finalUrl": "/guides",
+    "brandHits": []
+  },
+  {
+    "label": "all-1440-normal",
+    "path": "/terms",
+    "status": 200,
+    "finalUrl": "/terms",
+    "brandHits": []
+  },
+  {
+    "label": "all-1440-normal",
+    "path": "/privacy",
+    "status": 200,
+    "finalUrl": "/privacy",
+    "brandHits": []
+  },
+  {
+    "label": "all-1440-normal",
+    "path": "/guidelines",
+    "status": 200,
+    "finalUrl": "/guidelines",
+    "brandHits": []
+  },
+  {
+    "label": "all-1440-normal",
+    "path": "/support",
+    "status": 200,
+    "finalUrl": "/support",
+    "brandHits": []
+  },
+  {
+    "label": "all-1440-normal",
+    "path": "/status",
+    "status": 200,
+    "finalUrl": "/status",
+    "brandHits": []
+  },
+  {
+    "label": "all-1440-normal",
+    "path": "/contact",
+    "status": 200,
+    "finalUrl": "/contact",
+    "brandHits": []
+  },
+  {
+    "label": "all-1440-normal",
+    "path": "/watchlist",
+    "status": 200,
+    "finalUrl": "/watchlist",
+    "brandHits": []
+  },
+  {
+    "label": "all-1440-normal",
+    "path": "/lists",
+    "status": 200,
+    "finalUrl": "/",
+    "brandHits": []
+  },
+  {
+    "label": "all-1440-normal",
+    "path": "/friends",
+    "status": 200,
+    "finalUrl": "/friends",
+    "brandHits": []
+  },
+  {
+    "label": "all-1440-normal",
+    "path": "/notifications",
+    "status": 200,
+    "finalUrl": "/notifications",
+    "brandHits": []
+  },
+  {
+    "label": "all-1440-normal",
+    "path": "/requests",
+    "status": 200,
+    "finalUrl": "/requests",
+    "brandHits": []
+  },
+  {
+    "label": "all-1440-normal",
+    "path": "/continue-watching",
+    "status": 200,
+    "finalUrl": "/home",
+    "brandHits": []
+  },
+  {
+    "label": "all-1440-normal",
+    "path": "/random",
+    "status": 200,
+    "finalUrl": "/random",
+    "brandHits": []
+  },
+  {
+    "label": "all-1440-normal",
+    "path": "/chess",
+    "status": 200,
+    "finalUrl": "/chess",
+    "brandHits": []
+  },
+  {
+    "label": "all-1440-normal",
+    "path": "/anime/attack-on-titan-p9y2p9",
+    "status": 200,
+    "finalUrl": "/anime/attack-on-titan-p9y2p9",
+    "brandHits": []
+  },
+  {
+    "label": "all-1440-normal",
+    "path": "/login",
+    "status": 200,
+    "finalUrl": "/",
+    "brandHits": []
+  },
+  {
+    "label": "all-1440-normal",
+    "path": "/register",
+    "status": 200,
+    "finalUrl": "/",
+    "brandHits": []
+  },
+  {
+    "label": "all-1440-normal",
+    "path": "/signup",
+    "status": 200,
+    "finalUrl": "/",
+    "brandHits": []
+  },
+  {
+    "label": "all-1440-normal",
+    "path": "/reset",
+    "status": 200,
+    "finalUrl": "/reset",
+    "brandHits": []
+  },
+  {
+    "label": "all-1440-normal",
+    "path": "/verify",
+    "status": 200,
+    "finalUrl": "/verify",
+    "brandHits": []
+  },
+  {
+    "label": "normal-390",
+    "path": "/",
+    "status": 200,
+    "finalUrl": "/",
+    "brandHits": []
+  },
+  {
+    "label": "normal-390",
+    "path": "/home",
+    "status": 200,
+    "finalUrl": "/home",
+    "brandHits": []
+  },
+  {
+    "label": "normal-390",
+    "path": "/search",
+    "status": 200,
+    "finalUrl": "/search",
+    "brandHits": []
+  },
+  {
+    "label": "normal-390",
+    "path": "/terms",
+    "status": 200,
+    "finalUrl": "/terms",
+    "brandHits": []
+  },
+  {
+    "label": "normal-390",
+    "path": "/privacy",
+    "status": 200,
+    "finalUrl": "/privacy",
+    "brandHits": []
+  },
+  {
+    "label": "normal-390",
+    "path": "/guidelines",
+    "status": 200,
+    "finalUrl": "/guidelines",
+    "brandHits": []
+  },
+  {
+    "label": "normal-390",
+    "path": "/support",
+    "status": 200,
+    "finalUrl": "/support",
+    "brandHits": []
+  },
+  {
+    "label": "normal-390",
+    "path": "/leaderboard",
+    "status": 200,
+    "finalUrl": "/leaderboard",
+    "brandHits": []
+  },
+  {
+    "label": "normal-768",
+    "path": "/",
+    "status": 200,
+    "finalUrl": "/",
+    "brandHits": []
+  },
+  {
+    "label": "normal-768",
+    "path": "/home",
+    "status": 200,
+    "finalUrl": "/home",
+    "brandHits": []
+  },
+  {
+    "label": "normal-768",
+    "path": "/search",
+    "status": 200,
+    "finalUrl": "/search",
+    "brandHits": []
+  },
+  {
+    "label": "normal-768",
+    "path": "/terms",
+    "status": 200,
+    "finalUrl": "/terms",
+    "brandHits": []
+  },
+  {
+    "label": "normal-768",
+    "path": "/privacy",
+    "status": 200,
+    "finalUrl": "/privacy",
+    "brandHits": []
+  },
+  {
+    "label": "normal-768",
+    "path": "/guidelines",
+    "status": 200,
+    "finalUrl": "/guidelines",
+    "brandHits": []
+  },
+  {
+    "label": "normal-768",
+    "path": "/support",
+    "status": 200,
+    "finalUrl": "/support",
+    "brandHits": []
+  },
+  {
+    "label": "normal-768",
+    "path": "/leaderboard",
+    "status": 200,
+    "finalUrl": "/leaderboard",
+    "brandHits": []
+  },
+  {
+    "label": "normal-1440",
+    "path": "/",
+    "status": 200,
+    "finalUrl": "/",
+    "brandHits": []
+  },
+  {
+    "label": "normal-1440",
+    "path": "/home",
+    "status": 200,
+    "finalUrl": "/home",
+    "brandHits": []
+  },
+  {
+    "label": "normal-1440",
+    "path": "/search",
+    "status": 200,
+    "finalUrl": "/search",
+    "brandHits": []
+  },
+  {
+    "label": "normal-1440",
+    "path": "/terms",
+    "status": 200,
+    "finalUrl": "/terms",
+    "brandHits": []
+  },
+  {
+    "label": "normal-1440",
+    "path": "/privacy",
+    "status": 200,
+    "finalUrl": "/privacy",
+    "brandHits": []
+  },
+  {
+    "label": "normal-1440",
+    "path": "/guidelines",
+    "status": 200,
+    "finalUrl": "/guidelines",
+    "brandHits": []
+  },
+  {
+    "label": "normal-1440",
+    "path": "/support",
+    "status": 200,
+    "finalUrl": "/support",
+    "brandHits": []
+  },
+  {
+    "label": "normal-1440",
+    "path": "/leaderboard",
+    "status": 200,
+    "finalUrl": "/leaderboard",
+    "brandHits": []
+  },
+  {
+    "label": "xmas-390",
+    "path": "/",
+    "status": 200,
+    "finalUrl": "/",
+    "brandHits": []
+  },
+  {
+    "label": "xmas-390",
+    "path": "/home",
+    "status": 200,
+    "finalUrl": "/home",
+    "brandHits": []
+  },
+  {
+    "label": "xmas-390",
+    "path": "/search",
+    "status": 200,
+    "finalUrl": "/search",
+    "brandHits": []
+  },
+  {
+    "label": "xmas-390",
+    "path": "/terms",
+    "status": 200,
+    "finalUrl": "/terms",
+    "brandHits": []
+  },
+  {
+    "label": "xmas-390",
+    "path": "/privacy",
+    "status": 200,
+    "finalUrl": "/privacy",
+    "brandHits": []
+  },
+  {
+    "label": "xmas-390",
+    "path": "/guidelines",
+    "status": 200,
+    "finalUrl": "/guidelines",
+    "brandHits": []
+  },
+  {
+    "label": "xmas-390",
+    "path": "/support",
+    "status": 200,
+    "finalUrl": "/support",
+    "brandHits": []
+  },
+  {
+    "label": "xmas-390",
+    "path": "/leaderboard",
+    "status": 200,
+    "finalUrl": "/leaderboard",
+    "brandHits": []
+  },
+  {
+    "label": "xmas-768",
+    "path": "/",
+    "status": 200,
+    "finalUrl": "/",
+    "brandHits": []
+  },
+  {
+    "label": "xmas-768",
+    "path": "/home",
+    "status": 200,
+    "finalUrl": "/home",
+    "brandHits": []
+  },
+  {
+    "label": "xmas-768",
+    "path": "/search",
+    "status": 200,
+    "finalUrl": "/search",
+    "brandHits": []
+  },
+  {
+    "label": "xmas-768",
+    "path": "/terms",
+    "status": 200,
+    "finalUrl": "/terms",
+    "brandHits": []
+  },
+  {
+    "label": "xmas-768",
+    "path": "/privacy",
+    "status": 200,
+    "finalUrl": "/privacy",
+    "brandHits": []
+  },
+  {
+    "label": "xmas-768",
+    "path": "/guidelines",
+    "status": 200,
+    "finalUrl": "/guidelines",
+    "brandHits": []
+  },
+  {
+    "label": "xmas-768",
+    "path": "/support",
+    "status": 200,
+    "finalUrl": "/support",
+    "brandHits": []
+  },
+  {
+    "label": "xmas-768",
+    "path": "/leaderboard",
+    "status": 200,
+    "finalUrl": "/leaderboard",
+    "brandHits": []
+  },
+  {
+    "label": "xmas-1440",
+    "path": "/",
+    "status": 200,
+    "finalUrl": "/",
+    "brandHits": []
+  },
+  {
+    "label": "xmas-1440",
+    "path": "/home",
+    "status": 200,
+    "finalUrl": "/home",
+    "brandHits": []
+  },
+  {
+    "label": "xmas-1440",
+    "path": "/search",
+    "status": 200,
+    "finalUrl": "/search",
+    "brandHits": []
+  },
+  {
+    "label": "xmas-1440",
+    "path": "/terms",
+    "status": 200,
+    "finalUrl": "/terms",
+    "brandHits": []
+  },
+  {
+    "label": "xmas-1440",
+    "path": "/privacy",
+    "status": 200,
+    "finalUrl": "/privacy",
+    "brandHits": []
+  },
+  {
+    "label": "xmas-1440",
+    "path": "/guidelines",
+    "status": 200,
+    "finalUrl": "/guidelines",
+    "brandHits": []
+  },
+  {
+    "label": "xmas-1440",
+    "path": "/support",
+    "status": 200,
+    "finalUrl": "/support",
+    "brandHits": []
+  },
+  {
+    "label": "xmas-1440",
+    "path": "/leaderboard",
+    "status": 200,
+    "finalUrl": "/leaderboard",
+    "brandHits": []
+  }
+]
