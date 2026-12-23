@@ -6269,3 +6269,20 @@ the failover its probe window; the server row fills in after a late resolve).
 - Fresh shots `docs/parity/ug17-tree-desktop.png` (two tombstones with live answers) and
   `ug17-tree-mobile.png`; recipe and the 28-row table in `docs/parity/ug17-verification.md`.
 - Next up: ug000024 (nameplate green dot) and ug000025 (bell count + social alerts).
+
+## 2026-12-23 (ug000024 + ug000025 — re-measured at the current HEAD)
+
+- On the same built artifact: nameplate **54/54**, anon sweep **7/7**, rank badge **18/18**,
+  bell **24/24**. Numbers are identical to the live runs, so nothing regressed while the
+  comments work landed.
+- `scripts/audit-rank-ug24.mjs` could not have run anywhere with an empty feed: it looked
+  for `.rt` on `/community` and borrowed production's rows, so on today's site it waited
+  30 s and died. It now creates the row it measures (`54.2x20`, one `circle`, no CSS ring,
+  no animation, no mobile overflow) and deletes it again, asserting `posts 0→0`.
+- Live-build note for whoever deploys next: `https://ch.4kun.top/api/v1/health` answered
+  `build.commit=a10d8c1` at 13:45, and GitHub has no such commit (`422 No commit found`).
+  The CI deploy job for `9d4a5a9` verified live as `9d4a5a9` at 13:31:32Z, so a build from
+  an unpushed checkout was uploaded on top of it about then. Nothing in this session's
+  commits changes runtime, so it does not hide the comments fix, but the next `main` push
+  will re-deploy from git and put the invariant back. **Do not** deploy from a local
+  checkout: CI's `verify-deploy` step is the only thing that keeps live and `main` equal.

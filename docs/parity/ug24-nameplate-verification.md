@@ -166,3 +166,20 @@ What the deployment itself can answer is answered by
 7/7. The probe only applies the on/off rule to plates inside the viewport, which is
 what the visibility guard promises; an off-screen plate that keeps shining would be
 a bug, an on-screen one that stays dark is the one this item was about.
+
+## 2026-12-23 — re-run on the built artifact
+
+`audit-nameplate-ug24.mjs` **54/54**, `audit-live-anon-ug24.mjs` **7/7**, and
+`audit-rank-ug24.mjs` **18/18**, all against the `ADAPTER=node` artifact served from
+`/tmp` with `HUMAN_CHECK=off` and a scratch `REANIME_DATA_DIR` (recipe in
+`ug17-verification.md`). The nameplate numbers are unchanged from the live run: same
+phase per name (`-1575 ms`, `-3375 ms`), two names out of lockstep, animations on the
+`175 ms` grid, `advanced=650` over the watch window, `on true→false→true` when the row
+leaves the viewport, and the shop preview phased from the member's own name.
+
+The rank badge probe was the one that could not run at all: it looked for `.rt` on
+`/community` and borrowed whatever row production had. With the feed empty it timed out
+after 30 s. It now writes its own row, measures the badge at both viewports
+(`54.2x20` at Basic, one `circle`, no CSS ring, no animation), and deletes the row,
+asserting `posts 0→0`. That also makes it usable against the real site, where the feed
+is empty and the badge cannot otherwise be seen.

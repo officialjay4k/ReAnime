@@ -87,3 +87,14 @@ when the current tab has nothing unread to show.
 - The header badge polls every 60 s and on window focus (`src/routes/+layout.svelte`).
   A notice that arrives while the tab is open appears at the next poll; the reference
   capture does not show a socket, so no push channel was added.
+
+## 2026-12-23 — re-run on the built artifact
+
+`audit-notifications-ug25.mjs` **24/24** on the `ADAPTER=node` artifact with a scratch
+store. It builds every row it measures: a peer signs up, likes and comments on the
+probe's post, the probe replies, and the badge is read against the API at each step
+(`badge=4 api=4` → open one row → `3`/`3` → reopen → two dots left). The bell opens on
+the folder holding the unread rows (`tab=Community`), Escape closes it and returns focus
+to the button (`focus=3 unread Notifications alt+T`), and it never stacks with the
+account menu (`opened=1 afterUserMenu=0`). Production rows are counted before and after
+(`count 1 → 1`).
