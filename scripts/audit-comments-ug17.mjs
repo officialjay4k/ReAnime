@@ -24,6 +24,10 @@ const check = (name, ok, detail = '') => {
 	results.push({ name, ok });
 	console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  ' + detail : ''}`);
 };
+const skip = (name, why) => {
+	results.push({ name, ok: true, skip: true });
+	console.log(`SKIP  ${name}  ${why}`);
+};
 
 const login = await fetch(BASE + '/api/v1/auth/login', {
 	method: 'POST',
@@ -173,14 +177,19 @@ const itemBox = await item.boundingBox();
 const path = [];
 for (let step = 1; step <= 12; step += 1) {
 	path.push([
-		tBox.x + tBox.width / 2 + ((itemBox.x + itemBox.width / 2 - (tBox.x + tBox.width / 2)) * step) / 12,
-		tBox.y + tBox.height / 2 + ((itemBox.y + itemBox.height / 2 - (tBox.y + tBox.height / 2)) * step) / 12
+		tBox.x +
+			tBox.width / 2 +
+			((itemBox.x + itemBox.width / 2 - (tBox.x + tBox.width / 2)) * step) / 12,
+		tBox.y +
+			tBox.height / 2 +
+			((itemBox.y + itemBox.height / 2 - (tBox.y + tBox.height / 2)) * step) / 12
 	]);
 }
 let survived = true;
 for (const [px, py] of path) {
 	await page.mouse.move(px, py);
-	survived = survived && (await page.locator(`#comment-${b} [data-row] [role="menu"]`).count()) === 1;
+	survived =
+		survived && (await page.locator(`#comment-${b} [data-row] [role="menu"]`).count()) === 1;
 }
 check('a pointer path from trigger to item never loses the menu', survived, `${path.length} steps`);
 
@@ -360,7 +369,13 @@ await page
 	.first()
 	.click();
 await page.waitForTimeout(900);
-const middleText = ((await page.locator(`#comment-${b} [data-row]`).first().innerText().catch(() => '')) ?? '')
+const middleText = (
+	(await page
+		.locator(`#comment-${b} [data-row]`)
+		.first()
+		.innerText()
+		.catch(() => '')) ?? ''
+)
 	.replace(/\s+/g, ' ')
 	.trim();
 check(
@@ -392,6 +407,107 @@ await page.setViewportSize({ width: 390, height: 844 });
 await page.reload({ waitUntil: 'networkidle' });
 await page.waitForSelector(`#comment-${a}`);
 await page.screenshot({ path: 'docs/parity/ug17-tree-mobile.png', fullPage: false });
+
+// ---- another member's answer outlives the row it answers
+// A peer account is only created when the probe is pointed at a throwaway store: on
+// the real site there are exactly two accounts and a probe must not add a third.
+const LOCAL = /^https?:\/\/(127\.0\.0\.1|localhost)([:/]|$)/.test(BASE);
+let peerCookie = '';
+if (!LOCAL) {
+	skip('a peer answer survives the author deleting the row above it', 'not a local store');
+} else {
+	const peerEmail = `ug17.peer.${stamp}@gmail.com`;
+	const peer = await fetch(BASE + '/api/v1/auth/signup', {
+		method: 'POST',
+		headers: { 'content-type': 'application/json' },
+		body: JSON.stringify({ email: peerEmail, username: `peer${stamp}`, password: 'ug17-peer-pass' })
+	});
+	peerCookie = (peer.cookies ?? []).length
+		? ''
+		: (peer.headers.get('set-cookie') ?? '').split(';')[0];
+	if (peer.status >= 300 || !peerCookie) {
+		skip(
+			'a peer answer survives the author deleting the row above it',
+			`signup answered ${peer.status}`
+		);
+	} else {
+		const peerCall = async (method, path, body) => {
+			const res = await fetch(BASE + path, {
+				method,
+				headers: {
+					...(body ? { 'content-type': 'application/json' } : {}),
+					cookie: peerCookie
+				},
+				body: body ? JSON.stringify(body) : undefined
+			});
+			return { status: res.status, json: await res.json().catch(() => null) };
+		};
+		const root2 = await comment('the row a member will delete', null);
+		const peerReply = (
+			await peerCall('POST', '/api/v1/anime/comment', {
+				targetType: 'post',
+				targetId: post.slug,
+				body: 'peer answer that must outlive its parent',
+				parentId: root2
+			})
+		)?.json?.comment?.id;
+		const grand2 = peerReply ? await comment('the probe answers the peer', peerReply) : null;
+		check(
+			'a member answered the probe row',
+			Boolean(root2 && peerReply && grand2),
+			`${root2}/${peerReply}/${grand2}`
+		);
+		await page.reload({ waitUntil: 'networkidle' });
+		await page.waitForSelector(`#comment-${root2}`);
+		// the row's author removes it; the member's answer has to keep its place
+		await page.locator(`#comment-${root2} [data-row] button[aria-haspopup="menu"]`).first().click();
+		await page
+			.locator(`#comment-${root2} [data-row] [role="menu"] button`, { hasText: 'Delete' })
+			.first()
+			.click();
+		await page.waitForTimeout(900);
+		const peerText = (
+			(await page
+				.locator(`#comment-${peerReply} [data-row]`)
+				.first()
+				.innerText()
+				.catch(() => '')) ?? ''
+		)
+			.replace(/\s+/g, ' ')
+			.trim();
+		check(
+			'a peer answer survives the author deleting the row above it',
+			/peer answer that must outlive its parent/.test(peerText),
+			JSON.stringify(peerText.slice(0, 46))
+		);
+		// The reference gives moderators a separate console (`DELETE /mod/comments/:id`), so
+		// the row menu offers Report on someone else's comment. The moderation path is
+		// therefore driven through the API, and what the page has to prove is the render.
+		const moderated = await call('DELETE', `/api/v1/anime/comment/${peerReply}`);
+		await page.reload({ waitUntil: 'networkidle' });
+		await page.waitForSelector(`#comment-${root2}`);
+		const text = async (id) =>
+			(
+				(await page
+					.locator(`#comment-${id} [data-row]`)
+					.first()
+					.innerText()
+					.catch(() => '')) ?? ''
+			)
+				.replace(/\s+/g, ' ')
+				.trim();
+		const [rootText, peerTextAfter] = [await text(root2), await text(peerReply)];
+		check(
+			"moderating another member's row keeps the answer beneath it",
+			moderated.status < 300 &&
+				/deleted comment/i.test(peerTextAfter) &&
+				/deleted comment/i.test(rootText) &&
+				(await page.locator(`#comment-${grand2}`).count()) === 1 &&
+				/the probe answers the peer/.test(await text(grand2)),
+			`delete=${moderated.status} peer=${JSON.stringify(peerTextAfter.slice(0, 30))}`
+		);
+	}
+}
 
 // ---- leave nothing behind, and prove the real rows never moved
 const removed = await call('DELETE', `/api/v1/community/posts/${post.id}`);

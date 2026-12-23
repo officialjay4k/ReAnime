@@ -6250,3 +6250,22 @@ the failover its probe window; the server row fills in after a late resolve).
   paused-viewer/source-swap player fix as `e6310a0` while this one was running), so pull
   before pushing and expect the concurrency group to cancel in-flight runs on a newer
   push.
+
+## 2026-12-23 (ug000017 — the guarantee now includes another member's answers)
+
+- The four faults on the card (tree, delete semantics, More hitbox, one-vote, one popup)
+  already passed on a fresh store, so the gap was proof and coverage, not code.
+  `scripts/audit-comments-ug17.mjs` grew three checks that need a second account: a peer
+  answers the probe's row, the probe deletes the row it owns, and the peer's answer has
+  to still be there; then the probe deletes the peer's row through the API and both
+  tombstones plus the depth-3 body have to survive a reload. **28/28** on the built
+  `ADAPTER=node` artifact served from `/tmp`.
+- The peer account is only created when the base URL is loopback; against the real site
+  the probe prints `SKIP`, because the site must keep exactly two accounts.
+- Reference fact confirmed while writing those checks: the row menu is Edit/Delete on
+  your own comment and Report on anyone else's in the reference too — moderators work
+  from the console (`DELETE /api/v1/mod/comments/{id}`), so the probe drives moderation
+  through the API and asserts the render.
+- Fresh shots `docs/parity/ug17-tree-desktop.png` (two tombstones with live answers) and
+  `ug17-tree-mobile.png`; recipe and the 28-row table in `docs/parity/ug17-verification.md`.
+- Next up: ug000024 (nameplate green dot) and ug000025 (bell count + social alerts).
