@@ -18,12 +18,11 @@ const characters = (
 		data: rows.map((row, index) => ({
 			id: String(index),
 			attributes: { role: row.role },
-			relationships: { character: { data: { id: `c${index}` } } }
+			relationships: { character: { data: { id: String(1000 + index) } } }
 		})),
 		included: rows.map((row, index) => ({
-			id: `c${index}`,
+			id: String(1000 + index),
 			attributes: {
-				id: 1000 + index,
 				canonicalName: row.name,
 				names: { en: row.name, ja_jp: row.native ?? '' },
 				image: { original: row.image ?? `https://example.test/${index}.jpg` }
@@ -55,6 +54,8 @@ describe('remoteCast', () => {
 			['Shinoa Hiiragi', 'SUPPORTING']
 		]);
 		expect(cast?.characters[0].native_name).toBe('百夜優一郎');
+		// Kitsu's resource id keeps rows keyed the way the reference keys them.
+		expect(cast?.characters[0].id).toBe(1000);
 		// Kitsu's castings endpoint is broken, so a row must not claim an actor.
 		expect(cast?.characters[0].voice_actors).toEqual([]);
 	});

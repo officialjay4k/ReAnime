@@ -324,9 +324,15 @@
 		}
 	}
 
-	const castRows = $derived(
-		characters.filter((c: any) => (c.voice_actors ?? []).some((v: any) => v.language === language))
-	);
+	// Cast rows carry the actor for the chosen language. A source that names characters
+	// without actors (Kitsu answers when AniList refuses this deployment) still has a cast,
+	// so a language with no matches falls back to every character rather than an empty tab.
+	const castRows = $derived.by(() => {
+		const matching = characters.filter((c: any) =>
+			(c.voice_actors ?? []).some((v: any) => v.language === language)
+		);
+		return matching.length ? matching : characters;
+	});
 
 	function selectTab(index: number) {
 		tab = index;

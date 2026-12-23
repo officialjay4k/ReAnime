@@ -422,9 +422,10 @@ export async function remoteCast(
 	const included = new Map<string, any>((body?.included ?? []).map((node: any) => [node.id, node]));
 	const characters = (body?.data ?? [])
 		.map((link: any) => {
-			const attributes = included.get(link?.relationships?.character?.data?.id)?.attributes ?? {};
+			const resource = included.get(link?.relationships?.character?.data?.id);
+			const attributes = resource?.attributes ?? {};
 			return {
-				id: Number(attributes.id ?? 0) || 0,
+				id: Number(resource?.id ?? 0) || 0,
 				name: attributes.canonicalName ?? attributes.names?.en ?? '',
 				native_name: attributes.names?.ja_jp ?? '',
 				image: attributes.image?.original ?? attributes.image?.large ?? '',
@@ -434,6 +435,8 @@ export async function remoteCast(
 		})
 		.filter((character: any) => character.name && character.image);
 	if (!characters.length) return null;
+	// The reference lists mains first; Kitsu hands them back in its own order.
+	characters.sort((a: any, b: any) => Number(b.role === 'MAIN') - Number(a.role === 'MAIN'));
 	const cast = { characters, languages: [] };
 	rememberCast(id, cast);
 	return cast;
