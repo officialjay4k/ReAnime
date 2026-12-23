@@ -9,29 +9,29 @@ Screenshots: `docs/reanime-notes/profile-1440.png`, `profile-390.png`,
 
 ## Matched in this pass
 
-| Piece | Reference | Before | Now |
-|---|---|---|---|
-| Banner height | 208 / 256 / 320 / 384px by breakpoint | flat 330px | same breakpoints |
-| Banner light | two blurred radial fields (primary left, indigo→violet right), faint grid, vignette | star dots + flat fade | light fields + 48px grid + vignette |
-| Avatar | 96 / 112 / 144px, 4px #070707 ring | 112px flat | responsive, ring |
-| Level badge | hexagon svg 36×42, silver gradient, cyan stroke, LV over number | 28px rounded pill | hexagon crest, hover scale 1.03 |
-| Stats row | 3 columns: Completed / Watching / Planning | 5 columns (added Episode, Day) | 3 columns |
-| Watchlist header | title left, count right | count inline after title | title left, count right |
-| Card grid | 2 / 3 / 4 / 5 / 6 columns | auto-fill minmax(130px) → 8 columns at 1440 | explicit breakpoint columns |
-| Card hover | `-translate-y-1`, 200ms | none | same |
-| Tabs | 6px 12px, radius 5.76px, 12px/500, gap 6px | already matched | verified unchanged |
-| Stats modal panel | 360px, p-8, 1px rule with skew accent, arc + dot texture, `LVL` tag | 380px, dashed rule, bracket corners, `LV` tag | 360px, accent rule, 44px tools, arc + dots, `LVL` |
-| Footer clearance | chat bar sits above the footer | bar overlapped footer | page reserves 64px |
+| Piece             | Reference                                                                           | Before                                        | Now                                               |
+| ----------------- | ----------------------------------------------------------------------------------- | --------------------------------------------- | ------------------------------------------------- |
+| Banner height     | 208 / 256 / 320 / 384px by breakpoint                                               | flat 330px                                    | same breakpoints                                  |
+| Banner light      | two blurred radial fields (primary left, indigo→violet right), faint grid, vignette | star dots + flat fade                         | light fields + 48px grid + vignette               |
+| Avatar            | 96 / 112 / 144px, 4px #070707 ring                                                  | 112px flat                                    | responsive, ring                                  |
+| Level badge       | hexagon svg 36×42, silver gradient, cyan stroke, LV over number                     | 28px rounded pill                             | hexagon crest, hover scale 1.03                   |
+| Stats row         | 3 columns: Completed / Watching / Planning                                          | 5 columns (added Episode, Day)                | 3 columns                                         |
+| Watchlist header  | title left, count right                                                             | count inline after title                      | title left, count right                           |
+| Card grid         | 2 / 3 / 4 / 5 / 6 columns                                                           | auto-fill minmax(130px) → 8 columns at 1440   | explicit breakpoint columns                       |
+| Card hover        | `-translate-y-1`, 200ms                                                             | none                                          | same                                              |
+| Tabs              | 6px 12px, radius 5.76px, 12px/500, gap 6px                                          | already matched                               | verified unchanged                                |
+| Stats modal panel | 360px, p-8, 1px rule with skew accent, arc + dot texture, `LVL` tag                 | 380px, dashed rule, bracket corners, `LV` tag | 360px, accent rule, 44px tools, arc + dots, `LVL` |
+| Footer clearance  | chat bar sits above the footer                                                      | bar overlapped footer                         | page reserves 64px                                |
 
 ## Still different, and why
 
-| Piece | Reference | Ours | Status |
-|---|---|---|---|
-| Christmas mode | freezes the page and covers the viewport with a winter card (frost fronds, snowflake, `MERRY CHRISTMAS`) plus falling snow | falling snow only | not built; the winter card art is a reference asset and the freeze needs a page snapshot |
-| Name treatment | `tier-trophy-silver` gradient on the h1 for Silver tier | flat white | tier classes exist for some tiers, not wired to the h1 |
-| Radar values | `T-0` chips with a filled pentagon | `▾ n` chips, faint fill | glyph differs; values are real for both |
-| Rail | floating rail, 4rem, active item pill | same structure | visually equivalent |
-| Watchlist content | 9 anime, 2 watching, 6 planning | 1 anime (real account) | data difference, not layout |
+| Piece             | Reference                                                                                                                  | Ours                                                       | Status                                                                                                                      |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Christmas mode    | freezes the page and covers the viewport with a winter card (frost fronds, snowflake, `MERRY CHRISTMAS`) plus falling snow | falling snow only                                          | not built; the winter card art is a reference asset and the freeze needs a page snapshot                                    |
+| Name treatment    | `tier-trophy-silver` gradient on the h1 for Silver tier                                                                    | gradient-clipped text, stroke and glow via `tier-trophy-*` | wired; the level-1 account shows `tier-trophy-basic`, silver starts at 20. Computed style in `ug028-open-items-verified.md` |
+| Radar values      | `T-0` chips with a filled pentagon                                                                                         | `▾ n` chips, faint fill                                    | glyph differs; values are real for both                                                                                     |
+| Rail              | floating rail, 4rem, active item pill                                                                                      | same structure                                             | visually equivalent                                                                                                         |
+| Watchlist content | 9 anime, 2 watching, 6 planning                                                                                            | 1 anime (real account)                                     | data difference, not layout                                                                                                 |
 
 ## Notes on honesty of the comparison
 
@@ -39,25 +39,24 @@ Ours is a real account with one real watchlist row, so empty-state spacing is ex
 on our side and not on the reference's. Every number on both pages comes from the
 account it belongs to; nothing is seeded.
 
-
 ## Measured pass, 2026-12-21 (1366 × 668, reference signed in)
 
 Both pages measured with `getBoundingClientRect()` at scroll 0, and both screenshots
 taken in the same browser so the numbers compare directly.
 
-| Element | Reference | Ours | Verdict |
-|---|---|---|---|
-| Banner box | `[64, 0, 1292, 384]` | `[64, 0, 1292, 384]` | identical |
-| Banner texture | 20px dot matrix, `rgba(255,255,255,.12)`, layer `opacity .4` | same | identical |
-| Banner light | two circles: primary 32×28rem `0.30` blur 90, indigo 34×30rem `0.25` blur 100 | same sizes and opacities | identical |
-| Avatar | 144px, 4px `#070707` ring, top at 306 | 144px, same ring, top at 306 | identical |
-| Level crest | 38×44 at x 155 | 38×44 at x 155 | identical |
-| Name | 30px/800, tier plate, y 300 | 30px/800, tier plate, y 306 | 6px lower |
-| Handle | 14px/600, zinc-200 | 14px/600, zinc-200 | identical |
-| Stats counts | 30px/700 at y 397 | 30px/700 at y 397 | identical |
-| Stats labels | 10px/700, 0.5px tracking, zinc-300, drop shadow | same | identical |
-| Stats columns | 67 / 59 / 58 wide, 48px apart | 67 wide, 48px apart | identical |
-| Rail items | 13, including `Support` | 13, same order | identical |
+| Element        | Reference                                                                     | Ours                         | Verdict   |
+| -------------- | ----------------------------------------------------------------------------- | ---------------------------- | --------- |
+| Banner box     | `[64, 0, 1292, 384]`                                                          | `[64, 0, 1292, 384]`         | identical |
+| Banner texture | 20px dot matrix, `rgba(255,255,255,.12)`, layer `opacity .4`                  | same                         | identical |
+| Banner light   | two circles: primary 32×28rem `0.30` blur 90, indigo 34×30rem `0.25` blur 100 | same sizes and opacities     | identical |
+| Avatar         | 144px, 4px `#070707` ring, top at 306                                         | 144px, same ring, top at 306 | identical |
+| Level crest    | 38×44 at x 155                                                                | 38×44 at x 155               | identical |
+| Name           | 30px/800, tier plate, y 300                                                   | 30px/800, tier plate, y 306  | 6px lower |
+| Handle         | 14px/600, zinc-200                                                            | 14px/600, zinc-200           | identical |
+| Stats counts   | 30px/700 at y 397                                                             | 30px/700 at y 397            | identical |
+| Stats labels   | 10px/700, 0.5px tracking, zinc-300, drop shadow                               | same                         | identical |
+| Stats columns  | 67 / 59 / 58 wide, 48px apart                                                 | 67 wide, 48px apart          | identical |
+| Rail items     | 13, including `Support`                                                       | 13, same order               | identical |
 
 What still differs, and why:
 
@@ -82,15 +81,15 @@ day (`extract-2026-12-21/shots/profile-1440.png`) shows the same page.
 
 Geometry parity, reference vs ours at 1440:
 
-| element | reference | ours |
-| --- | --- | --- |
-| avatar | 144×144 at (139, 304) | same |
-| level crest | 38×44 at (192, 414) | same |
-| name | 30 px/800 at (307, 300) | same |
-| XP bar | 219×6 at (307, 413) | same |
-| folder pills | 28 px high at y=532, radius 5.76 | same |
-| card | 189×312, cover 189×252, radius 7.2 | same |
-| card title | 13 px/500 at (155, 865) | same |
+| element        | reference                            | ours |
+| -------------- | ------------------------------------ | ---- |
+| avatar         | 144×144 at (139, 304)                | same |
+| level crest    | 38×44 at (192, 414)                  | same |
+| name           | 30 px/800 at (307, 300)              | same |
+| XP bar         | 219×6 at (307, 413)                  | same |
+| folder pills   | 28 px high at y=532, radius 5.76     | same |
+| card           | 189×312, cover 189×252, radius 7.2   | same |
+| card title     | 13 px/500 at (155, 865)              | same |
 | header figures | 30 px/700, row 280 px wide at x=1076 | same |
 
 At 390: name 24 px at y=272, pills at y=523, cards 166×281 at (16, 592) — all
@@ -118,12 +117,12 @@ Still open:
 ## The `h1` width "mismatch" was the username length, not the typography
 
 Task B listed a 102 px vs 162 px `h1` at 768 and 79 px vs 128 px at 390. Comparing
-the two pages with the *same* string in the heading settles it:
+the two pages with the _same_ string in the heading settles it:
 
-| width | reference `h1` | ours `h1` |
-| --- | --- | --- |
-| 390 | 72 × 32, 24 px | 72 × 32, 24 px |
-| 768 | 91 × 36, 30 px | 91 × 36, 30 px |
+| width | reference `h1` | ours `h1`      |
+| ----- | -------------- | -------------- |
+| 390   | 72 × 32, 24 px | 72 × 32, 24 px |
+| 768   | 91 × 36, 30 px | 91 × 36, 30 px |
 
 Both headings carry the same class list
 (`text-2xl font-extrabold tracking-tight drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)] sm:text-3xl tier-trophy-basic`),

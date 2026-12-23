@@ -6175,3 +6175,20 @@ the failover its probe window; the server row fills in after a late resolve).
   of them; `qzwxjkvbn` matches none, and the page says so (894 chars).
 - Reruns after the change: pages 18/18, settings 19/19, console sweep clean, targets
   0 under 44 px across nine routes, vitest 676/676, build 0.
+
+## 2026-12-23 (ug000028 — the two open items were checked, not missing)
+
+- `/random` and `/@<user>` were carried as open since the 21st with no definition of
+  what was missing. Probed both on `4564023`: `/random` rolls and lands on a real
+  anime detail in all three engines, and `/@J5rdyn` / `/@owner` render the full public
+  profile for a fresh account with the real empty watchlist state. `/u/<name>` 404s,
+  which matches the reference having no alias either.
+- One real defect in the record: `PROFILE.md` still said the tier gradient was not
+  wired to the `h1`. It is — computed style shows transparent colour, `clip: text`,
+  the `tier-trophy-basic` gradient, 1 px stroke and a green glow for this level-1
+  account. Row corrected; the evidence is in `docs/parity/ug028-open-items-verified.md`.
+- Cross-browser smoke re-run with all three engines installed (webkit needs
+  `npx playwright install firefox webkit` plus `install-deps webkit` here). The only
+  per-engine difference is a webkit console line for AniList covers that exist only as
+  `medium`, which `posterFallback` recovers; recorded in `ACCESSIBILITY.md`.
+- Numbers: axe 0 critical, pages 18/18, settings 19/19, vitest 676/676, tsc 0, build 0.
