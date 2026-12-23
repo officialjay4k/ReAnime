@@ -114,6 +114,7 @@ import {
 	episodesFor,
 	nextAiring,
 	currentUser,
+	sessionSource,
 	createSession,
 	createSessionDurable,
 	SessionWriteError,
@@ -946,11 +947,15 @@ const testAccountDelete: Handler = (ctx) => {
 const getUser: Handler = (ctx) => {
 	const session = currentUser(ctx.cookies);
 	if (!session) return json({ success: false, user: null }, { status: 401 });
-	return ok({
+	const body: Record<string, unknown> = {
 		success: true,
 		session: { sessionId: uid(10), userId: session.user.id },
 		user: selfUser(session.user)
-	});
+	};
+	// ?debug=1 says where the cookie resolved, which is how a session that outlives
+	// its row becomes visible instead of looking like a working sign-in.
+	if (ctx.url.searchParams.get('debug') === '1') body.session_source = sessionSource(ctx.cookies);
+	return ok(body);
 };
 
 const getSettings: Handler = (ctx) => {

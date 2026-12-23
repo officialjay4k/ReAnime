@@ -194,3 +194,9 @@ export const forgetSession = (token: string): void => {
 };
 
 export const cachedSession = (token: string): SessionRow | undefined => cache.get(token)?.row;
+
+/** How long ago this isolate last resolved the token, which is what expires it. */
+export const cachedSessionAge = (token: string): number | null => {
+	const hit = cache.get(token);
+	return hit ? Date.now() - hit.at : null;
+};
