@@ -371,8 +371,7 @@ search field, the filter chip, the suggestion links, the hero buttons — a line
 order with no trap, wrapping back to the skip link after the last control.
 
 **axe.** `npm run a11y:sweep` now drives `scripts/axe-audit.mjs` over 26 routes at
-1440 and 390 with the WCAG 2.0/2.1/2.2 A+AA tags, emulating a touch pointer at
-390. 52 of 53 page-widths are clean. Eight defects were fixed (primary badge
+1440 and 390 with the WCAG 2.0/2.1/2.2 A+AA tags, emulating a touch pointer at 390. 52 of 53 page-widths are clean. Eight defects were fixed (primary badge
 contrast, password-reveal target, two register-panel labels, the half-star rating
 targets, the watch relations counter, the prefs override label, the XP chart axis
 and the schedule episode label), and two click-swallowing overlays on poster cards
@@ -384,3 +383,11 @@ the 28px corner action on a 60px poster reports 18px unobscured at 390.
 `eslint .` reports 0 errors (it now ignores `playwright-report/`,
 `test-results/` and the verbatim upstream bundles under `src/lib/vendor/`), and
 both the Node and Cloudflare builds exit 0.
+
+## Addendum — 2026-12-23
+
+See `FINAL_REPORT-addendum-2026-12-23.md`: deploys now run from CI after the `verify`
+job and are checked against the live `build.commit`, 664 commits landed since the 19th
+(playback, XP, comments, search, accessibility, schedule, plates, Christmas, bell,
+shop, leaderboard, watch2gether), and the current numbers are 676 tests in 99 files,
+tsc 0, eslint 0, both builds 0, axe 0 critical with two serious kept on purpose.

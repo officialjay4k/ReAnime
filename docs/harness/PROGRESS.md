@@ -6192,3 +6192,18 @@ the failover its probe window; the server row fills in after a late resolve).
   per-engine difference is a webkit console line for AniList covers that exist only as
   `medium`, which `posterFallback` recovers; recorded in `ACCESSIBILITY.md`.
 - Numbers: axe 0 critical, pages 18/18, settings 19/19, vitest 676/676, tsc 0, build 0.
+
+## 2026-12-23 (ug000029 — the final report catches up with the week)
+
+- `FINAL_REPORT.md` ended on 2026-12-19 with the cutover blocked. Appended
+  `FINAL_REPORT-addendum-2026-12-23.md`: the deploy path as it actually runs now
+  (`verify` → `deploy`, `wrangler deploy`, `verify-deploy.mjs` comparing the live
+  `build.commit` to `$GITHUB_SHA`), what 664 commits since the 19th added by theme,
+  the four playback defects with the commit that fixed them, the measured numbers on
+  `78db252`, the two axe findings kept on purpose, the cross-engine differences, and
+  the four parity gaps that remain with their reasons.
+- One honest exception recorded in it: `scripts/audit-console.mjs` needs a session and
+  the Postgres store holds only the two real accounts, so the signed-in console sweep
+  was not re-run here; the addendum says that instead of reporting green.
+- Re-measured while writing it: eslint 0 errors (69 warnings), build 0, live
+  `/api/v1/health` = `78db252`.
