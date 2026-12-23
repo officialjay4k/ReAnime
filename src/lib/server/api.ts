@@ -3315,13 +3315,20 @@ const commentsFor = (
 		// nor a local account has nobody to attribute it to, so it is not shown as a comment.
 		(c) => c.target_type === targetType && c.target_id === targetId && !c.hidden && isAttributed(c)
 	);
-	const repliesOf = (id: string) =>
-		rows
-			.filter((c) => c.parent_id === id)
-			.sort((a, b) => +new Date(a.created_at) - +new Date(b.created_at));
+	const childrenOf = (id: string) => rows.filter((c) => c.parent_id === id);
+	// A reply can be answered, so the thread under a root is a tree.
+	// Flattening it would draw a grandchild beside its parent instead of under it.
+	const treeOf = (id: string, seen = new Set<string>()): unknown[] =>
+		childrenOf(id)
+			.filter((child) => !seen.has(child.id))
+			.map((child) => {
+				seen.add(child.id);
+				const replies = treeOf(child.id, seen);
+				return { ...commentShape(child, viewer), reply_count: replies.length, replies };
+			});
 	// `parent_id` expands one comment's replies, which is how upstream serves them.
 	if (parentId) {
-		const thread = repliesOf(parentId);
+		const thread = childrenOf(parentId);
 		const slice = thread.slice((page - 1) * 15, page * 15);
 		return {
 			success: true,
@@ -3348,7 +3355,7 @@ const commentsFor = (
 	const perPage = 15;
 	const slice = sorted.slice((page - 1) * perPage, page * perPage);
 	const comments = slice.map((c) => {
-		const replies = repliesOf(c.id).map((r) => commentShape(r, viewer));
+		const replies = treeOf(c.id);
 		return { ...commentShape(c, viewer), reply_count: replies.length, replies };
 	});
 	return {

@@ -6,6 +6,7 @@
 	import Avatar from '$lib/components/Avatar.svelte';
 	import RankTag from '$lib/components/RankTag.svelte';
 	import Markdown from '$lib/components/Markdown.svelte';
+	import { fly } from 'svelte/transition';
 	import '$lib/vendor/rank-tag.css';
 	import '$lib/vendor/ranked-name.css';
 
@@ -130,7 +131,7 @@
 		const data = await res.json().catch(() => null);
 		const apply = (c: any) =>
 			c.id === editingId ? { ...c, ...(data?.comment ?? { body: editBody }) } : c;
-		items = items.map((c) => ({ ...apply(c), replies: (c.replies ?? []).map(apply) }));
+		items = mapTree(items, apply);
 		editingId = null;
 	}
 
@@ -142,9 +143,11 @@
 			toasts.push('Comment', 'Could not delete that comment.', 'error');
 			return;
 		}
-		items = items
-			.filter((c) => c.id !== comment.id)
-			.map((c) => ({ ...c, replies: (c.replies ?? []).filter((r: any) => r.id !== comment.id) }));
+		const prune = (list: any[]): any[] =>
+			list
+				.filter((c) => c.id !== comment.id)
+				.map((c) => ({ ...c, replies: prune(c.replies ?? []) }));
+		items = prune(items);
 		if (!comment.parent_id) total = Math.max(0, total - 1);
 		openMenu = null;
 	}
@@ -164,7 +167,11 @@
 	 * flattening it would lose which row answers which, which is what the connector and
 	 * the "View N replies" toggle are drawn from.
 	 */
-	const rowsOf = (roots: any[]) => roots.flatMap((c) => [c, ...(c.replies ?? [])]);
+	/** Rebuilds a thread after a change, so a nested row is not left behind. */
+	const mapTree = (list: any[], fn: (c: any) => any): any[] =>
+		list.map((c) => fn({ ...c, replies: mapTree(c.replies ?? [], fn) }));
+
+	const rowsOf = (roots: any[]): any[] => roots.flatMap((c) => [c, ...rowsOf(c.replies ?? [])]);
 
 	async function load() {
 		loading = true;
@@ -191,39 +198,43 @@
 	}
 
 	/** The row a reply hangs off; a reply to a reply still joins the same thread. */
-	const rootOf = (id: string | null) =>
-		!id
-			? null
-			: (items.find((c) => c.id === id)?.id ??
-				items.find((c) => (c.replies ?? []).some((r: any) => r.id === id))?.id ??
-				id);
+	const rootOf = (id: string | null): string | null => {
+		if (!id) return null;
+		for (const root of items) {
+			if (root.id === id) return root.id;
+			if (rowsOf(root.replies ?? []).some((c: any) => c.id === id)) return root.id;
+		}
+		return id;
+	};
 
 	let repliesOpen = $state<Record<string, boolean>>({});
 
 	/**
-	 * Comments carry upstream's long relative form ("about 16 hours ago"), not the short
-	 * one the rest of the site uses, so they are formatted here from `created_at`.
+	 * The reference stamps a comment with the short form ("1s ago", "4m ago") and
+	 * keeps it counting, so a page left open shows a comment ageing instead of the
+	 * time it happened to be printed at.
 	 */
+	let clock = $state(Date.now());
+	$effect(() => {
+		const id = setInterval(() => (clock = Date.now()), 1000);
+		return () => clearInterval(id);
+	});
+
 	function relativeTime(iso?: string): string {
 		if (!iso) return '';
-		const seconds = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 1000));
-		const minute = 60;
-		const hour = 60 * minute;
-		const day = 24 * hour;
-		const month = 30 * day;
-		const year = 365 * day;
-		const plural = (n: number, unit: string) => `${n} ${unit}${n === 1 ? '' : 's'} ago`;
-		if (seconds < 30) return 'less than a minute ago';
-		if (seconds < 90) return '1 minute ago';
-		if (seconds < 45 * minute) return plural(Math.round(seconds / minute), 'minute');
-		if (seconds < 90 * minute) return 'about 1 hour ago';
-		if (seconds < 22 * hour) return `about ${plural(Math.round(seconds / hour), 'hour')}`;
-		if (seconds < 36 * hour) return '1 day ago';
-		if (seconds < 26 * day) return plural(Math.round(seconds / day), 'day');
-		if (seconds < 46 * day) return 'about 1 month ago';
-		if (seconds < 320 * day) return `about ${plural(Math.round(seconds / month), 'month')}`;
-		if (seconds < 548 * day) return 'about 1 year ago';
-		return `over ${plural(Math.max(1, Math.floor(seconds / year)), 'year')}`;
+		const seconds = Math.max(0, Math.round((clock - new Date(iso).getTime()) / 1000));
+		if (seconds < 60) return `${seconds}s ago`;
+		const minutes = Math.floor(seconds / 60);
+		if (minutes < 60) return `${minutes}m ago`;
+		const hours = Math.floor(minutes / 60);
+		if (hours < 24) return `${hours}h ago`;
+		const days = Math.floor(hours / 24);
+		if (days < 7) return `${days}d ago`;
+		const weeks = Math.floor(days / 7);
+		if (weeks < 5) return `${weeks}w ago`;
+		const months = Math.floor(days / 30);
+		if (months < 12) return `${months}mo ago`;
+		return `${Math.floor(days / 365)}y ago`;
 	}
 
 	async function reportComment(comment: any) {
@@ -303,16 +314,28 @@
 				// The list endpoint filters by episode, so the write has to name it or
 				// the comment is filed where nothing reads.
 				episode: targetType === 'episode' ? Number(episode) : undefined,
-				parentId: root ?? undefined,
+				parentId: parent ?? undefined,
 				body: body.trim(),
 				spoiler
 			});
-			if (root) {
-				// The answer hangs off its thread, and that thread opens so it is seen.
-				items = items.map((c) =>
-					c.id === root ? { ...c, replies: [...(c.replies ?? []), res.comment] } : c
-				);
-				repliesOpen = { ...repliesOpen, [root]: true };
+			if (parent) {
+				// The answer hangs off its row, and the rows above it open so it is seen.
+				const attach = (list: any[]): any[] =>
+					list.map((c) =>
+						c.id === parent
+							? {
+									...c,
+									reply_count: (c.reply_count ?? 0) + 1,
+									replies: [...(c.replies ?? []), res.comment]
+								}
+							: { ...c, replies: attach(c.replies ?? []) }
+					);
+				items = attach(items);
+				repliesOpen = {
+					...repliesOpen,
+					[parent]: true,
+					...(root && root !== parent ? { [root]: true } : {})
+				};
 			} else {
 				items = [res.comment, ...items];
 				total += 1;
@@ -344,10 +367,7 @@
 			disliked = res.isUnliked ? [...new Set([...disliked, id])] : disliked.filter((x) => x !== id);
 			const apply = (c: any) =>
 				c.id === id ? { ...c, likes: res.likes, dislikes: res.dislikes } : c;
-			items = items.map((c) => ({
-				...apply(c),
-				replies: (c.replies ?? []).map(apply)
-			}));
+			items = mapTree(items, (c) => apply(c));
 		} catch {
 			liked = before.liked;
 			disliked = before.disliked;
@@ -461,7 +481,7 @@
 					></textarea>
 					{#if preview && body.trim()}
 						<div
-							class="mt-2 rounded-lg border border-zinc-700/50 bg-zinc-900/40 px-3 py-2 text-sm text-zinc-200"
+							class="prose dark:prose-invert mt-2 max-w-none rounded-lg border border-zinc-700/50 bg-zinc-900/40 px-3 py-2 text-[0.875rem] leading-relaxed break-words text-zinc-200/90 @md:text-[0.93rem]"
 						>
 							<Markdown text={body} />
 						</div>
@@ -662,7 +682,7 @@
 			id="comment-{comment.id}"
 			class="comment-container group relative rounded-lg transition duration-1000"
 		>
-			{#if !isReply && (comment.replies ?? []).length}
+			{#if (comment.replies ?? []).length}
 				<div
 					class="absolute top-8 bottom-0 left-[0.75rem] z-0 w-px bg-zinc-800/80 @md:left-[1rem]"
 				></div>
@@ -830,7 +850,8 @@
 							</button>
 							{#if openMenu === comment.id}
 								<div
-									class="absolute top-full right-0 z-50 mt-1 min-w-[9.5rem] rounded-lg border border-zinc-800 bg-zinc-950 p-1 shadow-xl"
+									transition:fly={{ y: -6, duration: 140 }}
+									class="absolute top-full right-0 z-50 mt-1 min-w-[9.5rem] origin-top-right rounded-lg border border-zinc-800 bg-zinc-950 p-1 shadow-xl"
 									role="menu"
 								>
 									{#if session.user && session.user.id === comment.author_id}
@@ -904,7 +925,7 @@
 					</div>
 				</div>
 			</div>
-			{#if !isReply && (comment.replies ?? []).length}
+			{#if (comment.replies ?? []).length}
 				<div class="relative pt-2 ml-[0.75rem] pl-3 @md:ml-[1rem] @md:pl-6">
 					<div class="space-y-4">
 						<div class="relative pt-2">

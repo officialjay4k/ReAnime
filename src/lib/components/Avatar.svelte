@@ -35,13 +35,13 @@
 		<img
 			src={resolved}
 			{alt}
-			class="size-full object-cover {klass}"
+			class="size-full rounded-full object-cover {klass}"
 			loading="lazy"
 			onerror={() => (failed = true)}
 		/>
 	{:else}
 		<span
-			class="grid size-full place-items-center bg-gradient-to-br from-primary/25 to-primary/5 font-black uppercase text-primary {klass}"
+			class="grid size-full place-items-center rounded-full bg-gradient-to-br from-primary/25 to-primary/5 font-black uppercase text-primary {klass}"
 			style="font-size:{px}"
 			aria-hidden="true">{initial}</span
 		>

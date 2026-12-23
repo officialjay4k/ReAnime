@@ -75,34 +75,34 @@
 		toasts.push('Link copied', 'success');
 	}
 
-let optionsOpen = $state(false);
-let editing = $state(false);
-let editTitle = $state('');
-let editBody = $state('');
-let saving = $state(false);
+	let optionsOpen = $state(false);
+	let editing = $state(false);
+	let editTitle = $state('');
+	let editBody = $state('');
+	let saving = $state(false);
 
-function openEdit() {
-editTitle = String(thread?.title ?? '');
-editBody = String(thread?.content ?? '');
-editing = true;
-optionsOpen = false;
-}
+	function openEdit() {
+		editTitle = String(thread?.title ?? '');
+		editBody = String(thread?.content ?? '');
+		editing = true;
+		optionsOpen = false;
+	}
 
-async function saveEdit() {
-saving = true;
-const res = await fetch(`/api/v1/community/posts/${thread?.id ?? page.params.slug}`, {
-method: 'PATCH',
-headers: { 'content-type': 'application/json' },
-body: JSON.stringify({ title: editTitle, content: editBody })
-}).catch(() => null);
-saving = false;
-if (!res?.ok) {
-toasts.push('Edit failed', 'Could not save your changes.', 'error');
-return;
-}
-editing = false;
-location.reload();
-}
+	async function saveEdit() {
+		saving = true;
+		const res = await fetch(`/api/v1/community/posts/${thread?.id ?? page.params.slug}`, {
+			method: 'PATCH',
+			headers: { 'content-type': 'application/json' },
+			body: JSON.stringify({ title: editTitle, content: editBody })
+		}).catch(() => null);
+		saving = false;
+		if (!res?.ok) {
+			toasts.push('Edit failed', 'Could not save your changes.', 'error');
+			return;
+		}
+		editing = false;
+		location.reload();
+	}
 </script>
 
 <svelte:head>
@@ -146,10 +146,16 @@ location.reload();
 			<article class="rounded-xl border border-white/5 bg-white/[0.02] p-5 sm:p-6">
 				<header class="flex items-start gap-3">
 					<a
-						class="h-11 w-11 shrink-0 rounded-full border border-white/10 bg-zinc-800"
+						class="h-11 w-11 shrink-0 overflow-hidden rounded-full border border-white/10 bg-zinc-800"
 						href={`/@${thread?.author}`}
 					>
-						<Avatar src={avatar} name={thread?.author} frame={thread?.author_frame} size={44} />
+						<Avatar
+							src={avatar}
+							name={thread?.author}
+							frame={thread?.author_frame}
+							size={44}
+							class="rounded-full"
+						/>
 					</a>
 					<div class="min-w-0">
 						<div class="flex flex-wrap items-center gap-2">
@@ -200,8 +206,17 @@ location.reload();
 								bind:value={editBody}
 							></textarea>
 							<div class="flex justify-end gap-2">
-								<button type="button" class="rounded-md border border-white/10 px-3 py-1.5 text-xs font-semibold text-zinc-300" onclick={() => (editing = false)}>Cancel</button>
-								<button type="button" class="rounded-md bg-primary px-3 py-1.5 text-xs font-bold text-black disabled:opacity-60" disabled={saving} onclick={saveEdit}>Save changes</button>
+								<button
+									type="button"
+									class="rounded-md border border-white/10 px-3 py-1.5 text-xs font-semibold text-zinc-300"
+									onclick={() => (editing = false)}>Cancel</button
+								>
+								<button
+									type="button"
+									class="rounded-md bg-primary px-3 py-1.5 text-xs font-bold text-black disabled:opacity-60"
+									disabled={saving}
+									onclick={saveEdit}>Save changes</button
+								>
 							</div>
 						</div>
 					{/if}
@@ -250,7 +265,11 @@ location.reload();
 							class="flex items-center gap-1.5 rounded-full border border-white/10 px-3 py-1.5 text-xs font-semibold text-zinc-300 transition hover:border-white/25"
 						>
 							<svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"
-								><circle cx="8" cy="3" r="1.4" /><circle cx="8" cy="8" r="1.4" /><circle cx="8" cy="13" r="1.4" /></svg
+								><circle cx="8" cy="3" r="1.4" /><circle cx="8" cy="8" r="1.4" /><circle
+									cx="8"
+									cy="13"
+									r="1.4"
+								/></svg
 							>
 						</button>
 						{#if optionsOpen}
@@ -281,7 +300,8 @@ location.reload();
 										role="menuitem"
 										type="button"
 										class="block w-full px-3 py-1.5 text-left text-xs font-semibold text-zinc-300 hover:bg-white/5"
-										onclick={() => toasts.push('Reported', 'Thanks, a moderator will look at it.', 'success')}
+										onclick={() =>
+											toasts.push('Reported', 'Thanks, a moderator will look at it.', 'success')}
 										>Report Post</button
 									>
 								{/if}
