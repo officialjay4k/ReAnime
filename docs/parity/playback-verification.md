@@ -171,3 +171,50 @@ Live serves `b682371` (`build.commit` from `GET /api/v1/health`), and a signed-i
 smoke on that build played episode 1 at 1080p with the playhead advancing across
 two samples. Documentation-only pushes do not produce a deployment, so the
 running commit can trail `main`; read `build.commit` before quoting a SHA.
+
+## 2026-12-23 — Continuous sweep: 17 cases, and the 500 behind "Unknown Title"
+
+A Playwright sweep (`.tmp/audit4.mjs`, 17 cases, each in a fresh context) ran
+against the worker at 1440 and 390. It found three defects and one stale-cache
+illusion.
+
+### Fixed
+
+1. **A paused viewer was started by a failover.** Picking another server while
+   paused looked correct only because the swap's own pause looked like intent.
+   The page now reads the player's intent (`onPlaybackStateChange`'s third
+   argument, which ignores the pause a swap causes on an unbuffered element)
+   instead of `video.paused`.
+2. **A chosen rendition was forgotten by a failover.** `VideoPlayer` now keeps
+   the level in `ch_quality` beside `ch_volume` and the subtitle keys, so a
+   remount lands on the same rendition; the manifest loads one retry at an 8 s
+   timeout, so a dead host reaches the ladder sooner.
+3. **`/api/v1/watch` answered 500 under load** — *the* serious one. Three
+   module-level caches handed one request's promise to another (`race.ts`'s
+   in-flight resolve, `news-feed.ts`'s refresh, `db.ts`'s `initStore`,
+   `refreshStore` and `flush`). Workers refuse to settle a promise outside the
+   request that created it, so the second caller failed immediately with
+   "This promise was created by a request that has since ended". The watch page
+   turns that into `anime: null`, so it rendered **Unknown Title** with an empty
+   id, hit `/api/v1/watch//presence` 404s and spun on "Gathering providers.."
+   forever. Every cache now holds plain data and each caller waits on its own
+   timers; a leader that dies costs a duplicate read, not a failed request.
+
+### Harness corrections (these were test bugs, not player bugs)
+
+- A programmatic `video.pause()` does not stick: the player's intent poll
+  restarts playback, by design. Cases pause through the UI (`Space`).
+- libass tracks are `kind="metadata"`, so a subtitle check must read the
+  caption button (`title="Subtitles: off"`), not `textTracks`.
+- Theatre is page state; a full navigation resets it. The theatre cases stay in
+  one page.
+
+### Results
+
+| Where | Cases | Result |
+| --- | --- | --- |
+| local `ADAPTER=node`, `e6310a0` | 22 | **22/22.** reload resumes 63.5→65.9; finished episode starts at 4 s of 1477; language switch 48.2→50.8; paused switch stays at 72.0 paused; quality 480p held across a switch and a reload; subs stay off; theatre 1056→1728 px; 390 has no overflow; space/→/m all work |
+| live `ch.4kun.top`, `a10d8c1` | 18 endpoint probes | **18/18 `200`** (12 concurrent + 6 serial) on two titles, each carrying anime, 4–5 servers and 2 subtitle tracks |
+
+Before the server fix the same endpoint answered `500` on two of three probes
+(0.1–0.3 s, the dead-promise message) and the watch page never got a player.

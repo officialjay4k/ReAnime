@@ -887,8 +887,13 @@ export default function VideoPlayer({
                 // entirely on single-rendition streams.
                 if (isMounted) setQualityLevels(uniqueLevels);
 
+                // A host may not carry the exact rendition that was picked (a ladder can
+                // be 360/720/1080 where the other was 480). Drop to the closest step at or
+                // below it instead of handing a 480p viewer 1080p.
+                const eligible = uniqueLevels.filter((l) => !maxHeight || l.height <= maxHeight);
                 const preferred = preferredHeight
-                  ? uniqueLevels.find((l) => l.height === preferredHeight && (!maxHeight || l.height <= maxHeight))
+                  ? (eligible.find((l) => l.height === preferredHeight) ??
+                    eligible.filter((l) => l.height < preferredHeight).sort((a, b) => b.height - a.height)[0])
                   : undefined;
                 if (preferred) {
                   myHls.currentLevel = preferred.index;
