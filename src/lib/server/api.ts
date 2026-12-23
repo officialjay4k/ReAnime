@@ -79,6 +79,7 @@ import {
 	timeAgoLong,
 	verifyPassword,
 	hashPassword,
+	isLegacyPasswordHash,
 	levelFromXp,
 	xpForLevel,
 	tierFor,
@@ -436,6 +437,11 @@ const login: Handler = async (ctx) => {
 		return json({ message: 'Invalid email or password', success: false }, { status: 401 });
 	}
 	forgive(loginKey);
+	// CloudHub v1 bcrypt hashes are accepted once and upgraded to the local format.
+	if (isLegacyPasswordHash(user.password)) {
+		user.password = hashPassword(password);
+		save();
+	}
 	// A banned account cannot come back in; the ban is only lifted by an admin.
 	if (user.banned) {
 		const until = user.ban_until ? Date.parse(user.ban_until) : 0;
