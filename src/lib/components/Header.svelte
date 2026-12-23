@@ -312,14 +312,14 @@
 
 			<a
 				href="/home"
-				aria-label="Re:ANIME"
+				aria-label="CloudHub"
 				class="group -mr-2 flex shrink-0 items-center lg:-ml-3 c-1xr3cp0"
 			>
 				<picture class="only-plain c-1xr3cp0">
 					<source srcset="/logo-480.webp" type="image/webp" class="c-1xr3cp0" />
 					<img
 						src="/logo-480.png"
-						alt="Re:ANIME"
+						alt="CloudHub"
 						width="480"
 						height="174"
 						decoding="async"
@@ -328,14 +328,14 @@
 				</picture>
 			</a><a
 				href="/home"
-				aria-label="Re:ANIME"
+				aria-label="CloudHub"
 				class="group -mr-2 flex shrink-0 items-center lg:-ml-3 c-1xr3cp0"
 			>
 				<picture class="only-xmas c-1xr3cp0">
 					<source srcset="/logo-xmas-480.webp" type="image/webp" class="c-1xr3cp0" />
 					<img
 						src="/logo-xmas-480.png"
-						alt="Re:ANIME"
+						alt="CloudHub"
 						width="480"
 						height="174"
 						decoding="async"
