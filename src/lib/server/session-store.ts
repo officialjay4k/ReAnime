@@ -206,7 +206,14 @@ export const forgetSession = (token: string): void => {
 	rememberRevoked(token);
 };
 
-export const cachedSession = (token: string): SessionRow | undefined => cache.get(token)?.row;
+/**
+ * The row this isolate resolved, if it resolved it recently enough to answer with.
+ *
+ * The age check belongs here and not only in `readSession`: `currentUser` asks this
+ * function directly, so a copy handed out without checking its age is a copy that
+ * outlives every delete.
+ */
+export const cachedSession = (token: string): SessionRow | undefined => fresh(cache.get(token)) ?? undefined;
 
 /** How long ago this isolate last resolved the token, which is what expires it. */
 export const cachedSessionAge = (token: string): number | null => {

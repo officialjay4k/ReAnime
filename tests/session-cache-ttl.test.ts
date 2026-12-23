@@ -103,4 +103,13 @@ const store = await import('../src/lib/server/session-store');
 expect(store.SESSION_CACHE_MS).toBeLessThanOrEqual(30_000);
 expect(store.SESSION_CACHE_MS).toBeGreaterThan(0);
 });
+
+it('stops handing out a copy once its age is spent', async () => {
+vi.useFakeTimers({ now: new Date('2026-01-01T00:00:00Z') });
+const store = await import('../src/lib/server/session-store');
+await store.persistSession('tok-handout', 'user-1');
+expect(store.cachedSession('tok-handout')?.user_id).toBe('user-1');
+vi.advanceTimersByTime(store.SESSION_CACHE_MS + 1);
+expect(store.cachedSession('tok-handout')).toBeUndefined();
+});
 });
