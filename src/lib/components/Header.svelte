@@ -325,7 +325,7 @@
 						width="480"
 						height="174"
 						decoding="async"
-						class="h-10 w-auto transform-gpu transition-[transform,filter] duration-300 group-hover:scale-102 group-hover:drop-shadow-[0_0_20px_rgba(202,255,9,0.45)] sm:h-12 lg:h-14 c-1xr3cp0"
+						class="h-10 w-auto transform-gpu transition-[transform,filter] duration-300 group-hover:scale-102 group-hover:drop-shadow-[0_0_22px_rgba(181,132,224,0.75)] sm:h-12 lg:h-14 c-1xr3cp0"
 					/>
 				</picture>
 			</a><a
@@ -341,7 +341,7 @@
 						width="480"
 						height="174"
 						decoding="async"
-						class="h-10 w-auto transform-gpu transition-[transform,filter] duration-300 group-hover:scale-102 group-hover:drop-shadow-[0_0_20px_rgba(202,255,9,0.45)] sm:h-12 lg:h-14 c-1xr3cp0"
+						class="h-10 w-auto transform-gpu transition-[transform,filter] duration-300 group-hover:scale-102 group-hover:drop-shadow-[0_0_22px_rgba(94,184,255,0.8)] sm:h-12 lg:h-14 c-1xr3cp0"
 					/>
 				</picture>
 			</a>

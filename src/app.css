@@ -397,3 +397,22 @@ border-radius: inherit;
 background: rgba(9, 10, 15, 0.86);
 pointer-events: none;
 }
+
+
+/* CloudHub brand palette + SF Pro Rounded. The Christmas theme overrides
+   --primary on html.xmas (higher specificity), so it keeps its blue. */
+:root {
+--primary: #b584e0;
+--sidebar-primary: #b584e0;
+--primary-foreground: #150b22;
+--font-sans: 'SF Pro Rounded', ui-rounded, -apple-system, BlinkMacSystemFont, 'Inter Variable', Inter, 'Segoe UI', Roboto, sans-serif;
+--default-font-family: var(--font-sans);
+}
+html, body, button, input, select, textarea {
+font-family: var(--font-sans);
+}
+
+/* Hero carousel: each new slide eases out of a slow zoom instead of jumping. */
+@keyframes hero-zoom-out { from { transform: scale(1.08); } to { transform: scale(1); } }
+.hero-art.is-active { animation: hero-zoom-out 9s linear both; }
+@media (prefers-reduced-motion: reduce) { .hero-art.is-active { animation: none; } }
