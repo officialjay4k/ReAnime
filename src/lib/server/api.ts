@@ -138,7 +138,11 @@ import { searchCatalog } from '$lib/server/search-catalog';
 import { filterVocabulary, facetCounts, facetValues } from '$lib/server/filters';
 import { animeFor, charactersFor, relatedFor } from '$lib/server/anime-detail';
 import { tagsFor } from '$lib/server/tags';
-import { remoteRelated, resolveAnime as resolveRemoteAnime } from '$lib/server/anime-resolve';
+import {
+	remoteCast,
+	remoteRelated,
+	resolveAnime as resolveRemoteAnime
+} from '$lib/server/anime-resolve';
 import { QUESTS, claimDaily, dailyState } from '$lib/server/economy';
 import { lobbyPage } from '$lib/server/w2g';
 import { commentTargetId, animeOfTarget, resolveKey } from '$lib/server/comment-key';
@@ -1514,6 +1518,9 @@ const animeCharacters: Handler = async (ctx) => {
 		await resolveRemoteAnime(slug).catch(() => null);
 		cast = charactersFor(slug) ?? remoteRelated(slug)?.characters ?? null;
 	}
+	// AniList blocks this deployment, so a title with no local cast asks Kitsu, which
+	// names characters but not their actors.
+	if (!cast?.characters?.length) cast = await remoteCast(slug).catch(() => null);
 	// An anime with no listed cast is an empty section, not a missing title.
 	if (!cast?.characters?.length) return ok({ success: true, characters: [], languages: [] });
 	return ok({

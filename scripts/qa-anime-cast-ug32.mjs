@@ -6,7 +6,7 @@
 import { chromium } from 'playwright';
 
 const BASE = process.argv[2] ?? 'http://127.0.0.1:3211';
-const [A, B] = [process.argv[3], process.argv[4]];
+const A = process.argv[3];
 const results = [];
 const check = (name, ok, detail = '') => {
 	results.push({ name, ok });

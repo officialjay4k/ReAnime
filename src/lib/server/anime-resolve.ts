@@ -347,3 +347,94 @@ const RESOLVED_LIMIT = 200;
 export function remoteRelated(id: string): RelatedCache[string] | null {
 	return loadRelated()[id] ?? resolvedRelated.get(id) ?? null;
 }
+
+const KITSU = 'https://kitsu.io/api/edge';
+
+const normalizeTitle = (value: string): string =>
+	value
+		.toLowerCase()
+		.normalize('NFKD')
+		.replace(/[^a-z0-9]+/g, ' ')
+		.trim();
+
+async function kitsuJSON(path: string, ms: number): Promise<any | null> {
+	try {
+		const res = await fetch(`${KITSU}${path}`, {
+			headers: { accept: 'application/vnd.api+json' },
+			signal: AbortSignal.timeout(ms)
+		});
+		if (!res.ok) return null;
+		return await res.json();
+	} catch {
+		return null;
+	}
+}
+
+/**
+ * The Kitsu entry whose titles name this slug exactly. Loose matching would put one
+ * season's cast on another's page, which is worse than an empty tab.
+ */
+async function kitsuIdFor(id: string): Promise<string | null> {
+	const search = idToLookup(id).search;
+	if (!search) return null;
+	const want = normalizeTitle(search);
+	const body = await kitsuJSON(
+		`/anime?filter[text]=${encodeURIComponent(search)}&page[limit]=6&fields[anime]=slug,canonicalTitle,titles`,
+		3500
+	);
+	for (const node of body?.data ?? []) {
+		const attributes = node?.attributes ?? {};
+		const variants: string[] = [
+			attributes.canonicalTitle,
+			...Object.values(attributes.titles ?? {})
+		].filter(Boolean) as string[];
+		if (variants.some((variant) => normalizeTitle(variant) === want)) return String(node.id);
+	}
+	return null;
+}
+
+const kitsuCast = new Map<string, { characters: any[]; languages: string[] }>();
+const KITSU_CAST_LIMIT = 120;
+
+/** Characters for the isolate's use only; the durable copy is the shipped blob. */
+function rememberCast(id: string, cast: { characters: any[]; languages: string[] }): void {
+	if (kitsuCast.size >= KITSU_CAST_LIMIT) {
+		const oldest = kitsuCast.keys().next().value;
+		if (oldest) kitsuCast.delete(oldest);
+	}
+	kitsuCast.set(id, cast);
+}
+
+/**
+ * Cast for a title neither the mirror nor a resolve covers. AniList is the usual
+ * source, but its edge blocks this deployment (403), so Kitsu answers instead.
+ * Kitsu's castings endpoint answers 500, so rows arrive without voice actors and
+ * the page renders them character-only rather than inventing an actor.
+ */
+export async function remoteCast(
+	id: string
+): Promise<{ characters: any[]; languages: string[] } | null> {
+	const known = remoteRelated(id)?.characters ?? kitsuCast.get(id) ?? null;
+	if (known?.characters?.length) return known;
+	const kitsu = await kitsuIdFor(id);
+	if (!kitsu) return null;
+	const body = await kitsuJSON(`/anime/${kitsu}/characters?include=character&page[limit]=20`, 5000);
+	const included = new Map<string, any>((body?.included ?? []).map((node: any) => [node.id, node]));
+	const characters = (body?.data ?? [])
+		.map((link: any) => {
+			const attributes = included.get(link?.relationships?.character?.data?.id)?.attributes ?? {};
+			return {
+				id: Number(attributes.id ?? 0) || 0,
+				name: attributes.canonicalName ?? attributes.names?.en ?? '',
+				native_name: attributes.names?.ja_jp ?? '',
+				image: attributes.image?.original ?? attributes.image?.large ?? '',
+				role: String(link?.attributes?.role ?? '').toLowerCase() === 'main' ? 'MAIN' : 'SUPPORTING',
+				voice_actors: []
+			};
+		})
+		.filter((character: any) => character.name && character.image);
+	if (!characters.length) return null;
+	const cast = { characters, languages: [] };
+	rememberCast(id, cast);
+	return cast;
+}
