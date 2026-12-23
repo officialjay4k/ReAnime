@@ -3128,14 +3128,21 @@ const editPost: Handler = async (ctx) => {
 };
 
 const postComments: Handler = (ctx) => {
-	const local = db().comments.filter(
-		(c) =>
-			c.target_type === 'post' &&
-			(c.target_id === ctx.params.slug ||
-				c.target_id === db().posts.find((p) => p.slug === ctx.params.slug)?.id)
+	// A thread is read through the same assembly as every other target, so a
+	// reply arrives under the row it answers instead of beside it.
+	const id = db().posts.find((p) => p.slug === ctx.params.slug)?.id ?? ctx.params.slug;
+	const page = Number(ctx.url.searchParams.get('page') ?? 1);
+	return ok(
+		commentsFor(
+			'post',
+			id,
+			page,
+			viewerId(ctx),
+			ctx.url.searchParams.get('sort') ?? 'new',
+			ctx.url.searchParams.get('commentId') ?? '',
+			ctx.url.searchParams.get('parentId') ?? ''
+		)
 	);
-	const rows = local.map((c) => commentShape(c, viewerId(ctx)));
-	return ok({ success: true, comments: rows, total: rows.length, page: 1, totalPages: 1 });
 };
 
 const communityName = (raw: unknown): string => {
