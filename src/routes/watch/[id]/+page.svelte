@@ -75,6 +75,11 @@
 	// Keys a provider has actually answered for, so a row can say it is empty without the
 	// button list having to be emptied first.
 	let answeredKeys = $state<string[]>([]);
+	// A resolve that never reached the network is not an answer, and the page cannot tell the
+	// viewer to pick another server before it has seen a single row. The key lands here so the
+	// card stops spinning and offers the retry instead.
+	let failedKeys = $state<string[]>([]);
+	const resolveRetries = new Map<string, number>();
 	const markAnswered = (key: string): void => {
 		if (!answeredKeys.includes(key)) answeredKeys = [...answeredKeys, key];
 	};
@@ -387,6 +392,11 @@
 				dubRetries.set(key, (dubRetries.get(key) ?? 0) + 1);
 				if (dubTimer) clearTimeout(dubTimer);
 				dubTimer = setTimeout(() => void resolveLang('dub'), 8000);
+			} else if (!responded) {
+				// Nothing reached the network at all: keep the card out of the spinner and try again
+				// on its own, because a flaky provider host is the usual reason for this answer.
+				if (!failedKeys.includes(key)) failedKeys = [...failedKeys, key];
+				scheduleResolveRetry(key, target);
 			} else if (target === 'dub') {
 				// The last ask came back empty: play what exists and name the audio on screen.
 				dubFallback = true;
@@ -443,9 +453,30 @@
 	// Swapping audio or server reuses the already-resolved ladder, so the player
 	// only has to load the new source.
 	const retrySource = (): void => {
+		stallRetries = 0;
 		failedServers = [];
 		stalledSource = false;
 		retryTick += 1;
+	};
+
+	const scheduleStallRetry = (): void => {
+		if (stallTimer || stallRetries >= 3) return;
+		stallTimer = setTimeout(() => {
+			stallTimer = null;
+			stallRetries += 1;
+			failedServers = [];
+			stalledSource = false;
+			const first = (servers as any[]).find(
+				(entry) => (entry?.language ?? 'sub') === lang && entry?.hls
+			);
+			if (first) {
+				pickedLang = lang;
+				pickedServer = String(first.id);
+				retryTick += 1;
+			} else {
+				void fallbackFromError();
+			}
+		}, 4000);
 	};
 
 	const pickSource = (row: string, nextServer: string, track?: string): void => {
@@ -481,6 +512,10 @@
 	let failedServers = $state<string[]>([]);
 	/** A retry remounts the player on the same source, so the key carries it. */
 	let retryTick = $state(0);
+	// A dead CDN is often dead for seconds, not forever, so the card retries the ladder
+	// on its own before it asks the viewer to do anything.
+	let stallRetries = $state(0);
+	let stallTimer: ReturnType<typeof setTimeout> | null = null;
 	let failingOver = false;
 	const probeSource = async (entry: any): Promise<string | null> => {
 		const url = String(entry?.hls ?? '');
@@ -515,6 +550,7 @@
 		);
 		if (!list.length) {
 			stalledSource = true;
+			scheduleStallRetry();
 			return;
 		}
 		failingOver = true;
@@ -530,7 +566,10 @@
 			// black player whose spinner never resolves, which is what a blocked host looks
 			// like; the card has to say so instead.
 			if (winner) pickSource(lang, winner);
-			else stalledSource = true;
+			else {
+				stalledSource = true;
+				scheduleStallRetry();
+			}
 		} finally {
 			failingOver = false;
 		}
@@ -585,11 +624,26 @@
 		};
 	});
 
+	const scheduleResolveRetry = (key: string, target: string): void => {
+		const tries = resolveRetries.get(key) ?? 0;
+		if (tries >= 3) return;
+		resolveRetries.set(key, tries + 1);
+		setTimeout(
+			() => {
+				failedKeys = failedKeys.filter((entry) => entry !== key);
+				inflight.delete(key);
+				void resolveLang(target);
+			},
+			[5000, 12000, 25000][tries]
+		);
+	};
+
 	const retry = (): void => {
 		const id = anime?.anime_id;
 		if (!id) return;
 		const key = `${id}:${epNumber}:${lang}`;
 		done.delete(key);
+		failedKeys = failedKeys.filter((entry) => entry !== key);
 		// The buttons stay on screen while the retry runs, so a second attempt does not look
 		// like the providers disappeared.
 		answeredKeys = answeredKeys.filter((entry) => entry !== key);
@@ -621,7 +675,11 @@
 	// under a card that already lists eight providers is what viewers kept reporting.
 	const gatherKey = $derived(`${anime?.anime_id}:${epNumber}:${lang}`);
 	const gathering = $derived(
-		!STREAM && (resolving || booting || pendingKeys.length > 0 || !answeredKeys.includes(gatherKey))
+		!STREAM &&
+			(resolving ||
+				booting ||
+				pendingKeys.length > 0 ||
+				(!answeredKeys.includes(gatherKey) && !failedKeys.includes(gatherKey)))
 	);
 	// The playlist of the source that will play is known at render time, so the document
 	// names it: the fetch starts while the island is still loading instead of after it
@@ -2084,12 +2142,26 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 												d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"
 											></path>
 										</svg>
-										<p class="mt-3 text-sm font-medium text-zinc-300">
-											No streaming servers available
-										</p>
-										<p class="mt-1 text-xs text-zinc-500">
-											This episode doesn't have any sources yet
-										</p>
+										{#if failedKeys.includes(gatherKey)}
+											<p class="mt-3 text-sm font-medium text-zinc-300">
+												Couldn't reach the servers
+											</p>
+											<p class="mt-1 text-xs text-zinc-500">
+												The connection dropped before a source answered.
+											</p>
+											<button
+												type="button"
+												class="mt-4 rounded-md bg-primary px-4 py-2 text-xs font-semibold text-black transition hover:brightness-110"
+												onclick={retry}>Try again</button
+											>
+										{:else}
+											<p class="mt-3 text-sm font-medium text-zinc-300">
+												No streaming servers available
+											</p>
+											<p class="mt-1 text-xs text-zinc-500">
+												This episode doesn't have any sources yet
+											</p>
+										{/if}
 									{/if}
 								</div>
 							</div>

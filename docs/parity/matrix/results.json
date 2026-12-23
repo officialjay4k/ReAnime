@@ -1,47 +1,45 @@
 [
   {
     "name": "sub ep1 plays",
-    "ok": true,
+    "ok": false,
     "info": {
-      "ready": 4,
-      "t": 1,
-      "paused": false,
+      "ready": 0,
+      "t": 0,
+      "paused": true,
       "rows": [
-        "SUB: HD-2,HD-1",
-        "DUB: HD-3,HD-4"
+        "SUB: HD-2,HD-1,HD-3,HD-4",
+        "DUB: HD-5,HD-6"
       ],
       "pressed": [
-        "Subtitles: on",
         "Auto Play",
         "Auto Next",
         "HD-2",
         "HD-2"
       ],
       "notice": null,
-      "busy": null
+      "busy": "Fetching manifest,not responding"
     }
   },
   {
     "name": "dub ep3 plays on a dub chip",
-    "ok": true,
+    "ok": false,
     "info": {
-      "ready": 4,
-      "t": 1,
-      "paused": false,
+      "ready": 0,
+      "t": 0,
+      "paused": true,
       "rows": [
         "SUB: HD-2,HD-1,HD-4,HD-7",
         "DUB: HD-5,HD-6",
         "H-SUB: HD-3"
       ],
       "pressed": [
-        "Subtitles: on",
         "Auto Play",
         "Auto Next",
         "HD-5",
         "HD-5"
       ],
       "notice": null,
-      "busy": null
+      "busy": "Fetching manifest,not responding"
     }
   },
   {
@@ -68,7 +66,7 @@
         "paused": true,
         "rows": [
           "SUB: HD-2,HD-1,HD-3,HD-4",
-          "DUB: HD-3,HD-4"
+          "DUB: HD-5,HD-6"
         ],
         "pressed": [
           "Subtitles: on",
@@ -86,7 +84,7 @@
         "paused": false,
         "rows": [
           "SUB: HD-2,HD-1,HD-3,HD-4",
-          "DUB: HD-3,HD-4"
+          "DUB: HD-5,HD-6"
         ],
         "pressed": [
           "Subtitles: on",
@@ -102,16 +100,16 @@
   },
   {
     "name": "rapid episode switch ends playing ep4",
-    "ok": false,
+    "ok": true,
     "info": {
-      "url": "https://ch.4kun.top/watch/one-piece-xamk74?ep=1&lang=sub",
+      "url": "https://ch.4kun.top/watch/one-piece-xamk74?ep=4&lang=sub&server=HD-2",
       "s": {
         "ready": 4,
-        "t": 93,
+        "t": 1,
         "paused": false,
         "rows": [
-          "SUB: HD-2,HD-1,HD-3,HD-4",
-          "DUB: HD-5,HD-6"
+          "SUB: HD-2,HD-1,HD-4,HD-7",
+          "H-SUB: HD-3"
         ],
         "pressed": [
           "Subtitles: on",
@@ -121,7 +119,7 @@
           "HD-2"
         ],
         "notice": null,
-        "busy": null
+        "busy": "Resolving…"
       }
     }
   },
@@ -130,7 +128,7 @@
     "ok": true,
     "info": {
       "ready": 4,
-      "t": 119,
+      "t": 124,
       "paused": false,
       "rows": [
         "SUB: HD-2,HD-1,HD-4,HD-7",
@@ -141,8 +139,8 @@
         "Subtitles: on",
         "Auto Play",
         "Auto Next",
-        "HD-4",
-        "HD-4"
+        "HD-2",
+        "HD-2"
       ],
       "notice": null,
       "busy": null
@@ -150,17 +148,18 @@
   },
   {
     "name": "mobile dub ep3 plays",
-    "ok": false,
+    "ok": true,
     "info": {
-      "ready": null,
-      "t": null,
-      "paused": null,
+      "ready": 4,
+      "t": 1,
+      "paused": false,
       "rows": [
         "SUB: HD-2,HD-1,HD-4,HD-7",
         "DUB: HD-5,HD-6",
         "H-SUB: HD-3"
       ],
       "pressed": [
+        "Subtitles: on",
         "Auto Play",
         "Auto Next",
         "HD-5",
@@ -175,7 +174,7 @@
     "ok": true,
     "info": {
       "ready": 4,
-      "t": 3,
+      "t": 4,
       "paused": false,
       "rows": [
         "SUB: HD-2,HD-1,HD-4,HD-7",
