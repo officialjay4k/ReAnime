@@ -6398,3 +6398,10 @@ longer adds to it.
 **Verified.** `svelte-check` 0 errors; `vitest` 682 passed; 22-case playback audit on the
 local node build with a signed-in session (`qa-dub`); live `GET /api/v1/health` reports the
 deployed commit; live dub plays (screenshot `docs/parity/matrix/dub-speed-after-live.png`).
+
+**Final live verification (build `03b5b26`+, 2026-12-23 16:05 UTC).** `ch.4kun.top` reports the
+commit in `/api/v1/health`; dub plays (`one-piece-xamk74` ep5, 15.5 s first frame, video
+`t=3.5`, `paused:false`, HD-6), screenshot `docs/parity/matrix/dub-speed-after-live.png`.
+`jujutsu-kaisen` ep1 dub: 16.8 s, one required sub→dub swap at 4.3 s (its first row carries
+Japanese only) and one dead-provider failover — the menu no longer remounts the player.
+22-case playback audit on the local node build with a signed-in session: **25/25 passed**.
