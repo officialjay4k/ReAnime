@@ -5840,3 +5840,12 @@ new `.gc-msg` carried `is-flash` and its `::after` computed
   `/api/v1/watch` and `/api/v1/stream/resolve` number from that order. Local: cold ep1, rail
   ep1→ep2, rail →ep3 and cold `?ep=2&lang=dub` all read `SUB HD-2 HD-1 HD-4 HD-7 / DUB HD-5
   HD-6 / H-SUB HD-3`. 643 tests, 0 type errors.
+
+### 2026-12-23 (e) — a sweep where nothing answers now says so
+- **bug (live)** ep1's source host answered the manifest with `403`. The stall watchdog fired,
+  the page probed every other row, every probe failed, and `fallbackFromError` returned without
+  a word: the player sat on "Fetching manifest" for the whole minute the test watched. Losing
+  every candidate is a failure, not a no-op.
+- **done** when the sweep finds no winner the page now sets `stalledSource`, so the player is
+  replaced by "That server is not responding" with a Try again button instead of a spinner
+  that never resolves.

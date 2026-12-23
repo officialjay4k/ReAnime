@@ -522,7 +522,11 @@
 					return id;
 				})
 			).catch(() => null);
+			// Every other row was probed and none answered. Staying on the dead source is a
+			// black player whose spinner never resolves, which is what a blocked host looks
+			// like; the card has to say so instead.
 			if (winner) pickSource(lang, winner);
+			else stalledSource = true;
 		} finally {
 			failingOver = false;
 		}
