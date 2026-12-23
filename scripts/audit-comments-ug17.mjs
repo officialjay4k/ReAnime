@@ -200,6 +200,64 @@ check(
 	`before=${beforeReload} after=${afterReload} like=${likeAfter}`
 );
 
+// A member holds at most one vote, and the counters follow it.
+const voteRow = page.locator(`#comment-${c} [data-row]`).first();
+const readRow = async () => {
+	const shaped = await call('GET', `/api/v1/community/posts/${post.slug}/comments`);
+	const flat = [];
+	const walk = (rows) => rows.forEach((r) => (flat.push(r), walk(r.replies ?? [])));
+	walk(shaped.json?.comments ?? []);
+	return flat.find((x) => x.id === c);
+};
+await voteRow.locator('button[aria-label="Dislike"]').first().click();
+await page.waitForTimeout(400);
+const cleared = {
+	like: await voteRow.locator('button[aria-label="Like"]').first().getAttribute('aria-pressed'),
+	dislike: await voteRow
+		.locator('button[aria-label="Dislike"]')
+		.first()
+		.getAttribute('aria-pressed'),
+	row: await readRow()
+};
+check(
+	'a second press takes the vote back',
+	cleared.like === 'false' &&
+		cleared.dislike === 'false' &&
+		cleared.row?.likes === 0 &&
+		cleared.row?.dislikes === 0 &&
+		cleared.row?.user_like === false,
+	`dirs=${cleared.like}/${cleared.dislike} likes=${cleared.row?.likes} dislikes=${cleared.row?.dislikes}`
+);
+
+// Both call shapes have to move the same row, and the read has to name the member's vote.
+const legacyUp = await call('POST', '/api/v1/anime/comment/like', { id: c, like: true });
+const afterLegacy = await readRow();
+const newerDown = await call('POST', `/api/v1/community/comments/${c}/vote`, { direction: -1 });
+const afterNewer = await readRow();
+check(
+	'both vote shapes move the same row',
+	legacyUp.status < 300 &&
+		afterLegacy?.likes === 1 &&
+		afterLegacy?.user_like === true &&
+		afterLegacy?.isLiked === true &&
+		newerDown.status < 300 &&
+		afterNewer?.likes === 0 &&
+		afterNewer?.dislikes === 1 &&
+		afterNewer?.isUnliked === true,
+	`legacy=${legacyUp.status}/${afterLegacy?.likes}/${afterLegacy?.user_like} newer=${newerDown.status}/${afterNewer?.dislikes}/${afterNewer?.isUnliked}`
+);
+await page.reload({ waitUntil: 'networkidle' });
+await page.waitForSelector(`#comment-${c}`);
+const downAfterShapes = await page
+	.locator(`#comment-${c} [data-row] button[aria-label="Dislike"]`)
+	.first()
+	.getAttribute('aria-pressed');
+check(
+	'the page draws the vote the API reports',
+	downAfterShapes === 'true',
+	`dislike=${downAfterShapes}`
+);
+
 // ---- deleting a parent leaves the answers standing
 await page.locator(`#comment-${a} [data-row] button[aria-haspopup="menu"]`).first().click();
 await page
