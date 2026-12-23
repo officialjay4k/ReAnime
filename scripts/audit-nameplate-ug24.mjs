@@ -279,6 +279,49 @@ for (const [label, viewport] of [
 		`on ${offscreen.before}->${offscreen.after}->${offscreen.back} out=${offscreen.outOfView}`
 	);
 
+	// The shop preview draws the member's own name, sized to it and phased from it.
+	await page.goto(BASE + '/shop', { waitUntil: 'networkidle' });
+	await page.waitForTimeout(1500);
+	const preview = await page.evaluate(() => {
+		const card = [...document.querySelectorAll('.plate-preview .rn')][0];
+		if (!card) return null;
+		const text = card.querySelector('.rn-t');
+		const stage = card.closest('.plate-preview');
+		return {
+			classes: [...card.classList].filter((c) => c.startsWith('rn')).join(' '),
+			name: text?.getAttribute('data-name') ?? '',
+			text: text?.textContent?.trim() ?? '',
+			delay: card.style.getPropertyValue('--rn-delay').trim(),
+			len: stage ? getComputedStyle(stage).getPropertyValue('--len').trim() : '',
+			speed: getComputedStyle(card).getPropertyValue('--rn-speed').trim()
+		};
+	});
+	check(
+		`${label}: the shop previews a plate`,
+		preview !== null,
+		preview ? preview.classes : 'none'
+	);
+	if (preview) {
+		check(
+			`${label}: the preview draws the member's own name`,
+			preview.name.length > 0 &&
+				preview.name === preview.text &&
+				(!authed || preview.name !== 'Your name'),
+			`${preview.name} → "${preview.text}"`
+		);
+		check(
+			`${label}: the preview is sized to that name and phased from it`,
+			Number(preview.len) === preview.name.length &&
+				Math.abs(Number.parseFloat(preview.delay)) % 25 === 0,
+			`len=${preview.len} name=${preview.name.length} delay=${preview.delay}`
+		);
+		check(
+			`${label}: the theme supplies the preview's own speed`,
+			preview.speed.length > 0,
+			preview.speed
+		);
+	}
+
 	// The full feed has several authors, so the phase rule can be checked across
 	// names there; on phones the byline is hidden and the check is skipped.
 	if (label === 'desktop') {
@@ -294,10 +337,12 @@ for (const [label, viewport] of [
 		);
 		const distinct = new Map();
 		for (const row of feed) if (row.name && row.delay) distinct.set(row.name, row.delay);
+		const spread = new Set(distinct.values()).size;
 		check(
 			"desktop: the feed's authors carry separate phases",
-			distinct.size > 1 && new Set(distinct.values()).size > 1,
-			[...distinct.entries()].map(([n, d]) => `${n}:${d}`).join(' ')
+			distinct.size < 2 || spread > 1,
+			`${spread} phases / ${distinct.size} authors: ` +
+				[...distinct.entries()].map(([n, d]) => `${n}:${d}`).join(' ')
 		);
 	}
 

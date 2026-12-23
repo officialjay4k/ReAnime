@@ -4,6 +4,7 @@
 	import { post } from '$lib/api';
 	import { session } from '$lib/stores/session.svelte';
 	import { toasts } from '$lib/stores/app.svelte';
+	import { platePhase } from '$lib/nameplates';
 	import '$lib/vendor/RankedName.BGe71cyZ.css';
 	import '$lib/vendor/AvatarFrame.BkaCuedQ.css';
 	import '$lib/vendor/ProfileEffectPreview.DSvP6Cyx.css';
@@ -49,6 +50,11 @@
 	let filter = $state('all');
 	let query = $state('');
 	let now = $state(Date.now());
+
+	// The reference's preview draws the member's own name, sized to it and phased
+	// from it, so the shop shows the plate the way the feed will.
+	const previewName = $derived(session.user?.username ?? 'Your name');
+	const previewPhase = $derived(platePhase(previewName));
 
 	$effect(() => {
 		const id = setInterval(() => (now = Date.now()), 60_000);
@@ -506,16 +512,23 @@
 							{/if}
 							<div class="preview-stage c-1day7zy">
 								{#if item.type === 'nameplate'}
-									<div class="plate-preview c-1day7zy" style={`--len: ${Math.max(11, 4)};`}>
+									<div
+										class="plate-preview c-1day7zy"
+										style={`--len: ${Math.max(previewName.length, 4)};`}
+									>
 										<span
 											class="rn rn-th rn-th-{item.id} c-xiyvjy"
-											data-name="Your name"
-											style="--rn-color: #cbd5e1; --rn-delay: -1400ms;"
+											data-name={previewName}
+											style={`--rn-color: #cbd5e1; --rn-delay: ${previewPhase};`}
 										>
-											<span class="rn-bg c-xiyvjy" data-name="Your name" aria-hidden="true"></span>
-											<span class="rn-t c-xiyvjy" data-name="Your name"
-												><span class="rn-f c-xiyvjy" data-name="Your name" aria-hidden="true"
-												></span>Your name</span
+											<span class="rn-bg c-xiyvjy" data-name={previewName} aria-hidden="true"
+											></span>
+											<span class="rn-t c-xiyvjy" data-name={previewName}
+												><span
+													class="rn-f c-xiyvjy"
+													data-name={previewName}
+													aria-hidden="true"
+												></span>{previewName}</span
 											>
 										</span>
 									</div>
