@@ -16,8 +16,8 @@ describe('installable web app', () => {
 	};
 
 	it('carries the fields a browser needs to offer an install', () => {
-		expect(manifest.name).toBe('ReAnime');
-		expect(manifest.short_name).toBe('ReAnime');
+		expect(manifest.name).toBe('CloudHub');
+		expect(manifest.short_name).toBe('CloudHub');
 		expect(manifest.start_url).toBe('/');
 		expect(manifest.display).toBe('standalone');
 	});
