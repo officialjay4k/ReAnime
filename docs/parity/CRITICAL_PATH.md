@@ -60,3 +60,17 @@ way to author a post there is nothing of the member's own to edit or delete, and
 the earlier count agrees (`editBtns: 0`, `delBtns: 0`). The online counter is
 real (`1 ONLINE`), but edit/delete on community posts is **not reachable** and
 therefore not verified — this is a missing UI, not a passing test.
+
+## Round 3 probes (signed in as `demofah2`)
+
+- **Composer exists but is not a bare textarea.** `/community` has exactly one
+  `textarea` behind a row button whose label reads `? demofah2 Create a post…`.
+  Clicking it by role name timed out; it needs a text/`has-text` locator. So
+  posting is reachable, but create→edit→delete is still **unproven**.
+- **Preview:** hovering a poster exposes a `min-w-[260px]` node that turns out to
+  be the search palette (`display:flex`, text `Search anime… ⌘ S`), and
+  `hasPlay:false`. No anime preview panel was observed → **ug000010 unproven**.
+- **Resume:** on a real detail page
+  (`/anime/…-season-3-4gk322`) the body has 2 `/watch` links but no
+  `continue watching` / `resume` text → the continue-watching entry point is not
+  on the detail page either → **ug000004 unproven**.
