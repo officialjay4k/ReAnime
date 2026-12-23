@@ -248,7 +248,10 @@
 	// The dub row stays on screen with its answer instead of vanishing: a row that
 	// disappears reads like a bug, a row reading DUB UNAVAILABLE under a notice reads
 	// like an answer, and the subtitle source is already playing underneath it.
-	const dubGone = $derived(dubFallback || (dubEmpty && !dubAvailable));
+	// A series-level dub count is a filter answer, not an episode one: One Piece is dubbed
+	// overall while an episode released last week has no dub anywhere. What this episode's
+	// resolver answered decides the row, so the row can say UNAVAILABLE instead of vanishing.
+	const dubGone = $derived(dubFallback || (dubEmpty && !dubResolved));
 	const lang = $derived<string>(
 		pickedLang ??
 			(data.langExplicit
@@ -1636,7 +1639,7 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 {/snippet}
 
 {#snippet serverRows()}
-	{#if dubFallback && dubAsked}
+	{#if dubAsked && (dubFallback || dubGone)}
 		<p class="w-full px-1 text-[11px] leading-relaxed font-semibold text-amber-300/90">
 			No dub for this episode — playing the subtitled source.
 		</p>
