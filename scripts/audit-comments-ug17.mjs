@@ -49,7 +49,11 @@ const created = await call('POST', '/api/v1/community/posts', {
 	category: 'general'
 });
 const post = created.json?.post;
-check('probe post created', created.status < 300 && Boolean(post?.slug), `slug=${post?.slug ?? 'none'}`);
+check(
+	'probe post created',
+	created.status < 300 && Boolean(post?.slug),
+	`slug=${post?.slug ?? 'none'}`
+);
 
 const comment = async (body, parentId) => {
 	const res = await call('POST', '/api/v1/anime/comment', {
@@ -69,7 +73,9 @@ check('four rows strung together', Boolean(a && b && c && d), `${a}/${b}/${c}/${
 
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
-await ctx.addCookies([{ name: cookie.split('=')[0], value: cookie.split('=').slice(1).join('='), url: BASE }]);
+await ctx.addCookies([
+	{ name: cookie.split('=')[0], value: cookie.split('=').slice(1).join('='), url: BASE }
+]);
 const page = await ctx.newPage();
 await page.goto(`${BASE}/community/${post.slug}`, { waitUntil: 'networkidle' });
 await page.waitForSelector(`#comment-${a}`, { timeout: 15000 });
@@ -88,9 +94,10 @@ check(
 );
 
 // ---- More menu answers inside its whole rectangle
-const trigger = page.locator(`#comment-${b} button[aria-haspopup="menu"]`);
+// Rows nest, so the row's own bar is addressed through its marker, not by descendant search.
+const trigger = page.locator(`#comment-${b} [data-row] button[aria-haspopup="menu"]`).first();
 await trigger.click();
-const menu = page.locator(`#comment-${b} [role="menu"]`);
+const menu = page.locator(`#comment-${b} [data-row] [role="menu"]`).first();
 await menu.waitFor({ state: 'visible', timeout: 5000 });
 const mBox = await menu.boundingBox();
 const probes = await page.evaluate(
@@ -113,11 +120,16 @@ const probes = await page.evaluate(
 	},
 	{ x: mBox.x, y: mBox.y, w: mBox.width, h: mBox.height }
 );
-check('every point in the More menu is the menu', probes.every(Boolean), `${probes.filter(Boolean).length}/9`);
+check(
+	'every point in the More menu is the menu',
+	probes.every(Boolean),
+	`${probes.filter(Boolean).length}/9`
+);
 
 // the dead strip between trigger and panel is the classic miss
 const gapHit = await page.evaluate(
-	({ tx, ty, px }) => Boolean(document.elementFromPoint(px, ty - 1)?.closest('[role="menu"], button')),
+	({ tx, ty, px }) =>
+		Boolean(document.elementFromPoint(px, ty - 1)?.closest('[role="menu"], button')),
 	{ tx: 0, ty: mBox.y, px: mBox.x + mBox.width / 2 }
 );
 check('no dead strip above the panel', gapHit, `y=${Math.round(mBox.y)}`);
@@ -125,34 +137,56 @@ check('no dead strip above the panel', gapHit, `y=${Math.round(mBox.y)}`);
 // ---- one popup at a time
 await page.locator('button[aria-label="User Menu"]').click({ force: true });
 await page.waitForTimeout(200);
-const menuAfterHeader = await page.locator(`#comment-${b} [role="menu"]`).count();
-const headerOpen = await page.locator('button[aria-label="User Menu"]').getAttribute('aria-expanded');
-check('header menu closes the comment menu', menuAfterHeader === 0 && headerOpen === 'true', `comment=${menuAfterHeader} header=${headerOpen}`);
+const menuAfterHeader = await page.locator(`#comment-${b} [data-row] [role="menu"]`).count();
+const headerOpen = await page
+	.locator('button[aria-label="User Menu"]')
+	.getAttribute('aria-expanded');
+check(
+	'header menu closes the comment menu',
+	menuAfterHeader === 0 && headerOpen === 'true',
+	`comment=${menuAfterHeader} header=${headerOpen}`
+);
 
 await trigger.click({ force: true });
 await page.waitForTimeout(200);
-const headerAfterComment = await page.locator('button[aria-label="User Menu"]').getAttribute('aria-expanded');
-const menuAfterComment = await page.locator(`#comment-${b} [role="menu"]`).count();
-check('comment menu closes the header menu', menuAfterComment === 1 && headerAfterComment === 'false', `comment=${menuAfterComment} header=${headerAfterComment}`);
+const headerAfterComment = await page
+	.locator('button[aria-label="User Menu"]')
+	.getAttribute('aria-expanded');
+const menuAfterComment = await page.locator(`#comment-${b} [data-row] [role="menu"]`).count();
+check(
+	'comment menu closes the header menu',
+	menuAfterComment === 1 && headerAfterComment === 'false',
+	`comment=${menuAfterComment} header=${headerAfterComment}`
+);
 
 // outside click closes the open one
 await page.mouse.click(20, 700);
 await page.waitForTimeout(150);
-check('outside click closes it', (await page.locator(`#comment-${b} [role="menu"]`).count()) === 0);
+check(
+	'outside click closes it',
+	(await page.locator(`#comment-${b} [data-row] [role="menu"]`).count()) === 0
+);
 
 // ---- a vote survives the reload
-const row = page.locator(`#comment-${c}`);
-await row.locator('button[aria-label="Like"]').click();
+const row = page.locator(`#comment-${c} [data-row]`);
+await row.locator('button[aria-label="Like"]').first().click();
 await page.waitForTimeout(350);
-await row.locator('button[aria-label="Dislike"]').click();
+await row.locator('button[aria-label="Dislike"]').first().click();
 await page.waitForTimeout(350);
-const beforeReload = await row.locator('button[aria-label="Dislike"]').getAttribute('aria-pressed');
+const beforeReload = await row
+	.locator('button[aria-label="Dislike"]')
+	.first()
+	.getAttribute('aria-pressed');
 await page.reload({ waitUntil: 'networkidle' });
 await page.waitForSelector(`#comment-${c}`);
 const afterReload = await page
-	.locator(`#comment-${c} button[aria-label="Dislike"]`)
+	.locator(`#comment-${c} [data-row] button[aria-label="Dislike"]`)
+	.first()
 	.getAttribute('aria-pressed');
-const likeAfter = await page.locator(`#comment-${c} button[aria-label="Like"]`).getAttribute('aria-pressed');
+const likeAfter = await page
+	.locator(`#comment-${c} [data-row] button[aria-label="Like"]`)
+	.first()
+	.getAttribute('aria-pressed');
 check(
 	'the vote direction survives a reload',
 	beforeReload === 'true' && afterReload === 'true' && likeAfter === 'false',
@@ -160,19 +194,26 @@ check(
 );
 
 // ---- deleting a parent leaves the answers standing
-await page.locator(`#comment-${a} button[aria-haspopup="menu"]`).click();
-await page.locator(`#comment-${a} [role="menu"] button`, { hasText: 'Delete' }).click();
+await page.locator(`#comment-${a} [data-row] button[aria-haspopup="menu"]`).first().click();
+await page
+	.locator(`#comment-${a} [data-row] [role="menu"] button`, { hasText: 'Delete' })
+	.first()
+	.click();
 await page.waitForTimeout(900);
-const placeholder = page.locator(`#comment-${a}`);
+const placeholder = page.locator(`#comment-${a} [data-row]`);
 const placeholderText = (await placeholder.innerText().catch(() => '')).replace(/\s+/g, ' ').trim();
 const childStill = await page.locator(`#comment-${b}`).count();
 const grandchildren = await page.locator(`#comment-${c}`).count();
 check(
 	'the deleted row stays as a placeholder',
-	/^deleted/i.test(placeholderText) && placeholderText.length < 40,
+	/deleted comment/i.test(placeholderText) && !/parent row|root of the probe/.test(placeholderText),
 	JSON.stringify(placeholderText.slice(0, 40))
 );
-check('its answers are still there', childStill === 1 && grandchildren === 1, `child=${childStill} grandchild=${grandchildren}`);
+check(
+	'its answers are still there',
+	childStill === 1 && grandchildren === 1,
+	`child=${childStill} grandchild=${grandchildren}`
+);
 const placeholderVotes = await placeholder.locator('button[aria-label="Like"]').count();
 check('a placeholder offers no vote', placeholderVotes === 0);
 

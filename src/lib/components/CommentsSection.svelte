@@ -707,12 +707,12 @@
 			class="comment-container group relative rounded-lg transition duration-1000"
 			class:z-20={openMenu === comment.id}
 		>
-			{#if (comment.replies ?? []).length}
+			{#if (comment.replies ?? []).length && depth < 2}
 				<div
 					class="absolute top-8 bottom-0 left-[0.75rem] z-0 w-px bg-zinc-800/80 @md:left-[1rem]"
 				></div>
 			{/if}
-			<div class="relative z-10 flex items-start gap-2 @md:gap-3">
+			<div class="relative z-10 flex items-start gap-2 @md:gap-3" data-row>
 				<div class="relative flex-shrink-0">
 					{#if comment.deleted}
 						<span
@@ -980,7 +980,7 @@
 				<div
 					class="relative pt-2 {depth < 2
 						? 'ml-[0.75rem] pl-3 @md:ml-[1rem] @md:pl-6'
-						: 'ml-1 pl-0'}"
+						: 'ml-0 pl-0'}"
 				>
 					<div class="space-y-4">
 						<div class="relative pt-2">
