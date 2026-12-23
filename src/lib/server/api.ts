@@ -6273,6 +6273,14 @@ export async function dispatch(request: Request, url: URL, cookies: Cookies): Pr
 			// Views are written on a minute window; a read is when that window closes.
 			flushViews();
 			const cache = request.method === 'GET' ? publicCacheFor(path) : null;
+// A signed-in read must never land in a shared cache: a row its owner just
+// edited would otherwise come back stale from the edge until the TTL expired.
+const signedIn = Boolean(cookies?.get?.('session') || cookies?.get?.('project_r_token'));
+if (signedIn && request.method === 'GET' && !response.headers.has('cache-control')) {
+const personal = new Response(response.body, response);
+personal.headers.set('cache-control', 'private, no-store');
+return personal;
+}
 			if (cache && !response.headers.has('cache-control') && !cookies.get('session')) {
 				const cached = new Response(response.body, response);
 				cached.headers.set('cache-control', cache);
