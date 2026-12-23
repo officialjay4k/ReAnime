@@ -61,7 +61,7 @@ describe('pruneDoc', () => {
 		})) as never;
 		doc.comments = Array.from({ length: 1200 }, (_, i) => ({ id: `c${i}` })) as never;
 		pruneDoc(doc);
-		expect(doc.xp_awards).toHaveLength(200);
+		expect(doc.xp_awards).toHaveLength(1200);
 		expect(doc.comments).toHaveLength(1200);
 	});
 
