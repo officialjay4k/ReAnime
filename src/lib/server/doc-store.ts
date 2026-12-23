@@ -25,10 +25,46 @@ import { upstashEnabled, redis } from '$lib/server/upstash';
 
 export type StoreBackend = 'redis' | 'postgres' | 'none';
 
+/**
+ * Redis is the preferred store and Postgres is the floor.
+ *
+ * Production once answered 403 to every Upstash call while Postgres held a complete
+ * document: reads came back empty, and the site served "no such user" over four
+ * real accounts. One failed call now pins the isolate to Postgres for its lifetime
+ * -- deliberately not for a cooldown, because switching back mid-era would serve
+ * the stale copy the other store happens to hold -- and says so in the health probe.
+ */
+let failedOverTo: 'postgres' | null = null;
+
+const useRedis = (): boolean => upstashEnabled() && failedOverTo === null;
+
+const noteFailure = (err: unknown): void => {
+	if (!upstashEnabled() || failedOverTo) return;
+	failedOverTo = 'postgres';
+	console.error('[store] redis unavailable, using postgres instead:', (err as Error)?.message);
+};
+
 export const storeBackend = (): StoreBackend =>
-	upstashEnabled() ? 'redis' : pgEnabled() ? 'postgres' : 'none';
+	useRedis() ? 'redis' : pgEnabled() ? 'postgres' : 'none';
 
 export const storeEnabled = (): boolean => storeBackend() !== 'none';
+
+/** What the deployment asked for, next to what it is actually using. */
+export const storePreference = (): 'redis' | 'postgres' | 'none' =>
+	upstashEnabled() ? 'redis' : pgEnabled() ? 'postgres' : 'none';
+export const storeFailedOver = (): boolean => failedOverTo !== null;
+
+/** Reads and writes answer from the same store; a throw is the only failure signal. */
+async function preferRedis<T>(call: () => Promise<T>, fallback: () => Promise<T>): Promise<T> {
+	if (!useRedis()) return fallback();
+	try {
+		return await call();
+	} catch (err) {
+		noteFailure(err);
+		if (pgEnabled()) return fallback();
+		throw err;
+	}
+}
 
 /**
  * Bumped when a cache entry has to be abandoned rather than edited. The value
@@ -82,7 +118,7 @@ const versionOf = (result: unknown): number | null => {
 };
 
 export async function ensureSchema(): Promise<void> {
-	if (upstashEnabled()) return;
+	if (useRedis()) return;
 	if (pgEnabled()) await pgEnsureSchema();
 }
 
@@ -111,20 +147,36 @@ export async function loadDoc<T>(): Promise<{ doc: T; version: number } | null> 
 }
 
 async function readDocFromStore<T>(): Promise<{ doc: T; version: number } | null> {
-	if (!upstashEnabled()) return pgLoadDoc<T>();
-	const raw = await redis<string>(['GET', docKey()]);
-	if (!raw) return null;
-	const state = JSON.parse(raw) as StoredDoc<T>;
-	if (!state?.doc) return null;
-	return { doc: state.doc, version: Number(state.version) || 0 };
+	return preferRedis(
+		async () => {
+			const raw = await redis<string>(['GET', docKey()]);
+			if (!raw) return null;
+			const state = JSON.parse(raw) as StoredDoc<T>;
+			if (!state?.doc) return null;
+			return { doc: state.doc, version: Number(state.version) || 0 };
+		},
+		() => pgLoadDoc<T>()
+	);
 }
 
 export async function writeDoc(doc: unknown, expectedVersion: number): Promise<number | null> {
 	forgetDoc();
-	if (!upstashEnabled()) return pgWriteDoc(doc, expectedVersion);
-	const payload = JSON.stringify({ version: expectedVersion, doc });
-	return versionOf(
-		await redis(['EVAL', CAS_WRITE, 2, docKey(), versionKey(), String(expectedVersion), payload])
+	return preferRedis(
+		async () => {
+			const payload = JSON.stringify({ version: expectedVersion, doc });
+			return versionOf(
+				await redis([
+					'EVAL',
+					CAS_WRITE,
+					2,
+					docKey(),
+					versionKey(),
+					String(expectedVersion),
+					payload
+				])
+			);
+		},
+		() => pgWriteDoc(doc, expectedVersion)
 	);
 }
 
@@ -134,18 +186,21 @@ export async function writeCollection(
 	expectedVersion: number
 ): Promise<number | null> {
 	forgetDoc();
-	if (!upstashEnabled()) return pgWriteCollection(collection, rows, expectedVersion);
-	return versionOf(
-		await redis([
-			'EVAL',
-			CAS_COLLECTION,
-			2,
-			docKey(),
-			versionKey(),
-			String(expectedVersion),
-			collection,
-			JSON.stringify(rows)
-		])
+	return preferRedis(
+		async () =>
+			versionOf(
+				await redis([
+					'EVAL',
+					CAS_COLLECTION,
+					2,
+					docKey(),
+					versionKey(),
+					String(expectedVersion),
+					collection,
+					JSON.stringify(rows)
+				])
+			),
+		() => pgWriteCollection(collection, rows, expectedVersion)
 	);
 }
 
@@ -157,27 +212,37 @@ export async function writeCollection(
  * an empty site over the top of real accounts.
  */
 export async function insertDoc(doc: unknown): Promise<number> {
-	if (!upstashEnabled()) return pgInsertDoc(doc);
-	if (pgEnabled()) {
-		const existing = await pgLoadDoc<unknown>().catch(() => null);
-		if (existing) {
-			const payload = JSON.stringify({ version: existing.version, doc: existing.doc });
-			const wrote = await redis(['SET', docKey(), payload, 'NX']);
-			if (wrote === 'OK') return existing.version;
+	if (!useRedis()) return pgInsertDoc(doc);
+	try {
+		if (pgEnabled()) {
+			const existing = await pgLoadDoc<unknown>().catch(() => null);
+			if (existing) {
+				const payload = JSON.stringify({ version: existing.version, doc: existing.doc });
+				const wrote = await redis(['SET', docKey(), payload, 'NX']);
+				if (wrote === 'OK') return existing.version;
+			}
 		}
+		const payload = JSON.stringify({ version: 1, doc });
+		await redis(['SET', docKey(), payload, 'NX']);
+		const row = await loadDoc<unknown>();
+		return row?.version ?? 1;
+	} catch (err) {
+		noteFailure(err);
+		if (pgEnabled()) return pgInsertDoc(doc);
+		throw err;
 	}
-	const payload = JSON.stringify({ version: 1, doc });
-	await redis(['SET', docKey(), payload, 'NX']);
-	const row = await loadDoc<unknown>();
-	return row?.version ?? 1;
 }
 
 export async function currentVersion(): Promise<number> {
-	if (!upstashEnabled()) return pgCurrentVersion();
-	const stored = Number(await redis<string>(['GET', versionKey()]));
-	if (Number.isFinite(stored) && stored > 0) return stored;
-	const row = await loadDoc<unknown>();
-	return row?.version ?? 0;
+	return preferRedis(
+		async () => {
+			const stored = Number(await redis<string>(['GET', versionKey()]));
+			if (Number.isFinite(stored) && stored > 0) return stored;
+			const row = await loadDoc<unknown>();
+			return row?.version ?? 0;
+		},
+		() => pgCurrentVersion()
+	);
 }
 
 export { schemaName };

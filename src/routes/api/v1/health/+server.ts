@@ -1,5 +1,11 @@
 import type { RequestHandler } from './$types';
-import { currentVersion, schemaName, storeBackend } from '$lib/server/doc-store';
+import {
+	currentVersion,
+	schemaName,
+	storeBackend,
+	storeFailedOver,
+	storePreference
+} from '$lib/server/doc-store';
 import {
 	db,
 	initStore,
@@ -63,6 +69,11 @@ export const GET: RequestHandler = async ({ url }: { url?: URL } = {}) => {
 		// check compares, not something a visitor has to discover from a 404 chunk.
 		build: buildInfo(),
 		schema: schemaName(),
+		// `preferred` is what the deployment asked for, `backend` what it is using: a
+		// failover from a refusing Redis to Postgres has to be visible, not silent.
+		preferred: storePreference(),
+		backend: storeBackend(),
+		failover: storeFailedOver(),
 		latency_ms: Date.now() - started,
 		uptime_s: Math.round(process.uptime()),
 		// `hydrated` says whether the count came from the database or from a placeholder.

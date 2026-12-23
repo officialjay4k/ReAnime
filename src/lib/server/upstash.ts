@@ -51,17 +51,20 @@ export async function putSession(
 	createdAt: string
 ): Promise<void> {
 	const row: MirroredSession = { user_id: userId, created_at: createdAt };
+	// The mirror is a convenience: the session row lives in the document, so a mirror
+	// that refuses (a rotated token answers 403 here) must not fail the sign-in that
+	// created it.
 	await redis([
 		'SET',
 		SESSION_PREFIX + sessionToken,
 		JSON.stringify(row),
 		'EX',
 		SESSION_TTL_SECONDS
-	]);
+	]).catch(() => null);
 }
 
 export async function getSession(sessionToken: string): Promise<MirroredSession | null> {
-	const raw = await redis<string>(['GET', SESSION_PREFIX + sessionToken]);
+	const raw = await redis<string>(['GET', SESSION_PREFIX + sessionToken]).catch(() => null);
 	if (!raw) return null;
 	try {
 		const parsed = JSON.parse(raw) as Partial<MirroredSession>;
@@ -76,7 +79,7 @@ export async function getSession(sessionToken: string): Promise<MirroredSession 
 }
 
 export async function dropSession(sessionToken: string): Promise<void> {
-	await redis(['DEL', SESSION_PREFIX + sessionToken]);
+	await redis(['DEL', SESSION_PREFIX + sessionToken]).catch(() => null);
 }
 
 export async function pingRedis(): Promise<boolean> {
