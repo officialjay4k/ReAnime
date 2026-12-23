@@ -5804,3 +5804,11 @@ Tests: three cases on the helper (first batch, new id, unchanged list).
   chip pressed, `readyState 4`, segments 200 (`docs/parity/live-watch-hd-click-1440.png`).
 - **known, upstream** ep1 has no hardsub encode at the provider, so the row is absent
   there; ep2 lists `HD-3` labelled `H-SUB` by the provider and lands in the row.
+- **done (live, `85b4201`)** HD row now heads `H-SUB:` at 1440 and 390 (label not clipped);
+  clicking `HD-3` on ep2 moves to `?server=HD-3`, presses that chip and plays
+  (`readyState 4`, `currentTime 2`, `paused false`); a cold `?server=HD-3` link opens on the
+  same chip and plays. Screenshots `docs/parity/live-watch-hd-playing-1440.png`,
+  `live-watch-switch-final-1440.png`, `local-watch-hsub-390.png`.
+- **note** repeated automated page loads from one IP get their segment requests throttled
+  upstream, so a sweep of five loads in a row can read `readyState 0` on every source; a
+  single clean load plays. Not a player regression — the same run replays fine.
