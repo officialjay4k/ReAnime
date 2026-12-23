@@ -32,6 +32,12 @@ const sweep = () =>
 		named: Boolean(el.querySelector('.rn-t')?.textContent?.trim()),
 		plate: el.closest('.plate-preview') !== null,
 		on: el.classList.contains('rn-on'),
+		// A plate only shines while it is on screen, so the on/off rule
+		// applies to the ones a visitor can actually see.
+		seen: (() => {
+			const box = el.getBoundingClientRect();
+			return box.bottom > 0 && box.top < window.innerHeight;
+		})(),
 		bare: el.classList.contains('c-87anbi')
 	}));
 
@@ -39,8 +45,9 @@ const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 
 const health = await (await fetch(BASE + '/api/v1/health')).json().catch(() => null);
-const build = health?.build ?? health?.commit ?? health?.sha ?? JSON.stringify(health ?? {});
-console.log(`live build: ${String(build).slice(0, 120)}`);
+const raw = JSON.stringify(health ?? {});
+const build = health?.build ?? health?.commit ?? health?.sha ?? raw.slice(0, 140);
+console.log(`live build: ${typeof build === 'string' ? build : raw.slice(0, 160)}`);
 
 for (const path of ['/leaderboard', '/shop', '/community']) {
 	await page.goto(BASE + path, { waitUntil: 'networkidle' });
@@ -48,6 +55,7 @@ for (const path of ['/leaderboard', '/shop', '/community']) {
 	await page.waitForTimeout(1200);
 	const rows = await page.evaluate(sweep);
 	const plates = rows.filter((r) => !r.bare && !r.plate);
+	const seen = plates.filter((r) => r.seen);
 	const previews = rows.filter((r) => r.plate);
 	const bare = rows.filter((r) => r.bare);
 	const onScreen = await page.evaluate(
@@ -74,8 +82,8 @@ for (const path of ['/leaderboard', '/shop', '/community']) {
 	);
 	check(
 		`${path} leaves no plate switched off`,
-		plates.filter((r) => r.on).length === plates.length || plates.length === 0,
-		`${plates.filter((r) => r.on).length}/${plates.length} switched on`
+		seen.every((r) => r.on),
+		`${seen.filter((r) => r.on).length}/${seen.length} on-screen plates switched on`
 	);
 	if (path === '/community') {
 		check(

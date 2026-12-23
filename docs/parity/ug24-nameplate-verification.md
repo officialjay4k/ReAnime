@@ -143,3 +143,26 @@ The shop exclusion is deliberate and matches the capture: in
 static markup. Ours render the same way; the shop is not expected to shine.
 
 Probe: `scripts/audit-nameplate-ug24.mjs` → 54/54 locally.
+
+## On the deployed site
+
+The signed-in halves above were measured on a local worker of the same commit
+(production holds two members and no posts, so a signed-in probe would have to
+create accounts and posts to have anything to look at — the harness forbids that).
+What the deployment itself can answer is answered by
+`scripts/audit-live-anon-ug24.mjs`, signed out, on build `2a841bd`
+(`built_at 2026-12-23T10:40:07Z`):
+
+| Check                                               | Result                                      |
+| --------------------------------------------------- | ------------------------------------------- |
+| `/leaderboard` draws every name with a tiered plate | PASS — 9 plates, 0 untiered, 0 unnamed      |
+| `/leaderboard` leaves no plate switched off         | PASS — 4/4 on-screen                        |
+| shop previews name every theme                      | PASS — 25 previews, 0 without a theme class |
+| `/community` draws every name with a tiered plate   | PASS — 6 plates, 0 untiered, 0 unnamed      |
+| `/community` leaves no plate switched off           | PASS — 2/2 on-screen                        |
+| the chat dock is the only bare plate                | PASS — 1 bare `rn c-87anbi`                 |
+| signed out, the header has no bell to open          | PASS                                        |
+
+7/7. The probe only applies the on/off rule to plates inside the viewport, which is
+what the visibility guard promises; an off-screen plate that keeps shining would be
+a bug, an on-screen one that stays dark is the one this item was about.
