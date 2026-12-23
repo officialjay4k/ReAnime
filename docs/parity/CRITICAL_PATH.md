@@ -35,3 +35,19 @@ Screenshots beside this file: `critical-*.png`.
 `ug000004` continue-watching popup were not captured: the Playwright probes for
 them timed out on the card-hover and post-submit steps, so nothing is claimed
 for those three here.
+
+## Signed-in pass (cookie injected from `/api/v1/auth/login`)
+
+| Probe | Result |
+|---|---|
+| `/community` while signed in | `1 ONLINE`, own name present in the hub |
+| `/settings` while signed in | 0 `.settings-lock` cards, 7 real sections render |
+| `/home` hover | the only preview node is `gc-who-preview` (the chat user card), not an anime preview |
+| `/home` continue-watching | no `Continue watching` text or `[class*="continue"]` node on the signed-in home |
+
+So `ug000018` is now proven in both states (guest: 4 locks; member: 7 sections).
+`ug000010` (preview recommendations), `ug000011` (post edit/delete) and
+`ug000004` (continue-watching popup) remain **unevidenced** — the hover hit a chat
+tooltip, the community pass had no post of its own to edit, and nothing on the
+signed-in home mentions continue-watching. They need targeted probes next, not a
+tick.
