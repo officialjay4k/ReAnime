@@ -26,6 +26,8 @@ import {
 	fetchSegment,
 	isUp,
 	probeProvider,
+	probeSegment,
+	noteStreamFault,
 	PROVIDERS,
 	resolverBase,
 	linkStreamRow,
@@ -5952,18 +5954,25 @@ async function firstSegmentStatus(
 	const budget = Number(process.env.STREAM_VERIFY_MS ?? 900);
 	const attempt = (async (): Promise<'ok' | 'gone' | 'unknown'> => {
 		try {
-			const { manifest } = await flattenManifest(upstream, playlistKey, referer);
-			const line = manifest.split(/\r?\n/).find((row) => row && !row.startsWith('#'));
-			if (!line) return 'unknown';
-			const target = new URL(line.trim(), upstream).toString();
-			const response = await fetch(target, {
-				headers: { range: 'bytes=0-1023' },
-				signal: AbortSignal.timeout(budget)
-			});
-			if (response.ok) return 'ok';
-			// Only an explicit "this path is not here" condemns a row. A CDN that refuses this
-			// deployment's egress — a 5xx, a reset, a timeout — says nothing about the row.
-			return [403, 404, 410].includes(response.status) ? 'gone' : 'unknown';
+			// `fetchManifest` rewrites every line it returns to our relay, and a relay path
+			// resolved against the provider host asks that host for /api/v1/stream/segment:
+			// a 403 that read as a dead row. Follow the playlists, and decode each relay line
+			// back to the upstream URL before asking whether it downloads.
+			let url = upstream;
+			for (let hop = 0; hop < 3; hop += 1) {
+				const { manifest } = await flattenManifest(url, playlistKey, referer);
+				const line = manifest.split(/\r?\n/).find((row) => row && !row.startsWith('#'));
+				if (!line) return 'unknown';
+				const trimmed = line.trim();
+				const target = trimmed.includes('/api/v1/stream/')
+					? (upstreamOfRelay(trimmed) ?? new URL(trimmed, url).toString())
+					: new URL(trimmed, url).toString();
+				// A media playlist names a segment; anything else is another playlist to follow.
+				if (/#EXTINF/.test(manifest) || !/#EXT-X-|#EXTM3U/.test(manifest))
+					return await probeSegment(target, referer, budget);
+				url = target;
+			}
+			return 'unknown';
 		} catch {
 			return 'unknown';
 		}
@@ -6123,8 +6132,11 @@ const streamResolve: Handler = async (ctx) => {
 					query.get('k') ? unb64(query.get('k') as string) : undefined,
 					query.get('r') ? unb64(query.get('r') as string) : undefined
 				);
+				// A failed probe is evidence, not a verdict: the same file that answers 404 from one
+				// egress answers 200 from another, so the row leaves this answer now and the menu
+				// only on a second strike.
 				if (status === 'gone') {
-					markStreamDead(upstream);
+					noteStreamFault(upstream);
 					playback = { ...playback, servers: playback.servers.slice(1) };
 				} else if (status === 'ok') markStreamChecked(upstream);
 			}

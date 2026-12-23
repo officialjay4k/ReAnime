@@ -678,8 +678,11 @@ const DEAD_ROW_MS = Number(process.env.STREAM_DEAD_ROW_MS ?? 15 * 60_000);
 export function streamFingerprint(url: string): string {
 	try {
 		const parsed = new URL(url);
-		const folder = parsed.pathname.split('/').filter(Boolean)[0] ?? '';
-		return `${parsed.host}/${folder}`;
+		// Host plus the file's own folder. One segment is not enough: providers that serve every
+		// episode from a versioned root (`/_v7/<file>/index.m3u8`) put the whole catalogue in one
+		// bucket, so a 404 on one file condemned three healthy rows along with it.
+		const parts = parsed.pathname.split('/').filter(Boolean).slice(0, 2);
+		return parts.length ? `${parsed.host}/${parts.join('/')}` : parsed.host;
 	} catch {
 		return '';
 	}
@@ -778,6 +781,20 @@ export function resolverDiagnostics() {
 					{ ...row, open: row.openUntil > Date.now() }
 				])
 			)
+		},
+		// What the menu is hiding and why: a row that is dead, still on a strike, or already
+		// checked this window. Without it a shrinking menu reads as a provider that stopped
+		// answering.
+		rows: {
+			dead: [...deadRows.entries()]
+				.filter(([, until]) => until > Date.now())
+				.map(([key, until]) => ({ key, forMs: until - Date.now() })),
+			strikes: [...strikes.entries()].map(([key, state]) => ({
+				key,
+				n: state.n,
+				ageMs: Date.now() - state.at
+			})),
+			checked: [...checkedRows.values()].filter((at) => Date.now() - at < CHECK_TTL_MS).length
 		}
 	};
 }
@@ -1561,9 +1578,35 @@ export interface SegmentResult {
 }
 
 /**
+ * Does this URL still serve media? The probe sends the same headers as playback, because a
+ * CDN that gates on referer or user-agent answers a bare request with 403 - which read as
+ * "the row is gone" and removed healthy servers from the menu one resolve at a time. It also
+ * sends no range header: a partial request is not what the player makes, and some hosts
+ * answer one with a 403 or a 404 for a file they serve whole.
+ */
+export async function probeSegment(
+	url: string,
+	referer?: string,
+	budgetMs = 900
+): Promise<'ok' | 'gone' | 'unknown'> {
+	try {
+		const res = await fetch(url, {
+			headers: mediaHeaders(referer),
+			signal: AbortSignal.timeout(budgetMs)
+		});
+		void res.body?.cancel().catch(() => {});
+		if (res.ok) return 'ok';
+		return [403, 404, 410].includes(res.status) ? 'gone' : 'unknown';
+	} catch {
+		return 'unknown';
+	}
+}
+
+/**
  * Segments are the bulk of the traffic, so they are streamed. Only a segment that is
  * wrapped, XORed or mislabelled needs the whole body in memory to be repaired.
  */
+
 export async function fetchSegment(url: string, referer?: string): Promise<SegmentResult> {
 	const res = await fetch(url, {
 		headers: mediaHeaders(referer),
