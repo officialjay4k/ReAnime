@@ -7,6 +7,7 @@
 	import { ui } from '$lib/stores/app.svelte';
 	import { icons } from '$lib/icons';
 	import NotificationsMenu from '$lib/components/NotificationsMenu.svelte';
+	import { popover } from '$lib/popover.svelte';
 
 	const menuGroups = [
 		{
@@ -43,9 +44,10 @@
 	// a switch: the black layer fades in, the two side gradients fade out, and the
 	// hairline reaches 5% white.
 	let depth = $state(0);
-	let menuOpen = $state(false);
-	let userMenu = $state(false);
-	let notifMenu = $state(false);
+	// One menu at a time, shared with the comment threads further down the page.
+	const menuOpen = $derived(popover.current === 'nav');
+	const userMenu = $derived(popover.current === 'user');
+	const notifMenu = $derived(popover.current === 'notif');
 	let userMenuWrap = $state<HTMLElement | null>(null);
 	let userMenuBtn = $state<HTMLButtonElement | null>(null);
 	let navWrap = $state<HTMLElement | null>(null);
@@ -54,27 +56,26 @@
 	/** The reference unmounts the panel, so every exit closes it: outside click,
 	 *  Escape, and the navigation that the panel's own items trigger. */
 	function closeUserMenu(refocus = false) {
-		userMenu = false;
+		if (popover.current === 'user') popover.close();
 		if (refocus) userMenuBtn?.focus();
 	}
 
 	$effect(() => {
 		void page.url.pathname;
-		userMenu = false;
-		menuOpen = false;
+		if (popover.current === 'user' || popover.current === 'nav') popover.close();
 	});
 
 	$effect(() => {
 		const onDown = (e: PointerEvent) => {
 			const t = e.target as Node;
-			if (userMenu && userMenuWrap && !userMenuWrap.contains(t)) userMenu = false;
-			if (menuOpen && navWrap && !navWrap.contains(t)) menuOpen = false;
+			if (userMenu && userMenuWrap && !userMenuWrap.contains(t)) popover.close();
+			if (menuOpen && navWrap && !navWrap.contains(t)) popover.close();
 		};
 		const onKey = (e: KeyboardEvent) => {
 			if (e.key !== 'Escape') return;
 			if (userMenu) closeUserMenu(true);
 			else if (menuOpen) {
-				menuOpen = false;
+				popover.close();
 				navBtn?.focus();
 			}
 		};
@@ -236,7 +237,7 @@
 					class:is-open={menuOpen}
 					aria-label="Navigation menu"
 					aria-expanded={menuOpen}
-					onclick={() => (menuOpen = !menuOpen)}
+					onclick={() => popover.toggle('nav')}
 				>
 					<span class="hud-glyph c-1xr3cp0" class:is-open={menuOpen}
 						><span class="c-1xr3cp0"></span> <span class="c-1xr3cp0"></span>
@@ -261,7 +262,7 @@
 										class:is-active={page.url.pathname === item.href}
 										target={item.href.startsWith('http') ? '_blank' : undefined}
 										rel={item.href.startsWith('http') ? 'noopener noreferrer' : undefined}
-										onclick={() => (menuOpen = false)}
+										onclick={() => popover.close()}
 									>
 										<span class="hud-menu-icon c-1xr3cp0">
 											<svg
@@ -303,11 +304,7 @@
 
 			<a href="/home" class="group -mr-2 flex shrink-0 items-center lg:-ml-3 c-1xr3cp0">
 				<picture class="only-plain c-1xr3cp0">
-					<source
-						srcset="/logo-480.webp"
-						type="image/webp"
-						class="c-1xr3cp0"
-					/>
+					<source srcset="/logo-480.webp" type="image/webp" class="c-1xr3cp0" />
 					<img
 						src="/logo-480.png"
 						alt="Re:ANIME"
@@ -319,15 +316,11 @@
 				</picture>
 			</a><a href="/home" class="group -mr-2 flex shrink-0 items-center lg:-ml-3 c-1xr3cp0">
 				<picture class="only-xmas c-1xr3cp0">
-					<source
-						srcset="/logo-xmas-480.webp"
-						type="image/webp"
-						class="c-1xr3cp0"
-					/>
+					<source srcset="/logo-xmas-480.webp" type="image/webp" class="c-1xr3cp0" />
 					<img
 						src="/logo-xmas-480.png"
 						alt=""
-                                                aria-hidden="true"
+						aria-hidden="true"
 						width="480"
 						height="174"
 						decoding="async"
@@ -555,7 +548,7 @@
 				<div class="relative mr-2 flex items-center c-1xr3cp0">
 					<button
 						type="button"
-						onclick={() => (notifMenu = !notifMenu)}
+						onclick={() => popover.toggle('notif')}
 						aria-expanded={notifMenu}
 						class="group relative p-2 text-gray-400 transition-colors duration-300 outline-none hover:text-primary c-1xr3cp0"
 						aria-label={`${unread > 0 ? `${unread} unread ` : ''}Notifications alt+T`}
@@ -584,7 +577,10 @@
 						{/if}
 					</button>
 					{#if notifMenu}
-						<NotificationsMenu bind:open={notifMenu} onClose={() => (notifMenu = false)} />
+						<NotificationsMenu
+							open={notifMenu}
+							onClose={() => popover.current === 'notif' && popover.close()}
+						/>
 					{/if}
 				</div>
 
@@ -593,7 +589,7 @@
 						class="flex items-center gap-2 px-1 py-1 transition-opacity duration-200 hover:opacity-80 c-1xr3cp0"
 						aria-label="User Menu"
 						aria-expanded={userMenu}
-						onclick={() => (userMenu = !userMenu)}
+						onclick={() => popover.toggle('user')}
 					>
 						<span class="relative block size-7 shrink-0 c-1xr3cp0">
 							<img

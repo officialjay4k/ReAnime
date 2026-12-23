@@ -57,8 +57,11 @@
 	let liked = $state<string[]>([]);
 	let disliked = $state<string[]>([]);
 	let editingId = $state<string | null>(null);
-	/** The menu this section has open, named in the shared registry so no second popup can join it. */
-	const openMenu = $derived(popover.current);
+	/** The one menu this section can have up, named in the shared registry so no second popup joins it. */
+	const menuId = (id: string) => `comment:${id}`;
+	const openMenu = $derived(
+		popover.current?.startsWith('comment:') ? popover.current.slice('comment:'.length) : null
+	);
 	/** Votes in flight, keyed by comment, so a double click cannot race the first answer. */
 	let voting = $state<Record<string, boolean>>({});
 	let editBody = $state('');
@@ -264,14 +267,14 @@
 
 	/** A click anywhere outside the open menu puts it away, and so does Escape. */
 	function closeMenus(event: MouseEvent) {
-		if (!popover.current) return;
+		if (!popover.current?.startsWith('comment:')) return;
 		const el = event.target as HTMLElement | null;
 		if (el?.closest('.custom-dropdown-container, [role="menu"]')) return;
 		popover.close();
 	}
 
 	function closeOnEscape(event: KeyboardEvent) {
-		if (event.key === 'Escape' && popover.current) {
+		if (event.key === 'Escape' && popover.current?.startsWith('comment:')) {
 			event.stopPropagation();
 			const trigger = document.querySelector<HTMLElement>(
 				'[aria-haspopup="menu"][aria-expanded="true"]'
@@ -889,7 +892,7 @@
 									class="group/more -mr-1 flex items-center rounded-md px-2 py-2 text-zinc-400 transition-colors hover:bg-zinc-800/60 hover:text-zinc-200 focus-visible:bg-zinc-800/60"
 									aria-expanded={openMenu === comment.id}
 									aria-haspopup="menu"
-									onclick={() => popover.toggle(comment.id)}
+									onclick={() => popover.toggle(menuId(comment.id))}
 								>
 									<span class="text-xs font-medium tracking-widest group-hover/more:text-zinc-200"
 										>••• More</span

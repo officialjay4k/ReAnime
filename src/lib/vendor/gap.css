@@ -35,6 +35,9 @@
   .my-0\.5 {
     margin-block: calc(var(--spacing) * 0.5);
   }
+  .-mr-1 {
+    margin-right: calc(var(--spacing) * -1);
+  }
   .-mb-px {
     margin-bottom: -1px;
   }
@@ -108,8 +111,8 @@
   .max-w-\[calc\(100\%-1rem\)\] {
     max-width: calc(100% - 1rem);
   }
-  .min-w-\[9\.5rem\] {
-    min-width: 9.5rem;
+  .min-w-\[10\.5rem\] {
+    min-width: 10.5rem;
   }
   .min-w-\[52px\] {
     min-width: 52px;
@@ -964,6 +967,12 @@
   }
   :is(.not-data-\[variant\=destructive\]\:focus\:\*\*\:text-accent-foreground:not([data-variant="destructive"]):focus *) {
     color: var(--color-accent-foreground);
+  }
+  .focus-visible\:bg-zinc-800\/60:focus-visible {
+    background-color: color-mix(in srgb, oklch(27.4% 0.006 286.033) 60%, transparent);
+    @supports (color: color-mix(in lab, red, red)) {
+      background-color: color-mix(in oklab, var(--color-zinc-800) 60%, transparent);
+    }
   }
   .focus-visible\:ring-\[\#06b6d4\]\/60:focus-visible {
     --tw-ring-color: color-mix(in oklab, #06b6d4 60%, transparent);

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { toasts } from '$lib/stores/app.svelte';
 
-	let { open = $bindable(false), onClose }: { open?: boolean; onClose?: () => void } = $props();
+	let { open = false, onClose }: { open?: boolean; onClose?: () => void } = $props();
 
 	type Row = {
 		id: string;
@@ -79,7 +79,6 @@
 			fetch('/api/v1/notifications/mark-all-read', { method: 'POST' }).catch(() => null);
 			items = items.map((n) => (n.id === row.id ? { ...n, read: true } : n));
 		}
-		open = false;
 		onClose?.();
 		if (row.href) location.assign(row.href);
 	}
