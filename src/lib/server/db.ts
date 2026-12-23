@@ -18,6 +18,8 @@ import {
 } from '$lib/server/doc-store';
 import { getEdgeCache, edgeGet, edgePut } from '$lib/server/edge-cache';
 import { upstashEnabled, putSession, getSession, dropSession } from '$lib/server/upstash';
+import { ensureSessionTable } from '$lib/server/session-store';
+import { pgEnabled } from '$lib/server/pg';
 
 const STORE_CACHE_KEY = 'https://ch.4kun.top/__store-cache/doc';
 const STORE_VERSION_KEY = 'https://ch.4kun.top/__store-cache/version';
@@ -976,9 +978,32 @@ export const storeDiagnostics = () => ({
 	failure: initFailure
 });
 
+/**
+ * Schema this deployment needs beyond the document, ensured once per isolate.
+ *
+ * `ensureSchema` only runs when the document row is missing, so the day a table was
+ * added to that statement the live database never got it: the state row was already
+ * there and the sessions table was not, which left every sign-in's durable write
+ * failing against a relation that did not exist. Bootstrapping therefore follows the
+ * document load, not the document's absence.
+ */
+let schemaChecked = false;
+
+async function ensureStoreSchema(): Promise<void> {
+	if (schemaChecked || !pgEnabled()) return;
+	schemaChecked = true;
+	try {
+		await ensureSessionTable();
+	} catch (err) {
+		schemaChecked = false;
+		console.error('[db] session schema check failed:', (err as Error).message);
+	}
+}
+
 async function initStoreOnce(): Promise<void> {
 	try {
 		await loadStoreDocument();
+		if (hydrated) void ensureStoreSchema();
 	} finally {
 		// A seed left by a failed load is not a document: keeping `loaded` for it meant
 		// the isolate never tried Postgres again.
