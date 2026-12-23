@@ -70,3 +70,29 @@ describe('the session cache', () => {
 		expect(store.cachedSession('tok-gone')).toBeUndefined();
 	});
 });
+
+describe('a sign-out that the database cannot confirm', () => {
+it('is not undone by the copy in memory', async () => {
+const store = await import('../src/lib/server/session-store');
+await store.persistSession('tok-revoked', 'user-1');
+await store.deleteSession('tok-revoked');
+// Now the floor is unreachable: the answer must still be no.
+const pg = await import('$lib/server/pg');
+const spy = vi.spyOn(pg, 'query').mockRejectedValue(new Error('pooler gone'));
+expect(await store.readSession('tok-revoked')).toBeNull();
+spy.mockRestore();
+});
+
+it('stands in for a query that failed only while the row is recent', async () => {
+vi.useFakeTimers({ now: new Date('2026-01-01T00:00:00Z') });
+const store = await import('../src/lib/server/session-store');
+await store.persistSession('tok-grace', 'user-1');
+const pg = await import('$lib/server/pg');
+const spy = vi.spyOn(pg, 'query').mockRejectedValue(new Error('pooler gone'));
+vi.advanceTimersByTime(30_000);
+expect((await store.readSession('tok-grace'))?.user_id).toBe('user-1');
+vi.advanceTimersByTime(40_000);
+expect(await store.readSession('tok-grace')).toBeNull();
+spy.mockRestore();
+});
+});

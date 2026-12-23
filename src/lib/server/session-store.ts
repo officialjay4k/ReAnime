@@ -33,7 +33,22 @@ const ON = '10 minutes';
  * path the cache still costs nothing.
  */
 const CACHE_MS = Number(process.env.SESSION_CACHE_MS ?? 5_000);
+
+/** How long a row this isolate already resolved may stand in for a query that failed. */
+const FALLBACK_MS = Number(process.env.SESSION_FALLBACK_MS ?? 60_000);
+
 const cache = new Map<string, { row: SessionRow; at: number }>();
+
+/**
+ * Tokens this isolate watched go away. A delete must not be undoable by a copy of the
+ * row that is still in memory, so the answer is remembered here as firmly as the row.
+ */
+const revoked = new Set<string>();
+
+const rememberRevoked = (token: string): void => {
+	if (revoked.size > 5_000) revoked.clear();
+	revoked.add(token);
+};
 
 const fresh = (hit: { row: SessionRow; at: number } | undefined): SessionRow | null =>
 	hit && Date.now() - hit.at < CACHE_MS ? hit.row : null;
@@ -100,6 +115,10 @@ export async function persistSession(
 
 export async function readSession(token: string): Promise<SessionRow | null> {
 	if (!token) return null;
+	if (revoked.has(token)) {
+		cache.delete(token);
+		return null;
+	}
 	const known = fresh(cache.get(token));
 	if (known) return known;
 	if (!pgEnabled()) return null;
@@ -119,9 +138,12 @@ export async function readSession(token: string): Promise<SessionRow | null> {
 		return row;
 	} catch (err) {
 		console.error('[session] read failed:', (err as Error).message);
-		// The row is the answer, but refusing a cookie this isolate resolved a moment ago
-		// because the pooler blinked is how a member gets logged out mid-page.
-		return cache.get(token)?.row ?? null;
+		// The row is the answer, but refusing a cookie this isolate resolved a minute ago
+		// because the pooler blinked is how a member gets logged out mid-page. The grace is
+		// bounded: an unbounded one turns a deleted session into a permanent one.
+		const last = cache.get(token);
+		if (last && Date.now() - last.at < FALLBACK_MS && !revoked.has(token)) return last.row;
+		return null;
 	}
 }
 
@@ -141,6 +163,7 @@ export async function touchSession(token: string): Promise<void> {
 export async function deleteSession(token: string): Promise<void> {
 	cache.delete(token);
 	touched.delete(token);
+	rememberRevoked(token);
 	if (!pgEnabled()) return;
 	try {
 		await query(`delete from ${table()} where token = $1`, [token]);
@@ -167,6 +190,7 @@ export async function onlineMembers(): Promise<number | null> {
 export const forgetSession = (token: string): void => {
 	cache.delete(token);
 	touched.delete(token);
+	rememberRevoked(token);
 };
 
 export const cachedSession = (token: string): SessionRow | undefined => cache.get(token)?.row;

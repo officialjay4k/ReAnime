@@ -8,6 +8,7 @@
 import { json, error, type Cookies } from '@sveltejs/kit';
 import { pingRedis } from '$lib/server/upstash';
 import { query as pgQuery } from '$lib/server/pg';
+import { schemaName as sessionSchema } from '$lib/server/pg';
 import { storeBackend, storeFailedOver, storePreference } from '$lib/server/doc-store';
 import { noticeForDisplay } from '$lib/notice';
 import { isAttributed } from '$lib/server/comment-visibility';
@@ -1565,6 +1566,15 @@ const diagStore: Handler = async () => {
 	);
 	const floor = await timed(() => pgQuery('select 1 as ok'));
 	const doc = await timed(() => readCommittedNow());
+	// The session read is its own round trip on every request that carries a cookie, so it
+	// gets its own line: a doc read that works while every session read times out is exactly
+	// the shape of a sign-out that never lands.
+	const sessions = await timed(() =>
+		pgQuery<{ rows: string; online: string }>(
+			`select (select count(*)::text from ${sessionSchema()}.sessions) as rows,
+				(select count(*)::text from ${sessionSchema()}.sessions where last_seen > now() - interval '10 minutes') as online`
+		)
+	);
 	return ok({
 		preferred: storePreference(),
 		backend: storeBackend(),
@@ -1581,6 +1591,12 @@ const diagStore: Handler = async () => {
 		},
 		ping: { ms: ping.ms, result: ping.value ?? null, error: ping.error ?? null },
 		postgres: { ms: floor.ms, error: floor.error ?? null },
+		sessions: {
+			ms: sessions.ms,
+			rows: sessions.value?.[0]?.rows ?? null,
+			online: sessions.value?.[0]?.online ?? null,
+			error: sessions.error ?? null
+		},
 		committed_doc: { ms: doc.ms, error: doc.error ?? null }
 	});
 };
