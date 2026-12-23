@@ -156,6 +156,10 @@ export const handle: Handle = async ({ event, resolve }) => {
 			);
 	}
 	if (binding?.connectionString) setInlineWrites(true);
+	// Inline mode batches a read's counters into one write a second; a person's own
+	// action has to land before its response answers, or the page they land on is
+	// the one without their change.
+	setUrgentWrite(event.request.method !== 'GET');
 	if (binding?.connectionString)
 		setInlineFeeds(true, (work) => event.platform?.ctx?.waitUntil(work as Promise<void>));
 	initSentry();
