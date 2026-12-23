@@ -6134,7 +6134,7 @@ picture is already playing. They were real, and all four are fixed on live
 2. switching servers — or letting the ladder switch for you — restarted the
    episode at 0:00, because the player remounts on `episode-lang-server-retry`
    and the remount read a stale start;
-3. the centre button could *pause* when the viewer meant to play, because it read
+3. the centre button could _pause_ when the viewer meant to play, because it read
    `video.paused` on an element whose play request had just aborted;
 4. under a browser that blocks autoplay, a swap during the click left a paused
    player with no explanation; the intent now survives the remount.
@@ -6161,3 +6161,17 @@ the failover its probe window; the server row fills in after a late resolve).
 - **board**: the board API still needs `X-Board-Key`, which this session does not
   have, so closure is recorded here with commit `690d1ec` + live `build.commit`
   `690d1ec` for the Manager to sync.
+
+## 2026-12-23 (ug000027 — axe sweep: two rules closed, two kept on purpose)
+
+- `axe-audit` over twenty routes: 0 critical, 3 serious rules before. `link-name`
+  (the December logo link wraps a hidden `<picture>`, so the link had no name) and
+  `aria-hidden-focus` (the signed-out Account section was `aria-hidden` but still
+  tabbable) are closed; `target-size` on the rating strip and the "Delayed" colour on
+  `/schedule` stay as the reference draws them, recorded with reasons in
+  `docs/parity/ug027-axe-sweep.md`.
+- Probe repair in `scripts/audit-pages.mjs`: the empty-state query has to defeat the
+  index. `zzzqqqxxnothing` matched twelve titles because "nothing" is a word in two
+  of them; `qzwxjkvbn` matches none, and the page says so (894 chars).
+- Reruns after the change: pages 18/18, settings 19/19, console sweep clean, targets
+  0 under 44 px across nine routes, vitest 676/676, build 0.

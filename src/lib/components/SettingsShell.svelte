@@ -1028,7 +1028,7 @@
 				<div
 					class="section-inner c-vqvdfg"
 					class:blur-content={false}
-					inert={false}
+					inert={!signedIn}
 					aria-hidden={!signedIn}
 				>
 					<h1 class="section-heading animate-fade-in-up c-vqvdfg" style="animation-delay: 100ms;">

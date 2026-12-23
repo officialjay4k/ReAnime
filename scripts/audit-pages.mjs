@@ -117,9 +117,14 @@ for (const [route, needles] of ROUTES) {
 	}
 }
 
-/** Empty states: a search with no possible match must say so, not render blank. */
+/**
+ * Empty states: a search with no possible match must say so, not render blank.
+ * The query has to be something the index cannot tokenise — "zzzqqqxxnothing"
+ * matched twelve titles because "nothing" is a word in two of them, which is the
+ * index working, not the empty state failing.
+ */
 {
-	await page.goto(BASE + '/search?q=zzzqqqxxnothing', { waitUntil: 'domcontentloaded' });
+	await page.goto(BASE + '/search?q=qzwxjkvbn', { waitUntil: 'domcontentloaded' });
 	await page.waitForTimeout(900);
 	const text = await page.evaluate(() => document.body.innerText);
 	check(

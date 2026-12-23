@@ -310,7 +310,11 @@
 				{/if}
 			</div>
 
-			<a href="/home" class="group -mr-2 flex shrink-0 items-center lg:-ml-3 c-1xr3cp0">
+			<a
+				href="/home"
+				aria-label="Re:ANIME"
+				class="group -mr-2 flex shrink-0 items-center lg:-ml-3 c-1xr3cp0"
+			>
 				<picture class="only-plain c-1xr3cp0">
 					<source srcset="/logo-480.webp" type="image/webp" class="c-1xr3cp0" />
 					<img
@@ -322,13 +326,16 @@
 						class="h-10 w-auto transform-gpu transition-[transform,filter] duration-300 group-hover:scale-102 group-hover:drop-shadow-[0_0_20px_rgba(202,255,9,0.45)] sm:h-12 lg:h-14 c-1xr3cp0"
 					/>
 				</picture>
-			</a><a href="/home" class="group -mr-2 flex shrink-0 items-center lg:-ml-3 c-1xr3cp0">
+			</a><a
+				href="/home"
+				aria-label="Re:ANIME"
+				class="group -mr-2 flex shrink-0 items-center lg:-ml-3 c-1xr3cp0"
+			>
 				<picture class="only-xmas c-1xr3cp0">
 					<source srcset="/logo-xmas-480.webp" type="image/webp" class="c-1xr3cp0" />
 					<img
 						src="/logo-xmas-480.png"
-						alt=""
-						aria-hidden="true"
+						alt="Re:ANIME"
 						width="480"
 						height="174"
 						decoding="async"
