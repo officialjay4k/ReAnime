@@ -88,6 +88,12 @@
 		padding: 0.1rem 0.3rem;
 		font-size: 0.85em;
 	}
+
+	/* Typography's prose rules draw backticks around inline code; the reference does not. */
+	.md-body :global(code)::before,
+	.md-body :global(code)::after {
+		content: none;
+	}
 	/*
 	 * The reference draws an inline spoiler as a rounded chip on zinc-800 with the
 	 * words transparent; hovering peeks at them and a click drops the chip. Its
