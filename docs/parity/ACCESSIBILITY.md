@@ -1,4 +1,3 @@
-
 ## axe-core sweep (2026-12-16d, 26 routes × 1440/390, WCAG 2.0/2.1/2.2 A+AA)
 
 `scripts/axe-audit.mjs` (`npm run a11y:sweep`) now runs both widths, adds the
@@ -10,16 +9,16 @@ Result: **52 of 53 page-widths clean**; one accepted exception below.
 
 Fixed in this pass:
 
-| Page | Rule | Cause | Fix |
-| --- | --- | --- | --- |
-| `/community` | `color-contrast` | primary badge label 4.3:1, worse at the inactive tab's 75% opacity | `.bg-primary.text-primary-foreground { color:#000 }` |
-| `/login`, `/register` | `target-size` | password reveal was a 16×16 target | 36px hit area, icon unchanged |
-| `/` | `color-contrast` | register-panel suggestion copy 4.46:1 and the "Cloudflare" label 4.05:1 | `text-zinc-500`→`text-zinc-400`, `opacity-60`→`opacity-80` |
-| `/watch` | `target-size` | half-star zones are 10×20 at the 20px star size | star grows to 48px (24px per half-zone) everywhere; 44px tall on touch |
-| `/watch` (390) | `target-size` | relations counter 2.25:1 | `text-zinc-600`→`text-zinc-400` |
-| `/profile`, `/profile/preferences` | `color-contrast` | override label at `rgba(255,255,255,.45)` | `0.62` |
-| `/xp` | `color-contrast` | chart axis labels `#5b5f69` (3.1:1) | `.xp-card .xp-gridline span`, `.xp-axis` → `#8b8f99` |
-| `/schedule` | `color-contrast` | desktop episode label `#83838d` (4.47:1) | `#8b8b95` |
+| Page                               | Rule             | Cause                                                                   | Fix                                                                    |
+| ---------------------------------- | ---------------- | ----------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `/community`                       | `color-contrast` | primary badge label 4.3:1, worse at the inactive tab's 75% opacity      | `.bg-primary.text-primary-foreground { color:#000 }`                   |
+| `/login`, `/register`              | `target-size`    | password reveal was a 16×16 target                                      | 36px hit area, icon unchanged                                          |
+| `/`                                | `color-contrast` | register-panel suggestion copy 4.46:1 and the "Cloudflare" label 4.05:1 | `text-zinc-500`→`text-zinc-400`, `opacity-60`→`opacity-80`             |
+| `/watch`                           | `target-size`    | half-star zones are 10×20 at the 20px star size                         | star grows to 48px (24px per half-zone) everywhere; 44px tall on touch |
+| `/watch` (390)                     | `target-size`    | relations counter 2.25:1                                                | `text-zinc-600`→`text-zinc-400`                                        |
+| `/profile`, `/profile/preferences` | `color-contrast` | override label at `rgba(255,255,255,.45)`                               | `0.62`                                                                 |
+| `/xp`                              | `color-contrast` | chart axis labels `#5b5f69` (3.1:1)                                     | `.xp-card .xp-gridline span`, `.xp-axis` → `#8b8f99`                   |
+| `/schedule`                        | `color-contrast` | desktop episode label `#83838d` (4.47:1)                                | `#8b8b95`                                                              |
 
 Two behaviour fixes fell out of the target-size work: the poster's decorative
 hover scrim (`bg-black/60`) and the corner-action wrapper both swallowed clicks,
@@ -40,10 +39,10 @@ Pages with zero violations: `/`, `/guides`, `/watch2gether`, `/news`, `/schedule
 
 Two were found and fixed:
 
-| Page | Rule | Impact | Cause | Fix |
-|------|------|--------|-------|-----|
-| `/watch/:id` | `select-name` | critical | episode range `<select>` had no accessible name | `aria-label="Episode range"` |
-| `/community` | `nested-interactive` | serious | composer pane was `role="button"` with a real button inside | pane is now a plain container; the avatar + "Create a post..." region is its own `<button>`, the image button stays a sibling |
+| Page         | Rule                 | Impact   | Cause                                                       | Fix                                                                                                                           |
+| ------------ | -------------------- | -------- | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `/watch/:id` | `select-name`        | critical | episode range `<select>` had no accessible name             | `aria-label="Episode range"`                                                                                                  |
+| `/community` | `nested-interactive` | serious  | composer pane was `role="button"` with a real button inside | pane is now a plain container; the avatar + "Create a post..." region is its own `<button>`, the image button stays a sibling |
 
 The watch2gether filter row is also a real `tablist`/`tab` pair with `aria-selected` and
 roving `tabindex` now, so screen readers announce the active filter.
@@ -57,14 +56,14 @@ Result after the fixes below: every page reports zero critical and zero serious
 violations except `/schedule`, whose only remaining finding is a mid-animation
 contrast sample (see the note at the end).
 
-| Page | Rule | Impact | Cause | Fix |
-|------|------|--------|-------|-----|
-| `/profile/preferences` | `button-name` | critical | the three password reveal buttons had no name until first click | wiring sets `aria-label="Show password"` plus `aria-pressed` at mount, and flips both on toggle |
-| `/profile/preferences` | `label` | critical | the sync-percentage range input had no label | `aria-label="Sync percentage"` |
-| `/profile/preferences`, `/xp` | `document-title` | serious | two routes shipped no `<title>` | `Preferences - Re:ANIME`, `XP & Level - Re:ANIME` |
-| `/watch/:id` | `aria-prohibited-attr` | serious | the player skin labels plain `div`/`i` controls | those controls now carry `role="button"`, a tab stop and Enter/Space handling; duplicate icon labels are dropped |
-| `/watch/:id` | `scrollable-region-focusable` | serious | quality selector list scrolls with no tab stop | the list gets `tabindex="0"`; a mutation observer covers menus built on open |
-| all pages | `label-content-name-mismatch` | serious | poster links and the notifications bell carried an `aria-label` that omitted visible text (badges, episode counts) | poster links now take their name from their visible content; the bell's label includes the unread count |
+| Page                          | Rule                          | Impact   | Cause                                                                                                              | Fix                                                                                                              |
+| ----------------------------- | ----------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
+| `/profile/preferences`        | `button-name`                 | critical | the three password reveal buttons had no name until first click                                                    | wiring sets `aria-label="Show password"` plus `aria-pressed` at mount, and flips both on toggle                  |
+| `/profile/preferences`        | `label`                       | critical | the sync-percentage range input had no label                                                                       | `aria-label="Sync percentage"`                                                                                   |
+| `/profile/preferences`, `/xp` | `document-title`              | serious  | two routes shipped no `<title>`                                                                                    | `Preferences - Re:ANIME`, `XP & Level - Re:ANIME`                                                                |
+| `/watch/:id`                  | `aria-prohibited-attr`        | serious  | the player skin labels plain `div`/`i` controls                                                                    | those controls now carry `role="button"`, a tab stop and Enter/Space handling; duplicate icon labels are dropped |
+| `/watch/:id`                  | `scrollable-region-focusable` | serious  | quality selector list scrolls with no tab stop                                                                     | the list gets `tabindex="0"`; a mutation observer covers menus built on open                                     |
+| all pages                     | `label-content-name-mismatch` | serious  | poster links and the notifications bell carried an `aria-label` that omitted visible text (badges, episode counts) | poster links now take their name from their visible content; the bell's label includes the unread count          |
 
 ### `/schedule` contrast is an animation sample, not a colour problem
 
@@ -94,7 +93,7 @@ What the sweep found and what was done:
 - The XP chart's day columns were tab stops at 7 px wide. They are hover-only
   readouts, not controls, so the tab stop and its focus handlers are gone; the
   `role="img"` label still announces each day in browse mode.
-- Result: across ten routes, no target is below 24 px *and* crowded, so 2.5.8
+- Result: across ten routes, no target is below 24 px _and_ crowded, so 2.5.8
   passes with the spacing exception. The 44 px figure in the harness brief is
   Apple's guidance and above WCAG AA; matching it everywhere would break the
   density upstream ships (footer link rows, vote buttons, toggles). Recorded as
@@ -103,13 +102,30 @@ What the sweep found and what was done:
 ## Cross-browser smoke (2026-12-16, chromium + firefox + webkit)
 
 `scripts/cross-browser.mjs` signs in and loads seven routes per engine, logging
-status, painted text length and console/page errors.
+status, painted text length and console/page errors. Both non-Chromium engines need
+their binaries: `npx playwright install firefox webkit`, and in this image webkit
+additionally needs `npx playwright install-deps webkit` before it will launch.
 
-| Engine | Result |
-|--------|--------|
-| chromium | 7/7 routes 200, no console errors |
-| firefox | 7/7 routes 200, no console errors |
-| webkit | 7/7 routes 200, no console errors |
+| Engine   | Result                                                                       |
+| -------- | ---------------------------------------------------------------------------- |
+| chromium | 7/7 routes 200, no console errors                                            |
+| firefox  | 7/7 routes 200, no console errors                                            |
+| webkit   | 7/7 routes 200, one console line for AniList cover 404s on `/search` (below) |
+
+Re-run 2026-12-23 on `7a2761b`: chromium and firefox are unchanged; webkit adds one
+console line on `/search?q=naruto`, `Failed to load resource: 404`, for AniList
+covers. The failing requests ask for `.../cover/large/<file>`; a few catalogue
+covers exist only as `medium` (`medium/594.jpg` answers 200, `large/594.jpg`
+answers 404, three times in a row from curl). `posterFallback` recovers by dropping
+`srcset` and setting `medium`, and only hides the picture when that fails too, so
+nothing looks broken.
+
+What the two engines disagree about is only which candidate they pick: counting
+requests rather than console lines, chromium asks for 30 AniList covers of which 30
+are the `large` path and answers all of them fine, webkit asks for 42 `large` paths
+and 12 of those land on the `medium`-only files. Both finish with 30 of 30 covers
+decoded. The cost is a wasted request and a console line on the engine that picks the
+larger candidate, not a missing picture.
 
 One measured difference: on `/anime/:id` firefox reports less `innerText` than
 chromium. The season deck carries `content-visibility: auto` (upstream's own
@@ -161,11 +177,11 @@ causes, all fixed:
    `w1280` banner for all three warm slides. The layers now take their URL from
    a `--art` custom property that only the visible breakpoint applies.
 
-| route | perf | a11y | best-practices | seo | FCP | LCP | CLS |
-|---|---|---|---|---|---|---|---|
-| `/home` | 71 | 100 | 100 | 66 | 2.6 s | 6.1 s | 0.000 |
-| `/search` | 77 | 100 | 100 | 58 | 2.5 s | 4.8 s | 0.000 |
-| `/anime/naruto-bjfend` | 76 | 100 | 100 | 66 | 2.6 s | 5.3 s | 0.000 |
+| route                  | perf | a11y | best-practices | seo | FCP   | LCP   | CLS   |
+| ---------------------- | ---- | ---- | -------------- | --- | ----- | ----- | ----- |
+| `/home`                | 71   | 100  | 100            | 66  | 2.6 s | 6.1 s | 0.000 |
+| `/search`              | 77   | 100  | 100            | 58  | 2.5 s | 4.8 s | 0.000 |
+| `/anime/naruto-bjfend` | 76   | 100  | 100            | 66  | 2.6 s | 5.3 s | 0.000 |
 
 `/home`'s LCP is the hero carousel: every slide that fades in is a new LCP
 candidate, and Lighthouse keeps the last one. Paused, the same page settles at
@@ -189,7 +205,7 @@ Two failures during the 2026-12-16d sweep came from the audit, not the app, and
 both are now guarded:
 
 1. **A stale server served dead chunk hashes.** `pkill -f` matched the store
-   path in a pattern, but that path lives in the *environment*, not the command
+   path in a pattern, but that path lives in the _environment_, not the command
    line, so the old `node server.js` survived and kept answering with HTML from
    the previous build. The browser then asked for `start.h2YoRtbF.js`, which no
    longer existed, and the six-connection limit left every later navigation
@@ -219,14 +235,14 @@ measured and explained below.
 
 `/search?q=naruto` at 390 px reports one WCAG 2.2 `target-size` node: the
 watchlist corner button on a poster card. axe's reason is not the button's size
-— it is 28×28, above the 24 px floor — but `partiallyObscured`: *"smallest space
-is 18px by 28px"*. Querying every element whose box intersects the button on the
+— it is 28×28, above the 24 px floor — but `partiallyObscured`: _"smallest space
+is 18px by 28px"_. Querying every element whose box intersects the button on the
 live page names the two obscurers:
 
-| element | overlap | note |
-|---|---|---|
+| element                             | overlap  | note                                   |
+| ----------------------------------- | -------- | -------------------------------------- |
 | play glyph, `size-12` at `scale-80` | 31×21 px | decorative; the whole card is the link |
-| top meta row (`PG-13`, `border-r`) | 27×10 px | badge strip across the poster top |
+| top meta row (`PG-13`, `border-r`)  | 27×10 px | badge strip across the poster top      |
 
 At 390 px the search grid gives each poster 60×80 px. A 38 px play circle
 centred in a 60 px poster leaves 11 px per side, so no corner of that poster can
@@ -237,12 +253,12 @@ not with the button (verified: `size-9` produced `18px by 36px`).
 Three fixes were considered and rejected: hiding the play glyph on phones (a
 visible parity loss for a decorative element), moving the control into the card
 footer (it would be a second control on a flip interaction whose click handler
-toggles flip *and* navigation — real regression risk for one node), and widening
+toggles flip _and_ navigation — real regression risk for one node), and widening
 the phone grid to two columns (changes upstream's density). The action itself
 stays reachable: the button is 28 px, and the same control exists at full size on
 the detail page.
 
-The sweep prints this node every run rather than suppressing it, so a *new*
+The sweep prints this node every run rather than suppressing it, so a _new_
 finding on this route cannot hide behind the known one.
 
 ## Transport hardening (2026-12-16f)
@@ -252,14 +268,14 @@ Neither the origin nor production sent a single security header: no
 response now passes through `harden()` in `src/lib/server/security-headers.ts`
 before it leaves `handle`:
 
-| header | value | why |
-|---|---|---|
-| `x-content-type-options` | `nosniff` | a JSON 404 must not be sniffed into HTML |
-| `referrer-policy` | `strict-origin-when-cross-origin` | tokens live in query strings on reset links |
-| `x-frame-options` + CSP `frame-ancestors` | `SAMEORIGIN` / `'self'` | clickjacking |
-| `permissions-policy` | geolocation, mic, camera, payment, usb all `()` | nothing on the site asks for them |
-| `strict-transport-security` | `max-age=31536000` over TLS only | a local `http://127.0.0.1` run must not pin the host |
-| CSP | `base-uri 'self'; object-src 'none'` | `<base>` injection and plugin content |
+| header                                    | value                                           | why                                                  |
+| ----------------------------------------- | ----------------------------------------------- | ---------------------------------------------------- |
+| `x-content-type-options`                  | `nosniff`                                       | a JSON 404 must not be sniffed into HTML             |
+| `referrer-policy`                         | `strict-origin-when-cross-origin`               | tokens live in query strings on reset links          |
+| `x-frame-options` + CSP `frame-ancestors` | `SAMEORIGIN` / `'self'`                         | clickjacking                                         |
+| `permissions-policy`                      | geolocation, mic, camera, payment, usb all `()` | nothing on the site asks for them                    |
+| `strict-transport-security`               | `max-age=31536000` over TLS only                | a local `http://127.0.0.1` run must not pin the host |
+| CSP                                       | `base-uri 'self'; object-src 'none'`            | `<base>` injection and plugin content                |
 
 `script-src` is deliberately absent. Svelte's bootstrap is inline and playback
 pulls media from provider hosts, so any script policy here would have to be
@@ -287,10 +303,10 @@ then to `inline-flex` so a leading icon keeps its row.
 
 Measured with `isMobile: true, hasTouch: true` at 390 px:
 
-| | before | after |
-|---|---|---|
-| `/` hero CTA box | 157 x 62 px, icon above label | 157 x 44 px, single row |
-| `(pointer: coarse)` | matched | matched |
+|                     | before                        | after                   |
+| ------------------- | ----------------------------- | ----------------------- |
+| `/` hero CTA box    | 157 x 62 px, icon above label | 157 x 44 px, single row |
+| `(pointer: coarse)` | matched                       | matched                 |
 
 The visual suite compares against production, which still runs the older build, so its
 failures stay until the next deploy; the local build renders the fixed row.
@@ -299,10 +315,10 @@ failures stay until the next deploy; the local build renders the fixed row.
 
 Axe on `/profile` and `/profile/preferences` reported two critical rules; both are fixed.
 
-| rule | nodes | cause | fix |
-|---|---|---|---|
-| `button-name` | 6 | the password reveal buttons are icon-only and had no name, and no handler either | `aria-label` plus a `togglePw` handler that flips the field to text, then swaps the label to "Hide password" and sets `aria-pressed` |
-| `image-alt` | 2 | `alt={user.username}` drops the attribute when the user object has no name, so the logged-out avatar rendered with no alt | `alt={user.username || 'Your avatar'}` |
+| rule          | nodes | cause                                                                                                                     | fix                                                                                                                                  |
+| ------------- | ----- | ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `button-name` | 6     | the password reveal buttons are icon-only and had no name, and no handler either                                          | `aria-label` plus a `togglePw` handler that flips the field to text, then swaps the label to "Hide password" and sets `aria-pressed` |
+| `image-alt`   | 2     | `alt={user.username}` drops the attribute when the user object has no name, so the logged-out avatar rendered with no alt | `alt={user.username                                                                                                                  |     | 'Your avatar'}` |
 
 Verified by clicking the toggle twice on the running build: `password -> text -> password`,
 with `aria-label` and `aria-pressed` following the state.
@@ -328,14 +344,14 @@ carries an explicit 48 px minimum, so a zone is 24x48 at rest — the 2.5.8 floo
 
 **Two earlier contrast fixes were partial:**
 
-| route | what was still failing | fix |
-|---|---|---|
-| `/xp` | `.xp-line-time`, `.xp-end` at `#5b5f69` (3.04:1); the earlier fix only covered the axis labels | `#767c88` (4.63:1), override kept in `app.css` so the vendored `XpPage.css` stays verbatim |
-| `/schedule` | inactive day tabs inherit `#737983` at `opacity:.85` (4.48:1) | `.tab-btn[aria-selected='false'] .tab-day/.tab-date` → `#7d838d` at full opacity (5.15:1); the selected tab keeps upstream's colour |
+| route       | what was still failing                                                                         | fix                                                                                                                                 |
+| ----------- | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `/xp`       | `.xp-line-time`, `.xp-end` at `#5b5f69` (3.04:1); the earlier fix only covered the axis labels | `#767c88` (4.63:1), override kept in `app.css` so the vendored `XpPage.css` stays verbatim                                          |
+| `/schedule` | inactive day tabs inherit `#737983` at `opacity:.85` (4.48:1)                                  | `.tab-btn[aria-selected='false'] .tab-day/.tab-date` → `#7d838d` at full opacity (5.15:1); the selected tab keeps upstream's colour |
 
 **Audit caveat worth keeping in mind.** `scripts/axe-audit.mjs` injects
 `animation: none; transition: none; opacity: 1` before sampling, which is right
-for entrance fades but also hides contrast lost to a *static* opacity. Both
+for entrance fades but also hides contrast lost to a _static_ opacity. Both
 fixes above were confirmed with a second, unforced run at 1.4 s and 3 s after
 load, where the schedule rows are clean (the 2.9:1 and 1.8:1 readings at 600 ms
 were mid-fade frames, not the settled page).
