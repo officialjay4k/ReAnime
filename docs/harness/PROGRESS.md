@@ -6207,3 +6207,19 @@ the failover its probe window; the server row fills in after a late resolve).
   was not re-run here; the addendum says that instead of reporting green.
 - Re-measured while writing it: eslint 0 errors (69 warnings), build 0, live
   `/api/v1/health` = `78db252`.
+
+## 2026-12-23 (ug000030 — the stats card, measured instead of eyeballed)
+
+- The modal needs a session, so it was mounted on a scratch route with this account's
+  real metrics (level 1, grind 1, streak 1) at 1440x900, measured from the live box
+  model, then the route was deleted. Reference measured from its own screenshot by
+  finding the 1 px frame (value 18 against the flat `#0a0a0a` interior).
+- Result: card 360x505 at x 503, y 197 against the reference's 360x508 at x 503, y 196;
+  radar 300x300 both; chip 40x20 vs 42x21 at 10 px; `//` labels and the three tool
+  buttons the same. So the card is not a redraw at another scale.
+- Two stale rows in `PROFILE.md` (`tier-trophy` not wired, `▾ n` radar chips) are gone;
+  the chips are `T-` bold plus the value, as the reference draws them. The old
+  `ours-statscard.png` was a 390 px card from an earlier build; superseded by
+  `ours-statscard-1440.png`.
+- The one thing a zero-value reference screenshot cannot settle — the polygon fill at
+  non-zero values — is stated as such rather than guessed at.

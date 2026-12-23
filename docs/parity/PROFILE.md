@@ -29,7 +29,7 @@ Screenshots: `docs/reanime-notes/profile-1440.png`, `profile-390.png`,
 | ----------------- | -------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | Christmas mode    | freezes the page and covers the viewport with a winter card (frost fronds, snowflake, `MERRY CHRISTMAS`) plus falling snow | falling snow only                                          | not built; the winter card art is a reference asset and the freeze needs a page snapshot                                    |
 | Name treatment    | `tier-trophy-silver` gradient on the h1 for Silver tier                                                                    | gradient-clipped text, stroke and glow via `tier-trophy-*` | wired; the level-1 account shows `tier-trophy-basic`, silver starts at 20. Computed style in `ug028-open-items-verified.md` |
-| Radar values      | `T-0` chips with a filled pentagon                                                                                         | `▾ n` chips, faint fill                                    | glyph differs; values are real for both                                                                                     |
+| Radar values      | `T-0` chips with a filled pentagon                                                                                         | `T-0` chips, 40x20 at 10 px, `T-` in bold                  | matched; measured below                                                                                                     |
 | Rail              | floating rail, 4rem, active item pill                                                                                      | same structure                                             | visually equivalent                                                                                                         |
 | Watchlist content | 9 anime, 2 watching, 6 planning                                                                                            | 1 anime (real account)                                     | data difference, not layout                                                                                                 |
 
@@ -134,3 +134,30 @@ characters) on ours; eleven characters are simply wider than five. Nothing to fi
 One caveat recorded for honesty: the reference's own `h1` measured 102 px on one
 visit and 91 px on another for the same `owner` string, so its web font settles
 late enough to shift a measurement taken before `document.fonts.ready`.
+
+## Measured pass, 2026-12-23 (stats card, 1440 x 900)
+
+The stats modal is only reachable with a session, so it was captured by mounting
+`StatsCard` with this account's real metrics (`grind 1, yapper 0, support 0, binge 0,
+streak 1`, level 1) at 1440x900 and measuring both renders the same way: ours from the
+live box model, the reference from its screenshot's border pixels (the 1 px
+`rgba(255,255,255,.08)` frame reads as value 18 against the flat `#0a0a0a` interior).
+
+| Piece       | Reference                                       | Ours                                       |
+| ----------- | ----------------------------------------------- | ------------------------------------------ |
+| Card box    | x 503-862, y 196-703 (360 x 508)                | x 503-862, y 197-701 (360 x 505)           |
+| Radar box   | 300 x 300, centred                              | 300 x 300, centred                         |
+| Chip        | 42 x 21 at 10 px, `T-` bold then the value      | 40 x 20 at 10 px, `T-` bold then the value |
+| Axis labels | `//` prefix, 128 px boxes on five points        | same                                       |
+| Tools       | download, flip, close stacked right of the card | same                                       |
+
+The earlier `ours-statscard.png` showed a 390 px tall card; that capture predates the
+current card and is superseded by `ours-statscard-1440.png`.
+
+What this settles is that the card is not a redraw of the reference at a different
+scale — it is the same 360 px card with the same 300 px radar and the same chips, 3 px
+tall of it apart. The one thing the pixels cannot settle from a single screenshot is the
+fill opacity inside the plotted polygon at non-zero values, because the reference capture
+was taken at level 23 with every metric at 0; ours draws the polygon with the accent
+colour at 15 % fill (`color-mix(in oklch, var(--primary) 15%, transparent)`), which is
+what the reference's own zero-value screenshot is consistent with.
