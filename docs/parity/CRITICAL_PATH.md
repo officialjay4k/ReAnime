@@ -51,3 +51,12 @@ So `ug000018` is now proven in both states (guest: 4 locks; member: 7 sections).
 tooltip, the community pass had no post of its own to edit, and nothing on the
 signed-in home mentions continue-watching. They need targeted probes next, not a
 tick.
+
+## ug000011 follow-up — no composer to post from
+
+Signed in as `demofah2`, `/community` at 1440: `textarea.fill()` times out
+(8 s, zero matching elements), so the hub exposes **no post composer**. With no
+way to author a post there is nothing of the member's own to edit or delete, and
+the earlier count agrees (`editBtns: 0`, `delBtns: 0`). The online counter is
+real (`1 ONLINE`), but edit/delete on community posts is **not reachable** and
+therefore not verified — this is a missing UI, not a passing test.
