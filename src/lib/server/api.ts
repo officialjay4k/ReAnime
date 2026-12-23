@@ -3298,25 +3298,29 @@ const commentDelete: Handler = (ctx) => {
 	if (idx < 0) throw error(404, 'Comment not found');
 	const row = store.comments[idx];
 	if (row.user_id !== user.id && user.role === 'User') throw error(403, 'Not your comment');
-	// Answers to a row outlive it: the row becomes a placeholder so the replies it
-	// gathered keep their place in the thread instead of being torn out with it.
-	if (store.comments.some((c) => c.parent_id === row.id)) {
-		row.deleted_at = new Date().toISOString();
-		row.body = '';
-		row.likes = 0;
-		row.dislikes = 0;
-		row.edited_at = undefined;
-		store.votes = (store.votes ?? []).filter(
-			(v) => !(v.target_type === 'comment' && v.target_id === row.id)
-		);
-	} else {
-		store.comments.splice(idx, 1);
-		store.votes = (store.votes ?? []).filter(
-			(v) => !(v.target_type === 'comment' && v.target_id === row.id)
-		);
+	// Deleting a comment deletes the thread under it. Leaving a tombstone kept the
+	// page honest about the replies but left the author's words half-present, and the
+	// reply authors were the ones asking for the whole branch to go.
+	const doomed = new Set<string>([row.id]);
+	let grew = true;
+	while (grew) {
+		grew = false;
+		for (const c of store.comments) {
+			if (!doomed.has(c.id) && c.parent_id && doomed.has(c.parent_id)) {
+				doomed.add(c.id);
+				grew = true;
+			}
+		}
+	}
+	store.comments = store.comments.filter((c) => !doomed.has(c.id));
+	store.votes = (store.votes ?? []).filter(
+		(v) => !(v.target_type === 'comment' && doomed.has(v.target_id))
+	);
+	for (const c of store.comments) {
+		if (c.parent_id && doomed.has(c.parent_id)) c.parent_id = null;
 	}
 	save();
-	return ok({ success: true, deleted: true, tombstone: Boolean(row.deleted_at) });
+	return ok({ success: true, deleted: true, removed: doomed.size });
 };
 
 /**
