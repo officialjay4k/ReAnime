@@ -20,6 +20,7 @@
 	import { toV1Subtitles, isMp4Source } from '$lib/player-v1/adapt';
 	import { mergeServers } from '$lib/server-menu';
 	import { titleOf, post, get, del } from '$lib/api';
+	import { resolveRetryable } from '$lib/watch-retry';
 	import { ui, toasts } from '$lib/stores/app.svelte';
 	import { xmas } from '$lib/stores/xmas.svelte';
 	import { SNOW_CAP } from '$lib/xmas-snow-cap';
@@ -363,6 +364,10 @@
 				} catch (error) {
 					reason =
 						(error as { message?: string })?.message || 'The resolver did not answer in time.';
+					const status = (error as { status?: number })?.status ?? 0;
+					// A 404 is the resolver answering "no such title": retrying it four more times
+					// is the twenty-second spinner a missing title used to show.
+					if (!resolveRetryable(status)) break;
 				}
 
 				// Two empty dub answers beside a playable subtitled row mean this episode has
@@ -413,7 +418,7 @@
 			if (rows.length) {
 				done.add(key);
 				void sweepProviders(key, target);
-			} else if (target === 'dub' && (dubRetries.get(key) ?? 0) < ((dubAvailable || epDub) ? 3 : 1)) {
+			} else if (target === 'dub' && (dubRetries.get(key) ?? 0) < (dubAvailable || epDub ? 3 : 1)) {
 				// A sweep that came back empty is a provider still scraping, not a title without a
 				// dub, so ask again and let the last ask walk the whole ladder. The subtitled row
 				// starts the picture now instead of waiting on that answer.
@@ -433,7 +438,7 @@
 					void resolveLang('sub');
 				}
 				const next = (dubRetries.get(key) ?? 0) + 1;
-				const last = next >= ((dubAvailable || epDub) ? 3 : 1);
+				const last = next >= (dubAvailable || epDub ? 3 : 1);
 				dubRetries.set(key, next);
 				if (dubTimer) clearTimeout(dubTimer);
 				dubTimer = setTimeout(() => void resolveLang('dub', last), last ? 4000 : 8000);
@@ -522,8 +527,8 @@
 			);
 			if (first) {
 				pickedLang = lang;
-					pickedServer = String(first.id);
-					pinnedStream = { key: `${epNumber}:${lang}`, url: String(first.hls), row: first };
+				pickedServer = String(first.id);
+				pinnedStream = { key: `${epNumber}:${lang}`, url: String(first.hls), row: first };
 				rememberSourceState();
 				retryTick += 1;
 			} else {
@@ -594,13 +599,13 @@
 		switchPaused = !playerIntentPlaying;
 	};
 	const readPlayhead = (): number => {
-	  if (typeof document === 'undefined') return 0;
-	  const el = document.querySelector('video');
-	  return el && Number.isFinite(el.currentTime) && el.currentTime > 0 ? el.currentTime : 0;
+		if (typeof document === 'undefined') return 0;
+		const el = document.querySelector('video');
+		return el && Number.isFinite(el.currentTime) && el.currentTime > 0 ? el.currentTime : 0;
 	};
 	const rememberPlayhead = (): void => {
-	  const t = readPlayhead();
-	  if (t > 0) switchFrom = { ep: epNumber, t };
+		const t = readPlayhead();
+		if (t > 0) switchFrom = { ep: epNumber, t };
 	};
 	// A dead CDN is often dead for seconds, not forever, so the card retries the ladder
 	// on its own before it asks the viewer to do anything.
@@ -735,14 +740,11 @@
 		const tries = resolveRetries.get(key) ?? 0;
 		if (tries >= 3) return;
 		resolveRetries.set(key, tries + 1);
-		setTimeout(
-			() => {
-				failedKeys = failedKeys.filter((entry) => entry !== key);
-				inflight.delete(key);
-				void resolveLang(target);
-			},
-			[5000, 12000, 25000][tries]
-		);
+		setTimeout(() => {
+			failedKeys = failedKeys.filter((entry) => entry !== key);
+			inflight.delete(key);
+			void resolveLang(target);
+		}, [5000, 12000, 25000][tries]);
 	};
 
 	const retry = (): void => {
@@ -918,11 +920,13 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 	// A position inside the last stretch means the episode was finished: drop the playhead at
 	// the top instead of replaying the closing seconds and ending on the credits.
 	const startAt = $derived(
-	  resumeStart(
-	    data.resume?.currentTime != null
-	      ? { currentTime: data.resume.currentTime, duration: data.resume.duration ?? 0 }
-	      : (anime ? readLocalProgress(anime.anime_id, epNumber) : null)
-	  )
+		resumeStart(
+			data.resume?.currentTime != null
+				? { currentTime: data.resume.currentTime, duration: data.resume.duration ?? 0 }
+				: anime
+					? readLocalProgress(anime.anime_id, epNumber)
+					: null
+		)
 	);
 	let playedOnce = false;
 	let autonext = $state(prefs.autoNext);
@@ -1803,8 +1807,7 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 							<span
 								class="shrink-0 cursor-not-allowed rounded-md border border-dashed border-white/10 bg-white/[0.02] px-5 py-1.5 text-xs font-semibold tracking-wide whitespace-nowrap text-zinc-600"
 								aria-disabled="true"
-								title="This episode has no dub on any provider we mirror."
-								>DUB UNAVAILABLE</span
+								title="This episode has no dub on any provider we mirror.">DUB UNAVAILABLE</span
 							>
 						{:else}
 							<span class="px-1 py-1.5 text-xs font-semibold text-zinc-500">Resolving…</span>
@@ -1987,9 +1990,7 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 					</div>
 				{/if}
 			</div>
-			<div
-				class="lg:col-start-2 lg:row-start-1 lg:self-center lg:[&>.anime-rating]:w-full"
-			>
+			<div class="lg:col-start-2 lg:row-start-1 lg:self-center lg:[&>.anime-rating]:w-full">
 				<AnimeRating
 					animeId={anime.anime_id}
 					fallbackScore={score10 === '—' ? null : Number(score10)}
