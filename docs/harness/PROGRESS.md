@@ -6405,3 +6405,29 @@ commit in `/api/v1/health`; dub plays (`one-piece-xamk74` ep5, 15.5 s first fram
 `jujutsu-kaisen` ep1 dub: 16.8 s, one required sub→dub swap at 4.3 s (its first row carries
 Japanese only) and one dead-provider failover — the menu no longer remounts the player.
 22-case playback audit on the local node build with a signed-in session: **25/25 passed**.
+
+## Link and lock hygiene — ug000018, ug000028, ug000032 (2026-12-16)
+
+Three tickets that all read "it looks fine but does the wrong thing".
+
+- **ug000018 settings lock** — the lock was correct and unverifiable: eleven nodes
+  blurred with nothing saying which of the four scopes each belonged to. Every locked
+  node now carries `data-lock-scope` (`comments`, `notifications`, `privacy`,
+  `tracking`). `scripts/qa-settings-ug18.mjs` drives the built app at 1440 and 390 and
+  reads 4 scopes over 11 of 73 controls, the pane itself neither blurred nor inert, and
+  the rail spy following the column on desktop (scrollTop 4062) and the window on mobile.
+- **ug000028 leaderboard links** — the row-wide overlay link dropped the comment
+  fragment, so every card opened the top of a watch page, and the author name inside it
+  was swallowed by that overlay. `top_comments[].href` now ends in `#comment-<id>` and
+  the name anchor sits at `z-10`. `scripts/qa-leaderboard-ug28.mjs` hit-tests the row:
+  body → `/watch/<slug>#comment-<id>`, name → `/@<author>`, 6/6 at both widths (the
+  mobile carousel has to be advanced to the comment panel first).
+- **ug000032 random cast/recs** — moving between titles with the client router reuses the
+  anime page, so the second title kept the first title's cast and rail and asked for
+  nothing. The page now tracks `loadedFor` and clears/refetches on `anime_id` change.
+  `scripts/qa-anime-cast-ug32.mjs` walks Attack on Titan → Vinland Saga by clicking a
+  recommendation card: B requests its own cast and rail and renders Thorfinn, not Eren.
+
+**Verified.** `tsc --noEmit` clean, `vitest` 104 files / 695 tests passing, `vite build`
+clean. CI at `60a2700`: build, verify, deploy green — the deploy cancellations from the
+previous queue are gone.

@@ -50,3 +50,18 @@ before the freeze choreography, and the live probe reads
   on rows that arrive between polls (`src/lib/chat-flash.ts`) for 1.5 s. Live at
   `8342d71`: a stubbed poll delta produced `flashed: 1` with computed
   `animation: c-87anbi-gc-flash 1.4s` on the new row.
+
+## Link and lock checks added at `60a2700`
+
+| Check | 390 | 1440 | Script | Ticket |
+|---|---|---|---|---|
+| Settings: scopes blurred / controls locked | 4 / 11 of 73 | 4 / 11 of 73 | `scripts/qa-settings-ug18.mjs` | ug000018 |
+| Settings pane itself blurred or inert | no | no | same | ug000018 |
+| Rail spy follows the scrolling container | window, 5906 px | column, 4062 px | same | ug000018 |
+| Leaderboard row body opens the comment | `#comment-…` | `#comment-…` | `scripts/qa-leaderboard-ug28.mjs` | ug000028 |
+| Leaderboard row name opens the profile | `/@qaLead2` | `/@qaLead2` | same | ug000028 |
+| Next title fetches its own cast | — | yes | `scripts/qa-anime-cast-ug32.mjs` | ug000032 |
+
+The leaderboard's mobile layout is a one-panel carousel, so the comment panel has to be
+advanced to before the row exists to hit-test; the settings rail below 1024 is driven by
+the window rather than the column, and both are asserted rather than assumed.
