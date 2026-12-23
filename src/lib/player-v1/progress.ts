@@ -130,6 +130,21 @@ const wanted = normalizeId(animeId);
 return allLocalProgress().find((row) => normalizeId(row.animeId) === wanted) ?? null;
 }
 
+/** Where a stored position should drop the playhead.
+
+ *  The same 92% line the resume button uses decides this: a position inside the
+ *  closing stretch means the episode was finished, so opening it again starts from
+ *  the top instead of replaying the last seconds and ending on the credits. */
+export function resumeStart(
+row: { currentTime?: number; duration?: number } | null | undefined
+): number {
+const time = Number(row?.currentTime ?? 0);
+const duration = Number(row?.duration ?? 0);
+if (!Number.isFinite(time) || time <= 0) return 0;
+if (duration > 0 && time >= duration * (RESUME_THRESHOLD / 100)) return 0;
+return time;
+}
+
 /** What the resume button should offer: this episode at `pct`, or the next one when
  *  the last is essentially finished. */
 export function resumePoint(animeId: string, lastEpisode = 0): ResumePoint | null {

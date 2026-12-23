@@ -1021,13 +1021,22 @@ export default function VideoPlayer({
           const position = video.currentTime;
           if (position > 0) onProgressRef.current?.(position, true);
         };
-        art.video?.addEventListener('loadstart', () => { stallSince = 0; silentSince = 0; triedOtherTrack = false; });
+        art.video?.addEventListener('loadstart', () => {
+          stallSince = 0;
+          silentSince = 0;
+          triedOtherTrack = false;
+        });
         art.on('video:play', () => {
           pendingPlayRef.current = false;
+          wantsPlayRef.current = true;
           setIsPlaying(true);
           reportPlayback();
         });
         art.on('video:pause', () => {
+          // A pause on a video that has nothing buffered is the source being swapped, not the
+          // viewer stopping: keeping the intent is what lets the next element start on its own.
+          const element = art.video as HTMLVideoElement | undefined;
+          if (element && element.readyState >= 2) wantsPlayRef.current = false;
           setIsPlaying(false);
           reportPlayback();
           flushPosition();
@@ -1084,7 +1093,7 @@ export default function VideoPlayer({
         // the spinner must not sit on top of a play button that is waiting for a click.
         art.on('video:canplay', () => {
           if (isMounted) setIsLoading(false);
-          if (pendingPlayRef.current) {
+          if (pendingPlayRef.current || (wantsPlayRef.current && art.video?.paused)) {
             pendingPlayRef.current = false;
             try {
               const played = art.play?.();
@@ -1177,8 +1186,22 @@ export default function VideoPlayer({
       }
     }, 1500);
 
+    // `canplay` is the usual moment to honour a play request, but a source swap can finish
+    // buffering without one reaching this handler. A woken poll covers that gap; it stops
+    // after a few tries so a browser that wants another gesture is left to the play button.
+    let intentTries = 0;
+    const intentPoll = window.setInterval(() => {
+      const video = artRef.current?.video as HTMLVideoElement | undefined;
+      if (!wantsPlayRef.current || !video || !video.paused || video.readyState < 2) return;
+      if (intentTries >= 6) return;
+      intentTries += 1;
+      const played = video.play();
+      if (played && typeof played.catch === 'function') played.catch(() => {});
+    }, 1500);
+
     return () => {
       isMounted = false;
+      window.clearInterval(intentPoll);
       if (silencePoll !== null) window.clearInterval(silencePoll);
       progressFlushCleanup?.();
       if (playerRef) playerRef.current = null;
@@ -1491,6 +1514,9 @@ export default function VideoPlayer({
   // loading spinner and forgotten, so the player sat on its still forever. The
   // intent is remembered and honoured as soon as the video can play.
   const pendingPlayRef = useRef(false);
+  // A source swap replaces the element, and an autoplay-blocked browser will not start the
+  // new one by itself: the viewer's play intent outlives the swap.
+  const wantsPlayRef = useRef(false);
   const handleStageClick = (e: React.MouseEvent) => {
     const el = e.target as HTMLElement | null;
     if (el?.closest('button, a, input, select, textarea, [role="slider"]')) return;
@@ -1499,6 +1525,7 @@ export default function VideoPlayer({
     const video = art.video as HTMLVideoElement | undefined;
     if (video && !video.paused) return;
     pendingPlayRef.current = true;
+    wantsPlayRef.current = true;
     try {
       const played = art.play?.();
       if (played && typeof played.catch === 'function') played.catch(() => {});
@@ -1531,8 +1558,18 @@ export default function VideoPlayer({
 
   const togglePlay = () => {
     if (playbackLocked) return;
-    if (artRef.current?.video?.paused) artRef.current.video.play().catch(() => {});
-    else artRef.current?.video?.pause();
+    const video = artRef.current?.video;
+    if (!video) return;
+    // The button follows what it says: a play request that the source aborted leaves the
+    // element unpaused with nothing buffered, and reading `paused` there turned the click
+    // that was meant to start playback into a pause.
+    if (isPlaying) {
+      wantsPlayRef.current = false;
+      video.pause();
+    } else {
+      wantsPlayRef.current = true;
+      video.play().catch(() => {});
+    }
   };
 
   const skipTime = (amount: number) => {

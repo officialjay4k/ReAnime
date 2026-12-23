@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
-import { createProgressSaver, PROGRESS_THROTTLE_MS } from '../src/lib/player-v1/progress';
+import { createProgressSaver, PROGRESS_THROTTLE_MS, RESUME_THRESHOLD, resumeStart } from '../src/lib/player-v1/progress';
 
 const target = () => ({
 	animeId: 'attack-on-titan-p9y2p9',
@@ -128,4 +128,29 @@ describe('createProgressSaver', () => {
 		await vi.runAllTicks();
 		expect(sent).toHaveLength(1);
 	});
+});
+
+describe('where a stored position drops the playhead', () => {
+        it('resumes a position in the middle', () => {
+                expect(resumeStart({ currentTime: 640, duration: 1440 })).toBe(640);
+        });
+
+        it('starts over when the last session reached the closing stretch', () => {
+                const duration = 1440;
+                const at = duration * (RESUME_THRESHOLD / 100);
+                expect(resumeStart({ currentTime: at, duration })).toBe(0);
+                expect(resumeStart({ currentTime: duration - 2, duration })).toBe(0);
+        });
+
+        it('keeps the position when the duration is unknown', () => {
+                expect(resumeStart({ currentTime: 300 })).toBe(300);
+                expect(resumeStart({ currentTime: 300, duration: 0 })).toBe(300);
+        });
+
+        it('treats nothing stored as the start of the episode', () => {
+                expect(resumeStart(null)).toBe(0);
+                expect(resumeStart(undefined)).toBe(0);
+                expect(resumeStart({ currentTime: 0, duration: 1440 })).toBe(0);
+                expect(resumeStart({ currentTime: Number.NaN, duration: 1440 })).toBe(0);
+        });
 });

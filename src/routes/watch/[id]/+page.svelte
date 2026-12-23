@@ -13,6 +13,7 @@
 	import {
 		createProgressSaver,
 		readLocalProgress,
+		resumeStart,
 		shouldPrefetchNext,
 		writeLocalProgress
 	} from '$lib/player-v1/progress';
@@ -490,6 +491,7 @@
 		stallRetries = 0;
 		failedServers = [];
 		stalledSource = false;
+		rememberPlayhead();
 		retryTick += 1;
 	};
 
@@ -508,6 +510,7 @@
 			if (first) {
 				pickedLang = lang;
 				pickedServer = String(first.id);
+				rememberPlayhead();
 				retryTick += 1;
 			} else {
 				void fallbackFromError();
@@ -520,6 +523,7 @@
 		// the pick keeps the row's own track and only swaps the source id.
 		const nextLang = row === 'hsub' ? (track ?? (lang === 'dub' ? 'dub' : 'sub')) : row;
 		if (nextLang === lang && nextServer === activeServerId) return;
+		rememberPlayhead();
 		pickedLang = nextLang;
 		pickedServer = nextServer;
 		stalledSource = false;
@@ -549,6 +553,18 @@
 	let failedServers = $state<string[]>([]);
 	/** A retry remounts the player on the same source, so the key carries it. */
 	let retryTick = $state(0);
+	/** A source switch remounts the player too, and a remount starts at `initialTime`: the
+	 *  playhead is read off the element, so the new source opens where the old one stopped. */
+	let switchFrom = $state<{ ep: number; t: number } | null>(null);
+	const readPlayhead = (): number => {
+	  if (typeof document === 'undefined') return 0;
+	  const el = document.querySelector('video');
+	  return el && Number.isFinite(el.currentTime) && el.currentTime > 0 ? el.currentTime : 0;
+	};
+	const rememberPlayhead = (): void => {
+	  const t = readPlayhead();
+	  if (t > 0) switchFrom = { ep: epNumber, t };
+	};
 	// A dead CDN is often dead for seconds, not forever, so the card retries the ladder
 	// on its own before it asks the viewer to do anything.
 	let stallRetries = $state(0);
@@ -828,6 +844,15 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 	// A failover swaps the source under a viewer who was already watching; the new
 	// player has to start on its own or the swap looks like the video dying.
 	let resumeAfterFailover = $state(false);
+	// A position inside the last stretch means the episode was finished: drop the playhead at
+	// the top instead of replaying the closing seconds and ending on the credits.
+	const startAt = $derived(
+	  resumeStart(
+	    data.resume?.currentTime != null
+	      ? { currentTime: data.resume.currentTime, duration: data.resume.duration ?? 0 }
+	      : (anime ? readLocalProgress(anime.anime_id, epNumber) : null)
+	  )
+	);
 	let playedOnce = false;
 	let autonext = $state(prefs.autoNext);
 	let skipIntroOn = $state(prefs.skipIntro);
@@ -2109,8 +2134,7 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 										autoPlay={autoplay || resumeAfterFailover}
 										autoSkip={autoskip}
 										autoNext={autonext}
-										initialTime={data.resume?.currentTime ??
-											(anime ? (readLocalProgress(anime.anime_id, epNumber)?.currentTime ?? 0) : 0)}
+										initialTime={switchFrom?.ep === epNumber ? switchFrom.t : startAt}
 										userId={data.user?.id}
 										maxHeight={data.user ? undefined : 480}
 										poster={episode?.thumbnail ||
