@@ -90,12 +90,25 @@
 	// A dub link for an episode no provider dubs must still play something, and it must say
 	// which audio it fell back to instead of leaving a silent player behind.
 	let dubFallback = $state(false);
+	// The subtitle source can end up playing a dub the viewer asked for and did not get, and by
+	// then `lang` already reads 'sub'. What the card says is decided by the request, not by the
+	// track that replaced it.
+	let dubAsked = $state(false);
 	// Set when the source on screen never produced a frame and there was nothing to
 	// switch to; an episode that has sources must not read as one that has none.
 	let stalledSource = $state(false);
 	$effect(() => {
 		void epNumber;
 		booting = false;
+	});
+	let dubTrackKey = '';
+	$effect(() => {
+		const key = `${anime?.anime_id ?? ''}:${epNumber}`;
+		if (key === dubTrackKey) return;
+		dubTrackKey = key;
+		// The answer belongs to one episode: a fallback on episode four says nothing about five.
+		dubFallback = false;
+		dubAsked = lang === 'dub';
 	});
 	let failure = $state('');
 	const done = new Set<string>();
@@ -272,7 +285,7 @@
 			.length ?? 0) > 0 ||
 		prefill.some((entry: any) => (entry.language ?? 'sub') === 'sub' && entry.hls);
 
-	async function resolveLang(target: string): Promise<void> {
+	async function resolveLang(target: string, slow = false): Promise<void> {
 		const id = anime?.anime_id;
 		if (!id) return;
 		const key = `${id}:${epNumber}:${target}`;
@@ -292,6 +305,7 @@
 		}
 		inflight.add(key);
 		if (!pendingKeys.includes(key)) pendingKeys = [...pendingKeys, key];
+		if (target === 'dub' && lang === 'dub') dubAsked = true;
 		if (target === lang) failure = '';
 		let rows: any[] = [];
 		let reason = '';
@@ -299,8 +313,12 @@
 		try {
 			// A provider can miss on the first sweep and land on a retry, so the player
 			// asks again instead of giving up on one empty answer.
-			const url = `/api/v1/stream/resolve?anime=${encodeURIComponent(id)}&ep=${epNumber}&lang=${target}&fast=1`;
-			for (let attempt = 0; attempt < 5 && !rows.length; attempt++) {
+			// The last dub ask walks every provider instead of the fast one: a slow scraper is the
+			// difference between "this episode has no dub" and "the dub was not ready yet".
+			const url = slow
+				? `/api/v1/stream/resolve?anime=${encodeURIComponent(id)}&ep=${epNumber}&lang=${target}&all=1&slow=1`
+				: `/api/v1/stream/resolve?anime=${encodeURIComponent(id)}&ep=${epNumber}&lang=${target}&fast=1`;
+			for (let attempt = 0; attempt < (slow ? 1 : 5) && !rows.length; attempt++) {
 				if (attempt) await new Promise((r) => setTimeout(r, 400 + attempt * 500));
 				// A pin miss must never become a twelve-second wait. Each attempt is bounded, and
 				// an attempt that runs out leaves the menu on screen and asks again: a provider that
@@ -311,7 +329,7 @@
 					// roughly two seconds: a tighter first window turns the answer into a
 					// retry, and five retries are what the viewer feels as ten seconds.
 					const res = await get<any>(url, {
-						signal: AbortSignal.timeout(attempt === 0 ? 3400 : 1900)
+						signal: AbortSignal.timeout(slow ? 24000 : attempt === 0 ? 3400 : 1900)
 					});
 					rows = res?.servers ?? [];
 					reason = res?.error || '';
@@ -374,24 +392,30 @@
 			if (rows.length) {
 				done.add(key);
 				void sweepProviders(key, target);
-			} else if (
-				target === 'dub' &&
-				lang === 'dub' &&
-				((resolvedByKey.find((entry) => entry.key === `${id}:${epNumber}:sub`)?.servers.length ??
-					0) > 0 ||
-					prefill.some((entry: any) => (entry.language ?? 'sub') === 'sub' && entry.hls))
-			) {
-				// A subtitled row already plays, so an empty dub row must not hold the player on
-				// a spinner just because the title's flag promises a dub.
-				dubFallback = true;
-				pickedLang = 'sub';
-				void resolveLang('sub');
-			} else if (target === 'dub' && (dubRetries.get(key) ?? 0) < 2 && (dubAvailable || epDub)) {
-				// The dub badge is a promise. A sweep that came back empty is a provider still
-				// scraping, not a title without a dub, so ask once more before the row goes quiet.
-				dubRetries.set(key, (dubRetries.get(key) ?? 0) + 1);
+			} else if (target === 'dub' && (dubRetries.get(key) ?? 0) < ((dubAvailable || epDub) ? 3 : 1)) {
+				// A sweep that came back empty is a provider still scraping, not a title without a
+				// dub, so ask again and let the last ask walk the whole ladder. The subtitled row
+				// starts the picture now instead of waiting on that answer.
+				if (
+					lang === 'dub' &&
+					((resolvedByKey.find((entry) => entry.key === `${id}:${epNumber}:sub`)?.servers.length ??
+						0) > 0 ||
+						prefill.some((entry: any) => (entry.language ?? 'sub') === 'sub'))
+				) {
+					pickedLang = 'sub';
+					// The picture starts on the row that is already on screen: a fallback that waits
+					// for the next render pass is a player that sits empty while it has a source.
+					const row =
+						resolvedByKey.find((entry) => entry.key === `${id}:${epNumber}:sub`)?.servers?.[0] ??
+						prefill.find((entry: any) => (entry.language ?? 'sub') === 'sub');
+					if (row?.id) pickedServer = String(row.id);
+					void resolveLang('sub');
+				}
+				const next = (dubRetries.get(key) ?? 0) + 1;
+				const last = next >= ((dubAvailable || epDub) ? 3 : 1);
+				dubRetries.set(key, next);
 				if (dubTimer) clearTimeout(dubTimer);
-				dubTimer = setTimeout(() => void resolveLang('dub'), 8000);
+				dubTimer = setTimeout(() => void resolveLang('dub', last), last ? 4000 : 8000);
 			} else if (!responded) {
 				// Nothing reached the network at all: keep the card out of the spinner and try again
 				// on its own, because a flaky provider host is the usual reason for this answer.
@@ -1565,13 +1589,9 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 {/snippet}
 
 {#snippet serverRows()}
-	{#if dubFallback}
+	{#if dubFallback && dubAsked}
 		<p class="w-full px-1 text-[11px] leading-relaxed font-semibold text-amber-300/90">
 			No dub for this episode — playing the subtitled source.
-		</p>
-	{:else if dubEmpty && lang === 'sub'}
-		<p class="w-full px-1 text-[11px] leading-relaxed font-semibold text-zinc-500">
-			No dubbed source turned up for this episode yet.
 		</p>
 	{/if}
 	{#each audioRows as [label, audio] (audio)}
@@ -1581,7 +1601,7 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 		<!-- A track with nothing behind it is not drawn at all, the way the reference
 		     drops a row it cannot fill; a track still being asked says so instead of
 		     inventing slots that may never exist. -->
-		{#if options.length || waiting || (audio === 'dub' && dubGone)}
+		{#if options.length || waiting || (audio === 'dub' && dubGone && dubAsked)}
 			<div class="flex w-full flex-row items-center gap-3">
 				<span
 					class="flex w-[70px] flex-shrink-0 flex-row items-center gap-1.5 text-xs font-bold tracking-wider whitespace-nowrap text-zinc-400"

@@ -1,50 +1,52 @@
 [
   {
     "name": "sub ep1 plays",
-    "ok": false,
+    "ok": true,
     "info": {
-      "ready": 0,
-      "t": 0,
-      "paused": true,
+      "ready": 4,
+      "t": 1,
+      "paused": false,
       "rows": [
         "SUB: HD-2,HD-1,HD-3,HD-4",
         "DUB: HD-5,HD-6"
       ],
       "pressed": [
+        "Subtitles: on",
         "Auto Play",
         "Auto Next",
         "HD-2",
         "HD-2"
       ],
       "notice": null,
-      "busy": "Fetching manifest,not responding"
+      "busy": null
     }
   },
   {
     "name": "dub ep3 plays on a dub chip",
-    "ok": false,
+    "ok": true,
     "info": {
-      "ready": 0,
-      "t": 0,
-      "paused": true,
+      "ready": 4,
+      "t": 2,
+      "paused": false,
       "rows": [
         "SUB: HD-2,HD-1,HD-4,HD-7",
         "DUB: HD-5,HD-6",
         "H-SUB: HD-3"
       ],
       "pressed": [
+        "Subtitles: on",
         "Auto Play",
         "Auto Next",
         "HD-5",
         "HD-5"
       ],
       "notice": null,
-      "busy": "Fetching manifest,not responding"
+      "busy": null
     }
   },
   {
     "name": "no-dub episode: row says unavailable, sub plays",
-    "ok": false,
+    "ok": true,
     "info": {
       "rows": [
         "SUB: HD-2,HD-1,HD-4,HD-7",
@@ -52,8 +54,8 @@
         "H-SUB: HD-3"
       ],
       "notice": "No dub for this episode — playing the subtitled source.",
-      "ready": 0,
-      "t": 0
+      "ready": 4,
+      "t": 1
     }
   },
   {
@@ -69,18 +71,17 @@
           "DUB: HD-5,HD-6"
         ],
         "pressed": [
-          "Subtitles: on",
           "Auto Play",
           "Auto Next",
           "HD-2",
           "HD-2"
         ],
         "notice": null,
-        "busy": "not responding"
+        "busy": "Fetching manifest"
       },
       "after": {
         "ready": 4,
-        "t": 28,
+        "t": 1,
         "paused": false,
         "rows": [
           "SUB: HD-2,HD-1,HD-3,HD-4",
@@ -118,8 +119,8 @@
           "HD-2",
           "HD-2"
         ],
-        "notice": null,
-        "busy": "Resolving…"
+        "notice": "No dubbed source turned up for this episode yet.",
+        "busy": null
       }
     }
   },
@@ -174,7 +175,7 @@
     "ok": true,
     "info": {
       "ready": 4,
-      "t": 4,
+      "t": 6,
       "paused": false,
       "rows": [
         "SUB: HD-2,HD-1,HD-4,HD-7",

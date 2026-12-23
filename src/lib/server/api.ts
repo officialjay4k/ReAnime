@@ -5507,6 +5507,14 @@ const mediaResponse = (
 	});
 
 /** Resolve one episode to playable servers; a failure carries the reason. */
+// The player gives a resolve twelve seconds before it shows an error. The provider race
+// stops at eight, which leaves the master fetch and the response inside that window; a
+// cold scrape that has not answered by then is not going to start a video this visit.
+const FAST_BUDGET_MS = Number(process.env.STREAM_FAST_BUDGET_MS ?? 8_000);
+// The master and its variant are a convenience: the player can fetch both through the
+// relay. They must never decide whether the answer arrives in time.
+const FAST_MANIFEST_MS = Number(process.env.STREAM_FAST_MANIFEST_MS ?? 1_200);
+
 const streamResolve: Handler = async (ctx) => {
 	const slug = ctx.url.searchParams.get('anime') ?? ctx.url.searchParams.get('id') ?? '';
 	const ep = ctx.url.searchParams.get('ep') ?? '1';
@@ -5592,6 +5600,7 @@ const streamResolve: Handler = async (ctx) => {
 					// answers with the whole menu; `slow` asks the hosts that need half a minute, on a
 					// third call the player makes once the menu is already on screen.
 					fast: wantFast,
+					budgetMs: wantFast ? FAST_BUDGET_MS : undefined,
 					slow: ctx.url.searchParams.get('slow') === '1',
 					all: ctx.url.searchParams.get('all') === '1',
 					// A pre-warm sweep names the direct hosts so it can never spend proxy credits; a
@@ -5645,7 +5654,11 @@ const streamResolve: Handler = async (ctx) => {
 			const referer = query.get('r') ? unb64(query.get('r') as string) : undefined;
 			if (upstream) {
 				try {
-					const flattened = await flattenManifest(upstream, key, referer);
+					const flattened = await Promise.race([
+						flattenManifest(upstream, key, referer),
+						new Promise<null>((resolve) => setTimeout(() => resolve(null), FAST_MANIFEST_MS))
+					]);
+					if (!flattened) throw new Error('manifest budget');
 					// The player hands this text to hls.js as a blob, and a blob has no base URL:
 					// every relative line, and every URI="" attribute, has to name its origin or
 					// the player resolves it against `blob:` and never loads a segment.

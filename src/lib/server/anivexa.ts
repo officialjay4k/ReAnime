@@ -668,7 +668,7 @@ export async function resolveStreams(
 	anilistId: string | number,
 	ep: string | number,
 	language: 'sub' | 'dub' = 'sub',
-	options: { fast?: boolean; slow?: boolean; all?: boolean; only?: string[] } = {}
+	options: { fast?: boolean; slow?: boolean; all?: boolean; only?: string[]; budgetMs?: number } = {}
 ): Promise<ResolveResult> {
 	// The default answer is the whole menu: every provider that carries the episode is asked
 	// and all of them are returned, because the player needs a second and a third button when
@@ -810,7 +810,7 @@ export async function resolveStreams(
 	// verdict is only consulted when nothing came back.
 	const upCheck = isUp();
 
-	const deadline = Date.now() + (slow ? SLOW_BUDGET_MS : BUDGET_MS);
+	const deadline = Date.now() + (slow ? SLOW_BUDGET_MS : (options.budgetMs ?? BUDGET_MS));
 	const first = preferred.get(id);
 	const rest = PROVIDERS.filter((p) => p !== first);
 	const queue = [
