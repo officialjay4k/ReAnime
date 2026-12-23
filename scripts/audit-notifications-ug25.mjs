@@ -96,13 +96,27 @@ const reopenedDots = await page.locator('[role=dialog][aria-label="Notifications
 check('menu re-reads on open', reopenedDots <= dots - 1, `dots now ${reopenedDots}`);
 await page.screenshot({ path: 'docs/parity/ug25-menu-after-read.png' });
 
-// One popup at a time: the bell panel closes when the profile menu opens.
+// Escape shuts the bell and hands focus back to its button.
 await page.keyboard.press('Escape');
-await page.waitForTimeout(300);
-await page.locator('header button[aria-label*="account"], header button[aria-label*="Profile"]').first().click().catch(() => {});
+await page.waitForTimeout(400);
+const escaped = await page.locator('[role=dialog][aria-label="Notifications"]').count();
+const refocused = await page.evaluate(() => document.activeElement?.getAttribute('aria-label') ?? '');
+check('Escape closes the bell', escaped === 0, `${escaped} bell panels`);
+check('focus returns to the bell button', refocused.includes('Notifications'), `focus=${refocused}`);
+
+// One popup at a time: opening the account menu closes the bell.
+await page.locator('button[aria-label*="Notifications"]').first().click();
+await page.waitForTimeout(400);
+const openedAgain = await page.locator('[role=dialog][aria-label="Notifications"]').count();
+await page.locator('button[aria-label="User Menu"]').first().click();
 await page.waitForTimeout(500);
-const panels = await page.locator('[role=dialog][aria-label="Notifications"]').count();
-check('bell panel does not stack with the account menu', panels === 0, `${panels} bell panels`);
+const stacked = await page.locator('[role=dialog][aria-label="Notifications"]').count();
+check(
+'bell panel does not stack with the account menu',
+openedAgain === 1 && stacked === 0,
+`opened=${openedAgain} afterUserMenu=${stacked}`
+);
+await page.keyboard.press('Escape');
 
 const failed = results.filter((r) => !r.ok);
 await browser.close();

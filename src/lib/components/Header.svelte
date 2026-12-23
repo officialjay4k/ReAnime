@@ -52,6 +52,7 @@
 	let userMenuBtn = $state<HTMLButtonElement | null>(null);
 	let navWrap = $state<HTMLElement | null>(null);
 	let navBtn = $state<HTMLButtonElement | null>(null);
+	let notifBtn = $state<HTMLButtonElement | null>(null);
 
 	/** The reference unmounts the panel, so every exit closes it: outside click,
 	 *  Escape, and the navigation that the panel's own items trigger. */
@@ -77,12 +78,14 @@
 			if (menuOpen && navWrap && !navWrap.contains(t)) popover.close();
 		};
 		const onKey = (e: KeyboardEvent) => {
-			if (e.key !== 'Escape') return;
-			if (userMenu) closeUserMenu(true);
-			else if (menuOpen) {
-				popover.close();
-				navBtn?.focus();
-			}
+			if (e.key !== 'Escape' || !popover.current) return;
+			// Escape shuts whichever menu is up, bell included, and returns focus to
+			// the button that opened it.
+			const open = popover.current;
+			popover.close();
+			if (open === 'user') userMenuBtn?.focus();
+			if (open === 'nav') navBtn?.focus();
+			if (open === 'notif') notifBtn?.focus();
 		};
 		document.addEventListener('pointerdown', onDown, true);
 		document.addEventListener('keydown', onKey);
@@ -552,6 +555,7 @@
 			{#if user}
 				<div class="relative mr-2 flex items-center c-1xr3cp0">
 					<button
+						bind:this={notifBtn}
 						type="button"
 						onclick={() => popover.toggle('notif')}
 						aria-expanded={notifMenu}
