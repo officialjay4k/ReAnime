@@ -5117,7 +5117,7 @@ const adminBackup: Handler = (ctx) => {
 	return new Response(JSON.stringify(db(), null, 1), {
 		headers: {
 			'content-type': 'application/json',
-			'content-disposition': `attachment; filename="reanime-${stamp}.json"`,
+			'content-disposition': `attachment; filename="cloudhub-${stamp}.json"`,
 			'cache-control': 'no-store'
 		}
 	});

@@ -1,5 +1,5 @@
 /**
- * ReAnime's service worker: enough to install, nothing that can serve a stale page.
+ * CloudHub's service worker: enough to install, nothing that can serve a stale page.
  *
  * The rules it keeps:
  * - A navigation is network-first, always. SvelteKit ships a new build under a new
@@ -82,7 +82,7 @@ self.addEventListener('fetch', (event) => {
  * a silent push would make the switch a lie.
  */
 self.addEventListener('push', (event) => {
-        let payload = { title: 'ReAnime', body: 'You have a new notification.', url: '/notifications' };
+        let payload = { title: 'CloudHub', body: 'You have a new notification.', url: '/notifications' };
         try {
                 if (event.data) payload = { ...payload, ...event.data.json() };
         } catch {

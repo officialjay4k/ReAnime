@@ -1,7 +1,7 @@
 {
-"name": "ReAnime",
-"short_name": "ReAnime",
-"description": "ReAnime — watch anime together, track what you have seen, and climb the leaderboard.",
+"name": "CloudHub",
+"short_name": "CloudHub",
+"description": "CloudHub — watch anime together, track what you have seen, and climb the leaderboard.",
 "id": "/",
 "start_url": "/",
 "scope": "/",
