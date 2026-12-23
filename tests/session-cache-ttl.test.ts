@@ -45,12 +45,19 @@ describe('the session cache', () => {
 		vi.useRealTimers();
 	});
 
-	it('answers a second read from memory inside the window', async () => {
+	it('asks the table on every read, so a delete cannot be missed', async () => {
 		await store.persistSession('tok-hit', 'user-1');
 		const before = queries;
 		expect((await store.readSession('tok-hit'))?.user_id).toBe('user-1');
 		expect((await store.readSession('tok-hit'))?.user_id).toBe('user-1');
-		expect(queries - before).toBe(0);
+		expect(queries - before).toBe(2);
+	});
+
+	it('forgets a row the table no longer has', async () => {
+		await store.persistSession('tok-dropped', 'user-1');
+		rows = [];
+		expect(await store.readSession('tok-dropped')).toBeNull();
+		expect(store.cachedSession('tok-dropped')).toBeUndefined();
 	});
 
 	it('expires the copy so a sign-out elsewhere lands', async () => {

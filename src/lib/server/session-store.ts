@@ -132,15 +132,20 @@ export async function readSession(token: string): Promise<SessionRow | null> {
 		cache.delete(token);
 		return null;
 	}
-	const known = fresh(cache.get(token));
-	if (known) return known;
 	if (!pgEnabled()) return null;
+	// The row is asked for on every request that carries a cookie. Answering from the
+	// copy in memory is faster by a few milliseconds and wrong by a lot: a delete lands
+	// in the table, and the copy that says otherwise can outlive it by a whole isolate's
+	// lifetime. The copy is kept for the one case it is good for -- a query that failed.
 	try {
 		const rows = await query<{ token: string; user_id: string; created_at: unknown; last_seen: unknown }>(
 			`select token, user_id, created_at, last_seen from ${table()} where token = $1`,
 			[token]
 		);
-		if (!rows.length) return null;
+		if (!rows.length) {
+			cache.delete(token);
+			return null;
+		}
 		const row: SessionRow = {
 			token: rows[0].token,
 			user_id: rows[0].user_id,
