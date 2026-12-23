@@ -23,8 +23,20 @@ export interface SessionRow {
 
 const ON = '10 minutes';
 
-/** Rows this isolate has already read or written, so a page's fan-out pays once. */
-const cache = new Map<string, SessionRow>();
+/**
+ * Rows this isolate has already read or written, so a page's fan-out pays once.
+ *
+ * An isolate outlives the request that filled this map, so a copy kept forever made a
+ * sign-out local: the isolate that handled it dropped its row, every other isolate kept
+ * answering 200 for a cookie nobody could revoke until it was recycled. Five seconds is
+ * short enough that a sign-out reaches the next request a person makes, and on the hot
+ * path the cache still costs nothing.
+ */
+const CACHE_MS = Number(process.env.SESSION_CACHE_MS ?? 5_000);
+const cache = new Map<string, { row: SessionRow; at: number }>();
+
+const fresh = (hit: { row: SessionRow; at: number } | undefined): SessionRow | null =>
+	hit && Date.now() - hit.at < CACHE_MS ? hit.row : null;
 const touched = new Map<string, number>();
 const TOUCH_INTERVAL = 60_000;
 
@@ -69,7 +81,7 @@ export async function persistSession(
 		created_at: createdAt ?? new Date().toISOString(),
 		last_seen: new Date().toISOString()
 	};
-	cache.set(token, row);
+	cache.set(token, { row, at: Date.now() });
 	if (!pgEnabled()) return 'skipped';
 	try {
 		await query(
@@ -88,7 +100,7 @@ export async function persistSession(
 
 export async function readSession(token: string): Promise<SessionRow | null> {
 	if (!token) return null;
-	const known = cache.get(token);
+	const known = fresh(cache.get(token));
 	if (known) return known;
 	if (!pgEnabled()) return null;
 	try {
@@ -103,11 +115,13 @@ export async function readSession(token: string): Promise<SessionRow | null> {
 			created_at: iso(rows[0].created_at),
 			last_seen: iso(rows[0].last_seen)
 		};
-		cache.set(token, row);
+		cache.set(token, { row, at: Date.now() });
 		return row;
 	} catch (err) {
 		console.error('[session] read failed:', (err as Error).message);
-		return null;
+		// The row is the answer, but refusing a cookie this isolate resolved a moment ago
+		// because the pooler blinked is how a member gets logged out mid-page.
+		return cache.get(token)?.row ?? null;
 	}
 }
 
@@ -155,4 +169,4 @@ export const forgetSession = (token: string): void => {
 	touched.delete(token);
 };
 
-export const cachedSession = (token: string): SessionRow | undefined => cache.get(token);
+export const cachedSession = (token: string): SessionRow | undefined => cache.get(token)?.row;
