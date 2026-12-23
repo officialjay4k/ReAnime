@@ -95,48 +95,48 @@ if (health && !health.build?.commit) {
 	}
 }
 
-// 2. Every immutable file the document names has to exist.
+// 2. Every immutable file the document names has to exist. A document and its
+// assets are swapped at slightly different moments, so a pass that finds a file
+// missing re-reads the document before it believes the answer: the edge can still
+// be holding HTML from the previous build, and those references will 404 forever.
 const pages = ['/', '/home', '/search', '/community'];
 const seen = new Set();
-for (const page of pages) {
-	let html;
-	try {
-		html = await (await get(page)).text();
-	} catch (err) {
-		failures.push(`${page} unreachable: ${err.message}`);
-		continue;
-	}
-	const refs = new Set(
-		[...html.matchAll(/(?:href|src)="(\/_app\/immutable\/[^"]+)"/g)].map((m) => m[1])
-	);
+const refsOf = async (page) => {
+	const out = new Set();
+	const res = await get(page);
+	const html = await res.text();
+	for (const m of html.matchAll(/(?:href|src)="(\/_app\/immutable\/[^"]+)"/g)) out.add(m[1]);
 	// The link header carries the modulepreload set, which the browser fetches
 	// before it parses a single tag.
-	const header = await get(page).then((r) => r.headers.get('link') ?? '');
-	for (const m of header.matchAll(/<\.?(\/_app\/immutable\/[^>]+)>/g)) refs.add(m[1]);
+	for (const m of (res.headers.get('link') ?? '').matchAll(/<\.?(\/_app\/immutable\/[^>]+)>/g))
+		out.add(m[1]);
+	return out;
+};
 
-	const missing = [];
-	for (const ref of refs) {
-		if (seen.has(ref)) continue;
-		seen.add(ref);
-		const res = await getAsset(ref);
-		if (res.status !== 200) missing.push(`${res.status} ${ref}`);
-	}
-	// A deploy swaps the asset set before every PoP has the new document, so a
-	// chunk can answer 404 for a few seconds. Ask again before calling it a failure.
-	let stillMissing = missing;
-	for (let attempt = 0; attempt < 3 && stillMissing.length; attempt++) {
-		await sleep(8000);
-		const again = [];
-		for (const entry of stillMissing) {
-			const ref = entry.slice(entry.indexOf(' ') + 1);
-			const res = await getAsset(ref);
-			if (res.status !== 200) again.push(`${res.status} ${ref}`);
+for (const page of pages) {
+	let missing = [];
+	for (let pass = 0; pass < 4; pass++) {
+		let refs;
+		try {
+			refs = await refsOf(page);
+		} catch (err) {
+			failures.push(`${page} unreachable: ${err.message}`);
+			break;
 		}
-		stillMissing = again;
+		missing = [];
+		for (const ref of refs) {
+			seen.add(ref);
+			const res = await getAsset(ref);
+			if (res.status !== 200) missing.push(`${res.status} ${ref}`);
+		}
+		if (!missing.length) break;
+		if (pass < 3) await sleep(8000 * (pass + 1));
 	}
-	if (stillMissing.length) {
+	if (missing.length) {
 		failures.push(
-			`${page} names ${stillMissing.length} chunk(s) that do not load:\n    ${stillMissing.slice(0, 8).join('\n    ')}`
+			`${page} names ${missing.length} chunk(s) that do not load after re-reading the document:\n    ${missing
+				.slice(0, 8)
+				.join('\n    ')}`
 		);
 	}
 }
