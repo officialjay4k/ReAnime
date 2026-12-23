@@ -258,4 +258,11 @@ describe('expandTracks', () => {
 		];
 		expect(expandTracks(rows)).toHaveLength(1);
 	});
+
+        it('names a row without a track as the subtitled one', () => {
+                type Track = { id: string; hls: string; language?: string };
+                const drawn = expandTracks<Track>([{ id: 'HD-2', hls: '/sub' }]);
+                expect(drawn).toHaveLength(1);
+                expect(drawn[0].language).toBe('sub');
+        });
 });

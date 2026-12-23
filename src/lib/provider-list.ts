@@ -157,7 +157,9 @@ export function mergeTracks<
 export function expandTracks<T extends { language?: string; dub?: T }>(rows: T[]): T[] {
 	const out: T[] = [];
 	for (const row of rows) {
-		out.push(row);
+		// A row without a track is the subtitled one, and saying so is what lets the player
+		// match it to the track it is on: an unnamed row reads as no source at all.
+		out.push((row.language ? row : { ...row, language: 'sub' }) as T);
 		if (row.dub && (row.language ?? 'sub') !== 'dub')
 			out.push({ ...row.dub, language: 'dub' } as T);
 	}
