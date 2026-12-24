@@ -98,3 +98,15 @@ Tihamiscool 29 (Silver), notagooner 12 (Bronze), rei 5 (Basic), rest 1.
 SUPABASE_ACCESS_TOKEN=… DATABASE_URL=… \
   node scripts/migrate-v1-parity.mjs        # --dry to preview
 ```
+
+## LIVE (2026-12-24)
+
+- Merged PR #3 → `main` (merge commit `016ae7e`); CI verify + deploy green.
+- `GET https://ch.4kun.top/api/v1/health` → `build.commit: 016ae7e`, backend postgres, schema reanime.
+- All 9 profiles return 200: `/@ItzJay.dev`, `/@notagooner`, `/@Tihamiscool`, `/@rei`,
+  `/@madjester`, `/@xiaomi`, `/@imblack`, `/@user_aeeabff6`, `/@user_116f29cb`.
+- Live evidence: `docs/parity/live-2026-12-24/` — the 9 profiles at 1440 (ItzJay also 390),
+  the leaderboard, the Mushoku S3 ep5 comment thread and the shop.
+- Live spot checks: leaderboard shows Most completed + Most shards with 201,720 / 150,200;
+  `GET /api/v1/anime/comments/mushoku-tensei-jobless-reincarnation-season-3-8cvt7u/5` returns
+  3 comments (ItzJay.dev); the shop lists the Fallen Angel plate and effect.
