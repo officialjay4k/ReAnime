@@ -17,6 +17,7 @@
 	import '$lib/vendor/titles.css';
 	import ProfileEffect from '$lib/components/ProfileEffect.svelte';
 	import DonatorBadge from '$lib/components/DonatorBadge.svelte';
+	import TitleIcon from '$lib/components/TitleIcon.svelte';
 	import { V1_TITLES } from '$lib/v1-titles';
 
 	const data = $derived(page.data as any);
@@ -317,7 +318,7 @@
 												? 'title-godslayer'
 												: ''}"
 											style="--tt:{V1_TITLES[user?.title ?? ''].color}"
-											>{V1_TITLES[user?.title ?? ''].name}</span
+											><TitleIcon id={user?.title ?? ''} />{V1_TITLES[user?.title ?? ''].name}</span
 										>
 									{/if}
 									{#if V1_TITLES[user?.title2 ?? '']}
@@ -327,7 +328,8 @@
 												? 'title-godslayer'
 												: ''}"
 											style="--tt:{V1_TITLES[user?.title2 ?? ''].color}"
-											>{V1_TITLES[user?.title2 ?? ''].name}</span
+											><TitleIcon id={user?.title2 ?? ''} />{V1_TITLES[user?.title2 ?? '']
+												.name}</span
 										>
 									{/if}
 								</div>
