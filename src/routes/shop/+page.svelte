@@ -567,9 +567,6 @@
 									<div class="effect-preview c-1day7zy">
 										<div class="pe c-s8xmg0 pe-bare" role="presentation">
 											<div class="pe-banner c-s8xmg0"></div>
-											{#if item.id === 'seraph' || item.id === 'fallen'}
-												<div class="pointer-events-none absolute inset-0" style={item.id === 'seraph' ? 'background: radial-gradient(ellipse 60% 50% at 50% 10%, rgba(253,230,138,.55), transparent 72%)' : 'background: radial-gradient(ellipse 70% 60% at 50% 100%, rgba(76,29,149,.65), transparent 72%)'}></div>
-											{/if}
 											<img
 												class="pe-still c-s8xmg0"
 												src={`/profile-effects/${item.id}-b.webp`}

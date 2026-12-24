@@ -194,11 +194,6 @@
 					<img src={`/profile-effects/${user.profileEffect}-b.webp`} alt="" aria-hidden="true" class="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-80 mix-blend-screen" onerror={(e) => ((e.currentTarget as HTMLImageElement).style.display = 'none')} />
 					<img src={`/profile-effects/${user.profileEffect}-f.webp`} alt="" aria-hidden="true" class="pointer-events-none absolute inset-x-0 bottom-0 h-2/3 w-full object-cover" onerror={(e) => ((e.currentTarget as HTMLImageElement).style.display = 'none')} />
 				{/if}
-				{#if user?.profileEffect === 'seraph'}
-					<div class="pointer-events-none absolute inset-0" aria-hidden="true" style="background: radial-gradient(ellipse 55% 42% at 50% 6%, rgba(253,230,138,0.5), transparent 70%), radial-gradient(ellipse 40% 30% at 50% 0%, rgba(255,255,255,0.25), transparent 72%)"></div>
-				{:else if user?.profileEffect === 'fallen'}
-					<div class="pointer-events-none absolute inset-0" aria-hidden="true" style="background: radial-gradient(ellipse 70% 55% at 50% 100%, rgba(76,29,149,0.6), transparent 72%), radial-gradient(ellipse 45% 30% at 50% 0%, rgba(167,139,250,0.35), transparent 72%)"></div>
-				{/if}
 				<div class="cover-micro-grid absolute inset-0 pointer-events-none opacity-40"></div>
 				<div class="cover-vignette absolute inset-0 pointer-events-none"></div>
 			</div>
@@ -506,7 +501,7 @@
 				{#each favorites as fav, __key (String(fav.anilist_id) + ':' + __key)}
 					<a href={`/anime/${fav.anilist_id}`} class="group flex w-28 shrink-0 flex-col gap-1" title={fav.title}>
 						<div class="aspect-[2/3] w-full overflow-hidden rounded-md border border-white/10 bg-zinc-900">
-							<img src={fav.cover} alt={fav.title} loading="lazy" class="h-full w-full object-cover transition-transform group-hover:scale-105" />
+							<img src={fav.cover} alt={fav.title} loading="eager" class="h-full w-full object-cover transition-transform group-hover:scale-105" />
 						</div>
 						<span class="truncate text-[11px] text-zinc-300">{fav.title}</span>
 					</a>
