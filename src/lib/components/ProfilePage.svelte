@@ -13,6 +13,7 @@
 	import StatsCard from '$lib/components/StatsCard.svelte';
 	import { menuGlass } from '$lib/glass';
 	import RankedName from '$lib/components/RankedName.svelte';
+	import ProfileEffect from '$lib/components/ProfileEffect.svelte';
 	import { V1_TITLES } from '$lib/v1-titles';
 
 	const data = $derived(page.data as any);
@@ -30,7 +31,10 @@
 	const need = $derived(Math.max(1, xp.xpLevelCost ?? 1));
 	const tier = $derived(tierForLevel(xp.level));
 	// v1 frames are image URLs; v2 frames are ids into FRAME_ART.
-	const frameSrc = $derived(FRAME_ART[user?.avatarFrame ?? ''] ?? (String(user?.avatarFrame ?? '').startsWith('http') ? user.avatarFrame : ''));
+	const frameSrc = $derived(
+		FRAME_ART[user?.avatarFrame ?? ''] ??
+			(String(user?.avatarFrame ?? '').startsWith('http') ? user.avatarFrame : '')
+	);
 	const intoLabel = $derived(Math.round(into).toLocaleString('en-US'));
 	const needLabel = $derived(Math.round(need).toLocaleString('en-US'));
 	const pct = $derived(Math.min(100, (into / need) * 100));
@@ -39,7 +43,12 @@
 	const items = $derived<any[]>(
 		(data.watchlist?.data ?? [])
 			.filter((row: any) => row.anime ?? row)
-			.map((row: any) => ({ ...(row.anime ?? row), watchStatus: row.status, progress: row.progress ?? 0, score: row.score ?? 0 }))
+			.map((row: any) => ({
+				...(row.anime ?? row),
+				watchStatus: row.status,
+				progress: row.progress ?? 0,
+				score: row.score ?? 0
+			}))
 	);
 	const TABS = [
 		{ name: 'All', icon: '' },
@@ -172,9 +181,16 @@
 			class="sb-bleed-layer pointer-events-none absolute inset-0 z-0 overflow-hidden select-none"
 		>
 			<div class="cover-canvas relative h-full w-full">
-			{#if user?.banner}
-				<img src={user.banner} alt="" aria-hidden="true" class="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-90" loading="eager" onerror={(e) => ((e.currentTarget as HTMLImageElement).style.display = 'none')} />
-			{/if}
+				{#if user?.banner}
+					<img
+						src={user.banner}
+						alt=""
+						aria-hidden="true"
+						class="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-90"
+						loading="eager"
+						onerror={(e) => ((e.currentTarget as HTMLImageElement).style.display = 'none')}
+					/>
+				{/if}
 				<div
 					class="absolute inset-x-0 top-0 h-px pointer-events-none z-10"
 					style="background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.12) 25%, rgba(255,255,255,0.1) 50%, rgba(255,255,255,0.12) 75%, transparent 100%)"
@@ -192,8 +208,7 @@
 					style="background: radial-gradient(ellipse 60% 50% at 50% 100%, color-mix(in oklch, var(--primary) 45%, transparent) 0%, transparent 70%)"
 				></div>
 				{#if user?.profileEffect}
-					<img src={`/profile-effects/${user.profileEffect}-b.webp`} alt="" aria-hidden="true" class="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-80 mix-blend-screen" onerror={(e) => ((e.currentTarget as HTMLImageElement).style.display = 'none')} />
-					<img src={`/profile-effects/${user.profileEffect}-f.webp`} alt="" aria-hidden="true" class="pointer-events-none absolute inset-x-0 bottom-0 h-2/3 w-full object-cover" onerror={(e) => ((e.currentTarget as HTMLImageElement).style.display = 'none')} />
+					<ProfileEffect id={user.profileEffect} layer="banner" />
 				{/if}
 				<div class="cover-micro-grid absolute inset-0 pointer-events-none opacity-40"></div>
 				<div class="cover-vignette absolute inset-0 pointer-events-none"></div>
@@ -215,6 +230,9 @@
 		>
 			<div class="flex flex-col items-center gap-4 lg:flex-row lg:items-end lg:gap-6">
 				<div class="relative shrink-0 h-24 w-24 sm:h-28 sm:w-28 lg:h-36 lg:w-36">
+					{#if user?.profileEffect}
+						<ProfileEffect id={user.profileEffect} layer="behind" />
+					{/if}
 					<div
 						class="relative z-10 h-full w-full overflow-hidden rounded-full border-4 border-[#070707] shadow-2xl"
 					>
@@ -287,18 +305,39 @@
 							{#if (user?.badges?.length ?? 0) > 0 || V1_TITLES[user?.title ?? ''] || V1_TITLES[user?.title2 ?? '']}
 								<div class="flex flex-wrap items-center justify-center gap-1.5 lg:justify-start">
 									{#each user?.badges ?? [] as badge}
-										<span class="rounded-md border border-white/15 bg-white/5 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-zinc-200">{badge}</span>
+										<span
+											class="rounded-md border border-white/15 bg-white/5 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-zinc-200"
+											>{badge}</span
+										>
 									{/each}
 									{#if V1_TITLES[user?.title ?? '']}
-										<span class="rounded-md border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider" style="color:{V1_TITLES[user?.title ?? ''].color};border-color:{V1_TITLES[user?.title ?? ''].color}55;background:{V1_TITLES[user?.title ?? ''].color}14">{V1_TITLES[user?.title ?? ''].name}</span>
+										<span
+											class="rounded-md border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider"
+											style="color:{V1_TITLES[user?.title ?? ''].color};border-color:{V1_TITLES[
+												user?.title ?? ''
+											].color}55;background:{V1_TITLES[user?.title ?? ''].color}14"
+											>{V1_TITLES[user?.title ?? ''].name}</span
+										>
 									{/if}
 									{#if V1_TITLES[user?.title2 ?? '']}
-										<span class="rounded-md border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider" style="color:{V1_TITLES[user?.title2 ?? ''].color};border-color:{V1_TITLES[user?.title2 ?? ''].color}55;background:{V1_TITLES[user?.title2 ?? ''].color}14">{V1_TITLES[user?.title2 ?? ''].name}</span>
+										<span
+											class="rounded-md border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider"
+											style="color:{V1_TITLES[user?.title2 ?? ''].color};border-color:{V1_TITLES[
+												user?.title2 ?? ''
+											].color}55;background:{V1_TITLES[user?.title2 ?? ''].color}14"
+											>{V1_TITLES[user?.title2 ?? ''].name}</span
+										>
 									{/if}
 								</div>
 							{/if}
-							<h1 class="text-2xl font-extrabold tracking-tight drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)] sm:text-3xl {tier.nameTrophyClass}">
-								<RankedName name={user?.displayName || user?.username || ''} level={xp.level} plate={user?.nameplate ?? ''} />
+							<h1
+								class="text-2xl font-extrabold tracking-tight drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)] sm:text-3xl {tier.nameTrophyClass}"
+							>
+								<RankedName
+									name={user?.displayName || user?.username || ''}
+									level={xp.level}
+									plate={user?.nameplate ?? ''}
+								/>
 							</h1>
 						</div>
 						<div class="relative -ml-1" bind:this={optionsWrap}>
@@ -489,20 +528,45 @@
 
 	<div class="mx-auto max-w-7xl px-4 pb-3 sm:px-6 md:px-8">
 		{#if user?.bio}
-			<p class="max-w-3xl text-sm leading-relaxed text-zinc-300 drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">{user.bio}</p>
+			<p
+				class="max-w-3xl text-sm leading-relaxed text-zinc-300 drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]"
+			>
+				{user.bio}
+			</p>
 		{/if}
-		<div class="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1 text-xs font-semibold text-zinc-400">
-			<span><span class="text-zinc-200 tabular-nums">{followers.toLocaleString('en-US')}</span> followers</span>
-			<span><span class="text-zinc-200 tabular-nums">{following.toLocaleString('en-US')}</span> following</span>
-			<span><span class="text-zinc-200 tabular-nums">{shards.toLocaleString('en-US')}</span> shards</span>
-			<span><span class="text-zinc-200 tabular-nums">{credits.toLocaleString('en-US')}</span> credits</span>
+		<div
+			class="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1 text-xs font-semibold text-zinc-400"
+		>
+			<span
+				><span class="text-zinc-200 tabular-nums">{followers.toLocaleString('en-US')}</span> followers</span
+			>
+			<span
+				><span class="text-zinc-200 tabular-nums">{following.toLocaleString('en-US')}</span> following</span
+			>
+			<span
+				><span class="text-zinc-200 tabular-nums">{shards.toLocaleString('en-US')}</span> shards</span
+			>
+			<span
+				><span class="text-zinc-200 tabular-nums">{credits.toLocaleString('en-US')}</span> credits</span
+			>
 		</div>
 		{#if favorites.length}
 			<div class="mt-3 flex gap-2 overflow-x-auto pb-1">
 				{#each favorites as fav, __key (String(fav.anilist_id) + ':' + __key)}
-					<a href={`/anime/${fav.anilist_id}`} class="group flex w-28 shrink-0 flex-col gap-1" title={fav.title}>
-						<div class="aspect-[2/3] w-full overflow-hidden rounded-md border border-white/10 bg-zinc-900">
-							<img src={fav.cover} alt={fav.title} loading="eager" class="h-full w-full object-cover transition-transform group-hover:scale-105" />
+					<a
+						href={`/anime/${fav.anilist_id}`}
+						class="group flex w-28 shrink-0 flex-col gap-1"
+						title={fav.title}
+					>
+						<div
+							class="aspect-[2/3] w-full overflow-hidden rounded-md border border-white/10 bg-zinc-900"
+						>
+							<img
+								src={fav.cover}
+								alt={fav.title}
+								loading="eager"
+								class="h-full w-full object-cover transition-transform group-hover:scale-105"
+							/>
 						</div>
 						<span class="truncate text-[11px] text-zinc-300">{fav.title}</span>
 					</a>
@@ -862,14 +926,14 @@
 			padding-top: 3.5rem;
 		}
 	}
-/* Category tabs filter with one attribute change on the grid; every card stays
+	/* Category tabs filter with one attribute change on the grid; every card stays
    mounted and CSS hides the ones that do not match. No Svelte node churn. */
-.wl[data-tab="watching"] .wl-card:not([data-status="watching"]),
-.wl[data-tab="rewatching"] .wl-card:not([data-status="rewatching"]),
-.wl[data-tab="planning"] .wl-card:not([data-status="planning"]),
-.wl[data-tab="completed"] .wl-card:not([data-status="completed"]),
-.wl[data-tab="paused"] .wl-card:not([data-status="paused"]),
-.wl[data-tab="dropped"] .wl-card:not([data-status="dropped"]) {
-        display: none;
-}
+	.wl[data-tab='watching'] .wl-card:not([data-status='watching']),
+	.wl[data-tab='rewatching'] .wl-card:not([data-status='rewatching']),
+	.wl[data-tab='planning'] .wl-card:not([data-status='planning']),
+	.wl[data-tab='completed'] .wl-card:not([data-status='completed']),
+	.wl[data-tab='paused'] .wl-card:not([data-status='paused']),
+	.wl[data-tab='dropped'] .wl-card:not([data-status='dropped']) {
+		display: none;
+	}
 </style>
