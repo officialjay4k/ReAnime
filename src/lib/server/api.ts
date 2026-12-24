@@ -315,6 +315,7 @@ const slimCard = (a: Anime) => ({
 	status: a.status,
 	episodes: a.episodes,
 	average_score: a.average_score,
+	rating: a.rating,
 	subbed: a.subbed || a.episodes || 0,
 	dubbed: a.dubbed || 0,
 	can_watch: a.can_watch
