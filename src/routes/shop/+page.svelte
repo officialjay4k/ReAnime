@@ -10,6 +10,7 @@
 	import '$lib/vendor/ProfileEffectPreview.DSvP6Cyx.css';
 	import '$lib/vendor/shop-page.css';
 	import ConfirmDialog from '$lib/components/ConfirmDialog.svelte';
+	import ProfileEffect from '$lib/components/ProfileEffect.svelte';
 
 	type Item = {
 		type: 'frame' | 'nameplate' | 'profile_effect' | 'boost';
@@ -548,61 +549,21 @@
 										style={`--len: ${Math.max(previewName.length, 4)};`}
 									>
 										<span
-											class="rn rn-th rn-th-{item.id} c-xiyvjy"
+											class="rn rn-th rn-th-{item.id.replace(/^plate_/, '')} c-xiyvjy"
 											data-name={previewName}
 											style={`--rn-color: #cbd5e1; --rn-delay: ${previewPhase};`}
 										>
 											<span class="rn-bg c-xiyvjy" data-name={previewName} aria-hidden="true"
 											></span>
 											<span class="rn-t c-xiyvjy" data-name={previewName}
-												><span
-													class="rn-f c-xiyvjy"
-													data-name={previewName}
-													aria-hidden="true"
+												><span class="rn-f c-xiyvjy" data-name={previewName} aria-hidden="true"
 												></span>{previewName}</span
 											>
 										</span>
 									</div>
 								{:else if item.type === 'profile_effect'}
 									<div class="effect-preview c-1day7zy">
-										<div class="pe c-s8xmg0 pe-bare" role="presentation">
-											<div class="pe-banner c-s8xmg0"></div>
-											<img
-												class="pe-still c-s8xmg0"
-												src={`/profile-effects/${item.id}-b.webp`}
-												onerror={(e) =>
-													((e.currentTarget as HTMLImageElement).style.visibility = 'hidden')}
-												srcset={`/profile-effects/${item.id}-b-sm.webp 300w, /profile-effects/${item.id}-b.webp 600w`}
-												sizes="(min-width: 640px) 200px, 48vw"
-												alt=""
-												loading="lazy"
-												decoding="async"
-												draggable="false"
-											/>
-											<div class="pe-av c-s8xmg0">
-												<img
-													src="/rover.jpg"
-													alt=""
-													class="pe-pfp c-s8xmg0"
-													loading="lazy"
-													draggable="false"
-												/>
-											</div>
-											{#if item.front}
-												<img
-													class="pe-still pe-still-front c-s8xmg0"
-													src={`/profile-effects/${item.id}-f.webp`}
-													onerror={(e) =>
-														((e.currentTarget as HTMLImageElement).style.visibility = 'hidden')}
-													srcset={`/profile-effects/${item.id}-f-sm.webp 300w, /profile-effects/${item.id}-f.webp 600w`}
-													sizes="(min-width: 640px) 200px, 48vw"
-													alt=""
-													loading="lazy"
-													decoding="async"
-													draggable="false"
-												/>
-											{/if}
-										</div>
+										<ProfileEffect id={item.id.replace(/^fx_/, '')} layer="banner" />
 									</div>
 								{:else}
 									<div class="frame-preview c-1day7zy">
@@ -610,7 +571,7 @@
 											src="/rover.jpg"
 											alt=""
 											class="frame-preview-pfp c-1day7zy"
-											loading="lazy"
+											loading="eager"
 										/>
 										{#if item.type === 'frame'}
 											<!-- Boosts are consumables and have no artwork, so only frames ask
@@ -618,8 +579,8 @@
 											<img
 												alt=""
 												draggable="false"
-												loading="lazy"
-												src={`https://static.anicdn.cc/avatar-decorations/${item.id}.avif`}
+												loading="eager"
+												src={item.image || `/shop-frames/${item.id}.png`}
 												onerror={(e) =>
 													((e.currentTarget as HTMLImageElement).style.visibility = 'hidden')}
 												class="avatar-frame-overlay c-sp3d7k"
