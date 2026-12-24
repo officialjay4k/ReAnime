@@ -726,6 +726,7 @@
 								status={statusOf(anime)}
 								progress={anime.progress ?? 0}
 								score={anime.score ?? 0}
+								hidden={tab !== 'All' && statusOf(anime) !== tab.toLowerCase()}
 							/>
 						{/each}
 					</div>
