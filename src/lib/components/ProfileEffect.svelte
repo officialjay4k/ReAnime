@@ -4,11 +4,19 @@
 
 	type Layer = 'banner' | 'behind' | 'front';
 	let { id, layer }: { id: string; layer: Layer } = $props();
+	const fxId = $derived(
+		id
+			.replace(/^fx_/, '')
+			.replace('sakura_storm', 'sakura')
+			.replace('crimson_slash', 'crimson')
+			.replace('frostbite', 'frost')
+			.replace('limit_break', 'limit')
+	);
 	let mod = $state<PfxModule | null>(null);
 
 	onMount(() => {
 		let alive = true;
-		loadPfx(id).then((m) => {
+		loadPfx(fxId).then((m) => {
 			if (alive) mod = m;
 		});
 		return () => {
@@ -23,7 +31,7 @@
 
 {#if html}
 	<div class="pfx-box">
-		<div class={`pfx-${id}`}>
+		<div class={`pfx-${fxId}`}>
 			<div
 				class={`pfx ${layer === 'banner' ? 'pfx-b' : 'pfx-a'}`}
 				style={`--t0:${mod?.t0 ?? 0}ms;--te:600ms`}
