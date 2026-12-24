@@ -4,6 +4,7 @@
 	import { FRAME_ART } from '$lib/cosmetics';
 	import { page } from '$app/state';
 	import AnimeCard from '$lib/components/AnimeCard.svelte';
+	import WatchlistCard from '$lib/components/WatchlistCard.svelte';
 	import { toasts } from '$lib/stores/app.svelte';
 	import { post } from '$lib/api';
 	import { session } from '$lib/stores/session.svelte';
@@ -38,7 +39,7 @@
 	const items = $derived<any[]>(
 		(data.watchlist?.data ?? [])
 			.filter((row: any) => row.anime ?? row)
-			.map((row: any) => ({ ...(row.anime ?? row), watchStatus: row.status }))
+			.map((row: any) => ({ ...(row.anime ?? row), watchStatus: row.status, progress: row.progress ?? 0, score: row.score ?? 0 }))
 	);
 	const TABS = [
 		{ name: 'All', icon: '' },
@@ -645,12 +646,12 @@
 						data-tab={tab.toLowerCase()}
 					>
 						{#each items as anime, __key (anime.anime_id + ':' + __key)}
-							<div
-								class="wl-card group relative mb-6 animate-fade-in-up transition-transform duration-200 hover:-translate-y-1"
-								data-status={statusOf(anime)}
-							>
-								<AnimeCard {anime} />
-							</div>
+							<WatchlistCard
+								{anime}
+								status={statusOf(anime)}
+								progress={anime.progress ?? 0}
+								score={anime.score ?? 0}
+							/>
 						{/each}
 					</div>
 				{:else}
