@@ -565,7 +565,7 @@
 									</div>
 								{:else if item.type === 'profile_effect'}
 									<div class="effect-preview c-1day7zy">
-										<ProfileEffect id={item.id.replace(/^fx_/, '')} layer="banner" />
+										<ProfileEffect id={item.id.replace(/^fx_/, '')} layer="banner" paused />
 									</div>
 								{:else}
 									<div class="frame-preview c-1day7zy">

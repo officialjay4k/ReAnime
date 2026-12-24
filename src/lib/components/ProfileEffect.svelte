@@ -3,7 +3,7 @@
 	import { loadPfx, type PfxModule } from '$lib/pfx';
 
 	type Layer = 'banner' | 'behind' | 'front';
-	let { id, layer }: { id: string; layer: Layer } = $props();
+	let { id, layer, paused = false }: { id: string; layer: Layer; paused?: boolean } = $props();
 	const fxId = $derived(
 		id
 			.replace(/^fx_/, '')
@@ -33,7 +33,7 @@
 	<div class="pfx-box">
 		<div class={`pfx-${fxId}`}>
 			<div
-				class={`pfx ${layer === 'banner' ? 'pfx-b' : 'pfx-a'}`}
+				class={`pfx ${layer === 'banner' ? 'pfx-b' : 'pfx-a'} ${paused ? 'pfx-paused' : ''}`}
 				style={`--t0:${mod?.t0 ?? 0}ms;--te:600ms`}
 				aria-hidden="true"
 			>
@@ -42,3 +42,9 @@
 		</div>
 	</div>
 {/if}
+
+<style>
+	:global(.pfx-paused *) {
+		animation-play-state: paused !important;
+	}
+</style>
