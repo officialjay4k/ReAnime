@@ -50,6 +50,7 @@
 	});
 
 	let filter = $state('all');
+	let hovered = $state('');
 	let query = $state('');
 	let now = $state(Date.now());
 
@@ -565,7 +566,11 @@
 									</div>
 								{:else if item.type === 'profile_effect'}
 									<div class="effect-preview c-1day7zy">
-										<ProfileEffect id={item.id.replace(/^fx_/, '')} layer="banner" paused />
+										<ProfileEffect
+											id={item.id.replace(/^fx_/, '')}
+											layer="banner"
+											paused={hovered !== item.id}
+										/>
 									</div>
 								{:else}
 									<div class="frame-preview c-1day7zy">
