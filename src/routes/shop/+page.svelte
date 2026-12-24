@@ -6,6 +6,7 @@
 	import { toasts } from '$lib/stores/app.svelte';
 	import { platePhase } from '$lib/nameplates';
 	import '$lib/vendor/RankedName.BGe71cyZ.css';
+	import '$lib/vendor/reanime-plates.css';
 	import '$lib/vendor/AvatarFrame.BkaCuedQ.css';
 	import '$lib/vendor/ProfileEffectPreview.DSvP6Cyx.css';
 	import '$lib/vendor/shop-page.css';
@@ -64,20 +65,32 @@
 		return () => clearInterval(id);
 	});
 
+	const TYPE_LABEL: Record<string, string> = {
+		frame: 'Frames',
+		nameplate: 'Nameplates',
+		profile_effect: 'Effects',
+		boost: 'Boosts'
+	};
+
 	const tabs = $derived([
-		{ id: 'all', label: 'All Items', count: all.length },
-		...categories
-			.filter((c) => c.type !== 'boost')
-			.map((c) => ({ id: c.seasonId ?? c.type, label: categoryLabel(c), count: c.items.length })),
-		...categories
-			.filter((c) => c.type === 'boost')
-			.map((c) => ({ id: c.type, label: c.name, count: c.items.length }))
+		{ id: 'all', label: 'All Items', count: all.length, seasonId: '', type: '' },
+		...categories.map((c) => ({
+			id: `${c.seasonId ?? c.type}:${c.type}`,
+			label:
+				c.seasonId && c.seasonId !== c.type
+					? `${categoryLabel(c)} ${TYPE_LABEL[c.type] ?? c.type}`
+					: (TYPE_LABEL[c.type] ?? c.name),
+			count: c.items.length,
+			seasonId: c.seasonId ?? c.type,
+			type: c.type
+		}))
 	]);
 
+	const activeTab = $derived(tabs.find((t) => t.id === filter));
 	const items = $derived(
 		all.filter(
 			(i) =>
-				(filter === 'all' || i.seasonId === filter || i.type === filter) &&
+				(filter === 'all' || (i.seasonId === activeTab?.seasonId && i.type === activeTab?.type)) &&
 				(!query || `${i.name} ${i.description}`.toLowerCase().includes(query.toLowerCase()))
 		)
 	);
@@ -108,7 +121,7 @@
 			c.items.map((i) => i.seasonId ?? c.seasonId).filter((s): s is string => Boolean(s))
 		);
 		const slug = slugs.size === 1 ? [...slugs][0] : undefined;
-		if (!slug || slug.replace(/-/g, '_') === c.type) return c.name;
+		if (!slug || slug === 'v1' || slug.replace(/-/g, '_') === c.type) return c.name;
 		return slug
 			.split('-')
 			.map((word) => (/^\d+$/.test(word) ? word : word.charAt(0).toUpperCase() + word.slice(1)))

@@ -13,6 +13,7 @@
 	import StatsCard from '$lib/components/StatsCard.svelte';
 	import { menuGlass } from '$lib/glass';
 	import RankedName from '$lib/components/RankedName.svelte';
+	import '$lib/vendor/reanime-plates.css';
 	import '$lib/vendor/titles.css';
 	import ProfileEffect from '$lib/components/ProfileEffect.svelte';
 	import DonatorBadge from '$lib/components/DonatorBadge.svelte';
@@ -307,18 +308,8 @@
 				<div class="text-center lg:mt-3 lg:pb-2 lg:text-left">
 					<div class="mb-1 flex flex-wrap items-center justify-center gap-2 lg:justify-start">
 						<div class="flex flex-col items-center gap-1.5 lg:items-start">
-							{#if (user?.badges?.length ?? 0) > 0 || V1_TITLES[user?.title ?? ''] || V1_TITLES[user?.title2 ?? '']}
+							{#if V1_TITLES[user?.title ?? ''] || V1_TITLES[user?.title2 ?? '']}
 								<div class="flex flex-wrap items-center justify-center gap-1.5 lg:justify-start">
-									{#each user?.badges ?? [] as badge}
-										{#if badge === 'DONATOR'}
-											<DonatorBadge />
-										{:else}
-											<span
-												class="rounded-md border border-white/15 bg-white/5 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-zinc-200"
-												>{badge}</span
-											>
-										{/if}
-									{/each}
 									{#if V1_TITLES[user?.title ?? '']}
 										<span
 											class="title-tag title-tag-sm {V1_TITLES[user?.title ?? ''].variant ===
@@ -341,15 +332,42 @@
 									{/if}
 								</div>
 							{/if}
-							<h1
-								class="text-2xl font-extrabold tracking-tight drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)] sm:text-3xl {tier.nameTrophyClass}"
-							>
-								<RankedName
-									name={user?.displayName || user?.username || ''}
-									level={xp.level}
-									plate={user?.nameplate ?? ''}
-								/>
-							</h1>
+							<div class="flex flex-wrap items-center justify-center gap-2 lg:justify-start">
+								<h1
+									class="text-2xl font-extrabold tracking-tight drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)] sm:text-3xl {tier.nameTrophyClass}"
+								>
+									<RankedName
+										name={user?.displayName || user?.username || ''}
+										level={xp.level}
+										plate={user?.nameplate ?? ''}
+									/>
+								</h1>
+								{#each user?.badges ?? [] as badge}
+									{#if badge === 'DONATOR'}
+										<DonatorBadge />
+									{:else if badge === 'Owner'}
+										<span
+											class="inline-flex items-center gap-1 rounded-md border border-amber-300/50 bg-amber-400/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-200"
+										>
+											<svg
+												viewBox="0 0 24 24"
+												class="h-3 w-3"
+												fill="currentColor"
+												aria-hidden="true"
+												><path d="M3 7l4 3 5-6 5 6 4-3-2 11H5L3 7z" /><path
+													d="M5 19h14v2H5z"
+												/></svg
+											>
+											Owner
+										</span>
+									{:else}
+										<span
+											class="rounded-md border border-white/15 bg-white/5 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-zinc-200"
+											>{badge}</span
+										>
+									{/if}
+								{/each}
+							</div>
 						</div>
 						<div class="relative -ml-1" bind:this={optionsWrap}>
 							<button
