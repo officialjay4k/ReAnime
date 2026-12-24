@@ -214,6 +214,20 @@ export async function onlineMembers(): Promise<number | null> {
 	}
 }
 
+/** The member ids with a session seen inside the window, for per-friend presence. */
+export async function onlineUserIds(): Promise<Set<string> | null> {
+        if (!pgEnabled()) return null;
+        try {
+                const rows = await query<{ user_id: string }>(
+                        `select distinct user_id::text as user_id from ${table()} where last_seen > now() - interval '${ON}'`
+                );
+                return new Set(rows.map((r) => r.user_id));
+        } catch (err) {
+                console.error('[session] presence set failed:', (err as Error).message);
+                return null;
+        }
+}
+
 /** Drops this isolate's copy of a session another one revoked. */
 export const forgetSession = (token: string): void => {
 	cache.delete(token);

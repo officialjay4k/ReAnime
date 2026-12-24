@@ -167,7 +167,7 @@ import {
 import { QUESTS, claimDaily, dailyState } from '$lib/server/economy';
 import { lobbyPage } from '$lib/server/w2g';
 import { commentTargetId, animeOfTarget, resolveKey } from '$lib/server/comment-key';
-import { onlineMembers } from '$lib/server/session-store';
+import { onlineMembers, onlineUserIds } from '$lib/server/session-store';
 import { shopPayload, shopItems, SLOT_OF, findItem } from '$lib/server/shop';
 import { chat } from '$lib/server/chat';
 import { sendMail, verificationEmail, resetEmail, mailEnabled } from '$lib/server/mail';
@@ -1126,7 +1126,9 @@ const changeEmail: Handler = async (ctx) => {
  * an ETag, keeps the document small and lets the browser cache the picture.
  */
 const avatarImage: Handler = async (ctx) => {
-	const user = db().users.find((u) => u.id === ctx.params.id);
+	// The route's capture is unnamed, so the dispatcher files it under `p0`.
+	const id = ctx.params.id ?? ctx.params.p0;
+	const user = db().users.find((u) => u.id === id);
 	const pfp = user?.pfp?.trim() ?? '';
 	if (!pfp) return new Response(null, { status: 404 });
 	if (/^https?:\/\//i.test(pfp))
@@ -2729,6 +2731,14 @@ const publicProfile: Handler = (ctx) => {
 		friends: db().friendships.filter(
 			(f) => (f.from_id === owner.id || f.to_id === owner.id) && f.status === 'accepted'
 		).length,
+		followers: (db().follows ?? []).filter((f) => f.following_id === owner.id).length,
+		following: (db().follows ?? []).filter((f) => f.follower_id === owner.id).length,
+		favorites: (db().favorites ?? [])
+			.filter((f) => f.user_id === owner.id)
+			.sort((a, b) => a.position - b.position)
+			.map((f) => ({ anilist_id: f.anilist_id, title: f.title, cover: f.cover })),
+		shards: owner.shards?.total ?? 0,
+		credits: owner.selenite,
 		private: owner.isPrivate
 	});
 };
@@ -4315,9 +4325,10 @@ const friendRequests: Handler = (ctx) => {
 	});
 };
 
-const friendList: Handler = (ctx) => {
+const friendList: Handler = async (ctx) => {
 	const user = authed(ctx);
 	const store = db();
+	const onlineSet = await onlineUserIds();
 	const friends = store.friendships
 		.filter((f) => f.status === 'accepted' && (f.from_id === user.id || f.to_id === user.id))
 		.map((f) => {
@@ -4328,7 +4339,8 @@ const friendList: Handler = (ctx) => {
 				.sort((a, b) => String(b.updated_at ?? '').localeCompare(String(a.updated_at ?? '')))[0];
 			return {
 				...publicUser(other),
-				online: true,
+				online: Boolean(onlineSet?.has(other.id)),
+				last_seen: other.last_seen ?? null,
 				activity: progress
 					? `Watching ${animeFor(progress.anime_id)?.title?.romaji ?? progress.anime_id}`
 					: null
@@ -5618,17 +5630,28 @@ const leaderboard: Handler = (ctx) => {
 	const since = Date.now() - span;
 	const inRange = (iso?: string | null) => !iso || Date.parse(iso) >= since;
 
-	// A member with no XP has not done anything yet; ranking them is noise.
-	const rankedUsers = db()
-		.users.filter((u) => u.xp > 0)
-		.sort((a, b) => b.xp - a.xp);
+	// CloudHub v1 boards: Most completed by default, Most shards for the month
+	// range. The value is the board's own number; level rides along for the badge.
+	const completedCount = new Map<string, number>();
+	for (const row of db().watchlist) {
+		if (row.status === 'Completed')
+			completedCount.set(row.user_id, (completedCount.get(row.user_id) ?? 0) + 1);
+	}
+	const board = range === 'month' ? 'shards' : 'completed';
+	const boardLabel = board === 'shards' ? 'Most shards' : 'Most completed';
+	const metricOf = (u: User) =>
+		board === 'shards' ? (u.shards?.total ?? 0) : (completedCount.get(u.id) ?? 0);
 	const nameOf = (u: User) => u.display_name || u.username;
+	const rankedUsers = db()
+		.users.filter((u) => !u.banned && !u.isPrivate)
+		.sort((a, b) => metricOf(b) - metricOf(a) || nameOf(a).localeCompare(nameOf(b)));
+	const valueOf = (u: User) => metricOf(u).toLocaleString('en-US');
 
 	const podium = rankedUsers.slice(0, 3).map((u, i) => ({
 		order: i + 1,
 		rank: i + 1,
 		name: nameOf(u),
-		xp: u.xp.toLocaleString('en-US'),
+		xp: valueOf(u),
 		level: u.level,
 		avatar: avatarOf(u),
 		frame: u.avatarFrame ?? '',
@@ -5640,7 +5663,7 @@ const leaderboard: Handler = (ctx) => {
 		href: `/@${u.username}`,
 		rank: i + 4,
 		name: nameOf(u),
-		xp: u.xp.toLocaleString('en-US'),
+		xp: valueOf(u),
 		lvl: String(u.level),
 		level: u.level,
 		avatar: avatarOf(u),
@@ -5739,6 +5762,7 @@ const leaderboard: Handler = (ctx) => {
 		})),
 		podium,
 		contenders,
+		board: boardLabel,
 		top_comments: topComments,
 		top_anime: topAnime,
 		period: range,

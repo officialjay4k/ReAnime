@@ -98,6 +98,8 @@ export interface User {
 	sync?: Partial<SyncState>;
 	badges: string[];
 	streak: number;
+	/** v1 profiles.last_seen, for friend presence. */
+	last_seen?: string | null;
 	seleniteEarned?: number;
 	seleniteSpent?: number;
 	last_claim: string | null;
@@ -400,6 +402,8 @@ export interface DB {
 	notifications: Notification[];
 	chat: ChatEntry[];
 	friendships: Friendship[];
+	follows?: { follower_id: string; following_id: string; at: string }[];
+	favorites?: { user_id: string; anilist_id: number; title: string; cover: string; position: number; at: string }[];
 	votes: Vote[];
 	messages: Message[];
 	rooms: Room[];

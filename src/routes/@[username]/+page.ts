@@ -21,7 +21,7 @@ export const load: PageLoad = async ({ params, fetch }) => {
 	let watchlist: unknown = null;
 	let watchlistPrivate = false;
 	const listRes = await fetch(
-		`/api/v1/public/${encodeURIComponent(name)}/watchlist?limit=24`
+		`/api/v1/public/${encodeURIComponent(name)}/watchlist?limit=500`
 	).catch(() => null);
 	if (listRes?.ok) watchlist = await listRes.json();
 	else if (listRes?.status === 403) watchlistPrivate = true;

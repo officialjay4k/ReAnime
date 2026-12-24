@@ -143,6 +143,11 @@
 		{ label: 'Watching', value: folderCounts.Watching ?? 0 },
 		{ label: 'Planning', value: folderCounts.Planning ?? 0 }
 	]);
+	const followers = $derived(Number(data.followers ?? 0));
+	const following = $derived(Number(data.following ?? 0));
+	const shards = $derived(Number(data.shards ?? 0));
+	const credits = $derived(Number(data.credits ?? 0));
+	const favorites = $derived<any[]>(data.favorites ?? []);
 
 	async function copyLink() {
 		try {
@@ -478,6 +483,29 @@
 		</div>
 	</div>
 
+	<div class="mx-auto max-w-7xl px-4 pb-3 sm:px-6 md:px-8">
+		{#if user?.bio}
+			<p class="max-w-3xl text-sm leading-relaxed text-zinc-300 drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">{user.bio}</p>
+		{/if}
+		<div class="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1 text-xs font-semibold text-zinc-400">
+			<span><span class="text-zinc-200 tabular-nums">{followers.toLocaleString('en-US')}</span> followers</span>
+			<span><span class="text-zinc-200 tabular-nums">{following.toLocaleString('en-US')}</span> following</span>
+			<span><span class="text-zinc-200 tabular-nums">{shards.toLocaleString('en-US')}</span> shards</span>
+			<span><span class="text-zinc-200 tabular-nums">{credits.toLocaleString('en-US')}</span> credits</span>
+		</div>
+		{#if favorites.length}
+			<div class="mt-3 flex gap-2 overflow-x-auto pb-1">
+				{#each favorites as fav, __key (String(fav.anilist_id) + ':' + __key)}
+					<a href={`/anime/${fav.anilist_id}`} class="group flex w-28 shrink-0 flex-col gap-1" title={fav.title}>
+						<div class="aspect-[2/3] w-full overflow-hidden rounded-md border border-white/10 bg-zinc-900">
+							<img src={fav.cover} alt={fav.title} loading="lazy" class="h-full w-full object-cover transition-transform group-hover:scale-105" />
+						</div>
+						<span class="truncate text-[11px] text-zinc-300">{fav.title}</span>
+					</a>
+				{/each}
+			</div>
+		{/if}
+	</div>
 	<div class="mx-auto min-h-screen max-w-7xl pb-12">
 		<div
 			class="animate-fade-in relative z-50 border-b border-white/5 bg-[#0a0a0a]/30 px-4 py-4 sm:px-6 md:px-8"

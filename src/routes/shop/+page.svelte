@@ -9,6 +9,7 @@
 	import '$lib/vendor/AvatarFrame.BkaCuedQ.css';
 	import '$lib/vendor/ProfileEffectPreview.DSvP6Cyx.css';
 	import '$lib/vendor/shop-page.css';
+	import ConfirmDialog from '$lib/components/ConfirmDialog.svelte';
 
 	type Item = {
 		type: 'frame' | 'nameplate' | 'profile_effect' | 'boost';
@@ -228,7 +229,7 @@
 			: isOwned(item)
 				? equipLabel(item)
 				: session.user
-					? `Claim · ${compact(item.price)} Selenite`
+					? `Claim · ${compact(item.price)} Credits`
 					: 'Sign in to claim';
 
 	const pillLabel = (item: Item) =>
@@ -236,11 +237,11 @@
 			? 'Currently Wearing'
 			: isOwned(item)
 				? equipLabel(item)
-				: `Claim • ${compact(item.price)} Selenite`;
+				: `Claim • ${compact(item.price)} Credits`;
 
 	let busy = $state<string | null>(null);
 
-	async function claim(item: Item) {
+	async function buy(item: Item) {
 		if (!session.user) return toasts.push('Sign in to claim', 'error');
 		if (isOwned(item)) {
 			const field =
@@ -284,11 +285,41 @@
 			toasts.push(res?.message ?? 'Could not claim that item', 'error');
 		}
 	}
+
+	// A paid claim asks first; equipping something already owned does not.
+	let confirmItem = $state<Item | null>(null);
+	let confirmOpen = $state(false);
+
+	function claim(item: Item) {
+		if (!session.user) return toasts.push('Sign in to claim', 'error');
+		if (isOwned(item)) return void buy(item);
+		confirmItem = item;
+		confirmOpen = true;
+	}
 </script>
 
 <svelte:head>
 	<title>Shop | CloudHub</title>
 </svelte:head>
+
+<ConfirmDialog
+	open={confirmOpen}
+	title={confirmItem ? `Buy ${confirmItem.name}` : 'Buy item'}
+	message={confirmItem
+		? `This costs ${compact(confirmItem.price)} Credits. You have ${compact(wallet?.available ?? 0)}.`
+		: ''}
+	confirmLabel="Buy"
+	onconfirm={() => {
+		const item = confirmItem;
+		confirmOpen = false;
+		confirmItem = null;
+		if (item) void buy(item);
+	}}
+	oncancel={() => {
+		confirmOpen = false;
+		confirmItem = null;
+	}}
+/>
 
 <div class="relative sb-bleed-bg min-h-screen bg-[#070707] text-white">
 	<div
@@ -314,7 +345,7 @@
 					Shop
 				</h1>
 				<p class="text-xs font-medium text-gray-400 sm:text-sm">
-					Spend your Selenite on exclusive avatar frames, collectibles and more
+					Spend your Credits on exclusive avatar frames, collectibles and more
 				</p>
 			</div>
 		</div>
@@ -379,7 +410,7 @@
 					<a
 						href="/xp"
 						class="flex items-center gap-2.5 rounded-md border border-white/10 bg-[#141414] px-3.5 py-1.5 text-xs font-medium text-gray-300 transition-colors hover:border-white/20 hover:text-white"
-						title="View your XP and Selenite earnings"
+						title="View your XP and Credits earnings"
 					>
 						<div
 							class="flex items-center justify-center rounded-full bg-amber-400/10 p-1 text-amber-400"
@@ -411,8 +442,8 @@
 					<a
 						href="/guides/selenite"
 						class="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-white/10 bg-[#141414] text-gray-400 transition-colors select-none hover:border-white/20 hover:text-white"
-						title="What is Selenite?"
-						aria-label="What is Selenite?"
+						title="What is Credits?"
+						aria-label="What is Credits?"
 					>
 						<svg
 							xmlns="http://www.w3.org/2000/svg"
@@ -657,7 +688,7 @@
 							<h3 class="title c-1day7zy" title={item.description}>{item.name}</h3>
 							<span class="sr-only">{actionLabel(item)}</span>
 							<div class="metadata-row c-1day7zy" aria-hidden="true">
-								<span class="metadata-item c-1day7zy">{compact(item.price)} Selenite</span>
+								<span class="metadata-item c-1day7zy">{compact(item.price)} Credits</span>
 								<span class="metadata-sep c-1day7zy">•</span>
 								<span class="metadata-item capitalize c-1day7zy">{collectionOf(item)}</span>
 							</div>

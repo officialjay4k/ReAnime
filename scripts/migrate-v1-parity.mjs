@@ -66,7 +66,7 @@ const w = async (query) => (await pg()).query(query);
 
 // ---------------------------------------------------------------- load v1 ---
 console.log('reading v1…');
-const [profiles, watchlist, comments, votes, notifs, friends, xpEvents, credits, inventory, catalogItems, catalogOwn, titleOwn, _titles, shopItems] =
+const [profiles, watchlist, comments, votes, notifs, friends, xpEvents, credits, inventory, catalogItems, catalogOwn, titleOwn, _titles, shopItems, follows, favorites] =
         await Promise.all([
                 q(`select * from public.profiles order by created_at`),
                 q(`select * from public.watchlist`),
@@ -81,7 +81,9 @@ const [profiles, watchlist, comments, votes, notifs, friends, xpEvents, credits,
                 q(`select * from public.catalog_ownership`),
                 q(`select * from public.title_ownership`),
                 q(`select * from public.titles`),
-                q(`select * from public.shop_items`)
+                q(`select * from public.shop_items`),
+                q(`select * from public.follows`),
+                q(`select * from public.profile_favorites`)
         ]);
 const shardRows = await q(`select p.id, public.shards_breakdown(p.id) shards,
         public.level_from_xp(coalesce(p.xp_total,0)) lvl
@@ -275,6 +277,7 @@ const outUsers = users.map((p) => {
                 streak: Number(p.current_streak ?? 0),
                 last_claim: p.last_claim_date ?? prev.last_claim ?? null,
                 claimed_quests: prev.claimed_quests ?? [],
+                last_seen: p.last_seen ? iso(p.last_seen) : (prev.last_seen ?? null),
                 shards: { ...shards, total: Number(shards.total ?? 0) }
         };
 });
@@ -383,6 +386,21 @@ for (const f of friends) {
         outFriends.push({ id: f.id, from_id: f.user_id, to_id: f.friend_id, status: f.status === 'accepted' ? 'accepted' : 'pending', created_at: iso(f.created_at) });
 }
 
+const outFollows = follows
+	.filter((f) => userIds.has(f.follower_id) && userIds.has(f.following_id))
+	.map((f) => ({ follower_id: f.follower_id, following_id: f.following_id, at: iso(f.created_at) }));
+
+const outFavorites = favorites
+	.filter((f) => userIds.has(f.user_id))
+	.map((f) => ({
+		user_id: f.user_id,
+		anilist_id: f.anilist_id,
+		title: f.title,
+		cover: f.cover_image,
+		position: Number(f.position ?? 0),
+		at: iso(f.created_at)
+	}));
+
 const CREDIT_LABEL = { watch: 'Watched episode', manga: 'Read chapter', streak: 'Daily streak', purchase: 'Shop purchase', admin: 'Admin adjustment', transfer_in: 'Credits received', transfer_out: 'Credits sent', bounty: 'Weekly bounty', race_stake: 'Race stake', race_win: 'Race win', sale: 'Item sale', grant: 'Grant', invite: 'Invite reward' };
 const outAura = credits
         .filter((c) => userIds.has(c.user_id))
@@ -454,6 +472,8 @@ try {
         await setArray('votes', outVotes);
         await setArray('notifications', outNotifs);
         await setArray('friendships', outFriends);
+        await setArray('follows', outFollows);
+        await setArray('favorites', outFavorites);
         await setArray('aura_awards', outAura);
         await setArray('xp_awards', outXp);
         await setArray('shop', outShop);

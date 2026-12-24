@@ -201,11 +201,12 @@ describeFlows('@flows signed-in surfaces', () => {
 
 		// Only a priced claim can be refused for lack of funds: the v1 shop now carries
 		// free Limited items (Fallen Angel, Seraph), which are claimable at 0 Selenite.
-		const buy = page.getByRole('button', { name: /Claim · [1-9][\d,.]* Selenite/ }).first();
+		const buy = page.getByRole('button', { name: /Claim · [1-9][\d,.]* Credits/ }).first();
 		await expect(buy).toBeVisible();
 		if (available <= 0) {
 			// Without funds the click must not silently succeed.
 			await buy.click({ force: true });
+			await page.getByRole('button', { name: 'Buy', exact: true }).click({ force: true });
 			await expect(page.getByText(/not enough|insufficient|could not claim/i).first()).toBeVisible({
 				timeout: 5000
 			});
@@ -230,12 +231,14 @@ describeFlows('@flows signed-in surfaces', () => {
 				.first();
 
 		await claimable.first().click();
+		await page.getByRole('button', { name: 'Buy', exact: true }).click({ force: true });
 		await expect(cardFor(first)).toContainText('Currently Wearing', { timeout: 8000 });
 
 		// A second claim takes the slot, leaving the first frame owned but unworn — the
 		// state the Equip button exists for. Asserting on the named card, not a count,
 		// is what makes this fail when equipping is broken rather than merely no-op.
 		await claimable.first().click();
+		await page.getByRole('button', { name: 'Buy', exact: true }).click({ force: true });
 		await expect(cardFor(first)).toContainText('Equip Frame', { timeout: 8000 });
 		await cardFor(first).click();
 		await expect(cardFor(first)).toContainText('Currently Wearing', { timeout: 8000 });
