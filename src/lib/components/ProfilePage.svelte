@@ -641,12 +641,13 @@
 			{:else if items.length}
 				{#if items.length}
 					<div
-						class="grid grid-cols-2 gap-4 sm:grid-cols-[repeat(auto-fill,minmax(130px,1fr))] md:grid-cols-[repeat(auto-fill,minmax(150px,1fr))] xl:grid-cols-[repeat(auto-fill,minmax(165px,1fr))]"
+						class="wl grid grid-cols-2 gap-4 sm:grid-cols-[repeat(auto-fill,minmax(130px,1fr))] md:grid-cols-[repeat(auto-fill,minmax(150px,1fr))] xl:grid-cols-[repeat(auto-fill,minmax(165px,1fr))]"
+						data-tab={tab.toLowerCase()}
 					>
 						{#each items as anime, __key (anime.anime_id + ':' + __key)}
 							<div
-								class="group relative mb-6 animate-fade-in-up transition-transform duration-200 hover:-translate-y-1"
-								class:hidden={tab !== 'All' && statusOf(anime) !== tab.toLowerCase()}
+								class="wl-card group relative mb-6 animate-fade-in-up transition-transform duration-200 hover:-translate-y-1"
+								data-status={statusOf(anime)}
 							>
 								<AnimeCard {anime} />
 							</div>
@@ -860,4 +861,14 @@
 			padding-top: 3.5rem;
 		}
 	}
+/* Category tabs filter with one attribute change on the grid; every card stays
+   mounted and CSS hides the ones that do not match. No Svelte node churn. */
+.wl[data-tab="watching"] .wl-card:not([data-status="watching"]),
+.wl[data-tab="rewatching"] .wl-card:not([data-status="rewatching"]),
+.wl[data-tab="planning"] .wl-card:not([data-status="planning"]),
+.wl[data-tab="completed"] .wl-card:not([data-status="completed"]),
+.wl[data-tab="paused"] .wl-card:not([data-status="paused"]),
+.wl[data-tab="dropped"] .wl-card:not([data-status="dropped"]) {
+        display: none;
+}
 </style>
