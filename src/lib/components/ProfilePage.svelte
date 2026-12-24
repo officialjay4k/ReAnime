@@ -336,7 +336,9 @@
 							{/if}
 							<div class="flex flex-wrap items-center justify-center gap-2 lg:justify-start">
 								<h1
-									class="text-2xl font-extrabold tracking-tight drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)] sm:text-3xl {tier.nameTrophyClass}"
+									class="text-4xl font-extrabold tracking-tight drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)] sm:text-5xl {user?.nameplate
+										? ''
+										: tier.nameTrophyClass}"
 								>
 									<RankedName
 										name={user?.displayName || user?.username || ''}
