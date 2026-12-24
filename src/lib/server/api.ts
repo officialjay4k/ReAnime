@@ -310,7 +310,7 @@ const cardShape = (a: Anime) => ({
 const slimCard = (a: Anime) => ({
 	anime_id: a.anime_id,
 	title: a.title,
-	cover_image: a.cover_image,
+	cover_image: { color: a.cover_image?.color, large: a.cover_image?.large, medium: a.cover_image?.medium },
 	format: a.format,
 	status: a.status,
 	episodes: a.episodes,
@@ -2632,7 +2632,13 @@ const publicWatchlist: Handler = (ctx) => {
 	const rows = db().watchlist.filter(
 		(w) => w.user_id === owner.id && (viewerId === owner.id || !w.is_private)
 	);
-	return ok(watchlistPayload(rows, ctx.url));
+	const payload = watchlistPayload(rows, ctx.url) as Record<string, unknown>;
+	// The profile reads `data` + `folderCounts`; the full `watchlist` copy doubled
+	// the payload for a 253-row library.
+	delete payload.watchlist;
+	delete payload.folders;
+	delete payload.statuses;
+	return ok(payload);
 };
 
 /**
