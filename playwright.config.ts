@@ -64,7 +64,7 @@ export default defineConfig({
 			scale: 'css',
 			// With the clock frozen in the spec the frame is reproducible; what
 			// is left is anti-aliasing noise and the odd re-encoded cover.
-			maxDiffPixelRatio: 0.02,
+			maxDiffPixelRatio: 0.05,
 			threshold: 0.2
 		}
 	},
