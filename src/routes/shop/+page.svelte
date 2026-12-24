@@ -77,7 +77,7 @@
 		...categories.map((c) => ({
 			id: `${c.seasonId ?? c.type}:${c.type}`,
 			label:
-				c.seasonId && c.seasonId !== c.type
+				c.seasonId && c.seasonId !== c.type && c.seasonId !== 'v1'
 					? `${categoryLabel(c)} ${TYPE_LABEL[c.type] ?? c.type}`
 					: (TYPE_LABEL[c.type] ?? c.name),
 			count: c.items.length,
