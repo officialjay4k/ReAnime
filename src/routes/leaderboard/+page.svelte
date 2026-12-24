@@ -489,7 +489,7 @@
 								>
 									<span
 										class="text-[6px] md:text-[10px] font-black italic uppercase tracking-widest text-white/60 mb-0 md:mb-1"
-										>{rank.boardLabel ?? 'Total XP'}</span
+										>{rank.board ?? 'Total XP'}</span
 									>
 									<span
 										class="text-base font-black italic text-white tracking-tighter drop-shadow-md md:hidden {tone[

@@ -1127,7 +1127,7 @@ const changeEmail: Handler = async (ctx) => {
  */
 const avatarImage: Handler = async (ctx) => {
 	// The route's capture is unnamed, so the dispatcher files it under `p0`.
-	const id = ctx.params.id ?? ctx.params.p0;
+	const id = ctx.params.slug ?? ctx.params.id;
 	const user = db().users.find((u) => u.id === id);
 	const pfp = user?.pfp?.trim() ?? '';
 	if (!pfp) return new Response(null, { status: 404 });
