@@ -13,7 +13,9 @@
 	import StatsCard from '$lib/components/StatsCard.svelte';
 	import { menuGlass } from '$lib/glass';
 	import RankedName from '$lib/components/RankedName.svelte';
+	import '$lib/vendor/titles.css';
 	import ProfileEffect from '$lib/components/ProfileEffect.svelte';
+	import DonatorBadge from '$lib/components/DonatorBadge.svelte';
 	import { V1_TITLES } from '$lib/v1-titles';
 
 	const data = $derived(page.data as any);
@@ -308,26 +310,32 @@
 							{#if (user?.badges?.length ?? 0) > 0 || V1_TITLES[user?.title ?? ''] || V1_TITLES[user?.title2 ?? '']}
 								<div class="flex flex-wrap items-center justify-center gap-1.5 lg:justify-start">
 									{#each user?.badges ?? [] as badge}
-										<span
-											class="rounded-md border border-white/15 bg-white/5 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-zinc-200"
-											>{badge}</span
-										>
+										{#if badge === 'DONATOR'}
+											<DonatorBadge />
+										{:else}
+											<span
+												class="rounded-md border border-white/15 bg-white/5 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-zinc-200"
+												>{badge}</span
+											>
+										{/if}
 									{/each}
 									{#if V1_TITLES[user?.title ?? '']}
 										<span
-											class="rounded-md border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider"
-											style="color:{V1_TITLES[user?.title ?? ''].color};border-color:{V1_TITLES[
-												user?.title ?? ''
-											].color}55;background:{V1_TITLES[user?.title ?? ''].color}14"
+											class="title-tag title-tag-sm {V1_TITLES[user?.title ?? ''].variant ===
+											'godslayer'
+												? 'title-godslayer'
+												: ''}"
+											style="--tt:{V1_TITLES[user?.title ?? ''].color}"
 											>{V1_TITLES[user?.title ?? ''].name}</span
 										>
 									{/if}
 									{#if V1_TITLES[user?.title2 ?? '']}
 										<span
-											class="rounded-md border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider"
-											style="color:{V1_TITLES[user?.title2 ?? ''].color};border-color:{V1_TITLES[
-												user?.title2 ?? ''
-											].color}55;background:{V1_TITLES[user?.title2 ?? ''].color}14"
+											class="title-tag title-tag-sm {V1_TITLES[user?.title2 ?? ''].variant ===
+											'godslayer'
+												? 'title-godslayer'
+												: ''}"
+											style="--tt:{V1_TITLES[user?.title2 ?? ''].color}"
 											>{V1_TITLES[user?.title2 ?? ''].name}</span
 										>
 									{/if}

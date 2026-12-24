@@ -1,0 +1,446 @@
+/* Titles, the Limited rarity, and the grant popup's shared bits.
+   Plain rules only — this file is loaded after cloudhub.css and must not fight
+   Tailwind utilities, so nothing here sets layout on elements Tailwind styles. */
+
+.title-tag {
+  --tt: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  /* Size to the text, never to the flex line: in a narrow row the pill used to
+     be squeezed by its siblings while `white-space: nowrap` kept the words at
+     full width, so the glow ended mid-title. `fit-content` keeps the plate
+     around its own text and `max-width` caps it at the column; the text
+     ellipsises only when the column is genuinely too small. */
+  flex: none;
+  width: fit-content;
+  max-width: 100%;
+  gap: 0.45em;
+  padding: 0.26em 0.72em 0.26em 0.6em;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.4;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--tt);
+  white-space: nowrap;
+  background:
+    radial-gradient(120% 140% at 50% 120%, color-mix(in srgb, var(--tt) 26%, transparent), transparent 70%),
+    rgb(4 5 8 / 0.55);
+  border: 1px solid color-mix(in srgb, var(--tt) 34%, transparent);
+  -webkit-text-stroke: 0.4px color-mix(in srgb, var(--tt) 55%, #ffffff);
+  text-shadow:
+    0 0 4px color-mix(in srgb, var(--tt) 95%, transparent),
+    0 0 10px color-mix(in srgb, var(--tt) 75%, transparent),
+    0 0 22px color-mix(in srgb, var(--tt) 45%, transparent),
+    0 0 40px color-mix(in srgb, var(--tt) 25%, transparent);
+  box-shadow:
+    0 0 22px -4px color-mix(in srgb, var(--tt) 65%, transparent),
+    0 0 44px -12px color-mix(in srgb, var(--tt) 45%, transparent),
+    inset 0 0 16px -8px color-mix(in srgb, var(--tt) 85%, transparent);
+  animation: title-tag-breathe 4.2s ease-in-out infinite;
+}
+
+.title-tag-sm {
+  font-size: 8.5px;
+  padding: 0.2em 0.6em 0.2em 0.5em;
+  letter-spacing: 0.16em;
+}
+
+.title-tag-lg {
+  font-size: 13px;
+  padding: 0.34em 0.95em 0.34em 0.8em;
+  letter-spacing: 0.24em;
+}
+
+.title-tag-icon {
+  width: 1.1em;
+  height: 1.1em;
+  flex: none;
+  color: var(--tt);
+  filter:
+    drop-shadow(0 0 4px color-mix(in srgb, var(--tt) 85%, transparent))
+    drop-shadow(0 0 10px color-mix(in srgb, var(--tt) 45%, transparent));
+}
+
+.title-tag-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  background: linear-gradient(
+    100deg,
+    #ffffff 0%,
+    var(--tt) 22%,
+    #ffffff 46%,
+    var(--tt) 68%,
+    #ffffff 100%
+  );
+  background-size: 260% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: title-tag-sheen 7s linear infinite;
+}
+
+@keyframes title-tag-breathe {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.16); }
+}
+
+@keyframes title-tag-sheen {
+  from { background-position: 0% 50%; }
+  to { background-position: 260% 50%; }
+}
+
+/* ── Godslayer ─────────────────────────────────────────────────────────────
+   The one title that is not a pill. A dark plate with two opposite corners cut
+   like a blade, a crimson edge, a slow scanline and a two-colour chromatic
+   glitch on the word. Everything is gradients and transforms: no images, and
+   nothing that repaints outside its own box. */
+.title-godslayer {
+  --tt: #ff3b3b;
+  --gs-violet: #8b5cf6;
+  --gs-ice: #67e8f9;
+  position: relative;
+  isolation: isolate;
+  gap: 0.5em;
+  padding: 0.34em 0.95em 0.34em 0.7em;
+  border-radius: 3px 13px 3px 13px;
+  color: #ffe9e9;
+  background:
+    linear-gradient(115deg, transparent 44%, rgb(255 255 255 / 0.1) 49%, transparent 53%),
+    linear-gradient(105deg, rgb(255 59 59 / 0.14), transparent 34%),
+    radial-gradient(130% 180% at 50% 130%, rgb(255 59 59 / 0.24), transparent 62%),
+    linear-gradient(180deg, rgb(18 6 10 / 0.94), rgb(5 3 7 / 0.97));
+  border: 1px solid rgb(255 77 77 / 0.42);
+  -webkit-text-stroke: 0;
+  text-shadow: 0 0 12px rgb(255 59 59 / 0.55);
+  box-shadow:
+    inset 0 0 0 1px rgb(139 92 246 / 0.16),
+    inset 0 1px 0 rgb(255 255 255 / 0.1),
+    0 0 22px -6px rgb(255 59 59 / 0.65),
+    0 0 44px -18px rgb(139 92 246 / 0.7);
+  animation: gs-breathe 4s ease-in-out infinite;
+  overflow: hidden;
+}
+
+.title-godslayer > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* The scan: one lit band crossing the plate, top to bottom. */
+.title-godslayer::after {
+  content: "";
+  position: absolute;
+  inset: -20% 0;
+  z-index: 0;
+  background: linear-gradient(
+    180deg,
+    transparent 42%,
+    rgb(255 255 255 / 0.16) 50%,
+    rgb(255 59 59 / 0.1) 54%,
+    transparent 62%
+  );
+  background-size: 100% 200%;
+  mix-blend-mode: screen;
+  opacity: 0.55;
+  pointer-events: none;
+  animation: gs-scan 4.6s linear infinite;
+}
+
+/* Corruption, not noise: two fine grids that slip a pixel now and then. */
+.title-godslayer::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 9px, rgb(255 59 59 / 0.09) 9px 10px, transparent 10px 19px),
+    repeating-linear-gradient(0deg, transparent 0 3px, rgb(139 92 246 / 0.06) 3px 4px, transparent 4px 7px);
+  opacity: 0.5;
+  pointer-events: none;
+  animation: gs-jitter 3.1s steps(1, end) infinite;
+}
+
+.title-godslayer .title-godslayer-text {
+  position: relative;
+  display: inline-block;
+  min-width: 0;
+  white-space: nowrap;
+  animation: gs-jitter-text 5.5s steps(1, end) infinite;
+}
+
+.title-godslayer .title-godslayer-core {
+  display: inline-block;
+  background: linear-gradient(
+    100deg,
+    #ff8a8a 0%,
+    #ffffff 24%,
+    #ff3b3b 48%,
+    #c4b5fd 70%,
+    #ffffff 88%,
+    #ff8a8a 100%
+  );
+  background-size: 260% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: gs-sheen 6.5s linear infinite;
+}
+
+/* The glitch: the word twice more, each a half-height slice in one colour. */
+.title-godslayer .title-godslayer-text::before,
+.title-godslayer .title-godslayer-text::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  white-space: nowrap;
+  pointer-events: none;
+  -webkit-text-fill-color: currentColor;
+  text-shadow: none;
+  opacity: 0.4;
+  mix-blend-mode: screen;
+}
+
+.title-godslayer .title-godslayer-text::before {
+  color: var(--gs-ice);
+  clip-path: inset(0 0 58% 0);
+  animation: gs-glitch-a 4.7s steps(1, end) infinite;
+}
+
+.title-godslayer .title-godslayer-text::after {
+  color: var(--tt);
+  clip-path: inset(58% 0 0 0);
+  animation: gs-glitch-b 5.9s steps(1, end) infinite;
+}
+
+.title-godslayer .title-godslayer-blade {
+  color: #ff5a5a;
+  animation: gs-blade 3.6s ease-in-out infinite;
+}
+
+@keyframes gs-breathe {
+  0%, 100% { filter: brightness(1) saturate(1); }
+  50% { filter: brightness(1.14) saturate(1.2); }
+}
+
+@keyframes gs-scan {
+  from { background-position: 0 -140%; }
+  to { background-position: 0 140%; }
+}
+
+@keyframes gs-sheen {
+  from { background-position: 0% 50%; }
+  to { background-position: 260% 50%; }
+}
+
+@keyframes gs-jitter {
+  0%, 46%, 50%, 72%, 75%, 100% { transform: none; opacity: 0.45; }
+  47% { transform: translateX(1px); opacity: 0.62; }
+  48% { transform: translateX(-1px); opacity: 0.55; }
+  73% { transform: translateX(-1px); opacity: 0.6; }
+  74% { transform: translateX(1px); opacity: 0.5; }
+}
+
+@keyframes gs-jitter-text {
+  0%, 100% { transform: none; }
+  62% { transform: translateX(0.4px); }
+  63% { transform: translateX(-0.6px); }
+  64% { transform: none; }
+}
+
+@keyframes gs-glitch-a {
+  0%, 40%, 44%, 78%, 82%, 100% { transform: translate(-0.6px, 0); opacity: 0.4; }
+  41% { transform: translate(-1.8px, -0.5px); opacity: 0.72; }
+  42% { transform: translate(1px, 0); opacity: 0.5; }
+  79% { transform: translate(1.5px, 0.5px); opacity: 0.66; }
+  80% { transform: translate(-1px, 0); opacity: 0.45; }
+}
+
+@keyframes gs-glitch-b {
+  0%, 26%, 30%, 66%, 70%, 100% { transform: translate(0.6px, 0); opacity: 0.4; }
+  27% { transform: translate(1.8px, 0.5px); opacity: 0.66; }
+  28% { transform: translate(-1px, 0); opacity: 0.45; }
+  67% { transform: translate(-1.8px, -0.5px); opacity: 0.72; }
+  68% { transform: translate(1px, 0); opacity: 0.5; }
+}
+
+@keyframes gs-blade {
+  0%, 100% {
+    filter: drop-shadow(0 0 3px rgb(255 59 59 / 0.8)) drop-shadow(0 0 8px rgb(139 92 246 / 0.4));
+  }
+  50% {
+    filter: drop-shadow(0 0 6px rgb(255 59 59 / 1)) drop-shadow(0 0 14px rgb(139 92 246 / 0.75));
+  }
+}
+
+/* ── Limited ───────────────────────────────────────────────────────────────
+   Never sold, so its badge is the one thing in the shop that is not a single
+   colour: a ring of every hue, turning. */
+.rarity-limited {
+  background: linear-gradient(
+    100deg,
+    #ff5f6d, #ffc371, #f9f871, #6ee7b7, #67e8f9, #a78bfa, #f472b6, #ff5f6d
+  );
+  background-size: 320% 100%;
+  color: #0b0710;
+  border: 1px solid rgb(255 255 255 / 0.55);
+  animation: rarity-limited-slide 5s linear infinite;
+  box-shadow: 0 0 16px -2px rgb(255 255 255 / 0.45), 0 0 26px -6px rgb(167 139 250 / 0.8);
+}
+
+@keyframes rarity-limited-slide {
+  from { background-position: 0% 50%; }
+  to { background-position: 320% 50%; }
+}
+
+/* ── The grant popup ───────────────────────────────────────────────────────
+   The screen darkens, then the set is presented. Nothing here can be clicked
+   away: the only ways out are the two buttons. */
+.grant-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: radial-gradient(120% 90% at 50% 0%, rgb(8 6 14 / 0.86), rgb(2 2 4 / 0.97));
+  backdrop-filter: blur(10px) saturate(0.7);
+  animation: grant-veil-in 900ms ease-out both;
+}
+
+.grant-card {
+  position: relative;
+  width: 100%;
+  max-width: 34rem;
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
+  border-radius: 1.5rem;
+  padding: 1.75rem 1.5rem 1.5rem;
+  border: 1px solid rgb(255 255 255 / 0.12);
+  background:
+    radial-gradient(120% 100% at 50% -20%, rgb(120 80 200 / 0.35), transparent 62%),
+    linear-gradient(180deg, rgb(16 12 22 / 0.96), rgb(6 5 9 / 0.98));
+  box-shadow: 0 40px 120px -30px rgb(0 0 0 / 0.9), 0 0 90px -40px rgb(167 139 250 / 0.5);
+  animation: grant-card-in 1.1s cubic-bezier(0.16, 1, 0.3, 1) 300ms both;
+}
+
+@keyframes grant-veil-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes grant-card-in {
+  from { opacity: 0; transform: translateY(24px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+
+.grant-slot {
+  border-radius: 1rem;
+  border: 1px solid rgb(255 255 255 / 0.1);
+  background: rgb(255 255 255 / 0.03);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .title-tag,
+  .title-tag-text,
+  .rarity-limited,
+  .grant-veil,
+  .grant-card {
+    animation: none !important;
+  }
+
+  /* A still Godslayer keeps its plate and glow, but no glitch ghosts. */
+  .title-godslayer,
+  .title-godslayer::before,
+  .title-godslayer::after,
+  .title-godslayer-text,
+  .title-godslayer-core,
+  .title-godslayer-blade {
+    animation: none !important;
+  }
+
+  .title-godslayer-text::before,
+  .title-godslayer-text::after {
+    display: none;
+  }
+}
+
+/* ── The shard-event popup ─────────────────────────────────────────────────
+   Same veil as a grant, but gold: this is a payout, not a trophy. The ×N is the
+   one thing the card is for, so it is set as type rather than as a picture. */
+.boost-card {
+  position: relative;
+  width: 100%;
+  max-width: 30rem;
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
+  border-radius: 1.5rem;
+  padding: 1.5rem 1.25rem 1.25rem;
+  border: 1px solid rgb(252 211 77 / 0.28);
+  background:
+    radial-gradient(120% 100% at 50% -30%, rgb(251 191 36 / 0.28), transparent 60%),
+    linear-gradient(180deg, rgb(24 18 8 / 0.97), rgb(7 6 4 / 0.99));
+  box-shadow:
+    0 40px 120px -30px rgb(0 0 0 / 0.9),
+    0 0 90px -40px rgb(251 191 36 / 0.55);
+  animation: grant-card-in 1.1s cubic-bezier(0.16, 1, 0.3, 1) 250ms both;
+}
+
+.boost-rays {
+  position: absolute;
+  inset: -30% -10% auto -10%;
+  height: 70%;
+  background: conic-gradient(from 180deg at 50% 0%, transparent 0deg, rgb(251 191 36 / 0.14) 8deg, transparent 16deg,
+      transparent 24deg, rgb(251 191 36 / 0.1) 32deg, transparent 40deg);
+  mask-image: radial-gradient(60% 100% at 50% 0%, black, transparent 72%);
+  pointer-events: none;
+}
+
+.boost-chip {
+  border: 1px solid rgb(252 211 77 / 0.45);
+  background: rgb(251 191 36 / 0.14);
+  color: rgb(253 230 138);
+}
+
+.boost-multiplier {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0.15rem;
+  font-size: 2.25rem;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+
+.boost-multiplier-number {
+  font-size: clamp(4.5rem, 18vw, 7rem);
+  background: linear-gradient(180deg, #fff8e1 6%, #fcd34d 48%, #b45309 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 8px 26px rgb(251 191 36 / 0.35));
+  animation: boost-pulse 3.2s ease-in-out infinite;
+}
+
+@keyframes boost-pulse {
+  0%, 100% { transform: scale(1); filter: drop-shadow(0 8px 26px rgb(251 191 36 / 0.3)); }
+  50% { transform: scale(1.03); filter: drop-shadow(0 10px 34px rgb(251 191 36 / 0.5)); }
+}
+
+.boost-slot {
+  border-radius: 0.85rem;
+  border: 1px solid rgb(252 211 77 / 0.18);
+  background: rgb(251 191 36 / 0.06);
+  padding: 0.5rem 0.25rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .boost-card,
+  .boost-multiplier-number {
+    animation: none !important;
+  }
+}
