@@ -6503,3 +6503,16 @@ components with fixture props and stubs `$app/*`; no page load touched the DB.
 Gates: `tsc` 0 errors, `svelte-check` 0 errors, `vitest` 732 passed / 113 files,
 `vite build` clean. Screenshots: `docs/parity/ug18-settings-{1440,390}.png`,
 `docs/parity/ug03-stats-{1440,390}-{front,tilt,back}.png`.
+
+## 2026-12-23 — CloudHub v1 data migrated into v2 and rendered
+
+- `scripts/migrate-v1-parity.mjs` (v1 read-only → v2 doc): 9 users, 802 watchlist,
+  61 comments (keyed by v2 anime_id), 5 votes, 771 notifications with actor,
+  8 friendships, 6045 credit rows, 163 XP rows, 74 shop items, 44 claims.
+- v1 leveling (1000+5L^2, cap 80) and 9 tiers in `db.ts`/`tier.ts`; shards from
+  v1 `shards_breakdown()`; leaderboard rewritten to v1 boards.
+- ProfilePage renders nameplate on the name, titles + badges above it, v1 frames,
+  effect stills, and the v1 XP bar. Fallen Angel plate/effect + Owner badge added.
+- Evidence: `docs/parity/v1-parity-2026-12-23/`; details `docs/harness/V1_PARITY.md`.
+- Blocker: local Cloudflare token is Workers read-only (403 on asset upload), so
+  ch.4kun.top still runs 131d9b4. CI Production token on main is the deploy path.

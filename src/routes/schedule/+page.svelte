@@ -190,7 +190,7 @@
 			class="timeline-container animate-fade-in relative mx-auto w-full max-w-7xl md:px-10"
 			style="animation-delay: 100ms;"
 		>
-			<div class="relative flex flex-col gap-12 pb-20">
+			<div class="relative flex flex-col gap-12 pb-20 overflow-x-clip">
 				<div
 					class="timeline-line absolute top-4 bottom-0 left-[28px] z-0 w-[1px] bg-white/[0.08] md:left-[50%] md:-translate-x-1/2"
 				></div>
@@ -310,5 +310,14 @@
 left: 50% !important;
 transform: translateX(-50%) !important;
 }
+}
+/* The scoped timeline leaves `.align-right` on `flex-direction: row-reverse` at
+   every width, so on phones the right-hand cards start past the left rail and
+   run off the viewport. Stack them under a full-width card. */
+@media (max-width: 767px) {
+        .timeline-item.align-right {
+                flex-direction: column !important;
+                align-items: stretch !important;
+        }
 }
 </style>

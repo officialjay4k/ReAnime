@@ -59,7 +59,8 @@ describe('equipped plates reach the name', () => {
 
 describe('the browser-side nameplate rules', () => {
 	it('carries every plate the reference ships', () => {
-		expect(NAMEPLATES).toHaveLength(25);
+		expect(NAMEPLATES).toHaveLength(26);
+		expect(nameplate('fallen')?.name).toBe('Fallen Angel');
 		expect(nameplate('nebula')?.color).toBe('#c084fc');
 		expect(nameplate('nope')).toBeUndefined();
 	});

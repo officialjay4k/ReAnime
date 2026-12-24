@@ -916,6 +916,23 @@ const logout: Handler = async (ctx) => {
 };
 
 /**
+ * Credits the calling account's Selenite in the throwaway test store only.
+ * Production answers 404. The shop/economy flows need two affordable purchases
+ * from a freshly signed-up member, who starts with no Selenite.
+ */
+const testGrantSelenite: Handler = async (ctx) => {
+	if (process.env.REANIME_TEST_STORE !== '1')
+		return json({ success: false, message: 'Not found' }, { status: 404 });
+	const user = authed(ctx);
+	const body = await ctx.request.json().catch(() => ({}));
+	const amount = Math.max(0, Math.min(100_000, Math.round(Number(body.selenite ?? 0))));
+	user.selenite += amount;
+	user.seleniteEarned = (user.seleniteEarned ?? 0) + amount;
+	save();
+	return ok({ success: true, selenite: user.selenite });
+};
+
+/**
  * Deletes the calling account and every row it owns.
  *
  * Only reachable when `REANIME_TEST_STORE=1`, which the Playwright server sets for
@@ -6638,6 +6655,7 @@ const ROUTES: [RegExp, Record<string, Handler>][] = [
 	[/^\/registration$/, { GET: registrationInfo }],
 	[/^\/auth\/logout$/, { POST: logout }],
 	[/^\/test\/account-delete$/, { POST: testAccountDelete }],
+	[/^\/test\/grant-selenite$/, { POST: testGrantSelenite }],
 	[/^\/user\/anime-notify$/, { GET: getAnimeNotify, POST: setAnimeNotify }],
 	[/^\/auth\/forgot-password$/, { POST: forgotPassword }],
 	[/^\/auth\/reset-password$/, { POST: resetPassword }],

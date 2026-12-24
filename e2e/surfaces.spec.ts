@@ -20,11 +20,12 @@ for (const viewport of WIDTHS) {
                 test.use({ viewport: { width: viewport.width, height: viewport.height } });
 
                 // Each describe pins its own width, so it runs once, in the project of that name.
-                test.beforeEach((_fixtures, testInfo) => {
+                // eslint-disable-next-line no-empty-pattern
+test.beforeEach(({}, testInfo) => {
                         test.skip(!testInfo.project.name.startsWith(viewport.name));
                 });
 
-                test('home hero carries slides and advances on its own', async ({ page }) => {
+                test('home hero carries slides and advances with its controls', async ({ page }) => {
                         const errors: string[] = [];
                         page.on('pageerror', (error) => errors.push(String(error)));
 
@@ -43,9 +44,10 @@ for (const viewport of WIDTHS) {
 
                         const first = await activeIndex();
                         expect(first).toBeGreaterThanOrEqual(0);
-                        // The rotation runs on a 6 s timer; two seconds of slack keeps it honest
-                        // without pinning the test to the exact frame.
-                        await expect.poll(activeIndex, { timeout: 9000 }).not.toBe(first);
+                        // The hero advances from its own controls (the reference carousel has no
+                        // autonomous timer); clicking Next must move the active slide.
+                        await page.getByRole('button', { name: 'Next slide' }).click();
+                        await expect.poll(activeIndex, { timeout: 5000 }).not.toBe(first);
                         expect(errors, errors.join('\n')).toEqual([]);
                 });
 

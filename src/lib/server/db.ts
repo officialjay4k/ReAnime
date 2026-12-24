@@ -85,6 +85,10 @@ export interface User {
 	nameplate: string;
 	profileEffect: string;
 	title: string;
+	/** Secondary v1 title (title_id_2), shown beside the first. */
+	title2?: string;
+	/** CloudHub v1 shard score + breakdown, computed by v1's SQL at migration. */
+	shards?: { total: number; minutes?: number; episodes?: number; comments?: number; streak?: number; active_days?: number };
 	isPrivate: boolean;
 	showOnlineStatus: boolean;
 	settings: Settings;
@@ -591,15 +595,16 @@ export const SETTINGS_KEYS = [
 ] as const;
 
 /**
- * XP curve lifted from the upstream XP module: cost(level) = 20 + round(2.4*level),
- * 100k for the final stretch and 0 once the level cap is behind you. Displayed
- * XP is scaled x100, which is why a level-1 bar reads "0 / 2,200 XP".
+ * CloudHub v1 XP curve, verbatim: cost(L) = 1000 + 5*L^2, summed from level 2 to
+ * the level reached, capped at 80 (948,395 XP to Legend). `xpForLevel(level)` is
+ * the XP one level costs (level -> level+1); `levelFromXp` walks the cumulative
+ * curve and reports the XP still needed inside the current level.
  */
-export const MAX_LEVEL = 100;
-export const XP_DISPLAY_SCALE = 100;
+export const MAX_LEVEL = 80;
+export const XP_DISPLAY_SCALE = 1;
 
 export const xpForLevel = (level: number): number =>
-	level > 80 ? 0 : level === 80 ? 100_000 : 20 + Math.round(2.4 * level);
+	level >= MAX_LEVEL ? 0 : 1000 + 5 * (level + 1) * (level + 1);
 
 export const levelFromXp = (xp: number): { level: number; into: number; need: number } => {
 	let level = 1;
@@ -614,7 +619,7 @@ export const levelFromXp = (xp: number): { level: number; into: number; need: nu
 };
 
 /** The bar the profile renders is capped at 9,999,999 displayed XP. */
-export const MAX_XP = 9_999_999;
+export const MAX_XP = 948_395;
 
 /** Total XP needed to stand at the level cap, i.e. what level 100 costs. */
 export const XP_TO_LEVEL_CAP = Array.from({ length: MAX_LEVEL - 1 }, (_, index) =>
@@ -642,20 +647,18 @@ export type Tier = {
 };
 
 export const TIERS: Tier[] = [
-	{ id: 'basic', label: 'Basic', colorHex: '#a3e635' },
-	{ id: 'bronze', label: 'Bronze', colorHex: '#f97316' },
-	{ id: 'silver', label: 'Silver', colorHex: '#06b6d4' },
-	{ id: 'gold', label: 'Gold', colorHex: '#eab308' },
-	{ id: 'platinum', label: 'Platinum', colorHex: '#14b8a6' },
-	{ id: 'emerald', label: 'Emerald', colorHex: '#10b981' },
-	{ id: 'ruby', label: 'Ruby', colorHex: '#ef4444' },
-	{ id: 'diamond', label: 'Diamond', colorHex: '#d946ef' },
-	{ id: 'radiant', label: 'Radiant', colorHex: '#fbbf24' },
-	{ id: 'eternal', label: 'Eternal', colorHex: '#dbeafe' }
+	{ id: 'basic', label: 'Basic', colorHex: '#9CA3AF' },
+	{ id: 'bronze', label: 'Bronze', colorHex: '#B08D57' },
+	{ id: 'silver', label: 'Silver', colorHex: '#C7CDD4' },
+	{ id: 'gold', label: 'Gold', colorHex: '#D4AF37' },
+	{ id: 'platinum', label: 'Platinum', colorHex: '#E5E4E2' },
+	{ id: 'emerald', label: 'Emerald', colorHex: '#2FBF71' },
+	{ id: 'ruby', label: 'Ruby', colorHex: '#E0115F' },
+	{ id: 'diamond', label: 'Diamond', colorHex: '#7DD3FC' },
+	{ id: 'legend', label: 'Legend', colorHex: '#F5D061' }
 ];
 
 export const tierFor = (level: number): Tier => {
-	if (level >= 100) return TIERS[9];
 	if (level >= 80) return TIERS[8];
 	if (level >= 70) return TIERS[7];
 	if (level >= 60) return TIERS[6];
@@ -2037,12 +2040,15 @@ export const publicUser = (u: User) => ({
 	avatar: avatarOf(u),
 	banner: u.banner,
 	avatarFrame: u.avatarFrame,
-	nameplate: u.nameplate,
-	rn_class: plateClass(u.nameplate),
+	nameplate: (u.nameplate ?? '').replace(/^plate_/, ''),
+	rn_class: plateClass((u.nameplate ?? '').replace(/^plate_/, '')),
 	rn_delay: plateDelay(u.username),
-	profileEffect: u.profileEffect,
+	profileEffect: (u.profileEffect ?? '').replace(/^fx_/, ''),
 	profileEffectOptions: null,
 	titleSeen: u.title,
+	title: u.title,
+	title2: u.title2 ?? '',
+	shards: u.shards ?? null,
 	role: u.role,
 	isPrivate: u.isPrivate,
 	showOnlineStatus: u.showOnlineStatus,

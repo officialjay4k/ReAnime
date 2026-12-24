@@ -3,6 +3,7 @@ import { loadSnapshot } from '$lib/server/data-blobs';
 import type { Cookies } from '@sveltejs/kit';
 import catalogData from '../../../data/catalog.json';
 import slugAliases from '../../../data/slug-aliases.json';
+import extraAnimeData from '../../../data/v1-extra-anime.json';
 import { db, save, uid, levelFromXp, type User } from '$lib/server/db';
 import { countersFor, searchCatalog } from '$lib/server/search-catalog';
 import { animeHas } from '$lib/server/filters';
@@ -109,9 +110,25 @@ function withCapturedCounters(anime: Anime): Anime {
 
 let indexCache: Map<string, Anime> | null = null;
 
+/**
+ * Titles that exist only because a migrated v1 watchlist or comment names them.
+ * They stay out of `catalog()` so they never leak into home or search, but a
+ * card, a profile row and a watch link all resolve through `byId`/`resolveAnime`.
+ */
+let extraIndex: Map<string, Anime> | null = null;
+let extraByAnilist: Map<number, Anime> | null = null;
+const extraAnime = () => {
+	if (!extraIndex) {
+		const rows = extraAnimeData as unknown as Anime[];
+		extraIndex = new Map(rows.map((a) => [a.anime_id, a]));
+		extraByAnilist = new Map(rows.map((a) => [a.anilist_id, a]));
+	}
+	return extraIndex;
+};
+
 export const byId = (id: string): Anime | undefined => {
 	if (!indexCache) indexCache = new Map(catalog().anime.map((a) => [a.anime_id, a]));
-	return indexCache.get(id);
+	return indexCache.get(id) ?? extraAnime().get(id);
 };
 
 const slugify = (value: string) =>
@@ -127,7 +144,8 @@ export const resolveAnime = (slug: string): Anime | undefined => {
 	const exact = byId(slug);
 	if (exact) return exact;
 	if (/^\d+$/.test(slug)) {
-		const byAnilist = catalog().anime.find((a) => String(a.anilist_id ?? '') === slug);
+		extraAnime();
+		const byAnilist = catalog().anime.find((a) => String(a.anilist_id ?? '') === slug) ?? extraByAnilist?.get(Number(slug));
 		if (byAnilist) return byAnilist;
 	}
 	const mapped = (slugAliases as Record<string, string>)[slug];

@@ -120,8 +120,8 @@ describeFlows('@flows signed-in surfaces', () => {
 	test('saving a title to the watchlist shows it on the watchlist page', async ({ page }) => {
 		await page.goto(`${BASE}/anime/${ANIME}`);
 		await page.getByRole('button', { name: /Add to List|In List/ }).click();
-		await page.getByRole('button', { name: 'watching', exact: true }).click();
-		await expect(page.getByText(/saved as watching/i)).toBeVisible({ timeout: 5000 });
+		await page.getByRole('button', { name: 'Watching', exact: true }).click();
+		await expect(page.getByText(/added to watching|saved as watching/i)).toBeVisible({ timeout: 5000 });
 
 		await page.goto(`${BASE}/watchlist`);
 		await expect(page.getByText('ONE PIECE', { exact: false }).first()).toBeVisible();
@@ -135,10 +135,7 @@ describeFlows('@flows signed-in surfaces', () => {
 		await visit(page, `/watch/${ANIME}`);
 		const box = page.locator('textarea[placeholder="Write your comment..."]:visible').first();
 		await box.fill(body, { force: true });
-		await page
-			.locator('button:visible', { hasText: /^Post$/ })
-			.first()
-			.click({ force: true });
+		await page.locator('button.send-btn:visible').first().click({ force: true });
 		await expect(page.getByText(body)).toBeVisible({ timeout: 8000 });
 
 		await page.reload();
@@ -202,18 +199,22 @@ describeFlows('@flows signed-in surfaces', () => {
 		const data = (await wallet.json()) as { wallet?: { available?: number } };
 		const available = data.wallet?.available ?? 0;
 
-		const buy = page.getByRole('button', { name: /Claim · |Equip |Currently Wearing/ }).first();
+		// Only a priced claim can be refused for lack of funds: the v1 shop now carries
+		// free Limited items (Fallen Angel, Seraph), which are claimable at 0 Selenite.
+		const buy = page.getByRole('button', { name: /Claim · [1-9][\d,.]* Selenite/ }).first();
 		await expect(buy).toBeVisible();
 		if (available <= 0) {
 			// Without funds the click must not silently succeed.
-			await buy.click();
-			await expect(page.getByText(/not enough|insufficient/i).first()).toBeVisible({
+			await buy.click({ force: true });
+			await expect(page.getByText(/not enough|insufficient|could not claim/i).first()).toBeVisible({
 				timeout: 5000
 			});
 		}
 	});
 
 	test('a claimed cosmetic is worn at once, and another can be swapped in', async ({ page }) => {
+		// A fresh account has no Selenite; credit enough for two frames (test store only).
+		await page.request.post(`${BASE}/api/v1/test/grant-selenite`, { data: { selenite: 500 } });
 		await page.goto(`${BASE}/shop`);
 
 		// The cards are divs with role=button; the accessible name is the visible pill

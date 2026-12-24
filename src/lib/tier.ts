@@ -142,7 +142,7 @@ colorHex: '#d946ef'
 },
 radiant: {
 id: 'radiant',
-label: 'Radiant',
+label: 'Legend',
 badgeBg: 'bg-gradient-to-r from-[#fbbf24] via-[#f472b6] to-[#38bdf8]',
 badgeText: 'text-black',
 cardBorder: 'border-[#fbbf24]/60',
