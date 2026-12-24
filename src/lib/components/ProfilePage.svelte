@@ -639,13 +639,14 @@
 					<p>This user has set their watchlist to private.</p>
 				</div>
 			{:else if items.length}
-				{#if visible.length}
+				{#if items.length}
 					<div
 						class="grid grid-cols-2 gap-4 sm:grid-cols-[repeat(auto-fill,minmax(130px,1fr))] md:grid-cols-[repeat(auto-fill,minmax(150px,1fr))] xl:grid-cols-[repeat(auto-fill,minmax(165px,1fr))]"
 					>
-						{#each visible as anime, __key (anime.anime_id + ':' + __key)}
+						{#each items as anime, __key (anime.anime_id + ':' + __key)}
 							<div
 								class="group relative mb-6 animate-fade-in-up transition-transform duration-200 hover:-translate-y-1"
+								class:hidden={tab !== 'All' && statusOf(anime) !== tab.toLowerCase()}
 							>
 								<AnimeCard {anime} />
 							</div>
