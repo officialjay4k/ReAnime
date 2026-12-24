@@ -30,8 +30,21 @@ function slimWatchlist(w: any) {
 	};
 }
 
-export const load: PageServerLoad = async ({ params, cookies }) => {
+const PROFILE_CACHE_MS = 30_000;
+const profileCache = new Map<string, { at: number; data: any }>();
+
+export const load: PageServerLoad = async ({ params, cookies, setHeaders }) => {
 	const name = encodeURIComponent(params.username);
+	const cacheKey = `${name}:${cookies.get('project_r_token') ?? 'anon'}`;
+	const hit = profileCache.get(cacheKey);
+	if (hit && Date.now() - hit.at < PROFILE_CACHE_MS) {
+		setHeaders({
+			'cache-control': cookies.get('project_r_token')
+				? 'private, max-age=15'
+				: 'public, max-age=30, s-maxage=60, stale-while-revalidate=300'
+		});
+		return hit.data;
+	}
 	const [profile, xpPublic, statsPublic, watchlist] = await Promise.all([
 		apiJson<any>(cookies, `/api/v1/public/${name}/profile`, null),
 		apiJson<any>(cookies, `/api/v1/public/${name}/xp`, null),
