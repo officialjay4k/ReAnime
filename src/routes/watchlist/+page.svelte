@@ -206,7 +206,7 @@
 							src={row.anime?.cover_image?.medium ?? row.anime?.cover_image?.large ?? ''}
 							alt=""
 							class="h-full w-full object-cover"
-							loading="lazy"
+							loading="eager"
 						/>
 					</a>
 

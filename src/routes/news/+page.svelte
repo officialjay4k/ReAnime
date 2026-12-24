@@ -240,7 +240,7 @@
 								>
 								{#if article.author_avatar}
 									<span class="news-author">
-										<img src={article.author_avatar} alt="" loading="lazy" />
+										<img src={article.author_avatar} alt="" loading="eager" />
 										<span class="news-author-name">{article.author || article.source}</span>
 									</span>
 								{/if}

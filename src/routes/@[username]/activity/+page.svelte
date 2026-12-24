@@ -361,7 +361,7 @@
                                                                         {#if title.cover}
                                                                                 <img
                                                                                         alt=""
-                                                                                        loading="lazy"
+                                                                                        loading="eager"
                                                                                         class="ac-top-cover"
                                                                                         src={title.cover}
                                                                                 />

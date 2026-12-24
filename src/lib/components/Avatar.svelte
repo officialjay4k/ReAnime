@@ -36,7 +36,7 @@
 			src={resolved}
 			{alt}
 			class="size-full rounded-full object-cover {klass}"
-			loading="lazy"
+			loading="eager"
 			onerror={() => (failed = true)}
 		/>
 	{:else}
@@ -47,7 +47,7 @@
 		>
 	{/if}
 	{#if frameArt}
-		<img class="avatar-frame-art" src={frameArt} alt="" aria-hidden="true" loading="lazy" />
+		<img class="avatar-frame-art" src={frameArt} alt="" aria-hidden="true" loading="eager" />
 	{/if}
 </span>
 

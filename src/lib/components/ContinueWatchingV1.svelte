@@ -104,7 +104,7 @@
 								<img
 									src={row.anime?.banner_image || row.anime?.cover_image?.large}
 									alt=""
-									loading="lazy"
+									loading="eager"
 								/>
 							{/if}
 							<span class="cw-shade"></span>

@@ -399,7 +399,7 @@ class:is-flash={flashIds.includes(String(m.id))}
 										<img
 											src={m.avatar}
 											alt=""
-											loading="lazy"
+											loading="eager"
 											class="gc-av-img c-87anbi"
 											onerror={(e) => (e.currentTarget as HTMLImageElement).remove()}
 										/>
@@ -409,7 +409,7 @@ class:is-flash={flashIds.includes(String(m.id))}
 											src={FRAME_ART[m.frame ?? '']}
 											alt=""
 											aria-hidden="true"
-											loading="lazy"
+											loading="eager"
 											class="gc-av-frame c-87anbi"
 										/>
 									{/if}

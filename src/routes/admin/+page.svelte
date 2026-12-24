@@ -748,7 +748,7 @@
 						<img
 							src={member.avatar || '/rover.jpg'}
 							alt=""
-							loading="lazy"
+							loading="eager"
 							class="size-8 shrink-0 rounded-full bg-zinc-800 object-cover"
 						/>
 						<div class="min-w-0">
@@ -860,7 +860,7 @@
 					<img
 						src={row.avatar || '/rover.jpg'}
 						alt=""
-						loading="lazy"
+						loading="eager"
 						class="size-7 shrink-0 rounded-full bg-zinc-800 object-cover"
 					/>
 					<div class="min-w-0 flex-1">
@@ -910,7 +910,7 @@
 						<img
 							src={row.cover}
 							alt=""
-							loading="lazy"
+							loading="eager"
 							class="h-14 w-10 shrink-0 rounded bg-zinc-800 object-cover"
 						/>
 					{/if}

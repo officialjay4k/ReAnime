@@ -260,7 +260,7 @@
 												src={row.cover_image?.large ?? row.cover_image?.medium ?? ''}
 												alt={titleOf(row, ui.romajiTitles)}
 												class="thumbnail-img c-15rkmn1 loaded"
-												loading="lazy"
+												loading="eager"
 											/>
 										</div>
 										<div class="card-details c-15rkmn1">

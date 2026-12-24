@@ -1171,7 +1171,7 @@
 																		src={rel.cover_image?.extra_large ?? rel.cover_image?.large}
 																		alt={titleOf(rel, ui.romajiTitles)}
 																		class="h-full w-full object-cover blur-[2px] brightness-[0.45] transition duration-300 group-hover:brightness-[0.55]"
-																		loading="lazy"
+																		loading="eager"
 																	/>
 																</div>
 																<div
@@ -1299,7 +1299,7 @@
 													>
 														<div class="w-[52px] shrink-0 bg-zinc-800/60">
 															<img
-																loading="lazy"
+																loading="eager"
 																referrerpolicy="no-referrer"
 																class="h-full w-full object-cover"
 																src={character.image}
@@ -1333,7 +1333,7 @@
 															</div>
 															<div class="w-[52px] shrink-0 bg-zinc-800/60">
 																<img
-																	loading="lazy"
+																	loading="eager"
 																	referrerpolicy="no-referrer"
 																	class="h-full w-full object-cover"
 																	src={actor.image}
@@ -1427,7 +1427,7 @@
 																src={rel.cover_image?.extra_large ?? rel.cover_image?.large}
 																alt={titleOf(rel, ui.romajiTitles)}
 																class="h-full w-full object-cover blur-[2px] brightness-[0.45] transition duration-300 group-hover:brightness-[0.55]"
-																loading="lazy"
+																loading="eager"
 															/>
 														</div>
 														<div

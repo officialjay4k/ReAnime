@@ -34,7 +34,7 @@
 								src={row.anime?.banner_image || row.anime?.cover_image?.large || ''}
 								alt=""
 								class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-								loading="lazy"
+								loading="eager"
 							/>
 							<span
 								class="absolute top-1.5 left-1.5 rounded bg-black/75 px-1.5 py-0.5 text-[10px] font-bold text-white"

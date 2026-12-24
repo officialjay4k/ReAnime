@@ -198,7 +198,7 @@
 							<span class="req-dots c-91qbdj"></span>
 							<div class="req-top-inner c-91qbdj">
 								<div class="req-poster c-91qbdj">
-									<img src={row.cover} alt={row.title} loading="lazy" class="c-91qbdj" />
+									<img src={row.cover} alt={row.title} loading="eager" class="c-91qbdj" />
 								</div>
 								<div class="req-info c-91qbdj">
 									<div class="req-info-head c-91qbdj">

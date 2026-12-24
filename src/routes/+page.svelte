@@ -43,7 +43,7 @@
 						const cover = r.cover_image?.medium || r.cover_image?.large || '';
 						const meta = [r.format, r.season_year || ''].filter(Boolean).join(' · ');
 						return `<a href="/anime/${r.anime_id}" class="flex items-center gap-3 px-3 py-2 transition hover:bg-white/5">
-						<span class="h-12 w-9 shrink-0 overflow-hidden rounded bg-zinc-900">${cover ? `<img src="${cover}" alt="" class="h-full w-full object-cover" loading="lazy" />` : ''}</span>
+						<span class="h-12 w-9 shrink-0 overflow-hidden rounded bg-zinc-900">${cover ? `<img src="${cover}" alt="" class="h-full w-full object-cover" loading="eager" />` : ''}</span>
 						<span class="min-w-0 flex-1"><span class="block truncate text-sm text-white">${title.replace(/[<>&]/g, '')}</span><span class="block text-[11px] text-zinc-500">${meta}</span></span>
 					</a>`;
 					})
@@ -344,7 +344,7 @@
 						src="https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx21-ELSYx3yMPcKM.jpg"
 						alt=""
 						class="h-full w-full object-cover c-w9o47p"
-						loading="lazy"
+						loading="eager"
 					/>
 				</div>
 				<div
@@ -355,7 +355,7 @@
 						src="https://image.tmdb.org/t/p/w780/94GLmulA9qVGsuo9kLpVKi01E2Z.jpg"
 						alt=""
 						class="h-full w-full object-cover c-w9o47p"
-						loading="lazy"
+						loading="eager"
 					/>
 				</div>
 				<div
@@ -365,7 +365,7 @@
 						src="https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx195604-tSZcfKbVqSEG.jpg"
 						alt=""
 						class="h-full w-full object-cover c-w9o47p"
-						loading="lazy"
+						loading="eager"
 					/>
 				</div>
 				<div class="absolute top-4 left-4 h-2 w-2 rounded-full bg-primary c-w9o47p"></div>
@@ -391,7 +391,7 @@
 						src="https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/b207329-6VPeZIDfF4Sr.png"
 						alt=""
 						class="h-full w-full object-cover c-w9o47p"
-						loading="lazy"
+						loading="eager"
 					/>
 				</div>
 				<div
@@ -402,7 +402,7 @@
 						src="https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx97940-fyh8o7gNbha0.png"
 						alt=""
 						class="h-full w-full object-cover c-w9o47p"
-						loading="lazy"
+						loading="eager"
 					/>
 				</div>
 				<div
@@ -413,7 +413,7 @@
 						src="https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx1735-kGfVm0YqCPcu.png"
 						alt=""
 						class="h-full w-full object-cover c-w9o47p"
-						loading="lazy"
+						loading="eager"
 					/>
 				</div>
 				<div

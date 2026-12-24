@@ -338,7 +338,7 @@
 										>
 										<img
 											class="h-14 w-10 flex-shrink-0 rounded bg-zinc-800 object-cover shadow-lg"
-											loading="lazy"
+											loading="eager"
 											src={anime.cover_image.medium}
 											alt={titleOf(anime as any)}
 										/>
@@ -379,7 +379,7 @@
 										<div class="flex-shrink-0">
 											<img
 												class="h-16 w-12 rounded bg-zinc-800 object-cover shadow-lg"
-												loading="lazy"
+												loading="eager"
 												src={anime.cover_image.medium}
 												alt={titleOf(anime as any)}
 											/>
@@ -434,7 +434,7 @@
 										<div class="flex-shrink-0">
 											<img
 												class="size-12 rounded-full bg-zinc-800 object-cover shadow-lg"
-												loading="lazy"
+												loading="eager"
 												src={user.pfp || '/rover.jpg'}
 												alt={user.username}
 											/>

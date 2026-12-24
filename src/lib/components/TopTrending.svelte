@@ -88,7 +88,7 @@
 							{#if row.banner_image}
 								<img
 									alt=""
-									loading="lazy"
+									loading="eager"
 									decoding="async"
 									class="fx-faint-img absolute inset-0 z-0 h-full w-full object-cover opacity-20 mix-blend-screen grayscale-[0.8] transition duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-110 group-hover:opacity-70 group-hover:grayscale-0"
 									src={tmdb(row.banner_image, 'w300')}

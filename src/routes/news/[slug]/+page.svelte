@@ -174,7 +174,7 @@
 									src={rel.cover}
 									alt=""
 									aria-hidden="true"
-									loading="lazy"
+									loading="eager"
 									decoding="async"
 								/>
 								<span class="tag-glass c-1um6ups" aria-hidden="true"></span>
@@ -182,7 +182,7 @@
 									class="tag-cover c-1um6ups"
 									src={rel.cover}
 									alt=""
-									loading="lazy"
+									loading="eager"
 									decoding="async"
 								/>
 								<span class="tag-body c-1um6ups">

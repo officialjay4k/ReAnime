@@ -222,7 +222,7 @@
 							<div class="lobby-top-inner">
 								<div class="lobby-poster">
 									{#if room.animeCover}
-										<img src={room.animeCover} alt={room.title} loading="lazy" />
+										<img src={room.animeCover} alt={room.title} loading="eager" />
 									{/if}
 								</div>
 								<div class="lobby-info">
@@ -281,7 +281,7 @@
 									<img
 										src={room.hostAvatar || '/rover.jpg'}
 										alt={room.hostUsername}
-										loading="lazy"
+										loading="eager"
 									/>
 								{:else}
 									<svg

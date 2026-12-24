@@ -267,7 +267,7 @@
 										<div class="relative cursor-pointer">
 											<div class="relative aspect-video overflow-hidden rounded-md">
 												<img
-													loading="lazy"
+													loading="eager"
 													decoding="async"
 													src={row.anime?.cover_image?.large || row.anime?.banner_image || ''}
 													class="h-full w-full transform object-cover transition-transform duration-300 group-hover/cw:scale-105"

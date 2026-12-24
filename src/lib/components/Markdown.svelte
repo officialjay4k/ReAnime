@@ -57,7 +57,7 @@
 <div class="md-body {klass}" onclick={reveal} role="presentation">
 	{#each blocks as block}
 		{#if block.kind === 'img'}
-			<img class="md-img" src={block.src} alt="" loading="lazy" />
+			<img class="md-img" src={block.src} alt="" loading="eager" />
 		{:else}
 			{@html block.html}
 		{/if}

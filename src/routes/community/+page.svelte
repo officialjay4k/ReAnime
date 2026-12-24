@@ -380,7 +380,7 @@
 												alt={item.title}
 												class="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
 												src={item.cover ?? item.image}
-												loading="lazy"
+												loading="eager"
 											/>
 											<div
 												class="absolute inset-0 bg-gradient-to-t from-background/95 via-background/40 to-transparent"
@@ -1147,7 +1147,7 @@
 											alt=""
 											class="avatar-frame-overlay"
 											draggable="false"
-											loading="lazy"
+											loading="eager"
 											src={decorUrl(item.author_frame)}
 											style="z-index: 0;"
 										/>
@@ -1224,14 +1224,14 @@
 																<img
 																	src={href}
 																	alt=""
-																	loading="lazy"
+																	loading="eager"
 																	class="h-full w-full scale-125 object-cover blur-2xl"
 																/>
 															</div>
 															<img
 																src={href}
 																alt={item.title}
-																loading="lazy"
+																loading="eager"
 																class="relative z-10 h-full max-h-[320px] w-auto object-contain shadow-sm"
 															/>
 														</div>
@@ -1276,14 +1276,14 @@
 												<img
 													src={href}
 													alt=""
-													loading="lazy"
+													loading="eager"
 													class="h-full w-full scale-125 object-cover blur-2xl"
 												/>
 											</div>
 											<img
 												src={href}
 												alt={item.title}
-												loading="lazy"
+												loading="eager"
 												class="relative z-10 my-2 max-h-[320px] w-auto max-w-full object-contain shadow-sm"
 											/>
 										</div>
@@ -1624,14 +1624,14 @@
 														? 'border-orange-400'
 														: 'border-border'}"
 											src={person.avatar || '/rover.jpg'}
-											loading="lazy"
+											loading="eager"
 										/>
 										{#if person.frame}
 											<img
 												alt=""
 												class="avatar-frame-overlay"
 												draggable="false"
-												loading="lazy"
+												loading="eager"
 												src={decorUrl(person.frame)}
 												style="z-index: 0;"
 											/>

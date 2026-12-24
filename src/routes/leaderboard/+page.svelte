@@ -282,7 +282,7 @@
 										src={decorUrl(c.frame)}
 										alt=""
 										style="z-index: 0;"
-										loading="lazy"
+										loading="eager"
 									/>
 								{/if}
 							</div>
@@ -467,7 +467,7 @@
 												src={decorUrl(p.frame)}
 												alt=""
 												style="z-index: 0;"
-												loading="lazy"
+												loading="eager"
 											/>
 										{/if}
 									</div>
@@ -572,7 +572,7 @@
 												src={decorUrl(c.frame)}
 												alt=""
 												style="z-index: 0;"
-												loading="lazy"
+												loading="eager"
 											/>
 										{/if}
 									</div>
@@ -643,7 +643,7 @@
 								class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
 								src={a.cover}
 								alt={a.title}
-								loading="lazy"
+								loading="eager"
 							/>
 							<div
 								class="absolute top-0 left-0 bg-black/90 text-white font-black text-[10px] md:text-xs px-2.5 py-1 rounded-br-md border-r border-b border-white/10"

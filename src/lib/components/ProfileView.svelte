@@ -118,7 +118,7 @@
 								src={anime.cover_image?.large ?? ''}
 								alt=""
 								class="h-full w-full object-cover transition-transform group-hover:scale-105"
-								loading="lazy"
+								loading="eager"
 							/>
 						</div>
 						<p class="mt-1 line-clamp-1 text-xs font-medium text-zinc-200">

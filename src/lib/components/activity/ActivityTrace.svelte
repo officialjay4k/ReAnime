@@ -33,7 +33,7 @@
                                         {#if item.cover}
                                                 <img
                                                         alt=""
-                                                        loading="lazy"
+                                                        loading="eager"
                                                         decoding="async"
                                                         class="ev-poster"
                                                         src={item.cover}

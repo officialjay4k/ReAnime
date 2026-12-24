@@ -323,7 +323,7 @@
 				{#each hall.ladder as row, __key (row.name + ':' + __key)}
 					<li class="lad c-maz6hp">
 						<span class="lad-rank chx-num c-maz6hp">{row.rank}</span>
-						<img class="chx-avatar is-small" src={row.pfp || '/rover.jpg'} alt="" loading="lazy" />
+						<img class="chx-avatar is-small" src={row.pfp || '/rover.jpg'} alt="" loading="eager" />
 						<span class="lad-name c-maz6hp">{row.name}</span>
 						<span class="lad-rec chx-num c-maz6hp" title="Won, lost, drawn"
 							>{row.wins} / {row.losses} / {row.draws}</span

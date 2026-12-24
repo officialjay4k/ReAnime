@@ -122,7 +122,7 @@
 						>
 							<span class="nm-thumb">
 								{#if row.cover_image}
-									<img src={row.cover_image} alt="" loading="lazy" />
+									<img src={row.cover_image} alt="" loading="eager" />
 								{/if}
 							</span>
 							<span class="nm-body">

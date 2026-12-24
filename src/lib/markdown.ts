@@ -30,7 +30,7 @@ const link = (label: string, href: string) => {
 
 const image = (alt: string, src: string) => {
 	const url = safeUrl(src);
-	return url ? `<img src="${url}" alt="${alt}" loading="lazy" />` : alt;
+	return url ? `<img src="${url}" alt="${alt}" loading="eager" />` : alt;
 };
 
 const inline = (text: string) =>

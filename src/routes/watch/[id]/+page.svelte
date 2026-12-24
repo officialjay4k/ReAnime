@@ -1868,7 +1868,7 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 						src={anime.cover_image?.large ?? anime.cover_image?.extra_large}
 						alt={title}
 						class="h-full w-full object-cover"
-						loading="lazy"
+						loading="eager"
 					/>
 				{:else}
 					<div class="grid h-full w-full place-items-center text-zinc-600">
@@ -2686,7 +2686,7 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 										src={rel.cover_image?.extra_large ?? rel.cover_image?.large}
 										alt={titleOf(rel, ui.romajiTitles)}
 										class="h-full w-full object-cover blur-[2px] brightness-[0.45]"
-										loading="lazy"
+										loading="eager"
 									/>
 								</div>
 								<div
@@ -2996,7 +2996,7 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 																? 'scale-110 blur-md'
 																: ''} opacity-80 group-hover:opacity-100"
 															src={ep.thumbnail ?? anime?.cover_image?.large ?? '/placeholder.svg'}
-															loading="lazy"
+															loading="eager"
 														/>
 														<div class="ep-play">
 															<div class="ep-play-chip">
@@ -3093,7 +3093,7 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 														alt={titleOf(rel, ui.romajiTitles)}
 														class="h-full w-full rounded-lg object-cover"
 														src={rel.cover_image?.large ?? rel.cover_image?.extra_large}
-														loading="lazy"
+														loading="eager"
 														referrerpolicy="no-referrer"
 													/>
 												</div>
@@ -3152,7 +3152,7 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 													<img
 														width="70"
 														height="90"
-														loading="lazy"
+														loading="eager"
 														class="h-full w-full rounded-lg object-cover"
 														alt={titleOf(rec, ui.romajiTitles)}
 														src={rec.cover_image?.large ?? rec.cover ?? '/rover.jpg'}
