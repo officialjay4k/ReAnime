@@ -216,8 +216,8 @@
 {#if variant === 'poster'}
 	<a
 		{href}
-		class="group block origin-bottom transform-gpu {flipped ? '' : 'hover:-translate-y-1 hover:scale-[1.045]'} transition-transform duration-300"
-		style={animating ? 'perspective: 1000px;' : undefined}
+		class="group block max-w-[100vw] origin-bottom transform-gpu {flipped ? '' : 'hover:-translate-y-1 hover:scale-[1.045]'} transition-transform duration-300"
+		style={animating ? 'display:block;width:100%;min-width:0;perspective:1000px' : 'display:block;width:100%;min-width:0'}
 		onmouseenter={measure}
 		onmouseleave={() => (marquee = false)}
 		onclick={(e) => {
