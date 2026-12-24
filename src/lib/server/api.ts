@@ -2423,7 +2423,7 @@ function watchlistPayload(rows: WatchlistEntry[], url: URL) {
 	const folder = url.searchParams.get('folder') ?? url.searchParams.get('status') ?? 'All';
 	const sort = url.searchParams.get('sort') ?? 'updated';
 	const query = (url.searchParams.get('q') ?? '').trim().toLowerCase();
-	const limit = Math.max(1, Math.min(500, pageLimit(url.searchParams.get('limit'), 100) || 100));
+	const limit = Math.max(1, Math.min(500, pageLimit(url.searchParams.get('limit'), 100, 500) || 100));
 	const offset = pageOffset(url.searchParams.get('offset'));
 
 	const counts: Record<string, number> = { All: rows.length };
