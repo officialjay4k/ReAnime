@@ -247,6 +247,9 @@
 							/>
 						{/if}
 					</div>
+					{#if user?.profileEffect}
+						<ProfileEffect id={user.profileEffect} layer="front" />
+					{/if}
 					<button
 						type="button"
 						class="group/crest absolute -bottom-2 lg:-bottom-2.5 left-1/2 z-30 flex min-h-11 w-[38px] -translate-x-1/2 items-center justify-center cursor-pointer transition-all duration-300 hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#06b6d4]/60 rounded-full"
