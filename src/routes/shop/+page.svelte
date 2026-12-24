@@ -515,6 +515,8 @@
 						class="shop-card group c-1day7zy"
 						tabindex="0"
 						role="button"
+						onmouseenter={() => (hovered = item.id)}
+						onmouseleave={() => (hovered = '')}
 						onclick={() => claim(item)}
 						onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && claim(item)}
 					>
