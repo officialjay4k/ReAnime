@@ -243,7 +243,7 @@
 					sizes="(max-width: 480px) 46vw, (max-width: 768px) 31vw, (max-width: 1280px) 23vw, 200px"
 					alt={title}
 					class="h-full w-full object-cover transition-[opacity,filter] duration-300 opacity-100 group-hover:blur-[3px] group-hover:brightness-90"
-					loading="eager"
+					loading="lazy"
 					decoding="async"
 					use:posterFallback={anime.cover_image.medium}
 				/>
@@ -626,7 +626,7 @@
 				src={anime.cover_image.medium ?? anime.cover_image.large}
 				alt={title}
 				class="h-full w-full object-cover"
-				loading="eager"
+				loading="lazy"
 				use:posterFallback={anime.cover_image.medium}
 			/>
 		</div>

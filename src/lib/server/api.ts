@@ -305,6 +305,21 @@ const cardShape = (a: Anime) => ({
 	can_request: a.can_request
 });
 
+/** The fields a watchlist card paints, without the long description/clearart
+ *  that made a 253-row profile payload ~1.9 MB. */
+const slimCard = (a: Anime) => ({
+	anime_id: a.anime_id,
+	title: a.title,
+	cover_image: a.cover_image,
+	format: a.format,
+	status: a.status,
+	episodes: a.episodes,
+	average_score: a.average_score,
+	subbed: a.subbed || a.episodes || 0,
+	dubbed: a.dubbed || 0,
+	can_watch: a.can_watch
+});
+
 const homeLatest: Handler = (ctx) => {
 	const limit = pageLimit(ctx.url.searchParams.get('limit'), 12);
 	const lang = ctx.url.searchParams.get('lang') ?? 'all';
@@ -2124,7 +2139,7 @@ const continueWatching: Handler = (ctx) => {
 		data: rows.slice(0, limit).map((p) => {
 			const anime = byId(p.anime_id);
 			return {
-				anime: anime ? cardShape(anime) : null,
+				anime: anime ? slimCard(anime) : null,
 				animeId: p.anime_id,
 				continueId: p.id,
 				episodeId: p.episode_id,
@@ -2414,7 +2429,7 @@ const watchlistEntry = (row: WatchlistEntry) => {
 		is_private: row.is_private,
 		added_at: row.added_at,
 		updated_at: row.updated_at,
-		anime: anime ? cardShape(anime) : null
+		anime: anime ? slimCard(anime) : null
 	};
 };
 

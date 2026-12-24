@@ -172,7 +172,7 @@
 		>
 			<div class="cover-canvas relative h-full w-full">
 			{#if user?.banner}
-				<img src={user.banner} alt="" aria-hidden="true" class="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-90" loading="eager" onerror={(e) => ((e.currentTarget as HTMLImageElement).style.display = 'none')} />
+				<img src={user.banner} alt="" aria-hidden="true" class="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-90" loading="lazy" onerror={(e) => ((e.currentTarget as HTMLImageElement).style.display = 'none')} />
 			{/if}
 				<div
 					class="absolute inset-x-0 top-0 h-px pointer-events-none z-10"
@@ -501,7 +501,7 @@
 				{#each favorites as fav, __key (String(fav.anilist_id) + ':' + __key)}
 					<a href={`/anime/${fav.anilist_id}`} class="group flex w-28 shrink-0 flex-col gap-1" title={fav.title}>
 						<div class="aspect-[2/3] w-full overflow-hidden rounded-md border border-white/10 bg-zinc-900">
-							<img src={fav.cover} alt={fav.title} loading="eager" class="h-full w-full object-cover transition-transform group-hover:scale-105" />
+							<img src={fav.cover} alt={fav.title} loading="lazy" class="h-full w-full object-cover transition-transform group-hover:scale-105" />
 						</div>
 						<span class="truncate text-[11px] text-zinc-300">{fav.title}</span>
 					</a>
@@ -863,6 +863,7 @@
 	}
 /* Category tabs filter with one attribute change on the grid; every card stays
    mounted and CSS hides the ones that do not match. No Svelte node churn. */
+.wl-card{content-visibility:auto;contain-intrinsic-size:auto 320px}
 .wl[data-tab="watching"] .wl-card:not([data-status="watching"]),
 .wl[data-tab="rewatching"] .wl-card:not([data-status="rewatching"]),
 .wl[data-tab="planning"] .wl-card:not([data-status="planning"]),
