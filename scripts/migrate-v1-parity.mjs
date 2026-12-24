@@ -17,6 +17,7 @@
  *   SUPABASE_V2_PROJECT_REF=... node scripts/migrate-v1-parity.mjs [--dry]
  */
 import { readFileSync, writeFileSync } from 'node:fs';
+import { basename } from 'node:path';
 import { Client } from 'pg';
 
 const V1_REF = 'xddljjtxbssmyyzvhxcm';
@@ -240,6 +241,7 @@ const outUsers = users.map((p) => {
         const frame = equippedFrame.get(p.id) ?? prev.avatarFrame ?? '';
         const badges = Array.isArray(p.badges) && p.badges.length ? p.badges : [];
         if (ownerBadge.has(p.id) && !badges.includes('Owner')) badges.push('Owner');
+        if (p.is_donator && !badges.includes('DONATOR')) badges.push('DONATOR');
         return {
                 ...prev,
                 id: p.id,
@@ -433,7 +435,9 @@ for (const s of shopItems) {
                 price: Number(s.price ?? 0),
                 rarity: 'common',
                 seasonId: 'v1-community',
-                image: s.image_url ?? null
+                // Community frames are copied into static/shop-frames at build; serve
+                // them from our own deployment, never the v1 storage host.
+                image: s.image_url ? `/shop-frames/${basename(new URL(s.image_url).pathname)}` : null
         });
 }
 const claims = [];

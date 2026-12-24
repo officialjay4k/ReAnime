@@ -171,6 +171,9 @@
 			class="sb-bleed-layer pointer-events-none absolute inset-0 z-0 overflow-hidden select-none"
 		>
 			<div class="cover-canvas relative h-full w-full">
+			{#if user?.banner}
+				<img src={user.banner} alt="" aria-hidden="true" class="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-90" loading="eager" onerror={(e) => ((e.currentTarget as HTMLImageElement).style.display = 'none')} />
+			{/if}
 				<div
 					class="absolute inset-x-0 top-0 h-px pointer-events-none z-10"
 					style="background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.12) 25%, rgba(255,255,255,0.1) 50%, rgba(255,255,255,0.12) 75%, transparent 100%)"
@@ -190,6 +193,11 @@
 				{#if user?.profileEffect}
 					<img src={`/profile-effects/${user.profileEffect}-b.webp`} alt="" aria-hidden="true" class="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-80 mix-blend-screen" onerror={(e) => ((e.currentTarget as HTMLImageElement).style.display = 'none')} />
 					<img src={`/profile-effects/${user.profileEffect}-f.webp`} alt="" aria-hidden="true" class="pointer-events-none absolute inset-x-0 bottom-0 h-2/3 w-full object-cover" onerror={(e) => ((e.currentTarget as HTMLImageElement).style.display = 'none')} />
+				{/if}
+				{#if user?.profileEffect === 'seraph'}
+					<div class="pointer-events-none absolute inset-0" aria-hidden="true" style="background: radial-gradient(ellipse 55% 42% at 50% 6%, rgba(253,230,138,0.5), transparent 70%), radial-gradient(ellipse 40% 30% at 50% 0%, rgba(255,255,255,0.25), transparent 72%)"></div>
+				{:else if user?.profileEffect === 'fallen'}
+					<div class="pointer-events-none absolute inset-0" aria-hidden="true" style="background: radial-gradient(ellipse 70% 55% at 50% 100%, rgba(76,29,149,0.6), transparent 72%), radial-gradient(ellipse 45% 30% at 50% 0%, rgba(167,139,250,0.35), transparent 72%)"></div>
 				{/if}
 				<div class="cover-micro-grid absolute inset-0 pointer-events-none opacity-40"></div>
 				<div class="cover-vignette absolute inset-0 pointer-events-none"></div>
