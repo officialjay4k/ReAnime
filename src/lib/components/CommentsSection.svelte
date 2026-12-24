@@ -301,8 +301,8 @@
 
 	// Thread pages mount rows as they scroll into view, so the first paint stays
 	// short like upstream's; non-embedded sections render the whole thread.
-	let mounted = $state(embedded ? 4 : Number.POSITIVE_INFINITY);
-	const sorted = $derived(ordered.slice(0, mounted));
+	let mounted = $state(Number.POSITIVE_INFINITY);
+	const sorted = $derived(ordered);
 
 	function grow(node: HTMLElement) {
 		if (!embedded) return;
@@ -907,7 +907,8 @@
 								{#if openMenu === comment.id}
 									<div
 										transition:fly={{ y: -6, duration: 120 }}
-										{@attach menuGlass({ radius: 8 })} class="lg-frost absolute top-full right-0 z-50 mt-0 min-w-[10.5rem] origin-top-right rounded-lg border border-zinc-800 bg-zinc-950 p-1 shadow-xl"
+										{@attach menuGlass({ radius: 8 })}
+										class="lg-frost absolute top-full right-0 z-50 mt-0 min-w-[10.5rem] origin-top-right rounded-lg border border-zinc-800 bg-zinc-950 p-1 shadow-xl"
 										role="menu"
 									>
 										{#if session.user && session.user.id === comment.author_id}

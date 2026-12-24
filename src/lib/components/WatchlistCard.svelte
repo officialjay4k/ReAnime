@@ -25,6 +25,7 @@
 <a
 	href={`/anime/${id}`}
 	class="wl-card group block"
+	style:contain="layout paint"
 	style:display={hidden ? 'none' : null}
 	data-status={String(status).toLowerCase()}
 	{title}
