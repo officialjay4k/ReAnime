@@ -45,18 +45,32 @@ export const load: PageServerLoad = async ({ params, cookies, setHeaders }) => {
 		});
 		return hit.data;
 	}
-	const [profile, xpPublic, statsPublic, watchlist] = await Promise.all([
+	const [profile, statsPublic, watchlist] = await Promise.all([
 		apiJson<any>(cookies, `/api/v1/public/${name}/profile`, null),
-		apiJson<any>(cookies, `/api/v1/public/${name}/xp`, null),
 		apiJson<any>(cookies, `/api/v1/public/${name}/stats`, null),
 		apiJson<any>(cookies, `/api/v1/public/${name}/watchlist?limit=500`, null)
 	]);
 	if (!profile) throw error(404, 'No such user');
-	return {
+	const xpPublic = profile?.xp
+		? {
+				level: profile.xp.level,
+				xpIntoLevel: profile.xp.into,
+				xpLevelCost: profile.xp.need,
+				maxLevel: profile.xp.maxLevel
+			}
+		: null;
+	const data = {
 		...profile,
 		xpPublic,
 		statsPublic,
 		watchlist: slimWatchlist(watchlist),
 		watchlistPrivate: watchlist === null
 	};
+	profileCache.set(cacheKey, { at: Date.now(), data });
+	setHeaders({
+		'cache-control': cookies.get('project_r_token')
+			? 'private, max-age=15'
+			: 'public, max-age=30, s-maxage=60, stale-while-revalidate=300'
+	});
+	return data;
 };
