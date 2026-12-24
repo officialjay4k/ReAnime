@@ -522,6 +522,8 @@
 									src={item.image}
 									alt=""
 									class="absolute inset-0 size-full object-contain p-2"
+									onerror={(e) =>
+										((e.currentTarget as HTMLImageElement).style.visibility = 'hidden')}
 								/>{/if}
 							<div class="glass-bg c-1day7zy"></div>
 							<div class="rarity-halo c-1day7zy" aria-hidden="true"></div>
