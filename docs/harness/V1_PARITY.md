@@ -137,3 +137,21 @@ SUPABASE_ACCESS_TOKEN=… DATABASE_URL=… \
   friends (Online/Offline + activity), notifications (actor PFPs), shop.
 - Note: off-screen cover art uses `loading="lazy"`, so a full-page capture paints
   them blank until they scroll into view; in a normal scroll they load.
+
+## Live audit fixes (2026-12-24, live `1f02b46`)
+
+- **Profile banner now renders**: `ProfilePage` had no `user.banner` image at all;
+  it is drawn in the banner layer under the glass. madjester/ItzJay banners show.
+- **DONATOR badge**: v1 `is_donator` now becomes a `DONATOR` badge
+  (madjester, notagooner). Titles (`title_godslayer` + `title_one_above_all`) and
+  the nameplate already render above/on the display name.
+- **Effects with no still**: `fx_seraph` and `fx_fallen` get a v2-styled glow
+  fallback (halo / dark radial) so the equipped effect is visible.
+- **Shop art self-hosted**: the 22 v1 community frame images are copied to
+  `static/shop-frames/` and the shop rows point at `/shop-frames/*` — no
+  `xddl…supabase.co` URLs remain in the shop HTML.
+- **PFPs**: `/api/v1/avatar/<id>` returns `200 image/png`; notifications and
+  comments already pass the actor's internal id.
+- Live evidence: `docs/parity/live-2026-12-24-audit/` — `profile-madjester-fixed.png`
+  (banner, DONATOR + Godslayer + One Above All, favorites, followers/shards/credits)
+  and `shop-fixed.png` (Credits, v1 prices, self-hosted frame art).
