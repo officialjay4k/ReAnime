@@ -110,3 +110,30 @@ SUPABASE_ACCESS_TOKEN=… DATABASE_URL=… \
 - Live spot checks: leaderboard shows Most completed + Most shards with 201,720 / 150,200;
   `GET /api/v1/anime/comments/mushoku-tensei-jobless-reincarnation-season-3-8cvt7u/5` returns
   3 comments (ItzJay.dev); the shop lists the Fallen Angel plate and effect.
+
+## Owner takeover fixes (2026-12-24, live `f96b25d`)
+
+- **Leaderboard restored**: `src/routes/leaderboard/+page.svelte` is the original
+  754-line page from `131d9b4` again (not the 99-line rewrite), wired to the v1
+  data: GLOBAL RANKING podium + contenders ranked by Most completed (default) /
+  Most shards (month), with real level, nameplate, frame and avatar. The podium
+  label reads "MOST COMPLETED" from the API's `board`.
+- **PFPs**: `/api/v1/avatar/<id>` was 404 for every member because the dispatcher
+  names the first capture `slug`, not `p0`. Fixed — the endpoint now 302s to the
+  stored picture (`200 image/png`). This is what broke comment and notification
+  avatars.
+- **Friends presence**: no longer hardcoded `online: true`; online comes from a
+  session seen in the last 10 minutes, and each friend carries `last_seen`.
+- **Profile**: bio, followers/following/shards/credits line and a favorites strip
+  (v1 `profile_favorites`), plus the existing nameplate/title/badges.
+- **Watchlist**: the public read allows 500 rows (was capped at 100), so a
+  253-row profile loads all of them.
+- **Shop**: "Credits" wording (not Selenite) and a v2 ConfirmDialog before a paid
+  purchase.
+- **Migration** now also imports `follows` (6), `favorites` (5) and `last_seen`
+  (9).
+- Live evidence: `docs/parity/live-2026-12-24-fixes/` — profile (all 253 rows,
+  favorites, social line), leaderboard (rich), watch comments (author PFPs),
+  friends (Online/Offline + activity), notifications (actor PFPs), shop.
+- Note: off-screen cover art uses `loading="lazy"`, so a full-page capture paints
+  them blank until they scroll into view; in a normal scroll they load.
