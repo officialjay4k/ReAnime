@@ -35,9 +35,15 @@ const empty: Bundle = {
  * the request already holds; asking for eight used to mean eight chances to wait
  * on the same store.
  */
+const HOME_CACHE_MS = 30_000;
+const homeCache = new Map<string, { at: number; data: any }>();
+
 export const load: PageServerLoad = async ({ cookies }) => {
+	const cacheKey = cookies.get('project_r_token') ?? 'anon';
+	const hit = homeCache.get(cacheKey);
+	if (hit && Date.now() - hit.at < HOME_CACHE_MS) return hit.data;
 	const bundle = await apiJson<Bundle>(cookies, '/api/v1/home', empty);
-	return {
+	const data = {
 		// The carousel leads with the best-rated title in the catalogue, ties broken
 		// by popularity; the rails below it keep their own order.
 		hero: topHero(bundle.trending ?? []),
@@ -55,4 +61,6 @@ export const load: PageServerLoad = async ({ cookies }) => {
 		schedule: bundle.schedule,
 		notice: bundle.notice
 	};
+	homeCache.set(cacheKey, { at: Date.now(), data });
+	return data;
 };
