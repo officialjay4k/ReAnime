@@ -237,6 +237,10 @@
 										class="h-full w-full object-cover transition-transform group-hover:scale-105"
 									/>
 								</div>
+								<span
+									class="mt-1 block truncate text-[10px] font-medium text-zinc-200 group-hover:text-primary"
+									>{fav.title}</span
+								>
 							</a>
 						{/each}
 					</div>
