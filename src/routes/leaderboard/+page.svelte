@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import RankedName from '$lib/components/RankedName.svelte';
+	import ProfileEffect from '$lib/components/ProfileEffect.svelte';
+	import { V1_TITLES } from '$lib/v1-titles';
 	import { rankColor } from '$lib/rank';
 	import { decorUrl } from '$lib/decor';
 	import Avatar from '$lib/components/Avatar.svelte';
@@ -9,6 +11,8 @@
 	import LimitSelect from '$lib/components/LimitSelect.svelte';
 	import '$lib/vendor/leaderboard.css';
 	import '$lib/vendor/ranked-name.css';
+	import '$lib/vendor/reanime-plates.css';
+	import '$lib/vendor/titles.css';
 	import '$lib/vendor/AvatarFrame.BkaCuedQ.css';
 
 	interface Name {
@@ -84,6 +88,10 @@
 		avatar: string;
 		frame?: string;
 		level?: number;
+		titleSeen?: string;
+		title2?: string;
+		profileEffect?: string;
+		role?: string;
 	};
 	type Contender = Name & {
 		rank: number;
@@ -93,6 +101,10 @@
 		href: string;
 		avatar: string;
 		frame?: string;
+		titleSeen?: string;
+		title2?: string;
+		profileEffect?: string;
+		role?: string;
 	};
 	const podium = $derived<Podium[]>(rank.podium ?? []);
 	const contenders = $derived<Contender[]>(rank.contenders ?? []);
@@ -454,6 +466,7 @@
 									class="relative z-10 flex w-full flex-1 min-h-0 flex-col items-center justify-start gap-1 md:gap-2"
 								>
 									<div class="relative size-11 md:size-16 shrink-0">
+										{#if p.profileEffect}<ProfileEffect id={p.profileEffect} layer="behind" />{/if}
 										<div
 											class="size-full rounded-full overflow-hidden border md:border-4 bg-black {avatarBorder[
 												p.rank
@@ -472,16 +485,32 @@
 										{/if}
 									</div>
 									<div
-										class="flex w-full min-w-0 flex-1 items-center justify-center overflow-hidden px-0.5"
+										class="flex w-full min-w-0 flex-1 flex-col items-center justify-center gap-0.5 overflow-hidden px-0.5"
 									>
-										<RankedName
-											name={p.name}
-											level={p.level ?? 1}
-											color={p.rn_color || rankColor(p.level)}
-											cls={p.rn_class}
-											delay={p.rn_delay}
-											class="block w-full truncate whitespace-nowrap text-center text-[10px] md:text-base font-black italic uppercase tracking-wide drop-shadow-md"
-										/>
+										{#if V1_TITLES[p.titleSeen ?? '']}
+											<span
+												class="title-tag title-tag-sm {V1_TITLES[p.titleSeen ?? ''].variant ===
+												'godslayer'
+													? 'title-godslayer'
+													: ''}"
+												style="--tt:{V1_TITLES[p.titleSeen ?? ''].color}"
+												>{V1_TITLES[p.titleSeen ?? ''].name}</span
+											>
+										{/if}
+										<div class="flex max-w-full items-center gap-1">
+											<RankedName
+												name={p.name}
+												level={p.level ?? 1}
+												color={p.rn_color || rankColor(p.level)}
+												cls={p.rn_class}
+												delay={p.rn_delay}
+												class="block max-w-full truncate whitespace-nowrap text-center text-[10px] md:text-base font-black italic uppercase tracking-wide drop-shadow-md"
+											/>
+											{#if p.role === 'Admin'}<span
+													class="rounded bg-amber-400/15 px-1 py-0.5 text-[7px] font-black uppercase text-amber-200"
+													>Owner</span
+												>{/if}
+										</div>
 									</div>
 								</div>
 								<div
@@ -576,16 +605,32 @@
 											/>
 										{/if}
 									</div>
-									<span
-										class="font-black text-xs md:text-xl uppercase tracking-widest truncate drop-shadow-md"
-									>
-										<RankedName
-											name={c.name}
-											color={c.rn_color || rankColor(c.level)}
-											cls={c.rn_class}
-											delay={c.rn_delay}
-										/>
-									</span>
+									<div class="flex min-w-0 flex-col gap-0.5">
+										{#if V1_TITLES[c.titleSeen ?? '']}
+											<span
+												class="title-tag title-tag-sm {V1_TITLES[c.titleSeen ?? ''].variant ===
+												'godslayer'
+													? 'title-godslayer'
+													: ''}"
+												style="--tt:{V1_TITLES[c.titleSeen ?? ''].color}"
+												>{V1_TITLES[c.titleSeen ?? ''].name}</span
+											>
+										{/if}
+										<span
+											class="flex items-center gap-1 font-black text-xs md:text-xl uppercase tracking-widest truncate drop-shadow-md"
+										>
+											<RankedName
+												name={c.name}
+												color={c.rn_color || rankColor(c.level)}
+												cls={c.rn_class}
+												delay={c.rn_delay}
+											/>
+											{#if c.role === 'Admin'}<span
+													class="rounded bg-amber-400/15 px-1 py-0.5 text-[7px] font-black uppercase text-amber-200"
+													>Owner</span
+												>{/if}
+										</span>
+									</div>
 								</div>
 							</div>
 							<div

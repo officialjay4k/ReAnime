@@ -74,6 +74,7 @@
 	// info and activity buttons; a guest gets the sign-in nudge instead.
 	let friendState = $state<'idle' | 'sent' | 'friend'>('idle');
 	async function addFriend() {
+		if (session.user?.id === user?.id) return;
 		if (!session.user) {
 			toasts.push('Sign in', 'Sign in to add friends.', 'error');
 			return;
@@ -216,6 +217,24 @@
 				{/if}
 				<div class="cover-micro-grid absolute inset-0 pointer-events-none opacity-40"></div>
 				<div class="cover-vignette absolute inset-0 pointer-events-none"></div>
+				{#if favorites.length}
+					<div class="absolute right-4 top-20 z-20 hidden items-start gap-2 lg:flex">
+						{#each favorites.slice(0, 3) as fav, __key (String(fav.anilist_id) + ':' + __key)}
+							<a href={`/anime/${fav.anilist_id}`} class="group w-20 shrink-0" title={fav.title}>
+								<div
+									class="aspect-[2/3] overflow-hidden rounded-md border border-white/15 bg-zinc-900 shadow-lg"
+								>
+									<img
+										src={fav.cover}
+										alt={fav.title}
+										loading="eager"
+										class="h-full w-full object-cover transition-transform group-hover:scale-105"
+									/>
+								</div>
+							</a>
+						{/each}
+					</div>
+				{/if}
 			</div>
 			<div
 				class="banner-glass-top absolute inset-x-0 top-0 h-24 sm:h-32 z-[1] pointer-events-none"
@@ -419,34 +438,41 @@
 								</div>
 							{/if}
 						</div>
-						<button
-							type="button"
-							class="flex h-7 w-7 items-center justify-center rounded-full bg-black/60 border border-white/10 backdrop-blur-md text-zinc-200 shadow-sm transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 disabled:opacity-60"
-							aria-label="Add friend"
-							title={friendState === 'friend'
-								? 'Friends'
-								: friendState === 'sent'
-									? 'Request sent'
-									: 'Add friend'}
-							disabled={friendState !== 'idle'}
-							onclick={addFriend}
-						>
-							<svg
-								viewBox="0 0 24 24"
-								fill="none"
-								stroke="currentColor"
-								stroke-width="2"
-								stroke-linecap="round"
-								class="h-4 w-4"
-								aria-hidden="true"
-								><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle
-									cx="9"
-									cy="7"
-									r="4"
-								/>
-								<line x1="19" x2="19" y1="8" y2="14" /><line x1="22" x2="16" y1="11" y2="11" /></svg
+						{#if session.user?.id !== user?.id}
+							<button
+								type="button"
+								class="flex h-7 w-7 items-center justify-center rounded-full bg-black/60 border border-white/10 backdrop-blur-md text-zinc-200 shadow-sm transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 disabled:opacity-60"
+								aria-label="Add friend"
+								title={friendState === 'friend'
+									? 'Friends'
+									: friendState === 'sent'
+										? 'Request sent'
+										: 'Add friend'}
+								disabled={friendState !== 'idle'}
+								onclick={addFriend}
 							>
-						</button>
+								<svg
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="2"
+									stroke-linecap="round"
+									class="h-4 w-4"
+									aria-hidden="true"
+									><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle
+										cx="9"
+										cy="7"
+										r="4"
+									/>
+									<line x1="19" x2="19" y1="8" y2="14" /><line
+										x1="22"
+										x2="16"
+										y1="11"
+										y2="11"
+									/></svg
+								>
+							</button>
+						{/if}
 						<a
 							href="/@{user?.username}/activity"
 							aria-label="Activity"
@@ -584,29 +610,6 @@
 				><span class="text-zinc-200 tabular-nums">{credits.toLocaleString('en-US')}</span> credits</span
 			>
 		</div>
-		{#if favorites.length}
-			<div class="mt-3 flex gap-2 overflow-x-auto pb-1">
-				{#each favorites as fav, __key (String(fav.anilist_id) + ':' + __key)}
-					<a
-						href={`/anime/${fav.anilist_id}`}
-						class="group flex w-28 shrink-0 flex-col gap-1"
-						title={fav.title}
-					>
-						<div
-							class="aspect-[2/3] w-full overflow-hidden rounded-md border border-white/10 bg-zinc-900"
-						>
-							<img
-								src={fav.cover}
-								alt={fav.title}
-								loading="eager"
-								class="h-full w-full object-cover transition-transform group-hover:scale-105"
-							/>
-						</div>
-						<span class="truncate text-[11px] text-zinc-300">{fav.title}</span>
-					</a>
-				{/each}
-			</div>
-		{/if}
 	</div>
 	<div class="mx-auto min-h-screen max-w-7xl pb-12">
 		<div

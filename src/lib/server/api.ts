@@ -5698,7 +5698,11 @@ const leaderboard: Handler = (ctx) => {
 		avatar: avatarOf(u),
 		frame: u.avatarFrame ?? '',
 		rn_class: plateClass(u.nameplate),
-		rn_delay: plateDelay(u.username)
+		rn_delay: plateDelay(u.username),
+		titleSeen: (u as any).titleSeen ?? '',
+		title2: (u as any).title2 ?? '',
+		profileEffect: (u as any).profileEffect ?? '',
+		role: u.role ?? 'User'
 	}));
 
 	const contenders = rankedUsers.slice(3, limit).map((u, i) => ({
@@ -5711,7 +5715,11 @@ const leaderboard: Handler = (ctx) => {
 		avatar: avatarOf(u),
 		frame: u.avatarFrame ?? '',
 		rn_class: plateClass(u.nameplate),
-		rn_delay: plateDelay(u.username)
+		rn_delay: plateDelay(u.username),
+		titleSeen: (u as any).titleSeen ?? '',
+		title2: (u as any).title2 ?? '',
+		profileEffect: (u as any).profileEffect ?? '',
+		role: u.role ?? 'User'
 	}));
 
 	const liveComments = [...db().comments]
@@ -5812,14 +5820,14 @@ const leaderboard: Handler = (ctx) => {
 	});
 };
 
-const chatMessages: Handler = (ctx) => {
+const chatMessages: Handler = async (ctx) => {
 	const since = Number(ctx.url.searchParams.get('since') ?? 0);
 	const all = chat.history();
 	const messages = since > 0 ? all.filter((m) => m.seq > since) : all;
 	return ok({
 		success: true,
 		messages,
-		online: chat.onlineCount,
+		online: (await onlineMembers()) ?? chat.onlineCount,
 		seq: all.length ? all[all.length - 1].seq : 0
 	});
 };
