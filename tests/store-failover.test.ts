@@ -22,6 +22,7 @@ beforeAll(async () => {
 	const { port } = server.address() as { port: number };
 	process.env.UPSTASH_REDIS_REST_URL = `http://127.0.0.1:${port}`;
 	process.env.UPSTASH_REDIS_REST_TOKEN = 'stale';
+	process.env.STORE_REDIS_ENABLED = 'true';
 	delete process.env.REANIME_TEST_STORE;
 	// No Postgres either: this file is about Redis refusing, and a real database
 	// connection here would be a test that bills for someone else's data.
@@ -33,6 +34,7 @@ afterAll(() => {
 	server.close();
 	delete process.env.UPSTASH_REDIS_REST_URL;
 	delete process.env.UPSTASH_REDIS_REST_TOKEN;
+	delete process.env.STORE_REDIS_ENABLED;
 });
 
 describe('a refusing redis', () => {

@@ -17,6 +17,7 @@ beforeAll(async () => {
 	const { port } = server.address() as { port: number };
 	process.env.UPSTASH_REDIS_REST_URL = `http://127.0.0.1:${port}`;
 	process.env.UPSTASH_REDIS_REST_TOKEN = 'fine';
+	process.env.STORE_REDIS_ENABLED = 'true';
 	process.env.STORE_FAILOVER_MS = '1200';
 	delete process.env.REANIME_TEST_STORE;
 	delete process.env.DATABASE_URL;
@@ -28,6 +29,7 @@ afterAll(() => {
 	server.close();
 	delete process.env.UPSTASH_REDIS_REST_URL;
 	delete process.env.UPSTASH_REDIS_REST_TOKEN;
+	delete process.env.STORE_REDIS_ENABLED;
 	delete process.env.STORE_FAILOVER_MS;
 });
 
