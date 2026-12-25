@@ -9,6 +9,7 @@
 	import CommentsSection from '$lib/components/CommentsSection.svelte';
 	import { shareDescription as shareDescriptionOf, shareImageUrl } from '$lib/share';
 	import Avatar from '$lib/components/Avatar.svelte';
+	import ProfileEffect from '$lib/components/ProfileEffect.svelte';
 	import RankedName from '$lib/components/RankedName.svelte';
 	import RankTag from '$lib/components/RankTag.svelte';
 	import { rankColor } from '$lib/rank';
@@ -146,18 +147,24 @@
 
 			<article class="rounded-xl border border-white/5 bg-white/[0.02] p-5 sm:p-6">
 				<header class="flex items-start gap-3">
-					<a
-						class="h-11 w-11 shrink-0 overflow-hidden rounded-full border border-white/10 bg-zinc-800"
-						href={`/@${thread?.author}`}
-					>
-						<Avatar
-							src={avatar}
-							name={thread?.author}
-							frame={thread?.author_frame}
-							size={44}
-							class="rounded-full"
-						/>
-					</a>
+					<div class="relative h-11 w-11 shrink-0">
+						{#if thread?.author_effect}<ProfileEffect
+								id={thread.author_effect}
+								layer="behind"
+							/>{/if}
+						<a
+							class="relative block h-full w-full overflow-hidden rounded-full border border-white/10 bg-zinc-800"
+							href={`/@${thread?.author}`}
+						>
+							<Avatar
+								src={avatar}
+								name={thread?.author}
+								frame={thread?.author_frame}
+								size={44}
+								class="rounded-full"
+							/>
+						</a>
+					</div>
 					<div class="min-w-0">
 						<div class="flex flex-wrap items-center gap-2">
 							<a
@@ -276,7 +283,8 @@
 						</button>
 						{#if optionsOpen}
 							<div
-								{@attach menuGlass({ radius: 8 })} class="lg-frost absolute right-0 z-40 mt-2 w-40 overflow-hidden rounded-lg border border-white/10 bg-[#0b0b0d] py-1 shadow-xl"
+								{@attach menuGlass({ radius: 8 })}
+								class="lg-frost absolute right-0 z-40 mt-2 w-40 overflow-hidden rounded-lg border border-white/10 bg-[#0b0b0d] py-1 shadow-xl"
 								role="menu"
 							>
 								<a
