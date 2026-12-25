@@ -2,7 +2,7 @@
 	import { FRAME_ART } from '$lib/cosmetics';
 	import { ui } from '$lib/stores/app.svelte';
 	import { post } from '$lib/api';
-import { arrivedIds } from '$lib/chat-flash';
+	import { arrivedIds } from '$lib/chat-flash';
 	import { toasts } from '$lib/stores/app.svelte';
 
 	let { user }: { user: any } = $props();
@@ -45,7 +45,7 @@ import { arrivedIds } from '$lib/chat-flash';
 	let settled = $state(false);
 	let online = $state(0);
 	let rulesOpen = $state(false);
-let flashIds = $state<string[]>([]);
+	let flashIds = $state<string[]>([]);
 	let draft = $state('');
 	let scroller: HTMLDivElement | undefined = $state();
 	const open = $derived(ui.chatOpen);
@@ -84,14 +84,17 @@ let flashIds = $state<string[]>([]);
 				if (res.ok) {
 					const data = await res.json();
 					if (Array.isArray(data.messages)) {
-const next = data.messages.slice(-200);
-const fresh = arrivedIds(messages.map((m) => m.id), next);
-messages = next;
-if (fresh.length) {
-flashIds = fresh;
-setTimeout(() => (flashIds = []), 1500);
-}
-}
+						const next = data.messages.slice(-200);
+						const fresh = arrivedIds(
+							messages.map((m) => m.id),
+							next
+						);
+						messages = next;
+						if (fresh.length) {
+							flashIds = fresh;
+							setTimeout(() => (flashIds = []), 1500);
+						}
+					}
 					if (typeof data.online === 'number') online = data.online;
 				}
 			} catch {
@@ -210,7 +213,13 @@ setTimeout(() => (flashIds = []), 1500);
 	}
 </script>
 
-<svelte:window onkeydown={(e) => e.key === 'Escape' && rulesOpen && (rulesOpen = false)} />
+<svelte:window
+	onkeydown={(e) => {
+		if (e.key !== 'Escape') return;
+		if (rulesOpen) rulesOpen = false;
+		else if (open) toggle(false);
+	}}
+/>
 
 {#if ui.chatVisible}
 	<div
@@ -241,7 +250,12 @@ setTimeout(() => (flashIds = []), 1500);
 		</div>
 
 		<div class="gc-floor c-87anbi" class:is-open={open}>
-			<div class="gc-scrim c-87anbi" class:is-open={open} aria-hidden="true"></div>
+			<div
+				class="gc-scrim c-87anbi"
+				class:is-open={open}
+				aria-hidden="true"
+				onclick={() => toggle(false)}
+			></div>
 			<div class="gc-matte c-87anbi" class:is-open={open} aria-hidden="true"></div>
 			<div class="gc-frame c-87anbi" class:is-open={open} aria-hidden="true"></div>
 
@@ -389,10 +403,7 @@ setTimeout(() => (flashIds = []), 1500);
 				<div class="gc-main c-87anbi">
 					<div class="gc-log c-87anbi" bind:this={scroller}>
 						{#each messages as m, __key (m.id + ':' + __key)}
-							<div
-class="gc-msg c-87anbi"
-class:is-flash={flashIds.includes(String(m.id))}
->
+							<div class="gc-msg c-87anbi" class:is-flash={flashIds.includes(String(m.id))}>
 								<div class="gc-av c-87anbi">
 									<span class="gc-av-fb c-87anbi">{(m.name || '?').slice(0, 1).toUpperCase()}</span>
 									{#if m.avatar}
@@ -521,11 +532,14 @@ class:is-flash={flashIds.includes(String(m.id))}
 								<div class="rd-prog-fill c-87anbi" style="width:{pct}%"></div>
 							</div>
 							<div class="rd-times c-87anbi">
-							<span class="c-87anbi">{fmt(elapsed)}</span>
-							<span class="rd-times-for c-87anbi">{#if radio.now!.requester}for <b class="c-87anbi">{radio.now!.requester}</b>{:else}AutoDJ{/if}</span>
-							<span class="c-87anbi">{fmt(radio.now!.duration)}</span>
-						</div>
-						<div class="rd-controls c-87anbi">
+								<span class="c-87anbi">{fmt(elapsed)}</span>
+								<span class="rd-times-for c-87anbi"
+									>{#if radio.now!.requester}for <b class="c-87anbi">{radio.now!.requester}</b
+										>{:else}AutoDJ{/if}</span
+								>
+								<span class="c-87anbi">{fmt(radio.now!.duration)}</span>
+							</div>
+							<div class="rd-controls c-87anbi">
 								<button class="rd-tune c-87anbi" type="button" onclick={toggleTune}>
 									<svg
 										viewBox="0 0 16 16"
