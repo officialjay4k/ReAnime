@@ -593,7 +593,7 @@
 											class="frame-preview-pfp c-1day7zy"
 											loading="eager"
 										/>
-										{#if item.type === 'frame'}
+										{#if item.type === 'frame' && item.image}
 											<!-- Boosts are consumables and have no artwork, so only frames ask
 											     the CDN for an avatar decoration. -->
 											<img
