@@ -627,9 +627,9 @@
 {:else}
 	<a
 		{href}
-		class="group flex w-[310px] shrink-0 gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-2 transition-all duration-200 hover:-translate-y-0.5 hover:border-white/20 hover:bg-white/[0.07]"
+		class="group flex w-[380px] shrink-0 gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-2 transition-all duration-200 hover:-translate-y-0.5 hover:border-white/20 hover:bg-white/[0.07]"
 	>
-		<div class="relative aspect-video w-40 shrink-0 overflow-hidden rounded-lg bg-zinc-900">
+		<div class="relative aspect-video w-56 shrink-0 overflow-hidden rounded-lg bg-zinc-900">
 			<img
 				src={anime.banner_image || anime.cover_image.large || anime.cover_image.medium}
 				alt={title}
