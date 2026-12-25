@@ -310,7 +310,11 @@ const cardShape = (a: Anime) => ({
 const slimCard = (a: Anime) => ({
 	anime_id: a.anime_id,
 	title: a.title,
-	cover_image: { color: a.cover_image?.color, large: a.cover_image?.large, medium: a.cover_image?.medium },
+	cover_image: {
+		color: a.cover_image?.color,
+		large: a.cover_image?.large,
+		medium: a.cover_image?.medium
+	},
 	format: a.format,
 	status: a.status,
 	episodes: a.episodes,
@@ -2249,6 +2253,7 @@ const postProgress: Handler = async (ctx) => {
 		});
 	}
 
+	const priorMinutes = new Set(session.minutes);
 	const beat = creditBeat(session);
 	Object.assign(session, beat.session);
 	// The hourly cap is measured on the account, not the session: alternating episodes
@@ -2279,6 +2284,18 @@ const postProgress: Handler = async (ctx) => {
 		});
 	}
 
+	for (const minute of session.minutes) {
+		if (priorMinutes.has(minute)) continue;
+		applyAura(user, {
+			amount: WATCH_RULES.creditsPerMinute,
+			reason: 'Verified watch minute',
+			key: `watch:${animeId}:${episodeId}:${minute}`
+		});
+		if (user.shards) {
+			user.shards.minutes = (user.shards.minutes ?? 0) + 1;
+			user.shards.total = (user.shards.total ?? 0) + 50;
+		}
+	}
 	const episodeSeconds = episodeLength(animeId, episodeId);
 	const alreadyPaid = Boolean(session.paid_at);
 	let paid = 0;
@@ -2439,7 +2456,10 @@ function watchlistPayload(rows: WatchlistEntry[], url: URL) {
 	const folder = url.searchParams.get('folder') ?? url.searchParams.get('status') ?? 'All';
 	const sort = url.searchParams.get('sort') ?? 'updated';
 	const query = (url.searchParams.get('q') ?? '').trim().toLowerCase();
-	const limit = Math.max(1, Math.min(500, pageLimit(url.searchParams.get('limit'), 100, 500) || 100));
+	const limit = Math.max(
+		1,
+		Math.min(500, pageLimit(url.searchParams.get('limit'), 100, 500) || 100)
+	);
 	const offset = pageOffset(url.searchParams.get('offset'));
 
 	const counts: Record<string, number> = { All: rows.length };

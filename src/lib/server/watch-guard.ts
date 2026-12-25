@@ -41,7 +41,9 @@ export const WATCH_RULES = {
 	 * and a little slack; anything past it is several things playing at once, or a
 	 * client lying about the clock.
 	 */
-	maxCreditsPerHourSecs: 65 * 60
+	maxCreditsPerHourSecs: 65 * 60,
+	/** CloudHub v1 rate: 1 credit per 3 verified minutes. */
+	creditsPerMinute: 0.3333
 } as const;
 
 export type WatchSession = {

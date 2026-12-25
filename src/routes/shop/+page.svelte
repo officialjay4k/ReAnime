@@ -12,6 +12,7 @@
 	import '$lib/vendor/shop-page.css';
 	import ConfirmDialog from '$lib/components/ConfirmDialog.svelte';
 	import ProfileEffect from '$lib/components/ProfileEffect.svelte';
+	import CreditIcon from '$lib/components/CreditIcon.svelte';
 
 	type Item = {
 		type: 'frame' | 'nameplate' | 'profile_effect' | 'boost';
@@ -185,6 +186,20 @@
 			buttonText: '#ffffff',
 			buttonShadow: '0 4px 14px rgba(59, 130, 246, 0.3)'
 		},
+		limited: {
+			label: 'LIMITED',
+			glow: 'rgba(251, 191, 36, 0.35)',
+			halo: 'radial-gradient(circle at 50% 50%, rgba(251, 191, 36, 0.25) 0%, rgba(168, 85, 247, 0.12) 48%, transparent 72%)',
+			rimHover: 'rgba(251, 191, 36, 0.75)',
+			badgeBg: 'linear-gradient(135deg, #fef3c7 0%, #fbbf24 50%, #a855f7 100%)',
+			badgeText: '#1a0b02',
+			badgeBorder: 'rgba(254, 243, 199, 0.7)',
+			badgeShadow: '0 2px 10px rgba(251, 191, 36, 0.45)',
+			buttonBg: 'linear-gradient(135deg, #fbbf24, #a855f7)',
+			buttonHover: 'linear-gradient(135deg, #f59e0b, #8b5cf6)',
+			buttonText: '#1a0b02',
+			buttonShadow: '0 4px 14px rgba(168, 85, 247, 0.35)'
+		},
 		common: {
 			label: 'COMMON',
 			glow: 'rgba(255, 255, 255, 0.08)',
@@ -252,12 +267,17 @@
 			? 'Currently Wearing'
 			: isOwned(item)
 				? equipLabel(item)
-				: `Claim • ${compact(item.price)} Credits`;
+				: item.price <= 0
+					? 'Limited edition'
+					: `Claim • ${compact(item.price)} Credits`;
 
 	let busy = $state<string | null>(null);
 
 	async function buy(item: Item) {
 		if (!session.user) return toasts.push('Sign in to claim', 'error');
+		if (item.price <= 0 && !isOwned(item)) {
+			return toasts.push('Limited item', 'This item is not purchasable.', 'error');
+		}
 		if (isOwned(item)) {
 			const field =
 				item.type === 'nameplate'
@@ -430,16 +450,7 @@
 						<div
 							class="flex items-center justify-center rounded-full bg-amber-400/10 p-1 text-amber-400"
 						>
-							<svg viewBox="0 0 16 16" class="h-3.5 w-3.5" aria-hidden="true"
-								><path
-									d="M9.6 1.8a6.2 6.2 0 1 0 4.6 10.6A5.1 5.1 0 0 1 9.6 1.8Z"
-									fill="currentColor"
-								/><path
-									d="M12.4 1.6l.55 1.45 1.45.55-1.45.55-.55 1.45-.55-1.45-1.45-.55 1.45-.55Z"
-									fill="currentColor"
-									opacity="0.9"
-								/></svg
-							>
+							<CreditIcon size={14} />
 						</div>
 						<div class="flex items-center gap-1.5">
 							<span class="text-gray-400">Balance:</span>
@@ -505,13 +516,7 @@
 						}}>Reset filters</button
 					>
 				{/if}
-				{#each liveSeasons as season, __key (season.id + ':' + __key)}
-					<span>
-						Ends in <span class="text-gray-300 tabular-nums"
-							><span class="cd-inline c-12yp1jc">{countdownTo(season.endsAt)}</span></span
-						></span
-					>
-				{/each}
+
 				<span></span>
 				<span></span>
 			</div>
@@ -544,19 +549,12 @@
 							<div class="glass-bg c-1day7zy"></div>
 							<div class="rarity-halo c-1day7zy" aria-hidden="true"></div>
 							<div class="specular-line c-1day7zy" aria-hidden="true"></div>
-							<div class="price-pill c-1day7zy">
-								<svg viewBox="0 0 16 16" class="coin-icon" aria-hidden="true"
-									><path
-										d="M9.6 1.8a6.2 6.2 0 1 0 4.6 10.6A5.1 5.1 0 0 1 9.6 1.8Z"
-										fill="currentColor"
-									/><path
-										d="M12.4 1.6l.55 1.45 1.45.55-1.45.55-.55 1.45-.55-1.45-1.45-.55 1.45-.55Z"
-										fill="currentColor"
-										opacity="0.9"
-									/></svg
-								>
-								<span class="price-num c-1day7zy">{compact(item.price)}</span>
-							</div>
+							{#if item.price > 0}
+								<div class="price-pill c-1day7zy">
+									<CreditIcon size={14} />
+									<span class="price-num c-1day7zy">{compact(item.price)}</span>
+								</div>
+							{/if}
 							{#if item.rarity && item.rarity !== 'common'}
 								<div class="rarity-badge c-1day7zy">{themeOf(item).label}</div>
 							{/if}
