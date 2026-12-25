@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { del } from '$lib/api';
-	import { titleOf } from '$lib/api';
+	import { del, titleOf } from '$lib/api';
 	import { ui } from '$lib/stores/app.svelte';
 
 	const data = $derived(page.data as any);
@@ -11,7 +10,6 @@
 		items = items.filter((row) => row.continueId !== id);
 		await del(`/api/v1/watch/progress?id=${id}`).catch(() => {});
 	}
-
 	const clock = (seconds: number) =>
 		`${Math.floor((seconds ?? 0) / 60)}:${String(Math.floor((seconds ?? 0) % 60)).padStart(2, '0')}`;
 </script>
@@ -21,63 +19,76 @@
 	<title>Continue Watching | CloudHub</title>
 </svelte:head>
 
-<div class="mx-auto max-w-6xl px-4 pt-20 pb-10">
-	<h1 class="mb-6 text-2xl font-black text-white">Continue Watching</h1>
+<div class="mx-auto max-w-6xl px-4 pt-24 pb-16 sm:px-6">
+	<div class="mb-8">
+		<p class="text-xs font-bold uppercase tracking-[0.25em] text-primary">
+			Pick up where you left off
+		</p>
+		<h1 class="mt-2 text-4xl font-black tracking-tight text-white">Continue Watching</h1>
+	</div>
 
 	{#if items.length}
-		<div class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+		<div class="grid grid-cols-1 gap-5 md:grid-cols-2">
 			{#each items as row, __key (row.continueId + ':' + __key)}
-				<div class="group relative">
-					<a href="/watch/{row.animeId}?ep={row.episodeId}&lang={row.language}" class="block">
-						<div class="relative aspect-video overflow-hidden rounded-lg bg-zinc-900">
+				<div
+					class="group relative overflow-hidden rounded-3xl border border-white/10 bg-white/[0.035] p-3 shadow-xl"
+				>
+					<a
+						href={`/watch/${row.animeId}?ep=${row.episodeId}&lang=${row.language}`}
+						class="flex gap-4"
+					>
+						<div
+							class="relative aspect-video w-44 shrink-0 overflow-hidden rounded-2xl bg-zinc-900 sm:w-56"
+						>
 							<img
 								src={row.anime?.banner_image || row.anime?.cover_image?.large || ''}
 								alt=""
 								class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
 								loading="eager"
 							/>
+							<div class="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent"></div>
 							<span
-								class="absolute top-1.5 left-1.5 rounded bg-black/75 px-1.5 py-0.5 text-[10px] font-bold text-white"
+								class="absolute left-2 top-2 rounded-full bg-black/70 px-2 py-0.5 text-[10px] font-bold text-white"
 								>EP {row.episodeId}</span
 							>
-							<div class="absolute inset-x-0 bottom-0 h-[3px] bg-black/60">
+							<div
+								class="absolute inset-x-2 bottom-2 h-1.5 overflow-hidden rounded-full bg-black/50"
+							>
 								<div
-									class="h-full bg-primary"
-									style="width:{Math.min(100, row.progress ?? 0)}%"
+									class="h-full rounded-full bg-primary"
+									style={`width:${Math.min(100, row.progress ?? 0)}%`}
 								></div>
 							</div>
 						</div>
-						<h2
-							class="mt-2 line-clamp-1 text-sm font-medium text-zinc-200 group-hover:text-primary"
-						>
-							{row.anime ? titleOf(row.anime, ui.romajiTitles) : row.animeId}
-						</h2>
-						<p class="text-[11px] text-zinc-500">
-							{clock(row.currentTime)} / {clock(row.duration)} · {row.language}
-						</p>
+						<div class="flex min-w-0 flex-1 flex-col justify-center py-1">
+							<h2 class="line-clamp-2 text-base font-bold text-white group-hover:text-primary">
+								{row.anime ? titleOf(row.anime, ui.romajiTitles) : row.animeId}
+							</h2>
+							<p class="mt-1 text-xs text-zinc-400">
+								{clock(row.currentTime)} / {clock(row.duration)} · {row.language}
+							</p>
+							<span
+								class="mt-3 inline-flex w-fit rounded-full bg-primary px-3 py-1.5 text-xs font-bold text-black"
+								>Resume</span
+							>
+						</div>
 					</a>
 					<button
-						class="absolute top-1.5 right-1.5 rounded-full bg-black/70 p-1 text-white opacity-0 transition-opacity group-hover:opacity-100"
+						class="absolute right-3 top-3 grid h-8 w-8 place-items-center rounded-full bg-black/70 text-white opacity-0 transition-opacity group-hover:opacity-100"
 						aria-label="Remove"
-						onclick={() => remove(row.continueId)}
+						onclick={() => remove(row.continueId)}>×</button
 					>
-						<svg
-							viewBox="0 0 24 24"
-							fill="none"
-							stroke="currentColor"
-							stroke-width="2"
-							class="size-3.5"
-							aria-hidden="true"><use href="#pr-icon-x"></use></svg
-						>
-					</button>
 				</div>
 			{/each}
 		</div>
 	{:else}
-		<p
-			class="rounded-xl border border-dashed border-white/10 py-20 text-center text-sm text-zinc-500"
-		>
-			Nothing in progress. Start watching something and it shows up here.
-		</p>
+		<div class="rounded-3xl border border-white/10 bg-white/[0.025] px-6 py-20 text-center">
+			<p class="text-sm text-zinc-400">Nothing in progress yet.</p>
+			<a
+				href="/home"
+				class="mt-4 inline-flex rounded-full bg-primary px-5 py-2 text-sm font-bold text-black"
+				>Browse anime</a
+			>
+		</div>
 	{/if}
 </div>
