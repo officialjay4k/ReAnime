@@ -572,6 +572,8 @@
 						bind:this={notifBtn}
 						type="button"
 						onclick={() => popover.toggle('notif')}
+						onmouseenter={() => void fetch('/api/v1/notifications').catch(() => {})}
+						onfocus={() => void fetch('/api/v1/notifications').catch(() => {})}
 						aria-expanded={notifMenu}
 						class="group relative p-2 text-gray-400 transition-colors duration-300 outline-none hover:text-primary c-1xr3cp0"
 						aria-label={`${unread > 0 ? `${unread} unread ` : ''}Notifications alt+T`}
