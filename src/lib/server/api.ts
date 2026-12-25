@@ -299,6 +299,7 @@ const cardShape = (a: Anime) => ({
 	subbed: a.subbed || a.episodes || 0,
 	dubbed: a.dubbed || 0,
 	average_score: a.average_score,
+	trailer: a.trailer ?? null,
 	mal_score: a.mal_score,
 	popularity: a.popularity,
 	rating: a.rating,

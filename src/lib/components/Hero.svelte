@@ -9,44 +9,73 @@
 	let { slides = [] }: { slides: AnimeCardData[] } = $props();
 
 	let index = $state(0);
+	let heroVisible = $state(true);
+	let playingTrailer = $state(false);
+	let heroNode: HTMLElement | null = $state(null);
+	let advanceTimer: ReturnType<typeof setTimeout> | undefined;
 
-        // Left-button drag, the way the reference carousel moves: the picture takes the
-        // grab cursor, a pull of an eighth of the width turns one slide, and a drag that
-        // ends over a link swallows the click so pulling never opens WATCH NOW.
-        let dragging = $state(false);
-        let startX = 0;
-        let moved = false;
+	$effect(() => {
+		if (!heroNode) return;
+		const io = new IntersectionObserver(
+			([entry]) => (heroVisible = entry?.isIntersecting ?? true),
+			{ threshold: 0.05 }
+		);
+		io.observe(heroNode);
+		return () => io.disconnect();
+	});
 
-        const grab = (e: PointerEvent) => {
-                if (e.button !== 0) return;
-                if ((e.target as HTMLElement).closest('a,button')) return;
-                dragging = true;
-                moved = false;
-                startX = e.clientX;
-        };
+	$effect(() => {
+		const slide = slides[index];
+		if (advanceTimer) clearTimeout(advanceTimer);
+		playingTrailer = Boolean(
+			heroVisible && slide?.trailer?.site === 'youtube' && slide?.trailer?.id
+		);
+		if (!heroVisible || slides.length < 2) return;
+		advanceTimer = setTimeout(
+			() => (index = (index + 1) % slides.length),
+			playingTrailer ? 30_000 : 10_000
+		);
+		return () => {
+			if (advanceTimer) clearTimeout(advanceTimer);
+		};
+	});
 
-        const pull = (e: PointerEvent) => {
-                if (!dragging) return;
-                if (Math.abs(e.clientX - startX) > 6) moved = true;
-        };
+	// Left-button drag, the way the reference carousel moves: the picture takes the
+	// grab cursor, a pull of an eighth of the width turns one slide, and a drag that
+	// ends over a link swallows the click so pulling never opens WATCH NOW.
+	let dragging = $state(false);
+	let startX = 0;
+	let moved = false;
 
-        const release = (e: PointerEvent, cancel = false) => {
-                if (!dragging) return;
-                dragging = false;
-                const dx = e.clientX - startX;
-                const width = (e.currentTarget as HTMLElement | null)?.clientWidth || 0;
-                if (cancel || !moved || !width || Math.abs(dx) < 40 || slides.length < 2) return;
-                const n = slides.length;
-                index = dx < 0 ? (index + 1) % n : (index - 1 + n) % n;
-        };
+	const grab = (e: PointerEvent) => {
+		if (e.button !== 0) return;
+		if ((e.target as HTMLElement).closest('a,button')) return;
+		dragging = true;
+		moved = false;
+		startX = e.clientX;
+	};
 
-        const swallow = (e: MouseEvent) => {
-                if (!moved) return;
-                e.preventDefault();
-                e.stopPropagation();
-                moved = false;
-        };
+	const pull = (e: PointerEvent) => {
+		if (!dragging) return;
+		if (Math.abs(e.clientX - startX) > 6) moved = true;
+	};
 
+	const release = (e: PointerEvent, cancel = false) => {
+		if (!dragging) return;
+		dragging = false;
+		const dx = e.clientX - startX;
+		const width = (e.currentTarget as HTMLElement | null)?.clientWidth || 0;
+		if (cancel || !moved || !width || Math.abs(dx) < 40 || slides.length < 2) return;
+		const n = slides.length;
+		index = dx < 0 ? (index + 1) % n : (index - 1 + n) % n;
+	};
+
+	const swallow = (e: MouseEvent) => {
+		if (!moved) return;
+		e.preventDefault();
+		e.stopPropagation();
+		moved = false;
+	};
 
 	const backdrop = (slide: AnimeCardData | undefined) =>
 		tmdb(slide?.banner_image, 'original') ||
@@ -70,6 +99,7 @@
 {#if slides.length}
 	<section class="mb-8">
 		<div
+			bind:this={heroNode}
 			class="hero-surface sb-bleed relative h-[calc(70vh_/_var(--vz))] w-full touch-pan-y overflow-hidden select-none sm:h-[calc(60vh_/_var(--vz))] lg:h-[calc(70vh_/_var(--vz))]"
 			class:is-dragging={dragging}
 			onpointerdown={grab}
@@ -83,7 +113,8 @@
 		>
 			{#each slides as anime, i}
 				<div
-					class="hero-art hero-art--desktop sb-bleed-layer absolute inset-0 bg-cover" class:is-active={i === index}
+					class="hero-art hero-art--desktop sb-bleed-layer absolute inset-0 bg-cover"
+					class:is-active={i === index}
 					style="--art: {warm(i) ? `url(${backdrop(anime)})` : 'none'}; opacity: {i === index
 						? 1
 						: 0}; transition: opacity 700ms ease-in-out;"
@@ -106,6 +137,16 @@
 					<div class="absolute inset-0 bg-gradient-to-t from-black via-black/70 to-black/30"></div>
 				</div>
 			{/each}
+
+			{#if playingTrailer && slides[index]?.trailer?.id}
+				<iframe
+					class="absolute inset-0 z-[1] h-full w-full border-0 object-cover"
+					src={`https://www.youtube.com/embed/${slides[index]?.trailer?.id}?autoplay=1&mute=1&controls=0&modestbranding=1&playsinline=1&rel=0`}
+					title={`${titleOf(slides[index], ui.romajiTitles)} trailer`}
+					allow="autoplay; encrypted-media; picture-in-picture"
+					allowfullscreen
+				></iframe>
+			{/if}
 
 			<div class="absolute right-0 bottom-0 left-0 p-6 sm:p-10 lg:p-16">
 				{#each slides as slide, i}
@@ -245,7 +286,8 @@
 			<div class="absolute top-20 right-4 z-40 flex gap-2">
 				<button
 					aria-label="Previous slide"
-					{@attach controlGlass({})} class="rounded border border-white/10 bg-black/60 p-2 text-white backdrop-blur-sm transition-colors duration-200 hover:bg-black/80"
+					{@attach controlGlass({})}
+					class="rounded border border-white/10 bg-black/60 p-2 text-white backdrop-blur-sm transition-colors duration-200 hover:bg-black/80"
 					onclick={() => (index = (index - 1 + slides.length) % slides.length)}
 				>
 					<svg
@@ -264,7 +306,8 @@
 				</button>
 				<button
 					aria-label="Next slide"
-					{@attach controlGlass({})} class="rounded border border-white/10 bg-black/60 p-2 text-white backdrop-blur-sm transition-colors duration-200 hover:bg-black/80"
+					{@attach controlGlass({})}
+					class="rounded border border-white/10 bg-black/60 p-2 text-white backdrop-blur-sm transition-colors duration-200 hover:bg-black/80"
 					onclick={() => (index = (index + 1) % slides.length)}
 				>
 					<svg
@@ -303,18 +346,18 @@
 {/if}
 
 <style>
-        /* The picture is the draggable surface, so it carries the grab cursor; links and
+	/* The picture is the draggable surface, so it carries the grab cursor; links and
            buttons keep the pointer cursor they set for themselves. */
-        .hero-surface {
-                cursor: grab;
-        }
-        .hero-surface.is-dragging {
-                cursor: grabbing;
-        }
-        .hero-surface a,
-        .hero-surface button {
-                cursor: pointer;
-        }
+	.hero-surface {
+		cursor: grab;
+	}
+	.hero-surface.is-dragging {
+		cursor: grabbing;
+	}
+	.hero-surface a,
+	.hero-surface button {
+		cursor: pointer;
+	}
 
 	/* A background image on a `display: none` element is still fetched, so the
 	   phone was downloading the desktop banner for every warm slide and vice

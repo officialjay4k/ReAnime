@@ -52,6 +52,7 @@ export interface AnimeCardData {
 	average_score: number;
 	popularity: number;
 	rating: string;
+	trailer?: { id?: string; site?: string; thumbnail?: string } | null;
 	can_watch: boolean;
 	can_request: boolean;
 	rank?: number;
