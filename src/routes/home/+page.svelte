@@ -404,10 +404,10 @@
 
 				<div class="relative">
 					<div
-						class="select-none grid grid-flow-col grid-rows-2 auto-cols-[380px] gap-4 overflow-x-auto pb-2 transition-opacity duration-500 opacity-100 c-1744olk"
+						class="select-none grid grid-flow-col grid-rows-2 auto-cols-[220px] gap-4 overflow-x-auto pb-2 transition-opacity duration-500 opacity-100 c-1744olk"
 					>
 						{#each latestRows as anime, __key (anime.anime_id + ':' + __key)}
-							<AnimeCard {anime} episode="latest" variant="wide" />
+							<AnimeCard {anime} episode="latest" />
 						{/each}
 					</div>
 				</div>
@@ -467,10 +467,10 @@
 					</div>
 				</div>
 				<div
-					class="select-none grid grid-flow-col grid-rows-2 auto-cols-[380px] gap-4 overflow-x-auto pb-2 transition-opacity duration-500 opacity-100 c-1744olk"
+					class="select-none grid grid-flow-col grid-rows-2 auto-cols-[220px] gap-4 overflow-x-auto pb-2 transition-opacity duration-500 opacity-100 c-1744olk"
 				>
 					{#each freshRows as anime, __key (anime.anime_id + ':' + __key)}
-						<AnimeCard {anime} variant="wide" />
+						<AnimeCard {anime} />
 					{/each}
 				</div>
 			</section>
@@ -529,10 +529,10 @@
 					</div>
 				</div>
 				<div
-					class="select-none grid grid-flow-col grid-rows-2 auto-cols-[380px] gap-4 overflow-x-auto pb-2 transition-opacity duration-500 opacity-100 c-1744olk"
+					class="select-none grid grid-flow-col grid-rows-2 auto-cols-[220px] gap-4 overflow-x-auto pb-2 transition-opacity duration-500 opacity-100 c-1744olk"
 				>
 					{#each upcomingRows as anime, __key (anime.anime_id + ':' + __key)}
-						<AnimeCard {anime} variant="wide" />
+						<AnimeCard {anime} />
 					{/each}
 				</div>
 			</section>
