@@ -383,9 +383,9 @@ const homeBundle: Handler = async (ctx) => {
 		}
 	};
 	const [latest, fresh, upcoming, trending, posts, schedule, watching, site] = await Promise.all([
-		sub('/home/latest-aired?limit=12', homeLatest),
-		sub('/home/new-on-site?limit=12', homeNew),
-		sub('/home/upcoming?limit=12', homeUpcomingRows),
+		sub('/home/latest-aired?limit=20', homeLatest),
+		sub('/home/new-on-site?limit=20', homeNew),
+		sub('/home/upcoming?limit=20', homeUpcomingRows),
 		sub('/top/anime?period=today&limit=10', topAnime),
 		sub('/community/top-posts?limit=5', topPosts),
 		sub('/schedule?week=0&slim=1&lean=1', scheduleHandler),

@@ -171,6 +171,8 @@
 		// The player reads the device mirror, so seed it with the account's
 		// playback preferences the first time this device opens settings.
 		saveDevice();
+		wireNav();
+		wireScrollSpy();
 		if (signedIn) {
 			wireProfile();
 			wireSecurity();
@@ -229,6 +231,29 @@
 			method: 'POST',
 			headers: { 'content-type': 'application/json' },
 			body: JSON.stringify({ url: bannerDraft.trim() })
+		}).catch(() => null);
+		const body = res && res.ok ? await res.json().catch(() => null) : null;
+		if (!body?.success)
+			return toasts.push('Account', body?.message ?? 'Could not save that banner.', 'error');
+		toasts.push('Account', 'Banner updated.', 'success');
+		await session.refresh();
+	}
+
+	async function uploadBannerFile(file?: File | null) {
+		if (!signedIn || !file) return;
+		if (file.size > 900 * 1024)
+			return toasts.push('Account', 'Banner must be under 900 KB.', 'error');
+		const dataUrl = await new Promise<string>((resolve, reject) => {
+			const reader = new FileReader();
+			reader.onload = () => resolve(String(reader.result ?? ''));
+			reader.onerror = () => reject(new Error('Could not read that image.'));
+			reader.readAsDataURL(file);
+		}).catch(() => '');
+		if (!dataUrl) return;
+		const res = await fetch('/api/v1/user/banner', {
+			method: 'POST',
+			headers: { 'content-type': 'application/json' },
+			body: JSON.stringify({ dataUrl })
 		}).catch(() => null);
 		const body = res && res.ok ? await res.json().catch(() => null) : null;
 		if (!body?.success)
@@ -1207,6 +1232,13 @@
 								bind:value={bannerDraft}
 								placeholder="https://…/banner.webp"
 							/>
+							<input
+								type="file"
+								accept="image/png,image/jpeg,image/webp,image/gif"
+								class="mt-2 block w-full text-xs text-zinc-400"
+								onchange={(e) => uploadBannerFile(e.currentTarget.files?.[0])}
+							/>
+							<p class="form-hint c-vqvdfg">Or drag and drop an image here.</p>
 						</div>
 						<button type="button" class="btn-primary c-vqvdfg" onclick={saveBanner}
 							>Save Banner</button
@@ -1507,10 +1539,6 @@
 						</div>
 						<div class="pref-item c-vqvdfg">
 							<div class="pref-desc c-vqvdfg">
-								<h3>Disable Ads</h3>
-								<p>We only show ads to keep the site running.</p>
-							</div>
-							<div class="pref-control c-vqvdfg">
 								<button type="button" aria-label="Toggle Disable Ads" class="toggle-switch c-vqvdfg"
 									><span class="toggle-thumb c-vqvdfg"></span></button
 								> <span class="pref-label c-vqvdfg">Disable Ads</span>
