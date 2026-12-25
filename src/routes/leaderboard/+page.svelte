@@ -589,6 +589,7 @@
 							>
 								<div class="flex items-center gap-2 md:gap-4 skew-x-[15deg] w-full min-w-0">
 									<div class="relative size-6 md:size-10 shrink-0">
+										{#if c.profileEffect}<ProfileEffect id={c.profileEffect} layer="behind" />{/if}
 										<Avatar
 											src={c.avatar}
 											name={c.name}
