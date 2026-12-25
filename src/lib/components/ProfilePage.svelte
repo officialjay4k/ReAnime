@@ -339,6 +339,7 @@
 									class="text-5xl font-extrabold tracking-tight drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)] sm:text-6xl lg:text-7xl {user?.nameplate
 										? ''
 										: tier.nameTrophyClass}"
+									style="font-size:64px"
 								>
 									<RankedName
 										name={user?.displayName || user?.username || ''}
