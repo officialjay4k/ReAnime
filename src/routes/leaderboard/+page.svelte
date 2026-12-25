@@ -4,6 +4,7 @@
 	import ProfileEffect from '$lib/components/ProfileEffect.svelte';
 	import { V1_TITLES } from '$lib/v1-titles';
 	import DonatorBadge from '$lib/components/DonatorBadge.svelte';
+	import TitleIcon from '$lib/components/TitleIcon.svelte';
 	import { rankColor } from '$lib/rank';
 	import { decorUrl } from '$lib/decor';
 	import Avatar from '$lib/components/Avatar.svelte';
@@ -497,7 +498,8 @@
 													? 'title-godslayer'
 													: ''}"
 												style="--tt:{V1_TITLES[p.titleSeen ?? ''].color}"
-												>{V1_TITLES[p.titleSeen ?? ''].name}</span
+												><TitleIcon id={p.titleSeen ?? ''} />{V1_TITLES[p.titleSeen ?? '']
+													.name}</span
 											>
 										{/if}
 										<div class="flex max-w-full items-center gap-1">
@@ -617,7 +619,8 @@
 													? 'title-godslayer'
 													: ''}"
 												style="--tt:{V1_TITLES[c.titleSeen ?? ''].color}"
-												>{V1_TITLES[c.titleSeen ?? ''].name}</span
+												><TitleIcon id={c.titleSeen ?? ''} />{V1_TITLES[c.titleSeen ?? '']
+													.name}</span
 											>
 										{/if}
 										<span
