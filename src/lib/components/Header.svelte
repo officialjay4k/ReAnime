@@ -217,11 +217,14 @@
 	class="hdr fixed top-0 right-0 left-0 z-[10000] border-b c-1xr3cp0 with-rail"
 	style="--hdr-line: rgba(255, 255, 255, {0.05 * depth}); --hdr-rail: 4rem;"
 >
-		<!-- Scroll-driven opacity sits on a wrapper: writing `style` on the glass host
+	<!-- Scroll-driven opacity sits on a wrapper: writing `style` on the glass host
 		     would rewrite the attribute and wipe the material's inline styles. -->
-		<div class="absolute inset-0 z-[-1]" style="opacity: {depth};">
-			<div {@attach headerGlass({})} class="absolute inset-0 bg-black/80 backdrop-blur-2xl c-1xr3cp0"></div>
-		</div>
+	<div class="absolute inset-0 z-[-1]" style="opacity: {depth};">
+		<div
+			{@attach headerGlass({})}
+			class="absolute inset-0 bg-black/80 backdrop-blur-2xl c-1xr3cp0"
+		></div>
+	</div>
 	<div
 		class="pointer-events-none absolute inset-y-0 left-0 z-[-2] w-64 bg-gradient-to-r from-black/80 to-transparent md:w-[400px] c-1xr3cp0"
 		style="opacity: {1 -
@@ -347,7 +350,8 @@
 			</a>
 
 			<button
-				{@attach searchGlass({})} class="header-search hidden min-w-[260px] items-center gap-3 rounded-full border border-white/20 bg-black/40 px-4 py-2.5 text-left text-gray-300 backdrop-blur-sm transition-[border-color,color] duration-300 hover:border-white/40 hover:text-white sm:flex xl:min-w-[320px] c-1xr3cp0"
+				{@attach searchGlass({})}
+				class="header-search hidden min-w-[260px] items-center gap-3 rounded-full border border-white/20 bg-black/40 px-4 py-2.5 text-left text-gray-300 backdrop-blur-sm transition-[border-color,color] duration-300 hover:border-white/40 hover:text-white sm:flex xl:min-w-[320px] c-1xr3cp0"
 				onclick={() => onsearch?.()}
 			>
 				<svg
@@ -455,7 +459,9 @@
 				</button>
 
 				{#if xmas.enabled && popOpen}
-					<div {@attach menuGlass({ radius: 12 })} class="lg-frost xt-pop c-hqtvcl"
+					<div
+						{@attach menuGlass({ radius: 12 })}
+						class="lg-frost xt-pop c-hqtvcl"
 						role="dialog"
 						aria-label="Christmas look"
 						style="left: {popLeft}px; width: {popWidth}px;"
@@ -617,7 +623,12 @@
 						</span>
 					</button>
 					{#if userMenu}
-						<div {@attach menuGlass({ radius: 12 })} class="lg-frost user-menu" role="menu" aria-label="Account">
+						<div
+							{@attach menuGlass({ radius: 12 })}
+							class="lg-frost user-menu"
+							role="menu"
+							aria-label="Account"
+						>
 							<div class="user-menu-accent" aria-hidden="true"></div>
 							<div class="user-menu-inner">
 								<div class="user-menu-head">
@@ -760,7 +771,12 @@
 										>
 										<span>Continue Watching</span>
 									</a>
-									<a class="user-menu-item" href="/notifications" onclick={() => closeUserMenu()}>
+									<a
+										class="user-menu-item"
+										href="/notifications"
+										data-sveltekit-preload-data="hover"
+										onclick={() => closeUserMenu()}
+									>
 										<svg
 											viewBox="0 0 24 24"
 											fill="none"

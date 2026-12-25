@@ -13,6 +13,7 @@
 
 	let folder = $state<Folder>('community');
 	let items = $state<Row[]>([]);
+	let loading = $state(false);
 
 	async function load() {
 		const res = await fetch('/api/v1/notifications').catch(() => null);
@@ -84,7 +85,12 @@
 </script>
 
 {#if open}
-	<div {@attach menuGlass({ radius: 10 })} class="lg-frost nm-panel" role="dialog" aria-label="Notifications">
+	<div
+		{@attach menuGlass({ radius: 10 })}
+		class="lg-frost nm-panel"
+		role="dialog"
+		aria-label="Notifications"
+	>
 		<div class="nm-tabs" role="tablist">
 			{#each tabs as t (t.id)}
 				<button
@@ -110,7 +116,9 @@
 			<button type="button" onclick={markAll} disabled={!anyUnread}>Mark all as read</button>
 		</div>
 
-		{#if preview.length}
+		{#if loading}
+			<p class="nm-empty">Loading notifications…</p>
+		{:else if preview.length}
 			<ul class="nm-list">
 				{#each preview as row (row.id)}
 					<li>
