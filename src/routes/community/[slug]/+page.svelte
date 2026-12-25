@@ -12,6 +12,7 @@
 	import ProfileEffect from '$lib/components/ProfileEffect.svelte';
 	import RankedName from '$lib/components/RankedName.svelte';
 	import RankTag from '$lib/components/RankTag.svelte';
+	import DonatorBadge from '$lib/components/DonatorBadge.svelte';
 	import { rankColor } from '$lib/rank';
 	import { menuGlass } from '$lib/glass';
 
@@ -180,6 +181,7 @@
 								/>
 							</a>
 							<RankTag {level} />
+							{#if thread?.author_donator}<DonatorBadge />{/if}
 							{#if thread?.category}
 								<span
 									class="rounded-full border border-white/10 bg-white/5 px-2 py-0.5 text-[10px] font-bold tracking-wider text-zinc-300 uppercase"
