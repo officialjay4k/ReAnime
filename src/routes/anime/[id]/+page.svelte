@@ -299,8 +299,9 @@
 		castLoaded = false;
 		recsLoaded = false;
 		castLimit = 18;
-		if (tab === 1) loadCast();
-		if (tab === 3) loadRecs();
+		// Preload both rails so the Cast and Recommendations tabs are already populated.
+		void loadCast();
+		void loadRecs();
 	});
 
 	async function loadCast() {
@@ -1266,7 +1267,8 @@
 													{#if languageMenu}
 														<div
 															role="listbox"
-															{@attach menuGlass({ radius: 6 })} class="lg-frost absolute top-full right-0 z-50 mt-1 max-h-64 w-40 overflow-y-auto rounded-md border border-zinc-700 bg-zinc-900 py-1 shadow-xl"
+															{@attach menuGlass({ radius: 6 })}
+															class="lg-frost absolute top-full right-0 z-50 mt-1 max-h-64 w-40 overflow-y-auto rounded-md border border-zinc-700 bg-zinc-900 py-1 shadow-xl"
 														>
 															{#each languages as option}
 																<button
