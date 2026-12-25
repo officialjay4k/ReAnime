@@ -41,7 +41,13 @@ export const load: PageServerLoad = async ({ params, cookies, setHeaders }) => {
 		setHeaders({
 			'cache-control': cookies.get('project_r_token')
 				? 'private, max-age=15'
-				: 'public, max-age=30, s-maxage=60, stale-while-revalidate=300'
+				: 'public, max-age=30, s-maxage=60, stale-while-revalidate=300',
+			'cdn-cache-control': cookies.get('project_r_token')
+				? 'private, max-age=15'
+				: 'public, s-maxage=60, stale-while-revalidate=300',
+			'cloudflare-cdn-cache-control': cookies.get('project_r_token')
+				? 'private, max-age=15'
+				: 'public, s-maxage=60, stale-while-revalidate=300'
 		});
 		return hit.data;
 	}
@@ -70,7 +76,13 @@ export const load: PageServerLoad = async ({ params, cookies, setHeaders }) => {
 	setHeaders({
 		'cache-control': cookies.get('project_r_token')
 			? 'private, max-age=15'
-			: 'public, max-age=30, s-maxage=60, stale-while-revalidate=300'
+			: 'public, max-age=30, s-maxage=60, stale-while-revalidate=300',
+		'cdn-cache-control': cookies.get('project_r_token')
+			? 'private, max-age=15'
+			: 'public, s-maxage=60, stale-while-revalidate=300',
+		'cloudflare-cdn-cache-control': cookies.get('project_r_token')
+			? 'private, max-age=15'
+			: 'public, s-maxage=60, stale-while-revalidate=300'
 	});
 	return data;
 };
