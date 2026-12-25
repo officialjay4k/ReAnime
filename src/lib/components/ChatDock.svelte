@@ -801,4 +801,7 @@
 		color: rgb(231 233 228 / 0.78);
 		font-weight: 600;
 	}
+	:global(.gc-floor .gc-scrim.c-87anbi) {
+		z-index: 0;
+	}
 </style>
