@@ -295,6 +295,20 @@ function toAnime(media: any, id: string): any {
 /** Resolve a slug or AniList id the mirror never captured. */
 const SEASONAL = /(?:^|[-\s])(?:\d+(?:st|nd|rd|th)|season\s*\d+|final season)/i;
 
+/** Fetch just the trailer, even for catalogue rows whose cached copy has none. */
+export async function trailerFor(
+	id: string,
+	knownId?: number
+): Promise<{ id: string; site: string } | null> {
+	const lookup = idToLookup(id);
+	const media = await askAniList({
+		id: knownId ?? lookup.anilistId,
+		search: knownId ? undefined : lookup.search
+	});
+	const trailer = media?.trailer;
+	return trailer?.id ? { id: String(trailer.id), site: String(trailer.site ?? 'youtube') } : null;
+}
+
 export async function resolveAnime(id: string, knownId?: number): Promise<any | null> {
 	const store = loadCache();
 	// A plain slug that once landed on a season nobody had aired yet is worth asking again:

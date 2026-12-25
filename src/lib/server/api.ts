@@ -163,7 +163,8 @@ import { tagsFor } from '$lib/server/tags';
 import {
 	remoteCast,
 	remoteRelated,
-	resolveAnime as resolveRemoteAnime
+	resolveAnime as resolveRemoteAnime,
+	trailerFor
 } from '$lib/server/anime-resolve';
 import { QUESTS, claimDaily, dailyState } from '$lib/server/economy';
 import { lobbyPage } from '$lib/server/w2g';
@@ -1727,8 +1728,11 @@ const diagAniList: Handler = async () => {
 };
 
 const animeTrailer: Handler = async (ctx) => {
-	const anime = (await resolveAnime(ctx.params.slug)) ?? animeFor(ctx.params.slug);
-	const trailer = anime?.trailer ?? null;
+	const anime = animeFor(ctx.params.slug);
+	const trailer =
+		(await trailerFor(ctx.params.slug, Number(anime?.anilist_id) || undefined)) ??
+		anime?.trailer ??
+		null;
 	return ok({ success: true, trailer: trailer?.id ? trailer : null });
 };
 
