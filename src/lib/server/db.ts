@@ -2046,10 +2046,13 @@ export const plateDelay = (seed?: string) => {
 	return `-${(h % 160) * 25}ms`;
 };
 
-export const ownsCosmetic = (userId: string, itemId?: string | null): boolean =>
-	Boolean(
-		itemId && (db().shop_claims ?? []).some((c) => c.user_id === userId && c.item_id === itemId)
+export const ownsCosmetic = (userId: string, itemId?: string | null): boolean => {
+	if (!itemId) return false;
+	const norm = (id: string) => id.replace(/^(?:plate_|fx_)/, '');
+	return (db().shop_claims ?? []).some(
+		(c) => c.user_id === userId && norm(c.item_id) === norm(itemId)
 	);
+};
 
 export const publicUser = (u: User) => {
 	const rawPlate = u.nameplate ?? '';
