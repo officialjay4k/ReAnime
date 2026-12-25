@@ -1726,6 +1726,12 @@ const diagAniList: Handler = async () => {
 	}
 };
 
+const animeTrailer: Handler = async (ctx) => {
+	const anime = (await resolveAnime(ctx.params.slug)) ?? animeFor(ctx.params.slug);
+	const trailer = anime?.trailer ?? null;
+	return ok({ success: true, trailer: trailer?.id ? trailer : null });
+};
+
 const animeCharacters: Handler = async (ctx) => {
 	const slug = ctx.params.slug;
 	let cast = charactersFor(slug);
@@ -6810,6 +6816,7 @@ const ROUTES: [RegExp, Record<string, Handler>][] = [
 	[/^\/diag\/anilist$/, { GET: diagAniList }],
 	[/^\/diag\/upstream$/, { GET: diagUpstream }],
 	[/^\/diag\/store$/, { GET: diagStore }],
+	[/^\/anime\/([^/]+)\/trailer$/, { GET: animeTrailer }],
 	[/^\/anime\/([^/]+)\/characters$/, { GET: animeCharacters }],
 	[/^\/anime\/([^/]+)\/recommendations$/, { GET: animeRecommendations }],
 	[/^\/anime\/([^/]+)$/, { GET: animeDetail }],

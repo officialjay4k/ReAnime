@@ -13,6 +13,10 @@
 	let playingTrailer = $state(false);
 	let heroNode: HTMLElement | null = $state(null);
 	let advanceTimer: ReturnType<typeof setTimeout> | undefined;
+	let trailers = $state<Record<string, any>>({});
+	const currentTrailer = $derived(
+		slides[index]?.trailer?.id ? slides[index].trailer : trailers[slides[index]?.anime_id ?? '']
+	);
 
 	$effect(() => {
 		if (!heroNode) return;
@@ -22,6 +26,21 @@
 		);
 		io.observe(heroNode);
 		return () => io.disconnect();
+	});
+
+	$effect(() => {
+		const slide = slides[index];
+		if (!slide?.anime_id || slide?.trailer?.id || trailers[slide.anime_id]) return;
+		let live = true;
+		fetch(`/api/v1/anime/${encodeURIComponent(slide.anime_id)}/trailer`)
+			.then((res) => (res.ok ? res.json() : null))
+			.then((body) => {
+				if (live && body?.trailer?.id) trailers = { ...trailers, [slide.anime_id]: body.trailer };
+			})
+			.catch(() => {});
+		return () => {
+			live = false;
+		};
 	});
 
 	$effect(() => {
@@ -138,10 +157,10 @@
 				</div>
 			{/each}
 
-			{#if playingTrailer && slides[index]?.trailer?.id}
+			{#if playingTrailer && currentTrailer?.id}
 				<iframe
 					class="absolute inset-0 z-[1] h-full w-full border-0 object-cover"
-					src={`https://www.youtube.com/embed/${slides[index]?.trailer?.id}?autoplay=1&mute=1&controls=0&modestbranding=1&playsinline=1&rel=0`}
+					src={`https://www.youtube.com/embed/${currentTrailer?.id}?autoplay=1&mute=1&controls=0&modestbranding=1&playsinline=1&rel=0`}
 					title={`${titleOf(slides[index], ui.romajiTitles)} trailer`}
 					allow="autoplay; encrypted-media; picture-in-picture"
 					allowfullscreen
