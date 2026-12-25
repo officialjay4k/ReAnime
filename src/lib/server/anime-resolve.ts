@@ -296,17 +296,43 @@ function toAnime(media: any, id: string): any {
 const SEASONAL = /(?:^|[-\s])(?:\d+(?:st|nd|rd|th)|season\s*\d+|final season)/i;
 
 /** Fetch just the trailer, even for catalogue rows whose cached copy has none. */
+const trailerCache = new Map<string, { id: string; site: string } | null>();
+
 export async function trailerFor(
 	id: string,
-	knownId?: number
+	knownId?: number,
+	title?: string
 ): Promise<{ id: string; site: string } | null> {
+	if (trailerCache.has(id)) return trailerCache.get(id) ?? null;
 	const lookup = idToLookup(id);
 	const media = await askAniList({
 		id: knownId ?? lookup.anilistId,
 		search: knownId ? undefined : lookup.search
 	});
 	const trailer = media?.trailer;
-	return trailer?.id ? { id: String(trailer.id), site: String(trailer.site ?? 'youtube') } : null;
+	if (trailer?.id) {
+		const found = { id: String(trailer.id), site: String(trailer.site ?? 'youtube') };
+		trailerCache.set(id, found);
+		return found;
+	}
+	try {
+		const query = `${title || lookup.search || id.replace(/-[a-z0-9]{6}$/, '').replace(/-/g, ' ')} anime trailer`;
+		const res = await fetch(
+			`https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`,
+			{ headers: { 'user-agent': 'Mozilla/5.0' }, signal: AbortSignal.timeout(8000) }
+		);
+		if (res.ok) {
+			const html = await res.text();
+			const video = html.match(/"videoId":"([A-Za-z0-9_-]{11})"/)?.[1];
+			if (video) {
+				const found = { id: video, site: 'youtube' };
+				trailerCache.set(id, found);
+				return found;
+			}
+		}
+	} catch {}
+	trailerCache.set(id, null);
+	return null;
 }
 
 export async function resolveAnime(id: string, knownId?: number): Promise<any | null> {
