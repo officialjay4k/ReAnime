@@ -709,7 +709,7 @@
 			onclick={(e) => e.target === e.currentTarget && (previewItem = null)}
 		>
 			<div
-				class="relative w-full max-w-3xl overflow-hidden rounded-2xl border border-white/15 bg-[#0b0b0d] p-5 shadow-2xl"
+				class="relative w-full max-w-5xl overflow-hidden rounded-2xl border border-white/15 bg-[#0b0b0d] p-5 shadow-2xl"
 				role="dialog"
 				aria-modal="true"
 				aria-label={previewItem.name}
