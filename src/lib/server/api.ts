@@ -4196,8 +4196,13 @@ const notificationCount: Handler = (ctx) => {
 	});
 };
 
+const notificationCache = new Map<string, { at: number; payload: any }>();
+
 const notificationList: Handler = (ctx) => {
 	const user = authed(ctx);
+	const cacheKey = `notif:${user.id}`;
+	const hit = notificationCache.get(cacheKey);
+	if (hit && Date.now() - hit.at < 8000) return ok(hit.payload);
 	const folder = ctx.url.searchParams.get('folder');
 	const folders = user.settings?.notifFolders ?? [];
 	const rows = db()
