@@ -7,6 +7,7 @@
 	import { post } from '$lib/api';
 	import RankedName from '$lib/components/RankedName.svelte';
 	import RankTag from '$lib/components/RankTag.svelte';
+	import DonatorBadge from '$lib/components/DonatorBadge.svelte';
 	import { decorUrl } from '$lib/decor';
 	import { session } from '$lib/stores/session.svelte';
 	import { toasts } from '$lib/stores/app.svelte';
