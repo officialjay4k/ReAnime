@@ -3,6 +3,7 @@
 	import { inbox, toasts } from '$lib/stores/app.svelte';
 	import { session } from '$lib/stores/session.svelte';
 	import { dragScroll } from '$lib/actions/drag-scroll';
+	import ProfileEffect from '$lib/components/ProfileEffect.svelte';
 
 	const data = $derived(page.data as any);
 	let items = $state<any[]>([]);
@@ -284,6 +285,10 @@
 							</span>
 						{/if}
 						<div class="notif-media" class:is-person={n.is_person}>
+							{#if n.is_person && n.actor_effect}<ProfileEffect
+									id={n.actor_effect}
+									layer="behind"
+								/>{/if}
 							{#if n.is_person && n.avatar}
 								<img src={n.avatar} alt="" loading="eager" />
 							{:else if n.cover_image}

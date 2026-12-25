@@ -4221,6 +4221,7 @@ const notificationList: Handler = (ctx) => {
 				// Social notifications are about a person, so they carry that person's face;
 				// episode alerts carry the show's cover.
 				avatar: avatarOf(db().users.find((u) => u.id === n.actor_id)),
+				actor_effect: (db().users.find((u) => u.id === n.actor_id) as any)?.profileEffect ?? '',
 				cover_image:
 					n.folder === 'anime'
 						? (anime?.cover_image?.large ?? null)
