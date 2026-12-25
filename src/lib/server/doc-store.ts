@@ -56,7 +56,7 @@ export const storeEnabled = (): boolean => storeBackend() !== 'none';
 
 /** What the deployment asked for, next to what it is actually using. */
 export const storePreference = (): 'redis' | 'postgres' | 'none' =>
-	upstashEnabled() ? 'redis' : pgEnabled() ? 'postgres' : 'none';
+	useRedis() ? 'redis' : pgEnabled() ? 'postgres' : 'none';
 export const storeFailedOver = (): boolean => failedOverTo !== null;
 
 /**
