@@ -1207,6 +1207,40 @@ const uploadAvatar: Handler = async (ctx) => {
 	return ok({ success: true, pfp: user.pfp });
 };
 
+/** Store a profile banner URL or image data URL. Same validation as the avatar. */
+const uploadBanner: Handler = async (ctx) => {
+	const user = authed(ctx);
+	const body = (await ctx.request.json().catch(() => ({}))) as Record<string, unknown>;
+	const dataUrl = String(body.dataUrl ?? '');
+	const url = String(body.url ?? '');
+	if (body.clear === true) {
+		user.banner = '';
+		save();
+		return ok({ success: true, banner: '' });
+	}
+	if (url) {
+		if (!/^https?:\/\//i.test(url)) {
+			return json({ success: false, message: 'Banner links must be http(s)' }, { status: 400 });
+		}
+		user.banner = url.slice(0, 500);
+	} else if (/^data:image\/(png|jpe?g|gif|webp);base64,[A-Za-z0-9+/=]+$/.test(dataUrl)) {
+		if (dataUrl.length > 900_000) {
+			return json(
+				{ success: false, message: 'That image is too large (900 KB max)' },
+				{ status: 413 }
+			);
+		}
+		user.banner = dataUrl;
+	} else {
+		return json(
+			{ success: false, message: 'Send a PNG, JPEG, GIF or WebP image' },
+			{ status: 400 }
+		);
+	}
+	save();
+	return ok({ success: true, banner: user.banner });
+};
+
 /** Re-send the confirmation link. With no mailer configured the link comes back
  *  in the response so the flow is still testable end to end. */
 const resendVerificationForMe: Handler = async (ctx) => {
@@ -6706,6 +6740,7 @@ const ROUTES: [RegExp, Record<string, Handler>][] = [
 	[/^\/user\/password$/, { POST: updatePassword }],
 	[/^\/user\/email$/, { POST: changeEmail }],
 	[/^\/user\/avatar$/, { POST: uploadAvatar }],
+	[/^\/user\/banner$/, { POST: uploadBanner }],
 	[/^\/user\/verify-email$/, { POST: resendVerificationForMe }],
 	[/^\/user\/export$/, { GET: exportWatchlist }],
 	[/^\/user\/import$/, { POST: importWatchlist }],

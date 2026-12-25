@@ -18,6 +18,10 @@
 
 	const data = $derived(page.data as any);
 	const user = $derived(data.user?.user ?? data.user ?? session.user ?? {});
+	let bannerDraft = $state('');
+	$effect(() => {
+		bannerDraft = (user as any).banner ?? '';
+	});
 	const signedIn = $derived(Boolean(user?.id ?? user?.userId ?? user?.username));
 	const serverSettings = $derived<Record<string, any>>({ ...(data.settings ?? {}) });
 
@@ -219,6 +223,20 @@
 
 	// The button only renders once an account has a picture, so the listener lives
 	// with the markup instead of the mount-time wiring.
+	async function saveBanner() {
+		if (!signedIn) return;
+		const res = await fetch('/api/v1/user/banner', {
+			method: 'POST',
+			headers: { 'content-type': 'application/json' },
+			body: JSON.stringify({ url: bannerDraft.trim() })
+		}).catch(() => null);
+		const body = res && res.ok ? await res.json().catch(() => null) : null;
+		if (!body?.success)
+			return toasts.push('Account', body?.message ?? 'Could not save that banner.', 'error');
+		toasts.push('Account', 'Banner updated.', 'success');
+		await session.refresh();
+	}
+
 	async function removeAvatar() {
 		const res = await fetch('/api/v1/user/avatar', {
 			method: 'POST',
@@ -1173,6 +1191,26 @@
 							<button class="btn-primary c-vqvdfg">Verify Email</button>
 							<button class="btn-danger c-vqvdfg">Sign Out</button>
 						</div>
+					</div>
+					<div
+						class="profile-form animate-fade-in-up c-vqvdfg"
+						style="margin-top: 24px; animation-delay: 180ms;"
+					>
+						<div class="form-field c-vqvdfg">
+							<label for="edit-banner">Profile Banner</label>
+							<p class="form-hint c-vqvdfg">
+								Paste a direct image URL. It appears across the top of your profile.
+							</p>
+							<input
+								id="edit-banner"
+								type="url"
+								bind:value={bannerDraft}
+								placeholder="https://…/banner.webp"
+							/>
+						</div>
+						<button type="button" class="btn-primary c-vqvdfg" onclick={saveBanner}
+							>Save Banner</button
+						>
 					</div>
 					<div
 						class="profile-form animate-fade-in-up c-vqvdfg"
