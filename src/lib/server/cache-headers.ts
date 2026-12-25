@@ -22,11 +22,8 @@ export function isDocument(request: Request, response: Response): boolean {
 }
 
 export function applyDocumentCacheHeaders<T extends Response>(response: T): T {
-	if (!response.headers.has('cache-control'))
 		response.headers.set('cache-control', DOCUMENT_CACHE_CONTROL);
-	if (!response.headers.has('cdn-cache-control'))
 		response.headers.set('cdn-cache-control', DOCUMENT_EDGE_CONTROL);
-	if (!response.headers.has('cloudflare-cdn-cache-control'))
 		response.headers.set('cloudflare-cdn-cache-control', DOCUMENT_EDGE_CONTROL);
 	return response;
 }
