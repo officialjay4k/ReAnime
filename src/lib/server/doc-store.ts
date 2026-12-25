@@ -36,7 +36,12 @@ export type StoreBackend = 'redis' | 'postgres' | 'none';
  */
 let failedOverTo: 'postgres' | null = null;
 
-const useRedis = (): boolean => upstashEnabled() && failedOverTo === null;
+const redisRequested = (): boolean => process.env.STORE_REDIS_ENABLED === 'true';
+
+// Upstash is currently unavailable in production. Until its credentials are
+// repaired, keep the document on Postgres instead of probing a dead Redis from
+// every fresh isolate. Set STORE_REDIS_ENABLED=true to opt back in.
+const useRedis = (): boolean => redisRequested() && upstashEnabled() && failedOverTo === null;
 
 const noteFailure = (err: unknown): void => {
 	if (!upstashEnabled() || failedOverTo) return;
