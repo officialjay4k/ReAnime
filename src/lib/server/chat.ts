@@ -81,7 +81,10 @@ class ChatHub {
 			color: user.role === 'Admin' ? '#ff7a45' : '#63d886',
 			text: text.slice(0, 400),
 			at: Date.now(),
-			avatar: avatarOf(user)
+			avatar: avatarOf(user),
+			rn_class: plateClass((user as any).nameplate),
+			rn_delay: plateDelay(user.username),
+			effect: (user as any).profileEffect ?? ''
 		};
 		const log = [...(db().chat ?? []), message].slice(-CHAT_LIMIT);
 		db().chat = log as never;
