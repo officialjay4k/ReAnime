@@ -3,6 +3,7 @@
 	import { session } from '$lib/stores/session.svelte';
 	import { toasts } from '$lib/stores/app.svelte';
 	import RankedName from '$lib/components/RankedName.svelte';
+	import ProfileEffect from '$lib/components/ProfileEffect.svelte';
 	import Avatar from '$lib/components/Avatar.svelte';
 	import RankTag from '$lib/components/RankTag.svelte';
 	import Markdown from '$lib/components/Markdown.svelte';
@@ -734,18 +735,24 @@
 							>
 						</span>
 					{:else}
-						<a
-							class="block h-6 w-6 overflow-hidden rounded-full transition-transform hover:scale-110 @md:h-8 @md:w-8"
-							href={comment.author ? `/@${comment.author}` : '/?auth=login'}
-						>
-							<Avatar
-								src={comment.author_avatar}
-								alt={comment.author}
-								frame={comment.author_frame}
-								size={32}
-								class="rounded-full"
-							/>
-						</a>
+						<div class="relative h-6 w-6 shrink-0 @md:h-8 @md:w-8">
+							{#if comment.author_effect}<ProfileEffect
+									id={comment.author_effect}
+									layer="behind"
+								/>{/if}
+							<a
+								class="relative block h-full w-full overflow-hidden rounded-full transition-transform hover:scale-110"
+								href={comment.author ? `/@${comment.author}` : '/?auth=login'}
+							>
+								<Avatar
+									src={comment.author_avatar}
+									alt={comment.author}
+									frame={comment.author_frame}
+									size={32}
+									class="rounded-full"
+								/>
+							</a>
+						</div>
 					{/if}
 				</div>
 				<div class="min-w-0 flex-1 space-y-1 pt-0.5">
