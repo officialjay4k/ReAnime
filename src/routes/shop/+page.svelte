@@ -480,7 +480,7 @@
 						</div>
 					</a>
 					<a
-						href="/guides/selenite"
+						href="/guides/credits"
 						class="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-white/10 bg-[#141414] text-gray-400 transition-colors select-none hover:border-white/20 hover:text-white"
 						title="What is Credits?"
 						aria-label="What is Credits?"

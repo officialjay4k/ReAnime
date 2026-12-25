@@ -28,15 +28,14 @@
 
 	/** Range options are the ones the site ships: day / week / month. */
 	const RANGES = [
-		{ id: 'day', label: 'Today' },
-		{ id: 'week', label: 'This Week' },
-		{ id: 'month', label: 'This Month' }
+		{ id: 'completed', label: 'Most Completed' },
+		{ id: 'shards', label: 'Most Shards' }
 	] as const;
-	let range = $state<(typeof RANGES)[number]['id']>('week');
+	let range = $state<(typeof RANGES)[number]['id']>('completed');
 	let rangeOpen = $state(false);
 	let limit = $state<3 | 10 | 25>(10);
 	let rankings = $state<any>(data.rankings ?? {});
-	const rangeLabel = $derived(RANGES.find((r) => r.id === range)?.label ?? 'This Week');
+	const rangeLabel = $derived(RANGES.find((r) => r.id === range)?.label ?? 'Most Completed');
 
 	async function load() {
 		const res = await fetch(`/api/v1/leaderboard?period=${range}&limit=${limit}`).catch(() => null);

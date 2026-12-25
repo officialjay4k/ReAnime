@@ -3,22 +3,21 @@
 	import { menuGlass } from '$lib/glass';
 
 	/** The time-range dropdown the leaderboard sections carry. */
-	export type RangeId = 'day' | 'week' | 'month';
+	export type RangeId = 'completed' | 'shards';
 
 	const RANGES: { id: RangeId; label: string }[] = [
-		{ id: 'day', label: 'Today' },
-		{ id: 'week', label: 'This Week' },
-		{ id: 'month', label: 'This Month' }
+		{ id: 'completed', label: 'Most Completed' },
+		{ id: 'shards', label: 'Most Shards' }
 	];
 
 	let {
-		value = 'week',
+		value = 'completed',
 		size = 'sm',
 		onchange
 	}: { value?: RangeId; size?: 'sm' | 'md'; onchange?: (id: RangeId) => void } = $props();
 
 	let open = $state(false);
-	const label = $derived(RANGES.find((r) => r.id === value)?.label ?? 'This Week');
+	const label = $derived(RANGES.find((r) => r.id === value)?.label ?? 'Most Completed');
 
 	function pick(id: RangeId) {
 		open = false;
@@ -54,7 +53,12 @@
 		</svg>
 	</button>
 	{#if open}
-		<div {@attach menuGlass({ radius: 0 })} class="lg-frost rs-menu absolute top-full left-1/2 z-50 mt-2 flex w-max min-w-[10rem] origin-top -translate-x-1/2 flex-col animate-in fade-in-0 zoom-in-95 slide-in-from-top-1 duration-150 c-af3y0y" role="listbox" aria-label="Time range">
+		<div
+			{@attach menuGlass({ radius: 0 })}
+			class="lg-frost rs-menu absolute top-full left-1/2 z-50 mt-2 flex w-max min-w-[10rem] origin-top -translate-x-1/2 flex-col animate-in fade-in-0 zoom-in-95 slide-in-from-top-1 duration-150 c-af3y0y"
+			role="listbox"
+			aria-label="Time range"
+		>
 			{#each RANGES as option, __key (option.id + ':' + __key)}
 				<button
 					type="button"
@@ -64,7 +68,8 @@
 					class:rs-active={value === option.id}
 					onclick={() => pick(option.id)}
 				>
-					<span class="rs-mark c-af3y0y"></span> {option.label}
+					<span class="rs-mark c-af3y0y"></span>
+					{option.label}
 				</button>
 			{/each}
 		</div>

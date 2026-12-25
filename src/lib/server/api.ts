@@ -5723,7 +5723,7 @@ const leaderboard: Handler = (ctx) => {
 		if (row.status === 'Completed')
 			completedCount.set(row.user_id, (completedCount.get(row.user_id) ?? 0) + 1);
 	}
-	const board = range === 'month' ? 'shards' : 'completed';
+	const board = range === 'shards' ? 'shards' : 'completed';
 	const boardLabel = board === 'shards' ? 'Most shards' : 'Most completed';
 	const metricOf = (u: User) =>
 		board === 'shards' ? (u.shards?.total ?? 0) : (completedCount.get(u.id) ?? 0);

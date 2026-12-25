@@ -18,7 +18,7 @@
 	const totals = $derived<any>(
 		xp?.totals ?? { total: 0, bestDay: 0, daysEarned: 0, ofDays: 30, earnedToday: 0 }
 	);
-	const selenite = $derived<any>(xp?.selenite ?? { available: 0 });
+	const credits = $derived<any>(xp?.credits ?? { available: 0 });
 	const days = $derived<any[]>(xp?.days ?? []);
 	const history = $derived<any[]>(xp?.history ?? []);
 
@@ -253,10 +253,10 @@
 										fill="currentColor"
 										opacity="0.9"
 									></path></svg
-								>Selenite
+								>Credits
 							</span>
 							<span class="xp-sel-val"
-								>{n(selenite.available)} <span class="text-gray-600">to spend</span></span
+								>{n(credits.available)} <span class="text-gray-600">to spend</span></span
 							>
 						</a>
 					</div>
@@ -506,7 +506,7 @@
 									<span>{group.label}</span>
 									<span class="xp-day-total"
 										>+{n(group.xp)} XP{#if group.sel}<span class="xp-day-sel"
-												>· +{group.sel} Selenite</span
+												>· +{group.sel} Credits</span
 											>{/if}</span
 									>
 								</div>
@@ -622,22 +622,22 @@
 						</dd>
 					</div>
 					<div>
-						<dt>Selenite: a comment, or a like or vote someone gives your post or comment</dt>
-						<dd>1 Selenite</dd>
+						<dt>Credits: a comment, or a like or vote someone gives your post or comment</dt>
+						<dd>1 Credits</dd>
 					</div>
 					<div>
-						<dt>Selenite: a community post</dt>
-						<dd>2 Selenite</dd>
+						<dt>Credits: a community post</dt>
+						<dd>2 Credits</dd>
 					</div>
 					<div>
 						<dt>
-							Selenite: adding to your watchlist, first {rules.watchlistSelenitePerDay ?? 10} a day
+							Credits: adding to your watchlist, first {rules.watchlistCreditsPerDay ?? 10} a day
 						</dt>
-						<dd>1 Selenite</dd>
+						<dd>1 Credits</dd>
 					</div>
 					<div>
-						<dt>Selenite: rating an anime, first {rules.ratingSelenitePerDay ?? 10} a day</dt>
-						<dd>1 Selenite</dd>
+						<dt>Credits: rating an anime, first {rules.ratingCreditsPerDay ?? 10} a day</dt>
+						<dd>1 Credits</dd>
 					</div>
 				</dl>
 				<ul class="xp-musts">
@@ -656,7 +656,7 @@
 					</li>
 					<li>Watch2Gether rooms count the same as watching alone.</li>
 					<li>
-						Selenite is the spendable side of your aura: it never lowers your level or your place on
+						Credits is the spendable side of your aura: it never lowers your level or your place on
 						the aura leaderboard, and you spend it on frames in the <a href="/shop" class="xp-link"
 							>Shop</a
 						>. Dislikes and downvotes do not take it away.
