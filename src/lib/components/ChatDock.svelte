@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { FRAME_ART } from '$lib/cosmetics';
+	import ProfileEffect from '$lib/components/ProfileEffect.svelte';
 	import { ui } from '$lib/stores/app.svelte';
 	import { post } from '$lib/api';
 	import { arrivedIds } from '$lib/chat-flash';
