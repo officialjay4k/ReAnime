@@ -1,6 +1,6 @@
 import './isolate-data-dir';
 import { describe, it, expect } from 'vitest';
-import { plateClass, plateDelay, publicUser, xpForLevel } from '../src/lib/server/db';
+import { db, plateClass, plateDelay, publicUser, xpForLevel } from '../src/lib/server/db';
 import { NAMEPLATES, bandFor, nameplate, platePhase, waveCount } from '../src/lib/nameplates';
 import { TIERS } from '../src/lib/tier';
 
@@ -45,6 +45,11 @@ describe('equipped plates reach the name', () => {
 	});
 
 	it('ships the plate class and delay on a public profile', () => {
+		const store = db();
+		store.shop_claims ??= [];
+		if (!store.shop_claims.some((c) => c.user_id === 'u1' && c.item_id === 'sakura')) {
+			store.shop_claims.push({ user_id: 'u1', item_id: 'sakura', at: new Date().toISOString() });
+		}
 		const shown = publicUser(account('sakura') as never) as Record<string, unknown>;
 		expect(shown.nameplate).toBe('sakura');
 		expect(shown.rn_class).toBe('rn-th-sakura');
