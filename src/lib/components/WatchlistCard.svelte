@@ -24,7 +24,7 @@
 
 <a
 	href={`/anime/${id}`}
-	class="wl-card group block"
+	class="wl-card group block transition-transform duration-300 hover:-translate-y-1 hover:scale-[1.02]"
 	style:contain="layout paint"
 	style:display={hidden ? 'none' : null}
 	data-status={String(status).toLowerCase()}
@@ -42,7 +42,7 @@
 			height="288"
 			loading="eager"
 			decoding="async"
-			class="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
+			class="h-full w-full object-cover transition-[transform,filter] duration-300 group-hover:scale-105 group-hover:blur-[2px] group-hover:brightness-90"
 		/>
 		<div
 			class="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/5 to-transparent"

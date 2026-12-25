@@ -216,8 +216,12 @@
 {#if variant === 'poster'}
 	<a
 		{href}
-		class="group block max-w-[100vw] origin-bottom transform-gpu {flipped ? '' : 'hover:-translate-y-1 hover:scale-[1.045]'} transition-transform duration-300"
-		style={animating ? 'display:block;width:100%;min-width:0;perspective:1000px' : 'display:block;width:100%;min-width:0'}
+		class="group block max-w-[100vw] origin-bottom transform-gpu {flipped
+			? ''
+			: 'hover:-translate-y-1 hover:scale-[1.045]'} transition-transform duration-300"
+		style={animating
+			? 'display:block;width:100%;min-width:0;perspective:1000px'
+			: 'display:block;width:100%;min-width:0'}
 		onmouseenter={measure}
 		onmouseleave={() => (marquee = false)}
 		onclick={(e) => {
@@ -424,7 +428,8 @@
 						class="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/60 opacity-0 transition-opacity duration-200 group-hover:opacity-100"
 					>
 						<div
-							{@attach controlGlass({ radius: 9999 })} class="flex size-12 scale-80 items-center justify-center rounded-full text-white transition-transform duration-200 group-hover:scale-100"
+							{@attach controlGlass({ radius: 9999 })}
+							class="flex size-12 scale-80 items-center justify-center rounded-full text-white transition-transform duration-200 group-hover:scale-100"
 						>
 							<svg
 								viewBox="0 0 24 24"
@@ -620,22 +625,27 @@
 		</div>
 	</a>
 {:else}
-	<a {href} class="group flex gap-3 rounded-lg p-1.5 transition-colors hover:bg-white/5">
-		<div class="relative aspect-[3/4] w-16 shrink-0 overflow-hidden rounded-md bg-zinc-900">
+	<a
+		{href}
+		class="group flex w-[310px] shrink-0 gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-2 transition-all duration-200 hover:-translate-y-0.5 hover:border-white/20 hover:bg-white/[0.07]"
+	>
+		<div class="relative aspect-video w-40 shrink-0 overflow-hidden rounded-lg bg-zinc-900">
 			<img
-				src={anime.cover_image.medium ?? anime.cover_image.large}
+				src={anime.banner_image || anime.cover_image.large || anime.cover_image.medium}
 				alt={title}
-				class="h-full w-full object-cover"
+				class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
 				loading="eager"
 				use:posterFallback={anime.cover_image.medium}
 			/>
+			<div
+				class="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/50 to-transparent"
+			></div>
 		</div>
-		<div class="min-w-0 flex-1">
-			<h3 class="line-clamp-2 text-sm font-medium text-zinc-200 group-hover:text-primary">
-				{title}
-			</h3>
-			<p class="mt-1 text-[11px] text-zinc-500">
-				{anime.format} · {anime.average_score}% · {anime.season_year}
+		<div class="flex min-w-0 flex-1 flex-col justify-center py-1">
+			<h3 class="line-clamp-2 text-sm font-bold text-zinc-100 group-hover:text-primary">{title}</h3>
+			<p class="mt-1.5 text-[11px] text-zinc-400">{anime.format} · {anime.season_year}</p>
+			<p class="mt-1 text-[11px] font-bold text-amber-300">
+				★ {anime.average_score ? (anime.average_score / 10).toFixed(1) : '—'}
 			</p>
 		</div>
 	</a>

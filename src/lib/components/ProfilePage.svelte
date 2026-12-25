@@ -218,7 +218,9 @@
 				<div class="cover-micro-grid absolute inset-0 pointer-events-none opacity-40"></div>
 				<div class="cover-vignette absolute inset-0 pointer-events-none"></div>
 				{#if favorites.length}
-					<div class="absolute right-4 top-20 z-20 hidden items-start gap-2 lg:flex">
+					<div
+						class="pointer-events-auto absolute right-4 top-20 z-30 hidden items-start gap-2 lg:flex"
+					>
 						{#each favorites.slice(0, 3) as fav, __key (String(fav.anilist_id) + ':' + __key)}
 							<a
 								href={`/anime/${fav.anilist_id}`}

@@ -404,10 +404,10 @@
 
 				<div class="relative">
 					<div
-						class="select-none grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 xl:grid-cols-4 transition-opacity duration-500 opacity-100 c-1744olk"
+						class="select-none flex gap-4 overflow-x-auto pb-2 transition-opacity duration-500 opacity-100 c-1744olk"
 					>
 						{#each latestRows as anime, __key (anime.anime_id + ':' + __key)}
-							<AnimeCard {anime} episode="latest" />
+							<AnimeCard {anime} episode="latest" variant="wide" />
 						{/each}
 					</div>
 				</div>
@@ -467,10 +467,10 @@
 					</div>
 				</div>
 				<div
-					class="select-none grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 xl:grid-cols-4 transition-opacity duration-500 opacity-100 c-1744olk"
+					class="select-none flex gap-4 overflow-x-auto pb-2 transition-opacity duration-500 opacity-100 c-1744olk"
 				>
 					{#each freshRows as anime, __key (anime.anime_id + ':' + __key)}
-						<AnimeCard {anime} />
+						<AnimeCard {anime} variant="wide" />
 					{/each}
 				</div>
 			</section>
@@ -529,10 +529,10 @@
 					</div>
 				</div>
 				<div
-					class="select-none grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 xl:grid-cols-4 transition-opacity duration-500 opacity-100 c-1744olk"
+					class="select-none flex gap-4 overflow-x-auto pb-2 transition-opacity duration-500 opacity-100 c-1744olk"
 				>
 					{#each upcomingRows as anime, __key (anime.anime_id + ':' + __key)}
-						<AnimeCard {anime} />
+						<AnimeCard {anime} variant="wide" />
 					{/each}
 				</div>
 			</section>
