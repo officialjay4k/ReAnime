@@ -5747,11 +5747,13 @@ const leaderboard: Handler = (ctx) => {
 		level: u.level,
 		avatar: avatarOf(u),
 		frame: u.avatarFrame ?? '',
-		rn_class: plateClass(u.nameplate),
+		rn_class: plateClass(ownsCosmetic(u.id, u.nameplate) ? u.nameplate : ''),
 		rn_delay: plateDelay(u.username),
 		titleSeen: (u as any).titleSeen ?? (u as any).title ?? '',
 		title2: (u as any).title2 ?? '',
-		profileEffect: (u as any).profileEffect ?? '',
+		profileEffect: ownsCosmetic(u.id, (u as any).profileEffect)
+			? ((u as any).profileEffect ?? '')
+			: '',
 		role: u.role ?? 'User',
 		donator: Boolean((u as any).donator || ((u.shards as any)?.donator_points ?? 0) > 0)
 	}));
@@ -5765,11 +5767,13 @@ const leaderboard: Handler = (ctx) => {
 		level: u.level,
 		avatar: avatarOf(u),
 		frame: u.avatarFrame ?? '',
-		rn_class: plateClass(u.nameplate),
+		rn_class: plateClass(ownsCosmetic(u.id, u.nameplate) ? u.nameplate : ''),
 		rn_delay: plateDelay(u.username),
 		titleSeen: (u as any).titleSeen ?? (u as any).title ?? '',
 		title2: (u as any).title2 ?? '',
-		profileEffect: (u as any).profileEffect ?? '',
+		profileEffect: ownsCosmetic(u.id, (u as any).profileEffect)
+			? ((u as any).profileEffect ?? '')
+			: '',
 		role: u.role ?? 'User',
 		donator: Boolean((u as any).donator || ((u.shards as any)?.donator_points ?? 0) > 0)
 	}));
