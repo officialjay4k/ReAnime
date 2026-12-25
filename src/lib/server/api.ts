@@ -5733,7 +5733,7 @@ const leaderboard: Handler = (ctx) => {
 		frame: u.avatarFrame ?? '',
 		rn_class: plateClass(u.nameplate),
 		rn_delay: plateDelay(u.username),
-		titleSeen: (u as any).titleSeen ?? '',
+		titleSeen: (u as any).titleSeen ?? (u as any).title ?? '',
 		title2: (u as any).title2 ?? '',
 		profileEffect: (u as any).profileEffect ?? '',
 		role: u.role ?? 'User'
@@ -5750,7 +5750,7 @@ const leaderboard: Handler = (ctx) => {
 		frame: u.avatarFrame ?? '',
 		rn_class: plateClass(u.nameplate),
 		rn_delay: plateDelay(u.username),
-		titleSeen: (u as any).titleSeen ?? '',
+		titleSeen: (u as any).titleSeen ?? (u as any).title ?? '',
 		title2: (u as any).title2 ?? '',
 		profileEffect: (u as any).profileEffect ?? '',
 		role: u.role ?? 'User'

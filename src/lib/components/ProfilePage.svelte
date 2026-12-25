@@ -438,7 +438,7 @@
 								</div>
 							{/if}
 						</div>
-						{#if session.user?.id !== user?.id}
+						{#if session.user && session.user.id !== user?.id}
 							<button
 								type="button"
 								class="flex h-7 w-7 items-center justify-center rounded-full bg-black/60 border border-white/10 backdrop-blur-md text-zinc-200 shadow-sm transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 disabled:opacity-60"
