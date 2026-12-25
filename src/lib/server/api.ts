@@ -3211,6 +3211,9 @@ const postShape = (
 		content_html: p.content_html ?? '',
 		cover: postCover(p),
 		author_role: author?.role ?? 'User',
+		author_donator: Boolean(
+			(author as any)?.donator || ((author as any)?.shards?.donator_points ?? 0) > 0
+		),
 		category: p.category,
 		category_id: p.category_id,
 		flair: p.flair,
@@ -3715,6 +3718,9 @@ const commentShape = (
 		authorPlate: author.plate,
 		author_level: author.level,
 		author_role: author.role,
+		author_donator: Boolean(
+			(author as any)?.donator || ((author as any)?.shards?.donator_points ?? 0) > 0
+		),
 		reply_count: 0,
 		replies: [] as unknown[]
 	};

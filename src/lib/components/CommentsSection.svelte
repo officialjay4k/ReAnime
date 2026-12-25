@@ -6,6 +6,7 @@
 	import ProfileEffect from '$lib/components/ProfileEffect.svelte';
 	import Avatar from '$lib/components/Avatar.svelte';
 	import RankTag from '$lib/components/RankTag.svelte';
+	import DonatorBadge from '$lib/components/DonatorBadge.svelte';
 	import Markdown from '$lib/components/Markdown.svelte';
 	import { fly } from 'svelte/transition';
 	import { popover } from '$lib/popover.svelte';
@@ -775,6 +776,7 @@
 								/>
 							</a>
 							<RankTag level={comment.author_level ?? 1} />
+							{#if comment.author_donator}<DonatorBadge />{/if}
 						{/if}
 						<span class="shrink-0 text-[11px] whitespace-nowrap text-zinc-500"
 							>{relativeTime(comment.created_at)}</span
