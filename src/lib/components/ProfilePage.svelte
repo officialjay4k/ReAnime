@@ -743,7 +743,7 @@
 			{:else if items.length}
 				{#if items.length}
 					<div
-						class="wl grid grid-cols-2 gap-4 sm:grid-cols-[repeat(auto-fill,minmax(130px,1fr))] md:grid-cols-[repeat(auto-fill,minmax(150px,1fr))] xl:grid-cols-[repeat(auto-fill,minmax(165px,1fr))]"
+						class="wl grid grid-cols-2 gap-4 sm:grid-cols-[repeat(auto-fill,minmax(160px,1fr))] md:grid-cols-[repeat(auto-fill,minmax(180px,1fr))] xl:grid-cols-[repeat(auto-fill,minmax(200px,1fr))]"
 						data-tab={tab.toLowerCase()}
 					>
 						{#each items as anime, __key (anime.anime_id + ':' + __key)}
