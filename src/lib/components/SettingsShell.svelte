@@ -1537,13 +1537,6 @@
 								> <span class="pref-label c-vqvdfg">Romaji titles</span>
 							</div>
 						</div>
-						<div class="pref-item c-vqvdfg">
-							<div class="pref-desc c-vqvdfg">
-								<button type="button" aria-label="Toggle Disable Ads" class="toggle-switch c-vqvdfg"
-									><span class="toggle-thumb c-vqvdfg"></span></button
-								> <span class="pref-label c-vqvdfg">Disable Ads</span>
-							</div>
-						</div>
 						<h2 class="pref-group-title c-vqvdfg">Notifications</h2>
 						<div class="pref-item c-vqvdfg">
 							<div class="pref-desc c-vqvdfg">
