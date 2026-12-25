@@ -47,9 +47,7 @@ class ChatHub {
 					ownsCosmetic(author?.id ?? '', author?.nameplate) ? author?.nameplate : ''
 				),
 				rn_delay: plateDelay(author?.username),
-				effect: ownsCosmetic(author?.id ?? '', author?.profileEffect)
-					? (author?.profileEffect ?? '')
-					: ''
+				effect: author?.profileEffect ?? ''
 			};
 		});
 	}

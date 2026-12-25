@@ -3198,12 +3198,8 @@ const postShape = (
 		author_id: p.user_id,
 		author_avatar: avatarOf(author),
 		author_frame: author?.avatarFrame ?? '',
-		author_effect: ownsCosmetic(author?.id ?? '', author?.profileEffect)
-			? (author?.profileEffect ?? '')
-			: '',
-		author_plate: ownsCosmetic(author?.id ?? '', author?.nameplate)
-			? (author?.nameplate ?? '')
-			: '',
+		author_effect: author?.profileEffect ?? '',
+		author_plate: author?.nameplate ?? '',
 		author_aura: author?.level ?? 1,
 		author_level: author?.level ?? 1,
 		author_rn_class: plateClass(author?.nameplate),
@@ -3718,10 +3714,8 @@ const commentShape = (
 		authorPfp: author.avatar,
 		author_frame: author.frame,
 		authorFrame: author.frame,
-		author_effect: ownsCosmetic(author.id, (author as any).effect)
-			? ((author as any).effect ?? '')
-			: '',
-		author_plate: ownsCosmetic(author.id, author.plate) ? author.plate : '',
+		author_effect: (author as any).effect ?? '',
+		author_plate: author.plate,
 		authorPlate: author.plate,
 		author_level: author.level,
 		author_role: author.role,
@@ -5747,13 +5741,11 @@ const leaderboard: Handler = (ctx) => {
 		level: u.level,
 		avatar: avatarOf(u),
 		frame: u.avatarFrame ?? '',
-		rn_class: plateClass(ownsCosmetic(u.id, u.nameplate) ? u.nameplate : ''),
+		rn_class: plateClass(u.nameplate),
 		rn_delay: plateDelay(u.username),
 		titleSeen: (u as any).titleSeen ?? (u as any).title ?? '',
 		title2: (u as any).title2 ?? '',
-		profileEffect: ownsCosmetic(u.id, (u as any).profileEffect)
-			? ((u as any).profileEffect ?? '')
-			: '',
+		profileEffect: (u as any).profileEffect ?? '',
 		role: u.role ?? 'User',
 		donator: Boolean((u as any).donator || ((u.shards as any)?.donator_points ?? 0) > 0)
 	}));
@@ -5767,13 +5759,11 @@ const leaderboard: Handler = (ctx) => {
 		level: u.level,
 		avatar: avatarOf(u),
 		frame: u.avatarFrame ?? '',
-		rn_class: plateClass(ownsCosmetic(u.id, u.nameplate) ? u.nameplate : ''),
+		rn_class: plateClass(u.nameplate),
 		rn_delay: plateDelay(u.username),
 		titleSeen: (u as any).titleSeen ?? (u as any).title ?? '',
 		title2: (u as any).title2 ?? '',
-		profileEffect: ownsCosmetic(u.id, (u as any).profileEffect)
-			? ((u as any).profileEffect ?? '')
-			: '',
+		profileEffect: (u as any).profileEffect ?? '',
 		role: u.role ?? 'User',
 		donator: Boolean((u as any).donator || ((u.shards as any)?.donator_points ?? 0) > 0)
 	}));
