@@ -17,6 +17,10 @@ export interface ChatMessage {
 	at: number;
 	/** Resolved on read so a member who changes picture updates old lines. */
 	avatar?: string;
+	frame?: string;
+	rn_class?: string;
+	rn_delay?: string;
+	effect?: string;
 }
 
 type Sink = (event: string, data: unknown) => void;
