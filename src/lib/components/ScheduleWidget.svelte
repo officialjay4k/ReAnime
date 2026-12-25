@@ -221,10 +221,12 @@
 	</a>
 {/snippet}
 
-<div class="hud-panel c-1asbupe">
-	<span class="hud-corner hud-corner-tl c-1asbupe" aria-hidden="true"></span>
-	<span class="hud-corner hud-corner-br c-1asbupe" aria-hidden="true"></span>
-	<span class="hud-vents c-1asbupe" aria-hidden="true"></span>
+<div
+	class="hud-panel c-1asbupe rounded-3xl border border-white/10 bg-white/[0.04] p-4 shadow-2xl backdrop-blur-xl"
+>
+	<span class="hud-corner hud-corner-tl c-1asbupe" aria-hidden="true" style="display:none"></span>
+	<span class="hud-corner hud-corner-br c-1asbupe" aria-hidden="true" style="display:none"></span>
+	<span class="hud-vents c-1asbupe" aria-hidden="true" style="display:none"></span>
 
 	<div class="relative z-[1]">
 		<div class="w-full text-white">

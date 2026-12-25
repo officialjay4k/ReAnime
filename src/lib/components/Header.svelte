@@ -215,7 +215,7 @@
 </script>
 
 <header
-	class="hdr fixed top-0 right-0 left-0 z-[10000] border-b c-1xr3cp0 with-rail"
+	class="hdr fixed top-0 right-0 left-0 z-[10000] rounded-b-[28px] border-0 shadow-[0_10px_40px_rgba(0,0,0,0.25)] c-1xr3cp0 with-rail"
 	style="--hdr-line: rgba(255, 255, 255, {0.05 * depth}); --hdr-rail: 4rem;"
 >
 	<!-- Scroll-driven opacity sits on a wrapper: writing `style` on the glass host

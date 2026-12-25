@@ -4,12 +4,17 @@
 	import { footerGlass } from '$lib/glass';
 </script>
 
-<footer {@attach footerGlass({})} class="relative mt-8 border-t border-white/5 bg-black/90 pb-[calc(3rem+env(safe-area-inset-bottom))] backdrop-blur-xl lg:pb-0"
+<footer
+	{@attach footerGlass({})}
+	class="relative mt-10 rounded-t-[28px] border-0 bg-black/90 pb-[calc(3rem+env(safe-area-inset-bottom))] shadow-[0_-10px_40px_rgba(0,0,0,0.25)] backdrop-blur-xl lg:pb-0"
 >
 	<div class="relative w-full px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
 		<div class="max-w-2xl">
 			<picture
-				><source srcset={xmas.enabled ? '/logo-xmas-480.webp' : '/logo-256.webp'} type="image/webp" />
+				><source
+					srcset={xmas.enabled ? '/logo-xmas-480.webp' : '/logo-256.webp'}
+					type="image/webp"
+				/>
 				<img
 					src={xmas.enabled ? '/logo-xmas-480.png' : '/logo-480.png'}
 					alt="CloudHub"
