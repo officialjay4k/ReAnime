@@ -93,6 +93,7 @@
 		title2?: string;
 		profileEffect?: string;
 		role?: string;
+		donator?: boolean;
 	};
 	type Contender = Name & {
 		rank: number;
@@ -106,6 +107,7 @@
 		title2?: string;
 		profileEffect?: string;
 		role?: string;
+		donator?: boolean;
 	};
 	const podium = $derived<Podium[]>(rank.podium ?? []);
 	const contenders = $derived<Contender[]>(rank.contenders ?? []);
