@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { rankColor } from '$lib/rank';
 	import Avatar from '$lib/components/Avatar.svelte';
+	import ProfileEffect from '$lib/components/ProfileEffect.svelte';
 	import { page } from '$app/state';
 	import { invalidateAll } from '$app/navigation';
 	import { post } from '$lib/api';
@@ -680,7 +681,8 @@
 									{#if pickerOpen}
 										<div
 											role="menu"
-											{@attach menuGlass({ radius: 8 })} class="lg-frost absolute left-0 top-full z-50 mt-1 min-w-32 overflow-hidden rounded-lg bg-popover p-1 text-popover-foreground shadow-md ring-1 ring-foreground/10"
+											{@attach menuGlass({ radius: 8 })}
+											class="lg-frost absolute left-0 top-full z-50 mt-1 min-w-32 overflow-hidden rounded-lg bg-popover p-1 text-popover-foreground shadow-md ring-1 ring-foreground/10"
 										>
 											{#each categoryNames as name, __key (name + ':' + __key)}
 												<button
