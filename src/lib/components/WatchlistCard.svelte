@@ -31,7 +31,7 @@
 	{title}
 >
 	<div
-		class="relative aspect-[2/3] w-full overflow-hidden rounded-md border border-white/10 bg-zinc-900"
+		class="relative aspect-[3/4] w-full overflow-hidden rounded-lg border border-white/10 bg-zinc-900"
 	>
 		<img
 			src={`/thumbs/${id}-192.webp`}
