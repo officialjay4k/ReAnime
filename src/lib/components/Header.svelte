@@ -8,6 +8,7 @@
 	import { ui } from '$lib/stores/app.svelte';
 	import { icons } from '$lib/icons';
 	import NotificationsMenu from '$lib/components/NotificationsMenu.svelte';
+	import ProfileEffect from '$lib/components/ProfileEffect.svelte';
 	import { popover } from '$lib/popover.svelte';
 
 	const menuGroups = [
@@ -643,7 +644,10 @@
 										/>
 									</span>
 									<div class="user-menu-id">
-										<span class="user-menu-name">{user.name || user.username}</span>
+										<span
+											class="rn user-menu-name {user.rn_class ?? ''}"
+											data-name={user.name || user.username}>{user.name || user.username}</span
+										>
 										<span class="user-menu-email">{user.email ?? ''}</span>
 										<span class="user-menu-joined">
 											<svg
