@@ -22,6 +22,10 @@
 			class="loading-progress h-full bg-gradient-to-r from-primary to-primary/80 shadow-lg shadow-primary/30"
 		></div>
 	</div>
+	<span
+		class="fixed top-2 right-3 z-[71] rounded bg-black/75 px-2 py-1 text-[10px] font-semibold text-white shadow-lg"
+		role="status">Loading…</span
+	>
 {/if}
 
 <style>
