@@ -5,7 +5,7 @@
  * instances: SSE where the runtime allows it, polling otherwise.
  */
 import { avatarOf } from '$lib/avatar';
-import { db, save } from '$lib/server/db';
+import { db, save, plateClass, plateDelay } from '$lib/server/db';
 
 export interface ChatMessage {
 	id: string;
@@ -35,7 +35,14 @@ class ChatHub {
 		const users = db().users;
 		return (log.slice(-CHAT_LIMIT) as ChatMessage[]).map((m) => {
 			const author = users.find((u) => u.username.toLowerCase() === m.username);
-			return { ...m, avatar: avatarOf(author), frame: author?.avatarFrame ?? '' };
+			return {
+				...m,
+				avatar: avatarOf(author),
+				frame: author?.avatarFrame ?? '',
+				rn_class: plateClass(author?.nameplate),
+				rn_delay: plateDelay(author?.username),
+				effect: author?.profileEffect ?? ''
+			};
 		});
 	}
 

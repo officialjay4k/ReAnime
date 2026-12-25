@@ -16,6 +16,9 @@
 		at: number;
 		avatar?: string;
 		frame?: string;
+		rn_class?: string;
+		rn_delay?: string;
+		effect?: string;
 	}
 
 	const RULES: [string, string][] = [
@@ -427,7 +430,11 @@
 								</div>
 								<div class="gc-msg-body c-87anbi">
 									<div class="gc-who c-87anbi">
-										<span class="rn c-87anbi" style="--user-color: {m.color}">{m.name}</span>
+										<span
+											class="rn c-87anbi {m.rn_class ?? ''}"
+											style="--user-color: {m.color}; --rn-delay: {m.rn_delay ?? '0s'}"
+											>{m.name}</span
+										>
 										<span class="gc-time c-87anbi">{timeOf(m.at)}</span>
 									</div>
 									<p class="gc-text c-87anbi">{m.text}</p>
