@@ -118,6 +118,11 @@
 		if (open && tab === 'register' && turnstileSiteKey && turnstileEl) void renderTurnstile();
 	});
 
+	function googleSignIn() {
+		const redirect = `${location.origin}/auth/google`;
+		location.href = `https://xddljjtxbssmyyzvhxcm.supabase.co/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(redirect)}`;
+	}
+
 	async function solveHuman() {
 		verify = 'working';
 		human = null;
@@ -208,11 +213,18 @@
 				code: inviteCode.trim()
 			});
 			const me = await session.verify();
-			if (!me) return fail('Account created, but this browser did not keep the session. Sign in to continue.');
+			if (!me)
+				return fail(
+					'Account created, but this browser did not keep the session. Sign in to continue.'
+				);
 			if (answer?.user_id && me.id && answer.user_id !== me.id)
 				return fail('Account created, but the session names another account. Sign in to continue.');
 			open = false;
-			toasts.push('Account created', `You are signed in as ${me.display_name || me.username}.`, 'success');
+			toasts.push(
+				'Account created',
+				`You are signed in as ${me.display_name || me.username}.`,
+				'success'
+			);
 		} catch (err: any) {
 			fail(err?.message ?? 'Could not create the account');
 		} finally {

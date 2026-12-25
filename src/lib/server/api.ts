@@ -10,6 +10,7 @@ import { pingRedis } from '$lib/server/upstash';
 import { query as pgQuery } from '$lib/server/pg';
 import { schemaName as sessionSchema } from '$lib/server/pg';
 import { storeBackend, storeFailedOver, storePreference } from '$lib/server/doc-store';
+import { googleIdentity } from '$lib/server/google-auth';
 import { noticeForDisplay } from '$lib/notice';
 import { isAttributed } from '$lib/server/comment-visibility';
 import { activityFeed } from '$lib/server/activity';
@@ -433,6 +434,27 @@ const setSessionCookie = (ctx: Ctx, token: string) =>
 		secure: ctx.url.protocol === 'https:',
 		maxAge: 60 * 60 * 24 * 400
 	});
+
+const googleLogin: Handler = async (ctx) => {
+	const body = await ctx.request.json().catch(() => ({}));
+	const identity = await googleIdentity(String(body.access_token ?? ''));
+	if (!identity)
+		return json(
+			{ success: false, message: 'Google sign-in could not be verified.' },
+			{ status: 401 }
+		);
+	const user = db().users.find((u) => u.email.toLowerCase() === identity.email);
+	if (!user)
+		return json(
+			{ success: false, message: 'That Google account is not a CloudHub member yet.' },
+			{ status: 403 }
+		);
+	if (user.banned)
+		return json({ success: false, message: 'This account is banned.' }, { status: 403 });
+	const token = await createSessionDurable(user.id);
+	setSessionCookie(ctx, token);
+	return ok({ success: true, token, user_id: user.id });
+};
 
 const login: Handler = async (ctx) => {
 	const body = await ctx.request.json().catch(() => ({}));
@@ -6786,6 +6808,7 @@ const ROUTES: [RegExp, Record<string, Handler>][] = [
 		}
 	],
 	[/^\/profile\/([^/]+)$/, { GET: userProfile }],
+	[/^\/auth\/google$/, { POST: googleLogin }],
 	[/^\/auth\/login$/, { POST: login }],
 	[/^\/auth\/signup$/, { POST: signup }],
 	[/^\/auth\/human$/, { GET: humanChallenge, POST: humanVerify }],
