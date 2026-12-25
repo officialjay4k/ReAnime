@@ -222,6 +222,11 @@
 		return `--glow: ${t.glow}; --halo: ${t.halo}; --rim-hover: ${t.rimHover}; --badge-bg: ${t.badgeBg}; --badge-text: ${t.badgeText}; --badge-border: ${t.badgeBorder}; --badge-shadow: ${t.badgeShadow}; --btn-bg: ${t.buttonBg}; --btn-hover: ${t.buttonHover}; --btn-text: ${t.buttonText}; --btn-shadow: ${t.buttonShadow};`;
 	};
 
+	const shopImage = (src: string | null | undefined) =>
+		src?.includes('/shop-frames/')
+			? src.replace('/shop-frames/', '/shop-frames/thumbs/').replace(/\.(png|gif)$/i, '.webp')
+			: src;
+
 	const compact = (n: number) =>
 		n >= 1e6
 			? `${(n / 1e6).toFixed(1).replace(/\.0$/, '')}M`
@@ -540,7 +545,7 @@
 					>
 						<div class="image-container c-1day7zy" aria-hidden="true">
 							{#if item.image}<img
-									src={item.image}
+									src={shopImage(item.image)}
 									alt=""
 									class="absolute inset-0 size-full object-contain p-2"
 									onerror={(e) =>
@@ -600,7 +605,7 @@
 												alt=""
 												draggable="false"
 												loading="eager"
-												src={item.image || `/shop-frames/${item.id}.png`}
+												src={shopImage(item.image) || `/shop-frames/${item.id}.png`}
 												onerror={(e) =>
 													((e.currentTarget as HTMLImageElement).style.visibility = 'hidden')}
 												class="avatar-frame-overlay c-sp3d7k"
