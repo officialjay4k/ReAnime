@@ -5738,7 +5738,8 @@ const leaderboard: Handler = (ctx) => {
 		titleSeen: (u as any).titleSeen ?? (u as any).title ?? '',
 		title2: (u as any).title2 ?? '',
 		profileEffect: (u as any).profileEffect ?? '',
-		role: u.role ?? 'User'
+		role: u.role ?? 'User',
+		donator: Boolean((u as any).donator || ((u.shards as any)?.donator_points ?? 0) > 0)
 	}));
 
 	const contenders = rankedUsers.slice(3, limit).map((u, i) => ({
@@ -5755,7 +5756,8 @@ const leaderboard: Handler = (ctx) => {
 		titleSeen: (u as any).titleSeen ?? (u as any).title ?? '',
 		title2: (u as any).title2 ?? '',
 		profileEffect: (u as any).profileEffect ?? '',
-		role: u.role ?? 'User'
+		role: u.role ?? 'User',
+		donator: Boolean((u as any).donator || ((u.shards as any)?.donator_points ?? 0) > 0)
 	}));
 
 	const liveComments = [...db().comments]

@@ -3,6 +3,7 @@
 	import RankedName from '$lib/components/RankedName.svelte';
 	import ProfileEffect from '$lib/components/ProfileEffect.svelte';
 	import { V1_TITLES } from '$lib/v1-titles';
+	import DonatorBadge from '$lib/components/DonatorBadge.svelte';
 	import { rankColor } from '$lib/rank';
 	import { decorUrl } from '$lib/decor';
 	import Avatar from '$lib/components/Avatar.svelte';
@@ -509,7 +510,7 @@
 											{#if p.role === 'Admin'}<span
 													class="rounded bg-amber-400/15 px-1 py-0.5 text-[7px] font-black uppercase text-amber-200"
 													>Owner</span
-												>{/if}
+												>{/if}{#if p.donator}<DonatorBadge />{/if}
 										</div>
 									</div>
 								</div>
