@@ -1,9 +1,12 @@
 <script lang="ts">
+	import { xmas } from '$lib/stores/xmas.svelte';
+
 	let { size = 16, class: extra = '' }: { size?: number; class?: string } = $props();
+	const src = $derived(xmas.enabled ? '/cloudhub-credits-xmas.webp' : '/cloudhub-credits.png');
 </script>
 
 <img
-	src="/cloudhub-credits.png"
+	{src}
 	alt=""
 	aria-hidden="true"
 	width={size}
