@@ -220,7 +220,11 @@
 				{#if favorites.length}
 					<div class="absolute right-4 top-20 z-20 hidden items-start gap-2 lg:flex">
 						{#each favorites.slice(0, 3) as fav, __key (String(fav.anilist_id) + ':' + __key)}
-							<a href={`/anime/${fav.anilist_id}`} class="group w-20 shrink-0" title={fav.title}>
+							<a
+								href={`/anime/${fav.anilist_id}`}
+								class="group w-28 shrink-0 transition-transform duration-200 hover:-translate-y-1 hover:scale-105 lg:w-32"
+								title={fav.title}
+							>
 								<div
 									class="aspect-[2/3] overflow-hidden rounded-md border border-white/15 bg-zinc-900 shadow-lg"
 								>

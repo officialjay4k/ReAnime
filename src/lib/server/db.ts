@@ -88,7 +88,14 @@ export interface User {
 	/** Secondary v1 title (title_id_2), shown beside the first. */
 	title2?: string;
 	/** CloudHub v1 shard score + breakdown, computed by v1's SQL at migration. */
-	shards?: { total: number; minutes?: number; episodes?: number; comments?: number; streak?: number; active_days?: number };
+	shards?: {
+		total: number;
+		minutes?: number;
+		episodes?: number;
+		comments?: number;
+		streak?: number;
+		active_days?: number;
+	};
 	isPrivate: boolean;
 	showOnlineStatus: boolean;
 	settings: Settings;
@@ -403,7 +410,14 @@ export interface DB {
 	chat: ChatEntry[];
 	friendships: Friendship[];
 	follows?: { follower_id: string; following_id: string; at: string }[];
-	favorites?: { user_id: string; anilist_id: number; title: string; cover: string; position: number; at: string }[];
+	favorites?: {
+		user_id: string;
+		anilist_id: number;
+		title: string;
+		cover: string;
+		position: number;
+		at: string;
+	}[];
 	votes: Vote[];
 	messages: Message[];
 	rooms: Room[];
@@ -2032,39 +2046,48 @@ export const plateDelay = (seed?: string) => {
 	return `-${(h % 160) * 25}ms`;
 };
 
-export const publicUser = (u: User) => ({
-	id: u.id,
-	username: u.username,
-	// A member who set a display name expects to see it wherever their name
-	// appears; the username is the fallback, not the other way round.
-	name: u.display_name || u.username,
-	displayName: u.display_name || u.username,
-	bio: u.bio,
-	pfp: u.pfp,
-	avatar: avatarOf(u),
-	banner: u.banner,
-	avatarFrame: u.avatarFrame,
-	nameplate: (u.nameplate ?? '').replace(/^plate_/, ''),
-	rn_class: plateClass((u.nameplate ?? '').replace(/^plate_/, '')),
-	rn_delay: plateDelay(u.username),
-	profileEffect: (u.profileEffect ?? '').replace(/^fx_/, ''),
-	profileEffectOptions: null,
-	titleSeen: u.title,
-	title: u.title,
-	title2: u.title2 ?? '',
-	shards: u.shards ?? null,
-	role: u.role,
-	isPrivate: u.isPrivate,
-	showOnlineStatus: u.showOnlineStatus,
-	timezone: '',
-	// Stored fields, not placeholders: the profile form writes the website and
-	// reads it back from this shape, so a hardcoded '' made the field look empty
-	// after every save.
-	website: u.website ?? '',
-	joinDate: u.created_at,
-	ago: timeAgoLong(u.created_at),
-	xp: u.xp,
-	level: u.level,
-	selenite: u.selenite,
-	badges: u.badges
-});
+export const ownsCosmetic = (userId: string, itemId?: string | null): boolean =>
+	Boolean(
+		itemId && (db().shop_claims ?? []).some((c) => c.user_id === userId && c.item_id === itemId)
+	);
+
+export const publicUser = (u: User) => {
+	const rawPlate = u.nameplate ?? '';
+	const rawEffect = u.profileEffect ?? '';
+	return {
+		id: u.id,
+		username: u.username,
+		// A member who set a display name expects to see it wherever their name
+		// appears; the username is the fallback, not the other way round.
+		name: u.display_name || u.username,
+		displayName: u.display_name || u.username,
+		bio: u.bio,
+		pfp: u.pfp,
+		avatar: avatarOf(u),
+		banner: u.banner,
+		avatarFrame: u.avatarFrame,
+		nameplate: ownsCosmetic(u.id, rawPlate) ? rawPlate.replace(/^plate_/, '') : '',
+		rn_class: plateClass(ownsCosmetic(u.id, rawPlate) ? rawPlate.replace(/^plate_/, '') : ''),
+		rn_delay: plateDelay(u.username),
+		profileEffect: ownsCosmetic(u.id, rawEffect) ? rawEffect.replace(/^fx_/, '') : '',
+		profileEffectOptions: null,
+		titleSeen: u.title,
+		title: u.title,
+		title2: u.title2 ?? '',
+		shards: u.shards ?? null,
+		role: u.role,
+		isPrivate: u.isPrivate,
+		showOnlineStatus: u.showOnlineStatus,
+		timezone: '',
+		// Stored fields, not placeholders: the profile form writes the website and
+		// reads it back from this shape, so a hardcoded '' made the field look empty
+		// after every save.
+		website: u.website ?? '',
+		joinDate: u.created_at,
+		ago: timeAgoLong(u.created_at),
+		xp: u.xp,
+		level: u.level,
+		selenite: u.selenite,
+		badges: u.badges
+	};
+};

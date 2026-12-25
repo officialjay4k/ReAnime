@@ -411,7 +411,7 @@ export const UPSTREAM_CATALOG: CatalogItem[] = [
 	{
 		type: 'nameplate',
 		id: 'seraph',
-		name: 'Seraph',
+		name: 'Heavenly',
 		description: 'White gold, a halo floating over the name and feathers drifting down.',
 		price: 175,
 		rarity: 'mythic',

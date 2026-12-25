@@ -32,7 +32,7 @@ export const NAMEPLATES: Nameplate[] = [
 	{ id: 'momiji', name: 'Momiji', color: '#f97316', band: 'plain', fx: true },
 	{ id: 'bubblegum', name: 'Bubblegum', color: '#f9a8d4', band: 'plain', fx: true },
 	{ id: 'matsuri', name: 'Matsuri', color: '#fbbf24', band: 'plain', fx: true },
-	{ id: 'seraph', name: 'Seraph', color: '#fde68a', band: 'plain', fx: true },
+	{ id: 'seraph', name: 'Heavenly', color: '#fde68a', band: 'plain', fx: true },
 	{ id: 'starfall', name: 'Starfall', color: '#7dd3fc', band: 'plain', fx: true },
 	{ id: 'royal', name: 'Royal', color: '#fbbf24', band: 'molten', fx: true },
 	{ id: 'raijin', name: 'Raijin', color: '#c4b5fd', band: 'molten', fx: true },

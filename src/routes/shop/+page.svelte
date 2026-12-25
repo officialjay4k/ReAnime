@@ -39,7 +39,13 @@
 	const data = $derived(page.data as any);
 	const payload = $derived(data.shop ?? { categories: [], seasons: [] });
 	const categories = $derived<Category[]>((payload.categories ?? []) as Category[]);
-	const all = $derived<Item[]>(categories.flatMap((c) => c.items));
+	const all = $derived<Item[]>(
+		categories
+			.flatMap((c) => c.items)
+			.filter(
+				(i) => i.rarity !== 'limited' || ((payload.owned ?? []) as any[]).some((o) => o.id === i.id)
+			)
+	);
 	const owned = $derived<string[]>(((payload.owned ?? []) as any[]).map((o) => o.id));
 	const wallet = $derived<any>(payload.wallet ?? null);
 	// Wearing something should feel instant. The server answer is the truth, but a
@@ -327,6 +333,7 @@
 	}
 
 	// A paid claim asks first; equipping something already owned does not.
+	let previewItem = $state<Item | null>(null);
 	let confirmItem = $state<Item | null>(null);
 	let confirmOpen = $state(false);
 
@@ -692,4 +699,78 @@
 			{/each}
 		</div>
 	</div>
+
+	{#if previewItem}
+		<div
+			class="fixed inset-0 z-[9999] grid place-items-center bg-black/80 p-4 backdrop-blur-md"
+			role="presentation"
+			onclick={(e) => e.target === e.currentTarget && (previewItem = null)}
+		>
+			<div
+				class="relative w-full max-w-3xl overflow-hidden rounded-2xl border border-white/15 bg-[#0b0b0d] p-5 shadow-2xl"
+				role="dialog"
+				aria-modal="true"
+				aria-label={previewItem.name}
+			>
+				<button
+					type="button"
+					class="absolute right-3 top-3 z-10 grid h-8 w-8 place-items-center rounded-full bg-black/70 text-white"
+					aria-label="Close preview"
+					onclick={() => (previewItem = null)}>×</button
+				>
+				<div
+					class="relative grid min-h-[280px] place-items-center overflow-hidden rounded-xl border border-white/10 bg-[#111] p-6"
+				>
+					{#if previewItem.type === 'frame' && previewItem.image}
+						<img
+							src={shopImage(previewItem.image)}
+							alt={previewItem.name}
+							class="max-h-[420px] w-auto max-w-full object-contain"
+						/>
+					{:else if previewItem.type === 'nameplate'}
+						<span
+							class="rn rn-th rn-th-{previewItem.id.replace(
+								/^plate_/,
+								''
+							)} text-5xl font-black uppercase"
+							style="--rn-color:#fbbf24">{previewItem.name}</span
+						>
+					{:else if previewItem.type === 'profile_effect'}
+						<div
+							class="relative h-[300px] w-full max-w-xl overflow-hidden rounded-xl border border-white/10 bg-black"
+						>
+							<ProfileEffect id={previewItem.id} layer="banner" paused />
+							<div class="absolute inset-0 grid place-items-center text-center">
+								<span class="rounded-full bg-black/60 px-4 py-2 text-sm font-bold text-white"
+									>{previewItem.name}</span
+								>
+							</div>
+						</div>
+					{:else}
+						<span class="text-lg font-bold text-white">{previewItem.name}</span>
+					{/if}
+				</div>
+				<div class="mt-4 flex flex-wrap items-end justify-between gap-3">
+					<div>
+						<h2 class="text-xl font-black text-white">{previewItem.name}</h2>
+						<p class="mt-1 max-w-xl text-sm text-zinc-400">{previewItem.description}</p>
+						<p class="mt-2 text-xs font-bold uppercase tracking-wider text-primary">
+							{themeOf(previewItem).label}{previewItem.price > 0
+								? ` · ${compact(previewItem.price)} Credits`
+								: ''}
+						</p>
+					</div>
+					<button
+						type="button"
+						class="rounded-lg bg-primary px-4 py-2 text-sm font-bold text-black"
+						onclick={() => {
+							const item = previewItem;
+							previewItem = null;
+							if (item) claim(item);
+						}}>{actionLabel(previewItem)}</button
+					>
+				</div>
+			</div>
+		</div>
+	{/if}
 </div>

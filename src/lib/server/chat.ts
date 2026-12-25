@@ -5,7 +5,7 @@
  * instances: SSE where the runtime allows it, polling otherwise.
  */
 import { avatarOf } from '$lib/avatar';
-import { db, save, plateClass, plateDelay } from '$lib/server/db';
+import { db, save, plateClass, plateDelay, ownsCosmetic } from '$lib/server/db';
 
 export interface ChatMessage {
 	id: string;
@@ -43,9 +43,13 @@ class ChatHub {
 				...m,
 				avatar: avatarOf(author),
 				frame: author?.avatarFrame ?? '',
-				rn_class: plateClass(author?.nameplate),
+				rn_class: plateClass(
+					ownsCosmetic(author?.id ?? '', author?.nameplate) ? author?.nameplate : ''
+				),
 				rn_delay: plateDelay(author?.username),
-				effect: author?.profileEffect ?? ''
+				effect: ownsCosmetic(author?.id ?? '', author?.profileEffect)
+					? (author?.profileEffect ?? '')
+					: ''
 			};
 		});
 	}

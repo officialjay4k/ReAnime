@@ -98,6 +98,7 @@ import {
 	type Room,
 	type RoomPlayback,
 	type RoomChat,
+	ownsCosmetic,
 	initStore
 } from '$lib/server/db';
 import { radio } from '$lib/server/radio';
@@ -3197,8 +3198,12 @@ const postShape = (
 		author_id: p.user_id,
 		author_avatar: avatarOf(author),
 		author_frame: author?.avatarFrame ?? '',
-		author_effect: author?.profileEffect ?? '',
-		author_plate: author?.nameplate ?? '',
+		author_effect: ownsCosmetic(author?.id ?? '', author?.profileEffect)
+			? (author?.profileEffect ?? '')
+			: '',
+		author_plate: ownsCosmetic(author?.id ?? '', author?.nameplate)
+			? (author?.nameplate ?? '')
+			: '',
 		author_aura: author?.level ?? 1,
 		author_level: author?.level ?? 1,
 		author_rn_class: plateClass(author?.nameplate),
@@ -3713,8 +3718,10 @@ const commentShape = (
 		authorPfp: author.avatar,
 		author_frame: author.frame,
 		authorFrame: author.frame,
-		author_effect: (author as any).effect ?? '',
-		author_plate: author.plate,
+		author_effect: ownsCosmetic(author.id, (author as any).effect)
+			? ((author as any).effect ?? '')
+			: '',
+		author_plate: ownsCosmetic(author.id, author.plate) ? author.plate : '',
 		authorPlate: author.plate,
 		author_level: author.level,
 		author_role: author.role,
