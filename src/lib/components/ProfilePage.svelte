@@ -126,10 +126,10 @@
 	});
 	const metrics = $derived({
 		grind: data.statsPublic?.episodesWatched ?? 0,
-		yapper: 0,
-		support: data.friends ?? 0,
 		binge: data.statsPublic?.inList?.completed ?? 0,
-		streak: data.statsPublic?.daysWatched ?? 0
+		streak: data.statsPublic?.daysWatched ?? 0,
+		social: data.friends ?? 0,
+		support: data.credits ?? 0
 	});
 	async function copyProfileUrl() {
 		try {

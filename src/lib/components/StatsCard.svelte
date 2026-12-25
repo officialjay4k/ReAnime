@@ -5,10 +5,10 @@
 
 	export type StatsCardMetrics = {
 		grind: number;
-		yapper: number;
-		support: number;
 		binge: number;
 		streak: number;
+		social: number;
+		support: number;
 	};
 
 	let {
@@ -72,14 +72,16 @@
 	});
 
 	const axes = [
-		{ key: 'yapper', label: 'YAPPER', angle: -162 },
-		{ key: 'grind', label: 'GRIND', angle: -90 },
-		{ key: 'support', label: 'SUPPORT', angle: -18 },
-		{ key: 'binge', label: 'BINGE', angle: 126 },
-		{ key: 'streak', label: 'STREAK', angle: 54 }
+		{ key: 'grind', label: 'GRIND', angle: -162 },
+		{ key: 'binge', label: 'BINGE', angle: -90 },
+		{ key: 'streak', label: 'STREAK', angle: -18 },
+		{ key: 'social', label: 'SOCIAL', angle: 54 },
+		{ key: 'support', label: 'SUPPORT', angle: 126 }
 	] as const;
 
-	const peak = $derived(Math.max(1, ...axes.map((a) => metrics[a.key])));
+	const full = { grind: 1000, binge: 100, streak: 60, social: 25, support: 5000 } as const;
+	const fillOf = (key: keyof StatsCardMetrics) =>
+		Math.min(1, 0.12 + 0.88 * (Math.log1p(Math.max(0, metrics[key])) / Math.log1p(full[key])));
 	const hasData = $derived(axes.some((a) => metrics[a.key] > 0));
 	const point = (angle: number, ratio: number) => {
 		const rad = (angle * Math.PI) / 180;
@@ -90,9 +92,7 @@
 	// reading, and joining it as-is would draw a bow tie instead of a pentagon.
 	const ordered = [...axes].sort((a, b) => a.angle - b.angle);
 	const ring = (ratio: number) => ordered.map((a) => point(a.angle, ratio).join(',')).join(' ');
-	const shape = $derived(
-		axes.map((a) => point(a.angle, Math.min(1, metrics[a.key] / peak)).join(',')).join(' ')
-	);
+	const shape = $derived(axes.map((a) => point(a.angle, fillOf(a.key)).join(',')).join(' '));
 	const labels = $derived(
 		axes.map((a) => {
 			const rad = (a.angle * Math.PI) / 180;
@@ -182,7 +182,7 @@
 		if (hasData) {
 			g.beginPath();
 			axes.forEach((a, i) => {
-				const [x, y] = pt(a.angle, Math.min(1, metrics[a.key] / peak));
+				const [x, y] = pt(a.angle, fillOf(a.key));
 				i ? g.lineTo(x, y) : g.moveTo(x, y);
 			});
 			g.closePath();
@@ -366,7 +366,10 @@
 						fill="none"
 						stroke="currentColor"
 						stroke-width="2"
-						aria-hidden="true"><path d="M12 15V3" /><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><path d="m7 10 5 5 5-5" /></svg
+						aria-hidden="true"
+						><path d="M12 15V3" /><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><path
+							d="m7 10 5 5 5-5"
+						/></svg
 					>
 				</button>
 				<button
@@ -382,7 +385,10 @@
 						fill="none"
 						stroke="currentColor"
 						stroke-width="2"
-						aria-hidden="true"><path d="M8 3 4 7l4 4" /><path d="M4 7h16" /><path d="m16 21 4-4-4-4" /><path d="M20 17H4" /></svg
+						aria-hidden="true"
+						><path d="M8 3 4 7l4 4" /><path d="M4 7h16" /><path d="m16 21 4-4-4-4" /><path
+							d="M20 17H4"
+						/></svg
 					>
 				</button>
 				<button type="button" class="sc-btn" aria-label="Close" title="Close" onclick={close}>
