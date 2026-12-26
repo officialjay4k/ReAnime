@@ -48,5 +48,5 @@ export async function signOut(): Promise<void> {
 	const node = overlay();
 	await fetch('/api/v1/auth/logout', { method: 'POST', credentials: 'include' }).catch(() => null);
 	await invalidateAll();
-	node.remove();
+	window.location.assign('/');
 }
