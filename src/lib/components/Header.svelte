@@ -3,7 +3,7 @@
 
 	import { page } from '$app/state';
 	import { xmas } from '$lib/stores/xmas.svelte';
-	import { headerGlass, menuGlass, searchGlass } from '$lib/glass';
+	import { menuGlass, searchGlass } from '$lib/glass';
 	import SnowCap from '$lib/components/SnowCap.svelte';
 	import { ui } from '$lib/stores/app.svelte';
 	import { icons } from '$lib/icons';
