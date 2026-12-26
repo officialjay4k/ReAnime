@@ -308,7 +308,7 @@
 							use:dragScroll
 						>
 							{#each continueRows as row, __key (row.continueId + ':' + __key)}
-								<div class="w-[48%] shrink-0 sm:w-[48%] md:w-1/3 lg:w-1/4">
+								<div class="w-[72%] shrink-0 sm:w-[48%] md:w-[34%] lg:w-[28%]">
 									<a href={continueHref(row)} class="group/cw relative block select-none">
 										<div class="relative cursor-pointer">
 											<div class="relative aspect-video overflow-hidden rounded-md">
