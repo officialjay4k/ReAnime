@@ -33,7 +33,7 @@
 		index;
 		zoomDone = false;
 		if (!heroVisible) return;
-		const timer = setTimeout(() => (zoomDone = true), 1800);
+		const timer = setTimeout(() => (zoomDone = true), 5000);
 		return () => clearTimeout(timer);
 	});
 
@@ -446,7 +446,7 @@
 		pointer-events: none;
 	}
 	.hero-art.is-active {
-		animation: hero-zoom-out 1.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+		animation: hero-zoom-out 5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 	}
 	@keyframes hero-zoom-out {
 		from {

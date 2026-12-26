@@ -2201,7 +2201,7 @@ const continueWatching: Handler = (ctx) => {
 	// from the most recent episode.
 	const latest = new Map<string, Progress>();
 	for (const p of db().progress) {
-		if (p.user_id !== user.id || !byId(p.anime_id)) continue;
+		if (p.user_id !== user.id || !(byId(p.anime_id) ?? animeFor(p.anime_id))) continue;
 		const seen = latest.get(p.anime_id);
 		if (!seen || +new Date(p.updated_at) > +new Date(seen.updated_at)) latest.set(p.anime_id, p);
 	}
@@ -2210,7 +2210,7 @@ const continueWatching: Handler = (ctx) => {
 	);
 	return ok({
 		data: rows.slice(0, limit).map((p) => {
-			const anime = byId(p.anime_id);
+			const anime = byId(p.anime_id) ?? animeFor(p.anime_id);
 			return {
 				anime: anime ? slimCard(anime) : null,
 				animeId: p.anime_id,
