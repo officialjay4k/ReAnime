@@ -33,7 +33,7 @@
 		index;
 		zoomDone = false;
 		if (!heroVisible) return;
-		const timer = setTimeout(() => (zoomDone = true), 5000);
+		const timer = setTimeout(() => (zoomDone = true), 4000);
 		return () => clearTimeout(timer);
 	});
 
@@ -61,7 +61,7 @@
 		if (!heroVisible || slides.length < 2) return;
 		advanceTimer = setTimeout(
 			() => (index = (index + 1) % slides.length),
-			playingTrailer ? 30_000 : 10_000
+			playingTrailer ? 180_000 : 10_000
 		);
 		return () => {
 			if (advanceTimer) clearTimeout(advanceTimer);
