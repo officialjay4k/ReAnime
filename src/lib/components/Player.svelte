@@ -351,7 +351,7 @@
 	// The reference player trims its bar to transport controls on phones, so the
 	// extra menus are dropped there too. Inline priority is needed: the skin's own
 	// control rules outrank a stylesheet-level display declaration.
-	const MOBILE_HIDDEN = ['quality', 'subtitle', 'screenshot', 'setting', 'pip', 'fullscreen'];
+	const MOBILE_HIDDEN = ['quality', 'subtitle', 'screenshot', 'setting', 'pip'];
 	// The skin labels its controls with aria-label on plain divs, which ARIA
 	// forbids; the controls do act as buttons, so say so and let the keyboard
 	// reach them. The selector lists scroll, so they need a tab stop too.
