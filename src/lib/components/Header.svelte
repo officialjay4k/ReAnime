@@ -701,6 +701,19 @@
 										>
 										<span>Public Profile</span>
 									</a>
+									<a class="user-menu-item" href="/collection" onclick={() => closeUserMenu()}>
+										<svg
+											viewBox="0 0 24 24"
+											fill="none"
+											stroke="currentColor"
+											stroke-width="2"
+											aria-hidden="true"
+											><path d="M20 7 12 3 4 7l8 4 8-4Z" /><path
+												d="m4 12 8 4 8-4M4 17l8 4 8-4"
+											/></svg
+										>
+										<span>Collection</span>
+									</a>
 									<a class="user-menu-item" href="/watchlist" onclick={() => closeUserMenu()}>
 										<svg
 											viewBox="0 0 24 24"
