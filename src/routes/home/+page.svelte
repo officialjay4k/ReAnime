@@ -11,6 +11,7 @@
 	import NoticeBanner from '$lib/components/NoticeBanner.svelte';
 	import TopTrending from '$lib/components/TopTrending.svelte';
 	import ThemedRail from '$lib/components/ThemedRail.svelte';
+	import AnimeRows from '$lib/components/AnimeRows.svelte';
 	import { titleOf } from '$lib/api';
 	import ConfirmDialog from '$lib/components/ConfirmDialog.svelte';
 	import { hires, tmdb } from '$lib/img';
@@ -423,13 +424,7 @@
 				</div>
 
 				<div class="relative">
-					<div
-						class="select-none grid grid-flow-col grid-rows-2 auto-cols-[380px] gap-4 overflow-x-auto pb-2 transition-opacity duration-500 opacity-100 c-1744olk"
-					>
-						{#each latestRows as anime, __key (anime.anime_id + ':' + __key)}
-							<AnimeCard {anime} episode="latest" variant="wide" />
-						{/each}
-					</div>
+					<AnimeRows rows={latestRows} />
 				</div>
 			</section>
 
@@ -486,13 +481,7 @@
 						</button>
 					</div>
 				</div>
-				<div
-					class="select-none grid grid-flow-col grid-rows-2 auto-cols-[380px] gap-4 overflow-x-auto pb-2 transition-opacity duration-500 opacity-100 c-1744olk"
-				>
-					{#each freshRows as anime, __key (anime.anime_id + ':' + __key)}
-						<AnimeCard {anime} variant="wide" />
-					{/each}
-				</div>
+				<AnimeRows rows={freshRows} />
 			</section>
 
 			<section>
@@ -548,13 +537,7 @@
 						</button>
 					</div>
 				</div>
-				<div
-					class="select-none grid grid-flow-col grid-rows-2 auto-cols-[380px] gap-4 overflow-x-auto pb-2 transition-opacity duration-500 opacity-100 c-1744olk"
-				>
-					{#each upcomingRows as anime, __key (anime.anime_id + ':' + __key)}
-						<AnimeCard {anime} variant="wide" />
-					{/each}
-				</div>
+				<AnimeRows rows={upcomingRows} />
 			</section>
 			<ThemedRail
 				title="Best Winter Anime"

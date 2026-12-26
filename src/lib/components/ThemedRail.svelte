@@ -1,5 +1,5 @@
 <script lang="ts">
-	import AnimeCard from '$lib/components/AnimeCard.svelte';
+	import AnimeRows from '$lib/components/AnimeRows.svelte';
 	let {
 		title,
 		subtitle = '',
@@ -15,12 +15,6 @@
 				{#if subtitle}<p class="mt-1 text-xs text-zinc-500">{subtitle}</p>{/if}
 			</div>
 		</div>
-		<div
-			class="select-none grid grid-flow-col grid-rows-2 auto-cols-[380px] gap-4 overflow-x-auto pb-2"
-		>
-			{#each rows as anime, key (anime.anime_id + ':' + key)}
-				<AnimeCard {anime} variant="wide" />
-			{/each}
-		</div>
+		<AnimeRows {rows} />
 	</section>
 {/if}
