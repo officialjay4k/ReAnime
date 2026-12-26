@@ -631,7 +631,7 @@
 		onmouseenter={measure}
 		onmouseleave={() => (marquee = false)}
 	>
-		<div class="relative aspect-video w-full overflow-hidden rounded-xl bg-zinc-900">
+		<div class="wide-image relative aspect-video w-full overflow-hidden rounded-xl bg-zinc-900">
 			<img
 				src={anime.banner_image ||
 					anime.cover_image.extra_large ||
@@ -643,7 +643,7 @@
 				use:posterFallback={anime.cover_image.medium}
 			/>
 			<div
-				class="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent"
+				class="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-transparent"
 			></div>
 			<span
 				class="absolute left-2 top-2 rounded-full bg-black/75 px-2 py-0.5 text-[10px] font-bold text-amber-300"
