@@ -242,7 +242,9 @@
 			return;
 		}
 		removed = [...removed, id];
-		await fetch(`/api/v1/watch/progress?id=${id}`, { method: 'DELETE' }).catch(() => {});
+		await fetch(`/api/v1/watch/progress?id=${id}`, { method: 'DELETE', keepalive: true }).catch(
+			() => {}
+		);
 	}
 
 	const clock = (seconds: number) =>
