@@ -39,8 +39,11 @@ const HOME_CACHE_MS = 30_000;
 const homeCache = new Map<string, { at: number; data: any }>();
 
 export const load: PageServerLoad = async ({ cookies }) => {
-	const cacheKey = cookies.get('project_r_token') ?? 'anon';
-	const hit = homeCache.get(cacheKey);
+	const token = cookies.get('project_r_token');
+	// Never cache a signed-in home: Continue Watching must reflect the episode the
+	// viewer just left, even if they return within the cache window.
+	const cacheKey = token ? '' : 'anon';
+	const hit = cacheKey ? homeCache.get(cacheKey) : undefined;
 	if (hit && Date.now() - hit.at < HOME_CACHE_MS) return hit.data;
 	const bundle = await apiJson<Bundle>(cookies, '/api/v1/home', empty);
 	const data = {
@@ -61,6 +64,6 @@ export const load: PageServerLoad = async ({ cookies }) => {
 		schedule: bundle.schedule,
 		notice: bundle.notice
 	};
-	homeCache.set(cacheKey, { at: Date.now(), data });
+	if (cacheKey) homeCache.set(cacheKey, { at: Date.now(), data });
 	return data;
 };
