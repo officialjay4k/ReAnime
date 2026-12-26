@@ -299,8 +299,10 @@ const SEASONAL = /(?:^|[-\s])(?:\d+(?:st|nd|rd|th)|season\s*\d+|final season)/i;
 
 /** Pick an official trailer, not an AI re-upload or an AMV. */
 function bestYouTubeTrailer(html: string, title: string): string | null {
-	const official = /(crunchyroll|netflix|aniplex|muse asia|ani-one|viz media|toei animation|official)/i;
-	const bad = /(ai |ai-generated|ai generated|fan made|fan-made|amv|edit|capcut|reaction|shorts|clip)/i;
+	const official =
+		/(crunchyroll|netflix|aniplex|muse asia|ani-one|viz media|toei animation|official)/i;
+	const bad =
+		/(ai |ai-generated|ai generated|fan made|fan-made|amv|edit|capcut|reaction|shorts|clip)/i;
 	const candidates: { id: string; score: number }[] = [];
 	for (const block of html.split('"videoRenderer":').slice(1)) {
 		const id = block.match(/"videoId":"([A-Za-z0-9_-]{11})"/)?.[1];
@@ -313,12 +315,10 @@ function bestYouTubeTrailer(html: string, title: string): string | null {
 		if (official.test(text)) score += 8;
 		if (/trailer|teaser|pv|preview|official/i.test(text)) score += 5;
 		if (bad.test(text)) score -= 20;
-		if (title && text.toLowerCase().includes(title.toLowerCase().split(' ').slice(0, 2).join(' '))) score += 2;
+		if (title && text.toLowerCase().includes(title.toLowerCase().split(' ').slice(0, 2).join(' ')))
+			score += 2;
 		candidates.push({ id, score });
 	}
-	candidates.sort((a, b) => b.score - a.score);
-	return candidates[0]?.id ?? null;
-}
 	candidates.sort((a, b) => b.score - a.score);
 	return candidates[0]?.id ?? null;
 }
