@@ -31,6 +31,7 @@
 	// keeps their code off the critical path of every page.
 	let overlays = $state(false);
 	onMount(() => {
+		document.body.setAttribute('data-sveltekit-preload-data', 'hover');
 		overlays = true;
 		initAppearance();
 	});

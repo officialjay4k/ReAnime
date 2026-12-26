@@ -52,7 +52,9 @@ export function coverSrcset(
  */
 export function posterFallback(node: HTMLImageElement, medium: string | undefined) {
 	const hide = () => {
-		node.style.opacity = '0';
+		// Keep the card painted instead of leaving an invisible hole; the broken
+		// rendition is still preferable to a card that looks unrendered.
+		node.style.opacity = '1';
 	};
 	const onError = () => {
 		node.removeEventListener('error', onError);
