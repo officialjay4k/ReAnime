@@ -627,25 +627,47 @@
 {:else}
 	<a
 		{href}
-		class="group flex w-[380px] shrink-0 gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-2 transition-all duration-200 hover:-translate-y-0.5 hover:border-white/20 hover:bg-white/[0.07]"
+		class="group block w-[calc(50vw-24px)] shrink-0 overflow-hidden rounded-2xl border border-white/10 bg-white/[0.035] p-2 transition-all duration-200 hover:-translate-y-1 hover:border-white/20 hover:bg-white/[0.07] sm:w-[380px]"
+		onmouseenter={measure}
+		onmouseleave={() => (marquee = false)}
 	>
-		<div class="relative aspect-video w-56 shrink-0 overflow-hidden rounded-lg bg-zinc-900">
+		<div class="relative aspect-video w-full overflow-hidden rounded-xl bg-zinc-900">
 			<img
-				src={anime.banner_image || anime.cover_image.large || anime.cover_image.medium}
+				src={anime.banner_image ||
+					anime.cover_image.extra_large ||
+					anime.cover_image.large ||
+					anime.cover_image.medium}
 				alt={title}
 				class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
 				loading="eager"
 				use:posterFallback={anime.cover_image.medium}
 			/>
 			<div
-				class="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/50 to-transparent"
+				class="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent"
 			></div>
+			<span
+				class="absolute left-2 top-2 rounded-full bg-black/75 px-2 py-0.5 text-[10px] font-bold text-amber-300"
+				>★ {anime.average_score ? (anime.average_score / 10).toFixed(1) : '—'}</span
+			>
+			{#if anime.format}<span
+					class="absolute left-2 bottom-2 rounded-full bg-black/75 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-zinc-200"
+					>{anime.format}</span
+				>{/if}
+			{#if anime.status}<span
+					class="absolute right-2 bottom-2 rounded-full bg-black/75 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-zinc-200"
+					>{anime.status.replaceAll('_', ' ')}</span
+				>{/if}
 		</div>
-		<div class="flex min-w-0 flex-1 flex-col justify-center py-1">
-			<h3 class="line-clamp-2 text-sm font-bold text-zinc-100 group-hover:text-primary">{title}</h3>
-			<p class="mt-1.5 text-[11px] text-zinc-400">{anime.format} · {anime.season_year}</p>
-			<p class="mt-1 text-[11px] font-bold text-amber-300">
-				★ {anime.average_score ? (anime.average_score / 10).toFixed(1) : '—'}
+		<div class="overflow-hidden px-1 pb-1 pt-2">
+			<h3
+				bind:this={titleEl}
+				class="truncate text-sm font-bold text-zinc-100 transition-transform duration-500 group-hover:text-primary"
+				style={marquee ? `transform: translateX(-${overflowPx}px)` : ''}
+			>
+				{title}
+			</h3>
+			<p class="mt-1 text-[10px] text-zinc-500">
+				{anime.season_year ?? ''} · {anime.duration ?? ''}
 			</p>
 		</div>
 	</a>
