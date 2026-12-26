@@ -20,9 +20,9 @@
 
 {#each split as row, i}
 	{#if row.length}
-		<div class="flex gap-4 overflow-x-auto pb-3 [scrollbar-width:thin]">
+		<div class="flex gap-4 overflow-x-auto px-1 pt-2 pb-3 [scrollbar-width:thin]">
 			{#each row as anime, key (anime.anime_id + ':' + i + ':' + key)}
-				<AnimeCard {anime} variant="wide" />
+				<div class="w-[calc(50vw-18px)] shrink-0 sm:w-[180px]"><AnimeCard {anime} /></div>
 			{/each}
 		</div>
 	{/if}
