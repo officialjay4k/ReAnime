@@ -657,6 +657,19 @@
 					class="absolute right-2 bottom-2 rounded-full bg-black/75 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-zinc-200"
 					>{anime.status.replaceAll('_', ' ')}</span
 				>{/if}
+			{#if anime.subbed || anime.dubbed}<span
+					class="absolute right-2 top-2 rounded-full bg-black/75 px-2 py-0.5 text-[10px] font-bold text-zinc-200"
+					>{anime.subbed ? `CC ${anime.subbed}` : 'CC'} · {anime.dubbed
+						? `DUB ${anime.dubbed}`
+						: 'SUB'}</span
+				>{/if}
+			<div
+				class="pointer-events-none absolute inset-0 grid place-items-center bg-black/20 opacity-0 transition-opacity duration-200 group-hover:opacity-100"
+			>
+				<span class="grid h-12 w-12 place-items-center rounded-full bg-black/70 text-xl text-white"
+					>▶</span
+				>
+			</div>
 		</div>
 		<div class="overflow-hidden px-1 pb-1 pt-2">
 			<h3

@@ -172,6 +172,12 @@
 		latestIndex = 0;
 	};
 
+	let fanTitle = $state('Fan Favorite Isekai');
+	onMount(() => {
+		const tags = ['Isekai', 'Romance', 'Comedy', 'Action', 'Fantasy', 'Slice of Life', 'Sci-Fi'];
+		fanTitle = `Fan Favorite ${tags[Math.floor(Math.random() * tags.length)]}`;
+	});
+
 	onMount(() => {
 		if (data.user) return;
 		const seen = new Set<string>();
@@ -544,11 +550,7 @@
 				subtitle="Cold nights, warm screens"
 				rows={winterRows}
 			/>
-			<ThemedRail
-				title="Fan Favorite Isekai"
-				subtitle="Another world, another binge"
-				rows={isekaiRows}
-			/>
+			<ThemedRail title={fanTitle} subtitle="Another world, another binge" rows={isekaiRows} />
 		</div>
 
 		<div class="hidden space-y-6 md:col-span-4 md:block xl:col-span-3">

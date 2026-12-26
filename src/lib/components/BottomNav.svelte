@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { inbox } from '$lib/stores/app.svelte';
-	import { bottomNavGlass } from '$lib/glass';
 
 	const items = [
 		{ href: '/home', label: 'Home', icon: 'home' },
@@ -28,7 +27,7 @@
 			: page.url.pathname.startsWith(href);
 </script>
 
-<nav {@attach bottomNavGlass({})} class="bn c-1hpruo1 lg:hidden" aria-label="Mobile navigation">
+<nav class="bn c-1hpruo1 lg:hidden" aria-label="Mobile navigation">
 	<div class="bn-row c-1hpruo1">
 		{#each items as item}
 			<a

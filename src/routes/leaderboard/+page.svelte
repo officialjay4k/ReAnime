@@ -424,7 +424,7 @@
 				</div>
 			</div>
 			<div
-				class="grid grid-cols-3 gap-3 md:gap-3 w-full max-w-[570px] mx-auto mb-10 md:mb-16 px-3 md:px-0"
+				class="grid grid-cols-1 gap-3 sm:grid-cols-3 md:gap-3 w-full max-w-[570px] mx-auto mb-10 md:mb-16 px-3 md:px-0"
 			>
 				{#each podiumOrder as order, __key (order + ':' + __key)}
 					{@const p = podium.find((x) => x.rank === order)}
