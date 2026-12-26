@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { FRAME_ART } from '$lib/cosmetics';
+	import { etHour } from '$lib/time';
 	import ProfileEffect from '$lib/components/ProfileEffect.svelte';
 	import { ui } from '$lib/stores/app.svelte';
 	import { post } from '$lib/api';
@@ -133,8 +134,7 @@
 
 	// The reference prints the reader's wall clock in 24h, next to the name.
 	function timeOf(at: number) {
-		const d = new Date(at);
-		return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+		return etHour(new Date(at));
 	}
 
 	interface Track {
