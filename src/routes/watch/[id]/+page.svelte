@@ -3071,14 +3071,14 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 			{#if relations.length || recommendations.length}
 				<aside class="min-w-0 space-y-5">
 					{#if relations.length}
-						<div class="scrollbar-hide hidden flex-col overflow-hidden rounded-lg lg:flex">
+						<div class="scrollbar-hide flex flex-col overflow-hidden rounded-lg">
 							<div class="mb-3 flex items-center gap-2 leading-tight">
 								<span class="ml-0.5 h-6 w-[.35rem] rounded-md bg-white md:w-[.3rem]"></span>
 								<h2 class="text-lg font-medium xl:text-xl">Related Anime</h2>
 							</div>
 							<div class="relative min-h-[100px] w-full">
 								<div class="space-y-2 transition duration-300">
-									{#each relations.slice(0, showAllRelations ? relations.length : 5) as rel (rel.anime_id)}
+									{#each relations.slice(0, showAllRelations ? relations.length : 4) as rel (rel.anime_id)}
 										<a
 											href="/anime/{rel.anime_id}"
 											class:pointer-events-none={rel.anime_id === anime?.anime_id}
@@ -3123,11 +3123,11 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 										</a>
 									{/each}
 								</div>
-								{#if relations.length > 5 && !showAllRelations}
+								{#if relations.length > 4 && !showAllRelations}
 									<button
 										class="mt-2 w-full rounded-lg border border-zinc-800/80 bg-zinc-900/30 py-2.5 text-xs font-semibold tracking-wide text-zinc-400 transition-colors hover:bg-zinc-800 hover:text-white"
 										onclick={() => (showAllRelations = true)}
-										>Show {relations.length - 5} More</button
+										>Show {relations.length - 4} More</button
 									>
 								{/if}
 							</div>

@@ -173,6 +173,25 @@
 	};
 
 	let fanTitle = $state('Fan Favorite Isekai');
+	let becauseRows = $state<any[]>([]);
+	let becauseTitle = $state('');
+	onMount(async () => {
+		const res = await fetch('/api/v1/watchlist').catch(() => null);
+		const body = res && res.ok ? await res.json().catch(() => null) : null;
+		const entries = (body?.entries ?? body?.watchlist ?? []) as any[];
+		const completed = entries
+			.filter((e) => /completed/i.test(String(e.status ?? e.folder ?? '')) && e.anime)
+			.sort((a, b) => +new Date(b.updated_at ?? 0) - +new Date(a.updated_at ?? 0))[0];
+		const latest =
+			completed ??
+			entries
+				.filter((e) => e.anime)
+				.sort((a, b) => +new Date(b.updated_at ?? 0) - +new Date(a.updated_at ?? 0))[0];
+		if (latest?.anime) {
+			becauseRows = [latest.anime];
+			becauseTitle = `Because you watched ${titleOf(latest.anime, ui.romajiTitles)}`;
+		}
+	});
 	onMount(() => {
 		const tags = ['Isekai', 'Romance', 'Comedy', 'Action', 'Fantasy', 'Slice of Life', 'Sci-Fi'];
 		fanTitle = `Fan Favorite ${tags[Math.floor(Math.random() * tags.length)]}`;
@@ -369,6 +388,11 @@
 						</p>
 					{/if}
 				</section>
+				{#if becauseRows.length}<ThemedRail
+						title={becauseTitle}
+						subtitle="More like this"
+						rows={becauseRows}
+					/>{/if}
 			{/if}
 
 			<section>
