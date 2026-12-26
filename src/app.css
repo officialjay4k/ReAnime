@@ -493,3 +493,25 @@ textarea {
 		overflow-y: auto;
 	}
 }
+
+@media (max-width: 767px) {
+	.podium-grid {
+		grid-template-columns: 1fr !important;
+		gap: 8px !important;
+	}
+	.podium-card {
+		aspect-ratio: auto !important;
+		min-height: 88px !important;
+		flex-direction: row !important;
+		align-items: center !important;
+		justify-content: flex-start !important;
+		padding: 10px 14px !important;
+	}
+	.podium-card > div:first-child {
+		flex: 1 1 auto !important;
+	}
+	.podium-card > div:first-child > div:first-child {
+		width: 44px !important;
+		height: 44px !important;
+	}
+}

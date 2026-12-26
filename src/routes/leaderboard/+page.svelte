@@ -424,7 +424,7 @@
 				</div>
 			</div>
 			<div
-				class="grid grid-cols-1 gap-3 sm:grid-cols-3 md:gap-3 w-full max-w-[570px] mx-auto mb-10 md:mb-16 px-3 md:px-0"
+				class="podium-grid grid grid-cols-1 gap-3 sm:grid-cols-3 md:gap-3 w-full max-w-[570px] mx-auto mb-10 md:mb-16 px-3 md:px-0"
 			>
 				{#each podiumOrder as order, __key (order + ':' + __key)}
 					{@const p = podium.find((x) => x.rank === order)}
@@ -456,7 +456,7 @@
 							class="flex flex-col justify-end h-full transform origin-bottom {wrapScale[p.rank]}"
 						>
 							<div
-								class="relative group rounded-xl md:rounded-2xl overflow-hidden flex flex-col items-center justify-between gap-1.5 py-2.5 md:py-4 px-1 md:px-4 transition duration-500 hover:scale-[1.03] hover:-translate-y-2 aspect-[3/4] border-[1.5px] md:border-[3px] {tone[
+								class="podium-card relative group rounded-xl md:rounded-2xl overflow-hidden flex flex-col items-center justify-between gap-1.5 py-2.5 md:py-4 px-1 md:px-4 transition duration-500 hover:scale-[1.03] hover:-translate-y-2 aspect-[3/4] border-[1.5px] md:border-[3px] {tone[
 									p.rank
 								].border} bg-gradient-to-b from-[#151515] {tone[p.rank].bg} {tone[p.rank].shadow}"
 							>
