@@ -11,6 +11,7 @@
 	let index = $state(0);
 	let heroVisible = $state(true);
 	let playingTrailer = $state(false);
+	let zoomDone = $state(false);
 	let heroNode: HTMLElement | null = $state(null);
 	let advanceTimer: ReturnType<typeof setTimeout> | undefined;
 	let trailers = $state<Record<string, any>>({});
@@ -26,6 +27,14 @@
 		);
 		io.observe(heroNode);
 		return () => io.disconnect();
+	});
+
+	$effect(() => {
+		index;
+		zoomDone = false;
+		if (!heroVisible) return;
+		const timer = setTimeout(() => (zoomDone = true), 1800);
+		return () => clearTimeout(timer);
 	});
 
 	$effect(() => {
@@ -159,8 +168,8 @@
 
 			{#if playingTrailer && currentTrailer?.id}
 				<iframe
-					class="absolute inset-0 z-0 h-full w-full border-0 object-cover"
-					src={`https://www.youtube.com/embed/${currentTrailer?.id}?autoplay=1&mute=1&controls=0&modestbranding=1&playsinline=1&rel=0`}
+					class="hero-trailer sb-bleed-layer absolute inset-0 z-0 h-full w-full border-0 object-cover"
+					src={`https://www.youtube.com/embed/${currentTrailer?.id}?autoplay=1&mute=1&controls=0&modestbranding=1&playsinline=1&rel=0&iv_load_policy=3&disablekb=1&fs=0`}
 					title={`${titleOf(slides[index], ui.romajiTitles)} trailer`}
 					allow="autoplay; encrypted-media; picture-in-picture"
 					allowfullscreen
@@ -401,6 +410,22 @@
 			display: block;
 			background-position: center 25%;
 			background-image: var(--art);
+		}
+	}
+	.hero-art.is-active {
+		animation: hero-zoom-out 1.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+	}
+	@keyframes hero-zoom-out {
+		from {
+			transform: scale(1.08);
+		}
+		to {
+			transform: scale(1);
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.hero-art.is-active {
+			animation: none;
 		}
 	}
 </style>
