@@ -47,7 +47,7 @@
 		const slide = slides[index];
 		if (advanceTimer) clearTimeout(advanceTimer);
 		playingTrailer = Boolean(
-			heroVisible && slide?.trailer?.site === 'youtube' && slide?.trailer?.id
+			heroVisible && currentTrailer?.site === 'youtube' && currentTrailer?.id
 		);
 		if (!heroVisible || slides.length < 2) return;
 		advanceTimer = setTimeout(
