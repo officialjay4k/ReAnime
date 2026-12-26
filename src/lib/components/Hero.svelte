@@ -159,7 +159,7 @@
 
 			{#if playingTrailer && currentTrailer?.id}
 				<iframe
-					class="absolute inset-0 z-[1] h-full w-full border-0 object-cover"
+					class="absolute inset-0 z-0 h-full w-full border-0 object-cover"
 					src={`https://www.youtube.com/embed/${currentTrailer?.id}?autoplay=1&mute=1&controls=0&modestbranding=1&playsinline=1&rel=0`}
 					title={`${titleOf(slides[index], ui.romajiTitles)} trailer`}
 					allow="autoplay; encrypted-media; picture-in-picture"
@@ -167,7 +167,7 @@
 				></iframe>
 			{/if}
 
-			<div class="absolute right-0 bottom-0 left-0 p-6 sm:p-10 lg:p-16">
+			<div class="absolute right-0 bottom-0 left-0 z-10 p-6 sm:p-10 lg:p-16">
 				{#each slides as slide, i}
 					<div
 						class="absolute right-6 bottom-6 left-6 max-w-2xl text-center sm:right-10 sm:bottom-10 sm:left-10 sm:text-left lg:right-16 lg:bottom-16 lg:left-16"

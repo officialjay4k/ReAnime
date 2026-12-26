@@ -10,6 +10,7 @@
 	import ScheduleWidget from '$lib/components/ScheduleWidget.svelte';
 	import NoticeBanner from '$lib/components/NoticeBanner.svelte';
 	import TopTrending from '$lib/components/TopTrending.svelte';
+	import ThemedRail from '$lib/components/ThemedRail.svelte';
 	import { titleOf } from '$lib/api';
 	import ConfirmDialog from '$lib/components/ConfirmDialog.svelte';
 	import { hires, tmdb } from '$lib/img';
@@ -94,6 +95,25 @@
 
 	/** Signed in reads the server rows; signed out reads this device. */
 	const continueRows = $derived(watching.length ? watching : guestWatching);
+	const pool = $derived([...latestRows, ...freshRows, ...upcomingRows]);
+	const winterRows = $derived(
+		pool
+			.filter((a: any) =>
+				/winter|snow|frost|christmas/i.test(
+					`${a.season ?? ''} ${a.title?.english ?? ''} ${a.description ?? ''}`
+				)
+			)
+			.slice(0, 20)
+	);
+	const isekaiRows = $derived(
+		pool
+			.filter(
+				(a: any) =>
+					(a.genres ?? []).some((g: string) => /isekai/i.test(g)) ||
+					/isekai|reincarnat|other world/i.test(`${a.title?.english ?? ''} ${a.description ?? ''}`)
+			)
+			.slice(0, 20)
+	);
 
 	const step = async (
 		pages: Row[],
@@ -404,10 +424,10 @@
 
 				<div class="relative">
 					<div
-						class="select-none grid grid-flow-col grid-rows-1 auto-cols-[260px] gap-4 overflow-x-auto pb-2 transition-opacity duration-500 opacity-100 c-1744olk"
+						class="select-none grid grid-flow-col grid-rows-2 auto-cols-[380px] gap-4 overflow-x-auto pb-2 transition-opacity duration-500 opacity-100 c-1744olk"
 					>
 						{#each latestRows as anime, __key (anime.anime_id + ':' + __key)}
-							<AnimeCard {anime} episode="latest" />
+							<AnimeCard {anime} episode="latest" variant="wide" />
 						{/each}
 					</div>
 				</div>
@@ -467,10 +487,10 @@
 					</div>
 				</div>
 				<div
-					class="select-none grid grid-flow-col grid-rows-1 auto-cols-[260px] gap-4 overflow-x-auto pb-2 transition-opacity duration-500 opacity-100 c-1744olk"
+					class="select-none grid grid-flow-col grid-rows-2 auto-cols-[380px] gap-4 overflow-x-auto pb-2 transition-opacity duration-500 opacity-100 c-1744olk"
 				>
 					{#each freshRows as anime, __key (anime.anime_id + ':' + __key)}
-						<AnimeCard {anime} />
+						<AnimeCard {anime} variant="wide" />
 					{/each}
 				</div>
 			</section>
@@ -529,13 +549,23 @@
 					</div>
 				</div>
 				<div
-					class="select-none grid grid-flow-col grid-rows-1 auto-cols-[260px] gap-4 overflow-x-auto pb-2 transition-opacity duration-500 opacity-100 c-1744olk"
+					class="select-none grid grid-flow-col grid-rows-2 auto-cols-[380px] gap-4 overflow-x-auto pb-2 transition-opacity duration-500 opacity-100 c-1744olk"
 				>
 					{#each upcomingRows as anime, __key (anime.anime_id + ':' + __key)}
-						<AnimeCard {anime} />
+						<AnimeCard {anime} variant="wide" />
 					{/each}
 				</div>
 			</section>
+			<ThemedRail
+				title="Best Winter Anime"
+				subtitle="Cold nights, warm screens"
+				rows={winterRows}
+			/>
+			<ThemedRail
+				title="Fan Favorite Isekai"
+				subtitle="Another world, another binge"
+				rows={isekaiRows}
+			/>
 		</div>
 
 		<div class="hidden space-y-6 md:col-span-4 md:block xl:col-span-3">
