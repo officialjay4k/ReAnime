@@ -165,6 +165,9 @@
 					allow="autoplay; encrypted-media; picture-in-picture"
 					allowfullscreen
 				></iframe>
+				<div
+					class="pointer-events-none absolute inset-0 z-[2] bg-gradient-to-t from-black/70 via-black/10 to-transparent"
+				></div>
 			{/if}
 
 			<div class="absolute right-0 bottom-0 left-0 z-10 p-6 sm:p-10 lg:p-16">
