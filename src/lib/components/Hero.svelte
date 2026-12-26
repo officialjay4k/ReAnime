@@ -442,7 +442,7 @@
 		top: 50%;
 		width: max(100%, 177.78vh);
 		height: max(100%, 56.25vw);
-		transform: translate(-50%, -50%);
+		transform: translate(-50%, -50%) scale(1.35);
 		pointer-events: none;
 	}
 	.hero-art.is-active {
