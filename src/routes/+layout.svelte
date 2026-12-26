@@ -21,6 +21,7 @@
 	import { initAppearance } from '$lib/appearance';
 	import type { Snippet } from 'svelte';
 	import { onMount } from 'svelte';
+	import { popover } from '$lib/popover.svelte';
 
 	let { data, children }: { data: any; children: Snippet } = $props();
 
@@ -121,6 +122,13 @@
 <svelte:head>
 	<meta name="theme-color" content="#000000" />
 </svelte:head>
+
+<svelte:window
+	onpointerdown={(e) => {
+		const t = e.target as Element | null;
+		if (!t?.closest('.lg-frost, .user-menu, [role="dialog"], .hdr, .bn')) popover.close();
+	}}
+/>
 
 <RouteProgress />
 

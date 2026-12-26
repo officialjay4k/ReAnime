@@ -482,3 +482,14 @@ textarea {
 		border-radius: 20px 20px 0 0 !important;
 	}
 }
+
+@media (max-width: 767px) {
+	[role='dialog'] > div {
+		max-height: calc(100dvh - 36px);
+		overflow-y: auto;
+	}
+	.auth-panel > div {
+		max-height: calc(100dvh - 40px);
+		overflow-y: auto;
+	}
+}
