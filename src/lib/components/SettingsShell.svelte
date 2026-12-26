@@ -347,17 +347,29 @@
 		}
 	}
 
+	const TOGGLE_KEYS: Record<string, string> = {
+		'Auto play': 'autoPlay',
+		'Auto next episode': 'autoNext',
+		'Skip intro automatically': 'skipIntro',
+		'Skip outro automatically': 'skipOutro',
+		'Dim watched episodes': 'dimWatched',
+		'Global chat': 'globalChat',
+		Sidebar: 'sidebar',
+		'Romaji titles': 'romaji',
+		'Prefer dub': 'preferDub'
+	};
+
 	function wireToggles() {
 		const shell = root ?? document.querySelector('.settings-shell');
 		if (!shell) return;
 		for (const item of shell.querySelectorAll<HTMLElement>('.pref-item')) {
 			const title = item.querySelector('.pref-desc h3')?.textContent?.trim() ?? '';
-			const key = device[title] ?? playback[title] ?? account[title];
+			const key = TOGGLE_KEYS[title] ?? device[title] ?? playback[title] ?? account[title];
 			// "Disable Ads" is inert on the reference: the switch does not move for a
 			// guest or a member, writes nothing and calls nothing.
 			if (!key) continue;
-			const isDevice = title in device;
-			const isPlayback = title in playback;
+			const isDevice = key in device;
+			const isPlayback = key in playback;
 			const button = item.querySelector<HTMLButtonElement>('.toggle-switch');
 			if (!button || button.dataset.wired) continue;
 			button.dataset.wired = '1';
