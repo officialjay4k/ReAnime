@@ -221,10 +221,7 @@
 	<!-- Scroll-driven opacity sits on a wrapper: writing `style` on the glass host
 		     would rewrite the attribute and wipe the material's inline styles. -->
 	<div class="absolute inset-0 z-[-1]" style="opacity: {depth};">
-		<div
-			{@attach headerGlass({})}
-			class="absolute inset-0 bg-black/80 backdrop-blur-2xl c-1xr3cp0"
-		></div>
+		<div class="absolute inset-0 bg-black/80 backdrop-blur-2xl c-1xr3cp0"></div>
 	</div>
 	<div
 		class="pointer-events-none absolute inset-y-0 left-0 z-[-2] w-64 bg-gradient-to-r from-black/80 to-transparent md:w-[400px] c-1xr3cp0"
