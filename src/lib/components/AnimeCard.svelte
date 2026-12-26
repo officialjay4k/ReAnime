@@ -661,8 +661,9 @@
 		<div class="overflow-hidden px-1 pb-1 pt-2">
 			<h3
 				bind:this={titleEl}
-				class="truncate text-sm font-bold text-zinc-100 transition-transform duration-500 group-hover:text-primary"
-				style={marquee ? `transform: translateX(-${overflowPx}px)` : ''}
+				class:is-marquee={marquee}
+				class="title-marquee truncate text-sm font-bold text-zinc-100 transition-colors duration-300 group-hover:text-primary"
+				style={`--marquee-distance: -${overflowPx}px; --marquee-duration: ${Math.max(4, overflowPx / 35)}s;`}
 			>
 				{title}
 			</h3>
