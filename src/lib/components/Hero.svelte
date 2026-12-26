@@ -124,6 +124,19 @@
 	};
 </script>
 
+<svelte:window
+	onmessage={(e) => {
+		let data: any = e.data;
+		try {
+			data = typeof data === 'string' ? JSON.parse(data) : data;
+		} catch {
+			return;
+		}
+		if (data?.event === 'onStateChange' && data?.info === 0)
+			index = (index + 1) % Math.max(1, slides.length);
+	}}
+/>
+
 {#if slides.length}
 	<section class="mb-8">
 		<div
@@ -173,6 +186,18 @@
 					title={`${titleOf(slides[index], ui.romajiTitles)} trailer`}
 					allow="autoplay; encrypted-media; picture-in-picture"
 					allowfullscreen
+					onload={(e) => {
+						const win = (e.currentTarget as HTMLIFrameElement).contentWindow;
+						win?.postMessage(JSON.stringify({ event: 'listening', id: 'hero-trailer' }), '*');
+						win?.postMessage(
+							JSON.stringify({
+								event: 'command',
+								func: 'addEventListener',
+								args: ['onStateChange']
+							}),
+							'*'
+						);
+					}}
 				></iframe>
 				<div
 					class="pointer-events-none absolute inset-0 z-[2] bg-gradient-to-t from-black/70 via-black/10 to-transparent"
@@ -411,6 +436,14 @@
 			background-position: center 25%;
 			background-image: var(--art);
 		}
+	}
+	.hero-trailer {
+		left: 50%;
+		top: 50%;
+		width: max(100%, 177.78vh);
+		height: max(100%, 56.25vw);
+		transform: translate(-50%, -50%);
+		pointer-events: none;
 	}
 	.hero-art.is-active {
 		animation: hero-zoom-out 1.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;

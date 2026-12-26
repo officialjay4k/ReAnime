@@ -296,6 +296,34 @@ function toAnime(media: any, id: string): any {
 const SEASONAL = /(?:^|[-\s])(?:\d+(?:st|nd|rd|th)|season\s*\d+|final season)/i;
 
 /** Fetch just the trailer, even for catalogue rows whose cached copy has none. */
+
+/** Pick an official trailer, not an AI re-upload or an AMV. */
+function bestYouTubeTrailer(html: string, title: string): string | null {
+	const official =
+		/(crunchyroll|netflix|aniplex|muse asia|ani-one|viz media|toei animation|official)/i;
+	const bad =
+		/(ai |ai-generated|ai generated|fan made|fan-made|amv|edit|capcut|reaction|shorts|clip)/i;
+	const candidates: { id: string; score: number }[] = [];
+	for (const match of html.matchAll(/"videoRenderer":\{(.*?)\}\}\s*,\s*"accessibility"/gs)) {
+		const block = match[1] ?? '';
+		const id = block.match(/"videoId":"([A-Za-z0-9_-]{11})"/)?.[1];
+		if (!id) continue;
+		const text =
+			(block.match(/"title":\{"runs":\[\{"text":"([^"]+)"/)?.[1] ?? '') +
+			' ' +
+			(block.match(/"ownerText":\{"runs":\[\{"text":"([^"]+)"/)?.[1] ?? '');
+		let score = 0;
+		if (official.test(text)) score += 6;
+		if (/trailer|teaser|pv|preview/i.test(text)) score += 4;
+		if (bad.test(text)) score -= 12;
+		if (title && text.toLowerCase().includes(title.toLowerCase().split(' ').slice(0, 3).join(' ')))
+			score += 2;
+		candidates.push({ id, score });
+	}
+	candidates.sort((a, b) => b.score - a.score);
+	return candidates[0]?.id ?? null;
+}
+
 const trailerCache = new Map<string, { id: string; site: string } | null>();
 
 export async function trailerFor(
@@ -323,7 +351,7 @@ export async function trailerFor(
 		);
 		if (res.ok) {
 			const html = await res.text();
-			const video = html.match(/"videoId":"([A-Za-z0-9_-]{11})"/)?.[1];
+			const video = bestYouTubeTrailer(html, title || lookup.search || id);
 			if (video) {
 				const found = { id: video, site: 'youtube' };
 				trailerCache.set(id, found);
