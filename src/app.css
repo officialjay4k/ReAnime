@@ -386,33 +386,76 @@ html.xmas span.group-spoiler:hover {
    background and below the menu content (the material gives the host its own
    stacking context; isolation keeps the -1 layer inside it). */
 .lg-frost {
-isolation: isolate;
+	isolation: isolate;
 }
 .lg-frost::before {
-content: '';
-position: absolute;
-inset: 0;
-z-index: -1;
-border-radius: inherit;
-background: rgba(9, 10, 15, 0.86);
-pointer-events: none;
+	content: '';
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	border-radius: inherit;
+	background: rgba(9, 10, 15, 0.86);
+	pointer-events: none;
 }
-
 
 /* CloudHub brand palette + SF Pro Rounded. The Christmas theme overrides
    --primary on html.xmas (higher specificity), so it keeps its blue. */
 :root {
---primary: #b584e0;
---sidebar-primary: #b584e0;
---primary-foreground: #150b22;
---font-sans: 'SF Pro Rounded', ui-rounded, -apple-system, BlinkMacSystemFont, 'Inter Variable', Inter, 'Segoe UI', Roboto, sans-serif;
---default-font-family: var(--font-sans);
+	--primary: #b584e0;
+	--sidebar-primary: #b584e0;
+	--primary-foreground: #150b22;
+	--font-sans:
+		'SF Pro Rounded', ui-rounded, -apple-system, BlinkMacSystemFont, 'Inter Variable', Inter,
+		'Segoe UI', Roboto, sans-serif;
+	--default-font-family: var(--font-sans);
 }
-html, body, button, input, select, textarea {
-font-family: var(--font-sans);
+html,
+body,
+button,
+input,
+select,
+textarea {
+	font-family: var(--font-sans);
 }
 
 /* Hero carousel: each new slide eases out of a slow zoom instead of jumping. */
-@keyframes hero-zoom-out { from { transform: scale(1.08); } to { transform: scale(1); } }
-.hero-art.is-active { animation: hero-zoom-out 9s linear both; }
-@media (prefers-reduced-motion: reduce) { .hero-art.is-active { animation: none; } }
+@keyframes hero-zoom-out {
+	from {
+		transform: scale(1.08);
+	}
+	to {
+		transform: scale(1);
+	}
+}
+.hero-art.is-active {
+	animation: hero-zoom-out 9s linear both;
+}
+@media (prefers-reduced-motion: reduce) {
+	.hero-art.is-active {
+		animation: none;
+	}
+}
+
+/* Mobile dialogs: never let a popup run off-screen or force horizontal scrolling. */
+@media (max-width: 767px) {
+	[role='dialog'] {
+		width: calc(100vw - 20px) !important;
+		max-width: calc(100vw - 20px) !important;
+		max-height: calc(100dvh - 20px) !important;
+		overflow-y: auto !important;
+		border-radius: 20px !important;
+	}
+	[role='dialog'] .auth-panel,
+	[role='dialog'] [data-slot='dialog-content'] {
+		width: 100% !important;
+		max-width: 100% !important;
+		max-height: calc(100dvh - 20px) !important;
+		overflow-y: auto !important;
+	}
+	[role='dialog'] input,
+	[role='dialog'] textarea,
+	[role='dialog'] select,
+	[role='dialog'] button {
+		max-width: 100%;
+	}
+}
