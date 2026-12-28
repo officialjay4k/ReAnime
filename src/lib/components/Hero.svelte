@@ -13,12 +13,59 @@
 	let playingTrailer = $state(false);
 	let zoomDone = $state(false);
 	let trailerFailed = $state(false);
+	let trailerFrame: HTMLIFrameElement | null = $state(null);
+	let ytPlayer: any = null;
 	let heroNode: HTMLElement | null = $state(null);
 	let advanceTimer: ReturnType<typeof setTimeout> | undefined;
 	let trailers = $state<Record<string, any>>({});
 	const currentTrailer = $derived(
 		slides[index]?.trailer?.id ? slides[index].trailer : trailers[slides[index]?.anime_id ?? '']
 	);
+
+	$effect(() => {
+		if (!playingTrailer || !trailerFrame) return;
+		let cancelled = false;
+		const boot = () => {
+			const YT = (window as any).YT;
+			if (!YT?.Player || cancelled || !trailerFrame) return;
+			try {
+				ytPlayer?.destroy?.();
+				ytPlayer = new YT.Player(trailerFrame, {
+					events: {
+						onError: () => {
+							trailerFailed = true;
+							playingTrailer = false;
+							setTimeout(() => (index = (index + 1) % Math.max(1, slides.length)), 1500);
+						},
+						onStateChange: (event: any) => {
+							if (event?.data === 0) index = (index + 1) % Math.max(1, slides.length);
+						}
+					}
+				});
+			} catch {}
+		};
+		if ((window as any).YT?.Player) boot();
+		else if (!document.getElementById('youtube-iframe-api')) {
+			const script = document.createElement('script');
+			script.id = 'youtube-iframe-api';
+			script.src = 'https://www.youtube.com/iframe_api';
+			script.onload = boot;
+			document.head.appendChild(script);
+		} else {
+			const timer = setInterval(() => {
+				if ((window as any).YT?.Player) {
+					clearInterval(timer);
+					boot();
+				}
+			}, 200);
+			return () => clearInterval(timer);
+		}
+		return () => {
+			cancelled = true;
+			ytPlayer?.destroy?.();
+			ytPlayer = null;
+		};
+	});
 
 	$effect(() => {
 		if (!heroNode) return;
@@ -183,6 +230,7 @@
 
 			{#if playingTrailer && currentTrailer?.id}
 				<iframe
+					bind:this={trailerFrame}
 					class="hero-trailer sb-bleed-layer absolute inset-0 z-0 h-full w-full border-0 object-cover"
 					src={`https://www.youtube.com/embed/${currentTrailer?.id}?autoplay=1&mute=1&controls=0&modestbranding=1&playsinline=1&rel=0&iv_load_policy=3&disablekb=1&fs=0&enablejsapi=1&origin=https%3A%2F%2Fch.4kun.top`}
 					title={`${titleOf(slides[index], ui.romajiTitles)} trailer`}
