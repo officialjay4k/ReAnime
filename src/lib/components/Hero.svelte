@@ -182,9 +182,10 @@
 			{#if playingTrailer && currentTrailer?.id}
 				<iframe
 					class="hero-trailer sb-bleed-layer absolute inset-0 z-0 h-full w-full border-0 object-cover"
-					src={`https://www.youtube.com/embed/${currentTrailer?.id}?autoplay=1&mute=1&controls=0&modestbranding=1&playsinline=1&rel=0&iv_load_policy=3&disablekb=1&fs=0`}
+					src={`https://www.youtube.com/embed/${currentTrailer?.id}?autoplay=1&mute=1&controls=0&modestbranding=1&playsinline=1&rel=0&iv_load_policy=3&disablekb=1&fs=0&enablejsapi=1&origin=https%3A%2F%2Fch.4kun.top`}
 					title={`${titleOf(slides[index], ui.romajiTitles)} trailer`}
 					allow="autoplay; encrypted-media; picture-in-picture"
+					referrerpolicy="strict-origin-when-cross-origin"
 					allowfullscreen
 					onload={(e) => {
 						const win = (e.currentTarget as HTMLIFrameElement).contentWindow;
