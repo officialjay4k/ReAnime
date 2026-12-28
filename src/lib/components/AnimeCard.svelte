@@ -645,6 +645,12 @@
 			<div
 				class="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-transparent"
 			></div>
+			{#if anime.clearart}<img
+					src={anime.clearart}
+					alt=""
+					class="pointer-events-none absolute bottom-2 left-2 z-20 max-h-12 max-w-[65%] object-contain drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]"
+					loading="eager"
+				/>{/if}
 			<span
 				class="absolute left-2 top-2 rounded-full bg-black/75 px-2 py-0.5 text-[10px] font-bold text-amber-300"
 				>★ {anime.average_score ? (anime.average_score / 10).toFixed(1) : '—'}</span
