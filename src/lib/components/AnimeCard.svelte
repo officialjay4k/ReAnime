@@ -650,7 +650,7 @@
 				>★ {anime.average_score ? (anime.average_score / 10).toFixed(1) : '—'}</span
 			>
 			{#if anime.format}<span
-					class="absolute left-2 bottom-2 rounded-full bg-black/75 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-zinc-200"
+					class="absolute left-2 top-9 rounded-full bg-black/75 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-zinc-200"
 					>{anime.format}</span
 				>{/if}
 			{#if anime.status}<span

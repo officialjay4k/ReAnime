@@ -515,3 +515,33 @@ textarea {
 		height: 44px !important;
 	}
 }
+
+/* Every interactive control gets the same smooth press/hover language. */
+button,
+a,
+[role='button'] {
+	transition:
+		transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1),
+		background-color 0.2s ease,
+		color 0.2s ease,
+		border-color 0.2s ease,
+		box-shadow 0.2s ease,
+		opacity 0.2s ease;
+}
+button:not(:disabled):active,
+a:active,
+[role='button']:active {
+	transform: scale(0.97);
+}
+@media (prefers-reduced-motion: reduce) {
+	button,
+	a,
+	[role='button'] {
+		transition: none !important;
+	}
+	button:not(:disabled):active,
+	a:active,
+	[role='button']:active {
+		transform: none;
+	}
+}

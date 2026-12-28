@@ -82,7 +82,7 @@
 		zoomDone = false;
 		trailerFailed = false;
 		if (!heroVisible) return;
-		const timer = setTimeout(() => (zoomDone = true), 4000);
+		const timer = setTimeout(() => (zoomDone = true), 5000);
 		return () => clearTimeout(timer);
 	});
 
