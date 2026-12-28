@@ -312,7 +312,10 @@ function bestYouTubeTrailer(html: string, title: string): string | null {
 			' ' +
 			(block.match(/"ownerText":\{"runs":\[\{"text":"([^"]+)"/)?.[1] ?? '');
 		let score = 0;
-		if (official.test(text)) score += 8;
+		if (/crunchyroll/i.test(text)) score += 14;
+		else if (/ani-one|muse asia|aniplex/i.test(text)) score += 12;
+		else if (/netflix/i.test(text)) score += 4;
+		else if (official.test(text)) score += 8;
 		if (/trailer|teaser|pv|preview|official/i.test(text)) score += 5;
 		if (bad.test(text)) score -= 20;
 		if (title && text.toLowerCase().includes(title.toLowerCase().split(' ').slice(0, 2).join(' ')))
