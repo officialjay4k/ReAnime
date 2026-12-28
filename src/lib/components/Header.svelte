@@ -78,6 +78,7 @@
 			const t = e.target as Node;
 			if (userMenu && userMenuWrap && !userMenuWrap.contains(t)) popover.close();
 			if (menuOpen && navWrap && !navWrap.contains(t)) popover.close();
+			if (notifMenu && !t.closest('.nm-panel')) popover.close();
 		};
 		const onKey = (e: KeyboardEvent) => {
 			if (e.key !== 'Escape' || !popover.current) return;

@@ -16,14 +16,19 @@
 	let loading = $state(false);
 
 	async function load() {
-		const res = await fetch('/api/v1/notifications').catch(() => null);
-		const body = res?.ok ? await res.json() : null;
-		items = (body?.notifications ?? []).map((n: Row) => ({ ...n }));
-		folder = openingFolder(
-			items,
-			folder,
-			tabs.map((t) => t.id)
-		);
+		loading = true;
+		try {
+			const res = await fetch('/api/v1/notifications').catch(() => null);
+			const body = res?.ok ? await res.json() : null;
+			items = (body?.notifications ?? []).map((n: Row) => ({ ...n }));
+			folder = openingFolder(
+				items,
+				folder,
+				tabs.map((t) => t.id)
+			);
+		} finally {
+			loading = false;
+		}
 	}
 	// Opening the menu re-reads the list, so a notice that arrived since the last
 	// open is there without a reload.
