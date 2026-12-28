@@ -333,7 +333,7 @@ export async function trailerFor(
 	knownId?: number,
 	title?: string
 ): Promise<{ id: string; site: string } | null> {
-	const cacheKey = `v3:${id}`;
+	const cacheKey = `v4:${id}`;
 	if (trailerCache.has(cacheKey)) return trailerCache.get(cacheKey) ?? null;
 	const lookup = idToLookup(id);
 	const media = await askAniList({
