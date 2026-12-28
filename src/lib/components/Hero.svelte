@@ -12,6 +12,7 @@
 	let heroVisible = $state(true);
 	let playingTrailer = $state(false);
 	let zoomDone = $state(false);
+	let trailerFailed = $state(false);
 	let heroNode: HTMLElement | null = $state(null);
 	let advanceTimer: ReturnType<typeof setTimeout> | undefined;
 	let trailers = $state<Record<string, any>>({});
@@ -32,6 +33,7 @@
 	$effect(() => {
 		index;
 		zoomDone = false;
+		trailerFailed = false;
 		if (!heroVisible) return;
 		const timer = setTimeout(() => (zoomDone = true), 4000);
 		return () => clearTimeout(timer);
