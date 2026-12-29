@@ -660,7 +660,7 @@
 					>{anime.format}</span
 				>{/if}
 			{#if anime.status}<span
-					class="absolute right-2 bottom-2 rounded-full bg-black/75 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-zinc-200"
+					class="absolute right-2 top-9 rounded-full bg-black/75 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-zinc-200"
 					>{anime.status.replaceAll('_', ' ')}</span
 				>{/if}
 			{#if anime.subbed || anime.dubbed}<span
