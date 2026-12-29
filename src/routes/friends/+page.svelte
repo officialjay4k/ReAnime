@@ -4,6 +4,7 @@
 	import { post } from '$lib/api';
 	import { toasts } from '$lib/stores/app.svelte';
 	import { session } from '$lib/stores/session.svelte';
+	import { etHour, etDay } from '$lib/time';
 
 	const data = $derived(page.data as any);
 	let friends = $state<any[]>(data.friends ?? []);
@@ -174,7 +175,11 @@
 										>{friend.username}</a
 									>
 									<p class="truncate text-[11px] text-zinc-500">
-										{friend.online ? (friend.activity ?? 'Online') : 'Offline'}
+										{friend.online
+											? (friend.activity ?? 'Online')
+											: friend.last_seen
+												? `Last online ${etDay(friend.last_seen)} at ${etHour(friend.last_seen)}`
+												: 'Offline'}
 									</p>
 								</div>
 								<a
