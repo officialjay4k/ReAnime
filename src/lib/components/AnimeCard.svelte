@@ -663,32 +663,7 @@
 					class="absolute right-2 top-9 rounded-full bg-black/75 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-zinc-200"
 					>{anime.status.replaceAll('_', ' ')}</span
 				>{/if}
-			{#if anime.subbed || anime.dubbed}<span
-					class="absolute right-2 top-2 rounded-full bg-black/75 px-2 py-0.5 text-[10px] font-bold text-zinc-200"
-					>{anime.subbed ? `CC ${anime.subbed}` : 'CC'} · {anime.dubbed
-						? `DUB ${anime.dubbed}`
-						: 'SUB'}</span
-				>{/if}
-			<div
-				class="pointer-events-none absolute inset-0 grid place-items-center bg-black/20 opacity-0 transition-opacity duration-200 group-hover:opacity-100"
-			>
-				<span class="grid h-12 w-12 place-items-center rounded-full bg-black/70 text-xl text-white"
-					>▶</span
-				>
-			</div>
-		</div>
-		<div class="overflow-hidden px-1 pb-1 pt-2">
-			<h3
-				bind:this={titleEl}
-				class:is-marquee={marquee}
-				class="title-marquee truncate text-sm font-bold text-zinc-100 transition-colors duration-300 group-hover:text-primary"
-				style={`--marquee-distance: -${overflowPx}px; --marquee-duration: ${Math.max(4, overflowPx / 35)}s;`}
-			>
-				{title}
-			</h3>
-			<p class="mt-1 text-[10px] text-zinc-500">
-				{anime.season_year ?? ''} · {anime.duration ?? ''}
-			</p>
-		</div>
-	</a>
-{/if}
+			{#if anime.subbed || anime.dubbed}<div class="absolute right-2 bottom-2 z-20 flex gap-1">
+				{#if anime.subbed}<span class="flex h-5 items-center gap-1 rounded border border-white/20 bg-black/85 px-1.5 text-[10px] font-bold text-white"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="size-2.5"><use href="#pr-icon-subtitles"></use></svg>{anime.subbed}</span>{/if}
+				{#if anime.dubbed}<span class="flex h-5 items-center gap-1 rounded border border-white/20 bg-black/85 px-1.5 text-[10px] font-bold text-white"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="size-2.5"><use href="#pr-icon-mic"></use></svg>{anime.dubbed}</span>{/if}
+			</div>{/if}
