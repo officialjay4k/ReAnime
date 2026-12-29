@@ -401,8 +401,10 @@ const homeBundle: Handler = async (ctx) => {
 	// One front page, one payload: the rails repeat four title strings per row and the
 	// hero carries full descriptions it clamps to three lines, so the bundle sends the
 	// shape the page draws. The per-rail endpoints keep the complete rows.
+	const released = (rows: any[] | undefined) =>
+		(rows ?? []).filter((row) => !/not yet|upcoming/i.test(String(row.status ?? '')));
 	const rail = (rows: any[] | undefined) =>
-		(rows ?? []).map((row) => ({ ...row, title: compactTitle(row.title) }));
+		released(rows).map((row) => ({ ...row, title: compactTitle(row.title) }));
 
 	return ok({
 		latest_aired: rail(latest?.data),

@@ -482,7 +482,7 @@
 									stroke-width="2.5"
 									stroke-linecap="round"
 									stroke-linejoin="round"
-									class="size-2.5"
+									class="size-3"
 									aria-hidden="true"><use href="#pr-icon-x"></use></svg
 								>
 							</button>
@@ -564,7 +564,7 @@
 										stroke-width="2"
 										stroke-linecap="round"
 										stroke-linejoin="round"
-										class="size-2.5"
+										class="size-3"
 										aria-hidden="true"><use href="#pr-icon-list-video"></use></svg
 									>
 									{listMode ? 'Back to statuses' : 'Lists'}
@@ -648,7 +648,7 @@
 			{#if anime.clearart}<img
 					src={anime.clearart}
 					alt=""
-					class="pointer-events-none absolute bottom-2 left-2 z-20 max-h-12 max-w-[65%] object-contain drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]"
+					class="pointer-events-none absolute bottom-2 left-2 z-20 max-h-14 max-w-[65%] object-contain drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]"
 					loading="eager"
 				/>{/if}
 			<span
@@ -665,23 +665,23 @@
 				>{/if}
 			{#if anime.subbed || anime.dubbed}<div class="absolute right-2 bottom-2 z-20 flex gap-1">
 					{#if anime.subbed}<span
-							class="flex h-5 items-center gap-1 rounded border border-white/20 bg-black/85 px-1.5 text-[10px] font-bold text-white"
+							class="flex h-6 items-center gap-1 rounded border border-white/20 bg-black/85 px-2 text-[11px] font-bold text-white"
 							><svg
 								viewBox="0 0 24 24"
 								fill="none"
 								stroke="currentColor"
 								stroke-width="2"
-								class="size-2.5"><use href="#pr-icon-subtitles"></use></svg
+								class="size-3"><use href="#pr-icon-subtitles"></use></svg
 							>{anime.subbed}</span
 						>{/if}
 					{#if anime.dubbed}<span
-							class="flex h-5 items-center gap-1 rounded border border-white/20 bg-black/85 px-1.5 text-[10px] font-bold text-white"
+							class="flex h-6 items-center gap-1 rounded border border-white/20 bg-black/85 px-2 text-[11px] font-bold text-white"
 							><svg
 								viewBox="0 0 24 24"
 								fill="none"
 								stroke="currentColor"
 								stroke-width="2"
-								class="size-2.5"><use href="#pr-icon-mic"></use></svg
+								class="size-3"><use href="#pr-icon-mic"></use></svg
 							>{anime.dubbed}</span
 						>{/if}
 				</div>{/if}
