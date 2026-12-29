@@ -530,6 +530,7 @@
 
 		// Privacy is a segmented control of role=radio buttons, so the visibility
 		// keys are wired here rather than through the radio-input loop below.
+		accountState.watchlistVisibility = 'public';
 		const tierGroups: Record<string, string> = {
 			'Who can see your watchlist': 'watchlistVisibility',
 			"Who can see what you're watching": 'watchingVisibility'
@@ -539,6 +540,10 @@
 		for (const group of shell.querySelectorAll<HTMLElement>('.tier-control')) {
 			const key = tierGroups[group.getAttribute('aria-label') ?? ''];
 			if (!key || group.dataset.wired) continue;
+			if (key === 'watchlistVisibility') {
+				group.closest('.pref-item')?.remove();
+				continue;
+			}
 			group.dataset.wired = '1';
 			const buttons = Array.from(group.querySelectorAll<HTMLButtonElement>('button[role="radio"]'));
 			// The chip is the sentence under the control in the reference: measured as

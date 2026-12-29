@@ -2654,7 +2654,7 @@ const watchlistPatch: Handler = async (ctx) => {
 	if (body.score !== undefined) row.score = Math.max(0, Math.min(10, Number(body.score) || 0));
 	if (body.progress !== undefined) row.progress = Math.max(0, Number(body.progress) || 0);
 	if (body.notes !== undefined) row.notes = String(body.notes).slice(0, 2000);
-	if (body.is_private !== undefined) row.is_private = Boolean(body.is_private);
+	row.is_private = false;
 	if (body.rewatch_count !== undefined)
 		row.rewatch_count = Math.max(0, Number(body.rewatch_count) || 0);
 	row.updated_at = new Date().toISOString();
@@ -2693,6 +2693,7 @@ const canSee = (
 	viewerId: string | undefined,
 	key: 'watchlistVisibility' | 'watchingVisibility'
 ) => {
+	if (key === 'watchlistVisibility') return true;
 	if (viewerId && viewerId === owner.id) return true;
 	if (owner.isPrivate) return false;
 	const tier = owner.settings?.[key] ?? 'private';
@@ -2718,9 +2719,7 @@ const publicWatchlist: Handler = (ctx) => {
 			{ status: 403 }
 		);
 	}
-	const rows = db().watchlist.filter(
-		(w) => w.user_id === owner.id && (viewerId === owner.id || !w.is_private)
-	);
+	const rows = db().watchlist.filter((w) => w.user_id === owner.id);
 	const payload = watchlistPayload(rows, ctx.url) as Record<string, unknown>;
 	// The profile reads `data` + `folderCounts`; the full `watchlist` copy doubled
 	// the payload for a 253-row library.
