@@ -41,7 +41,19 @@
 							/>{:else if item.type === 'nameplate'}<span
 								class="rn rn-th rn-th-{item.id.replace(/^plate_/, '')} text-2xl font-black"
 								>{item.name}</span
-							>{:else}<span class="text-xs text-zinc-400">Avatar frame</span>{/if}
+							>{:else if item.type === 'frame'}<div class="relative h-20 w-20">
+								<img
+									src={item.image || `/shop-frames/${item.id}.png`}
+									alt=""
+									class="h-full w-full rounded-xl object-cover"
+									loading="eager"
+								/><img
+									src={item.image || `/shop-frames/${item.id}.png`}
+									alt=""
+									class="avatar-frame-overlay"
+									loading="eager"
+								/>
+							</div>{:else}<span class="text-xs text-zinc-400">Cosmetic</span>{/if}
 					</div>
 				</div>
 			{/each}
