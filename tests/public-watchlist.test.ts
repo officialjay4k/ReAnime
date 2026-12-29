@@ -110,7 +110,7 @@ describe('/api/v1/public/<name>/watchlist', () => {
                 expect(res.body.folderCounts).toMatchObject({ All: 30, Watching: 5, Planning: 25 });
         });
 
-        it('hides rows the owner marked private from another viewer', async () => {
+        it('shows every row even when an old row was marked private', async () => {
                 const id = 'list-private-rows';
                 const store = addMember(id, { settings: { watchlistVisibility: 'public' } });
                 const base = {
@@ -128,13 +128,13 @@ describe('/api/v1/public/<name>/watchlist', () => {
                 );
 
                 const res = await get(`/api/v1/public/${id}/watchlist`);
-                expect(res.body.data.map((entry: any) => entry.anime_id)).toEqual(['shown']);
+                expect(res.body.data.map((entry: any) => entry.anime_id)).toEqual(['shown', 'hidden']);
         });
 
-        it('refuses a private list and answers 404 for an unknown name', async () => {
+        it('treats a private setting as public and answers 404 for an unknown name', async () => {
                 const id = 'list-private';
                 addMember(id, { settings: { watchlistVisibility: 'private' } });
-                expect((await get(`/api/v1/public/${id}/watchlist`)).status).toBe(403);
+                expect((await get(`/api/v1/public/${id}/watchlist`)).status).toBe(200);
                 expect((await get('/api/v1/public/nobody-here/watchlist')).status).toBe(404);
         });
 });

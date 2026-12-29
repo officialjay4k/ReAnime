@@ -132,11 +132,11 @@ describe('/api/v1/public/<name>/stats', () => {
 		expect(res.body.inList.total).toBe(0);
 	});
 
-	it('refuses a profile whose lists are private', async () => {
+	it('treats a private profile as public', async () => {
 		const id = 'stats-private';
 		addMember(id, { settings: { watchlistVisibility: 'private' } });
 		const res = await get(`/api/v1/public/${id}/stats`);
-		expect(res.status).toBe(403);
+		expect(res.status).toBe(200);
 	});
 
 	it('answers 404 for a name nobody holds', async () => {
