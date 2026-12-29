@@ -18,6 +18,11 @@
 	let heroNode: HTMLElement | null = $state(null);
 	let advanceTimer: ReturnType<typeof setTimeout> | undefined;
 	let trailers = $state<Record<string, any>>({});
+	function goTo(next: number) {
+		playingTrailer = false;
+		zoomDone = false;
+		index = ((next % slides.length) + slides.length) % slides.length;
+	}
 	const currentTrailer = $derived(
 		slides[index]?.trailer?.id ? slides[index].trailer : trailers[slides[index]?.anime_id ?? '']
 	);
@@ -35,10 +40,10 @@
 						onError: () => {
 							trailerFailed = true;
 							playingTrailer = false;
-							setTimeout(() => (index = (index + 1) % Math.max(1, slides.length)), 1500);
+							setTimeout(() => goTo(index + 1), 1500);
 						},
 						onStateChange: (event: any) => {
-							if (event?.data === 0) index = (index + 1) % Math.max(1, slides.length);
+							if (event?.data === 0) goTo(index + 1);
 						}
 					}
 				});
@@ -108,10 +113,7 @@
 			heroVisible && currentTrailer?.site === 'youtube' && currentTrailer?.id
 		);
 		if (!heroVisible || slides.length < 2) return;
-		advanceTimer = setTimeout(
-			() => (index = (index + 1) % slides.length),
-			playingTrailer ? 180_000 : 10_000
-		);
+		advanceTimer = setTimeout(() => goTo(index + 1), playingTrailer ? 180_000 : 10_000);
 		return () => {
 			if (advanceTimer) clearTimeout(advanceTimer);
 		};
@@ -144,7 +146,7 @@
 		const width = (e.currentTarget as HTMLElement | null)?.clientWidth || 0;
 		if (cancel || !moved || !width || Math.abs(dx) < 40 || slides.length < 2) return;
 		const n = slides.length;
-		index = dx < 0 ? (index + 1) % n : (index - 1 + n) % n;
+		goTo(dx < 0 ? index + 1 : index - 1);
 	};
 
 	const swallow = (e: MouseEvent) => {
@@ -181,8 +183,7 @@
 		} catch {
 			return;
 		}
-		if (data?.event === 'onStateChange' && data?.info === 0)
-			index = (index + 1) % Math.max(1, slides.length);
+		if (data?.event === 'onStateChange' && data?.info === 0) goTo(index + 1);
 	}}
 />
 
@@ -395,7 +396,7 @@
 					aria-label="Previous slide"
 					{@attach controlGlass({})}
 					class="rounded border border-white/10 bg-black/60 p-2 text-white backdrop-blur-sm transition-colors duration-200 hover:bg-black/80"
-					onclick={() => (index = (index - 1 + slides.length) % slides.length)}
+					onclick={() => goTo(index - 1)}
 				>
 					<svg
 						xmlns="http://www.w3.org/2000/svg"
@@ -415,7 +416,7 @@
 					aria-label="Next slide"
 					{@attach controlGlass({})}
 					class="rounded border border-white/10 bg-black/60 p-2 text-white backdrop-blur-sm transition-colors duration-200 hover:bg-black/80"
-					onclick={() => (index = (index + 1) % slides.length)}
+					onclick={() => goTo(index + 1)}
 				>
 					<svg
 						xmlns="http://www.w3.org/2000/svg"
@@ -437,7 +438,7 @@
 					<button
 						aria-label="Go to {titleOf(slide, ui.romajiTitles)}"
 						class="group flex h-6 items-center px-2"
-						onclick={() => (index = i)}
+						onclick={() => goTo(i)}
 					>
 						<span
 							class="block h-1.5 rounded-full bg-white/30 transition-[width,background-color] duration-300 group-hover:bg-white/50 {i ===
