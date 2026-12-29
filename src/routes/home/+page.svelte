@@ -106,6 +106,14 @@
 			)
 			.slice(0, 20)
 	);
+	const fanRows = $derived(
+		(() => {
+			const match = pool.filter((a: any) =>
+				(a.genres ?? []).some((g: string) => g.toLowerCase() === fanTag.toLowerCase())
+			);
+			return (match.length >= 4 ? match : pool).slice(0, 20);
+		})()
+	);
 	const isekaiRows = $derived(
 		pool
 			.filter(
@@ -173,6 +181,7 @@
 	};
 
 	let fanTitle = $state('Fan Favorite Isekai');
+	let fanTag = $state('Isekai');
 	let becauseRows = $state<any[]>([]);
 	let becauseTitle = $state('');
 	onMount(async () => {
@@ -188,13 +197,29 @@
 				.filter((e) => e.anime)
 				.sort((a, b) => +new Date(b.updated_at ?? 0) - +new Date(a.updated_at ?? 0))[0];
 		if (latest?.anime) {
-			becauseRows = [latest.anime];
 			becauseTitle = `Because you watched ${titleOf(latest.anime, ui.romajiTitles)}`;
+			const recRes = await fetch(
+				`/api/v1/anime/${encodeURIComponent(latest.anime.anime_id)}/recommendations`
+			).catch(() => null);
+			const recBody = recRes && recRes.ok ? await recRes.json().catch(() => null) : null;
+			const recs = (recBody?.recommendations ?? []).filter(
+				(r: any) => r?.anime_id && r.anime_id !== latest.anime.anime_id
+			);
+			becauseRows = recs.slice(0, 20);
+			if (!becauseRows.length) becauseRows = [latest.anime];
 		}
 	});
 	onMount(() => {
 		const tags = ['Isekai', 'Romance', 'Comedy', 'Action', 'Fantasy', 'Slice of Life', 'Sci-Fi'];
-		fanTitle = `Fan Favorite ${tags[Math.floor(Math.random() * tags.length)]}`;
+		const count = (tag: string) =>
+			pool.filter((a: any) =>
+				(a.genres ?? []).some((g: string) => g.toLowerCase() === tag.toLowerCase())
+			).length;
+		const eligible = tags.filter((tag) => count(tag) >= 4);
+		fanTag = (eligible.length ? eligible : tags)[
+			Math.floor(Math.random() * (eligible.length || tags.length))
+		];
+		fanTitle = `Fan Favorite ${fanTag}`;
 	});
 
 	onMount(() => {
@@ -576,7 +601,7 @@
 				subtitle="Cold nights, warm screens"
 				rows={winterRows}
 			/>
-			<ThemedRail title={fanTitle} subtitle="Another world, another binge" rows={isekaiRows} />
+			<ThemedRail title={fanTitle} subtitle="Another world, another binge" rows={fanRows} />
 		</div>
 
 		<div class="hidden space-y-6 md:col-span-4 md:block xl:col-span-3">

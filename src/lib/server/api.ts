@@ -313,6 +313,8 @@ const cardShape = (a: Anime) => ({
  *  that made a 253-row profile payload ~1.9 MB. */
 const slimCard = (a: Anime) => ({
 	anime_id: a.anime_id,
+	clearart:
+		a.clearart || clearartFor([a.title?.english, a.title?.romaji, a.title?.user_preferred]) || '',
 	title: a.title,
 	cover_image: {
 		color: a.cover_image?.color,
