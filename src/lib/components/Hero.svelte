@@ -50,7 +50,7 @@
 	// The carousel turns itself after a few seconds, and a backdrop that is only fetched
 	// when it fades in becomes the LCP element at whatever moment it finishes loading.
 	// The second slide is warmed at low priority so the crossfade has something to show.
-	const secondBackdrop = $derived.by(() => (slides.length > 1 ? backdropOf(slides[1]) : null));
+	const warmBackdrops = $derived(slides.slice(1, 3).map(backdropOf));
 
 	const currentTrailer = $derived(
 		slides[index]?.trailer?.id ? slides[index].trailer : trailers[slides[index]?.anime_id ?? '']
@@ -270,22 +270,22 @@
 			fetchpriority="high"
 		/>
 	{/if}
-	{#if secondBackdrop?.desktop}
+	{#each warmBackdrops as backdrop (backdrop.desktop)}
 		<link
 			rel="preload"
 			as="image"
-			href={secondBackdrop.desktop}
+			href={backdrop.desktop}
 			media="(min-width: 1024px)"
 			fetchpriority="low"
 		/>
 		<link
 			rel="preload"
 			as="image"
-			href={secondBackdrop.mobile}
+			href={backdrop.mobile}
 			media="(max-width: 1023px)"
 			fetchpriority="low"
 		/>
-	{/if}
+	{/each}
 </svelte:head>
 
 <svelte:window
