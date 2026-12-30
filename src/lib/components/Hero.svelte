@@ -12,6 +12,8 @@
 	let index = $state(0);
 	let heroVisible = $state(true);
 	let playingTrailer = $state(false);
+	// Set by the trailer control; the carousel never starts a video by itself.
+	let trailerRequested = $state(false);
 	let zoomDone = $state(false);
 	let trailerFailed = $state(false);
 	let trailerFrame: HTMLIFrameElement | null = $state(null);
@@ -21,6 +23,7 @@
 	let trailers = $state<Record<string, any>>({});
 	function goTo(next: number) {
 		playingTrailer = false;
+		trailerRequested = false;
 		zoomDone = false;
 		index = ((next % slides.length) + slides.length) % slides.length;
 	}
@@ -110,8 +113,11 @@
 	$effect(() => {
 		const slide = slides[index];
 		if (advanceTimer) clearTimeout(advanceTimer);
+		// A trailer that is region-blocked paints YouTube's "Video unavailable" card
+		// across the banner, and the player script is heavier than the artwork it hides,
+		// so it is something the visitor asks for rather than a default.
 		playingTrailer = Boolean(
-			heroVisible && currentTrailer?.site === 'youtube' && currentTrailer?.id
+			trailerRequested && heroVisible && currentTrailer?.site === 'youtube' && currentTrailer?.id
 		);
 		if (!heroVisible || slides.length < 2) return;
 		advanceTimer = setTimeout(() => goTo(index + 1), playingTrailer ? 180_000 : 10_000);
@@ -329,6 +335,16 @@
 						<div
 							class="mt-4 flex items-center justify-center gap-3 sm:justify-start sm:gap-4 lg:gap-6"
 						>
+							{#if i === index && currentTrailer?.id && !playingTrailer}
+								<button
+									type="button"
+									onclick={() => (trailerRequested = true)}
+									aria-label={`Play the ${titleOf(slide, ui.romajiTitles)} trailer`}
+									class="flex items-center gap-2 rounded-full border border-white/25 bg-black/40 px-4 py-2 text-xs font-bold tracking-wider text-white/90 backdrop-blur transition hover:border-white/50 hover:text-white sm:text-sm"
+								>
+									<span aria-hidden="true">▶</span> TRAILER
+								</button>
+							{/if}
 							<button
 								type="button"
 								onclick={() => goto(`/watch/${slide.anime_id}`)}
