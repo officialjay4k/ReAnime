@@ -150,6 +150,9 @@
 			if (!xmas.enabled && !xmas.hintSeen && neverChose() && xmasBtn?.getClientRects().length) {
 				xmas.markHintSeen();
 				tipOpen = true;
+				// A hint that outlives its welcome ends up sitting on top of a filter or a
+				// carousel arrow, so it closes itself.
+				tipTimer = setTimeout(() => (tipOpen = false), 9000);
 			}
 		}, 2500);
 		return () => clearTimeout(tipTimer);
@@ -841,6 +844,22 @@
 </header>
 
 <style>
+	/* The hint used to hang straight under the snowflake button, where it covered a
+	   filter dropdown on search and the carousel arrows on home. Docked bottom-right
+	   it floats over empty page margin instead, clear of every control. */
+	.xt-tip.is-docked {
+		position: fixed;
+		right: 1rem;
+		bottom: calc(3.75rem + env(safe-area-inset-bottom, 0px));
+		top: auto;
+		left: auto;
+		max-width: min(20rem, calc(100vw - 2rem));
+		z-index: 10210;
+	}
+	.xt-tip.is-docked .xt-tip-pointer {
+		display: none;
+	}
+
 	/* Pill search bar. The shared focus-visible rule resets a control's radius to
 	 * 6px, so the radius is pinned here for both resting and focused states. */
 	.header-search,

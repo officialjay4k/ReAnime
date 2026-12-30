@@ -505,4 +505,10 @@
 	:global(.sb)::-webkit-scrollbar {
 		display: none;
 	}
+
+	/* The chat bar is fixed along the bottom edge, so the rail's own footer needs the
+	   same clearance the page content gets or its last row hides behind the bar. */
+	:global(.sb) {
+		padding-bottom: 3.5rem;
+	}
 </style>
