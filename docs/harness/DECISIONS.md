@@ -2569,3 +2569,13 @@ timer, no blur fill and no art upscaling.
   scripts/fixture-harness/vite.config.ts`, port 12005), which mounts components with
   fixture props and stubs `$app/*`. The database stays frozen; no page load in this
   pass touched it.
+
+## 2026-12-16 — session loss: client-side truth, not a new token format
+
+Sessions looked lost because the client treated *any* failed `GET /api/v1/user` as "nobody",
+then cached that answer in the guest probe, which refuses account calls without a request.
+Rewriting the cookie as a signed, stateless token would have hidden the same bug behind a new
+credential and made sign-out non-revocable, so the fix stays at the client: only 401/403 ends a
+session, transient failures retry three times, a blocked call asks the server again, and the
+loader's null never overrides a member the client already holds (a cold isolate can genuinely
+fail to reach the session row).

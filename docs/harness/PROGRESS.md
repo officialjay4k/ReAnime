@@ -6579,3 +6579,16 @@ Gates: `tsc` 0 errors, `svelte-check` 0 errors, `vitest` 732 passed / 113 files,
   under the 0.1 "good" threshold; the fix would be font metrics or a reserved
   height, both of which trade against the design, so it is logged rather than
   patched.
+
+## Night run (owner asleep) — what changed
+
+- **Nothing renders while you scroll.** Rows had `content-visibility:auto` and posters were
+  `loading="lazy"`, so the page assembled itself as you scrolled and off-screen cards stayed
+  grey until hover. Rows are always rendered; posters load eagerly at low priority.
+- **A failed read is not a sign-out.** `refresh()` cleared the member on any error, and the
+  guest probe then refused every account call without asking the server, so a tab switch or a
+  VPN hop left the tab signed out until reload. Only 401/403 ends a session now, transient
+  failures retry, a blocked call asks once more, and sign-out clears the store itself.
+- **Home rails have content.** Upcoming was filtered by the rule that removes every unreleased
+  status; because-you-watched fell back to the seed title because the empty rail answered under
+  `data`; the winter rail grepped the sixty on-screen titles for the word "winter".
