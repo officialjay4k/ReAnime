@@ -309,10 +309,14 @@
 		justify-content: center;
 		gap: 0.4rem;
 	}
+	/* Two zones share one star, so the star box is 48px wide for each zone to reach the
+	   24px minimum target. The painted star stays 24px and is centred in the box. */
 	.ar-star {
 		position: relative;
-		width: 1.5rem;
-		height: 1.5rem;
+		display: grid;
+		place-items: center;
+		width: 3rem;
+		height: 3rem;
 	}
 	/* 24px like the reference. On touch the half-star targets reach 44px without
 	   changing the painted size. */
@@ -325,12 +329,18 @@
 	}
 	.ar-fill {
 		position: absolute;
-		inset: 0;
+		top: 50%;
+		left: 50%;
+		width: 1.5rem;
+		height: 1.5rem;
+		transform: translate(-50%, -50%);
 		display: block;
 		filter: drop-shadow(0 0 5px rgba(251, 191, 36, 0.4));
 	}
+	/* Half a star covers the left half of the painted star, not of the 48px box. */
 	.ar-fill-half {
-		width: 50%;
+		width: 0.75rem;
+		transform: translate(-100%, -50%);
 		overflow: hidden;
 	}
 	.ar-zone {
@@ -348,22 +358,18 @@
 	.ar-zone-r {
 		right: 0;
 	}
-	/* On touch the half-star targets grow to 44px tall; the painted star stays 24px. */
+	/* On touch the painted star grows with its 48px box; the targets are already 24x48. */
 	@media (pointer: coarse) {
-		/* Two zones share one star, so the star has to be 48px wide for each zone to
-		   reach the 24px minimum target. The painted star scales with it, which is no
-		   loss on a phone. */
-		.ar-star {
-			width: 3rem;
-			height: 3rem;
-		}
 		.ar-star :global(svg) {
 			width: 3rem;
 			height: 3rem;
 		}
-		.ar-zone {
-			top: -4px;
-			bottom: -4px;
+		.ar-fill {
+			width: 3rem;
+			height: 3rem;
+		}
+		.ar-fill-half {
+			width: 1.5rem;
 		}
 	}
 	.ar-caption {
