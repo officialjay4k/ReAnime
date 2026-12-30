@@ -10,6 +10,13 @@
 	let { slides = [] }: { slides: AnimeCardData[] } = $props();
 
 	let index = $state(0);
+	// The first backdrop is the largest paint on the page, so it must land at once: a
+	// 700 ms fade up from zero is what the browser counts as the LCP. The transition
+	// arms after the first frame, where it serves slide changes.
+	let settled = $state(false);
+	onMount(() => {
+		requestAnimationFrame(() => (settled = true));
+	});
 	let heroVisible = $state(true);
 	let playingTrailer = $state(false);
 	// Set by the trailer control; the carousel never starts a video by itself.
@@ -261,7 +268,7 @@
 					class:is-active={i === index}
 					style="--art: {warm(i) ? `url(${backdrop(anime)})` : 'none'}; opacity: {i === index
 						? 1
-						: 0}; transition: opacity 700ms ease-in-out;"
+						: 0}; transition: {settled ? 'opacity 700ms ease-in-out' : 'none'};"
 					aria-hidden={i !== index}
 				>
 					<div
@@ -275,7 +282,9 @@
 					class="hero-art hero-art--mobile absolute inset-0 bg-cover"
 					style="--art: {warm(i)
 						? `url(${tmdb(anime.banner_image, 'w780') || anime.cover_image?.extra_large || hires(anime.cover_image?.large) || backdrop(anime)})`
-						: 'none'}; opacity: {i === index ? 1 : 0}; transition: opacity 700ms ease-in-out;"
+						: 'none'}; opacity: {i === index ? 1 : 0}; transition: {settled
+						? 'opacity 700ms ease-in-out'
+						: 'none'};"
 					aria-hidden="true"
 				>
 					<div class="absolute inset-0 bg-gradient-to-t from-black via-black/70 to-black/30"></div>
