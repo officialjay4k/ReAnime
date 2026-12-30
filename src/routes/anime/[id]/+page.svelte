@@ -594,17 +594,6 @@
 						</div>
 
 						<div class="relative">
-							{#if !readMore && description.length > 220}
-								<div
-									class="absolute top-0 z-30 flex h-full w-full items-end justify-center bg-gradient-to-b from-transparent to-black to-95% transition duration-500 ease-[cubic-bezier(0.25,1,0.5,1)] opacity-100"
-								>
-									<button
-										type="button"
-										class="w-full py-1 text-center font-bold text-gray-200"
-										onclick={() => (readMore = true)}>Read More</button
-									>
-								</div>
-							{/if}
 							<div
 								class="relative overflow-hidden transition-[max-height] duration-500 ease-[cubic-bezier(0.25,1,0.5,1)]"
 								style="max-height: {readMore ? '4000px' : `${DESCRIPTION_LIMIT}px`}"
@@ -616,7 +605,20 @@
 										{description}
 									</p>
 								</div>
+								{#if !readMore && description.length > 220}
+									<div
+										class="pointer-events-none absolute inset-x-0 bottom-0 z-30 h-12 bg-gradient-to-b from-transparent to-black"
+										aria-hidden="true"
+									></div>
+								{/if}
 							</div>
+							{#if !readMore && description.length > 220}
+								<button
+									type="button"
+									class="mx-auto mt-1 w-full py-1 text-center text-sm font-bold text-gray-200"
+									onclick={() => (readMore = true)}>Read More</button
+								>
+							{/if}
 							{#if readMore}
 								<button
 									type="button"
