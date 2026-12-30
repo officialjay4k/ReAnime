@@ -519,6 +519,9 @@
   .pb-\[295px\] {
     padding-bottom: 295px;
   }
+  .pb-\[calc\(8\.5rem\+env\(safe-area-inset-bottom\)\)\] {
+    padding-bottom: calc(8.5rem + env(safe-area-inset-bottom));
+  }
   .pb-px {
     padding-bottom: 1px;
   }

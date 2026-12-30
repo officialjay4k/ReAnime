@@ -457,7 +457,6 @@
 						>
 							<a
 								href={`/@${p.name}`}
-								aria-label={`${p.name} profile`}
 								class="podium-card relative group rounded-xl md:rounded-2xl overflow-hidden flex flex-col items-center justify-between gap-1.5 py-2.5 md:py-4 px-1 md:px-4 transition duration-500 hover:scale-[1.03] hover:-translate-y-2 aspect-[3/4] border-[1.5px] md:border-[3px] {tone[
 									p.rank
 								].border} bg-gradient-to-b from-[#151515] {tone[p.rank].bg} {tone[p.rank].shadow}"

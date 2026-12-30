@@ -1399,7 +1399,7 @@
 						</div>
 					</div>
 				{/if}
-				<div class="section-inner c-vqvdfg" aria-hidden={!signedIn}>
+				<div class="section-inner c-vqvdfg" aria-hidden={!signedIn} inert={!signedIn}>
 					<h1 class="section-heading animate-fade-in-up c-vqvdfg" style="animation-delay: 100ms;">
 						Preferences
 					</h1>
@@ -1937,7 +1937,7 @@
 						</div>
 					</div>
 				{/if}
-				<div class="section-inner c-vqvdfg" aria-hidden={!signedIn}>
+				<div class="section-inner c-vqvdfg" aria-hidden={!signedIn} inert={!signedIn}>
 					<div class="sync-heading-row animate-fade-in-up c-vqvdfg" style="animation-delay: 100ms;">
 						<h1 class="section-heading c-vqvdfg" style="margin-bottom: 0;">Sync</h1>
 						<div class="relative inline-block c-vqvdfg">
@@ -2289,7 +2289,7 @@
 						</div>
 					</div>
 				{/if}
-				<div class="section-inner c-vqvdfg" aria-hidden={!signedIn}>
+				<div class="section-inner c-vqvdfg" aria-hidden={!signedIn} inert={!signedIn}>
 					<h1 class="section-heading animate-fade-in-up c-vqvdfg" style="animation-delay: 100ms;">
 						Security
 					</h1>

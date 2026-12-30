@@ -560,3 +560,9 @@ a:active,
 		transform: none;
 	}
 }
+
+/* The reference paints the mobile status line #6f7683, which is 4.0:1 on the
+ * delayed card's tint. One shade lighter clears 4.5:1. */
+.is-delayed .status-mobile span {
+        color: #9aa1ad;
+}

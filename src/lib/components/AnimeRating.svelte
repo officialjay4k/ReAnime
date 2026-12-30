@@ -347,9 +347,20 @@
 	}
 	/* On touch the half-star targets grow to 44px tall; the painted star stays 24px. */
 	@media (pointer: coarse) {
+		/* Two zones share one star, so the star has to be 48px wide for each zone to
+		   reach the 24px minimum target. The painted star scales with it, which is no
+		   loss on a phone. */
+		.ar-star {
+			width: 3rem;
+			height: 3rem;
+		}
+		.ar-star :global(svg) {
+			width: 3rem;
+			height: 3rem;
+		}
 		.ar-zone {
-			top: -10px;
-			bottom: -10px;
+			top: -4px;
+			bottom: -4px;
 		}
 	}
 	.ar-caption {
