@@ -6648,3 +6648,20 @@ Gates: `tsc` 0 errors, `svelte-check` 0 errors, `vitest` 732 passed / 113 files,
 - Next: signed-in routes still unaudited — the deployment has no account we may
   use, and signup stops at a CAPTCHA by design.
 - Skipped: WebKit smoke (no root to install `libmanette`/`libenchant`/`libGLESv2`).
+
+## Verification pass
+
+- Done: axe on 26 routes x 2 viewports (1440, 390) against production — 0
+  findings of any severity. The one serious finding (rating half-stars 12 px
+  wide on a fine pointer) is fixed: 48 px star box, 24 px painted star, zones
+  measure 24x48 on the live page.
+- Done: Lighthouse mobile on `/home` — a11y 100, SEO 100, best practices 96
+  (the deliberate guest session probe 401), perf 45-51 across runs, CLS 0.051.
+  LCP ~15 s is the rotating hero and is structural; warming the next backdrops
+  did not move it, and the reasons are written up in the addendum.
+- Done: keyboard pass on `/home` at 1440 — 22 stops, sane order (skip link,
+  logo, search, language, theme, banner, sign in, nav, hero controls), visible
+  ring on every one, no duplicate logo link.
+- Next: nothing outstanding for public routes. Signed-in surfaces remain
+  unaudited: the deployment has two real accounts and no test account we may
+  use, and signup is CAPTCHA-gated by design.
