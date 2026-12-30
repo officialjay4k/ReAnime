@@ -2543,6 +2543,15 @@
 </div>
 
 <style>
+	/* The sign-in veil dims whatever sits behind it, and it used to take the section
+	   title with it: a blurred heading reads as a broken render rather than a lock.
+	   The mask keeps the top strip out of the effect, so only the form ghosts out. */
+	:global(.login-overlay-wrap) {
+		background: rgba(10, 10, 10, 0.62);
+		-webkit-mask-image: linear-gradient(to bottom, transparent 0 96px, #000 96px);
+		mask-image: linear-gradient(to bottom, transparent 0 96px, #000 96px);
+	}
+
 	:global(body.has-settings-tabs) {
 		height: 100dvh;
 		overflow: hidden;
