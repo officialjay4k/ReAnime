@@ -174,6 +174,24 @@
 			null
 	);
 
+	let probedKey = '';
+	$effect(() => {
+		const key = `${anime?.anime_id ?? ''}:${epNumber}:${lang}`;
+		if (probedKey === key || server || !servers.length) return;
+		probedKey = key;
+		void (async () => {
+			for (const entry of servers.filter(
+				(row: any) => (row.language ?? 'sub') === lang && row.hls
+			)) {
+				const id = await probeSource(entry);
+				if (id) {
+					if (id !== activeServerId) pickSource(lang, id);
+					return;
+				}
+			}
+		})();
+	});
+
 	// The row the URL (or a click) named is the one that must read as active, even while the
 	// resolver is still filling the others: `?server=HD-6` highlights HD-6 the moment that row
 	// exists. Only when the named id never appears does the highlight follow the picture, so a
