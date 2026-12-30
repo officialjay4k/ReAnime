@@ -255,16 +255,21 @@
 					? 'backface-hidden'
 					: ''} {flipped ? 'pointer-events-none' : ''}"
 			>
-				<img
-					src={hires(anime.cover_image.large)}
-					srcset={coverSrcset(anime.cover_image)}
-					sizes="(max-width: 480px) 46vw, (max-width: 768px) 31vw, (max-width: 1280px) 23vw, 200px"
-					alt={title}
-					class="h-full w-full object-cover transition-[opacity,filter] duration-300 opacity-100 group-hover:blur-[3px] group-hover:brightness-90"
-					loading="lazy"
-					decoding="async"
-					use:posterFallback={anime.cover_image.medium}
-				/>
+				<!-- A phone card is about 180 px wide and the 600 px PNG behind it can
+				     be half a megabyte; the 230 px rendition is a third of that. -->
+				<picture>
+					<source media="(max-width: 640px)" srcset={hires(anime.cover_image.medium)} />
+					<img
+						src={hires(anime.cover_image.large)}
+						srcset={coverSrcset(anime.cover_image)}
+						sizes="(max-width: 480px) 46vw, (max-width: 768px) 31vw, (max-width: 1280px) 23vw, 200px"
+						alt={title}
+						class="h-full w-full object-cover transition-[opacity,filter] duration-300 opacity-100 group-hover:blur-[3px] group-hover:brightness-90"
+						loading="lazy"
+						decoding="async"
+						use:posterFallback={anime.cover_image.medium}
+					/>
+				</picture>
 
 				{#if !showRemove}
 					<div
