@@ -2579,3 +2579,13 @@ credential and made sign-out non-revocable, so the fix stays at the client: only
 session, transient failures retry three times, a blocked call asks the server again, and the
 loader's null never overrides a member the client already holds (a cold isolate can genuinely
 fail to reach the session row).
+
+## A scrim that never turns off
+
+The header's side gradients fade to nothing at the top of the page, which is the
+reference's behaviour and looks right over its dark artwork. Our spotlight can
+pick a bright poster, and on a 390px phone the menu and search icons then vanish
+into it — the screenshot showed an orange hero with no visible hamburger.
+Rather than re-tune every hero, the header keeps a soft top scrim (black 60% at
+the top edge, gone by 88px). It is invisible over dark artwork and only matters
+where the icons would otherwise be lost.

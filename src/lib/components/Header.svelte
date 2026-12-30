@@ -237,6 +237,12 @@
 	class="hdr fixed top-0 right-0 left-0 z-[10000] rounded-b-[28px] border-0 shadow-[0_10px_40px_rgba(0,0,0,0.25)] c-1xr3cp0 with-rail"
 	style="--hdr-line: transparent; --hdr-rail: 4rem; border: 0 !important; border-bottom: 0 !important;"
 >
+	<!-- A soft scrim that never turns off. The side gradients below fade out at the
+                     top of the page, and hero artwork can be bright enough that the menu and
+                     search icons disappear into it. -->
+	<div
+		class="pointer-events-none absolute inset-x-0 top-0 z-[-3] h-[5.5rem] bg-gradient-to-b from-black/60 via-black/20 to-transparent"
+	></div>
 	<!-- Scroll-driven opacity sits on a wrapper: writing `style` on the glass host
 		     would rewrite the attribute and wipe the material's inline styles. -->
 	<div class="absolute inset-0 z-[-1]" style="opacity: {depth};">
