@@ -285,7 +285,7 @@
 			<NoticeBanner notice={data.notice} />
 
 			{#if continueRows.length}
-				<section class="lazy-row">
+				<section>
 					<div class="mb-5 flex items-center justify-between">
 						<div class="flex items-center gap-3">
 							<div class="h-6 w-1 rounded-full bg-primary"></div>
@@ -395,7 +395,7 @@
 					/>{/if}
 			{/if}
 
-			<section class="lazy-row">
+			<section>
 				<div class="mb-5 flex items-center justify-between">
 					<div class="flex items-center gap-3">
 						<div class="h-6 w-1 rounded-full bg-primary"></div>
@@ -458,7 +458,7 @@
 				</div>
 			</section>
 
-			<section class="lazy-row">
+			<section>
 				<div class="mb-5 flex items-center justify-between">
 					<div class="flex items-center gap-3">
 						<div class="h-6 w-1 rounded-full bg-primary"></div>
@@ -514,7 +514,7 @@
 				<AnimeRows rows={freshRows} />
 			</section>
 
-			<section class="lazy-row">
+			<section>
 				<div class="mb-5 flex items-center justify-between">
 					<div class="flex items-center gap-3">
 						<div class="h-6 w-1 rounded-full bg-primary"></div>
@@ -722,14 +722,3 @@
 		if (target) void removeContinue(target.id);
 	}}
 />
-
-<style>
-	/* Poster rows below the fold are laid out when they come near the viewport
-	   rather than during the first render, which is where most of this page's
-	   style and layout time goes. The estimate is a two-line row of posters;
-	   Chrome swaps in the measured height once the row has been on screen. */
-	.lazy-row {
-		content-visibility: auto;
-		contain-intrinsic-size: auto 700px;
-	}
-</style>
