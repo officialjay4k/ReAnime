@@ -27,6 +27,20 @@
 		zoomDone = false;
 		index = ((next % slides.length) + slides.length) % slides.length;
 	}
+	// The first backdrop is the largest thing on the page, and a CSS background is only
+	// discovered after the stylesheet resolves. Naming it here lets the browser start
+	// the download while it is still parsing the document.
+	const firstBackdrop = $derived.by(() => {
+		const banner = slides[0]?.banner_image;
+		const mobile =
+			tmdb(banner, 'w780') ||
+			slides[0]?.cover_image?.extra_large ||
+			hires(slides[0]?.cover_image?.large) ||
+			'';
+		const desktop = tmdb(banner, 'w1280') || mobile;
+		return { mobile, desktop };
+	});
+
 	const currentTrailer = $derived(
 		slides[index]?.trailer?.id ? slides[index].trailer : trailers[slides[index]?.anime_id ?? '']
 	);
@@ -194,6 +208,25 @@
 		return i === index || i === (index + 1) % n;
 	};
 </script>
+
+<svelte:head>
+	{#if firstBackdrop.desktop}
+		<link
+			rel="preload"
+			as="image"
+			href={firstBackdrop.desktop}
+			media="(min-width: 1024px)"
+			fetchpriority="high"
+		/>
+		<link
+			rel="preload"
+			as="image"
+			href={firstBackdrop.mobile}
+			media="(max-width: 1023px)"
+			fetchpriority="high"
+		/>
+	{/if}
+</svelte:head>
 
 <svelte:window
 	onmessage={(e) => {

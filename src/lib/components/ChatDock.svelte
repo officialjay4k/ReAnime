@@ -406,42 +406,47 @@
 			<div class="gc-inner c-87anbi" class:has-mini={mini && radio}>
 				<div class="gc-main c-87anbi">
 					<div class="gc-log c-87anbi" bind:this={scroller}>
-						{#each messages as m, __key (m.id + ':' + __key)}
-							<div class="gc-msg c-87anbi" class:is-flash={flashIds.includes(String(m.id))}>
-								<div class="gc-av c-87anbi">
-									<span class="gc-av-fb c-87anbi">{(m.name || '?').slice(0, 1).toUpperCase()}</span>
-									{#if m.avatar}
-										<img
-											src={m.avatar}
-											alt=""
-											loading="eager"
-											class="gc-av-img c-87anbi"
-											onerror={(e) => (e.currentTarget as HTMLImageElement).remove()}
-										/>
-									{/if}
-									{#if FRAME_ART[m.frame ?? '']}
-										<img
-											src={FRAME_ART[m.frame ?? '']}
-											alt=""
-											aria-hidden="true"
-											loading="eager"
-											class="gc-av-frame c-87anbi"
-										/>
-									{/if}
-								</div>
-								<div class="gc-msg-body c-87anbi">
-									<div class="gc-who c-87anbi">
-										<span
-											class="rn c-87anbi {m.rn_class ?? ''}"
-											style="--user-color: {m.color}; --rn-delay: {m.rn_delay ?? '0s'}"
-											>{m.name}</span
+						<!-- Rows carry avatars, and an avatar can be megabytes; the panel is hidden until it is opened. -->
+						{#if open}
+							{#each messages as m, __key (m.id + ':' + __key)}
+								<div class="gc-msg c-87anbi" class:is-flash={flashIds.includes(String(m.id))}>
+									<div class="gc-av c-87anbi">
+										<span class="gc-av-fb c-87anbi"
+											>{(m.name || '?').slice(0, 1).toUpperCase()}</span
 										>
-										<span class="gc-time c-87anbi">{timeOf(m.at)}</span>
+										{#if m.avatar}
+											<img
+												src={m.avatar}
+												alt=""
+												loading="eager"
+												class="gc-av-img c-87anbi"
+												onerror={(e) => (e.currentTarget as HTMLImageElement).remove()}
+											/>
+										{/if}
+										{#if FRAME_ART[m.frame ?? '']}
+											<img
+												src={FRAME_ART[m.frame ?? '']}
+												alt=""
+												aria-hidden="true"
+												loading="eager"
+												class="gc-av-frame c-87anbi"
+											/>
+										{/if}
 									</div>
-									<p class="gc-text c-87anbi">{m.text}</p>
+									<div class="gc-msg-body c-87anbi">
+										<div class="gc-who c-87anbi">
+											<span
+												class="rn c-87anbi {m.rn_class ?? ''}"
+												style="--user-color: {m.color}; --rn-delay: {m.rn_delay ?? '0s'}"
+												>{m.name}</span
+											>
+											<span class="gc-time c-87anbi">{timeOf(m.at)}</span>
+										</div>
+										<p class="gc-text c-87anbi">{m.text}</p>
+									</div>
 								</div>
-							</div>
-						{/each}
+							{/each}
+						{/if}
 						{#if !messages.length}
 							<p class="gc-idle c-87anbi">
 								{settled
