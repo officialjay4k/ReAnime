@@ -25,15 +25,6 @@
 	// The hero paints its banner as a CSS background, so the browser only finds it
 	// after the stylesheet and markup are parsed. Preloading the first slide's art
 	// is the difference between a 2 s and a 20 s LCP on a throttled phone.
-	const heroArt = $derived.by(() => {
-		const slide = (page.data as any).hero?.[0] ?? (page.data as any).homeData?.trending?.[0];
-		if (!slide) return { mobile: '', desktop: '' };
-		const cover = slide.cover_image?.extra_large || hires(slide.cover_image?.large) || '';
-		const banner = slide.banner_image
-			? tmdb(slide.banner_image, 'original')
-			: cover || hires(slide.cover_image?.large);
-		return { mobile: cover || banner, desktop: banner };
-	});
 
 	type Row = { data: any[]; next_cursor: string | null; has_more: boolean };
 
@@ -278,24 +269,6 @@
 
 <svelte:head>
 	<title>Watch Latest Anime Episodes Free in HD | CloudHub</title>
-	{#if heroArt.mobile}
-		<link
-			rel="preload"
-			as="image"
-			href={heroArt.mobile}
-			media="(max-width: 639px)"
-			fetchpriority="high"
-		/>
-	{/if}
-	{#if heroArt.desktop}
-		<link
-			rel="preload"
-			as="image"
-			href={heroArt.desktop}
-			media="(min-width: 640px)"
-			fetchpriority="high"
-		/>
-	{/if}
 	<meta
 		name="description"
 		content="Watch free anime online in HD. Stream the latest seasonal hits, classic series, and everything in between — with no ads, no clutter, just anime."
