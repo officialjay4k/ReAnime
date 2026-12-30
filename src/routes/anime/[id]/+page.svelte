@@ -286,6 +286,11 @@
 		}
 	}
 
+	// Cast and recommendations are upstream lookups that answer in seconds. Holding
+	// them for the session makes a return visit to a title instant instead of slow.
+	const castMemo = new Map<string, { characters: any[]; languages: string[] }>();
+	const recsMemo = new Map<string, any[]>();
+
 	// A move to another title reuses this component, so anything fetched for the
 	// last one has to be dropped or the new page shows the old show's cast and rail.
 	let loadedFor = $state('');
@@ -307,11 +312,19 @@
 	async function loadCast() {
 		if (castLoaded || !anime) return;
 		castLoaded = true;
+		const memo = castMemo.get(anime.anime_id);
+		if (memo) {
+			characters = memo.characters;
+			languages = memo.languages;
+			if (languages.length && !languages.includes(language)) language = languages[0];
+			return;
+		}
 		const res = await fetch(`/api/v1/anime/${anime.anime_id}/characters`).catch(() => null);
 		if (res?.ok) {
 			const body = await res.json();
 			characters = body.characters ?? [];
 			languages = body.languages ?? [];
+			castMemo.set(anime.anime_id, { characters, languages });
 			if (languages.length && !languages.includes(language)) language = languages[0];
 		}
 	}
@@ -319,10 +332,16 @@
 	async function loadRecs() {
 		if (recsLoaded || !anime) return;
 		recsLoaded = true;
+		const memo = recsMemo.get(anime.anime_id);
+		if (memo) {
+			recommendations = memo;
+			return;
+		}
 		const res = await fetch(`/api/v1/anime/${anime.anime_id}/recommendations`).catch(() => null);
 		if (res?.ok) {
 			const body = await res.json();
 			recommendations = body.recommendations ?? [];
+			recsMemo.set(anime.anime_id, recommendations);
 		}
 	}
 
