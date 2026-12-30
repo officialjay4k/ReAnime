@@ -564,5 +564,18 @@ a:active,
 /* The reference paints the mobile status line #6f7683, which is 4.0:1 on the
  * delayed card's tint. One shade lighter clears 4.5:1. */
 .is-delayed .status-mobile span {
-        color: #9aa1ad;
+	color: #9aa1ad;
+}
+
+/* The header ships two logo links, one plain and one seasonal. Hiding only the
+ * picture left an empty 44px anchor beside the logo: a second focus stop and a
+ * tap target overlapping the real one. Gate the anchors instead. */
+.logo-anchor-xmas {
+	display: none;
+}
+html.xmas .logo-anchor-xmas {
+	display: flex;
+}
+html.xmas .logo-anchor-plain {
+	display: none;
 }
