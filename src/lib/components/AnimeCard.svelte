@@ -92,6 +92,20 @@
 	let titleEl = $state<HTMLElement | null>(null);
 	let marquee = $state(false);
 	let overflowPx = $state(0);
+	let previewing = $state(false);
+	let previewTimer: ReturnType<typeof setTimeout> | undefined;
+	const previewId = $derived(String((anime as any)?.trailer?.id ?? ''));
+	function startPreview() {
+		measure();
+		if (!previewId) return;
+		clearTimeout(previewTimer);
+		previewTimer = setTimeout(() => (previewing = true), 650);
+	}
+	function stopPreview() {
+		clearTimeout(previewTimer);
+		previewing = false;
+		marquee = false;
+	}
 
 	function formatDuration(value: unknown): string {
 		const text = String(value ?? '').trim();
