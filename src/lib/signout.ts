@@ -1,4 +1,5 @@
 import { invalidateAll } from '$app/navigation';
+import { session } from '$lib/stores/session.svelte';
 
 /**
  * One sign-out for every button on the site.
@@ -47,6 +48,9 @@ export async function signOut(): Promise<void> {
 	if (typeof document === 'undefined') return;
 	const node = overlay();
 	await fetch('/api/v1/auth/logout', { method: 'POST', credentials: 'include' }).catch(() => null);
+	// Drop the client's copy before anything re-renders: the header reads this store,
+	// and the loader's null only lands on the next navigation.
+	session.clear();
 	await invalidateAll();
 	window.location.assign('/');
 }

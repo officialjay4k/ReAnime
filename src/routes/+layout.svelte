@@ -18,7 +18,7 @@
 	import IconSprite from '$lib/components/IconSprite.svelte';
 	import { ui, inbox } from '$lib/stores/app.svelte';
 	import { session } from '$lib/stores/session.svelte';
-	import { bindGuestProbe } from '$lib/api';
+	import { bindGuestProbe, bindGuestRecovery } from '$lib/api';
 	import { initAppearance } from '$lib/appearance';
 	import type { Snippet } from 'svelte';
 	import { onMount } from 'svelte';
@@ -65,6 +65,9 @@
 	// A known guest is answered locally; otherwise every card that wants account
 	// state costs a 401 and a red console line on each page.
 	bindGuestProbe(() => session.ready && !session.user);
+	// The probe is an answer, not a fact: a failed refresh or a sign-in made in
+	// another tab leaves it stale. When it blocks a call, ask the server once more.
+	bindGuestRecovery(() => void session.refresh());
 	$effect(() => {
 		// Signed out, `refresh()` can only ever return 401; the loader already said
 		// so. Signed in, it keeps XP and level counters current.

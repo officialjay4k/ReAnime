@@ -12,24 +12,43 @@ class Session {
 	ready = $state(false);
 
 	hydrate(user: any) {
-		// A guest is a known state too: without this the client asked
-		// `GET /api/v1/user` on every signed-out page and collected a 401.
+		// The loader is the first paint, not the last word: a cold isolate can fail to reach
+		// the session row and answer "nobody" for a member who is signed in. A null from the
+		// loader therefore never removes a member the client already has -- `refresh()` ends a
+		// session only when the server says 401, and sign-out clears this store itself.
 		if (!this.ready) {
 			this.user = user ?? null;
 			this.ready = true;
-		} else if (user && !this.user) {
+		} else if (user) {
 			this.user = user;
 		}
 	}
 
 	async refresh() {
 		if (!browser) return;
-		try {
-			const res = await get<{ success: boolean; user: any }>('/api/v1/user');
-			this.user = res.user ?? null;
-		} catch {
-			this.user = null;
+		// Only the server may end a session. A dropped request, a gateway error page or a
+		// 5xx used to fall into the same `catch` as a real 401 and blank the member out,
+		// which is what made a tab switch or a VPN hop look like a sign-out.
+		let attempt = 0;
+		while (attempt < 3) {
+			try {
+				const res = await get<{ success: boolean; user: any }>('/api/v1/user');
+				this.user = res?.user ?? null;
+				this.ready = true;
+				return;
+			} catch (err) {
+				const status = (err as { status?: number })?.status;
+				if (status === 401 || status === 403) {
+					this.user = null;
+					this.ready = true;
+					return;
+				}
+				attempt++;
+				if (attempt < 3) await new Promise((r) => setTimeout(r, 300 * attempt));
+			}
 		}
+		// Three failed reads in a row say nothing about the cookie, so the member stays as
+		// they were and the next interaction tries again.
 		this.ready = true;
 	}
 

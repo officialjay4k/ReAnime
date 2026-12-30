@@ -21,9 +21,26 @@ const SESSION_ONLY = [
 ];
 
 let guestProbe: () => boolean = () => false;
+let guestRecovery: (() => void) | null = null;
 
 export function bindGuestProbe(fn: () => boolean) {
 	guestProbe = fn;
+}
+
+/**
+ * Called when the guest probe blocks a call. The probe is a cached answer, so it can
+ * be wrong after a failed refresh or a network blip; letting the shell ask the server
+ * again is what keeps a signed-in tab from staying signed out until a reload.
+ */
+export function bindGuestRecovery(fn: () => void) {
+	guestRecovery = fn;
+}
+
+let recoveryAt = 0;
+function askForRecovery() {
+	if (!guestRecovery || Date.now() - recoveryAt < 3_000) return;
+	recoveryAt = Date.now();
+	guestRecovery();
 }
 
 const isSessionOnly = (path: string) =>
@@ -33,6 +50,7 @@ const isSessionOnly = (path: string) =>
 
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
 	if (guestProbe() && isSessionOnly(path)) {
+		askForRecovery();
 		const err: ApiError = { status: 401, message: 'Sign in required' };
 		throw err;
 	}
@@ -46,7 +64,14 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
 		...init
 	});
 	const text = await res.text();
-	const data = text ? JSON.parse(text) : null;
+	// A gateway error page is HTML, not JSON; letting JSON.parse throw here turned a
+	// 502 into "signed out" for every caller that caught it.
+	let data: any = null;
+	try {
+		data = text ? JSON.parse(text) : null;
+	} catch {
+		data = null;
+	}
 	if (!res.ok) {
 		const err: ApiError = {
 			status: res.status,
