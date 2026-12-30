@@ -2,7 +2,7 @@
 	import { plainText } from '$lib/utils/text';
 	import { hires, tmdb } from '$lib/img';
 	import { titleOf, type AnimeCardData } from '$lib/api';
-	import { ui } from '$lib/stores/app.svelte';
+	import { toasts, ui } from '$lib/stores/app.svelte';
 	import { goto } from '$app/navigation';
 	import { controlGlass } from '$lib/glass';
 	import { onMount } from 'svelte';
@@ -22,7 +22,6 @@
 	// Set by the trailer control; the carousel never starts a video by itself.
 	let trailerRequested = $state(false);
 	let zoomDone = $state(false);
-	let trailerFailed = $state(false);
 	let trailerFrame: HTMLIFrameElement | null = $state(null);
 	let ytPlayer: any = null;
 	let heroNode: HTMLElement | null = $state(null);
@@ -55,6 +54,31 @@
 	$effect(() => {
 		if (!playingTrailer || !trailerFrame) return;
 		let cancelled = false;
+		// Some trailers are region-locked or embedding-disabled, and YouTube then paints
+		// its own error page inside the frame instead of firing onError. If the player has
+		// not reached playing or buffering shortly after boot, treat it as unplayable
+		// rather than leaving that page behind our copy. A player that has not even been
+		// built yet gets one reprieve, because the IFrame API may still be downloading.
+		let watchdog: ReturnType<typeof setTimeout> | undefined;
+		const watch = (reprieves: number) => {
+			watchdog = setTimeout(() => {
+				if (cancelled) return;
+				if (!ytPlayer) {
+					if (reprieves > 0) return watch(reprieves - 1);
+				}
+				const state = ytPlayer?.getPlayerState?.();
+				if (state === 1 || state === 3) return;
+				cancelled = true;
+				playingTrailer = false;
+				toasts.push(
+					'Trailer unavailable',
+					'That trailer will not play here — moving to the next title.',
+					'error'
+				);
+				goTo(index + 1);
+			}, 3000);
+		};
+		watch(1);
 		const boot = () => {
 			const YT = (window as any).YT;
 			if (!YT?.Player || cancelled || !trailerFrame) return;
@@ -63,8 +87,13 @@
 				ytPlayer = new YT.Player(trailerFrame, {
 					events: {
 						onError: () => {
-							trailerFailed = true;
+							cancelled = true;
 							playingTrailer = false;
+							toasts.push(
+								'Trailer unavailable',
+								'That trailer will not play here — moving to the next title.',
+								'error'
+							);
 							setTimeout(() => goTo(index + 1), 1500);
 						},
 						onStateChange: (event: any) => {
@@ -88,9 +117,13 @@
 					boot();
 				}
 			}, 200);
-			return () => clearInterval(timer);
+			return () => {
+				clearInterval(timer);
+				clearTimeout(watchdog);
+			};
 		}
 		return () => {
+			clearTimeout(watchdog);
 			cancelled = true;
 			ytPlayer?.destroy?.();
 			ytPlayer = null;
@@ -110,7 +143,6 @@
 	$effect(() => {
 		index;
 		zoomDone = false;
-		trailerFailed = false;
 		if (!heroVisible) return;
 		const timer = setTimeout(() => (zoomDone = true), 5000);
 		return () => clearTimeout(timer);
