@@ -48,3 +48,29 @@ variance on this profile is ±10 points, so single runs are not evidence.
 - **CAPTCHA on `/auth/signup`.** Automated account creation stops at the human
   check, so the two real accounts (`J5rdyn`, `owner`) are the only ones, by
   design.
+
+## Later the same day
+
+| Symptom | Cause | Change |
+| --- | --- | --- |
+| A signed-out `/home` logged a 401 for `/api/v1/watchlist` | the guest probe only blocks once the shell has answered, and a poster card mounted during hydration fetched before that | `AnimeCard` and `AnimeRating` wait for `session.ready`; a guest no longer sends a request the client knows cannot succeed |
+| The schedule drew the same episode two or three times | the feed carries one row per audio track (`raw`/`sub`/`dub`), a minute apart, and only `raw` was being folded away | cards are keyed by anime and episode, carry the tracks that air, take the earliest time; the Dub badge follows the merged tracks (`src/routes/schedule/+page.svelte`) |
+| The mobile hamburger was hard to see over bright artwork | side gradients fade out at the top of the page | permanent soft top scrim behind the header (`src/app.css`) |
+| An invisible 44 px `/home` link sat beside the logo | both logo anchors shipped, only the `<picture>` was hidden | `.logo-anchor-plain` / `.logo-anchor-xmas` gating rules |
+
+### Cross-browser smoke
+
+`scripts/cross-browser.mjs` loads `/`, `/home`, `/search?q=naruto`,
+`/anime/naruto-bjfend`, `/watch/naruto-bjfend`, `/community`, `/schedule` in each
+engine and reports status, painted text and console errors.
+
+| Engine | Result |
+| --- | --- |
+| Chromium | 7/7 `200`, content painted, no page errors (the watchlist 401 above was the only console line, now gone) |
+| Firefox | 7/7 `200`, content painted, no page errors |
+| WebKit | **UNTESTED** — the container lacks the GTK/MediaKit libraries WebKit needs (`libmanette`, `libenchant`, `libGLESv2`, `libx264`, …) and `playwright install-deps` cannot install them without root |
+
+Safari is therefore untested, not known-good. The layouts use no
+Chromium-only CSS; the one engine-sensitive surface is `backdrop-filter`, which
+Safari has supported since 9 with `-webkit-` prefixes already emitted by the
+build.

@@ -6635,3 +6635,16 @@ Gates: `tsc` 0 errors, `svelte-check` 0 errors, `vitest` 732 passed / 113 files,
   watch, XP gate all render with real data and no console errors.
 - Not verified: everything behind sign-in (profile, settings, shop, XP dashboard,
   parties, messages) — no test account exists on this deployment.
+
+## Latest pass (schedule + guest requests)
+
+- Done: watchlist fetch waits for `session.ready` (no 401 for guests); schedule
+  merges per-track rows into one card per episode (18 rows → 13 cards on
+  2026-12-30, one title with two episodes that day); mobile header scrim; single
+  logo anchor.
+- Done: cross-browser smoke (`scripts/cross-browser.mjs`) green on Chromium and
+  Firefox; WebKit blocked by missing host libraries and logged as untested.
+- Doing: none.
+- Next: signed-in routes still unaudited — the deployment has no account we may
+  use, and signup stops at a CAPTCHA by design.
+- Skipped: WebKit smoke (no root to install `libmanette`/`libenchant`/`libGLESv2`).
