@@ -491,3 +491,19 @@ reported complete without live evidence.
    pad the answer with unrelated completed work.
 9. **No completion list until the live check passes.** Report what was verified, with
    URL/status, and what is still not verified.
+
+## Performance notes
+
+Mobile Lighthouse on `/home` (simulated Slow 4G, 4x CPU) sits around perf 47:
+FCP 2.7 s, LCP 6.4 s, TBT 1.0 s, CLS 0.05. Three things dominate and all three
+are recorded in `docs/harness/PERF_INVESTIGATION.md`:
+
+- **Image bytes.** AniList hands out some covers as PNG — one 460 px card was
+  498 kB. The zone answers 404 on `/cdn-cgi/image`, so WebP/AVIF conversion
+  needs a paid Images plan or a WASM encoder; until then we serve what the
+  source gives us. `coverSrcset`/`hires` in `src/lib/img.ts` decide rendition.
+- **One preload per picture.** The hero preload lives in `Hero.svelte` only.
+  Adding a second one from a page doubles the fetch for the same backdrop.
+- **The fade is the LCP.** The carousel arms its 700 ms cross-fade on the frame
+  after mount. Putting the transition back on the first backdrop pushes LCP to
+  the end of the fade.
