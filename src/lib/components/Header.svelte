@@ -510,7 +510,7 @@
 				{/if}
 				{#if tipOpen}
 					<div
-						class="xt-tip c-hqtvcl"
+						class="xt-tip c-hqtvcl is-docked"
 						role="dialog"
 						aria-label="Christmas look"
 						style="--xt-shift: -14px;"
