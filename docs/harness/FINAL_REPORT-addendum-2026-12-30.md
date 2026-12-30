@@ -74,3 +74,35 @@ Safari is therefore untested, not known-good. The layouts use no
 Chromium-only CSS; the one engine-sensitive surface is `backdrop-filter`, which
 Safari has supported since 9 with `-webkit-` prefixes already emitted by the
 build.
+
+### Lighthouse, mobile, `/home`
+
+| Run | Perf | A11y | Best practices | SEO | FCP | LCP | TBT | CLS |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| before the guest-request fix | 45 | 100 | 96 | 100 | 2.9 s | 14.6 s | 730 ms | 0.051 |
+| after warming two backdrops | 45 | 100 | 96 | 100 | 2.9 s | 15.0 s | 790 ms | 0.051 |
+
+Accessibility and SEO are perfect; best practices loses four points to one console
+line, a 401 from the session probe, which is the reference's own pattern for
+asking "is anyone signed in" (`GET /api/v1/user` → 401 for a guest). Making that
+endpoint answer 200 with a null user would buy the four points and break parity,
+so it stays.
+
+**LCP is structural, not a bug.** The hero is a full-bleed carousel that turns
+itself every seven seconds, and each new backdrop becomes the largest paint, so
+LCP lands wherever the third backdrop finishes — 15 s on a 4x-throttled profile,
+whatever the first slide does. Warming the next two backdrops at low priority
+(they are fetched from cache by the time the crossfade starts) did not move the
+metric because the paint is gated by the turn, not by the fetch. The only ways
+to move it are to stop the carousel or to shrink the hero, both of which change
+the reference's design. TBT ~0.7 s and CLS 0.051 are unchanged.
+
+### axe sweep, 51 public routes at 1440 and 390
+
+0 critical, 0 serious, 0 moderate after the last fix. The one finding on the
+previous sweep was on `/watch/<id>`: the rating widget's half-star buttons were
+12 px wide on a fine pointer, because the 44 px touch rule in `app.css`
+deliberately exempts `.ar-zone` (two zones share a 24 px star, and a 44 px box
+would make neighbours overlap). The star box is 48 px on every pointer now, the
+painted star stays 24 px and is centred, and each zone measures 24x48 — measured
+on the live page, not inferred.
