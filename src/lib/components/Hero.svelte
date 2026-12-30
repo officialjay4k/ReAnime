@@ -333,14 +333,14 @@
 						{/if}
 
 						<div
-							class="mt-4 flex items-center justify-center gap-3 sm:justify-start sm:gap-4 lg:gap-6"
+							class="mt-4 flex flex-wrap items-center justify-center gap-2 sm:justify-start sm:gap-4 lg:gap-6"
 						>
 							{#if i === index && currentTrailer?.id && !playingTrailer}
 								<button
 									type="button"
 									onclick={() => (trailerRequested = true)}
 									aria-label={`Play the ${titleOf(slide, ui.romajiTitles)} trailer`}
-									class="flex items-center gap-2 rounded-full border border-white/25 bg-black/40 px-4 py-2 text-xs font-bold tracking-wider text-white/90 backdrop-blur transition hover:border-white/50 hover:text-white sm:text-sm"
+									class="flex items-center gap-2 rounded-full border border-white/25 bg-black/40 px-3 py-2 text-xs font-bold tracking-wider whitespace-nowrap text-white/90 backdrop-blur transition hover:border-white/50 hover:text-white sm:px-4 sm:text-sm"
 								>
 									<span aria-hidden="true">▶</span> TRAILER
 								</button>
@@ -348,7 +348,7 @@
 							<button
 								type="button"
 								onclick={() => goto(`/watch/${slide.anime_id}`)}
-								class="group relative flex -skew-x-12 items-center justify-center overflow-hidden bg-primary px-5 py-2 transition duration-300 hover:scale-105 hover:bg-primary/90 hover:shadow-[0_0_30px_rgba(0,0,0,0.5)] hover:shadow-primary/50 sm:px-8 sm:py-3"
+								class="group relative flex -skew-x-12 items-center justify-center overflow-hidden bg-primary px-4 py-2 transition duration-300 hover:scale-105 hover:bg-primary/90 hover:shadow-[0_0_30px_rgba(0,0,0,0.5)] hover:shadow-primary/50 sm:px-8 sm:py-3"
 							>
 								<div
 									class="absolute -top-1.5 -left-1.5 flex size-5 items-center justify-center bg-black/20"
@@ -380,13 +380,13 @@
 											d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"
 										></path></svg
 									>
-									<span>Watch Now</span>
+									<span class="whitespace-nowrap">Watch Now</span>
 								</div>
 							</button>
 							<button
 								type="button"
 								onclick={() => goto(`/anime/${slide.anime_id}`)}
-								class="group relative flex -skew-x-12 items-center justify-center overflow-hidden border border-white/20 bg-black/60 px-5 py-2 transition duration-300 hover:scale-105 hover:border-primary/80 hover:bg-black/80 sm:px-8 sm:py-3"
+								class="group relative flex -skew-x-12 items-center justify-center overflow-hidden border border-white/20 bg-black/60 px-4 py-2 transition duration-300 hover:scale-105 hover:border-primary/80 hover:bg-black/80 sm:px-8 sm:py-3"
 							>
 								<div
 									class="absolute top-0 right-0 h-full w-1 bg-white/10 transition-colors group-hover:bg-primary/50"
@@ -413,7 +413,7 @@
 											d="M12 8h.01"
 										></path></svg
 									>
-									<span>Details</span>
+									<span class="whitespace-nowrap">Details</span>
 								</div>
 							</button>
 						</div>
