@@ -825,6 +825,13 @@
 							disabled={banning === member.id || member.id === session.user?.id}
 							>{banning === member.id ? '…' : member.banned ? 'Unban' : 'Ban'}</button
 						>
+						<button
+							type="button"
+							class="rounded-md border border-rose-500/30 px-2.5 py-1 text-[11px] font-semibold text-rose-300 hover:bg-rose-500/10 disabled:opacity-50"
+							onclick={() => deleteMember(member)}
+							disabled={deleting === member.id || member.id === session.user?.id}
+							>{deleting === member.id ? 'Deleting…' : 'Delete account'}</button
+						>
 					</div>
 				</li>
 			{:else}
