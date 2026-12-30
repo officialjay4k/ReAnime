@@ -6516,3 +6516,33 @@ Gates: `tsc` 0 errors, `svelte-check` 0 errors, `vitest` 732 passed / 113 files,
 - Evidence: `docs/parity/v1-parity-2026-12-23/`; details `docs/harness/V1_PARITY.md`.
 - Blocker: local Cloudflare token is Workers read-only (403 on asset upload), so
   ch.4kun.top still runs 131d9b4. CI Production token on main is the deploy path.
+
+## 2026-12-30 — Activity window, duplicate preloads, hero paint
+
+- **The activity tile that failed CI.** `activityFor` ended the window strictly
+  before `now`, so a progress row stamped in the same millisecond as the render
+  fell outside it and the Episodes tile read zero. That is why the suite passed
+  locally and failed on the runner. The window now carries `SKEW_MS` (1 s) of
+  slack at that end while `previous` still stops at `from`, so no episode is
+  counted twice. `tests/activity.test.ts` freezes `Date.now` to the row's own
+  stamp; reverting the one-word fix turns that test red.
+- The same function held an unused `window(days)` helper that computed windows a
+  second way — deleted, so there is one definition of a window.
+- **Three preloads for one picture.** `/home` and `Hero.svelte` both named the
+  backdrop, at different breakpoints and in different renditions, so a phone
+  fetched a portrait cover it never painted and a desktop fetched the full-size
+  TMDB original beside the w1280. The hero owns the picture and keeps the only
+  preload (`w780` under 1024, `w1280` above).
+- **The fade was the LCP.** The carousel cross-fades slides over 700 ms, and that
+  transition applied to the first backdrop too; Chrome timed the largest paint at
+  the end of it. The transition now arms on the frame after mount, so slide
+  changes still cross-fade but the first picture lands immediately.
+- Mobile Lighthouse on `/home` (simulated Slow 4G, 4x CPU), median of three:
+  perf 47, FCP 2.7 s, LCP 6.4 s, TBT 1.0 s, CLS 0.051. Before this pass: perf 47,
+  FCP 3.8 s, LCP 9.6 s, TBT 0.8 s. The remaining cost is image bytes — AniList
+  serves some covers as PNG (one card was 498 kB) and the zone answers 404 on
+  `/cdn-cgi/image`, so no format conversion is available without a paid Images
+  plan. See `PERF_INVESTIGATION.md`.
+- Verified on production at 390 px: dock reads HOME / SEARCH / SCHEDULE /
+  COMMUNITY / SETTINGS with no ellipsis; the shop chip row no longer clips; the
+  anime page's Read More sits under the clamped text and toggles to Show Less.
