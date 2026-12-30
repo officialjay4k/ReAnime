@@ -412,7 +412,12 @@ const homeBundle: Handler = async (ctx) => {
 		latest_aired_cursor: latest?.next_cursor ?? null,
 		new_on_site: rail(fresh?.data),
 		new_on_site_cursor: fresh?.next_cursor ?? null,
-		upcoming: rail(upcoming?.data),
+		// Not rail(): that filter drops exactly the statuses an upcoming rail is made of,
+		// so the front page's Upcoming row was always empty.
+		upcoming: (upcoming?.data ?? []).map((row: any) => ({
+			...row,
+			title: compactTitle(row.title)
+		})),
 		upcoming_cursor: upcoming?.next_cursor ?? null,
 		trending: rail(trending?.data).map((row: any) => ({
 			...row,
@@ -1882,7 +1887,9 @@ const animeRecommendations: Handler = async (ctx) => {
 	// A title that resolves to a show but has no neighbours yet answers with an empty
 	// rail; only an id no catalogue and no upstream knows is a 404.
 	if (!anime && !mirrored) return json({ success: false }, { status: 404 });
-	return ok({ success: true, data: [] });
+	// The key is the contract: an empty rail used to answer under `data`, so callers
+	// that read `recommendations` saw nothing and drew the seed title on its own.
+	return ok({ success: true, recommendations: [], data: [] });
 };
 
 const typeaheadShape = (a: Anime) => ({

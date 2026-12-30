@@ -38,6 +38,17 @@
 		has_more: Boolean(cursor)
 	});
 
+	/** "Attack on Titan Season 2" and "Attack on Titan" are one series, not neighbours. */
+	const seriesRoot = (title: any): string => {
+		const text = String(title?.english || title?.romaji || title?.native || '');
+		return text
+			.split(/[:\u2013\u2014]/)[0]
+			.replace(/\b(season|part|cour|final season)\b.*$/i, '')
+			.replace(/\b(ii|iii|iv|v)\b$/i, '')
+			.trim()
+			.toLowerCase();
+	};
+
 	let latestPages = $state<Row[]>([
 		firstRow(data.homeData?.latest_aired, data.homeData?.latest_aired_cursor ?? null)
 	]);
@@ -88,15 +99,17 @@
 	/** Signed in reads the server rows; signed out reads this device. */
 	const continueRows = $derived(watching.length ? watching : guestWatching);
 	const pool = $derived([...latestRows, ...freshRows, ...upcomingRows]);
-	const winterRows = $derived(
-		pool
-			.filter((a: any) =>
-				/winter|snow|frost|christmas/i.test(
-					`${a.season ?? ''} ${a.title?.english ?? ''} ${a.description ?? ''}`
-				)
-			)
-			.slice(0, 20)
-	);
+	let winterRows = $state<any[]>([]);
+	// The rail used to grep the sixty titles already on screen for the word "winter",
+	// which found two. The catalogue knows seventy-one; ask it for the season instead.
+	onMount(async () => {
+		const res = await fetch('/api/v1/search?season=WINTER&sort=popularity&limit=20').catch(
+			() => null
+		);
+		const body = res && res.ok ? await res.json().catch(() => null) : null;
+		const rows = (body?.results ?? []) as any[];
+		if (rows.length) winterRows = rows;
+	});
 	const fanRows = $derived(
 		(() => {
 			const match = pool.filter((a: any) =>
@@ -187,18 +200,33 @@
 			entries
 				.filter((e) => e.anime)
 				.sort((a, b) => +new Date(b.updated_at ?? 0) - +new Date(a.updated_at ?? 0))[0];
-		if (latest?.anime) {
-			becauseTitle = `Because you watched ${titleOf(latest.anime, ui.romajiTitles)}`;
-			const recRes = await fetch(
-				`/api/v1/anime/${encodeURIComponent(latest.anime.anime_id)}/recommendations`
-			).catch(() => null);
-			const recBody = recRes && recRes.ok ? await recRes.json().catch(() => null) : null;
-			const recs = (recBody?.recommendations ?? []).filter(
-				(r: any) => r?.anime_id && r.anime_id !== latest.anime.anime_id
-			);
-			becauseRows = recs.slice(0, 20);
-			if (!becauseRows.length) becauseRows = [latest.anime];
-		}
+		if (!latest?.anime) return;
+		const seed = latest.anime;
+		becauseTitle = `Because you watched ${titleOf(seed, ui.romajiTitles)}`;
+		const sameSeries = seriesRoot(seed.title);
+		const usable = (row: any) =>
+			row?.anime_id && row.anime_id !== seed.anime_id && seriesRoot(row.title) !== sameSeries;
+		const recRes = await fetch(
+			`/api/v1/anime/${encodeURIComponent(seed.anime_id)}/recommendations`
+		).catch(() => null);
+		const recBody = recRes && recRes.ok ? await recRes.json().catch(() => null) : null;
+		const recs = ((recBody?.recommendations ?? []) as any[]).filter(usable);
+		// A rail holding the title you just finished is not a recommendation. When the
+		// server has no neighbours, the catalogue's own genre matches answer instead.
+		const seeds = new Set((seed.genres ?? []).map((g: string) => g.toLowerCase()));
+		const neighbours = pool
+			.filter(usable)
+			.map((a: any) => ({
+				row: a,
+				score: (a.genres ?? []).filter((g: string) => seeds.has(g.toLowerCase())).length
+			}))
+			.filter((x) => x.score > 0)
+			.sort((a, b) => b.score - a.score || (b.row.popularity ?? 0) - (a.row.popularity ?? 0))
+			.map((x) => x.row);
+		const seen = new Set<string>();
+		becauseRows = [...recs, ...neighbours]
+			.filter((row) => (seen.has(row.anime_id) ? false : (seen.add(row.anime_id), true)))
+			.slice(0, 20);
 	});
 	onMount(() => {
 		const tags = ['Isekai', 'Romance', 'Comedy', 'Action', 'Fantasy', 'Slice of Life', 'Sci-Fi'];
