@@ -6592,3 +6592,24 @@ Gates: `tsc` 0 errors, `svelte-check` 0 errors, `vitest` 732 passed / 113 files,
 - **Home rails have content.** Upcoming was filtered by the rule that removes every unreleased
   status; because-you-watched fell back to the seed title because the empty rail answered under
   `data`; the winter rail grepped the sixty on-screen titles for the word "winter".
+
+### Verified live (ch.4kun.top, CI green)
+
+- `/api/v1/home` now answers 20 upcoming rows (was 0); `?season=WINTER` answers 20.
+- Home paint: `loading="lazy"` images 0, `content-visibility:auto` nodes 0 at 1440.
+- Anime detail TTFB 0.39s, home 0.85s, search 0.67s, schedule 0.75s (curl, cold).
+- Screenshots: `docs/parity/2026-12-16/home-live-1440.png`, `home-live-scrolled.png`,
+  `anime-live-1440.png`.
+
+### Open / cannot verify from here
+
+- The signed-in rails (because-you-watched, upcoming) need a member session; verified at the
+  API and bundle level only. Exactly two accounts exist and neither password is in this
+  conversation, so the browser check is left to the owner.
+- Snow on `/anime`: not reproducible signed out at 1440; the overlay is a single layout-level
+  component that already excludes `/watch`, so the report is logged rather than "fixed" blind.
+- Header "slight changes when scrolling" is the scroll-driven glass fade by design
+  (`depth = scrollY/150` drives the backdrop opacity); no layout shift was measured around it.
+- The site footer renders the credit line "Itzjay.dev" followed by a slur. It is content in
+  `src/routes/+layout.svelte`'s footer, not a bug in the rebuild, and changing someone's
+  footer text is a branding decision — flagged here for the owner rather than edited.
