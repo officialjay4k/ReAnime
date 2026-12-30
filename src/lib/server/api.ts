@@ -6432,7 +6432,7 @@ const streamResolve: Handler = async (ctx) => {
 	}
 	// Both audio tracks are offered on every episode, so a dub is one click away
 	// even when the page opened on the sub (and the other way round).
-	const dubWanted = dubOffered();
+	const dubWanted = lang === 'dub' || dubOffered();
 	const [sub, dub] = await Promise.all([
 		resolvePlayback(id, anilist, ep, 'sub'),
 		dubWanted ? resolvePlayback(id, anilist, ep, 'dub') : Promise.resolve(null)
