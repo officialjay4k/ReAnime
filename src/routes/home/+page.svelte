@@ -16,7 +16,7 @@
 	import ConfirmDialog from '$lib/components/ConfirmDialog.svelte';
 	import { hires, tmdb } from '$lib/img';
 	import { invalidateAll } from '$app/navigation';
-import { ui, toasts } from '$lib/stores/app.svelte';
+	import { ui, toasts } from '$lib/stores/app.svelte';
 	import { onMount } from 'svelte';
 	import { allLocalProgress, clearLocalProgress } from '$lib/player-v1/progress';
 	import { dragScroll } from '$lib/actions/drag-scroll';
@@ -111,14 +111,29 @@ import { ui, toasts } from '$lib/stores/app.svelte';
 		const rows = (body?.results ?? []) as any[];
 		if (rows.length) winterRows = rows;
 	});
-	const fanRows = $derived(
-		(() => {
-			const match = pool.filter((a: any) =>
-				(a.genres ?? []).some((g: string) => g.toLowerCase() === fanTag.toLowerCase())
-			);
-			return (match.length >= 4 ? match : pool).slice(0, 20);
-		})()
-	);
+	let fanRows = $state<any[]>([]);
+	// Same fault as the winter rail: the genre was matched against the sixty titles on
+	// screen, so the rail could open with two cards. The tag is chosen from those counts
+	// and the rows come from the catalogue's own genre query.
+	const fanTags = ['Isekai', 'Romance', 'Comedy', 'Action', 'Fantasy', 'Slice of Life', 'Sci-Fi'];
+	onMount(async () => {
+		const count = (tag: string) =>
+			pool.filter((a: any) =>
+				(a.genres ?? []).some((g: string) => g.toLowerCase() === tag.toLowerCase())
+			).length;
+		fanTag = fanTags.find((tag) => count(tag) >= 8) ?? 'Action';
+		fanTitle = `Fan Favorite ${fanTag}`;
+		const [byGenre, overall] = await Promise.all([
+			fetch(`/api/v1/search?genre=${encodeURIComponent(fanTag)}&sort=popularity&limit=20`)
+				.then((r) => (r.ok ? r.json() : null))
+				.catch(() => null),
+			fetch('/api/v1/search?sort=popularity&limit=20')
+				.then((r) => (r.ok ? r.json() : null))
+				.catch(() => null)
+		]);
+		const rows = (byGenre?.results ?? []) as any[];
+		fanRows = rows.length >= 4 ? rows : ((overall?.results ?? []) as any[]);
+	});
 	const isekaiRows = $derived(
 		pool
 			.filter(
@@ -229,19 +244,6 @@ import { ui, toasts } from '$lib/stores/app.svelte';
 			.filter((row) => (seen.has(row.anime_id) ? false : (seen.add(row.anime_id), true)))
 			.slice(0, 20);
 	});
-	onMount(() => {
-		const tags = ['Isekai', 'Romance', 'Comedy', 'Action', 'Fantasy', 'Slice of Life', 'Sci-Fi'];
-		const count = (tag: string) =>
-			pool.filter((a: any) =>
-				(a.genres ?? []).some((g: string) => g.toLowerCase() === tag.toLowerCase())
-			).length;
-		const eligible = tags.filter((tag) => count(tag) >= 4);
-		fanTag = (eligible.length ? eligible : tags)[
-			Math.floor(Math.random() * (eligible.length || tags.length))
-		];
-		fanTitle = `Fan Favorite ${fanTag}`;
-	});
-
 	onMount(() => {
 		if (data.user) return;
 		const seen = new Set<string>();
