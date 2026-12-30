@@ -15,7 +15,8 @@
 	import { titleOf } from '$lib/api';
 	import ConfirmDialog from '$lib/components/ConfirmDialog.svelte';
 	import { hires, tmdb } from '$lib/img';
-	import { ui } from '$lib/stores/app.svelte';
+	import { invalidateAll } from '$app/navigation';
+import { ui, toasts } from '$lib/stores/app.svelte';
 	import { onMount } from 'svelte';
 	import { allLocalProgress, clearLocalProgress } from '$lib/player-v1/progress';
 	import { dragScroll } from '$lib/actions/drag-scroll';
@@ -286,9 +287,17 @@
 			return;
 		}
 		removed = [...removed, id];
-		await fetch(`/api/v1/watch/progress?id=${id}`, { method: 'DELETE', keepalive: true }).catch(
-			() => {}
+		// A hidden row is not a deleted row. The request used to be fire-and-forget, so a
+		// failure left the card gone until the next reload brought it back.
+		const res = await fetch(`/api/v1/watch/progress?id=${id}`, { method: 'DELETE' }).catch(
+			() => null
 		);
+		if (!res?.ok) {
+			removed = removed.filter((row) => row !== id);
+			toasts.push('Could not remove that', 'Check your connection and try again.', 'error');
+			return;
+		}
+		await invalidateAll();
 	}
 
 	const clock = (seconds: number) =>

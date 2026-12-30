@@ -311,6 +311,21 @@ button[aria-label='Hide password'] {
 	cursor: pointer;
 }
 
+/* The same is true site-wide: a button that does something should look like it
+   does. Only real controls, never a disabled one, and never text inputs. */
+button:not(:disabled),
+[role='button']:not([aria-disabled='true']),
+summary,
+select:not(:disabled),
+label[for] {
+	cursor: pointer;
+}
+
+button:disabled,
+[role='button'][aria-disabled='true'] {
+	cursor: default;
+}
+
 /* A locked pane already says "sign in to use this": dimming its controls twice
    drops the label contrast under AA, and the pane is inert anyway. */
 [inert] .tier-seg:has(.tier-btn:disabled) {
