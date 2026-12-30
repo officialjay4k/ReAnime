@@ -11,14 +11,6 @@ Base https://ch.4kun.top
 ## anime (desktop 1440px) — 200
 
 ## watch (desktop 1440px) — 200
-- console: Failed to load resource: the server responded with a status of 502 ()
-- console: Failed to load resource: the server responded with a status of 502 ()
-- console: Failed to load resource: the server responded with a status of 502 ()
-- console: Failed to load resource: the server responded with a status of 502 ()
-- request: 502 https://ch.4kun.top/api/v1/stream/manifest?u=aHR0cHM6Ly9mZXRjaDguZmxpeGNsb3VkLmNjL192OC9ZS
-- request: 502 https://ch.4kun.top/api/v1/stream/manifest?u=aHR0cHM6Ly9mZXRjaDguZmxpeGNsb3VkLmNjL192OC9ZS
-- request: 502 https://ch.4kun.top/api/v1/stream/manifest?u=aHR0cHM6Ly9mZXRjaDguZmxpeGNsb3VkLmNjL192OC9ZS
-- request: 502 https://ch.4kun.top/api/v1/stream/manifest?u=aHR0cHM6Ly9mZXRjaDguZmxpeGNsb3VkLmNjL192OC9ZS
 
 ## schedule (desktop 1440px) — 200
 
