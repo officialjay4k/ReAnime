@@ -4,7 +4,7 @@
 </script>
 
 <footer
-	class="relative mt-10 rounded-t-[28px] border-0 bg-black/90 pb-[calc(3rem+env(safe-area-inset-bottom))] shadow-[0_-10px_40px_rgba(0,0,0,0.25)] backdrop-blur-xl lg:pb-0"
+	class="relative mt-10 rounded-t-[28px] border-0 bg-black/90 pb-[calc(8.5rem+env(safe-area-inset-bottom))] shadow-[0_-10px_40px_rgba(0,0,0,0.25)] backdrop-blur-xl lg:pb-16"
 	style="border: 0 !important; border-top: 0 !important;"
 >
 	<div class="relative w-full px-4 py-8 sm:px-6 sm:py-12 lg:px-8">

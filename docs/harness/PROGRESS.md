@@ -6613,3 +6613,25 @@ Gates: `tsc` 0 errors, `svelte-check` 0 errors, `vitest` 732 passed / 113 files,
 - The site footer renders the credit line "Itzjay.dev" followed by a slur. It is content in
   `src/routes/+layout.svelte`'s footer, not a bug in the rebuild, and changing someone's
   footer text is a branding decision — flagged here for the owner rather than edited.
+
+## 2026-12-16 — live pass 2 (screenshots read, not just taken)
+
+- Fan rail rebuilt: the tag is chosen once from the counts and the rows come from
+  `/api/v1/search?genre=…`, so it no longer opens with two cards or changes name
+  on reload (`src/routes/home/+page.svelte`).
+- Bottom clearance: the global chat bar (44px, riding 67px up the phone layout)
+  was sitting on top of the footer's last line and the related-anime cards. The
+  footer now pads 8.5rem on phones and 4rem on desktop, and the snow hint is
+  lifted to 8rem on phones so it stops covering the bar (`Footer.svelte`,
+  `Header.svelte`).
+- `Sign In` no longer wraps to two lines at 390px.
+- New scripts: `scripts/qa-live-shots.mjs` (every public route at 1440 and 390,
+  console + 5xx + blank-page report, non-zero exit on failure) and
+  `scripts/qa-continue.mjs` (plays an episode as a guest and asserts the home
+  continue rail picks it up). Both green against ch.4kun.top.
+- Verified live: playback advances (16.9s of 1400.9s), guest progress written to
+  `project_r_progress:<slug>:<ep>`, home shows `Continue Watching · EP 1 ·
+  0:17/23:20 · Naruto`. Leaderboard, search (30 results), anime detail, community,
+  watch, XP gate all render with real data and no console errors.
+- Not verified: everything behind sign-in (profile, settings, shop, XP dashboard,
+  parties, messages) — no test account exists on this deployment.

@@ -849,7 +849,7 @@
 				</div>
 			{:else}
 				<button
-					class="header-cta c-1xr3cp0 drts"
+					class="header-cta c-1xr3cp0 drts whitespace-nowrap"
 					data-ad-free=""
 					onclick={() => (ui.authOpen = true)}>Sign In</button
 				>
@@ -866,6 +866,7 @@
 		position: fixed;
 		right: 1rem;
 		bottom: calc(3.75rem + env(safe-area-inset-bottom, 0px));
+		/* Clear of the chat bar: 44px tall, 67px up the phone layout. */
 		top: auto;
 		left: auto;
 		max-width: min(20rem, calc(100vw - 2rem));
@@ -873,6 +874,12 @@
 	}
 	.xt-tip.is-docked .xt-tip-pointer {
 		display: none;
+	}
+
+	@media (max-width: 1023px) {
+		.xt-tip.is-docked {
+			bottom: calc(8rem + env(safe-area-inset-bottom, 0px));
+		}
 	}
 
 	/* Pill search bar. The shared focus-visible rule resets a control's radius to
