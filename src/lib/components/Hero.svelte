@@ -36,16 +36,21 @@
 	// The first backdrop is the largest thing on the page, and a CSS background is only
 	// discovered after the stylesheet resolves. Naming it here lets the browser start
 	// the download while it is still parsing the document.
-	const firstBackdrop = $derived.by(() => {
-		const banner = slides[0]?.banner_image;
+	const backdropOf = (anime: any) => {
+		const banner = anime?.banner_image;
 		const mobile =
 			tmdb(banner, 'w780') ||
-			slides[0]?.cover_image?.extra_large ||
-			hires(slides[0]?.cover_image?.large) ||
+			anime?.cover_image?.extra_large ||
+			hires(anime?.cover_image?.large) ||
 			'';
-		const desktop = tmdb(banner, 'w1280') || mobile;
-		return { mobile, desktop };
-	});
+		return { mobile, desktop: tmdb(banner, 'w1280') || mobile };
+	};
+
+	const firstBackdrop = $derived.by(() => backdropOf(slides[0]));
+	// The carousel turns itself after a few seconds, and a backdrop that is only fetched
+	// when it fades in becomes the LCP element at whatever moment it finishes loading.
+	// The second slide is warmed at low priority so the crossfade has something to show.
+	const secondBackdrop = $derived.by(() => (slides.length > 1 ? backdropOf(slides[1]) : null));
 
 	const currentTrailer = $derived(
 		slides[index]?.trailer?.id ? slides[index].trailer : trailers[slides[index]?.anime_id ?? '']
@@ -263,6 +268,22 @@
 			href={firstBackdrop.mobile}
 			media="(max-width: 1023px)"
 			fetchpriority="high"
+		/>
+	{/if}
+	{#if secondBackdrop?.desktop}
+		<link
+			rel="preload"
+			as="image"
+			href={secondBackdrop.desktop}
+			media="(min-width: 1024px)"
+			fetchpriority="low"
+		/>
+		<link
+			rel="preload"
+			as="image"
+			href={secondBackdrop.mobile}
+			media="(max-width: 1023px)"
+			fetchpriority="low"
 		/>
 	{/if}
 </svelte:head>
