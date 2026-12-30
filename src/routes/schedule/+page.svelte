@@ -66,13 +66,39 @@
 				.map((row: any) => row.anime_id)
 		)
 	);
-	const rows = $derived(
+	const filtered = $derived(
 		(day?.episodes ?? []).filter((row: any) =>
 			audio === 'all'
 				? audioOf(row) !== 'raw' || !released.has(row.anime_id)
 				: audioOf(row) === audio
 		)
 	);
+
+	/**
+	 * The feed carries one row per audio track, so a subbed-and-dubbed episode arrives
+	 * twice a minute apart and the day drew it twice. One card per episode, carrying the
+	 * tracks it airs in and the earliest of their times.
+	 */
+	const stampOf = (row: any) => Date.parse(row.airing_at ?? row.episode_date ?? 0);
+	const rows = $derived.by(() => {
+		const byEpisode = new Map<string, any>();
+		for (const row of filtered) {
+			const key = `${row.anime_id}:${row.episode_number}`;
+			const kept = byEpisode.get(key);
+			if (!kept) {
+				byEpisode.set(key, { ...row, tracks: [audioOf(row)] });
+				continue;
+			}
+			const track = audioOf(row);
+			if (!kept.tracks.includes(track)) kept.tracks.push(track);
+			if (stampOf(row) < stampOf(kept)) {
+				kept.airing_at = row.airing_at;
+				kept.episode_date = row.episode_date;
+			}
+		}
+		return [...byEpisode.values()].sort((a, b) => stampOf(a) - stampOf(b));
+	});
+	const hasDub = (row: any) => (row.tracks ?? [audioOf(row)]).includes('dub');
 
 	const dayNumber = (index: number) => {
 		const stored = days[index]?.date as string | undefined;
@@ -195,7 +221,7 @@
 					class="timeline-line absolute top-4 bottom-0 left-[28px] z-0 w-[1px] bg-white/[0.08] md:left-[50%] md:-translate-x-1/2"
 				></div>
 
-				{#each rows as row, i (row.anime_id + '-' + row.episode_number + '-' + i)}
+				{#each rows as row, i (row.anime_id + '-' + row.episode_number)}
 					{@const right = i % 2 === 0}
 					{@const delayed = row.airing_status === 'delayed-air' || row.airing_status === 'delayed'}
 					{@const aired = !delayed && new Date(row.airing_at ?? row.episode_date ?? 0) < now}
@@ -236,7 +262,7 @@
 											Episode {row.episode_number}
 											{#if row.episodes_total}&nbsp;of {row.episodes_total}{/if}
 										</span>
-										{#if audioOf(row) === 'dub'}<span class="dub-badge c-15rkmn1">Dub</span>{/if}
+										{#if hasDub(row)}<span class="dub-badge c-15rkmn1">Dub</span>{/if}
 										{#if delayed}<span class="delayed-badge-pill c-15rkmn1">Delayed</span>{/if}
 									</div>
 								</div>
@@ -245,7 +271,7 @@
 									<span class="time-episode-pill c-15rkmn1">
 										EP {row.episode_number}{#if row.episodes_total}/{row.episodes_total}{/if}
 									</span>
-									{#if audioOf(row) === 'dub'}<span class="dub-badge c-15rkmn1">Dub</span>{/if}
+									{#if hasDub(row)}<span class="dub-badge c-15rkmn1">Dub</span>{/if}
 									{#if delayed}<span class="delayed-badge-pill-mobile c-15rkmn1">Delayed</span>{/if}
 								</div>
 							</div>
@@ -302,22 +328,22 @@
 </div>
 
 <style>
-/* The md:left-[50%] utility never reached the built stylesheet, so the line
+	/* The md:left-[50%] utility never reached the built stylesheet, so the line
    stayed at its 28px mobile offset on desktop and the timeline read as a left
    border instead of the centre rule the schedule is built around. */
-@media (min-width: 768px) {
-:global(.timeline-line) {
-left: 50% !important;
-transform: translateX(-50%) !important;
-}
-}
-/* The scoped timeline leaves `.align-right` on `flex-direction: row-reverse` at
+	@media (min-width: 768px) {
+		:global(.timeline-line) {
+			left: 50% !important;
+			transform: translateX(-50%) !important;
+		}
+	}
+	/* The scoped timeline leaves `.align-right` on `flex-direction: row-reverse` at
    every width, so on phones the right-hand cards start past the left rail and
    run off the viewport. Stack them under a full-width card. */
-@media (max-width: 767px) {
-        .timeline-item.align-right {
-                flex-direction: column !important;
-                align-items: stretch !important;
-        }
-}
+	@media (max-width: 767px) {
+		.timeline-item.align-right {
+			flex-direction: column !important;
+			align-items: stretch !important;
+		}
+	}
 </style>
