@@ -5,6 +5,7 @@
 	import { ui } from '$lib/stores/app.svelte';
 	import { goto } from '$app/navigation';
 	import { controlGlass } from '$lib/glass';
+	import { onMount } from 'svelte';
 
 	let { slides = [] }: { slides: AnimeCardData[] } = $props();
 
@@ -156,8 +157,19 @@
 		moved = false;
 	};
 
+	// A hero backdrop is a full-bleed picture behind a dark scrim; `original` was a
+	// 670 kB JPEG for a 1440 px slot. The size token is the only thing that changes.
+	let wide = $state(true);
+	onMount(() => {
+		const mq = window.matchMedia('(min-width: 1024px)');
+		wide = mq.matches;
+		const onChange = () => (wide = mq.matches);
+		mq.addEventListener('change', onChange);
+		return () => mq.removeEventListener('change', onChange);
+	});
+
 	const backdrop = (slide: AnimeCardData | undefined) =>
-		tmdb(slide?.banner_image, 'original') ||
+		tmdb(slide?.banner_image, wide ? 'w1280' : 'w780') ||
 		slide?.cover_image?.extra_large ||
 		hires(slide?.cover_image?.large) ||
 		'';
@@ -171,7 +183,9 @@
 	const warm = (i: number) => {
 		const n = slides.length;
 		if (n < 2) return true;
-		return i === index || i === (index + 1) % n || i === (index - 1 + n) % n;
+		// Two slides, not three: the next one is the only direction the carousel moves on
+		// its own, and a third backdrop is another megabyte on a phone.
+		return i === index || i === (index + 1) % n;
 	};
 </script>
 

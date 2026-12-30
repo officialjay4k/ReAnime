@@ -9,7 +9,8 @@
 		class: klass = '',
 		alt = '',
 		fallback = DEFAULT_AVATAR,
-		frame = ''
+		frame = '',
+		eager = false
 	}: {
 		src?: string;
 		name?: string;
@@ -18,6 +19,8 @@
 		alt?: string;
 		fallback?: string;
 		frame?: string | null;
+		/** Only the header picture is above the fold on every page; the rest can wait. */
+		eager?: boolean;
 	} = $props();
 
 	const frameArt = $derived(FRAME_ART[frame ?? ''] ?? '');
@@ -36,7 +39,8 @@
 			src={resolved}
 			{alt}
 			class="size-full rounded-full object-cover {klass}"
-			loading="eager"
+			loading={eager ? 'eager' : 'lazy'}
+			decoding="async"
 			onerror={() => (failed = true)}
 		/>
 	{:else}
@@ -47,7 +51,13 @@
 		>
 	{/if}
 	{#if frameArt}
-		<img class="avatar-frame-art" src={frameArt} alt="" aria-hidden="true" loading="eager" />
+		<img
+			class="avatar-frame-art"
+			src={frameArt}
+			alt=""
+			aria-hidden="true"
+			loading={eager ? 'eager' : 'lazy'}
+		/>
 	{/if}
 </span>
 
