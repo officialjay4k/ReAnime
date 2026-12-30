@@ -12,7 +12,8 @@
 	import TopTrending from '$lib/components/TopTrending.svelte';
 	import ThemedRail from '$lib/components/ThemedRail.svelte';
 	import AnimeRows from '$lib/components/AnimeRows.svelte';
-	import { titleOf } from '$lib/api';
+	import { get, titleOf } from '$lib/api';
+	import { session } from '$lib/stores/session.svelte';
 	import ConfirmDialog from '$lib/components/ConfirmDialog.svelte';
 	import { hires, tmdb } from '$lib/img';
 	import { invalidateAll } from '$app/navigation';
@@ -205,8 +206,13 @@
 	let becauseRows = $state<any[]>([]);
 	let becauseTitle = $state('');
 	onMount(async () => {
-		const res = await fetch('/api/v1/watchlist').catch(() => null);
-		const body = res && res.ok ? await res.json().catch(() => null) : null;
+		// A guest has no watchlist to read, and asking for one drew a 401 on every visit. The
+		// recommendation rail can wait a moment for the shell's answer; a signed-in member
+		// still gets it, and the api client refuses the call for anyone else.
+		for (let i = 0; i < 20 && !session.ready; i++) await new Promise((r) => setTimeout(r, 50));
+		const body = await get<{ entries?: any[]; watchlist?: any[] }>('/api/v1/watchlist').catch(
+			() => null
+		);
 		const entries = (body?.entries ?? body?.watchlist ?? []) as any[];
 		const completed = entries
 			.filter((e) => /completed/i.test(String(e.status ?? e.folder ?? '')) && e.anime)
