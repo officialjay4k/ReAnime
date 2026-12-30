@@ -402,7 +402,7 @@ const homeBundle: Handler = async (ctx) => {
 	// hero carries full descriptions it clamps to three lines, so the bundle sends the
 	// shape the page draws. The per-rail endpoints keep the complete rows.
 	const released = (rows: any[] | undefined) =>
-		(rows ?? []).filter((row) => !/not yet|upcoming/i.test(String(row.status ?? '')));
+		(rows ?? []).filter((row) => !/not[_ ]yet|upcoming|unreleased/i.test(String(row.status ?? '')));
 	const rail = (rows: any[] | undefined) =>
 		released(rows).map((row) => ({ ...row, title: compactTitle(row.title) }));
 

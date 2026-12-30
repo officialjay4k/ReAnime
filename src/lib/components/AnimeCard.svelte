@@ -247,7 +247,7 @@
 					sizes="(max-width: 480px) 46vw, (max-width: 768px) 31vw, (max-width: 1280px) 23vw, 200px"
 					alt={title}
 					class="h-full w-full object-cover transition-[opacity,filter] duration-300 opacity-100 group-hover:blur-[3px] group-hover:brightness-90"
-					loading="eager"
+					loading="lazy"
 					decoding="async"
 					use:posterFallback={anime.cover_image.medium}
 				/>
@@ -482,7 +482,7 @@
 									stroke-width="2.5"
 									stroke-linecap="round"
 									stroke-linejoin="round"
-									class="size-3"
+									class="size-3.5"
 									aria-hidden="true"><use href="#pr-icon-x"></use></svg
 								>
 							</button>
@@ -564,7 +564,7 @@
 										stroke-width="2"
 										stroke-linecap="round"
 										stroke-linejoin="round"
-										class="size-3"
+										class="size-3.5"
 										aria-hidden="true"><use href="#pr-icon-list-video"></use></svg
 									>
 									{listMode ? 'Back to statuses' : 'Lists'}
@@ -639,7 +639,7 @@
 					anime.cover_image.medium}
 				alt={title}
 				class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-				loading="eager"
+				loading="lazy"
 				use:posterFallback={anime.cover_image.medium}
 			/>
 			<div
@@ -649,8 +649,18 @@
 					src={anime.clearart}
 					alt=""
 					class="pointer-events-none absolute bottom-2 left-2 z-20 max-h-14 max-w-[65%] object-contain drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]"
-					loading="eager"
+					loading="lazy"
 				/>{/if}
+			<button
+				type="button"
+				aria-label="Add or edit list"
+				class="absolute right-2 top-2 z-30 grid h-8 w-8 place-items-center rounded-full bg-black/75 text-lg leading-none text-white transition hover:bg-black/95"
+				onclick={(e) => {
+					e.preventDefault();
+					e.stopPropagation();
+					window.location.assign(`/anime/${anime.anime_id}`);
+				}}>+</button
+			>
 			<span
 				class="absolute left-2 top-2 rounded-full bg-black/75 px-2 py-0.5 text-[10px] font-bold text-amber-300"
 				>★ {anime.average_score ? (anime.average_score / 10).toFixed(1) : '—'}</span
@@ -665,23 +675,23 @@
 				>{/if}
 			{#if anime.subbed || anime.dubbed}<div class="absolute right-2 bottom-2 z-20 flex gap-1">
 					{#if anime.subbed}<span
-							class="flex h-6 items-center gap-1 rounded border border-white/20 bg-black/85 px-2 text-[11px] font-bold text-white"
+							class="flex h-7 items-center gap-1 rounded border border-white/20 bg-black/85 px-2 text-[12px] font-bold text-white"
 							><svg
 								viewBox="0 0 24 24"
 								fill="none"
 								stroke="currentColor"
 								stroke-width="2"
-								class="size-3"><use href="#pr-icon-subtitles"></use></svg
+								class="size-3.5"><use href="#pr-icon-subtitles"></use></svg
 							>{anime.subbed}</span
 						>{/if}
 					{#if anime.dubbed}<span
-							class="flex h-6 items-center gap-1 rounded border border-white/20 bg-black/85 px-2 text-[11px] font-bold text-white"
+							class="flex h-7 items-center gap-1 rounded border border-white/20 bg-black/85 px-2 text-[12px] font-bold text-white"
 							><svg
 								viewBox="0 0 24 24"
 								fill="none"
 								stroke="currentColor"
 								stroke-width="2"
-								class="size-3"><use href="#pr-icon-mic"></use></svg
+								class="size-3.5"><use href="#pr-icon-mic"></use></svg
 							>{anime.dubbed}</span
 						>{/if}
 				</div>{/if}
