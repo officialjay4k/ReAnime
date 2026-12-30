@@ -468,3 +468,26 @@ done without evidence. Settings ug000018 is HELD (do not start). No snow/cosmeti
 200, signup 200, login 200, HttpOnly `project_r_token`, `/api/v1/user` returns the
 session; test user `demofah2`; profile 200 on both paths; community online count;
 settings both states; no Testing-notice banner.
+
+## Execution contract (read before every task)
+
+These are hard rules, not suggestions. The owner has repeatedly rejected work that was
+reported complete without live evidence.
+
+1. **Read the whole request and keep it open.** Do not answer only the latest sentence.
+   Re-read the user's last message before each action. Keep a visible task list.
+2. **One item at a time.** Finish, verify, then move to the next. Never batch-claim.
+3. **Code is not completion.** A commit, a green check, or a successful deploy proves
+   nothing about the rendered page.
+4. **Verify on the live site.** For every item, check `ch.4kun.top` with the exact URL,
+   network response, console error, or screenshot at desktop and mobile where relevant.
+5. **Do not claim old work.** Never repeat a feature as "done" when the user's current
+   complaint is that it still looks or behaves wrong.
+6. **Do not move on while the live result is wrong.** If it is not right, keep working
+   the same item.
+7. **Do not push speculative fixes.** Make the smallest change, run `npm run check` and
+   the relevant tests, deploy, and inspect the live result before reporting.
+8. **If blocked externally, say exactly what is blocked and show the evidence.** Do not
+   pad the answer with unrelated completed work.
+9. **No completion list until the live check passes.** Report what was verified, with
+   URL/status, and what is still not verified.
