@@ -126,6 +126,7 @@
 	let memberQuery = $state('');
 	let resetting = $state('');
 	let banning = $state('');
+	let deleting = $state('');
 	let comments = $state<ModComment[]>([]);
 	let commentFilter = $state('all');
 	let commentsLoaded = $state(false);
@@ -177,6 +178,31 @@
 		}
 	}
 
+	async function deleteMember(member: Member) {
+		if (
+			!confirm(
+				`Permanently delete ${member.username} and purge all their data? This cannot be undone.`
+			)
+		)
+			return;
+		deleting = member.id;
+		try {
+			const res = await fetch(`/api/v1/admin/users/${member.id}/delete`, {
+				method: 'POST',
+				credentials: 'include'
+			}).catch(() => null);
+			const body = await res?.json().catch(() => ({}));
+			if (!res?.ok || body?.success === false) {
+				toasts.push('Admin', body?.message ?? 'Could not delete that member', 'error');
+				return;
+			}
+			members = members.filter((row) => row.id !== member.id);
+			toasts.push('Admin', `${member.username} and all their data were deleted.`, 'success');
+		} finally {
+			deleting = '';
+		}
+	}
+
 	async function loadComments(filter = commentFilter) {
 		const res = await fetch(`/api/v1/admin/comments?filter=${filter}`, {
 			credentials: 'include'
@@ -200,7 +226,9 @@
 				toasts.push('Admin', 'Could not change that comment', 'error');
 				return;
 			}
-			comments = comments.map((c) => (c.id === row.id ? { ...c, hidden: Boolean(body.hidden) } : c));
+			comments = comments.map((c) =>
+				c.id === row.id ? { ...c, hidden: Boolean(body.hidden) } : c
+			);
 			toasts.push('Admin', hidden ? 'Comment hidden.' : 'Comment restored.', 'success');
 		} finally {
 			hiding = '';
@@ -230,7 +258,9 @@
 			requests = requests.filter((r) => r.anime_id !== row.anime_id);
 			toasts.push(
 				'Admin',
-				action === 'approve' ? `${row.title} approved; the queue was notified.` : `${row.title} dismissed.`,
+				action === 'approve'
+					? `${row.title} approved; the queue was notified.`
+					: `${row.title} dismissed.`,
 				'success'
 			);
 		} finally {
@@ -425,7 +455,8 @@
 </script>
 
 <svelte:head>
-	<meta name="robots" content="noindex" /><title>Admin · CloudHub</title></svelte:head>
+	<meta name="robots" content="noindex" /><title>Admin · CloudHub</title></svelte:head
+>
 
 <section class="mx-auto w-full max-w-4xl px-4 py-10">
 	<h1 class="text-2xl font-black tracking-tight text-white">Admin</h1>
@@ -826,12 +857,14 @@
 	</div>
 
 	<div class="mt-8 rounded-xl border border-white/[0.08] bg-white/[0.02]">
-		<div class="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.06] px-4 py-3">
+		<div
+			class="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.06] px-4 py-3"
+		>
 			<div>
 				<h2 class="text-sm font-bold text-white">Comment moderation</h2>
 				<p class="mt-0.5 text-xs text-zinc-500">
-					{comments.length} comment{comments.length === 1 ? '' : 's'} · hidden ones vanish from every public
-					read
+					{comments.length} comment{comments.length === 1 ? '' : 's'} · hidden ones vanish from every
+					public read
 				</p>
 			</div>
 			<div class="flex items-center gap-2">
@@ -866,7 +899,8 @@
 					<div class="min-w-0 flex-1">
 						<p class="text-[11px] text-zinc-500">
 							<span class="font-semibold text-zinc-300">{row.username}</span>
-							· {row.target_type} {row.target_id} ·
+							· {row.target_type}
+							{row.target_id} ·
 							{new Date(row.created_at).toLocaleString()}
 							{#if row.hidden}<span class="ml-1 text-rose-300">hidden</span>{/if}
 						</p>
@@ -889,12 +923,14 @@
 	</div>
 
 	<div class="mt-8 rounded-xl border border-white/[0.08] bg-white/[0.02]">
-		<div class="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.06] px-4 py-3">
+		<div
+			class="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.06] px-4 py-3"
+		>
 			<div>
 				<h2 class="text-sm font-bold text-white">Request queue</h2>
 				<p class="mt-0.5 text-xs text-zinc-500">
-					{requests.length} title{requests.length === 1 ? '' : 's'} waiting · approving notifies everyone who
-					asked
+					{requests.length} title{requests.length === 1 ? '' : 's'} waiting · approving notifies everyone
+					who asked
 				</p>
 			</div>
 			<button

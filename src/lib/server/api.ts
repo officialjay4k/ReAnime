@@ -11,6 +11,7 @@ import { query as pgQuery } from '$lib/server/pg';
 import { schemaName as sessionSchema } from '$lib/server/pg';
 import { storeBackend, storeFailedOver, storePreference } from '$lib/server/doc-store';
 import { googleIdentity } from '$lib/server/google-auth';
+import { purgeAccount } from '$lib/server/account-purge';
 import { noticeForDisplay } from '$lib/notice';
 import { isAttributed } from '$lib/server/comment-visibility';
 import { activityFeed } from '$lib/server/activity';
@@ -5230,6 +5231,17 @@ const adminSetBan: Handler = async (ctx) => {
 };
 
 /** Recent comments with the flag that hides them, for the moderation list. */
+const adminDeleteUser: Handler = async (ctx) => {
+	const actor = requireAdmin(ctx);
+	const target = db().users.find((entry) => entry.id === (ctx.params.id ?? ctx.params.slug));
+	if (!target) return json({ success: false, message: 'No such member' }, { status: 404 });
+	if (target.id === actor.id) throw error(400, 'You cannot delete your own account here');
+	if (target.role === 'Admin' && actor.role !== 'Admin') throw error(403, 'Admins only');
+	const username = target.username;
+	purgeAccount(target.id);
+	return ok({ success: true, id: target.id, username });
+};
+
 const adminComments: Handler = (ctx) => {
 	requireAdmin(ctx);
 	const only = ctx.url.searchParams.get('filter') ?? 'all';
@@ -6955,6 +6967,7 @@ const ROUTES: [RegExp, Record<string, Handler>][] = [
 	[/^\/admin\/users\/([^/]+)\/password$/, { POST: adminResetPassword }],
 	[/^\/admin\/users\/([^/]+)\/role$/, { PATCH: adminSetRole, POST: adminSetRole }],
 	[/^\/admin\/users\/([^/]+)\/ban$/, { POST: adminSetBan, DELETE: adminSetBan }],
+	[/^\/admin\/users\/([^/]+)\/delete$/, { POST: adminDeleteUser, DELETE: adminDeleteUser }],
 	[/^\/admin\/comments$/, { GET: adminComments }],
 	[/^\/admin\/comments\/([^/]+)\/hide$/, { POST: adminHideComment }],
 	[/^\/admin\/requests$/, { GET: adminRequests }],
