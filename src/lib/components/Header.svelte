@@ -126,6 +126,21 @@
 	let popLeft = $state(0);
 	let popWidth = $state(272);
 	let tipOpen = $state(false);
+	// The hint floats over the page's bottom margin, and at the foot of a page that margin
+	// is the footer's link row. It steps aside there rather than sitting on top of it.
+	let footerNear = $state(false);
+	$effect(() => {
+		const footer = document.querySelector('footer');
+		if (!footer) return;
+		const io = new IntersectionObserver(
+			([entry]) => (footerNear = entry?.isIntersecting ?? false),
+			{
+				rootMargin: '0px 0px -35% 0px'
+			}
+		);
+		io.observe(footer);
+		return () => io.disconnect();
+	});
 	let tipTimer: ReturnType<typeof setTimeout> | undefined;
 	let xmasBtn: HTMLButtonElement | undefined;
 
@@ -508,7 +523,7 @@
 						>
 					</div>
 				{/if}
-				{#if tipOpen}
+				{#if tipOpen && !footerNear}
 					<div
 						class="xt-tip c-hqtvcl is-docked"
 						role="dialog"
