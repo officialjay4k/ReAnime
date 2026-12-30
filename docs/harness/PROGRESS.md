@@ -6546,3 +6546,36 @@ Gates: `tsc` 0 errors, `svelte-check` 0 errors, `vitest` 732 passed / 113 files,
 - Verified on production at 390 px: dock reads HOME / SEARCH / SCHEDULE /
   COMMUNITY / SETTINGS with no ellipsis; the shop chip row no longer clips; the
   anime page's Read More sits under the clamped text and toggles to Show Less.
+
+## 2026-12-30 (later) — trailer failures, the hint over the footer, lazy rows
+
+- **The trailer button could dead-end.** One Piece's trailer is region-locked, so
+  pressing Trailer painted YouTube's "video unavailable" page inside the hero,
+  behind our own title and copy, and the carousel never moved. The player is now
+  watched: if it has not reached playing or buffering within three seconds of
+  boot — with one reprieve while the IFrame API is still downloading — the slide
+  advances and a toast explains why. `onError` takes the same path. The
+  `trailerFailed` flag that nothing read is gone.
+- **The Christmas hint sat on the footer.** It floats over the bottom margin,
+  which at the foot of a page is the footer's link row: for the nine seconds it
+  lives, News, Privacy, Terms, Contact and Status cannot be tapped. Measured at
+  390×844 at maximum scroll, the links sat at y 720–764 and the hint covered
+  698–784. It now hides while the footer intersects the viewport.
+- **Poster rows below the fold** carry `content-visibility: auto` with
+  `contain-intrinsic-size: auto 700px`, so their style and layout is deferred
+  until they approach the viewport. Verified: document height is stable while
+  scrolling (5313 before and after), rows still report their real heights, and
+  no new layout shift appears.
+- Mobile Lighthouse on `/home`, four runs after the change: perf 49 / 49 / 49 /
+  50, TBT 668 / 691 / 609 / 708 ms, CLS 0.0506 every time. Before: perf 47, TBT
+  median ~930 ms across six runs. So TBT is down about a quarter and the score
+  moved two points; LCP read 6.6–7.5 s in these runs against a 6.4 s median
+  before, with FCP also reading higher, which points at the network at the time
+  of measurement rather than at the change. Run-to-run spread on this profile is
+  ±10 points, so the four samples are what the claim rests on.
+- The one remaining layout shift (0.0506, a single entry) comes from the hero
+  copy: the container is bottom-anchored and absolutely positioned, so when the
+  display font swaps in and the description re-wraps, the buttons move. It is
+  under the 0.1 "good" threshold; the fix would be font metrics or a reserved
+  height, both of which trade against the design, so it is logged rather than
+  patched.
