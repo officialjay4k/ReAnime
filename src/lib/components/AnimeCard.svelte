@@ -211,7 +211,7 @@
 	}
 
 	$effect(() => {
-		if (variant !== 'poster' || !session.user) return;
+		if (variant !== 'poster' || !session.ready || !session.user) return;
 		let live = true;
 		get<{ watchlist: { anime_id: string; status: string }[] }>('/api/v1/watchlist')
 			.then((res) => {

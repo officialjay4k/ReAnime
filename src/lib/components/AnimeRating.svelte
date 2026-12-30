@@ -33,6 +33,9 @@
 				if (live) rating = { average: res.average, total: res.total };
 			})
 			.catch(() => null);
+		// The session is unknown until the shell has answered; asking for the watchlist
+		// before then sent a guest's request to the server and logged a 401.
+		if (!session.ready) return;
 		if (!session.user) {
 			if (typeof localStorage !== 'undefined')
 				mine = Number(localStorage.getItem(guestKey) ?? 0) || 0;

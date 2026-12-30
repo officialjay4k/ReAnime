@@ -29,6 +29,9 @@
   .\!left-1\/2 {
     left: calc(1 / 2 * 100%) !important;
   }
+  .z-\[-3\] {
+    z-index: -3;
+  }
   .z-\[71\] {
     z-index: 71;
   }
@@ -62,6 +65,9 @@
   }
   .h-28 {
     height: calc(var(--spacing) * 28);
+  }
+  .h-\[5\.5rem\] {
+    height: 5.5rem;
   }
   .h-\[80vh\] {
     height: 80vh;
@@ -499,6 +505,14 @@
     --tw-gradient-via: color-mix(in srgb, #000 10%, transparent);
     @supports (color: color-mix(in lab, red, red)) {
       --tw-gradient-via: color-mix(in oklab, var(--color-black) 10%, transparent);
+    }
+    --tw-gradient-via-stops: var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-via) var(--tw-gradient-via-position), var(--tw-gradient-to) var(--tw-gradient-to-position);
+    --tw-gradient-stops: var(--tw-gradient-via-stops);
+  }
+  .via-black\/20 {
+    --tw-gradient-via: color-mix(in srgb, #000 20%, transparent);
+    @supports (color: color-mix(in lab, red, red)) {
+      --tw-gradient-via: color-mix(in oklab, var(--color-black) 20%, transparent);
     }
     --tw-gradient-via-stops: var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-via) var(--tw-gradient-via-position), var(--tw-gradient-to) var(--tw-gradient-to-position);
     --tw-gradient-stops: var(--tw-gradient-via-stops);
