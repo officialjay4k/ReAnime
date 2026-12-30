@@ -4,7 +4,38 @@ export interface ApiError {
 	message: string;
 }
 
+/**
+ * Reads that only an account can answer. A guest asking for one gets a 401 and a red
+ * console line on every page that mounts a card, so the client refuses the call before
+ * it leaves the browser. The shell binds the probe once the layout loader has said
+ * whether there is a session, which for a guest is a known state.
+ */
+const SESSION_ONLY = [
+	'/api/v1/watchlist',
+	'/api/v1/notifications',
+	'/api/v1/friends',
+	'/api/v1/lists',
+	'/api/v1/watch/continue',
+	'/api/v1/quests',
+	'/api/v1/xp'
+];
+
+let guestProbe: () => boolean = () => false;
+
+export function bindGuestProbe(fn: () => boolean) {
+	guestProbe = fn;
+}
+
+const isSessionOnly = (path: string) =>
+	SESSION_ONLY.some(
+		(prefix) => path === prefix || path.startsWith(prefix + '?') || path.startsWith(prefix + '/')
+	);
+
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
+	if (guestProbe() && isSessionOnly(path)) {
+		const err: ApiError = { status: 401, message: 'Sign in required' };
+		throw err;
+	}
 	const res = await fetch(path, {
 		credentials: 'same-origin',
 		headers: {
