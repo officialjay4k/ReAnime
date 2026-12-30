@@ -54,7 +54,7 @@
 						<span class="bn-badge c-1hpruo1">{inbox.unread > 99 ? '99+' : inbox.unread}</span>
 					{/if}
 				</span>
-				<span class="bn-label c-1hpruo1">{item.label}</span>
+				<span class="bn-label c-1hpruo1" style="letter-spacing: 0.02em">{item.label}</span>
 			</a>
 		{/each}
 	</div>
