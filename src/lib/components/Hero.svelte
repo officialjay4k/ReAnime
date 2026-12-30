@@ -274,7 +274,7 @@
 				<div
 					class="hero-art hero-art--mobile absolute inset-0 bg-cover"
 					style="--art: {warm(i)
-						? `url(${anime.cover_image?.extra_large || hires(anime.cover_image?.large) || tmdb(anime.banner_image, 'w780') || backdrop(anime)})`
+						? `url(${tmdb(anime.banner_image, 'w780') || anime.cover_image?.extra_large || hires(anime.cover_image?.large) || backdrop(anime)})`
 						: 'none'}; opacity: {i === index ? 1 : 0}; transition: opacity 700ms ease-in-out;"
 					aria-hidden="true"
 				>
