@@ -413,6 +413,34 @@ html.xmas span.group-spoiler:hover {
 	pointer-events: none;
 }
 
+/* Skeleton blocks for first-load/route-transition placeholders. Shaped by the
+   consumer (size/radius via utilities); the shimmer is transform-only and the
+   global reduced-motion block stills it. */
+.skel {
+	position: relative;
+	overflow: hidden;
+	background: rgb(255 255 255 / 0.06);
+	border-radius: 0.5rem;
+}
+.skel::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 0.09) 50%, transparent 70%);
+	transform: translateX(-100%);
+	animation: skel-shimmer 1.4s ease-in-out infinite;
+}
+@keyframes skel-shimmer {
+	to {
+		transform: translateX(100%);
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.skel::after {
+		animation: none;
+	}
+}
+
 /* CloudHub brand palette + SF Pro Rounded. The Christmas theme overrides
    --primary on html.xmas (higher specificity), so it keeps its blue. */
 :root {

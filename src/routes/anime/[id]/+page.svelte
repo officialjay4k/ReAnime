@@ -229,9 +229,11 @@
 	let language = $state('Japanese');
 	let languageMenu = $state(false);
 	let castLoaded = $state(false);
+	let castLoading = $state(false);
 	let castLimit = $state(18);
 	let recommendations = $state<any[]>([]);
 	let recsLoaded = $state(false);
+	let recsLoading = $state(false);
 	let watchlistMenu = $state(false);
 	let savedStatus = $state<string | null>(null);
 	let notifyMenu = $state(false);
@@ -319,18 +321,22 @@
 			if (languages.length && !languages.includes(language)) language = languages[0];
 			return;
 		}
+		castLoading = true;
 		const res = await fetch(`/api/v1/anime/${anime.anime_id}/characters`).catch(() => null);
 		if (!res?.ok) {
 			// A failed first ask must not latch: reopening the tab retries instead of
 			// showing a permanently empty cast.
 			castLoaded = false;
+			castLoading = false;
 			return;
 		}
 		const body = await res.json().catch(() => null);
 		if (!body) {
 			castLoaded = false;
+			castLoading = false;
 			return;
 		}
+		castLoading = false;
 		characters = body.characters ?? [];
 		languages = body.languages ?? [];
 		castMemo.set(anime.anime_id, { characters, languages });
@@ -345,16 +351,20 @@
 			recommendations = memo;
 			return;
 		}
+		recsLoading = true;
 		const res = await fetch(`/api/v1/anime/${anime.anime_id}/recommendations`).catch(() => null);
 		if (!res?.ok) {
 			recsLoaded = false;
+			recsLoading = false;
 			return;
 		}
 		const body = await res.json().catch(() => null);
 		if (!body) {
 			recsLoaded = false;
+			recsLoading = false;
 			return;
 		}
+		recsLoading = false;
 		recommendations = body.recommendations ?? [];
 		recsMemo.set(anime.anime_id, recommendations);
 	}
@@ -1392,14 +1402,15 @@
 												</button>
 											</div>
 										{/if}
-										{#if castLoaded && !characters.length}
-											<p class="py-6 text-center text-sm text-zinc-500">
-												No cast listed for this title yet.
-											</p>
-										{/if}
-										{#if !castLoaded}
-											<p class="py-6 text-center text-sm text-zinc-500">Loading cast…</p>
-										{/if}
+										{#if castLoading || !castLoaded}
+										<div class="grid grid-cols-3 gap-4 sm:grid-cols-4 lg:grid-cols-6" aria-hidden="true">
+											<div><div class="skel aspect-[2/3] w-full"></div><div class="skel mt-2 h-3 w-3/4"></div></div><div><div class="skel aspect-[2/3] w-full"></div><div class="skel mt-2 h-3 w-3/4"></div></div><div><div class="skel aspect-[2/3] w-full"></div><div class="skel mt-2 h-3 w-3/4"></div></div><div><div class="skel aspect-[2/3] w-full"></div><div class="skel mt-2 h-3 w-3/4"></div></div><div><div class="skel aspect-[2/3] w-full"></div><div class="skel mt-2 h-3 w-3/4"></div></div><div><div class="skel aspect-[2/3] w-full"></div><div class="skel mt-2 h-3 w-3/4"></div></div><div><div class="skel aspect-[2/3] w-full"></div><div class="skel mt-2 h-3 w-3/4"></div></div><div><div class="skel aspect-[2/3] w-full"></div><div class="skel mt-2 h-3 w-3/4"></div></div>
+										</div>
+									{:else if !characters.length}
+										<p class="py-6 text-center text-sm text-zinc-500">
+											No cast listed for this title yet.
+										</p>
+									{/if}
 									</div>
 								{:else if tab === 2}
 									<div class="detail-panel">
@@ -1526,14 +1537,15 @@
 												</div>
 											{/each}
 										</div>
-										{#if recsLoaded && !recommendations.length}
-											<p class="py-6 text-center text-sm text-zinc-500">
-												No recommendations for this title yet.
-											</p>
-										{/if}
-										{#if !recsLoaded}
-											<p class="py-6 text-center text-sm text-zinc-500">Loading recommendations…</p>
-										{/if}
+										{#if recsLoading || !recsLoaded}
+										<div class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4" aria-hidden="true">
+											<div><div class="skel aspect-[2/3] w-full"></div><div class="skel mt-2 h-3 w-3/4"></div></div><div><div class="skel aspect-[2/3] w-full"></div><div class="skel mt-2 h-3 w-3/4"></div></div><div><div class="skel aspect-[2/3] w-full"></div><div class="skel mt-2 h-3 w-3/4"></div></div><div><div class="skel aspect-[2/3] w-full"></div><div class="skel mt-2 h-3 w-3/4"></div></div><div><div class="skel aspect-[2/3] w-full"></div><div class="skel mt-2 h-3 w-3/4"></div></div><div><div class="skel aspect-[2/3] w-full"></div><div class="skel mt-2 h-3 w-3/4"></div></div><div><div class="skel aspect-[2/3] w-full"></div><div class="skel mt-2 h-3 w-3/4"></div></div><div><div class="skel aspect-[2/3] w-full"></div><div class="skel mt-2 h-3 w-3/4"></div></div>
+										</div>
+									{:else if !recommendations.length}
+										<p class="py-6 text-center text-sm text-zinc-500">
+											No recommendations for this title yet.
+										</p>
+									{/if}
 									</div>
 								{/if}
 							</div>
