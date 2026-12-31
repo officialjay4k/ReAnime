@@ -80,16 +80,30 @@
 	$effect(() => {
 		if (!user) return;
 		void inbox.load();
+		// Preload the full list at page load so the bell opens instantly.
+		void inbox.loadList();
 		// A member who leaves the tab open still hears about new replies.
 		const id = setInterval(() => {
-			if (document.visibilityState === 'visible') void inbox.load();
+			if (document.visibilityState === 'visible') {
+				void inbox.load();
+				void inbox.loadList();
+			}
 		}, 60_000);
-		const onFocus = () => void inbox.load();
+		const onFocus = () => {
+			void inbox.load();
+			void inbox.loadList();
+		};
 		window.addEventListener('focus', onFocus);
 		return () => {
 			clearInterval(id);
 			window.removeEventListener('focus', onFocus);
 		};
+	});
+
+	$effect(() => {
+		// Background-refresh the preloaded list on navigation when stale (TTL-guarded).
+		void page.url.pathname;
+		if (user) void inbox.loadList();
 	});
 
 	$effect(() => {

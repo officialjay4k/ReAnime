@@ -5,7 +5,7 @@
 	import { xmas } from '$lib/stores/xmas.svelte';
 	import { menuGlass, searchGlass } from '$lib/glass';
 	import SnowCap from '$lib/components/SnowCap.svelte';
-	import { ui } from '$lib/stores/app.svelte';
+	import { ui, inbox } from '$lib/stores/app.svelte';
 	import { icons } from '$lib/icons';
 	import NotificationsMenu from '$lib/components/NotificationsMenu.svelte';
 	import ProfileEffect from '$lib/components/ProfileEffect.svelte';
@@ -597,8 +597,8 @@
 						bind:this={notifBtn}
 						type="button"
 						onclick={() => popover.toggle('notif')}
-						onmouseenter={() => void fetch('/api/v1/notifications').catch(() => {})}
-						onfocus={() => void fetch('/api/v1/notifications').catch(() => {})}
+						onmouseenter={() => void inbox.loadList()}
+						onfocus={() => void inbox.loadList()}
 						aria-expanded={notifMenu}
 						class="group relative p-2 text-gray-400 transition-colors duration-300 outline-none hover:text-primary c-1xr3cp0"
 						aria-label={`${unread > 0 ? `${unread} unread ` : ''}Notifications alt+T`}

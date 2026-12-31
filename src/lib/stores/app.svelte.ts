@@ -4,6 +4,7 @@
  * behaviour — which preferences survive a reload — matches.
  */
 import { browser } from '$app/environment';
+import type { Row } from '$lib/notifications';
 
 const read = <T>(key: string, fallback: T): T => {
 	if (!browser) return fallback;
@@ -83,7 +84,9 @@ const guestId = (): string => {
 
 class UiState {
 	guest = $state(guestId());
-	sidebarHidden = $state(read<boolean>('sidebar_hidden', false) || read<boolean>('sidebar', true) === false);
+	sidebarHidden = $state(
+		read<boolean>('sidebar_hidden', false) || read<boolean>('sidebar', true) === false
+	);
 	sidebarMore = $state(read('sidebar_more', false));
 	romajiTitles = $state(read('romaji_titles', false));
 	theaterMode = $state(read('theater_mode', false));
@@ -174,9 +177,47 @@ class WatchedCache {
 }
 export const watched = new WatchedCache();
 
+/** How long the preloaded notification list is trusted before a background refresh. */
+const NOTIF_LIST_TTL = 30_000;
+
 class InboxState {
 	unread = $state(0);
 	bell = $state(0);
+	/** Full notification list, preloaded at page load so the bell opens instantly. */
+	items = $state<Row[]>([]);
+	listLoadedAt = $state(0);
+	listInflight: Promise<Row[]> | null = null;
+	/** 'loading' only while a list fetch is actually in flight. */
+	listState = $state<'idle' | 'loading'>('idle');
+
+	/**
+	 * Load (or reuse) the notification list. One in-flight request at a time;
+	 * within the TTL the cached list is returned with no network call, so
+	 * hover/focus/open triggers coalesce instead of hammering the API.
+	 */
+	async loadList(force = false): Promise<Row[]> {
+		if (!browser) return this.items;
+		const fresh = this.listLoadedAt > 0 && Date.now() - this.listLoadedAt < NOTIF_LIST_TTL;
+		if (!force && fresh) return this.items;
+		if (this.listInflight) return this.listInflight;
+		this.listInflight = (async () => {
+			this.listState = 'loading';
+			try {
+				const res = await fetch('/api/v1/notifications').catch(() => null);
+				const body = res?.ok ? await res.json().catch(() => null) : null;
+				if (body && Array.isArray(body.notifications)) {
+					this.items = body.notifications.map((n: Row) => ({ ...n }));
+					this.listLoadedAt = Date.now();
+					this.bell = this.items.filter((n) => !n.read).length;
+				}
+			} finally {
+				this.listState = 'idle';
+				this.listInflight = null;
+			}
+			return this.items;
+		})();
+		return this.listInflight;
+	}
 
 	async load() {
 		if (!browser) return;
@@ -187,7 +228,8 @@ class InboxState {
 			]);
 			this.unread = Number(community?.count ?? community?.data?.count ?? 0) || 0;
 			this.bell =
-				Number(notifications?.count ?? notifications?.total ?? notifications?.data?.count ?? 0) || 0;
+				Number(notifications?.count ?? notifications?.total ?? notifications?.data?.count ?? 0) ||
+				0;
 		} catch {
 			/* offline: keep the last known counts */
 		}
@@ -196,6 +238,7 @@ class InboxState {
 	/** The menu clears one row; the badge follows the number the server reports back. */
 	async markRead(id: string) {
 		if (!browser) return;
+		this.items = this.items.map((n) => (n.id === id ? { ...n, read: true } : n));
 		const res = await fetch(`/api/v1/notifications/${encodeURIComponent(id)}/read`, {
 			method: 'POST'
 		}).catch(() => null);
@@ -206,10 +249,13 @@ class InboxState {
 
 	async markAllRead() {
 		if (!browser) return;
+		const before = this.items;
+		this.items = this.items.map((n) => ({ ...n, read: true }));
 		const res = await fetch('/api/v1/notifications/mark-all-read', { method: 'POST' }).catch(
 			() => null
 		);
 		if (res?.ok) this.bell = 0;
+		else this.items = before;
 	}
 }
 

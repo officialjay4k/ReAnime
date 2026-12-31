@@ -12,30 +12,29 @@
 	] as const;
 
 	let folder = $state<Folder>('community');
-	let items = $state<Row[]>([]);
-	let loading = $state(false);
+	/** Shared preloaded list — already in hand when the bell is clicked. */
+	const items = $derived(inbox.items);
+	const loading = $derived(inbox.listState === 'loading' && inbox.items.length === 0);
 
-	async function load() {
-		loading = true;
-		try {
-			const res = await fetch('/api/v1/notifications').catch(() => null);
-			const body = res?.ok ? await res.json() : null;
-			items = (body?.notifications ?? []).map((n: Row) => ({ ...n }));
+	// Opening the menu refreshes in the background (deduped/TTL-cached in the
+	// store), so the cached list shows instantly and updates in place.
+	let seeded = false;
+	$effect(() => {
+		if (open) {
+			void inbox.loadList();
+			void inbox.load();
+		} else {
+			seeded = false;
+		}
+	});
+	$effect(() => {
+		if (open && !seeded && inbox.items.length) {
 			folder = openingFolder(
-				items,
+				inbox.items,
 				folder,
 				tabs.map((t) => t.id)
 			);
-		} finally {
-			loading = false;
-		}
-	}
-	// Opening the menu re-reads the list, so a notice that arrived since the last
-	// open is there without a reload.
-	$effect(() => {
-		if (open) {
-			void load();
-			void inbox.load();
+			seeded = true;
 		}
 	});
 
@@ -66,7 +65,6 @@
 
 	async function markAll() {
 		await inbox.markAllRead();
-		items = items.map((n) => ({ ...n, read: true }));
 		toasts.push('Notifications', 'All marked as read.', 'success');
 	}
 
@@ -74,7 +72,6 @@
 		if (!row.read) {
 			// Only the row that was opened is read; the rest keep their dots.
 			void inbox.markRead(row.id);
-			items = items.map((n) => (n.id === row.id ? { ...n, read: true } : n));
 		}
 		onClose?.();
 		if (row.href) location.assign(row.href);
