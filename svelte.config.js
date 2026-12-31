@@ -2,7 +2,7 @@ import cloudflare from '@sveltejs/adapter-cloudflare';
 import node from '@sveltejs/adapter-node';
 import vercel from '@sveltejs/adapter-vercel';
 
-// Vercel is the live target; `ADAPTER=node` builds the standalone server for a
+// Cloudflare Workers is the live target (ch.4kun.top); `ADAPTER=node` builds the standalone server for a
 // VPS (`node build`), `ADAPTER=cloudflare` builds the Worker bundle.
 const adapter =
 	process.env.ADAPTER === 'cloudflare'

@@ -26,6 +26,9 @@ const langs = opt('langs', 'sub,dub').split(',');
 const eps = opt('eps', '1').split(',').map(Number);
 const limit = Number(opt('limit', '800'));
 const concurrency = Number(opt('concurrency', '8'));
+const BUDGET_SEC = Number(opt('budget', '1200'));
+const SEED = Number(opt('seed', '0'));
+const scriptStarted = Date.now();
 
 const catalog = async () => {
 	const ids = new Set();
@@ -63,10 +66,18 @@ const warm = async (slug, ep, lang) => {
 	}
 };
 
-const slugs = await catalog();
+const catalogued = await catalog();
+// Rotate the start point by seed (the workflow passes its run id), so the
+// slice a run actually reaches before the budget cuts in differs per run
+// instead of always re-warming the same alphabet-first titles.
+const startAt = catalogued.length ? SEED % catalogued.length : 0;
+const slugs = [...catalogued.slice(startAt), ...catalogued.slice(0, startAt)];
 const jobs = [];
-for (const slug of slugs) for (const ep of eps) for (const lang of langs) jobs.push([slug, ep, lang]);
-console.log(`warming ${jobs.length} resolves across ${slugs.length} titles via ${DIRECT.join(',')}`);
+for (const slug of slugs)
+	for (const ep of eps) for (const lang of langs) jobs.push([slug, ep, lang]);
+console.log(
+	`warming ${jobs.length} resolves across ${slugs.length} titles via ${DIRECT.join(',')}`
+);
 
 let done = 0;
 let pinned = 0;
@@ -74,6 +85,10 @@ let empty = 0;
 const started = Date.now();
 const worker = async () => {
 	while (jobs.length) {
+		// Self-limit: stop starting new resolves once the budget is spent and
+		// exit cleanly. Without this the 800x2 sweep overran the workflow's
+		// 25-minute timeout every run and GitHub recorded it cancelled.
+		if (Date.now() - scriptStarted > BUDGET_SEC * 1000) break;
 		const [slug, ep, lang] = jobs.shift();
 		const result = await warm(slug, ep, lang);
 		done += 1;
@@ -86,6 +101,8 @@ const worker = async () => {
 	}
 };
 await Promise.all(Array.from({ length: concurrency }, worker));
+if (jobs.length)
+	console.log(`budget ${BUDGET_SEC}s reached: ${jobs.length} resolves left for a later run`);
 console.log(
 	`done: ${pinned} pinned, ${empty} without a source, ${Math.round((Date.now() - started) / 1000)}s`
 );

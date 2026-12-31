@@ -174,6 +174,7 @@ import { commentTargetId, animeOfTarget, resolveKey } from '$lib/server/comment-
 import { onlineMembers, onlineUserIds } from '$lib/server/session-store';
 import { shopPayload, shopItems, SLOT_OF, findItem } from '$lib/server/shop';
 import { chat } from '$lib/server/chat';
+import { containsBannedChatText } from '$lib/server/chat-filter';
 import { sendMail, verificationEmail, resetEmail, mailEnabled } from '$lib/server/mail';
 import {
 	addressOf,
@@ -1501,25 +1502,60 @@ const userProfile: Handler = (ctx) => {
 /** Status board feed: public shape mirrors the uptime panel, auth required upstream. */
 const statusBoard: Handler = () => {
 	const started = Date.now() - Math.round(process.uptime() * 1000);
-	// Only subsystems this process can vouch for. No invented percentages: a
-	// service is up because it answered, and uptime is the process lifetime.
+	// Only subsystems this process can vouch for, with numbers measured on
+	// this request: latency is the time the store read actually took, and
+	// uptimeSec is this process's real age in seconds — never a hard-coded 100.
+	const probe = <T>(fn: () => T): { value: T; latency: number } => {
+		const t0 = Date.now();
+		const value = fn();
+		return { value, latency: Math.max(0, Date.now() - t0) };
+	};
 	const store = db();
+	const accounts = probe(() => store.users.length);
+	const catalogue = probe(() => catalog().anime.length);
+	const media = probe(() => store.media.length);
+	const resolver = resolverBase();
+	// Playback is healthy when either source can serve: uploaded media rows,
+	// or the configured provider resolver the watch page actually uses. The
+	// old check only counted uploads, so it reported DEGRADED while streams
+	// were playing fine through providers.
+	const playbackUp = media.value > 0 || Boolean(resolver);
 	const services = [
-		{ name: 'Web', status: 'up', uptime: 100 },
-		{ name: 'API', status: 'up', uptime: 100 },
-		{ name: 'Accounts', status: 'up', uptime: 100, detail: `${store.users.length} members` },
-		{ name: 'Catalogue', status: 'up', uptime: 100 },
+		{ name: 'Web', status: 'up', latency: accounts.latency },
+		{ name: 'API', status: 'up', latency: catalogue.latency },
+		{
+			name: 'Accounts',
+			status: 'up',
+			latency: accounts.latency,
+			detail: accounts.value + ' members'
+		},
+		{
+			name: 'Catalogue',
+			status: 'up',
+			latency: catalogue.latency,
+			detail: catalogue.value + ' titles'
+		},
 		{
 			name: 'Playback',
-			status: store.media.length ? 'up' : 'degraded',
-			uptime: 100,
-			detail: store.media.length ? `${store.media.length} sources` : 'no sources uploaded'
+			status: playbackUp ? 'up' : 'degraded',
+			latency: media.latency,
+			detail: media.value
+				? media.value + (media.value === 1 ? ' uploaded source' : ' uploaded sources')
+				: resolver
+					? 'provider resolves'
+					: 'no playback source configured'
 		}
 	];
+	const overall = services.some((svc) => svc.status === 'down')
+		? 'DOWN'
+		: services.some((svc) => svc.status !== 'up')
+			? 'DEGRADED'
+			: 'UP';
 	return ok({
-		status: 'UP',
+		status: overall,
 		since: new Date(started).toISOString(),
 		updatedAt: new Date().toISOString(),
+		uptimeSec: Math.round(process.uptime()),
 		services,
 		incidents: []
 	});
@@ -4937,6 +4973,14 @@ const roomChatPost: Handler = async (ctx) => {
 		.trim()
 		.slice(0, 400);
 	if (!text) return json({ success: false, message: 'Empty message' }, { status: 400 });
+	if (containsBannedChatText(text))
+		return json(
+			{
+				success: false,
+				message: 'That message contains language against the chat rules, so it was not sent.'
+			},
+			{ status: 400 }
+		);
 	const store = db();
 	if (!store.room_chat) store.room_chat = [];
 	const row: RoomChat = {
@@ -5943,6 +5987,11 @@ const chatSend: Handler = async (ctx) => {
 	const body = await ctx.request.json().catch(() => ({}));
 	const text = String(body.text ?? '').trim();
 	if (!text) return json({ success: false, message: 'Empty message' }, { status: 400 });
+	if (containsBannedChatText(text))
+		return json(
+			{ success: false, message: 'That message contains language against the chat rules, so it was not sent.' },
+			{ status: 400 }
+		);
 	return ok({ success: true, message: chat.send(user, text) });
 };
 

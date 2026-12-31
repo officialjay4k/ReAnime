@@ -34,10 +34,33 @@
 	const inFolder = $derived(
 		items.filter((n) => (n.folder === 'friends' ? folder === 'system' : n.folder === folder))
 	);
-	const visible = $derived(inFolder.slice(0, shown));
-	const hasMore = $derived(inFolder.length > shown);
-	const unread = $derived(visible.filter((n) => !n.read).length);
-	/** The button clears every folder, so it stays live while any row is unread. */
+	/** Consecutive notices from the same person with the same title and link
+	 *  (a run of replies while you were away) fold into one row with a count,
+	 *  instead of repeating identical rows down the page. */
+	const folded = $derived.by(() => {
+		const out: any[] = [];
+		for (const n of inFolder) {
+			const prev = out[out.length - 1];
+			if (
+				prev &&
+				prev.actor_id &&
+				prev.actor_id === n.actor_id &&
+				prev.title === n.title &&
+				prev.href === n.href
+			) {
+				prev.count += 1;
+				prev.ids.push(n.id);
+				prev.read = prev.read && n.read;
+				prev.unreadCount += n.read ? 0 : 1;
+			} else {
+				out.push({ ...n, count: 1, ids: [n.id], unreadCount: n.read ? 0 : 1 });
+			}
+		}
+		return out;
+	});
+	const visible = $derived(folded.slice(0, shown));
+	const hasMore = $derived(folded.length > shown);
+	const unread = $derived(visible.reduce((sum, n) => sum + n.unreadCount, 0));
 	const anyUnread = $derived(items.some((n) => !n.read));
 	const heroImage = $derived(
 		visible.find((n) => n.cover_image)?.cover_image ??
@@ -53,14 +76,16 @@
 	}
 
 	async function open(n: any) {
+		const ids: string[] = n.ids ?? [n.id];
 		if (selecting) {
-			selected[n.id] = !selected[n.id];
+			const allOn = ids.every((id) => selected[id]);
+			ids.forEach((id) => (selected[id] = !allOn));
 			return;
 		}
-		if (!n.read) {
-			// Opening one notice reads that notice; the rest keep their dots.
-			void inbox.markRead(n.id);
-			items = items.map((x) => (x.id === n.id ? { ...x, read: true } : x));
+		if (ids.some((id) => !items.find((x) => x.id === id)?.read)) {
+			// Opening one notice reads that notice; a folded group reads together.
+			ids.forEach((id) => void inbox.markRead(id));
+			items = items.map((x) => (ids.includes(x.id) ? { ...x, read: true } : x));
 		}
 		if (n.href) location.assign(n.href);
 	}
@@ -259,7 +284,9 @@
 				{#each visible as n, i (n.id)}
 					<button
 						title=""
-						class="notif-flap notif-row group {n.read ? 'is-read' : 'is-unread'} {selected[n.id]
+						class="notif-flap notif-row group {n.read ? 'is-read' : 'is-unread'} {n.ids.every(
+							(id: string) => selected[id]
+						)
 							? 'is-selected'
 							: ''}"
 						style="--i: {i}"
@@ -267,8 +294,11 @@
 					>
 						<span class="notif-row-dots" aria-hidden="true"></span>
 						{#if selecting}
-							<span class="notif-check {selected[n.id] ? 'is-on' : ''}" aria-hidden="true">
-								{#if selected[n.id]}
+							<span
+								class="notif-check {n.ids.every((id: string) => selected[id]) ? 'is-on' : ''}"
+								aria-hidden="true"
+							>
+								{#if n.ids.every((id: string) => selected[id])}
 									<svg
 										xmlns="http://www.w3.org/2000/svg"
 										width="24"
@@ -314,7 +344,12 @@
 								>
 								<span class="notif-time is-head" title={n.clock}>{n.time}</span>
 							</div>
-							<p class="notif-msg"><strong>{n.title}</strong></p>
+							<p class="notif-msg">
+								<strong>{n.title}</strong>{#if n.count > 1}<span class="notif-count"
+										>×{n.count}</span
+									>{/if}
+							</p>
+							{#if n.body && n.body !== n.title}<p class="notif-sub">{n.body}</p>{/if}
 						</div>
 						<div class="notif-side">
 							<span class="notif-time is-side" title={n.clock}>{n.time}</span>
@@ -439,6 +474,7 @@
 		opacity: 0.45;
 	}
 	.notif-media {
+		position: relative;
 		flex-shrink: 0;
 		width: 3.25rem;
 		aspect-ratio: 2 / 3;
@@ -464,6 +500,24 @@
 	.notif-row.is-read .notif-media img {
 		filter: saturate(0.55);
 		opacity: 0.8;
+	}
+	.notif-count {
+		margin-left: 0.45rem;
+		padding: 0.05rem 0.4rem;
+		border-radius: 999px;
+		background: rgba(255, 255, 255, 0.08);
+		color: #d4d4d8;
+		font-size: 0.65rem;
+		font-weight: 700;
+		vertical-align: middle;
+	}
+	.notif-sub {
+		margin: 0;
+		font-size: 0.75rem;
+		color: #9ca3af;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
 	}
 	.notif-body {
 		min-width: 0;

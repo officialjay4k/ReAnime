@@ -30,10 +30,16 @@ data is persisted to `data/runtime/db.json`. A fresh store starts empty: one
 demo account, no posts, no history. Add accounts with
 `npm run user <name> <email> <password>` (add `--admin` for an admin).
 
-The third-party resolver bridge (`anivexa.ts`, `npm run anivexa`, the
-`/api/v1/stream/*` relay) has been removed: it turned the deployment into an
-open proxy for any host. Playback now comes from operator-uploaded `media` rows
-or a ladder you serve yourself (below).
+Playback in the live deployment is resolved per episode through the
+operator-configured provider aggregator (`src/lib/server/anivexa.ts`,
+`ANIVEXA_API_URL`): a shortlist of named providers is scraped on the
+aggregator host under strict time budgets (`STREAM_PROVIDER_LIMIT`,
+`STREAM_PROVIDER_TIMEOUT_MS`, `STREAM_RESOLVE_BUDGET_MS` in `wrangler.toml`),
+and the resulting HLS is relayed same-origin through `/proxy/hls` and
+`/proxy/segment` with short-lived signed tokens. It resolves only the
+configured providers for a catalogue title/episode — it is not an open proxy
+for arbitrary URLs. Operator-uploaded `media` rows and a self-served ladder
+(`src/lib/server/streams.ts`, below) are supported as alternative sources.or a ladder you serve yourself (below).
 
 ```bash
 npm run build && node build            # production (PORT=3000 by default)
@@ -118,7 +124,7 @@ Full reference, publishing flow and deployment steps: [docs/STREAMING.md](docs/S
 ```
 src/routes/            file-based routes (home, search, anime, watch, profile, …)
 src/lib/components/    shell (Header, Sidebar, Footer, ChatDock), cards, rails
-src/lib/server/        JSON store (db.ts), API router (api.ts), stream sources (streams.ts)
+src/lib/server/        document store (db.ts, doc-store.ts), API router (api.ts), stream sources (streams.ts)
 workers/stream/        Cloudflare Worker HLS edge (R2, ranges, signing)
 src/lib/vendor/        stylesheets served by reanime.cz (verbatim)
 static/                logo, hero art, fonts, icons, favicon
@@ -131,40 +137,42 @@ docs/parity/           side-by-side screenshots and known gaps
 ## Data
 
 Catalogue data is seeded from AniList (same source the original uses) into
-`data/catalog.json`; everything user-generated lives in the JSON store and is
+`data/catalog.json`; everything user-generated lives in the document store (Postgres via Hyperdrive in production, a JSON file locally — see `src/lib/server/doc-store.ts`) and is
 mutated through the mirrored API. No third-party credentials are needed to run.
 
 ## Scope and ethics
 
-This is a study rebuild. Playback is wired to public test HLS streams, not to the
-original site's signed CDN URLs, which were deliberately not downloaded or
-relayed. See `docs/harness/DECISIONS.md` for the reasoning and
+This is a study rebuild. Playback sources are resolved per episode through the operator-configured
+provider aggregator and relayed same-origin; the original site's signed
+CDN URLs were deliberately not downloaded or copied. See `docs/harness/DECISIONS.md` for the reasoning and
 `docs/reanime-notes/COVERAGE.md` for exactly what was and was not captured.
 
 ## Deployment
 
-The app is deployed on Vercel as project `reanime0`
-(`https://reanime0.vercel.app`), built with `@sveltejs/adapter-vercel`
-(Node 22 runtime).
+The live deployment is **Cloudflare Workers** at
+`https://ch.4kun.top`,
+built with `@sveltejs/adapter-cloudflare` (`npm run build:cf`,
+config in `wrangler.toml`: Hyperdrive to Supabase Postgres, schema `reanime`).
+CI (`.github/workflows/ci.yml`) verifies every
+push to `main` and then deploys the Worker and proves the live site serves
+that exact commit; `npm run deploy` runs the same build/deploy script by
+hand. The custom domain is attached to the Worker from the Cloudflare
+dashboard (see the note in `wrangler.toml`).
 
-```bash
-npx vercel pull --yes --environment=production   # needs VERCEL_TOKEN
-npx vercel build --prod
-npx vercel deploy --prebuilt --prod --yes
-```
+Production data lives in Postgres through the document store
+(`src/lib/server/doc-store.ts`): accounts, sessions, comments, XP, shop and
+watch progress are durable and shared across isolates. Locally the same
+store falls back to a JSON file under `data/runtime`.
 
-Serverless caveats, both handled in code but worth knowing:
+Serverless caveats worth knowing:
 
-- `data/catalog.json` is imported at build time (`src/lib/server/store.ts`),
-  not read from disk, because only `/tmp` exists at runtime.
-- The mutable store (`src/lib/server/db.ts`) writes to `/tmp/reanime/db.json`
-  when `process.env.VERCEL` is set. That is per-instance and ephemeral, so
-  likes, posts, XP and shop purchases reset on cold start and are not shared
-  between concurrent function instances. Move `DATA_DIR` to a real volume or a
-  hosted database before treating writes as durable.
-- `src/routes/api/v1/chat/stream` is SSE and is subject to the function
-  duration limit; the party chat degrades to the polling endpoints when the
-  stream is cut.
+- The document is cached per isolate
+  (`src/lib/server/db.ts`) and reconciled by version; keep `PG_POOL_MAX`
+  small — the Supabase pooler counts connections per isolate.
+- `src/routes/api/v1/chat/stream` is SSE and subject to Worker limits; chat
+  degrades to the polling endpoints when the stream is cut.
+- A twice-daily R2 snapshot of the store runs from
+  `.github/workflows/store-backup.yml`.
 
 For a long-lived Node server instead (keeps SSE and a writable disk), install
 `@sveltejs/adapter-node`, swap the adapter in `svelte.config.js`, and run

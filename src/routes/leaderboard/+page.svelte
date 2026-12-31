@@ -502,19 +502,21 @@
 													.name}</span
 											>
 										{/if}
-										<div class="flex max-w-full items-center gap-1">
+										<div class="flex max-w-full min-w-0 items-center gap-1">
 											<RankedName
 												name={p.name}
 												level={p.level ?? 1}
 												color={p.rn_color || rankColor(p.level)}
 												cls={p.rn_class}
 												delay={p.rn_delay}
-												class="block max-w-full truncate whitespace-nowrap text-center text-[10px] md:text-base font-black italic uppercase tracking-wide drop-shadow-md"
+												class="block min-w-0 max-w-full shrink truncate whitespace-nowrap text-center text-[10px] md:text-base font-black italic uppercase tracking-wide drop-shadow-md"
 											/>
 											{#if p.role === 'Admin'}<span
-													class="rounded bg-amber-400/15 px-1 py-0.5 text-[7px] font-black uppercase text-amber-200"
+													class="shrink-0 rounded bg-amber-400/15 px-1 py-0.5 text-[7px] font-black uppercase text-amber-200"
 													>Owner</span
-												>{/if}{#if p.donator}<DonatorBadge />{/if}
+												>{/if}{#if p.donator}<span class="flex shrink-0 items-center"
+													><DonatorBadge /></span
+												>{/if}
 										</div>
 									</div>
 								</div>

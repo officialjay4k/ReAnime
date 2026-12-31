@@ -8,7 +8,12 @@ const STATIC_HEADERS: Record<string, string> = {
 	'referrer-policy': 'strict-origin-when-cross-origin',
 	'x-frame-options': 'SAMEORIGIN',
 	'permissions-policy': 'geolocation=(), microphone=(), camera=(), payment=(), usb=()',
-	'content-security-policy': "frame-ancestors 'self'; base-uri 'self'; object-src 'none'"
+	'content-security-policy': "frame-ancestors 'self'; base-uri 'self'; object-src 'none'",
+	// Report-only twin of the intended policy: surfaces violations in the
+	// browser console (and any future reporting endpoint) without ever
+	// blocking playback, whose media hosts cannot be enumerated here.
+	'content-security-policy-report-only':
+		"default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https: blob:; font-src 'self' data: https:; frame-src 'self' https:; worker-src 'self' blob:"
 };
 
 // Only meaningful over TLS, and a browser ignores it on http, so it is added by scheme
