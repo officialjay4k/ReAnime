@@ -55,6 +55,8 @@ export type WatchSession = {
 	seconds: number;
 	/** Distinct minute buckets credited, so a replayed beat cannot add a second minute. */
 	minutes: string[];
+	/** Verified (wall-clock) seconds beaten near each episode-position minute. */
+	pos_seconds?: Record<string, number>;
 	started_at: string;
 	last_beat_at: string;
 	lease_expires_at: string;

@@ -1,5 +1,6 @@
 import './isolate-data-dir';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { db } from '../src/lib/server/db';
 import { readFileSync } from 'node:fs';
 import { call, signup } from './helpers/api';
 
@@ -66,5 +67,46 @@ describe('watch lease issuance', () => {
 		expect(res.status).toBe(200);
 		expect(res.body.xp).toBe(0);
 		expect(res.body.verified).toBe(false);
+	});
+
+	it('pays watch credits once per episode minute, never for a rewatch', async () => {
+		const user = await signup();
+		const animeId = catalogueId();
+		const me = () => {
+			const session = db().sessions.find((row) => row.token === user.token);
+			return db().users.find((row) => row.id === session?.user_id)!;
+		};
+		const baseSelenite = me().selenite;
+		const baseShards = me().shards?.total ?? 0;
+		vi.useFakeTimers();
+		try {
+			let now = Date.now();
+			vi.setSystemTime(now);
+			const leased = await lease(user.token, animeId, '1');
+			const leaseToken = leased.body.lease as string;
+			expect(typeof leaseToken).toBe('string');
+			const beat = (currentTime: number) => {
+				now += 10_000;
+				vi.setSystemTime(now);
+				return call(user.token, '/watch/progress', {
+					method: 'POST',
+					body: { animeId, episodeId: '1', currentTime, duration: 1440, lease: leaseToken }
+				});
+			};
+			// First watch of minute 0: enough verified wall-clock near position 5s.
+			for (let i = 0; i < 4; i++) await beat(5);
+			expect(me().selenite - baseSelenite).toBeCloseTo(0.3333, 3);
+			expect((me().shards?.total ?? 0) - baseShards).toBe(50);
+			// Rewatching the same minute earns nothing, however long it runs.
+			for (let i = 0; i < 4; i++) await beat(5);
+			expect(me().selenite - baseSelenite).toBeCloseTo(0.3333, 3);
+			expect((me().shards?.total ?? 0) - baseShards).toBe(50);
+			// A genuinely unwatched minute (position 65s) pays exactly once more.
+			for (let i = 0; i < 4; i++) await beat(65);
+			expect(me().selenite - baseSelenite).toBeCloseTo(0.6666, 3);
+			expect((me().shards?.total ?? 0) - baseShards).toBe(100);
+		} finally {
+			vi.useRealTimers();
+		}
 	});
 });

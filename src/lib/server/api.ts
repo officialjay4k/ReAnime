@@ -2374,7 +2374,6 @@ const postProgress: Handler = async (ctx) => {
 		});
 	}
 
-	const priorMinutes = new Set(session.minutes);
 	const beat = creditBeat(session);
 	Object.assign(session, beat.session);
 	// The hourly cap is measured on the account, not the session: alternating episodes
@@ -2405,16 +2404,39 @@ const postProgress: Handler = async (ctx) => {
 		});
 	}
 
-	for (const minute of session.minutes) {
-		if (priorMinutes.has(minute)) continue;
-		applyAura(user, {
-			amount: WATCH_RULES.creditsPerMinute,
-			reason: 'Verified watch minute',
-			key: `watch:${animeId}:${episodeId}:${minute}`
-		});
-		if (user.shards) {
-			user.shards.minutes = (user.shards.minutes ?? 0) + 1;
-			user.shards.total = (user.shards.total ?? 0) + 50;
+	// Credits pay per FIRST-TIME minute of the episode (by playback position),
+	// never per accounted second: buckets derived from cumulative seconds kept
+	// growing on a rewatch (24 -> 48 -> ...), paying the same episode forever.
+	// A position minute pays once ~30 verified seconds have been beaten near
+	// it in this session (30, not 60, so 2x playback still earns), and only
+	// once ever — the aura ledger key is the durable record. The shards bonus
+	// rides along only when a minute really pays out. A client that lies about
+	// position can still mint minutes, but only at wall-clock speed and under
+	// the hourly cap + freeze above.
+	const posSecs = Number(body.currentTime ?? body.current_time ?? NaN);
+	if (beat.credited > 0 && Number.isFinite(posSecs) && posSecs >= 0) {
+		const posMinute = Math.floor(posSecs / 60);
+		const epLen = episodeLength(animeId, episodeId);
+		if (epLen === null || posMinute <= Math.floor(epLen / 60)) {
+			session.pos_seconds ??= {};
+			const posKey = String(posMinute);
+			session.pos_seconds[posKey] = (session.pos_seconds[posKey] ?? 0) + beat.credited;
+			if (session.pos_seconds[posKey] >= 30) {
+				const ledgerKey = `watchpos:${animeId}:${episodeId}:${posMinute}`;
+				const alreadyPaid = auraLedger(user.id).some((row) => row.key === ledgerKey);
+				if (!alreadyPaid) {
+					applyAura(user, {
+						amount: WATCH_RULES.creditsPerMinute,
+						reason: 'Verified first-watch minute',
+						key: ledgerKey
+					});
+					// New accounts have no shards object (it was migration-computed),
+					// so create it lazily: first-watch minutes accrue for everyone.
+					user.shards ??= { total: 0, minutes: 0 };
+					user.shards.minutes = (user.shards.minutes ?? 0) + 1;
+					user.shards.total = (user.shards.total ?? 0) + 50;
+				}
+			}
 		}
 	}
 	const episodeSeconds = episodeLength(animeId, episodeId);
