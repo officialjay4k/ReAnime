@@ -1508,7 +1508,7 @@ const statusBoard: Handler = () => {
 	const probe = <T>(fn: () => T): { value: T; latency: number } => {
 		const t0 = Date.now();
 		const value = fn();
-		return { value, latency: Math.max(0, Date.now() - t0) };
+		return { value, latency: Math.max(1, Date.now() - t0) };
 	};
 	const store = db();
 	const accounts = probe(() => store.users.length);
@@ -5989,7 +5989,10 @@ const chatSend: Handler = async (ctx) => {
 	if (!text) return json({ success: false, message: 'Empty message' }, { status: 400 });
 	if (containsBannedChatText(text))
 		return json(
-			{ success: false, message: 'That message contains language against the chat rules, so it was not sent.' },
+			{
+				success: false,
+				message: 'That message contains language against the chat rules, so it was not sent.'
+			},
 			{ status: 400 }
 		);
 	return ok({ success: true, message: chat.send(user, text) });

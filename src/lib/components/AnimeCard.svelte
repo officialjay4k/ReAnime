@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { controlGlass } from '$lib/glass';
-	import { titleOf, hrefFor, post, get, del, type AnimeCardData } from '$lib/api';
+	import { titleOf, hrefFor, post, get, getWatchlist, del, type AnimeCardData } from '$lib/api';
 	import { ui, toasts } from '$lib/stores/app.svelte';
 	import { coverSrcset, hires, posterFallback } from '$lib/img';
 	import { session } from '$lib/stores/session.svelte';
@@ -213,7 +213,9 @@
 	$effect(() => {
 		if (variant !== 'poster' || !session.ready || !session.user) return;
 		let live = true;
-		get<{ watchlist: { anime_id: string; status: string }[] }>('/api/v1/watchlist')
+		getWatchlist<{ watchlist: { anime_id: string; status: string }[] }>(
+			String((session.user as any)?.id ?? (session.user as any)?.email ?? 'me')
+		)
 			.then((res) => {
 				if (!live) return;
 				const row = res.watchlist?.find((w) => w.anime_id === anime.anime_id);
@@ -264,7 +266,7 @@
 						srcset={coverSrcset(anime.cover_image)}
 						sizes="(max-width: 480px) 46vw, (max-width: 768px) 31vw, (max-width: 1280px) 23vw, 200px"
 						alt={title}
-						class="h-full w-full object-cover transition-[opacity,filter] duration-300 opacity-100 group-hover:blur-[3px] group-hover:brightness-90"
+						class="card-img-zoom h-full w-full object-cover opacity-100 group-hover:blur-[3px] group-hover:brightness-90"
 						loading="eager"
 						fetchpriority="low"
 						decoding="async"

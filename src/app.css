@@ -579,3 +579,67 @@ html.xmas .logo-anchor-xmas {
 html.xmas .logo-anchor-plain {
 	display: none;
 }
+
+/* Motion system: one calm language everywhere - transform/opacity only, no
+ * layout thrash, and fully stilled for reduced-motion visitors. */
+@media (prefers-reduced-motion: no-preference) {
+	html {
+		scroll-behavior: smooth;
+	}
+}
+@keyframes route-in {
+	from {
+		opacity: 0;
+		transform: translateY(10px);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0);
+	}
+}
+.route-enter {
+	animation: route-in 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes row-in {
+	from {
+		opacity: 0;
+		transform: translateY(14px);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0);
+	}
+}
+.row-enter {
+	animation: row-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes hero-zoom {
+	from {
+		transform: scale(1);
+	}
+	to {
+		transform: scale(1.07);
+	}
+}
+.hero-art.is-active {
+	animation: hero-zoom 9s ease-out both;
+}
+.card-img-zoom {
+	transition:
+		transform 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+		opacity 0.3s ease,
+		filter 0.3s ease;
+}
+.group:hover .card-img-zoom {
+	transform: scale(1.06);
+}
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 0.01ms !important;
+		scroll-behavior: auto !important;
+	}
+}

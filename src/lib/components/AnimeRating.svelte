@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { get, post } from '$lib/api';
+	import { get, getWatchlist, post } from '$lib/api';
 	import { toasts } from '$lib/stores/app.svelte';
 	import { session } from '$lib/stores/session.svelte';
 
@@ -41,7 +41,9 @@
 				mine = Number(localStorage.getItem(guestKey) ?? 0) || 0;
 			return;
 		}
-		get<{ watchlist: { anime_id: string; score: number }[] }>('/api/v1/watchlist')
+		getWatchlist<{ watchlist: { anime_id: string; score: number }[] }>(
+			String((session.user as any)?.id ?? (session.user as any)?.email ?? 'me')
+		)
 			.then((res) => {
 				if (!live) return;
 				const row = res.watchlist?.find((w) => w.anime_id === animeId);

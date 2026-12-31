@@ -83,11 +83,34 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
 }
 
 export const get = <T>(path: string, init: RequestInit = {}) => api<T>(path, init);
-export const post = <T>(path: string, body?: unknown, init: RequestInit = {}) =>
-	api<T>(path, { method: 'POST', body: JSON.stringify(body ?? {}), ...init });
+export const post = async <T>(path: string, body?: unknown, init: RequestInit = {}) => {
+	const out = await api<T>(path, { method: 'POST', body: JSON.stringify(body ?? {}), ...init });
+	if (path.startsWith('/api/v1/watchlist')) invalidateWatchlist();
+	return out;
+};
 export const patch = <T>(path: string, body?: unknown) =>
 	api<T>(path, { method: 'PATCH', body: JSON.stringify(body ?? {}) });
 export const del = <T>(path: string) => api<T>(path, { method: 'DELETE' });
+
+// AnimeCard and AnimeRating each fetched the whole watchlist on mount, so one
+// home page made dozens of identical requests. A single in-flight promise and
+// a 15-second result, keyed by user so an account switch never sees stale rows.
+let watchlistCache: { key: string; at: number; data: Promise<unknown> } | null = null;
+export function invalidateWatchlist() {
+	watchlistCache = null;
+}
+export function getWatchlist<T>(userKey: string): Promise<T> {
+	const now = Date.now();
+	if (watchlistCache && watchlistCache.key === userKey && now - watchlistCache.at < 15_000) {
+		return watchlistCache.data as Promise<T>;
+	}
+	const data = get<T>('/api/v1/watchlist');
+	watchlistCache = { key: userKey, at: now, data };
+	data.catch(() => {
+		if (watchlistCache?.data === data) watchlistCache = null;
+	});
+	return data;
+}
 
 export interface AnimeCardData {
 	anime_id: string;

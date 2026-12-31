@@ -145,7 +145,7 @@
 
 {#if landing}
 	<main id="main" class="flex-1">
-		{@render children()}
+		{#key page.url.pathname}<div class="route-enter">{@render children()}</div>{/key}
 	</main>
 {:else}
 	<div
@@ -160,7 +160,7 @@
 		<Header {user} {unread} onsearch={() => (paletteOpen = true)} />
 		{#if !errorView}<Sidebar />{/if}
 		<main id="main" class="flex-1 pt-16 c-1fpe2v8 pb-28 lg:pb-12">
-			{@render children()}
+			{#key page.url.pathname}<div class="route-enter">{@render children()}</div>{/key}
 		</main>
 		{#if !errorView && overlays}
 			{#await import('$lib/components/ChatDock.svelte') then Chat}
