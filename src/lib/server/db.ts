@@ -9,6 +9,7 @@ import {
 	storeEnabled,
 	ensureSchema,
 	loadDoc,
+	loadCollection,
 	forgetDoc,
 	writeCollection,
 	writeDoc,
@@ -1744,6 +1745,37 @@ export async function syncIfMoved(): Promise<boolean> {
 	lastDocPullAt = Date.now();
 	await readCommittedNow();
 	return true;
+}
+
+let lastChatSyncAt = 0;
+const CHAT_SYNC_MIN_INTERVAL = 8_000;
+
+/**
+ * Chat freshness without a whole-document pull: when the committed version
+ * moved, read only the chat collection (a few KB) instead of the document,
+ * which the 60s pull gate would otherwise hold stale. Falls back to the
+ * gated full sync when narrow reads are unavailable.
+ */
+export async function syncChat(): Promise<void> {
+	if (!storeEnabled() || !cache) return;
+	if (dirty) return; // never overwrite unsaved local lines
+	const now = Date.now();
+	if (now - lastChatSyncAt < CHAT_SYNC_MIN_INTERVAL) return;
+	lastChatSyncAt = now;
+	try {
+		const remote = await currentVersion();
+		if (!remote || remote === pgVersion) return;
+	} catch {
+		return;
+	}
+	const narrow = await loadCollection('chat').catch(() => null);
+	if (!narrow) {
+		await syncIfMoved().catch(() => {});
+		return;
+	}
+	const value = (narrow.value ?? []) as DB['chat'];
+	cache.chat = value;
+	if (base) base.chat = JSON.parse(JSON.stringify(value)) as DB['chat'];
 }
 
 export async function readCommittedNow(): Promise<DB | null> {

@@ -70,6 +70,7 @@ import {
 	save,
 	flush,
 	syncIfMoved,
+	syncChat,
 	readCommittedNow,
 	mutateCommitted,
 	writeMark,
@@ -5974,7 +5975,8 @@ const leaderboard: Handler = (ctx) => {
 const chatMessages: Handler = async (ctx) => {
 	// Converge on the committed log first: another isolate may hold the newest
 	// lines, and answering from a stale copy makes sent messages vanish.
-	await syncIfMoved().catch(() => {});
+	// Narrow chat-only sync keeps this fresh without a whole-document pull.
+	await syncChat().catch(() => {});
 	const since = Number(ctx.url.searchParams.get('since') ?? 0);
 	const all = chat.history();
 	const messages = since > 0 ? all.filter((m) => m.seq > since) : all;

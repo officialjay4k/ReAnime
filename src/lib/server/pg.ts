@@ -261,28 +261,28 @@ async function dropPool(): Promise<void> {
  * transaction is not cached, so a session lookup runs inside one.
  */
 export async function queryFresh<T = unknown>(sql: string, params: unknown[] = []): Promise<T[]> {
-        const client = await getPool().connect();
-        try {
-                await client.query('begin');
-                try {
-                        const res = await client.query(sql, params);
-                        await client.query('commit');
-                        return res.rows as T[];
-                } catch (err) {
-                        await client.query('rollback').catch(() => {});
-                        throw err;
-                }
-        } finally {
-                client.release();
-        }
+	const client = await getPool().connect();
+	try {
+		await client.query('begin');
+		try {
+			const res = await client.query(sql, params);
+			await client.query('commit');
+			return res.rows as T[];
+		} catch (err) {
+			await client.query('rollback').catch(() => {});
+			throw err;
+		}
+	} finally {
+		client.release();
+	}
 }
 
 export async function ensureSchema(): Promise<void> {
-// One round trip: a cold isolate pays the TLS and pooler handshake once, not four times.
-// Sessions live beside the document rather than inside it: a sign-in has to be durable
-// the moment it answers, and one row per session is a point read instead of a pull of
-// the whole document.
-await query(`
+	// One round trip: a cold isolate pays the TLS and pooler handshake once, not four times.
+	// Sessions live beside the document rather than inside it: a sign-in has to be durable
+	// the moment it answers, and one row per session is a point read instead of a pull of
+	// the whole document.
+	await query(`
 create schema if not exists ${SCHEMA};
 create table if not exists ${SCHEMA}.state (
 id text primary key,
@@ -367,6 +367,18 @@ export async function loadDoc<T>(): Promise<{ doc: T; version: number } | null> 
 	);
 	if (!rows.length) return null;
 	return { doc: rows[0].doc, version: Number(rows[0].version) };
+}
+
+/** Reads one collection without transferring the whole document. */
+export async function loadCollection(
+	key: string
+): Promise<{ value: unknown; version: number } | null> {
+	const rows = await query<{ val: unknown; version: string }>(
+		`select doc -> $1::text as val, version from ${SCHEMA}.state where id = 'main'`,
+		[key]
+	);
+	if (!rows.length) return null;
+	return { value: rows[0].val ?? null, version: Number(rows[0].version) };
 }
 
 /** Returns the new version, or null when another writer got there first. */

@@ -15,6 +15,7 @@ import {
 	pgEnabled,
 	ensureSchema as pgEnsureSchema,
 	loadDoc as pgLoadDoc,
+	loadCollection as pgLoadCollection,
 	writeDoc as pgWriteDoc,
 	writeCollection as pgWriteCollection,
 	insertDoc as pgInsertDoc,
@@ -202,6 +203,21 @@ export async function loadDoc<T>(): Promise<{ doc: T; version: number } | null> 
 	const row = await readDocFromStore<T>();
 	if (row) memo = { doc: row.doc, version: row.version, at: Date.now() };
 	return row;
+}
+
+/**
+ * One collection, straight from Postgres. The Redis backend has no narrow
+ * read, so it returns null and callers fall back to a full sync.
+ */
+export async function loadCollection(
+	key: string
+): Promise<{ value: unknown; version: number } | null> {
+	if (useRedis()) return null;
+	try {
+		return await pgLoadCollection(key);
+	} catch {
+		return null;
+	}
 }
 
 async function readDocFromStore<T>(): Promise<{ doc: T; version: number } | null> {
