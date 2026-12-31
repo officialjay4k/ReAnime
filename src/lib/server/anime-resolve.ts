@@ -8,6 +8,7 @@ import { dirname, join } from 'node:path';
 import { dataDir } from '$lib/server/db';
 import { availability } from '$lib/server/availability';
 import { byId } from '$lib/server/store';
+import { searchCatalog } from '$lib/server/search-catalog';
 
 const ENDPOINT = 'https://graphql.anilist.co';
 
@@ -478,15 +479,76 @@ function rememberCast(id: string, cast: { characters: any[]; languages: string[]
 
 /**
  * Cast for a title neither the mirror nor a resolve covers. AniList is the usual
- * source, but its edge blocks this deployment (403), so Kitsu answers instead.
+ * source, but its edge blocks this deployment (403), so Jikan answers first
+ * (full cast with actors), then Kitsu (names and art, no actors).
  * Kitsu's castings endpoint answers 500, so rows arrive without voice actors and
  * the page renders them character-only rather than inventing an actor.
  */
+async function malIdFor(id: string): Promise<number | null> {
+	const row: any = byId(id) ?? searchCatalog().anime.find((a) => a.anime_id === id);
+	const mal = Number(row?.mal_id ?? 0);
+	return mal > 0 ? mal : null;
+}
+
+/**
+ * Jikan (MyAnimeList) cast: character art plus voice actors per language.
+ * AniList's edge blocks this deployment and Kitsu sometimes cannot match a
+ * title at all (or answers without actors), so Jikan fills the gap before
+ * the Kitsu fallback. Results land in the same per-isolate memo as Kitsu casts.
+ */
+async function jikanCast(
+	id: string
+): Promise<{ characters: any[]; languages: string[] } | null> {
+	const mal = await malIdFor(id);
+	if (!mal) return null;
+	const res = await fetch(`https://api.jikan.moe/v4/anime/${mal}/characters`, {
+		headers: { accept: 'application/json' },
+		signal: AbortSignal.timeout(5000)
+	}).catch(() => null);
+	if (!res?.ok) return null;
+	const body = await res.json().catch(() => null);
+	const rows: any[] = body?.data ?? [];
+	const characters = rows
+		.map((r: any) => ({
+			id: Number(r?.character?.mal_id ?? 0) || 0,
+			name: String(r?.character?.name ?? ''),
+			native_name: '',
+			image:
+				r?.character?.images?.jpg?.image_url ??
+				r?.character?.images?.jpg?.small_image_url ??
+				'',
+			role:
+				String(r?.role ?? '').toLowerCase() === 'main' ? 'MAIN' : 'SUPPORTING',
+			favorites: Number(r?.favorites ?? 0) || 0,
+			voice_actors: (r?.voice_actors ?? [])
+				.map((v: any) => ({
+					id: Number(v?.person?.mal_id ?? 0) || 0,
+					name: String(v?.person?.name ?? ''),
+					image: String(v?.person?.images?.jpg?.image_url ?? ''),
+					language: String(v?.language ?? '')
+				}))
+				.filter((v: any) => v.name && v.language)
+		}))
+		.filter((c: any) => c.name && c.image);
+	if (!characters.length) return null;
+	characters.sort(
+		(a: any, b: any) =>
+			Number(b.role === 'MAIN') - Number(a.role === 'MAIN') || b.favorites - a.favorites
+	);
+	characters.forEach((c: any) => delete c.favorites);
+	const languages = [...new Set(characters.flatMap((c: any) => c.voice_actors.map((v: any) => v.language)))];
+	const cast = { characters, languages };
+	rememberCast(id, cast);
+	return cast;
+}
+
 export async function remoteCast(
 	id: string
 ): Promise<{ characters: any[]; languages: string[] } | null> {
 	const known = remoteRelated(id)?.characters ?? kitsuCast.get(id) ?? null;
 	if (known?.characters?.length) return known;
+	const jikan = await jikanCast(id).catch(() => null);
+	if (jikan) return jikan;
 	const kitsu = await kitsuIdFor(id);
 	if (!kitsu) return null;
 	const body = await kitsuJSON(`/anime/${kitsu}/characters?include=character&page[limit]=20`, 5000);
