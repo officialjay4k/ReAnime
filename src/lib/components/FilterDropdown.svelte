@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onDestroy, tick } from 'svelte';
+	import { onDestroy, onMount, tick } from 'svelte';
 	import { menuGlass } from '$lib/glass';
 
 	type MenuKind = 'grid' | 'year' | 'search' | 'search-xl' | 'list';
@@ -37,6 +37,7 @@
 	let button = $state<HTMLButtonElement | null>(null);
 	let menu = $state<HTMLDivElement | null>(null);
 	let pos = $state({ top: 0, left: 0, width: 0 });
+	let flipped = $state(false);
 
 	// Multi-select picks apply locally at once and are coalesced into one navigation
 	// after a short pause (or immediately on close), so clicking through options
@@ -44,21 +45,56 @@
 	let pendingSel = $state<string[] | null>(null);
 	let pendingExc = $state<string[] | null>(null);
 	let flushTimer: ReturnType<typeof setTimeout> | undefined;
+	let flushArmed = false;
 	const selected = $derived(pendingSel ?? selectedProp);
 	const excluded = $derived(pendingExc ?? excludedProp);
 	const sameArr = (a: string[], b: string[]) => a.length === b.length && a.every((v, i) => v === b[i]);
+	// URL props are the truth. Our own picks clear when the props catch up to
+	// them; but if the props move somewhere else first (chip remove, clear-all,
+	// undo, back button), the pending pick must not resurrect the removed value
+	// on the next flush. Rebase the pending delta onto the new props instead:
+	// additions/removals relative to the last-seen props survive, removals made
+	// elsewhere stay removed.
+	let lastSel = $state<string[]>([...selectedProp]);
+	let lastExc = $state<string[]>([...excludedProp]);
 	$effect(() => {
-		if (
-			pendingSel !== null &&
-			pendingExc !== null &&
-			sameArr(pendingSel, selectedProp) &&
-			sameArr(pendingExc, excludedProp)
-		) {
+		if (sameArr(selectedProp, lastSel) && sameArr(excludedProp, lastExc)) return;
+		const prevSel = [...lastSel];
+		const prevExc = [...lastExc];
+		lastSel = [...selectedProp];
+		lastExc = [...excludedProp];
+		if (pendingSel === null) return;
+		if (sameArr(selectedProp, pendingSel) && sameArr(excludedProp, pendingExc ?? [])) {
 			pendingSel = null;
 			pendingExc = null;
+			clearTimeout(flushTimer);
+			flushArmed = false;
+			return;
+		}
+		const curExc = pendingExc ?? [];
+		const addedSel = pendingSel.filter((v) => !prevSel.includes(v));
+		const removedSel = prevSel.filter((v) => !pendingSel!.includes(v));
+		const addedExc = curExc.filter((v) => !prevExc.includes(v));
+		const removedExc = prevExc.filter((v) => !curExc.includes(v));
+		pendingSel = [
+			...selectedProp.filter((v) => !removedSel.includes(v)),
+			...addedSel.filter((v) => !selectedProp.includes(v))
+		];
+		pendingExc = [
+			...excludedProp.filter((v) => !removedExc.includes(v)),
+			...addedExc.filter((v) => !excludedProp.includes(v))
+		];
+		if (sameArr(pendingSel, selectedProp) && sameArr(pendingExc, excludedProp)) {
+			pendingSel = null;
+			pendingExc = null;
+			clearTimeout(flushTimer);
+			flushArmed = false;
+		} else if (!flushArmed) {
+			flushPending();
 		}
 	});
 	function flushPending() {
+		flushArmed = false;
 		clearTimeout(flushTimer);
 		if (pendingSel !== null) onchange(pendingSel, pendingExc ?? []);
 	}
@@ -67,6 +103,7 @@
 		pendingExc = exc;
 		clearTimeout(flushTimer);
 		flushTimer = setTimeout(flushPending, 250);
+		flushArmed = true;
 	}
 	onDestroy(flushPending);
 
@@ -93,8 +130,18 @@
 	function place() {
 		if (!button) return;
 		const r = button.getBoundingClientRect();
+		const vw = window.innerWidth;
+		const width = Math.min(r.width, vw - 16);
+		const left = Math.max(8, Math.min(r.left, vw - width - 8));
 		// The panel keeps its own `mt-2`; four more pixels lands it where the original sits.
-		pos = { top: r.bottom + 4, left: r.left, width: r.width };
+		let top = r.bottom + 4;
+		flipped = false;
+		const mh = menu?.offsetHeight ?? 0;
+		if (mh > 0 && top + mh + 8 > window.innerHeight && r.top - mh - 8 > 0) {
+			top = r.top - mh - 4;
+			flipped = true;
+		}
+		pos = { top, left, width };
 	}
 
 	async function load(q: string) {
@@ -125,6 +172,7 @@
 			if (fetcher) void load('');
 			place();
 			await tick();
+			place();
 			if (kind === 'search' || kind === 'search-xl' || kind === 'year') {
 				menu?.querySelector<HTMLInputElement>('input[type="text"]')?.focus();
 			}
@@ -184,12 +232,19 @@
 
 	const chevron =
 		'M104.704 338.752a64 64 0 0 1 90.496 0l316.8 316.8l316.8-316.8a64 64 0 0 1 90.496 90.496L557.248 791.296a64 64 0 0 1-90.496 0L104.704 429.248a64 64 0 0 1 0-90.496';
+
+onMount(() => {
+	const onScrollCapture = () => {
+		if (open) place();
+	};
+	window.addEventListener('scroll', onScrollCapture, { capture: true, passive: true });
+	return () => window.removeEventListener('scroll', onScrollCapture, true);
+});
 </script>
 
 <svelte:window
 	onpointerdown={onDocumentPointer}
 	onkeydown={onKeydown}
-	onscroll={() => open && place()}
 	onresize={() => open && place()}
 />
 
@@ -234,8 +289,8 @@
 {#if open}
 	<div
 		bind:this={menu}
-		{@attach menuGlass({ radius: 8 })} class="lg-frost dropdown-menu c-1lw77zl z-[9999] {kind === 'list' ? '' : 'mt-2'} {menuClass}"
-		style="position: fixed; top: {pos.top}px; left: {pos.left}px; width: {pos.width}px;"
+		{@attach menuGlass({ radius: 8 })} class="lg-frost dropdown-menu fd-menu-in c-1lw77zl z-[9999] {kind === 'list' ? '' : 'mt-2'} {menuClass}"
+		style="position: fixed; top: {pos.top}px; left: {pos.left}px; width: {pos.width}px; transform-origin: {flipped ? 'bottom left' : 'top left'};"
 	>
 		<div
 			class="c-1lw77zl absolute top-0 right-0 left-0 z-10 h-1 w-full bg-gradient-to-r from-primary/60 via-primary to-primary/60"
@@ -330,3 +385,24 @@
 		{/if}
 	</div>
 {/if}
+
+<style>
+	.fd-menu-in {
+		animation: fd-in 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+	}
+	@keyframes fd-in {
+		from {
+			opacity: 0;
+			transform: translateY(-6px) scale(0.98);
+		}
+		to {
+			opacity: 1;
+			transform: translateY(0) scale(1);
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.fd-menu-in {
+			animation: none;
+		}
+	}
+</style>

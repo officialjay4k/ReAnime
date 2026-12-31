@@ -23,6 +23,7 @@
 	let trailerRequested = $state(false);
 	let zoomDone = $state(false);
 	let trailerFrame: HTMLIFrameElement | null = $state(null);
+	let trailerMuted = $state(true);
 	let ytPlayer: any = null;
 	let heroNode: HTMLElement | null = $state(null);
 	let advanceTimer: ReturnType<typeof setTimeout> | undefined;
@@ -30,6 +31,7 @@
 	function goTo(next: number) {
 		playingTrailer = false;
 		trailerRequested = false;
+		trailerMuted = true;
 		zoomDone = false;
 		index = ((next % slides.length) + slides.length) % slides.length;
 	}
@@ -366,6 +368,28 @@
 						);
 					}}
 				></iframe>
+				<button
+					type="button"
+					class="animate-in fade-in-0 zoom-in-95 absolute top-24 right-4 z-30 flex size-11 items-center justify-center rounded-full border border-white/25 bg-black/50 text-white backdrop-blur transition duration-200 hover:border-white/60 hover:bg-black/70 sm:right-6"
+					aria-pressed={!trailerMuted}
+					aria-label={trailerMuted ? 'Unmute trailer' : 'Mute trailer'}
+					title={trailerMuted ? 'Unmute trailer' : 'Mute trailer'}
+					onclick={() => {
+						trailerMuted = !trailerMuted;
+						try {
+							if (trailerMuted) ytPlayer?.mute();
+							else ytPlayer?.unMute();
+						} catch {
+							/* player not ready yet; the next toggle re-applies the state */
+						}
+					}}
+				>
+					{#if trailerMuted}
+						<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5z" fill="currentColor" stroke="none"></path><line x1="16" y1="9" x2="22" y2="15"></line><line x1="22" y1="9" x2="16" y2="15"></line></svg>
+					{:else}
+						<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5z" fill="currentColor" stroke="none"></path><path d="M15.5 8.5a5 5 0 0 1 0 7"></path><path d="M18.6 5.4a9 9 0 0 1 0 13.2"></path></svg>
+					{/if}
+				</button>
 				<div
 					class="pointer-events-none absolute inset-0 z-[2] bg-gradient-to-t from-black/70 via-black/10 to-transparent"
 				></div>
