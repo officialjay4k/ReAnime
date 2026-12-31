@@ -5994,8 +5994,9 @@ const chatSend: Handler = async (ctx) => {
 	const message = chat.send(user, text);
 	// Wait for this request's commit before answering: replying first let a
 	// slow/conflicted commit be dropped with the isolate after the 200, which
-	// read back as a message that never sent. flush() is bounded.
-	await flush().catch(() => {});
+	// read back as a message that never sent. force: bypass the inline
+	// batching gate so the line is visible to the very next read.
+	await flush({ force: true }).catch(() => {});
 	return ok({ success: true, message });
 };
 
@@ -7175,7 +7176,7 @@ export async function dispatch(request: Request, url: URL, cookies: Cookies): Pr
 			console.log('[req]', request.method, path, response.status, Date.now() - started + 'ms');
 			// Only a request that changed something waits for its commit. A read that flushed
 			// anyway queued behind whatever write another request had in flight.
-			if (writeMark() !== mark) await flush();
+			if (writeMark() !== mark) await flush({ force: true });
 			if (
 				idemKey &&
 				response.status < 500 &&
@@ -7212,7 +7213,7 @@ export async function dispatch(request: Request, url: URL, cookies: Cookies): Pr
 			const body = (thrown as { body?: { message?: string } }).body;
 			const message = body?.message ?? (thrown as Error)?.message ?? 'Something went wrong';
 			console.log('[req]', request.method, path, status, Date.now() - started + 'ms');
-			if (writeMark() !== mark) await flush();
+			if (writeMark() !== mark) await flush({ force: true });
 			if (status >= 500) console.error('[api]', request.method, path, thrown);
 			return json({ success: false, message }, { status });
 		}

@@ -1906,8 +1906,14 @@ export async function revokeSession(sessionToken: string): Promise<void> {
 	}
 }
 
-/** Await any scheduled write. Called before a response leaves the server. */
-export async function flush(): Promise<void> {
+/**
+ * Await any scheduled write. Called before a response leaves the server.
+ * `force` bypasses the inline 1s batching gate: a write the user just made
+ * (chat send, any POST) must land before its response, not on the next
+ * request's flush — the gate keys off a module-level flag that concurrent
+ * requests overwrite, so it cannot be trusted for read-your-writes.
+ */
+export async function flush(opts?: { force?: boolean }): Promise<void> {
 	await mirrorSessions();
 	if (!inlineWrites) {
 		// Wait for the write this request caused, not just the one already in flight:
@@ -1929,7 +1935,13 @@ export async function flush(): Promise<void> {
 			try {
 				const origin = cloneDoc(cache!);
 				const delta = diffDoc(base, origin);
-				if (!delta.empty) await commit(delta, origin);
+				if (!delta.empty) {
+					// commit() reports a lost race by returning false, not throwing:
+					// stay dirty so the scheduler/next flush retries instead of
+					// answering 200 for a write that has not landed.
+					const landed = await commit(delta, origin).catch(() => false);
+					if (!landed) dirty = true;
+				}
 			} catch (err) {
 				dirty = true;
 				console.error('[db] flush failed:', (err as Error).message);
@@ -1941,7 +1953,7 @@ export async function flush(): Promise<void> {
 	// A page view touches counters (views, presence, streaks), and writing the whole
 	// document for each one queued every reader behind the previous update. Reads
 	// batch to one write a second; anything that is not a GET writes immediately.
-	if (!urgentWrite && Date.now() - lastInlineWrite < INLINE_WRITE_INTERVAL) return;
+	if (!opts?.force && !urgentWrite && Date.now() - lastInlineWrite < INLINE_WRITE_INTERVAL) return;
 	// The same narrow write the scheduler uses: a comment, a vote or a progress tick
 	// lands as `jsonb_set` on one key, so the statement carries kilobytes instead of
 	// the whole document, and a conflicting writer only costs a reload-and-replay.
@@ -1954,10 +1966,23 @@ export async function flush(): Promise<void> {
 		}
 		dirty = false;
 		lastInlineWrite = Date.now();
-		const landed = await commit(delta, origin).catch((err: Error) => {
-			console.error('[db] inline commit failed:', err.message);
-			return false;
-		});
+		// A conflicted commit returns false after its own replay attempts;
+		// retry a couple of times (re-diffing, since a concurrent write may
+		// have landed ours already) before giving up dirty.
+		let landed = false;
+		for (let attempt = 0; attempt < 3 && !landed; attempt++) {
+			const org = cloneDoc(cache);
+			const d = diffDoc(base, org);
+			if (d.empty) {
+				landed = true;
+				break;
+			}
+			landed = await commit(d, org).catch((err: Error) => {
+				console.error('[db] inline commit failed:', err.message);
+				return false;
+			});
+			if (!landed) await new Promise((r) => setTimeout(r, 120));
+		}
 		if (!landed) dirty = true;
 		return;
 	}
