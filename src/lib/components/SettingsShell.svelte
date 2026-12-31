@@ -3583,4 +3583,74 @@
 		font-size: 13px;
 		font-weight: 700;
 	}
+
+	/* Visual pass: centred reading column, grouped setting cards, clearer nav.
+	   Scoped overrides appended last so they win over the vendored sheet's rules
+	   for the same classes without touching the behaviour wired to them. */
+	.settings-shell .section-inner {
+		max-width: 880px;
+		margin-inline: auto;
+		padding: 40px 48px 96px;
+	}
+	@media (max-width: 1023px) {
+		.settings-shell .section-inner {
+			padding: 24px 20px 64px;
+		}
+	}
+	.settings-shell .section-heading {
+		font-size: 30px;
+		font-weight: 800;
+		letter-spacing: -0.02em;
+		line-height: 1.15;
+		margin: 0 0 8px;
+		color: var(--foreground);
+	}
+	.settings-shell .section-subheading {
+		font-size: 14px;
+		font-weight: 600;
+		color: var(--foreground);
+		margin: 28px 0 12px;
+	}
+	.settings-shell .pref-group-title {
+		font-size: 12px;
+		font-weight: 700;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--muted-foreground);
+		margin: 32px 0 12px;
+	}
+	.settings-shell .pref-item {
+		background: rgba(255, 255, 255, 0.03);
+		border: 1px solid rgba(255, 255, 255, 0.07);
+		border-radius: 14px;
+		padding: 16px 18px;
+		margin-bottom: 10px;
+		transition:
+			border-color 0.18s ease,
+			background-color 0.18s ease;
+	}
+	.settings-shell .pref-item:hover {
+		border-color: rgba(255, 255, 255, 0.14);
+		background: rgba(255, 255, 255, 0.045);
+	}
+	.settings-shell .sidebar-nav-item {
+		padding: 10px 12px;
+		border-radius: 10px;
+	}
+	.settings-shell .sidebar-nav-item:hover {
+		transform: translateX(2px);
+	}
+	.settings-shell .sidebar-nav-item.active {
+		box-shadow: inset 2px 0 0 var(--primary);
+	}
+	.settings-main input:not([type='file']):not([type='checkbox']):not([type='radio']):focus,
+	.settings-main textarea:focus,
+	.settings-main select:focus {
+		border-color: var(--primary);
+		box-shadow: 0 0 0 3px color-mix(in oklch, var(--primary) 22%, transparent);
+	}
+	.settings-shell :focus-visible {
+		outline: 2px solid color-mix(in oklch, var(--primary) 70%, transparent);
+		outline-offset: 2px;
+	}
 </style>
