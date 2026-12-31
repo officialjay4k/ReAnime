@@ -1,5 +1,6 @@
 <script lang="ts">
 	import AnimeRows from '$lib/components/AnimeRows.svelte';
+	import { reveal } from '$lib/actions/reveal';
 	let {
 		title,
 		subtitle = '',
@@ -8,7 +9,7 @@
 </script>
 
 {#if rows.length}
-	<section class="mt-10">
+	<section class="mt-10" use:reveal>
 		<div class="mb-4 flex items-end justify-between gap-3">
 			<div>
 				<h2 class="text-xl font-black tracking-tight text-white sm:text-2xl">{title}</h2>

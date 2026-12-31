@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { titleOf } from '$lib/api';
 	import { ui } from '$lib/stores/app.svelte';
+	import { reveal } from '$lib/actions/reveal';
 
 	interface Row {
 		animeId: string;
@@ -75,7 +76,7 @@
 </script>
 
 {#if visible.length}
-	<section class="cw-v1" class:cw-v1--inline={variant === 'inline'} bind:this={railEl}>
+	<section class="cw-v1" class:cw-v1--inline={variant === 'inline'} bind:this={railEl} use:reveal>
 		<div class="cw-head">
 			<div class="cw-head-text">
 				<span class="cw-eyebrow"><i></i>Resume</span>
@@ -84,7 +85,13 @@
 			{#if variant !== 'inline'}
 				<a class="cw-action" href="/continue-watching">
 					Your list
-					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+					<svg
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2"
+						aria-hidden="true"
+					>
 						<path d="m9 18 6-6-6-6" />
 					</svg>
 				</a>
@@ -113,7 +120,9 @@
 									<path d="M8 5v14l11-7z" />
 								</svg>
 							</span>
-							<span class="cw-ep">EP {row.episodeId} · {row.language === 'dub' ? 'DUB' : 'SUB'}</span>
+							<span class="cw-ep"
+								>EP {row.episodeId} · {row.language === 'dub' ? 'DUB' : 'SUB'}</span
+							>
 							{#if pct(row) > 0}
 								<span class="cw-bar"><i style="width:{pct(row)}%"></i></span>
 							{/if}
@@ -126,8 +135,7 @@
 									{row.currentTime > 0 ? `${clock(row.currentTime)} watched` : 'Not started'}
 								</p>
 								<p class="cw-meta">
-									{pct(row) > 0 ? `${Math.round(pct(row))}%` : ''}{pct(row) > 0 &&
-									row.lastUpdated
+									{pct(row) > 0 ? `${Math.round(pct(row))}%` : ''}{pct(row) > 0 && row.lastUpdated
 										? ' · '
 										: ''}{row.lastUpdated ? ago(row.lastUpdated) : ''}
 								</p>
@@ -141,7 +149,13 @@
 						title="Remove from Continue Watching"
 						onclick={() => dismiss(row)}
 					>
-						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+						<svg
+							viewBox="0 0 24 24"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="2.5"
+							aria-hidden="true"
+						>
 							<path d="M18 6 6 18M6 6l12 12" />
 						</svg>
 					</button>

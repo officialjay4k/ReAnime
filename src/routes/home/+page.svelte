@@ -21,6 +21,7 @@
 	import { onMount } from 'svelte';
 	import { allLocalProgress, clearLocalProgress } from '$lib/player-v1/progress';
 	import { dragScroll } from '$lib/actions/drag-scroll';
+	import { reveal } from '$lib/actions/reveal';
 
 	const data = $derived(page.data as any);
 
@@ -330,7 +331,7 @@
 			<NoticeBanner notice={data.notice} />
 
 			{#if continueRows.length}
-				<section>
+				<section use:reveal>
 					<div class="mb-5 flex items-center justify-between">
 						<div class="flex items-center gap-3">
 							<div class="h-6 w-1 rounded-full bg-primary"></div>
@@ -440,7 +441,7 @@
 					/>{/if}
 			{/if}
 
-			<section>
+			<section use:reveal>
 				<div class="mb-5 flex items-center justify-between">
 					<div class="flex items-center gap-3">
 						<div class="h-6 w-1 rounded-full bg-primary"></div>
@@ -503,7 +504,7 @@
 				</div>
 			</section>
 
-			<section>
+			<section use:reveal>
 				<div class="mb-5 flex items-center justify-between">
 					<div class="flex items-center gap-3">
 						<div class="h-6 w-1 rounded-full bg-primary"></div>
@@ -559,7 +560,7 @@
 				<AnimeRows rows={freshRows} />
 			</section>
 
-			<section>
+			<section use:reveal>
 				<div class="mb-5 flex items-center justify-between">
 					<div class="flex items-center gap-3">
 						<div class="h-6 w-1 rounded-full bg-primary"></div>
@@ -628,7 +629,7 @@
 			<ScheduleWidget days={data.schedule ?? []} />
 
 			{#if (data.posts ?? []).length}
-				<section class="hud-panel c-1asbupe">
+				<section use:reveal class="hud-panel c-1asbupe">
 					<span class="hud-corner hud-corner-tl c-1asbupe" aria-hidden="true"></span>
 					<span class="hud-corner hud-corner-br c-1asbupe" aria-hidden="true"></span>
 					<span class="hud-vents c-1asbupe" aria-hidden="true"></span>
