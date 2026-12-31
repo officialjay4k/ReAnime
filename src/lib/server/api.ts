@@ -1894,6 +1894,10 @@ const animeRecommendations: Handler = async (ctx) => {
 		// recommendation rail, so one resolve fills both.
 		const remote = await resolveRemoteAnime(slug).catch(() => null);
 		anime = anime ?? (remote ? { anime_id: slug, ...remote } : undefined);
+		// Titles picked from the full search catalogue (e.g. /random) may miss the
+		// curated catalogue the resolvers above read; the search catalogue carries
+		// their genres, which is all the neighbour top-up below needs.
+		anime = anime ?? searchCatalog().anime.find((a) => a.anime_id === slug);
 		mirrored = remoteRelated(slug)?.recommendations ?? mirrored;
 	}
 	const resolved = mirrored ? resolveRecommendations(mirrored) : [];

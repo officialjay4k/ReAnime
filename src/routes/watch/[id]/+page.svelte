@@ -556,6 +556,7 @@
 				pickedLang = lang;
 				pickedServer = String(first.id);
 				pinnedStream = { key: `${epNumber}:${lang}`, url: String(first.hls), row: first };
+				stalledSource = false;
 				rememberSourceState();
 				retryTick += 1;
 			} else {
@@ -638,12 +639,23 @@
 	// on its own before it asks the viewer to do anything.
 	let stallRetries = $state(0);
 	let stallTimer: ReturnType<typeof setTimeout> | null = null;
+	// Last moment playback actually advanced. Stall/error handling reads this so
+	// ordinary rebuffering on a playing video is never reported as a dead server,
+	// and the notice clears itself the moment the picture moves again.
+	let lastProgressAt = 0;
+	let lastProgressT = 0;
+	const playbackIsProgressing = (): boolean => {
+		if (!playedOnce || !lastProgressAt || Date.now() - lastProgressAt > 3000) return false;
+		if (typeof document === 'undefined') return false;
+		const el = document.querySelector('video');
+		return !!el && el.readyState >= 3 && !el.paused;
+	};
 	let failingOver = false;
 	const probeSource = async (entry: any): Promise<string | null> => {
 		const url = String(entry?.hls ?? '');
 		if (!url) return null;
 		const ctrl = new AbortController();
-		const timer = setTimeout(() => ctrl.abort(), 2500);
+		const timer = setTimeout(() => ctrl.abort(), 4500);
 		try {
 			const res = await fetch(url, { signal: ctrl.signal });
 			if (!res.ok) return null;
@@ -659,6 +671,7 @@
 		// One sweep per failure: a player that fires several errors must not fan out into
 		// overlapping probes.
 		if (failingOver) return;
+		if (playbackIsProgressing()) return;
 		// Only a viewer who was watching gets the new source started under them.
 		// Someone who paused and then hit a dead row must stay paused: the swap
 		// is not a play instruction.
@@ -705,6 +718,9 @@
 	// card's cue to say the row is dead instead of probing again.
 	let playerTrouble = 0;
 	const onPlayerTrouble = (): void => {
+		// A stall while the picture is advancing is buffering, not a dead server:
+		// count nothing and let the spinner do its job.
+		if (playbackIsProgressing()) return;
 		playerTrouble += 1;
 		if (playerTrouble >= 2) {
 			stalledSource = true;
@@ -1350,6 +1366,11 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 	function saveFromPlayer(t: number, immediate?: boolean) {
 		progressSaver.save(t, playerDuration || 0, immediate);
 		prefetchNextEpisode(t);
+		if (t > 0) {
+			lastProgressAt = Date.now();
+			lastProgressT = t;
+			stalledSource = false;
+		}
 		if (t > 0) void fillMenu();
 	}
 	// The Svelte player reports duration itself; the v1 island reports it separately.
@@ -2254,6 +2275,9 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 											if (t > 0.5) {
 												playedOnce = true;
 												playerTrouble = 0;
+												stalledSource = false;
+												lastProgressAt = Date.now();
+												lastProgressT = t;
 												if (resumeAfterFailover) resumeAfterFailover = false;
 											}
 										}}

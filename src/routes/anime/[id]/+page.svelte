@@ -320,13 +320,21 @@
 			return;
 		}
 		const res = await fetch(`/api/v1/anime/${anime.anime_id}/characters`).catch(() => null);
-		if (res?.ok) {
-			const body = await res.json();
-			characters = body.characters ?? [];
-			languages = body.languages ?? [];
-			castMemo.set(anime.anime_id, { characters, languages });
-			if (languages.length && !languages.includes(language)) language = languages[0];
+		if (!res?.ok) {
+			// A failed first ask must not latch: reopening the tab retries instead of
+			// showing a permanently empty cast.
+			castLoaded = false;
+			return;
 		}
+		const body = await res.json().catch(() => null);
+		if (!body) {
+			castLoaded = false;
+			return;
+		}
+		characters = body.characters ?? [];
+		languages = body.languages ?? [];
+		castMemo.set(anime.anime_id, { characters, languages });
+		if (languages.length && !languages.includes(language)) language = languages[0];
 	}
 
 	async function loadRecs() {
@@ -338,11 +346,17 @@
 			return;
 		}
 		const res = await fetch(`/api/v1/anime/${anime.anime_id}/recommendations`).catch(() => null);
-		if (res?.ok) {
-			const body = await res.json();
-			recommendations = body.recommendations ?? [];
-			recsMemo.set(anime.anime_id, recommendations);
+		if (!res?.ok) {
+			recsLoaded = false;
+			return;
 		}
+		const body = await res.json().catch(() => null);
+		if (!body) {
+			recsLoaded = false;
+			return;
+		}
+		recommendations = body.recommendations ?? [];
+		recsMemo.set(anime.anime_id, recommendations);
 	}
 
 	// Cast rows carry the actor for the chosen language. A source that names characters
@@ -1378,6 +1392,11 @@
 												</button>
 											</div>
 										{/if}
+										{#if castLoaded && !characters.length}
+											<p class="py-6 text-center text-sm text-zinc-500">
+												No cast listed for this title yet.
+											</p>
+										{/if}
 										{#if !castLoaded}
 											<p class="py-6 text-center text-sm text-zinc-500">Loading cast…</p>
 										{/if}
@@ -1507,6 +1526,11 @@
 												</div>
 											{/each}
 										</div>
+										{#if recsLoaded && !recommendations.length}
+											<p class="py-6 text-center text-sm text-zinc-500">
+												No recommendations for this title yet.
+											</p>
+										{/if}
 										{#if !recsLoaded}
 											<p class="py-6 text-center text-sm text-zinc-500">Loading recommendations…</p>
 										{/if}
