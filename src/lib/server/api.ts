@@ -4233,8 +4233,7 @@ const newsList: Handler = async (ctx) => {
 		badge: entry.category,
 		source: entry.source,
 		published_at: entry.published_at,
-		excerpt: entry.excerpt,
-		body: entry.body
+		excerpt: entry.excerpt
 	}));
 	return ok({
 		success: true,
@@ -5814,13 +5813,11 @@ function popularTopAnime(cardFor: (id: string, i: number) => any) {
 }
 
 const leaderboard: Handler = (ctx) => {
-	// Range is the selector the board carries: day / week / month. Anything the
-	// store has no timestamp for (total XP, lifetime views) stays lifetime.
+	// `period`/`range` picks the board. There is no honest time-windowed
+	// completion timestamp (updated_at moves with notes/edits), so the
+	// boards are lifetime totals and the UI labels them as such.
 	const range = ctx.url.searchParams.get('period') ?? ctx.url.searchParams.get('range') ?? 'week';
 	const limit = Math.min(25, Math.max(3, pageLimit(ctx.url.searchParams.get('limit'), 10) || 10));
-	const span = range === 'day' ? 86_400_000 : range === 'month' ? 30 * 86_400_000 : 7 * 86_400_000;
-	const since = Date.now() - span;
-	const inRange = (iso?: string | null) => !iso || Date.parse(iso) >= since;
 
 	// CloudHub v1 boards: Most completed by default, Most shards for the month
 	// range. The value is the board's own number; level rides along for the badge.
@@ -5874,9 +5871,18 @@ const leaderboard: Handler = (ctx) => {
 		donator: Boolean((u as any).donator || ((u.shards as any)?.donator_points ?? 0) > 0)
 	}));
 
+	const bannedIds = new Set(db().users.filter((u) => u.banned).map((u) => u.id));
+	const replyCounts = new Map<string, number>();
+	for (const c of db().comments)
+		if (c.parent_id) replyCounts.set(c.parent_id, (replyCounts.get(c.parent_id) ?? 0) + 1);
+	const dislikeCounts = new Map<string, number>();
+	for (const v of db().votes ?? [])
+		if (v.direction === -1 && v.target_type === 'comment')
+			dislikeCounts.set(v.target_id, (dislikeCounts.get(v.target_id) ?? 0) + 1);
 	const liveComments = [...db().comments]
-		.filter((c) => !c.hidden)
-		.sort((a, b) => b.likes - a.likes)
+		.filter((c) => !c.hidden && !c.deleted_at && !bannedIds.has(c.user_id))
+		// Deterministic ties: equal likes fall to the newer comment first.
+		.sort((a, b) => b.likes - a.likes || Date.parse(b.created_at) - Date.parse(a.created_at))
 		.slice(0, 5)
 		.map((c, i) => {
 			const author = commentAuthor(c);
@@ -5894,12 +5900,8 @@ const leaderboard: Handler = (ctx) => {
 
 				body: c.body.slice(0, 160),
 				likes: String(c.likes),
-				dislikes: String(
-					(db().votes ?? []).filter(
-						(v) => v.target_type === 'comment' && v.target_id === c.id && v.direction === -1
-					).length
-				),
-				replies: String(db().comments.filter((r) => r.parent_id === c.id).length),
+				dislikes: String(dislikeCounts.get(c.id) ?? 0),
+				replies: String(replyCounts.get(c.id) ?? 0),
 				// The stored key may predate a catalogue refresh, so the link is resolved;
 				// the fragment is what makes the row open *this* comment rather than the
 				// top of a page holding forty of them.

@@ -1,9 +1,6 @@
-import { redirect } from '@sveltejs/kit';
 import type { LayoutServerLoad } from './$types';
-import { currentUser } from '$lib/server/store';
 
-export const load: LayoutServerLoad = ({ cookies }) => {
-	const session = currentUser(cookies);
-	if (!session || session.user.role !== 'Admin') throw redirect(307, '/locked?page=News');
-	return {};
-};
+/** News is public: the list and article pages (and their API) need no session.
+ *  This layout stays as an explicit pass-through so future news-scoped
+ *  server work has one home. */
+export const load: LayoutServerLoad = () => ({});

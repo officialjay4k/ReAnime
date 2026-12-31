@@ -116,7 +116,10 @@
 
 	const commentsGap = $derived((175.5 / Math.max(1, comments.length - 1)).toFixed(1));
 
-	const podiumOrder = [2, 1, 3];
+	// DOM stays in true rank order (1, 2, 3) for screen readers and find-in-page;
+	// the sm:order-* classes below only place #1 in the centre visually.
+	const podiumOrder = [1, 2, 3];
+	const podiumVisualOrder: Record<number, string> = { 1: 'sm:order-2', 2: 'sm:order-1', 3: 'sm:order-3' };
 	const tone: Record<number, { border: string; bg: string; shadow: string; text: string }> = {
 		1: {
 			border: 'border-yellow-500',
@@ -430,7 +433,7 @@
 					{@const p = podium.find((x) => x.rank === order)}
 					{#if !p}
 						<div
-							class="flex flex-col justify-end h-full transform origin-bottom {wrapScale[order]}"
+							class="flex flex-col justify-end h-full transform origin-bottom {wrapScale[order]} {podiumVisualOrder[order]}"
 						>
 							<div
 								class="relative rounded-xl md:rounded-2xl flex flex-col items-center justify-center gap-2 md:gap-3 aspect-[3/4] border-[1.5px] md:border-[3px] border-dashed border-white/15 bg-gradient-to-b from-[#0e0e0e] to-[#080808] px-2 text-center"
@@ -453,7 +456,7 @@
 						</div>
 					{:else if p}
 						<div
-							class="flex flex-col justify-end h-full transform origin-bottom {wrapScale[p.rank]}"
+							class="flex flex-col justify-end h-full transform origin-bottom {wrapScale[p.rank]} {podiumVisualOrder[p.rank]}"
 						>
 							<a
 								href={`/@${p.name}`}

@@ -40,8 +40,9 @@
 			alt={title}
 			width="192"
 			height="108"
-			loading="eager"
+			loading="lazy"
 			decoding="async"
+			onerror={(e) => ((e.currentTarget as HTMLImageElement).style.display = 'none')}
 			class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
 		/>
 		<div
