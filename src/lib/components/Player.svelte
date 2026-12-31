@@ -836,12 +836,16 @@
 				};
 				const armStallWatch = () => {
 					if (stallWatch) return;
-					stallWatch = setTimeout(() => {
+					const check = () => {
 						stallWatch = null;
+						// A backgrounded tab must not fail the viewer over to another server;
+						// re-check shortly after it returns to the foreground instead.
+						if (document.visibilityState === 'hidden') { armStallWatch(); return; }
 						const v = art?.video;
 						if (!v || v.paused || v.readyState >= 3) return;
 						onstall?.();
-					}, 12000);
+					};
+					stallWatch = setTimeout(check, 12000);
 				};
 				art.on('video:waiting', armStallWatch);
 				art.on('video:stalled', armStallWatch);
@@ -889,12 +893,20 @@
 			// hls.js retries a dead segment host without ever declaring the load fatal, and
 			// the viewer sits under the loading overlay the whole time. A source that has not
 			// produced a frame after twelve seconds is treated as broken.
-			stallTimer = setTimeout(() => {
+			const firstFrameCheck = () => {
 				if (disposed || generation !== playerGeneration) return;
 				const video = art?.video;
 				if (video && video.readyState >= 2) return;
+				// Paused on purpose, or hidden in a background tab: not a dead source.
+				// A paused player that has no frame yet is a viewer who has not pressed
+				// play, and failing over then only churns servers.
+				if (!video || video.paused || document.visibilityState === 'hidden') {
+					stallTimer = setTimeout(firstFrameCheck, 5000);
+					return;
+				}
 				onstall?.();
-			}, 12_000);
+			};
+			stallTimer = setTimeout(firstFrameCheck, 12_000);
 		})();
 
 		return () => {
