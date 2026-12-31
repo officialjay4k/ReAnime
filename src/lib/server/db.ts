@@ -740,6 +740,16 @@ let base: DB | null = null;
 let promoted = false;
 let cacheStamp = 0;
 let pgVersion = 0;
+/**
+ * Egress guardrail: reading the whole document from Postgres is the site's
+ * dominant Supabase egress, and the version moves on almost every write.
+ * Cap full-document pulls per isolate (shared across sync paths) instead of
+ * trusting every caller to ask rarely. 60s keeps chat/notifications usable
+ * across isolates while cutting pulls by orders of magnitude.
+ */
+let lastDocPullAt = 0;
+const DOC_PULL_MIN_INTERVAL = 60_000;
+const docPullDue = (): boolean => Date.now() - lastDocPullAt >= DOC_PULL_MIN_INTERVAL;
 let pending: Promise<void> | null = null;
 let dirty = false;
 let retryDelay = 0;
@@ -1199,6 +1209,8 @@ export async function refreshStore(options: { force?: boolean } = {}): Promise<v
 			// A version probe is one small row; the document is 30 kB. Most requests
 			// find the version unchanged and stop here.
 			if ((await probeVersion()) <= pgVersion) return;
+			if (!options.force && !docPullDue()) return;
+			lastDocPullAt = Date.now();
 			const row = await loadDoc<DB>();
 			// The awaits above are real interleaving points: a handler in this isolate
 			// may have started mutating while the read was in flight.
@@ -1721,6 +1733,7 @@ export const localVersion = (): number => pgVersion;
  */
 export async function syncIfMoved(): Promise<boolean> {
 	if (!storeEnabled() || !cache) return false;
+	if (!docPullDue()) return false;
 	try {
 		const remote = await currentVersion();
 		if (!remote || remote === pgVersion) return false;
@@ -1728,6 +1741,7 @@ export async function syncIfMoved(): Promise<boolean> {
 		console.error('[db] version probe failed:', (err as Error).message);
 		return false;
 	}
+	lastDocPullAt = Date.now();
 	await readCommittedNow();
 	return true;
 }
@@ -1742,6 +1756,7 @@ export async function readCommittedNow(): Promise<DB | null> {
 		base = cloneDoc(row.doc);
 		pgVersion = row.version;
 		lastRefresh = Date.now();
+		lastDocPullAt = Date.now();
 		return cache;
 	} catch (err) {
 		console.error('[db] forced read failed:', (err as Error).message);

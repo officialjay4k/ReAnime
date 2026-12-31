@@ -188,7 +188,7 @@ export async function ensureSchema(): Promise<void> {
  * request volume the database bills for. The copy is short-lived on purpose: a write
  * from another isolate has to appear quickly, and this isolate's own writes drop it.
  */
-const MEMO_MS = 3000;
+const MEMO_MS = 10_000; // egress guardrail: longer memo, fewer whole-document reads from Postgres
 let memo: { doc: unknown; version: number; at: number } | null = null;
 
 export function forgetDoc() {
