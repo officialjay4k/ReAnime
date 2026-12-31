@@ -650,9 +650,7 @@
 						</span>
 					</button>
 					{#if userMenu}
-						<div
-							{@attach menuGlass({ radius: 12 })}
-							class="lg-frost user-menu"
+						<div class="user-menu"
 							role="menu"
 							aria-label="Account"
 						>
@@ -906,9 +904,12 @@
 		overflow: hidden;
 		border: 1px solid rgb(255 255 255 / 0.08);
 		border-radius: 0.75rem;
-		background: rgb(10 10 10 / 0.95);
-		box-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.8);
-		backdrop-filter: blur(24px);
+		background: rgb(9 10 14 / 0.92);
+		box-shadow:
+			inset 0 1px 1px rgb(255 255 255 / 0.08),
+			0 25px 50px -12px rgb(0 0 0 / 0.8);
+		backdrop-filter: blur(14px) saturate(1.2);
+		-webkit-backdrop-filter: blur(14px) saturate(1.2);
 		transform-origin: top right;
 		animation: user-menu-in 200ms cubic-bezier(0, 0, 0.2, 1);
 	}
@@ -945,9 +946,8 @@
 		height: 96px;
 		width: 96px;
 		border-radius: 9999px;
-		background: var(--primary);
-		opacity: 0.2;
-		filter: blur(40px);
+		background: radial-gradient(circle at center, var(--primary), transparent 70%);
+		opacity: 0.18;
 	}
 	.user-menu-avatar-wrap {
 		position: relative;
@@ -1024,15 +1024,17 @@
 		color: #d1d5db;
 		text-align: left;
 		transition:
-			color 200ms ease,
-			background-color 200ms ease;
+			color 90ms ease-out,
+			background-color 90ms ease-out;
 	}
 	.user-menu-item svg {
 		width: 16px;
 		height: 16px;
 		flex: none;
 		color: #9ca3af;
-		transition: color 200ms ease;
+		transition:
+			color 90ms ease-out,
+			transform 90ms ease-out;
 	}
 	.user-menu-item:hover,
 	.user-menu-item:focus-visible {
@@ -1043,6 +1045,7 @@
 	.user-menu-item:hover svg,
 	.user-menu-item:focus-visible svg {
 		color: var(--primary);
+		transform: translateX(2px);
 	}
 	.user-menu-item.is-danger {
 		margin-top: 4px;
