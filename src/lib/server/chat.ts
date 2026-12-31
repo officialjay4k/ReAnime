@@ -6,7 +6,6 @@
  */
 import { avatarOf } from '$lib/avatar';
 import { db, save, plateClass, plateDelay, ownsCosmetic } from '$lib/server/db';
-import { maskBannedChatText } from '$lib/server/chat-filter';
 
 export interface ChatMessage {
 	id: string;
@@ -39,10 +38,6 @@ class ChatHub {
 		const log = db().chat ?? [];
 		const users = db().users;
 		return (log.slice(-CHAT_LIMIT) as ChatMessage[]).map((m) => {
-			// Lines stored before the send-side filter existed are masked on
-			// the way out, so a violation already in the log stops being
-			// replayed to every visitor (and into the persistent dock preview).
-			m = { ...m, text: maskBannedChatText(m.text) };
 			const author = users.find((u) => u.username.toLowerCase() === m.username);
 			return {
 				...m,

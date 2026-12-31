@@ -52,6 +52,7 @@
 	let rulesOpen = $state(false);
 	let flashIds = $state<string[]>([]);
 	let draft = $state('');
+	let pollNow: (() => Promise<void>) | null = null;
 	let scroller: HTMLDivElement | undefined = $state();
 	const open = $derived(ui.chatOpen);
 	const last = $derived(messages[messages.length - 1]);
@@ -109,9 +110,11 @@
 			}
 			if (!stopped) timer = setTimeout(tick, 4000);
 		};
+		pollNow = tick;
 		tick();
 		return () => {
 			stopped = true;
+			pollNow = null;
 			clearTimeout(timer);
 		};
 	});
@@ -129,7 +132,17 @@
 		const text = draft.trim();
 		if (!text) return;
 		draft = '';
-		await post('/api/v1/chat/send', { text }).catch(() => {});
+		try {
+			await post('/api/v1/chat/send', { text });
+		} catch {
+			// A swallowed failure reads as the site eating the message: give the
+			// text back and say so.
+			draft = text;
+			toasts.push('Chat', 'Could not send that message. Try again.', 'error');
+			return;
+		}
+		// Show the line now instead of at the next poll tick.
+		await pollNow?.().catch(() => {});
 	}
 
 	// The reference prints the reader's wall clock in 24h, next to the name.

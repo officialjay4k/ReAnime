@@ -69,6 +69,7 @@ import {
 	db,
 	save,
 	flush,
+	syncIfMoved,
 	readCommittedNow,
 	mutateCommitted,
 	writeMark,
@@ -174,7 +175,6 @@ import { commentTargetId, animeOfTarget, resolveKey } from '$lib/server/comment-
 import { onlineMembers, onlineUserIds } from '$lib/server/session-store';
 import { shopPayload, shopItems, SLOT_OF, findItem } from '$lib/server/shop';
 import { chat } from '$lib/server/chat';
-import { containsBannedChatText } from '$lib/server/chat-filter';
 import { sendMail, verificationEmail, resetEmail, mailEnabled } from '$lib/server/mail';
 import {
 	addressOf,
@@ -4906,6 +4906,7 @@ const roomJoin: Handler = (ctx) => {
 	roomTouch(room.slug, user.id);
 	const payload = roomPayload(room, user);
 	room.participants = Math.max(1, payload.members.length);
+	save();
 	return ok(payload);
 };
 
@@ -4977,14 +4978,6 @@ const roomChatPost: Handler = async (ctx) => {
 		.trim()
 		.slice(0, 400);
 	if (!text) return json({ success: false, message: 'Empty message' }, { status: 400 });
-	if (containsBannedChatText(text))
-		return json(
-			{
-				success: false,
-				message: 'That message contains language against the chat rules, so it was not sent.'
-			},
-			{ status: 400 }
-		);
 	const store = db();
 	if (!store.room_chat) store.room_chat = [];
 	const row: RoomChat = {
@@ -5002,6 +4995,9 @@ const roomChatPost: Handler = async (ctx) => {
 		store.room_chat = store.room_chat.filter((m) => !drop.has(m.id));
 	}
 	roomTouch(room.slug, user.id);
+	// Without save() the dispatcher's write-mark never moves and this line
+	// only ever lived in this isolate's memory.
+	save();
 	return ok({
 		success: true,
 		message: {
@@ -5038,6 +5034,7 @@ const roomSetPlayback: Handler = async (ctx) => {
 	if (idx === -1) store.room_playback.push(row);
 	else store.room_playback[idx] = row;
 	roomTouch(room.slug, user.id);
+	save();
 	return ok({ success: true, playback: row });
 };
 
@@ -5975,6 +5972,9 @@ const leaderboard: Handler = (ctx) => {
 };
 
 const chatMessages: Handler = async (ctx) => {
+	// Converge on the committed log first: another isolate may hold the newest
+	// lines, and answering from a stale copy makes sent messages vanish.
+	await syncIfMoved().catch(() => {});
 	const since = Number(ctx.url.searchParams.get('since') ?? 0);
 	const all = chat.history();
 	const messages = since > 0 ? all.filter((m) => m.seq > since) : all;
@@ -5991,15 +5991,12 @@ const chatSend: Handler = async (ctx) => {
 	const body = await ctx.request.json().catch(() => ({}));
 	const text = String(body.text ?? '').trim();
 	if (!text) return json({ success: false, message: 'Empty message' }, { status: 400 });
-	if (containsBannedChatText(text))
-		return json(
-			{
-				success: false,
-				message: 'That message contains language against the chat rules, so it was not sent.'
-			},
-			{ status: 400 }
-		);
-	return ok({ success: true, message: chat.send(user, text) });
+	const message = chat.send(user, text);
+	// Wait for this request's commit before answering: replying first let a
+	// slow/conflicted commit be dropped with the isolate after the 200, which
+	// read back as a message that never sent. flush() is bounded.
+	await flush().catch(() => {});
+	return ok({ success: true, message });
 };
 
 /** Page heartbeat: whoever keeps beating counts as watching that episode. */
