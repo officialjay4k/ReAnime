@@ -78,7 +78,9 @@ describe('news feed caching', () => {
 		const elapsed = Date.now() - started;
 
 		expect(items.map((a) => a.title)).toEqual(['Cached story']);
-		expect(elapsed).toBeLessThan(100);
+		// The publisher stub never resolves, so any wait on it costs seconds;
+		// 1s still proves 'no network wait' without flaking under suite load.
+		expect(elapsed).toBeLessThan(1000);
 	});
 
 	it('reads the shared document instead of the publishers', async () => {
@@ -101,7 +103,8 @@ describe('news feed caching', () => {
 			const started = Date.now();
 			const items = await feedArticles();
 			expect(items.map((a) => a.title)).toEqual(['Stored story']);
-			expect(Date.now() - started).toBeLessThan(100);
+			// Same reasoning: the stubbed publishers hang, so <1s proves no wait.
+			expect(Date.now() - started).toBeLessThan(1000);
 		} finally {
 			store.news_cache = [];
 			dbMod.save();

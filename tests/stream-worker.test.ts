@@ -323,7 +323,8 @@ describe('in-process media root', () => {
 	it('resolves the in-repo ladder from disk', async () => {
 		const file = await resolveMediaFile('placeholder/master.m3u8');
 		expect(file).toBeTruthy();
-		expect(file).toContain('static/streams');
+		// Normalise: Windows resolves with backslashes, POSIX with slashes.
+		expect(file?.replaceAll('\\', '/')).toContain('static/streams');
 	});
 
 	it('refuses to escape the media root', async () => {
