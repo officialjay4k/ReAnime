@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { tick } from 'svelte';
+	import { onDestroy, tick } from 'svelte';
 	import { menuGlass } from '$lib/glass';
 
 	type MenuKind = 'grid' | 'year' | 'search' | 'search-xl' | 'list';
@@ -7,8 +7,8 @@
 	let {
 		label,
 		options = [],
-		selected = [],
-		excluded = [],
+		selected: selectedProp = [],
+		excluded: excludedProp = [],
 		kind = 'grid',
 		placeholder = 'Any',
 		searchPlaceholder = 'Search...',
@@ -38,6 +38,38 @@
 	let menu = $state<HTMLDivElement | null>(null);
 	let pos = $state({ top: 0, left: 0, width: 0 });
 
+	// Multi-select picks apply locally at once and are coalesced into one navigation
+	// after a short pause (or immediately on close), so clicking through options
+	// never fires a page reload per click. Pending clears once the URL props catch up.
+	let pendingSel = $state<string[] | null>(null);
+	let pendingExc = $state<string[] | null>(null);
+	let flushTimer: ReturnType<typeof setTimeout> | undefined;
+	const selected = $derived(pendingSel ?? selectedProp);
+	const excluded = $derived(pendingExc ?? excludedProp);
+	const sameArr = (a: string[], b: string[]) => a.length === b.length && a.every((v, i) => v === b[i]);
+	$effect(() => {
+		if (
+			pendingSel !== null &&
+			pendingExc !== null &&
+			sameArr(pendingSel, selectedProp) &&
+			sameArr(pendingExc, excludedProp)
+		) {
+			pendingSel = null;
+			pendingExc = null;
+		}
+	});
+	function flushPending() {
+		clearTimeout(flushTimer);
+		if (pendingSel !== null) onchange(pendingSel, pendingExc ?? []);
+	}
+	function queuePending(sel: string[], exc: string[]) {
+		pendingSel = sel;
+		pendingExc = exc;
+		clearTimeout(flushTimer);
+		flushTimer = setTimeout(flushPending, 250);
+	}
+	onDestroy(flushPending);
+
 	const multi = $derived(kind === 'grid' || kind === 'search' || kind === 'search-xl');
 	const visible = $derived.by(() => {
 		const q = query.trim().toLowerCase();
@@ -45,10 +77,11 @@
 		return q ? options.filter((o) => o.toLowerCase().includes(q)) : options;
 	});
 	const summary = $derived.by(() => {
-		if (!selected.length) return placeholder;
+		if (!selected.length && !excluded.length) return placeholder;
+		if (excluded.length && !selected.length) return `Excluded: ${excluded.join(', ')}`;
 		if (multi) {
 			const labels = selected.map((value) => value);
-			return labels.join(', ');
+			return labels.join(', ') + (excluded.length ? ` · Excluded: ${excluded.join(', ')}` : '');
 		}
 		return selected[0];
 	});
@@ -85,6 +118,7 @@
 	}
 
 	async function toggle() {
+		if (open) flushPending();
 		open = !open;
 		query = '';
 		if (open) {
@@ -100,27 +134,28 @@
 	function pick(value: string) {
 		if (multi) {
 			// One option, three states: include (check), exclude (dash), off.
+			// Applied locally now; the navigation is coalesced by queuePending.
 			if (selected.includes(value)) {
-				onchange(
+				queuePending(
 					selected.filter((v) => v !== value),
 					[...excluded, value]
 				);
 			} else if (excluded.includes(value)) {
-				onchange(
+				queuePending(
 					selected,
 					excluded.filter((v) => v !== value)
 				);
 			} else {
-				onchange([...selected, value], excluded);
+				queuePending([...selected, value], excluded);
 			}
 			return;
 		}
 		// The single-select menus lead with their "Any ..." row, which clears.
 		const isAny = kind === 'list' && value === options[0];
 		onchange(isAny || selected.includes(value) ? [] : [value], []);
-		open = false;
+		flushPending();
+			open = false;
 	}
-
 	/** The browser paints the excluded bar once `indeterminate` is set. */
 	function mixed(node: HTMLInputElement, value: boolean) {
 		node.indeterminate = value;
@@ -135,11 +170,13 @@
 		if (!open) return;
 		const target = event.target as Node;
 		if (menu?.contains(target) || button?.contains(target)) return;
-		open = false;
+		flushPending();
+			open = false;
 	}
 
 	function onKeydown(event: KeyboardEvent) {
 		if (event.key === 'Escape' && open) {
+			flushPending();
 			open = false;
 			button?.focus();
 		}

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { fly } from 'svelte/transition';
-	import { page } from '$app/state';
+	import { navigating, page } from '$app/state';
 	import { goto } from '$app/navigation';
 	import AnimeCard from '$lib/components/AnimeCard.svelte';
 	import FilterGroup from '$lib/components/FilterGroup.svelte';
@@ -58,12 +58,16 @@
 		typeof window !== 'undefined' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 	const chipMotion = motion ? { duration: 170, y: -6 } : { duration: 0, y: 0 };
 	let expanded = $state(false);
+	// Snapshot of filters removed by Clear all, restorable via Undo.
+	let clearedSnap = $state<string | null>(null);
+	let clearTimer: ReturnType<typeof setTimeout> | undefined;
 
 	$effect(() => {
 		q = params.get('q') ?? '';
 	});
 
 	function navigate(next: URLSearchParams) {
+		clearedSnap = null;
 		// Paging lives at the end of the query, the way the reference writes it.
 		next.delete('limit');
 		next.delete('offset');
@@ -102,6 +106,18 @@
 	};
 
 	const resetAll = () => goto('/search?limit=' + PAGE_SIZE + '&offset=0', { keepFocus: true });
+	function clearAllFilters() {
+		clearedSnap = params.toString();
+		clearTimeout(clearTimer);
+		clearTimer = setTimeout(() => (clearedSnap = null), 6000);
+		goto('/search?limit=' + PAGE_SIZE + '&offset=0', { keepFocus: true, noScroll: true });
+	}
+	function undoClear() {
+		const snap = clearedSnap;
+		clearedSnap = null;
+		clearTimeout(clearTimer);
+		if (snap) goto(`/search?${snap}`, { keepFocus: true, noScroll: true });
+	}
 
 	const submitQuery = (event: Event) => {
 		event.preventDefault();
@@ -177,13 +193,20 @@
 	};
 
 	// Entity pickers ask the API for one page at a time, as the original does.
+	const facetCache = new Map<string, string[]>();
 	const facetFetch =
 		(kind: 'characters' | 'staff' | 'studios') =>
 		async (query: string): Promise<string[]> => {
+			const cacheKey = kind + ':' + query;
+			const cached = facetCache.get(cacheKey);
+			if (cached) return cached;
 			const res = await fetch(`/api/v1/search/facets/${kind}?q=${encodeURIComponent(query)}`);
 			if (!res.ok) return [];
 			const body = (await res.json()) as { values?: string[] };
-			return body.values ?? [];
+			const values = body.values ?? [];
+			if (facetCache.size >= 200) facetCache.clear();
+			facetCache.set(cacheKey, values);
+			return values;
 		};
 
 	const applyQuery = () => {
@@ -257,7 +280,7 @@
 		const kept = (next.get(key) ?? '')
 			.split(',')
 			.map((v) => v.trim())
-			.filter((v) => v && v !== value);
+			.filter((v) => v && v.replace(/^!/, '') !== value);
 		if (kept.length) next.set(key, kept.join(','));
 		else next.delete(key);
 		navigate(next);
@@ -856,7 +879,7 @@
 									in:fly={chipMotion}
 									class="chip c-1lw77zl hover:border-red-500/60 hover:text-red-400"
 									style="min-width:42px;height:36px;justify-content:center"
-									onclick={resetAll}
+									onclick={clearAllFilters}
 									aria-label="Clear all filters"
 									title="Clear all filters"
 								>
@@ -872,8 +895,18 @@
 										class="c-1lw77zl size-3.5"
 									>
 										{@html icons.trash}
-									</svg>
+									</svg><span>Clear all</span>
 								</button>
+							</div>
+						{/if}
+						{#if clearedSnap && !chips.length}
+							<div class="c-1lw77zl mb-3 flex items-center gap-3 text-sm text-gray-400">
+								<span class="c-1lw77zl">Filters cleared.</span>
+								<button
+									type="button"
+									class="c-1lw77zl font-medium text-primary transition-opacity hover:opacity-80"
+									onclick={undoClear}>Undo</button
+								>
 							</div>
 						{/if}
 						<div class="c-1lw77zl mb-4 text-sm text-gray-400">
@@ -883,7 +916,7 @@
 
 						{#if results.length}
 							<div
-								class="c-1lw77zl grid grid-cols-2 gap-4 sm:grid-cols-[repeat(auto-fill,minmax(130px,1fr))] md:grid-cols-[repeat(auto-fill,minmax(150px,1fr))] xl:grid-cols-[repeat(auto-fill,minmax(165px,1fr))]"
+								class="c-1lw77zl grid grid-cols-2 gap-4 sm:grid-cols-[repeat(auto-fill,minmax(130px,1fr))] md:grid-cols-[repeat(auto-fill,minmax(150px,1fr))] xl:grid-cols-[repeat(auto-fill,minmax(165px,1fr))] transition-opacity duration-200" class:opacity-40={Boolean(navigating.to)}
 							>
 								{#each results as anime, __key (anime.anime_id + ':' + __key)}
 									<div class="c-1lw77zl mb-6">
