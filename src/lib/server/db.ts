@@ -1672,10 +1672,18 @@ async function commit(delta: Delta, origin: DB): Promise<boolean> {
 			}
 			// Another instance committed in between: fall through to the read-and-replay.
 		}
+		// loadDoc memoises for 3s: replaying onto that stale copy loses every
+		// attempt to the same conflict. Force a fresh read before replaying.
+		forgetDoc();
 		const remote = await loadDoc<DB>();
 		const source = remote ? remote.doc : cache!;
 		const next = pruneDoc(applyDelta(source, delta));
-		const version = remote ? await writeDoc(next, remote.version) : await insertDoc(next);
+		const key = Object.keys(delta.collections)[0];
+		const version = remote
+			? canWritePartial(delta)
+				? await writeCollection(key, (next as never)[key] ?? [], remote.version)
+				: await writeDoc(next, remote.version)
+			: await insertDoc(next);
 		if (version !== null) {
 			// Anything a handler changed while this write was in flight
 			// is not in `next`; re-apply it so it is queued, not lost.

@@ -53,6 +53,8 @@
 	let flashIds = $state<string[]>([]);
 	let draft = $state('');
 	let pollNow: (() => Promise<void>) | null = null;
+	/** Ids sent from this dock, shown instantly until the poll catches up. */
+	const optimistic = new Set<string>();
 	let scroller: HTMLDivElement | undefined = $state();
 	const open = $derived(ui.chatOpen);
 	const last = $derived(messages[messages.length - 1]);
@@ -90,7 +92,16 @@
 				if (res.ok) {
 					const data = await res.json();
 					if (Array.isArray(data.messages)) {
-						const next = data.messages.slice(-200);
+						const fetched = data.messages.slice(-200);
+						const fetchedIds = new Set(fetched.map((m: ChatMessage) => m.id));
+						const keep = messages.filter(
+							(m) =>
+								optimistic.has(m.id) && !fetchedIds.has(m.id) && Date.now() - (m.at ?? 0) < 15_000
+						);
+						for (const id of [...optimistic]) if (fetchedIds.has(id)) optimistic.delete(id);
+						const next = [...fetched, ...keep]
+							.sort((a, b) => (a.at ?? 0) - (b.at ?? 0) || (a.seq ?? 0) - (b.seq ?? 0))
+							.slice(-200);
 						const fresh = arrivedIds(
 							messages.map((m) => m.id),
 							next
@@ -133,7 +144,13 @@
 		if (!text) return;
 		draft = '';
 		try {
-			await post('/api/v1/chat/send', { text });
+			const body = await post('/api/v1/chat/send', { text });
+			const sent = (body as { message?: ChatMessage } | null)?.message;
+			if (sent && typeof sent.id === 'string' && !messages.some((m) => m.id === sent.id)) {
+				// Show the line now; the tick above keeps it until the server copy lands.
+				optimistic.add(sent.id);
+				messages = [...messages, sent].slice(-200);
+			}
 		} catch {
 			// A swallowed failure reads as the site eating the message: give the
 			// text back and say so.
