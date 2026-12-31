@@ -25,9 +25,11 @@ const normalise = (raw: Wire) => ({
 });
 
 export const load: PageLoad = async ({ params, fetch }) => {
-	const res = await fetch(`/api/v1/news/${params.slug}`);
+	const res = await fetch(`/api/v1/news/${params.slug}`).catch(() => null);
+	if (!res) throw error(503, 'News is unavailable right now');
 	if (res.status === 404) throw error(404, 'Article not found');
-	const data = await res.json();
+	const data = await res.json().catch(() => null);
+	if (!data) throw error(503, 'News is unavailable right now');
 	const list = await fetch('/api/v1/news')
 		.then((r) => (r.ok ? r.json() : null))
 		.catch(() => null);

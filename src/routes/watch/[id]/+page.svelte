@@ -2326,7 +2326,7 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 								style="background: url('/placeholder.svg') center/cover no-repeat;"
 							></div>
 							<div class="relative grid h-full place-items-center overflow-y-auto px-6 py-8">
-								<div class="max-w-md text-center">
+								<div class="route-enter max-w-md text-center">
 									{#if missingTitle}
 										<p class="text-base font-bold text-white">This title does not exist</p>
 										<p class="mt-1 text-xs leading-relaxed text-zinc-400">
@@ -2343,7 +2343,7 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 											{resolveStep}
 										</p>
 										<div class="mx-auto mt-4 h-1 w-40 overflow-hidden rounded-full bg-white/10">
-											<div class="h-full w-1/2 animate-pulse rounded-full bg-primary"></div>
+											<div class="gather-bar h-full w-1/2 rounded-full bg-primary"></div>
 										</div>
 									{:else}
 										<svg
