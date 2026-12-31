@@ -1758,7 +1758,6 @@ const CHAT_SYNC_MIN_INTERVAL = 8_000;
  */
 export async function syncChat(): Promise<void> {
 	if (!storeEnabled() || !cache) return;
-	if (dirty) return; // never overwrite unsaved local lines
 	const now = Date.now();
 	if (now - lastChatSyncAt < CHAT_SYNC_MIN_INTERVAL) return;
 	lastChatSyncAt = now;
@@ -1774,7 +1773,18 @@ export async function syncChat(): Promise<void> {
 		return;
 	}
 	const value = (narrow.value ?? []) as DB['chat'];
-	cache.chat = value;
+	// Merge, don't replace: lines this isolate sent but has not committed yet
+	// stay local (and remain in the next diff), everything else takes the
+	// committed copy. Skipping while dirty left busy isolates stale forever.
+	const remoteIds = new Set((value ?? []).map((m) => (m as { id: string }).id));
+	const localOnly = (cache.chat ?? []).filter((m) => !remoteIds.has((m as { id: string }).id));
+	cache.chat = [...value, ...localOnly]
+		.sort(
+			(a, b) =>
+				((a as { at?: number }).at ?? 0) - ((b as { at?: number }).at ?? 0) ||
+				((a as { seq?: number }).seq ?? 0) - ((b as { seq?: number }).seq ?? 0)
+		)
+		.slice(-30) as DB['chat'];
 	if (base) base.chat = JSON.parse(JSON.stringify(value)) as DB['chat'];
 }
 
