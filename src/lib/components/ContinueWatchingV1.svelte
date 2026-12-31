@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { titleOf } from '$lib/api';
 	import { ui } from '$lib/stores/app.svelte';
-	import { reveal } from '$lib/actions/reveal';
 
 	interface Row {
 		animeId: string;
@@ -76,7 +75,7 @@
 </script>
 
 {#if visible.length}
-	<section class="cw-v1" class:cw-v1--inline={variant === 'inline'} bind:this={railEl} use:reveal>
+	<section class="cw-v1" class:cw-v1--inline={variant === 'inline'} bind:this={railEl}>
 		<div class="cw-head">
 			<div class="cw-head-text">
 				<span class="cw-eyebrow"><i></i>Resume</span>

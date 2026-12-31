@@ -2,7 +2,6 @@
 	import type { AnimeCardData } from '$lib/api';
 	import AnimeCard from './AnimeCard.svelte';
 	import { dragScroll } from '$lib/actions/drag-scroll';
-	import { reveal } from '$lib/actions/reveal';
 
 	let {
 		title,
@@ -27,7 +26,7 @@
 	};
 </script>
 
-<section use:reveal>
+<section>
 	<div class="mb-5 flex items-center justify-between">
 		<div class="flex items-center gap-3">
 			<div class="h-6 w-1 rounded-full bg-primary"></div>

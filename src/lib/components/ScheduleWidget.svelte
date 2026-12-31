@@ -3,7 +3,7 @@
 	import { ui } from '$lib/stores/app.svelte';
 	import { localDayKey, localHour, utcHour } from '$lib/time';
 
-	let { days = [] }: { days: any[] } = $props();
+	let { days = [], expanded = $bindable(false) }: { days: any[]; expanded?: boolean } = $props();
 
 	const titleText = (title: any) => {
 		const t = title ?? {};
@@ -17,7 +17,6 @@
 	const now = new Date();
 	const weekdayOf = (key: string) => (new Date(`${key}T12:00:00Z`).getUTCDay() + 6) % 7;
 	let selected = $state(weekdayOf(now.toISOString().slice(0, 10)));
-	let expanded = $state(false);
 
 	function rowsFor(index: number): Row[] {
 		const list = (bucketFor(index)?.episodes ?? []) as any[];

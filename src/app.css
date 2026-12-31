@@ -600,17 +600,6 @@ html.xmas .logo-anchor-plain {
 .route-enter {
 	animation: route-in 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
-.reveal-init {
-	opacity: 0;
-	transform: translateY(16px);
-}
-.reveal-init.reveal-in {
-	transition:
-		opacity 0.5s ease,
-		transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
-	opacity: 1;
-	transform: translateY(0);
-}
 @keyframes gather-sweep {
 	0% {
 		transform: translateX(-110%);
@@ -621,6 +610,26 @@ html.xmas .logo-anchor-plain {
 }
 .gather-bar {
 	animation: gather-sweep 1.3s ease-in-out infinite;
+}
+
+/* Homepage fluid layout: the aside column width is a registered custom
+   property so it can transition smoothly. Expanding the schedule widget
+   widens it and the card rows glide aside; hiding it returns the full
+   width to the rows. Content stays mounted throughout — only the column
+   breathes. Below lg the grid stays single-column and the aside stacks. */
+@property --aside-w {
+	syntax: '<length>';
+	inherits: false;
+	initial-value: 320px;
+}
+.home-fluid-grid {
+	--aside-w: 320px;
+}
+@media (min-width: 1024px) {
+	.home-fluid-grid {
+		grid-template-columns: minmax(0, 1fr) var(--aside-w);
+		transition: --aside-w 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+	}
 }
 .card-img-zoom {
 	transition:

@@ -21,7 +21,6 @@
 	import { onMount } from 'svelte';
 	import { allLocalProgress, clearLocalProgress } from '$lib/player-v1/progress';
 	import { dragScroll } from '$lib/actions/drag-scroll';
-	import { reveal } from '$lib/actions/reveal';
 
 	const data = $derived(page.data as any);
 
@@ -34,6 +33,10 @@
 	let removed = $state<string[]>([]);
 	let pendingRemove = $state<{ id: string; title: string } | null>(null);
 	let lang = $state<'all' | 'sub' | 'dub'>('all');
+	// Fluid aside: hiding it (or expanding the schedule widget) animates the
+	// column width via --aside-w in app.css; the rows glide instead of jumping.
+	let asideHidden = $state(false);
+	let scheduleExpanded = $state(false);
 
 	const firstRow = (items: any[] | undefined, cursor: string | null): Row => ({
 		data: items ?? [],
@@ -326,12 +329,25 @@
 
 	<Hero slides={data.hero?.length ? data.hero : (data.homeData?.trending ?? [])} />
 
-	<div class="grid grid-cols-1 gap-6 px-4 sm:px-6 lg:grid-cols-12">
-		<div class="space-y-8 lg:col-span-8 xl:col-span-9">
+	<div
+		class="home-fluid-grid grid grid-cols-1 gap-6 px-4 sm:px-6"
+		style="--aside-w: {asideHidden ? '0px' : scheduleExpanded ? '400px' : '320px'}"
+	>
+		<div class="min-w-0 space-y-8">
+			{#if asideHidden}
+				<div class="flex justify-end">
+					<button
+						type="button"
+						onclick={() => (asideHidden = false)}
+						class="rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-white/10"
+						>Show panel</button
+					>
+				</div>
+			{/if}
 			<NoticeBanner notice={data.notice} />
 
 			{#if continueRows.length}
-				<section use:reveal>
+				<section>
 					<div class="mb-5 flex items-center justify-between">
 						<div class="flex items-center gap-3">
 							<div class="h-6 w-1 rounded-full bg-primary"></div>
@@ -441,7 +457,7 @@
 					/>{/if}
 			{/if}
 
-			<section use:reveal>
+			<section>
 				<div class="mb-5 flex items-center justify-between">
 					<div class="flex items-center gap-3">
 						<div class="h-6 w-1 rounded-full bg-primary"></div>
@@ -504,7 +520,7 @@
 				</div>
 			</section>
 
-			<section use:reveal>
+			<section>
 				<div class="mb-5 flex items-center justify-between">
 					<div class="flex items-center gap-3">
 						<div class="h-6 w-1 rounded-full bg-primary"></div>
@@ -560,7 +576,7 @@
 				<AnimeRows rows={freshRows} />
 			</section>
 
-			<section use:reveal>
+			<section>
 				<div class="mb-5 flex items-center justify-between">
 					<div class="flex items-center gap-3">
 						<div class="h-6 w-1 rounded-full bg-primary"></div>
@@ -623,13 +639,23 @@
 			<ThemedRail title={fanTitle} subtitle="Another world, another binge" rows={fanRows} />
 		</div>
 
-		<div class="hidden space-y-6 md:col-span-4 md:block xl:col-span-3">
+		<div
+			class="hidden space-y-6 md:block lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7.5rem)] lg:overflow-y-auto lg:pb-2"
+		>
+			<div class="flex justify-end max-lg:hidden">
+				<button
+					type="button"
+					onclick={() => (asideHidden = true)}
+					class="rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-white/10"
+					>Hide panel</button
+				>
+			</div>
 			<TopTrending initial={data.homeData?.trending ?? []} />
 
-			<ScheduleWidget days={data.schedule ?? []} />
+			<ScheduleWidget days={data.schedule ?? []} bind:expanded={scheduleExpanded} />
 
 			{#if (data.posts ?? []).length}
-				<section use:reveal class="hud-panel c-1asbupe">
+				<section class="hud-panel c-1asbupe">
 					<span class="hud-corner hud-corner-tl c-1asbupe" aria-hidden="true"></span>
 					<span class="hud-corner hud-corner-br c-1asbupe" aria-hidden="true"></span>
 					<span class="hud-vents c-1asbupe" aria-hidden="true"></span>

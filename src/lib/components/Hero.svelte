@@ -304,7 +304,7 @@
 	<section class="mb-8">
 		<div
 			bind:this={heroNode}
-			class="hero-surface sb-bleed relative h-[calc(70vh_/_var(--vz))] w-full touch-pan-y overflow-hidden select-none sm:h-[calc(60vh_/_var(--vz))] lg:h-[calc(70vh_/_var(--vz))]"
+			class="hero-surface sb-bleed relative flex min-h-[calc(62vh_/_var(--vz))] w-full touch-pan-y overflow-hidden select-none lg:min-h-[calc(70vh_/_var(--vz))]"
 			class:is-dragging={dragging}
 			onpointerdown={grab}
 			onpointermove={pull}
@@ -371,10 +371,12 @@
 				></div>
 			{/if}
 
-			<div class="absolute right-0 bottom-0 left-0 z-10 p-6 sm:p-10 lg:p-16">
+			<div
+				class="relative z-10 grid flex-1 px-6 pt-[calc(80px_+_1.5rem)] pb-6 sm:px-10 sm:pt-[calc(80px_+_2rem)] lg:px-16 lg:pb-16"
+			>
 				{#each slides as slide, i}
 					<div
-						class="absolute right-6 bottom-6 left-6 max-w-2xl text-center sm:right-10 sm:bottom-10 sm:left-10 sm:text-left lg:right-16 lg:bottom-16 lg:left-16"
+						class="col-start-1 row-start-1 w-full max-w-2xl self-end text-center sm:text-left"
 						style="opacity: {i === index ? 1 : 0}; transform: translateY({i === index
 							? 0
 							: 12}px); transition: opacity 500ms ease-out 150ms, transform 500ms ease-out 150ms; pointer-events: {i ===
