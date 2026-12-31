@@ -33,9 +33,10 @@
 	let removed = $state<string[]>([]);
 	let pendingRemove = $state<{ id: string; title: string } | null>(null);
 	let lang = $state<'all' | 'sub' | 'dub'>('all');
-	// Fluid aside: hiding it (or expanding the schedule widget) animates the
-	// column width via --aside-w in app.css; the rows glide instead of jumping.
-	let asideHidden = $state(false);
+	// Fluid aside: expanding the schedule widget animates the column width
+	// via --aside-w in app.css; the rows glide instead of jumping. The aside
+	// sits in normal page flow beside the first sections; later sections
+	// span the full width below it (no sticky inner-scroll box).
 	let scheduleExpanded = $state(false);
 
 	const firstRow = (items: any[] | undefined, cursor: string | null): Row => ({
@@ -331,19 +332,9 @@
 
 	<div
 		class="home-fluid-grid grid grid-cols-1 gap-6 px-4 sm:px-6"
-		style="--aside-w: {asideHidden ? '0px' : scheduleExpanded ? '400px' : '320px'}"
+		style="--aside-w: {scheduleExpanded ? '400px' : '320px'}"
 	>
-		<div class="min-w-0 space-y-8">
-			{#if asideHidden}
-				<div class="flex justify-end">
-					<button
-						type="button"
-						onclick={() => (asideHidden = false)}
-						class="rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-white/10"
-						>Show panel</button
-					>
-				</div>
-			{/if}
+		<div class="min-w-0 space-y-8 lg:col-start-1 lg:row-start-1">
 			<NoticeBanner notice={data.notice} />
 
 			{#if continueRows.length}
@@ -575,7 +566,9 @@
 				</div>
 				<AnimeRows rows={freshRows} />
 			</section>
+		</div>
 
+		<div class="min-w-0 space-y-8 lg:col-span-2 lg:row-start-2">
 			<section>
 				<div class="mb-5 flex items-center justify-between">
 					<div class="flex items-center gap-3">
@@ -639,17 +632,7 @@
 			<ThemedRail title={fanTitle} subtitle="Another world, another binge" rows={fanRows} />
 		</div>
 
-		<div
-			class="hidden space-y-6 md:block lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7.5rem)] lg:overflow-y-auto lg:pb-2"
-		>
-			<div class="flex justify-end max-lg:hidden">
-				<button
-					type="button"
-					onclick={() => (asideHidden = true)}
-					class="rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-white/10"
-					>Hide panel</button
-				>
-			</div>
+		<div class="hidden space-y-6 md:block lg:col-start-2 lg:row-start-1 lg:self-start">
 			<TopTrending initial={data.homeData?.trending ?? []} />
 
 			<ScheduleWidget days={data.schedule ?? []} bind:expanded={scheduleExpanded} />
