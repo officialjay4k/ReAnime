@@ -1748,7 +1748,7 @@ export async function syncIfMoved(): Promise<boolean> {
 }
 
 let lastChatSyncAt = 0;
-const CHAT_SYNC_MIN_INTERVAL = 8_000;
+const CHAT_SYNC_MIN_INTERVAL = 4_000; // narrow reads are a few KB; only fire when the version moved
 
 /**
  * Chat freshness without a whole-document pull: when the committed version
