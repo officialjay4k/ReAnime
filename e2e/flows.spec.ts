@@ -129,6 +129,67 @@ describeFlows('@flows signed-in surfaces', () => {
 		await expect(page.getByText('ONE PIECE', { exact: false }).first()).toBeVisible();
 	});
 
+	/**
+	 * The reported loss, in order: a member listed titles, claimed a frame, then edited
+	 * their display name and came back to an empty watchlist and no frame. Profile saves
+	 * and claims both rewrite the stored document, so this walks the three steps and
+	 * checks the earlier state survived each one.
+	 */
+	test('saving a profile leaves the list and the claimed frame alone', async ({ page }) => {
+		await page.request.post(`${BASE}/api/v1/test/grant-selenite`, { data: { selenite: 500 } });
+
+		const listed = await page.request.post(`${BASE}/api/v1/watchlist`, {
+			data: { anime_id: ANIME, status: 'Watching' }
+		});
+		expect(listed.ok()).toBeTruthy();
+
+		await visit(page, '/shop');
+		const claimable = page.getByRole('button', { name: /Claim · / });
+		await expect(claimable.first()).toBeVisible();
+		const frame = (await claimable.first().getByRole('heading').innerText()).trim();
+		await claimable.first().click();
+		const [claimed] = await Promise.all([
+			page.waitForResponse(
+				(r) => r.url().endsWith('/api/v1/user/shop/claim') && r.request().method() === 'POST'
+			),
+			page.getByRole('button', { name: 'Buy', exact: true }).click()
+		]);
+		expect(claimed.ok()).toBeTruthy();
+
+		// The action that emptied the account: edit the display name and save it.
+		await visit(page, '/profile/preferences');
+		const name = page.locator('input[placeholder="Display Name"]:visible').first();
+		await expect(name).toBeVisible();
+		await name.fill(`keep ${Date.now().toString().slice(-6)}`);
+		const [saved] = await Promise.all([
+			page.waitForResponse(
+				(r) => r.url().endsWith('/api/v1/user/profile') && r.request().method() === 'PATCH'
+			),
+			page.locator('button:visible', { hasText: /Save Changes/ }).first().click()
+		]);
+		expect(saved.ok()).toBeTruthy();
+		await expect(page.getByText('Profile updated.').first()).toBeVisible({ timeout: 8000 });
+
+		const list = (await (await page.request.get(`${BASE}/api/v1/watchlist?limit=500`)).json()) as {
+			entries?: { anime_id?: string }[];
+			data?: { anime_id?: string }[];
+		};
+		const rows = list.entries ?? list.data ?? [];
+		expect(rows.some((row) => row.anime_id === ANIME)).toBe(true);
+
+		const shop = (await (await page.request.get(`${BASE}/api/v1/shop`)).json()) as {
+			owned?: { id?: string }[];
+		};
+		expect((shop.owned ?? []).length).toBeGreaterThan(0);
+
+		await visit(page, '/watchlist');
+		await expect(page.getByText('ONE PIECE', { exact: false }).first()).toBeVisible();
+		await visit(page, '/shop');
+		await expect(
+			page.getByRole('button').filter({ has: page.getByRole('heading', { name: frame, exact: true }) }).first()
+		).toContainText('Currently Wearing', { timeout: 8000 });
+	});
+
 	test('a posted comment survives a reload', async ({ page }) => {
 		const body = `flow check ${Date.now()}`;
 		// Comments live under the player, and the player keeps re-measuring itself, so
