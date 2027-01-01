@@ -33,7 +33,7 @@
 </script>
 
 <svelte:head>
-	<title>Choose a new password — CloudHub</title>
+	<title>Choose a new password — Re:ANIME</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 

@@ -13,7 +13,7 @@
 </script>
 
 <svelte:head>
-	<title>{article ? `${article.title} · CloudHub News` : 'News · CloudHub'}</title>
+	<title>{article ? `${article.title} · Re:ANIME News` : 'News · Re:ANIME'}</title>
 	<meta name="description" content={article?.lead || article?.excerpt} />
 	<meta property="og:type" content="article" />
 	<meta property="og:title" content={article?.title} />

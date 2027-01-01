@@ -283,7 +283,7 @@
 </script>
 
 <svelte:head>
-	<title>Community - CloudHub</title>
+	<title>Community - Re:ANIME</title>
 </svelte:head>
 
 {#snippet rankTag(item: any)}

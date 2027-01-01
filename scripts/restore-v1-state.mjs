@@ -110,7 +110,7 @@ function backfillFromProgress(live) {
 		rows.push({
 			user_id: entry.user_id,
 			anime_id: entry.anime_id,
-			status: 'Watching',
+			status: 'WATCHING',
 			score: 0,
 			progress: entry.episodes.size,
 			rewatch_count: 0,

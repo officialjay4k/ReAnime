@@ -93,7 +93,7 @@
 
 <svelte:head>
 	<meta name="robots" content="noindex" />
-	<title>Notifications | CloudHub</title>
+	<title>Notifications | Re:ANIME</title>
 </svelte:head>
 
 <div class="flex flex-col bg-[#070707] text-white">

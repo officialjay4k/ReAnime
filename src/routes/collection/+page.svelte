@@ -4,12 +4,12 @@
 	const items = $derived(((page.data as any).items ?? []) as any[]);
 </script>
 
-<svelte:head><title>Collection | CloudHub</title></svelte:head>
+<svelte:head><title>Collection | Re:ANIME</title></svelte:head>
 
 <div class="mx-auto min-h-[70vh] max-w-6xl px-4 py-10 text-white sm:px-6">
 	<div class="mb-8 flex items-end justify-between gap-4">
 		<div>
-			<p class="text-xs font-bold uppercase tracking-[0.25em] text-primary">Your CloudHub</p>
+			<p class="text-xs font-bold uppercase tracking-[0.25em] text-primary">Your ReAnime</p>
 			<h1 class="mt-1 text-4xl font-black tracking-tight">Collection</h1>
 			<p class="mt-2 text-sm text-zinc-400">Everything you own, kept out of the shop.</p>
 		</div>
