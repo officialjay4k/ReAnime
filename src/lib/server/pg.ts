@@ -112,7 +112,11 @@ function serialise<T>(pool: Pool, work: () => Promise<T>): Promise<T> {
 }
 
 function getPool(): Pool {
-	if (pool && poolSeq === requestSeq) return pool;
+	// Only Workers need a pool per request: the socket dies with the invocation
+	// there. A Node process keeps its sockets, so rotating would open a fresh
+	// connection for every request and exhaust the pooler’s ceiling.
+	const rotating = onWorkers();
+	if (pool && (!rotating || poolSeq === requestSeq)) return pool;
 	if (pool) {
 		const stale = pool;
 		pool = null;
@@ -125,7 +129,7 @@ function getPool(): Pool {
 		const host = new URL(connectionString()).hostname;
 		const local = host === 'localhost' || host === '127.0.0.1' || host === '::1';
 		const connectStarted = Date.now();
-		const workers = onWorkers();
+		const workers = rotating;
 		pool = new Pool({
 			connectionString: connectionString(),
 			// One client per request is a Worker's ceiling; a Node process can keep

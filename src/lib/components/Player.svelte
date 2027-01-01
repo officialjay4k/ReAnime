@@ -126,6 +126,16 @@
 	export function isPlaying(): boolean {
 		return art?.playing ?? false;
 	}
+	/** Followers close a small gap by easing the rate rather than seeking. */
+	export function setRate(value: number) {
+		if (art) art.playbackRate = Math.min(2, Math.max(0.5, value));
+	}
+	export function rate(): number {
+		return art?.playbackRate ?? 1;
+	}
+	export function duration(): number {
+		return art?.duration ?? 0;
+	}
 	let usedFallback = false;
 	let usedRefresh = false;
 	let playerGeneration = 0;

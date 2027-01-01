@@ -544,6 +544,7 @@ const login: Handler = async (ctx) => {
 	}
 	setSessionCookie(ctx, token);
 	return ok({
+		success: true,
 		message: 'Logged in successfully',
 		token,
 		user_id: user.id,
