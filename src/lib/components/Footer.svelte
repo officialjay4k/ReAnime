@@ -16,7 +16,7 @@
 				/>
 				<img
 					src={xmas.enabled ? '/logo-xmas-480.png' : '/logo-480.png'}
-					alt="ReAnime"
+					alt="Re:ANIME"
 					width="480"
 					height="174"
 					decoding="async"

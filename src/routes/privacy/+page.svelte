@@ -3,7 +3,7 @@
 </script>
 
 <LegalPage
-	title="ReAnime Privacy Policy"
+	title="Re:ANIME Privacy Policy"
 	documentTitle="Privacy Policy - ReAnime"
 	updated="May 2026"
 >

@@ -3,7 +3,7 @@
 </script>
 
 <LegalPage
-	title="ReAnime Terms and Conditions of Use"
+	title="Re:ANIME Terms and Conditions of Use"
 	documentTitle="Terms and Conditions - ReAnime"
 	updated="May 2026"
 >

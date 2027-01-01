@@ -153,10 +153,10 @@
 </script>
 
 <svelte:head>
-	<title>Watch Parties · ReAnime</title>
+	<title>Watch Parties · Re:ANIME</title>
 	<meta
 		name="description"
-		content="Join or host a synced watch party with other ReAnime members."
+		content="Join or host a synced watch party with other Re:ANIME members."
 	/>
 </svelte:head>
 

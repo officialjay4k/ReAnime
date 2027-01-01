@@ -5,5 +5,5 @@
 <SettingsShell initial="preferences" />
 
 <svelte:head>
-	<title>Preferences - ReAnime</title>
+	<title>Preferences - Re:ANIME</title>
 </svelte:head>

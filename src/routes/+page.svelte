@@ -107,14 +107,14 @@
 </script>
 
 <svelte:head>
-	<title>ReAnime — Stream Anime Free Online</title>
+	<title>Re:ANIME — Stream Anime Free Online</title>
 	<meta
 		name="description"
 		content="Watch free anime online in HD. Stream the latest seasonal hits, classic series, and everything in between — with no ads, no clutter, just anime."
 	/>
 	<meta property="og:type" content="website" />
-	<meta property="og:site_name" content="ReAnime" />
-	<meta property="og:title" content="ReAnime — Stream Anime Free Online" />
+	<meta property="og:site_name" content="Re:ANIME" />
+	<meta property="og:title" content="Re:ANIME — Stream Anime Free Online" />
 	<meta
 		property="og:description"
 		content="Watch free anime online in HD. Stream the latest seasonal hits, classic series, and everything in between — with no ads, no clutter, just anime."
@@ -149,7 +149,7 @@
 			/>
 			<img
 				src="/logo-480.png"
-				alt="ReAnime Logo"
+				alt="Re:ANIME Logo"
 				width="480"
 				height="174"
 				class="animate-fade-in mb-8 h-12 w-auto md:h-16 lg:h-20 c-w9o47p"

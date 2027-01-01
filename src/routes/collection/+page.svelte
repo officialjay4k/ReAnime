@@ -4,7 +4,7 @@
 	const items = $derived(((page.data as any).items ?? []) as any[]);
 </script>
 
-<svelte:head><title>Collection | ReAnime</title></svelte:head>
+<svelte:head><title>Collection | Re:ANIME</title></svelte:head>
 
 <div class="mx-auto min-h-[70vh] max-w-6xl px-4 py-10 text-white sm:px-6">
 	<div class="mb-8 flex items-end justify-between gap-4">

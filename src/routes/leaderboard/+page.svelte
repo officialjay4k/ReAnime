@@ -183,10 +183,10 @@
 </script>
 
 <svelte:head>
-	<title>Leaderboard | ReAnime</title>
+	<title>Leaderboard | Re:ANIME</title>
 	<meta
 		name="description"
-		content="The global ranking: the most active ReAnime members by XP, the top anime this week and the most liked comments."
+		content="The global ranking: the most active Re:ANIME members by XP, the top anime this week and the most liked comments."
 	/>
 </svelte:head>
 
@@ -805,7 +805,7 @@
 <ShareDialog
 	open={shareOpen}
 	invite
-	title="Join me on ReAnime"
+	title="Join me on Re:ANIME"
 	url={typeof location !== 'undefined' ? location.origin : ''}
 	onclose={() => (shareOpen = false)}
 />

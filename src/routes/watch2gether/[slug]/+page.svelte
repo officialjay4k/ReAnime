@@ -457,7 +457,7 @@
 </script>
 
 <svelte:head>
-	<title>{room.name ?? 'Watch party'} — ReAnime</title>
+	<title>{room.name ?? 'Watch party'} — Re:ANIME</title>
 	<meta name="description" content={`Watch ${title} together, in sync, with ${members.length || 1} others.`} />
 </svelte:head>
 

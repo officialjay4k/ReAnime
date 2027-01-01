@@ -325,10 +325,10 @@
 </script>
 
 <svelte:head>
-	<title>Search Anime | ReAnime</title>
+	<title>Search Anime | Re:ANIME</title>
 	<meta
 		name="description"
-		content="Search thousands of anime by title, genre, season and year on ReAnime, then filter by format, status and episode count."
+		content="Search thousands of anime by title, genre, season and year on Re:ANIME, then filter by format, status and episode count."
 	/>
 </svelte:head>
 

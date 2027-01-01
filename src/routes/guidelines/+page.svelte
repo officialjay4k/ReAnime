@@ -2,10 +2,10 @@
 </script>
 
 <svelte:head>
-	<title>Community Rules &amp; Guidelines - ReAnime</title>
+	<title>Community Rules &amp; Guidelines - Re:ANIME</title>
 	<meta
 		name="description"
-		content="The rules for comments and the community on ReAnime. Argue about anime all you want, just don't attack people."
+		content="The rules for comments and the community on Re:ANIME. Argue about anime all you want, just don't attack people."
 	/>
 </svelte:head>
 

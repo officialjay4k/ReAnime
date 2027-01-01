@@ -984,10 +984,10 @@
 </script>
 
 <svelte:head>
-	<title>{titles[initial]} · ReAnime</title>
+	<title>{titles[initial]} · Re:ANIME</title>
 	<meta
 		name="description"
-		content="Manage your ReAnime account, preferences, sync and security."
+		content="Manage your Re:ANIME account, preferences, sync and security."
 	/>
 </svelte:head>
 

@@ -4,7 +4,7 @@
 
 <svelte:head>
 	<meta name="robots" content="noindex" />
-	<title>Account - ReAnime</title>
+	<title>Account - Re:ANIME</title>
 </svelte:head>
 
 <SettingsShell initial="account" />

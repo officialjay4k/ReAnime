@@ -349,7 +349,7 @@
 					<source srcset="/logo-480.webp" type="image/webp" class="c-1xr3cp0" />
 					<img
 						src="/logo-480.png"
-						alt="ReAnime"
+						alt="Re:ANIME"
 						width="480"
 						height="174"
 						decoding="async"
@@ -365,7 +365,7 @@
 					<source srcset="/logo-xmas-480.webp" type="image/webp" class="c-1xr3cp0" />
 					<img
 						src="/logo-xmas-480.png"
-						alt="ReAnime"
+						alt="Re:ANIME"
 						width="480"
 						height="174"
 						decoding="async"

@@ -1,6 +1,6 @@
 <svelte:head>
 	<meta name="robots" content="noindex" />
-	<title>Locked | ReAnime</title>
+	<title>Locked | Re:ANIME</title>
 </svelte:head>
 
 <div class="flex min-h-[70vh] items-center justify-center px-6 text-center text-white">
