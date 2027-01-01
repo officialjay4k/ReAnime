@@ -6665,3 +6665,29 @@ Gates: `tsc` 0 errors, `svelte-check` 0 errors, `vitest` 732 passed / 113 files,
 - Next: nothing outstanding for public routes. Signed-in surfaces remain
   unaudited: the deployment has two real accounts and no test account we may
   use, and signup is CAPTCHA-gated by design.
+
+## Stream resolution fast path (sub + dub in one answer)
+
+- Done: the reference answers a watch page with a provider list, not a playlist —
+  `/api/flix/<anilist id>/<ep>` returns `{serverName, dataLink, dataType}` rows and
+  the chosen row is loaded in an iframe. Our resolver now asks for that list first,
+  so the menu is the reference's own instead of a scrape that takes seconds.
+- Done: one GET answers both audio tracks (`dataType` marks the dub rows), so the
+  subtitled and dubbed chips land together. `src/lib/server/v1/flix.ts` caches the
+  list in the colo cache for ten minutes; `src/lib/server/anivexa.ts` keeps an
+  isolate copy keyed by `id:ep`.
+- Done: the watch document carries the rows. `/api/v1/watch/<slug>?ep=N` resolves
+  both tracks beside the pin read (not after it), numbers them the way
+  `/api/v1/stream/resolve` does (subs HD-2/HD-1/HD-3, dubs HD-5/HD-6) and ships
+  them in the HTML, so the player is there before hydration.
+- Done: embed rows survive the menu merge — `playable()` in
+  `src/lib/server-menu.ts` accepts a row with an embed URL, and the dub gate in
+  `src/lib/server/api.ts` only drops rows whose non-empty playlist key collides.
+- Done: the watch page asks for the neighbouring episodes in the background
+  (`warmNeighbours`), so the next click reads the colo copy.
+- Measured (production, ch.4kun.top): a warm document answers in 0.21–0.28 s with
+  both tracks; `/api/v1/stream/resolve` warm in 0.08–0.09 s. A *cold* episode pays
+  the reference's own answer (0.15 s when their cache has it, up to 1.4 s when it
+  does not), and the document caps that wait at 1 s before letting the client's
+  already-in-flight ask fill the menu.
+- Tests: 117 files / 748 tests pass; `svelte-check --threshold error` clean.
