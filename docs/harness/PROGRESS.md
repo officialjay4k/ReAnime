@@ -28,10 +28,18 @@ Gates: svelte-check 0 errors, eslint 0 errors, 750 unit tests ✔, 90 e2e (flows
 surfaces + detail + 30 visual frames at 390/768/1440) ✔, build ✔. Deployed to
 `ch.4kun.top`; `health.build.commit` reads the pushed sha.
 
-The scheduled canary still diffs `home` and `leaderboard` against the frames: those
-two pages render live members and comments, and the store it compares from is not
-production's. The canary reports through its artifact and never blocks; the
-pull-request job builds the branch against a throwaway store and is the gate.
+Four regions could never settle, and each is now masked by name rather than by
+loosening the frame: the hero the spotlight picks, the watch page's room count,
+the community sidebar's online/member counters, and the leaderboard's rows. The
+canary also compares live pages with a tolerance, because the store behind it is
+not production's; the pull-request job builds the branch against a throwaway
+store and keeps every frame pixel-exact, and it now shoots the frames *before*
+the flow spec signs a member up and posts a comment that would otherwise appear
+in three of them.
+
+Final state: 30/30 visual on the throwaway store twice in a row, 30/30 against
+`ch.4kun.top`, 60/60 flow, surface and detail, 750 unit tests, svelte-check and
+eslint clean. Deployed sha `5951e07`.
 
 ## 2026-12-16 — The bell's empty tab, and the plate on every surface
 
