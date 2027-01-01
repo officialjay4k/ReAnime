@@ -3108,6 +3108,22 @@ const watchData: Handler = async (ctx) => {
 		pinForDocument(pinKey(String(anime.anime_id), earlyNumber, 'sub')),
 		pinForDocument(pinKey(String(anime.anime_id), earlyNumber, 'dub'))
 	]).catch(() => [null, null] as [null, null]);
+	// The provider's own list is one GET that answers both tracks, and it is the only
+	// piece of the document that waits on another host. It starts here, beside the pin
+	// read, so the document costs the slower of the two rather than their sum.
+	const earlyTracks = Promise.race([
+		Promise.all([
+			resolvePlayback(String(anime.anime_id), anime.anilist_id, earlyNumber, 'sub', {
+				fast: true,
+				origin: ctx.url.origin
+			}).catch(() => null),
+			resolvePlayback(String(anime.anime_id), anime.anilist_id, earlyNumber, 'dub', {
+				fast: true,
+				origin: ctx.url.origin
+			}).catch(() => null)
+		]),
+		new Promise<[null, null]>((resolve) => setTimeout(() => resolve([null, null]), 1_000))
+	]);
 	const tHydrate = Date.now();
 	await initStore();
 	const hydrate = Date.now() - tHydrate;
@@ -3155,23 +3171,30 @@ const watchData: Handler = async (ctx) => {
 		// Nothing pinned yet, so the document would ship an empty player and the viewer would
 		// watch it wait. The provider's own list is one fast GET, so the subtitled row rides
 		// along in the HTML and the client's own asks (already warm) fill the rest in.
-		if (!servers.length) {
-			const [subTrack, dubTrack] = await Promise.race([
-				Promise.all([
-					resolvePlayback(card.anime_id, anime.anilist_id, episodeNumber, 'sub', {
-						fast: true,
-						origin: ctx.url.origin
-					}).catch(() => null),
-					resolvePlayback(card.anime_id, anime.anilist_id, episodeNumber, 'dub', {
-						fast: true,
-						origin: ctx.url.origin
-					}).catch(() => null)
-				]),
-				new Promise<[null, null]>((resolve) => setTimeout(() => resolve([null, null]), 1_000))
-			]);
-			const rows = [...(subTrack?.servers ?? []), ...(dubTrack?.servers ?? [])];
-			if (rows.length) servers = rows as typeof servers;
-		}
+			if (!servers.length) {
+				// Asked for above, beside the pin read, so this await is only as slow as the
+				// slower of the two.
+				const [subTrack, dubTrack] =
+					episodeNumber === earlyNumber
+						? await earlyTracks
+						: await Promise.race([
+								Promise.all([
+									resolvePlayback(String(anime.anime_id), anime.anilist_id, episodeNumber, 'sub', {
+										fast: true,
+										origin: ctx.url.origin
+									}).catch(() => null),
+									resolvePlayback(String(anime.anime_id), anime.anilist_id, episodeNumber, 'dub', {
+										fast: true,
+										origin: ctx.url.origin
+									}).catch(() => null)
+								]),
+								new Promise<[null, null]>((resolve) =>
+									setTimeout(() => resolve([null, null]), 1_000)
+								)
+							]);
+				const rows = [...(subTrack?.servers ?? []), ...(dubTrack?.servers ?? [])];
+				if (rows.length) servers = rows as typeof servers;
+			}
 	}
 	// A sweep that served one encode stores it under both audio keys, and a host re-signs
 	// the same playlist on every ask: the payload carries each file once, so a client never
