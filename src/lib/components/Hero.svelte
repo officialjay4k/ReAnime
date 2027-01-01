@@ -346,55 +346,6 @@
 				</div>
 			{/each}
 
-			{#if playingTrailer && currentTrailer?.id}
-				<iframe
-					bind:this={trailerFrame}
-					class="hero-trailer sb-bleed-layer absolute inset-0 z-0 h-full w-full border-0 object-cover"
-					src={`https://www.youtube.com/embed/${currentTrailer?.id}?autoplay=1&mute=1&controls=0&modestbranding=1&playsinline=1&rel=0&iv_load_policy=3&disablekb=1&fs=0&enablejsapi=1&origin=https%3A%2F%2Fch.4kun.top`}
-					title={`${titleOf(slides[index], ui.romajiTitles)} trailer`}
-					allow="autoplay; encrypted-media; picture-in-picture"
-					referrerpolicy="strict-origin-when-cross-origin"
-					allowfullscreen
-					onload={(e) => {
-						const win = (e.currentTarget as HTMLIFrameElement).contentWindow;
-						win?.postMessage(JSON.stringify({ event: 'listening', id: 'hero-trailer' }), '*');
-						win?.postMessage(
-							JSON.stringify({
-								event: 'command',
-								func: 'addEventListener',
-								args: ['onStateChange']
-							}),
-							'*'
-						);
-					}}
-				></iframe>
-				<button
-					type="button"
-					class="animate-in fade-in-0 zoom-in-95 absolute top-24 right-4 z-30 flex size-11 items-center justify-center rounded-full border border-white/25 bg-black/50 text-white backdrop-blur transition duration-200 hover:border-white/60 hover:bg-black/70 sm:right-6"
-					aria-pressed={!trailerMuted}
-					aria-label={trailerMuted ? 'Unmute trailer' : 'Mute trailer'}
-					title={trailerMuted ? 'Unmute trailer' : 'Mute trailer'}
-					onclick={() => {
-						trailerMuted = !trailerMuted;
-						try {
-							if (trailerMuted) ytPlayer?.mute();
-							else ytPlayer?.unMute();
-						} catch {
-							/* player not ready yet; the next toggle re-applies the state */
-						}
-					}}
-				>
-					{#if trailerMuted}
-						<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5z" fill="currentColor" stroke="none"></path><line x1="16" y1="9" x2="22" y2="15"></line><line x1="22" y1="9" x2="16" y2="15"></line></svg>
-					{:else}
-						<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5z" fill="currentColor" stroke="none"></path><path d="M15.5 8.5a5 5 0 0 1 0 7"></path><path d="M18.6 5.4a9 9 0 0 1 0 13.2"></path></svg>
-					{/if}
-				</button>
-				<div
-					class="pointer-events-none absolute inset-0 z-[2] bg-gradient-to-t from-black/70 via-black/10 to-transparent"
-				></div>
-			{/if}
-
 			<div
 				class="relative z-10 grid flex-1 px-6 pt-[calc(80px_+_1.5rem)] pb-6 sm:px-10 sm:pt-[calc(80px_+_2rem)] lg:px-16 lg:pb-16"
 			>

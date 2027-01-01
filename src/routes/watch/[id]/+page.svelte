@@ -161,26 +161,14 @@
 	const selectedServer = $derived.by(() => {
 		const rows = servers.filter((s: any) => s.language === lang);
 		const picked = rows.find((s: any) => s.id === server) ?? null;
-		// The provider's own player is what the reference site puts on screen first: it
-		// plays with the provider's headers, while our relay has to fetch the same bytes
-		// itself. A URL that names a server, or a viewer who already chose one, wins.
-		if (!data.serverExplicit && !pickedServer) {
-			const embed = rows.find((s: any) => s.embed?.url);
-			if (embed) return embed;
-		}
+		// Every row plays in our own player, so the default is the one carrying the
+		// seek-preview sheet, the way the reference player's own source does.
 		return (
 			picked ??
-			// The default row is the one carrying the seek-preview sheet, the way the
-			// reference player's own source does.
-			servers
-				.filter((s: any) => s.language === lang)
-				// The provider's own player is what the reference site puts on screen first:
-				// it plays with the provider's headers, while our relay has to fetch the
-				// same bytes itself. A row the resolver already fetched comes after it, and
-				// a dead first row costs the manifest timeout.
+			rows
+				.slice()
 				.sort(
 					(a: any, b: any) =>
-						Number(Boolean(b.embed?.url)) - Number(Boolean(a.embed?.url)) ||
 						Number(Boolean(b.manifest)) - Number(Boolean(a.manifest)) ||
 						Number(Boolean(b.thumbnails)) - Number(Boolean(a.thumbnails))
 				)[0] ??
@@ -966,12 +954,6 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 			return null;
 		}
 	}
-	const embed = data.embed ?? null;
-	// A provider row carries its own player page; the official trailer embed is the
-	// fallback for a title whose providers returned nothing.
-	const activeEmbed = $derived(
-		selectedServer?.embed?.url ?? (embed && server === embed.label ? embed.url : null)
-	);
 
 	let query = $state('');
 	// The panel opens on the box grid unless the viewer left it on the list; the
@@ -2253,15 +2235,7 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 			>
 				<div id="player-wrapper" class="absolute inset-0 overflow-hidden rounded-lg bg-black">
 					{#if anime}
-						{#if activeEmbed}
-							<iframe
-								src={activeEmbed}
-								title="{title} episode {epNumber} on {selectedServer?.label ?? embed?.label ?? 'provider'}"
-								class="h-full w-full rounded-lg border-0 bg-black"
-								allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
-								allowfullscreen
-							></iframe>
-						{:else if STREAM}
+						{#if STREAM}
 							{#if data.features?.playerV1}
 								{#key `${epNumber}-${lang}-${retryTick}-${STREAM}`}
 									<PlayerIsland

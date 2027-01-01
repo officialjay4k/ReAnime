@@ -64,9 +64,8 @@ export const nextFreeSlot = (used: Set<string>): string | undefined =>
  * same source comes back with a fresh signature on every sweep. The provider and the
  * embed's own name survive the signature, so those two identify the source.
  */
-/** A row the player can open: our playlist, or the provider's own player page. */
-export const playable = (row: ServerRow | null | undefined): boolean =>
-	Boolean(row?.hls || (row as { embed?: { url?: string } } | undefined)?.embed?.url);
+/** A row the player can open: only our own playlist, never someone else's page. */
+export const playable = (row: ServerRow | null | undefined): boolean => Boolean(row?.hls);
 
 const identity = (row: ServerRow): string =>
 	row.provider && row.label ? `${row.provider}|${row.label}` : String(row.hls ?? '');

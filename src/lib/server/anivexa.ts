@@ -22,7 +22,6 @@ import { b64, signQuery } from '$lib/server/stream-token';
 import { reanimeRows } from './reanime';
 import { resolveInProcess } from './v1/race';
 import { v1WatchAll, V1_PROVIDERS } from './v1/edge';
-import { v1Flix, type FlixServer } from './v1/flix';
 import { catalog } from '$lib/server/store';
 
 const DEFAULT_BASE = 'https://anivexa-api-v8f4.onrender.com';
@@ -343,26 +342,7 @@ export const resolverBase = base;
 
 const cache = new Map<string, { at: number; value: ResolveResult }>();
 
-// One flix GET answers both audio tracks at once, so it is cached by episode and not by
-// language: the viewer who opens the dub after watching the sub pays nothing for the menu.
-const flixCache = new Map<string, { at: number; rows: FlixServer[] }>();
-const FLIX_TTL = Number(process.env.FLIX_CACHE_TTL_MS ?? 10 * 60_000);
 
-const embedsFrom = (rows: FlixServer[], language: 'sub' | 'dub'): StreamSource[] =>
-        rows
-                .filter((row) => row.language === language)
-                .map((row, index) => ({
-                        id: `flix-${index + 1}`,
-                        provider: 'flix',
-                        server: row.name,
-                        label: row.name,
-                        type: 'embed' as const,
-                        language: row.language,
-                        url: '',
-                        origin: row.url,
-                        subtitles: [],
-                        embed: { label: row.name, url: row.url }
-                }));
 // Which cache entry handed out a given upstream URL, so a 404 on that URL can drop
 // the entry still telling everyone else to use it.
 const owners = new Map<string, string>();
@@ -930,56 +910,6 @@ async function resolveStreamsInner(
 		}
 	}
 
-	// The provider embeds are the one thing that costs a single fast GET instead of a
-	// scrape: `/api/flix/<id>/<ep>` returns both audio tracks at once, so the menu is
-	// answered before any provider is asked. A viewer waits under a second, and the slower
-	// hosts still land on the next call, which is why this answer is not written to the
-	// resolve cache: a `slow` or `all` sweep must still be able to fill the menu in.
-	{
-		const key = `${id}:${String(ep)}`;
-		const held = flixCache.get(key);
-		let rows = held && Date.now() - held.at < FLIX_TTL ? held.rows : null;
-		if (!rows) {
-			const pulled = await v1Flix(id, ep, fast ? 1_200 : 1_600);
-			if (pulled.length) {
-				flixCache.set(key, { at: Date.now(), rows: pulled });
-				rows = pulled;
-			}
-		}
-		const embeds = rows ? embedsFrom(rows, language) : [];
-		if (embeds.length && !slow) {
-			const value: ResolveResult = {
-				ok: true,
-				provider: 'flix',
-				sources: embeds,
-				providers: [{ provider: 'flix', verified: true, note: 'ok' }]
-			};
-			// The edge entry is what makes a second viewer anywhere instant. A fuller sweep
-			// replaces it only when that sweep has more rows to offer.
-			if (edge) {
-				try {
-					const previous = await edge.match(edgeKey);
-					const held = previous ? ((await previous.json()) as { sources?: unknown[] }) : null;
-					const seen = held?.sources?.length ?? 0;
-					if (seen <= embeds.length)
-						await edge.put(
-							edgeKey,
-							new Response(JSON.stringify(value), {
-								headers: {
-									'content-type': 'application/json',
-									'cache-control': 'public, max-age=180'
-								}
-							})
-						);
-				} catch {
-					/* a failed write is only a missed shortcut */
-				}
-			}
-			return { ...value, cache: 'memory' };
-		}
-	}
-
-
 	// 4kun.top's own backend answers with the servers already resolved — one GET per
 	// provider, no scrape and no cold start — so it is asked first. Its payload carries the
 	// same fields the local resolver produces, including the playlist key, which is what
@@ -987,17 +917,14 @@ async function resolveStreamsInner(
 	{
 		const asked = allow ? V1_PROVIDERS.filter((p) => allow.has(p)) : V1_PROVIDERS;
 		if (asked.length) {
-			// The embeds are what the reference site plays; the HLS rows behind them
-			// are the same servers with our relay in front, and they are tried second.
-			const held = flixCache.get(`${id}:${String(ep)}`);
-			const cachedFlix = held && Date.now() - held.at < FLIX_TTL ? held.rows : null;
-			const [answers, flix] = await Promise.all([
-				v1WatchAll(id, language, String(ep), asked, fast ? 3_000 : 4_000),
-				cachedFlix ? Promise.resolve(cachedFlix) : v1Flix(id, ep, fast ? 2_000 : 3_000)
-			]);
-			if (!cachedFlix && flix.length)
-				flixCache.set(`${id}:${String(ep)}`, { at: Date.now(), rows: flix });
-			const sources: StreamSource[] = embedsFrom(flix, language);
+			const answers = await v1WatchAll(
+				id,
+				language,
+				String(ep),
+				asked,
+				fast ? 6_500 : 8_000
+			);
+			const sources: StreamSource[] = [];
                         for (const { provider, answer } of answers) {
                                 for (const stream of answer.streams ?? []) {
 					const source = toSource(
@@ -1009,7 +936,7 @@ async function resolveStreamsInner(
 				}
 			}
 			if (sources.length) {
-						const alive = await probed(sources, fast ? 1_800 : 2_500, options.origin ?? '');
+						const alive = await probed(sources, fast ? 3_500 : 4_500, options.origin ?? '');
 						const value: ResolveResult = { ok: true, provider: alive[0].provider, sources: alive };
 				cache.set(cacheKey, { at: Date.now(), value });
 				if (edge) {
@@ -1061,7 +988,7 @@ async function resolveStreamsInner(
 				: null;
 			const local = await resolveInProcess(id, String(ep), language, {
 				all: !fast,
-				capMs: fast ? 3_200 : 6_000,
+				capMs: fast ? 6_500 : 9_000,
 				media
 			});
 			console.log(

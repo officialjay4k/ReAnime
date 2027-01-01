@@ -197,7 +197,7 @@ export async function serversFor(
 				: hlsUrl(animeId, episode, lang),
 			kind: 'hls',
 			subtitles: CAPTIONS,
-			embed: embedSource({ id: animeId }, episode, lang)
+			embed: null
 		};
 	};
 	return [build('HD-2', '1080p'), build('HD-1', '1080p')];
@@ -350,7 +350,9 @@ export async function resolvePlayback(
 		names.add(label);
 		return label;
 	};
-	const servers: ServerOption[] = resolved.sources.map((source, index) => ({
+	const servers: ServerOption[] = resolved.sources
+		.filter((source) => source.type !== 'embed' && source.url)
+		.map((source, index) => ({
 		id: serverName(index),
 		label: uniqueLabel(source.server || serverName(index), source.provider),
 		quality: 'auto',
@@ -368,7 +370,7 @@ export async function resolvePlayback(
 		intro: source.intro,
 		outro: source.outro,
 		chapters: source.chapters,
-		embed: source.embed ?? null
+		embed: null
 	}));
 	return {
 		timing,

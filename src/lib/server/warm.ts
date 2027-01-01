@@ -5,19 +5,13 @@ import { resolvePlayback } from './streams';
 
 /** Warm the episodes on either side of the one being watched. */
 export async function warmNeighbours(
-	animeId: string,
-	episode: number | string
+        animeId: string,
+        episode: number | string
 ): Promise<void> {
-	const anime = resolveAnime(animeId) ?? animeFor(animeId);
-	const anilist = (anime as { anilist_id?: number | string })?.anilist_id;
-	if (!anilist) return;
-	const number = Number(episode);
-	if (!Number.isFinite(number)) return;
-	const { v1Flix } = await import('./v1/flix');
-	await Promise.all([
-		v1Flix(anilist, number + 1, 2_500).catch(() => []),
-		number > 1 ? v1Flix(anilist, number - 1, 2_500).catch(() => []) : Promise.resolve([])
-	]);
+        const number = Number(episode);
+        if (!Number.isFinite(number)) return;
+        const sides = [number + 1, number - 1].filter((entry) => entry >= 1);
+        await Promise.all(sides.map((entry) => warmEpisode(animeId, entry, ['sub'])));
 }
 
 /**
