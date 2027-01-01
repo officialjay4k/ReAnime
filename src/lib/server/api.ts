@@ -459,7 +459,7 @@ const googleLogin: Handler = async (ctx) => {
 	const user = db().users.find((u) => u.email.toLowerCase() === identity.email);
 	if (!user)
 		return json(
-			{ success: false, message: 'That Google account is not a ReAnime member yet.' },
+			{ success: false, message: 'That Google account is not a CloudHub member yet.' },
 			{ status: 403 }
 		);
 	if (user.banned)
@@ -1484,13 +1484,20 @@ const presenceGrant: Handler = (ctx) => {
 	});
 };
 
-const userProfile: Handler = (ctx) => {
+const userProfile: Handler = async (ctx) => {
 	// The route captures the name into `slug`; reading `username` here answered
 	// every request with a 500.
 	const username = String(ctx.params.slug ?? ctx.params.username ?? '').replace(/^@/, '');
-	const user = db().users.find(
-		(u) => String(u.username ?? '').toLowerCase() === username.toLowerCase()
-	);
+	const lookup = () =>
+		db().users.find((u) => String(u.username ?? '').toLowerCase() === username.toLowerCase());
+	let user = lookup();
+	if (!user) {
+		// Reads answer from a copy this isolate pulled up to a minute ago, so a member
+		// who signed up elsewhere 404s here until the poll comes round. A miss is the
+		// one case worth paying for a committed read.
+		await readCommittedNow().catch(() => {});
+		user = lookup();
+	}
 	if (!user) return json({ success: false, message: 'Not found' }, { status: 404 });
 	return ok({
 		success: true,
@@ -2896,8 +2903,13 @@ const publicCard: Handler = (ctx) => {
 	});
 };
 
-const publicProfile: Handler = (ctx) => {
-	const owner = publicOwner(ctx);
+const publicProfile: Handler = async (ctx) => {
+	let owner = publicOwner(ctx);
+	if (!owner) {
+		// Same reason as `userProfile`: a miss against a stale copy is not a deletion.
+		await readCommittedNow().catch(() => {});
+		owner = publicOwner(ctx);
+	}
 	if (!owner) return json({ error: 'User not found' }, { status: 404 });
 	const rows = db().watchlist.filter((w) => w.user_id === owner.id);
 	const counts = {

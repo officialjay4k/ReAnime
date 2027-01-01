@@ -28,7 +28,7 @@
 </script>
 
 <svelte:head>
-	<title>Contact — Re:ANIME</title>
+	<title>Contact — CloudHub</title>
 </svelte:head>
 
 <div class="mx-auto max-w-xl px-4 pt-20 pb-10">

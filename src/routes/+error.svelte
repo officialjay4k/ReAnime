@@ -10,7 +10,7 @@
 </script>
 
 <svelte:head>
-	<title>{status} — Error | Re:ANIME</title>
+	<title>{status} — Error | CloudHub</title>
 </svelte:head>
 
 <!-- Upstream answers unknown paths with a bare full-screen panel: no shell, no nav. -->

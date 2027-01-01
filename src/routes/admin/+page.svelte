@@ -455,7 +455,7 @@
 </script>
 
 <svelte:head>
-	<meta name="robots" content="noindex" /><title>Admin · Re:ANIME</title></svelte:head
+	<meta name="robots" content="noindex" /><title>Admin · CloudHub</title></svelte:head
 >
 
 <section class="mx-auto w-full max-w-4xl px-4 py-10">

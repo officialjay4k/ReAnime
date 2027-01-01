@@ -129,7 +129,7 @@
 	<title
 		>{game
 			? `${game.white_player?.name ?? 'White'} vs ${game.black_player?.name ?? 'Black'}`
-			: 'Chess'} · ReAnime</title
+			: 'Chess'} · CloudHub</title
 	>
 	<link rel="stylesheet" href="/chess/game.css" />
 	<link rel="stylesheet" href="/chess/board.css" />

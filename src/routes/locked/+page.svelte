@@ -1,6 +1,6 @@
 <svelte:head>
 	<meta name="robots" content="noindex" />
-	<title>Locked | Re:ANIME</title>
+	<title>Locked | CloudHub</title>
 </svelte:head>
 
 <div class="flex min-h-[70vh] items-center justify-center px-6 text-center text-white">
@@ -26,7 +26,7 @@
 		</div>
 		<h1 class="text-2xl font-black tracking-tight">This page is locked</h1>
 		<p class="mt-3 text-sm leading-relaxed text-zinc-400">
-			It’s currently being worked on and improved. Check back soon — the rest of ReAnime is still
+			It’s currently being worked on and improved. Check back soon — the rest of CloudHub is still
 			open.
 		</p>
 		<a

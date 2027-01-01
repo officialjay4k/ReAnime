@@ -16,7 +16,7 @@
 </script>
 
 <svelte:head>
-	<title>Random | Re:ANIME</title>
+	<title>Random | CloudHub</title>
 </svelte:head>
 
 <main class="flex min-h-[60vh] flex-col items-center justify-center">

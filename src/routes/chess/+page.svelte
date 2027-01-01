@@ -69,10 +69,10 @@
 </script>
 
 <svelte:head>
-	<title>Chess · Re:ANIME</title>
+	<title>Chess · CloudHub</title>
 	<meta
 		name="description"
-		content="Sit down at a chess table on Re:ANIME and play for Selenite, rating, or nothing at all."
+		content="Sit down at a chess table on CloudHub and play for Selenite, rating, or nothing at all."
 	/>
 	<link rel="stylesheet" href="/chess/hall.css" />
 	<link rel="stylesheet" href="/chess/board.css" />

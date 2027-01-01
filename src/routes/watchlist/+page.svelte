@@ -86,7 +86,7 @@
 
 <svelte:head>
 	<meta name="robots" content="noindex" />
-	<title>Watchlist | Re:ANIME</title>
+	<title>Watchlist | CloudHub</title>
 </svelte:head>
 
 <div class="mx-auto max-w-6xl px-4 pt-20 pb-16">
