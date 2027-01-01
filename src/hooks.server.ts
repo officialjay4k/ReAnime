@@ -148,6 +148,18 @@ export const handle: Handle = async ({ event, resolve }) => {
 				await isUp();
 			})() as Promise<void>
 		);
+		// The next click is the neighbouring episode, so its provider list is asked for
+		// while this one plays. A cold list is the only part of a watch page that waits
+		// on another host, and it is per episode.
+		const slug = decodeURIComponent(event.url.pathname.split('/')[2] ?? '');
+		const asked = Number(event.url.searchParams.get('ep') ?? '');
+		if (slug && Number.isFinite(asked) && asked > 0)
+			event.platform?.ctx?.waitUntil(
+				(async () => {
+					const { warmNeighbours } = await import('$lib/server/warm');
+					await warmNeighbours(slug, asked);
+				})() as Promise<void>
+			);
 	}
 	// The detail page is the step before the player, so its request resolves episode 1
 	// in the background. The first viewer pays the provider scrape here, once, instead
