@@ -514,8 +514,8 @@
 						</div>
 					{/if}
 					{#if session.user || body.trim()}
-						<div class="mt-2 flex items-center justify-between gap-2">
-							<div class="flex items-center gap-1">
+						<div class="mt-2 flex flex-wrap items-center justify-between gap-2">
+							<div class="flex min-w-0 flex-wrap items-center gap-1">
 								<button
 									type="button"
 									class="tb-btn"

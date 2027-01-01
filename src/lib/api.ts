@@ -1,3 +1,5 @@
+import { untrack } from 'svelte';
+
 /** Same-origin client for `/api/v1`, mirroring the site's fetch pattern. */
 export interface ApiError {
 	status: number;
@@ -49,7 +51,10 @@ const isSessionOnly = (path: string) =>
 	);
 
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
-	if (guestProbe() && isSessionOnly(path)) {
+	// The probe reads session state, and a request made from an effect would otherwise make
+	// that effect depend on it: `refresh()` writes the member back, the effect that asked
+	// runs again, and the two spin. Reading the probe untracked keeps requests out of it.
+	if (untrack(() => guestProbe() && isSessionOnly(path))) {
 		askForRecovery();
 		const err: ApiError = { status: 401, message: 'Sign in required' };
 		throw err;

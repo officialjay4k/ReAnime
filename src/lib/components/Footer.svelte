@@ -16,7 +16,7 @@
 				/>
 				<img
 					src={xmas.enabled ? '/logo-xmas-480.png' : '/logo-480.png'}
-					alt="CloudHub"
+					alt="ReAnime"
 					width="480"
 					height="174"
 					decoding="async"
@@ -93,9 +93,9 @@
 		</div>
 		<div class="mt-4 border-t border-white/10 pt-3 sm:mt-6 sm:pt-4">
 			<div class="flex flex-col gap-2 text-xs text-gray-400 sm:text-sm">
-				<p>© 2026 CloudHub. All rights reserved.</p>
+				<p>© 2026 ReAnime. All rights reserved.</p>
 				<p class="text-[10px] leading-relaxed text-gray-400/80 sm:text-xs">
-					CloudHub does not store any files on our server, we only link to media hosted on 3rd party
+					ReAnime does not store any files on our server, we only link to media hosted on 3rd party
 					services.
 				</p>
 				<div class="flex flex-wrap gap-3 sm:gap-6">

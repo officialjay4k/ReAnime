@@ -153,10 +153,10 @@
 </script>
 
 <svelte:head>
-	<title>Watch Parties · CloudHub</title>
+	<title>Watch Parties · ReAnime</title>
 	<meta
 		name="description"
-		content="Join or host a synced watch party with other CloudHub members."
+		content="Join or host a synced watch party with other ReAnime members."
 	/>
 </svelte:head>
 

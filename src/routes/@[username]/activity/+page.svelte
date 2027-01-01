@@ -97,7 +97,7 @@
 </script>
 
 <svelte:head>
-        <title>{user.displayName} · Activity · CloudHub</title>
+        <title>{user.displayName} · Activity · ReAnime</title>
         <meta
                 name="description"
                 content="Watch time, library, genres and recent activity for @{user.username}."

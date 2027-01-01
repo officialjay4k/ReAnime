@@ -183,10 +183,10 @@
 </script>
 
 <svelte:head>
-	<title>Leaderboard | CloudHub</title>
+	<title>Leaderboard | ReAnime</title>
 	<meta
 		name="description"
-		content="The global ranking: the most active CloudHub members by XP, the top anime this week and the most liked comments."
+		content="The global ranking: the most active ReAnime members by XP, the top anime this week and the most liked comments."
 	/>
 </svelte:head>
 
@@ -202,11 +202,12 @@
 	<div
 		class="fixed inset-0 flex items-center justify-center pointer-events-none z-0 opacity-[0.03] overflow-hidden"
 	>
-		<h1
+		<p
+			aria-hidden="true"
 			class="text-[5.5rem] sm:text-[10rem] md:text-[15rem] font-black italic tracking-tighter uppercase whitespace-normal md:whitespace-nowrap leading-[0.85] md:leading-none text-center -skew-x-[15deg] px-4 md:px-0"
 		>
 			HALL OF FAME
-		</h1>
+		</p>
 	</div>
 
 	<div
@@ -805,7 +806,7 @@
 <ShareDialog
 	open={shareOpen}
 	invite
-	title="Join me on CloudHub"
+	title="Join me on ReAnime"
 	url={typeof location !== 'undefined' ? location.origin : ''}
 	onclose={() => (shareOpen = false)}
 />

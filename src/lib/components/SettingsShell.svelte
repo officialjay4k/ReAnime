@@ -173,13 +173,25 @@
 		saveDevice();
 		wireNav();
 		wireScrollSpy();
-		if (signedIn) {
+		// The signed-in panes render behind `{#if signedIn}`, so the first frame can arrive
+		// before the form exists. Each wire call is idempotent, so a short retry loop is what
+		// keeps the buttons live instead of leaving them inert when the DOM settles late.
+		const wireSignedIn = () => {
+			if (!signedIn) return;
 			wireProfile();
 			wireSecurity();
 			wireSync();
-			void loadSyncState(sync);
 			wireSignOut();
-		}
+		};
+		wireSignedIn();
+		if (signedIn) void loadSyncState(sync);
+		let wireTries = 0;
+		const wireUntilReady = () => {
+			wireSignedIn();
+			const ready = Boolean(document.querySelector('#section-account .form-actions .btn-primary[data-wired]'));
+			if (!ready && ++wireTries < 180) requestAnimationFrame(wireUntilReady);
+		};
+		requestAnimationFrame(wireUntilReady);
 
 		// A settings page is a fresh page: open it at the top instead of
 		// inheriting whatever scroll position the browser restored. The reset
@@ -733,7 +745,11 @@
 	}
 
 	function wireProfile() {
-		const form = document.querySelector<HTMLElement>('#section-account .profile-form');
+		// The account pane opens with the banner form, and the identity fields live in the
+		// next one; anchoring on the display-name input picks the form that owns Save Changes.
+		const form =
+			document.querySelector<HTMLElement>('#edit-displayname')?.closest<HTMLElement>('.profile-form') ??
+			document.querySelector<HTMLElement>('#section-account .profile-form');
 		const save = form?.querySelector<HTMLButtonElement>('.form-actions .btn-primary');
 		if (!form || !save || save.dataset.wired) return;
 		save.dataset.wired = '1';
@@ -982,10 +998,10 @@
 </script>
 
 <svelte:head>
-	<title>{titles[initial]} · CloudHub</title>
+	<title>{titles[initial]} · ReAnime</title>
 	<meta
 		name="description"
-		content="Manage your CloudHub account, preferences, sync and security."
+		content="Manage your ReAnime account, preferences, sync and security."
 	/>
 </svelte:head>
 
@@ -2074,7 +2090,7 @@
 								<h4 style="margin: 0; font-size: 16px;">Data Management</h4>
 							</div>
 							<p class="data-col-desc c-vqvdfg" style="margin-bottom: 24px;">
-								Export your watchlist for backup or migrate your data by importing it into CloudHub.
+								Export your watchlist for backup or migrate your data by importing it into ReAnime.
 							</p>
 							<input type="file" accept=".json" style="display: none;" />
 							<div class="format-cards-grid animate-fade-in c-vqvdfg">
@@ -2101,7 +2117,7 @@
 											>
 										</div>
 										<div class="fc-info c-vqvdfg">
-											<div class="fc-title c-vqvdfg">JSON (CloudHub)</div>
+											<div class="fc-title c-vqvdfg">JSON (ReAnime)</div>
 											<div class="fc-desc c-vqvdfg">Native format with full profile data.</div>
 										</div>
 									</div>
@@ -2198,7 +2214,7 @@
 										</div>
 										<div class="fc-info c-vqvdfg">
 											<div class="fc-title c-vqvdfg">Plain Text</div>
-											<div class="fc-desc c-vqvdfg">Simple list format (legacy CloudHub).</div>
+											<div class="fc-desc c-vqvdfg">Simple list format (legacy ReAnime).</div>
 										</div>
 									</div>
 									<div

@@ -669,5 +669,5 @@
 
 <svelte:head>
 	<meta name="robots" content="noindex" />
-	<title>XP &amp; Level - CloudHub</title>
+	<title>XP &amp; Level - ReAnime</title>
 </svelte:head>
