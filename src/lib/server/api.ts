@@ -6344,11 +6344,20 @@ const streamResolve: Handler = async (ctx) => {
 								}).catch(() => null);
 								return (swept?.servers ?? []) as { hls?: string }[];
 							})()
-						).map((row) => playlistKey(String(row.hls ?? '')))
+						)
+								.map((row) => playlistKey(String(row.hls ?? '')))
+								// An embed carries no playlist of ours, so it has no key to collide with: an
+								// empty key would match every embed and drop the dub rows a provider does carry.
+								.filter(Boolean)
 					)
 				: null;
-		const realDub = <R extends { hls?: string }>(rows: R[]): R[] =>
-			subKeys ? rows.filter((row) => !subKeys.has(playlistKey(String(row.hls ?? '')))) : rows;
+           const realDub = <R extends { hls?: string }>(rows: R[]): R[] =>
+                   subKeys
+                           ? rows.filter((row) => {
+                                           const key = playlistKey(String(row.hls ?? ''));
+                                           return !key || !subKeys.has(key);
+                                   })
+                           : rows;
 		const stored = wantFast ? await readPin(pinId) : null;
 		const pinned = stored
 			? (() => {

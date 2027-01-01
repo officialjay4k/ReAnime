@@ -64,6 +64,10 @@ export const nextFreeSlot = (used: Set<string>): string | undefined =>
  * same source comes back with a fresh signature on every sweep. The provider and the
  * embed's own name survive the signature, so those two identify the source.
  */
+/** A row the player can open: our playlist, or the provider's own player page. */
+export const playable = (row: ServerRow | null | undefined): boolean =>
+	Boolean(row?.hls || (row as { embed?: { url?: string } } | undefined)?.embed?.url);
+
 const identity = (row: ServerRow): string =>
 	row.provider && row.label ? `${row.provider}|${row.label}` : String(row.hls ?? '');
 
@@ -85,7 +89,8 @@ export function mergeServers<T extends ServerRow>(
 	const ids = new Set([...out.map((row) => row.id), ...reserved]);
 	const labels = new Set([...out.map((row) => row.label), ...reserved]);
 	for (const row of incoming) {
-		if (!row?.hls || seen.has(identity(row))) continue;
+		// An embed row has no playlist of ours; it is still a source the viewer can pick.
+		if (!playable(row) || seen.has(identity(row))) continue;
 		// An answer that already carries a canonical name keeps it: the resolve endpoint
 		// numbers every menu by provider order, and renaming those rows here is what made a
 		// chip mean one source on load and another after a click.

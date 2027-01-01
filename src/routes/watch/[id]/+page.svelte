@@ -828,7 +828,9 @@
 		const other = lang === 'dub' ? 'sub' : 'dub';
 		// A dub the badge promises is always searched for, even when the episode's own flag
 		// is missing: the row is what proves the badge true or false, not the other way round.
-		if (other === 'sub' || dubAvailable) void resolveLang(other);
+		// The provider embed list answers both tracks in one fast GET, so the dub is asked on
+		// every episode instead of waiting for metadata to promise it.
+		if (other === 'sub' || dubAvailable || other === 'dub') void resolveLang(other);
 	});
 	// The first source request, named here so the document can preload it.
 	const resolvePreload = $derived(
