@@ -20,9 +20,18 @@ Two things were broken behind the failing visual run:
   are regenerated from a local build (the PR job's target), not from production,
   and the flow spec scrolls Send into view before a forced click.
 
-Gates: svelte-check ✔, 750 unit tests ✔, 90 e2e (flows + surfaces + detail +
-30 visual frames at 390/768/1440) ✔, build ✔. Pushed to `main`; the `verify`
-job deploys to `ch.4kun.top`.
+The home hero rotates through whatever the spotlight returns, so its artwork and copy
+are marked `data-visual-volatile` and the frame compares the chrome, the action row
+and the arrows instead of whichever title came up.
+
+Gates: svelte-check 0 errors, eslint 0 errors, 750 unit tests ✔, 90 e2e (flows +
+surfaces + detail + 30 visual frames at 390/768/1440) ✔, build ✔. Deployed to
+`ch.4kun.top`; `health.build.commit` reads the pushed sha.
+
+The scheduled canary still diffs `home` and `leaderboard` against the frames: those
+two pages render live members and comments, and the store it compares from is not
+production's. The canary reports through its artifact and never blocks; the
+pull-request job builds the branch against a throwaway store and is the gate.
 
 ## 2026-12-16 — The bell's empty tab, and the plate on every surface
 

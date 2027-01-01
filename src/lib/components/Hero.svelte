@@ -320,6 +320,7 @@
 			{#each slides as anime, i}
 				<div
 					class="hero-art hero-art--desktop sb-bleed-layer absolute inset-0 bg-cover"
+					data-visual-volatile=""
 					class:is-active={i === index}
 					style="--art: {warm(i) ? `url(${backdrop(anime)})` : 'none'}; opacity: {i === index
 						? 1
@@ -335,6 +336,7 @@
 				</div>
 				<div
 					class="hero-art hero-art--mobile absolute inset-0 bg-cover"
+					data-visual-volatile=""
 					style="--art: {warm(i)
 						? `url(${tmdb(anime.banner_image, 'w780') || anime.cover_image?.extra_large || hires(anime.cover_image?.large) || backdrop(anime)})`
 						: 'none'}; opacity: {i === index ? 1 : 0}; transition: {settled
@@ -352,6 +354,7 @@
 				{#each slides as slide, i}
 					<div
 						class="col-start-1 row-start-1 w-full max-w-2xl self-end text-center sm:text-left"
+						data-visual-volatile=""
 						style="opacity: {i === index ? 1 : 0}; transform: translateY({i === index
 							? 0
 							: 12}px); transition: opacity 500ms ease-out 150ms, transform 500ms ease-out 150ms; pointer-events: {i ===
