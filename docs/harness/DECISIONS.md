@@ -2589,3 +2589,13 @@ into it — the screenshot showed an orange hero with no visible hamburger.
 Rather than re-tune every hero, the header keeps a soft top scrim (black 60% at
 the top edge, gone by 88px). It is invisible over dark artwork and only matters
 where the icons would otherwise be lost.
+
+## The old name stays in the plumbing
+
+`cloudhub.state` is the live Postgres table holding every account, comment and
+listing as one `jsonb` row, and `https://cloudhub-anivexa.itzjay4kyt.workers.dev`
+is the upstream that answers the relay. Both are contracts with data and services
+that already exist: renaming the table is a destructive migration with no user
+benefit, and the worker's hostname belongs to another deployment. The rebrand
+covers everything a member can read or see; the strings left in `db.ts`, `pg.ts`
+and the relay default are internal and stay.

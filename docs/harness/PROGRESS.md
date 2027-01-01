@@ -1,5 +1,29 @@
 # Harness progress
 
+## 2027-01-01 — Re:ANIME everywhere, and a Send button a phone can reach
+
+**25428fd.** The name and artwork were still CloudHub in copy, the manifest, the
+share fallbacks, the credits art and every icon. The logo, favicon set, PWA
+icons and OG cards were rebuilt from the original site's artwork; `manifest.json`
+reads `Re:ANIME` with the site's own description. The leaderboard's `HALL OF FAME`
+plate is decorative, so it is a `p aria-hidden` and no longer competes for the
+page heading.
+
+Two things were broken behind the failing visual run:
+
+- **Comments could not be posted at 390 px.** The composer toolbar was one
+  non-wrapping row, so Send measured at `x=447` in a 390 px viewport — outside
+  the page. The row wraps now and the button group may shrink; Send lands at
+  `x=144`.
+- **The leaderboard baseline was a pre-rebrand capture** and the suite compared
+  against it, so the frame only "matched" while the brand was stale. Baselines
+  are regenerated from a local build (the PR job's target), not from production,
+  and the flow spec scrolls Send into view before a forced click.
+
+Gates: svelte-check ✔, 750 unit tests ✔, 90 e2e (flows + surfaces + detail +
+30 visual frames at 390/768/1440) ✔, build ✔. Pushed to `main`; the `verify`
+job deploys to `ch.4kun.top`.
+
 ## 2026-12-16 — The bell's empty tab, and the plate on every surface
 
 **ug000025.** Two defects were hiding behind one failing check. The panel always
