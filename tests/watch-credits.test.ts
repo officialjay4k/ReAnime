@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { WATCH_RULES, creditBeat, newSession } from '../src/lib/server/watch-guard';
 
-describe('ReAnime watch credits', () => {
+describe('CloudHub watch credits', () => {
 it('pays the v1 rate for verified minutes across real heartbeats', () => {
 const start = Date.UTC(2026, 11, 25, 0, 0, 0);
 const session = newSession(

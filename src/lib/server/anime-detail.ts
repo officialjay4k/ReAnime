@@ -266,7 +266,7 @@ const synthesise = (id: string, row: any): Detail => {
 		anime,
 		resume: null,
 		discussions: { posts: [], total: 0 },
-		seo: { title: `${title.user_preferred} — ReAnime` }
+		seo: { title: `${title.user_preferred} — CloudHub` }
 	};
 };
 

@@ -88,7 +88,7 @@ export interface User {
 	title: string;
 	/** Secondary v1 title (title_id_2), shown beside the first. */
 	title2?: string;
-	/** ReAnime v1 shard score + breakdown, computed by v1's SQL at migration. */
+	/** CloudHub v1 shard score + breakdown, computed by v1's SQL at migration. */
 	shards?: {
 		total: number;
 		minutes?: number;
@@ -571,7 +571,7 @@ export const hashPassword = (password: string): string => {
 export const isLegacyPasswordHash = (stored: string): boolean => /^\$2[aby]\$/.test(stored);
 
 export const verifyPassword = (password: string, stored: string): boolean => {
-	// ReAnime v1 used Supabase Auth bcrypt hashes. Keep those verifiable for the
+	// CloudHub v1 used Supabase Auth bcrypt hashes. Keep those verifiable for the
 	// migration window; login rewrites the hash to the local scrypt format.
 	if (isLegacyPasswordHash(stored)) return compareSync(password, stored);
 	const [salt, hash] = stored.split(':');
@@ -651,7 +651,7 @@ export const SETTINGS_KEYS = [
 ] as const;
 
 /**
- * ReAnime v1 XP curve, verbatim: cost(L) = 1000 + 5*L^2, summed from level 2 to
+ * CloudHub v1 XP curve, verbatim: cost(L) = 1000 + 5*L^2, summed from level 2 to
  * the level reached, capped at 80 (948,395 XP to Legend). `xpForLevel(level)` is
  * the XP one level costs (level -> level+1); `levelFromXp` walks the cumulative
  * curve and reports the XP still needed inside the current level.
@@ -813,6 +813,30 @@ let initialised = false;
 let lastRefresh = 0;
 
 /**
+ * Whether the cached copy can stand in for the whole document on a write.
+ *
+ * It can after a full pull or a full write. It cannot after a partial write:
+ * that send advances the version without re-reading the collections it did not
+ * touch, so this isolate now holds a *current version* over a *stale document*.
+ * A whole-document write from that state carries the older copy of every other
+ * collection, passes the version check, and erases whatever another isolate
+ * added to them in the meantime — which is how members' watchlists, watch
+ * history and shop claims disappeared while their accounts and balances stayed.
+ * The version check alone cannot catch it, because the version really is ours.
+ */
+let wholeDocCurrent = false;
+/** Read by tests: a partial write must leave this false. */
+export const storeWholeDocCurrent = (): boolean => wholeDocCurrent;
+
+/**
+ * The optimistic branch writes this isolate's cached copy over the committed
+ * document, so it may only run when that copy *is* the whole document and the
+ * version that goes in the `where` clause belongs to it.
+ */
+export const mayWriteOptimistically = (hasCache: boolean, version: number, whole: boolean): boolean =>
+        hasCache && version > 0 && whole;
+
+/**
  * Rows written before the watchlist grew notes/progress/visibility only carry
  * status and score; fill the rest so every reader can rely on the full shape.
  */
@@ -875,6 +899,7 @@ export function db(): DB {
 			return placeholder;
 		}
 		cache ??= seed();
+		wholeDocCurrent = true;
 		return cache;
 	}
 	const file = dbFile();
@@ -885,6 +910,7 @@ export function db(): DB {
 	if (!present) writeFileSync(file, JSON.stringify(fresh, null, 1));
 	if (cache) mergeInPlace(cache, fresh);
 	else cache = fresh;
+	wholeDocCurrent = true;
 	cacheStamp = existsSync(file) ? statSync(file).mtimeMs : Date.now();
 	return cache;
 }
@@ -1123,6 +1149,7 @@ async function loadStoreDocument(): Promise<void> {
 	if (row) {
 		cache = row.doc;
 		pgVersion = row.version;
+		wholeDocCurrent = true;
 		hydrated = true;
 		initFailure = null;
 		if (edge) {
@@ -1156,6 +1183,7 @@ async function loadStoreDocument(): Promise<void> {
 	if (after) {
 		cache = after.doc;
 		pgVersion = after.version;
+		wholeDocCurrent = true;
 		hydrated = true;
 	}
 }
@@ -1263,6 +1291,7 @@ export async function refreshStore(options: { force?: boolean } = {}): Promise<v
 				// What is committed is the remote copy, so our unsaved rows still diff out.
 				base = cloneDoc(row.doc);
 				pgVersion = row.version;
+				wholeDocCurrent = true;
 			}
 		} catch (err) {
 			initFailure = describeStoreError(err);
@@ -1697,8 +1726,9 @@ export function canWritePartial(delta: Delta): boolean {
 async function commit(delta: Delta, origin: DB): Promise<boolean> {
 	if (delta.empty) return true;
 	for (let attempt = 0; attempt < MAX_WRITE_ATTEMPTS; attempt++) {
-		if (attempt === 0 && cache && pgVersion > 0) {
-			const optimistic = pruneDoc(applyDelta(cache, delta));
+		const snapshot = cache;
+		if (attempt === 0 && snapshot && mayWriteOptimistically(true, pgVersion, wholeDocCurrent)) {
+			const optimistic = pruneDoc(applyDelta(snapshot, delta));
 			// A single-collection delta rewrites one key, not the document.
 			const touched = Object.keys(delta.collections);
 			const narrow =
@@ -1718,10 +1748,13 @@ async function commit(delta: Delta, origin: DB): Promise<boolean> {
 				);
 			}
 			if (written !== null) {
-				const leftover = diffDoc(origin, cache);
+				const leftover = diffDoc(origin, snapshot);
 				base = cloneDoc(optimistic);
 				adopt(applyDelta(optimistic, leftover));
 				pgVersion = written;
+				// A narrow send rewrote one collection; every other key here is as old
+				// as the last pull, so the next whole-document write must read first.
+				wholeDocCurrent = !narrow;
 				return true;
 			}
 			// Another instance committed in between: fall through to the read-and-replay.
@@ -1733,8 +1766,9 @@ async function commit(delta: Delta, origin: DB): Promise<boolean> {
 		const source = remote ? remote.doc : cache!;
 		const next = pruneDoc(applyDelta(source, delta));
 		const key = Object.keys(delta.collections)[0];
+		const narrow = Boolean(remote) && canWritePartial(delta);
 		const version = remote
-			? canWritePartial(delta)
+			? narrow
 				? await writeCollection(key, (next as never)[key] ?? [], remote.version)
 				: await writeDoc(next, remote.version)
 			: await insertDoc(next);
@@ -1745,6 +1779,7 @@ async function commit(delta: Delta, origin: DB): Promise<boolean> {
 			base = cloneDoc(next);
 			adopt(applyDelta(next, leftover));
 			pgVersion = version;
+			wholeDocCurrent = !narrow;
 			return true;
 		}
 		// Someone committed first: reload and replay onto their document.
@@ -1838,6 +1873,7 @@ export async function readCommittedNow(): Promise<DB | null> {
 		adopt(pruneDoc(row.doc));
 		base = cloneDoc(row.doc);
 		pgVersion = row.version;
+		wholeDocCurrent = true;
 		lastRefresh = Date.now();
 		lastDocPullAt = Date.now();
 		return cache;

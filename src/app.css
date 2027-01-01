@@ -441,7 +441,7 @@ html.xmas span.group-spoiler:hover {
 	}
 }
 
-/* ReAnime brand palette + SF Pro Rounded. The Christmas theme overrides
+/* CloudHub brand palette + SF Pro Rounded. The Christmas theme overrides
    --primary on html.xmas (higher specificity), so it keeps its blue. */
 :root {
 	--primary: #b584e0;

@@ -1,7 +1,7 @@
 {
-"name": "Re:ANIME",
-"short_name": "Re:ANIME",
-"description": "Watch free anime online in HD. Stream the latest seasonal hits, classic series, and everything in between — with no ads, no clutter, just anime.",
+"name": "CloudHub",
+"short_name": "CloudHub",
+"description": "CloudHub — watch anime together, track what you have seen, and climb the leaderboard.",
 "id": "/",
 "start_url": "/",
 "scope": "/",

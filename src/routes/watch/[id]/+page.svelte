@@ -1618,7 +1618,7 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 			skipIntroOn = autoskip;
 			skipOutroOn = autoskip;
 			persistPrefs({ skipIntro: autoskip, skipOutro: autoskip });
-		} else toasts.push('ReAnime', 'This control is not wired in the local build.', 'default');
+		} else toasts.push('CloudHub', 'This control is not wired in the local build.', 'default');
 	}
 
 	const active = (id: string) =>
@@ -1756,7 +1756,7 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 </script>
 
 <svelte:head>
-	<title>Watch {title} Episode {epNumber} Online Free | ReAnime</title>
+	<title>Watch {title} Episode {epNumber} Online Free | CloudHub</title>
 	{#if resolvePreload}
 		<link rel="preload" as="fetch" crossorigin="anonymous" href={resolvePreload} />
 	{:else if manifestPreload}
@@ -1765,7 +1765,7 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 	{/if}
 	<meta
 		name="description"
-		content="Watch {title} episode {epNumber} online in HD, subbed and dubbed, on ReAnime."
+		content="Watch {title} episode {epNumber} online in HD, subbed and dubbed, on CloudHub."
 	/>
 </svelte:head>
 
@@ -1811,7 +1811,9 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 		     drops a row it cannot fill; a track still being asked says so instead of
 		     inventing slots that may never exist. -->
 		{#if options.length || waiting || (audio === 'dub' && dubGone && dubAsked)}
-			<div class="flex w-full flex-row items-center gap-3">
+			<!-- Which servers answer is upstream's business and it varies run to run, so the
+			     frame is masked rather than compared. -->
+			<div class="flex w-full flex-row items-center gap-3" data-visual-volatile>
 				<span
 					class="flex w-[70px] flex-shrink-0 flex-row items-center gap-1.5 text-xs font-bold tracking-wider whitespace-nowrap text-zinc-400"
 				>

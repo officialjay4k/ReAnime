@@ -13,7 +13,7 @@ import {
         xpPastCap
 } from '../src/lib/server/db';
 
-// Numbers here are ReAnime v1's own: cost(L) = 1000 + 5·L² summed to the level,
+// Numbers here are CloudHub v1's own: cost(L) = 1000 + 5·L² summed to the level,
 // a level cap of 80 and 948,395 XP to Legend. `xpForLevel(level)` is the cost of
 // one level (level → level+1); the cumulative total is what `levelFromXp` walks.
 

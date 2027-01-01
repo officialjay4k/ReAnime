@@ -459,7 +459,7 @@ const googleLogin: Handler = async (ctx) => {
 	const user = db().users.find((u) => u.email.toLowerCase() === identity.email);
 	if (!user)
 		return json(
-			{ success: false, message: 'That Google account is not a ReAnime member yet.' },
+			{ success: false, message: 'That Google account is not a CloudHub member yet.' },
 			{ status: 403 }
 		);
 	if (user.banned)
@@ -495,7 +495,7 @@ const login: Handler = async (ctx) => {
 		return json({ message: 'Invalid email or password', success: false }, { status: 401 });
 	}
 	forgive(loginKey);
-	// ReAnime v1 bcrypt hashes are accepted once and upgraded to the local format.
+	// CloudHub v1 bcrypt hashes are accepted once and upgraded to the local format.
 	if (isLegacyPasswordHash(user.password)) {
 		user.password = hashPassword(password);
 		save();
@@ -5742,7 +5742,7 @@ const adminBackup: Handler = (ctx) => {
 	return new Response(JSON.stringify(db(), null, 1), {
 		headers: {
 			'content-type': 'application/json',
-			'content-disposition': `attachment; filename="reanime-${stamp}.json"`,
+			'content-disposition': `attachment; filename="cloudhub-${stamp}.json"`,
 			'cache-control': 'no-store'
 		}
 	});
@@ -6185,7 +6185,7 @@ const leaderboard: Handler = (ctx) => {
 	const range = ctx.url.searchParams.get('period') ?? ctx.url.searchParams.get('range') ?? 'week';
 	const limit = Math.min(25, Math.max(3, pageLimit(ctx.url.searchParams.get('limit'), 10) || 10));
 
-	// ReAnime v1 boards: Most completed by default, Most shards for the month
+	// CloudHub v1 boards: Most completed by default, Most shards for the month
 	// range. The value is the board's own number; level rides along for the badge.
 	const completedCount = new Map<string, number>();
 	for (const row of db().watchlist) {

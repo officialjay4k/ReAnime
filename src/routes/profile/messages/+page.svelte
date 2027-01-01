@@ -31,7 +31,7 @@
 
 <svelte:head>
 	<meta name="robots" content="noindex" />
-	<title>Messages — ReAnime</title>
+	<title>Messages — CloudHub</title>
 </svelte:head>
 
 <div class="mx-auto grid max-w-5xl grid-cols-1 gap-4 px-4 pt-20 pb-10 md:grid-cols-[260px_1fr]">

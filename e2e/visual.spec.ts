@@ -204,6 +204,10 @@ async function settle(page: Page) {
 		page.waitForTimeout(6000)
 	]);
 	await page.waitForTimeout(300);
+	// Update mode writes the first frame it paints, while a comparison run waits for two
+	// identical ones. Without a throwaway capture the baseline was written mid-paint and no
+	// later run could match it, which read as a regression on whichever frame was unlucky.
+	await page.screenshot({ animations: 'disabled' }).catch(() => undefined);
 }
 
 // The hero rotates every 6s and relative times re-render on a timer, so a real
@@ -212,6 +216,17 @@ async function settle(page: Page) {
 // its own timeouts, only the page's timers stop advancing.
 test.beforeEach(async ({ page }) => {
 	await page.clock.install({ time: new Date('2026-06-01T12:00:00Z') });
+	// The seasonal hint sheet opens 2.5s after hydration, so whether it lands inside the
+	// settle window depends on how fast the page hydrates. Declaring it already dismissed
+	// keeps the frame about layout instead of about hydration speed.
+	await page.addInitScript(() => {
+		try {
+			localStorage.setItem('project_r_xmas_hint', '1');
+			localStorage.setItem('project_r_xmas_theme', '0');
+		} catch {
+			/* storage blocked: the sheet then cannot fire on its own */
+		}
+	});
 });
 
 for (const route of ROUTES) {

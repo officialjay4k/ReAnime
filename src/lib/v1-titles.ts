@@ -1,4 +1,4 @@
-/** The ReAnime v1 title catalogue (data only): the name and colour each
+/** The CloudHub v1 title catalogue (data only): the name and colour each
  *  title_id renders as. Titles are owned per account and shown beside the name. */
 export interface V1Title {
         name: string;

@@ -25,7 +25,7 @@
 	});
 </script>
 
-<svelte:head><title>Signing in | ReAnime</title></svelte:head>
+<svelte:head><title>Signing in | CloudHub</title></svelte:head>
 <div class="grid min-h-[60vh] place-items-center px-6 text-center text-white">
 	<div class="max-w-md rounded-3xl border border-white/10 bg-white/[0.04] p-8">
 		{#if error}<p class="text-sm text-red-300">{error}</p>
