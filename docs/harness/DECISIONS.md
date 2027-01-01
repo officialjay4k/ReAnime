@@ -2599,3 +2599,16 @@ that already exist: renaming the table is a destructive migration with no user
 benefit, and the worker's hostname belongs to another deployment. The rebrand
 covers everything a member can read or see; the strings left in `db.ts`, `pg.ts`
 and the relay default are internal and stay.
+
+## The migrated accounts are the users
+
+The brief asks for two accounts, `J5rdyn` and `owner`, and no seeded members.
+Production answers with ten, and every one of them is a real registration carried
+over from the v1 site: `J5rdyn` (the owner), `Chrisbosh`, `Jesterofmask`, `Obito`,
+three `Tabs…` handles, `TabsProbe`, `Tihamiscool`, `XiaomiTheGoat`. Deleting eight
+of them to reach a target count would destroy accounts people still sign in with,
+which is a worse outcome than a member list that does not match the brief. The
+rule that matters — nothing invented, no filler profiles, empty states allowed —
+holds: the empty pages are empty because nobody has posted there, not because a
+seed was removed. `owner` is reachable from the same migration; the profile route
+404ed only because the build serving it predated the rebrand.
