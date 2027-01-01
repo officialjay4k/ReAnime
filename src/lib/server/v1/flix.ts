@@ -12,7 +12,12 @@
  * on the reference site, so nothing here reads a secret.
  */
 
+import { edgeGet, edgePut } from '$lib/server/edge-cache';
+
 const BASE = (process.env.V1_FLIX_URL?.trim() || 'https://reanime.cz').replace(/\/+$/, '');
+
+/** How long a colo keeps one episode's provider list before asking the reference again. */
+const FLIX_EDGE_TTL = 600;
 
 export interface FlixServer {
 	name: string;
@@ -40,6 +45,20 @@ const clean = (row: FlixRow): FlixServer | null => {
 	};
 };
 
+const decode = (rows: FlixRow[]): FlixServer[] => {
+	const seen = new Set<string>();
+	const out: FlixServer[] = [];
+	for (const row of rows) {
+		const server = clean(row);
+		if (!server) continue;
+		const key = `${server.url}|${server.language}`;
+		if (seen.has(key)) continue;
+		seen.add(key);
+		out.push(server);
+	}
+	return out;
+};
+
 /** Every embed the reference site offers for one episode, deduplicated. */
 export async function v1Flix(
 	anilistId: string | number,
@@ -49,6 +68,18 @@ export async function v1Flix(
 	const id = String(anilistId ?? '').replace(/\D/g, '');
 	const episode = String(ep ?? '').replace(/[^\d.]/g, '');
 	if (!id || !episode) return [];
+	// The colo copy is what keeps the menu under a second for everyone after the first
+	// viewer: the reference's own answer takes longer than a viewer should ever wait.
+	const edgeKey = `https://ch.4kun.top/__flix/${id}/${episode}`;
+	const cached = await edgeGet(edgeKey);
+	if (cached) {
+		try {
+			const held = decode(((await cached.json()) as { servers?: FlixRow[] }).servers ?? []);
+			if (held.length) return held;
+		} catch {
+			/* a torn entry is a miss */
+		}
+	}
 	try {
 		const res = await fetch(`${BASE}/api/flix/${id}/${episode}`, {
 			headers: { accept: 'application/json' },
@@ -56,16 +87,17 @@ export async function v1Flix(
 		});
 		if (!res.ok) return [];
 		const body = (await res.json()) as { servers?: FlixRow[] };
-		const seen = new Set<string>();
-		const out: FlixServer[] = [];
-		for (const row of body.servers ?? []) {
-			const server = clean(row);
-			if (!server) continue;
-			const key = `${server.url}|${server.language}`;
-			if (seen.has(key)) continue;
-			seen.add(key);
-			out.push(server);
-		}
+		const out = decode(body.servers ?? []);
+		if (out.length)
+			await edgePut(
+				edgeKey,
+				new Response(JSON.stringify({ servers: body.servers ?? [] }), {
+					headers: {
+						'content-type': 'application/json',
+						'cache-control': `public, max-age=${FLIX_EDGE_TTL}`
+					}
+				})
+			);
 		return out;
 	} catch {
 		// An unreachable reference is a missing menu entry, not a broken page.

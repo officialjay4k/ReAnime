@@ -3167,7 +3167,7 @@ const watchData: Handler = async (ctx) => {
 						origin: ctx.url.origin
 					}).catch(() => null)
 				]),
-				new Promise<[null, null]>((resolve) => setTimeout(() => resolve([null, null]), 1_800))
+				new Promise<[null, null]>((resolve) => setTimeout(() => resolve([null, null]), 1_000))
 			]);
 			const rows = [...(subTrack?.servers ?? []), ...(dubTrack?.servers ?? [])];
 			if (rows.length) servers = rows as typeof servers;
