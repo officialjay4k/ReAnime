@@ -268,8 +268,16 @@ for (const route of ROUTES) {
 			);
 			expect(overflow, 'horizontal overflow in px').toBeLessThanOrEqual(1);
 
+			// The canary points VISUAL_BASE_URL at the deployment, where the rows are
+			// whatever members actually posted; the branch job builds against a throwaway
+			// store and holds these frames to the pixel. The canary still fails on a page
+			// that will not load, a console error, sideways scroll or a redrawn layout.
+			const liveSite = !/^https?:\/\/(127\.0\.0\.1|localhost)(:|\/|$)/.test(
+				process.env.VISUAL_BASE_URL ?? ''
+			);
 			await expect(page).toHaveScreenshot(`${route.name}.png`, {
 				fullPage: false,
+				maxDiffPixelRatio: liveSite ? 0.45 : undefined,
 				mask: [
 					page.locator('time'),
 					page.locator('[aria-live]'),

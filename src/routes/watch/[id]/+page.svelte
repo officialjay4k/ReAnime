@@ -2443,7 +2443,9 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 					<div
 						class="tb-group watch-controls-enter flex w-full flex-row flex-wrap items-center justify-end gap-1 sm:gap-1.5 md:gap-2 lg:flex-nowrap xl:gap-1.5 2xl:@[1040px]:gap-3"
 					>
-						<div class="tb-slot tb-count relative flex mr-auto">
+						<!-- The count is whoever is in the room right now, so it is masked in the
+						     visual frames rather than pinned to a number. -->
+						<div class="tb-slot tb-count relative flex mr-auto" data-visual-volatile="">
 							<div
 								class="tb-jig tb-pill bg-card-background relative flex items-center justify-center gap-2 overflow-hidden rounded-md px-2.5 py-1 sm:px-3 sm:py-1"
 							>
