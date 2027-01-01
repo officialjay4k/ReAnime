@@ -292,6 +292,20 @@ export interface Room {
 	status?: 'live' | 'waiting' | 'ended';
 	duration?: number;
 	host_name?: string;
+	/** Host-only playback: guests can chat and watch, not seek. */
+	locked?: boolean;
+	/** `private` rooms need the password; `unlisted` rooms stay out of the lobby. */
+	visibility?: 'public' | 'unlisted' | 'private';
+	/** Whether a guest may drive playback when the host has stepped away. */
+	allow_guest_control?: boolean;
+	/** Advance to the next queued episode when one ends. */
+	auto_next?: boolean;
+	/** The server row the room watches, so everyone reads the same feed. */
+	server_id?: string;
+	/** Sub or dub, chosen by the host. */
+	lang?: 'sub' | 'dub';
+	ended_at?: string | null;
+	description?: string;
 }
 
 /**
@@ -303,6 +317,8 @@ export interface RoomMember {
 	slug: string;
 	user_id: string;
 	at: string;
+	/** Set once the viewer has supplied a private room's password. */
+	granted?: boolean;
 }
 
 /**
@@ -323,6 +339,25 @@ export interface RoomChat {
 	id: string;
 	user_id: string;
 	body: string;
+	at: string;
+}
+
+/** The next episode a room will roll into, in the order the host queued it. */
+export interface RoomQueueItem {
+	slug: string;
+	id: string;
+	anime_id: string;
+	episode_id: string;
+	added_by: string;
+	at: string;
+}
+
+/** A reaction is a burst, not a message: it lives for a few seconds on screen. */
+export interface RoomReaction {
+	slug: string;
+	id: string;
+	user_id: string;
+	emoji: string;
 	at: string;
 }
 
@@ -425,6 +460,8 @@ export interface DB {
 	room_members: RoomMember[];
 	room_playback: RoomPlayback[];
 	room_chat: RoomChat[];
+	room_queue: RoomQueueItem[];
+	room_reactions: RoomReaction[];
 	tickets: Ticket[];
 	requests: RequestRow[];
 	shop_claims: { user_id: string; item_id: string; at: string }[];
@@ -719,6 +756,8 @@ function seed(): DB {
 		room_members: [],
 		room_playback: [],
 		room_chat: [],
+		room_queue: [],
+		room_reactions: [],
 		tickets: [],
 		requests: [],
 		shop_claims: [],
@@ -1637,7 +1676,9 @@ export const PARTIAL_WRITE_KEYS = new Set([
 	'news_cache',
 	'room_members',
 	'room_playback',
-	'room_chat'
+	'room_chat',
+	'room_queue',
+	'room_reactions'
 ]);
 
 /**
