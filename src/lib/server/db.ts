@@ -88,7 +88,7 @@ export interface User {
 	title: string;
 	/** Secondary v1 title (title_id_2), shown beside the first. */
 	title2?: string;
-	/** CloudHub v1 shard score + breakdown, computed by v1's SQL at migration. */
+	/** ReAnime v1 shard score + breakdown, computed by v1's SQL at migration. */
 	shards?: {
 		total: number;
 		minutes?: number;
@@ -571,7 +571,7 @@ export const hashPassword = (password: string): string => {
 export const isLegacyPasswordHash = (stored: string): boolean => /^\$2[aby]\$/.test(stored);
 
 export const verifyPassword = (password: string, stored: string): boolean => {
-	// CloudHub v1 used Supabase Auth bcrypt hashes. Keep those verifiable for the
+	// ReAnime v1 used Supabase Auth bcrypt hashes. Keep those verifiable for the
 	// migration window; login rewrites the hash to the local scrypt format.
 	if (isLegacyPasswordHash(stored)) return compareSync(password, stored);
 	const [salt, hash] = stored.split(':');
@@ -651,7 +651,7 @@ export const SETTINGS_KEYS = [
 ] as const;
 
 /**
- * CloudHub v1 XP curve, verbatim: cost(L) = 1000 + 5*L^2, summed from level 2 to
+ * ReAnime v1 XP curve, verbatim: cost(L) = 1000 + 5*L^2, summed from level 2 to
  * the level reached, capped at 80 (948,395 XP to Legend). `xpForLevel(level)` is
  * the XP one level costs (level -> level+1); `levelFromXp` walks the cumulative
  * curve and reports the XP still needed inside the current level.

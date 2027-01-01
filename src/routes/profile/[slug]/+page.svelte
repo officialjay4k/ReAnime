@@ -4,7 +4,7 @@
 
 <svelte:head>
 	<meta name="robots" content="noindex" />
-	<title>Account - CloudHub</title>
+	<title>Account - ReAnime</title>
 </svelte:head>
 
 <SettingsShell initial="account" />

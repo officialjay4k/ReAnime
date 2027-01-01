@@ -6,7 +6,7 @@
 
 <svelte:head>
 	<title
-		>{data.slug.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())} - CloudHub Guides</title
+		>{data.slug.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())} - ReAnime Guides</title
 	>
 </svelte:head>
 

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { hashSync } from 'bcryptjs';
 import { hashPassword, isLegacyPasswordHash, verifyPassword } from '$lib/server/db';
 
-describe('legacy CloudHub passwords', () => {
+describe('legacy ReAnime passwords', () => {
 it('verifies a v1 bcrypt hash', () => {
 const legacy = hashSync('correct horse battery staple', 10);
 expect(isLegacyPasswordHash(legacy)).toBe(true);

@@ -209,7 +209,7 @@
 
 		g.fillStyle = '#fff';
 		g.font = `800 13px ${sans}`;
-		g.fillText('CloudHub', 30, 452);
+		g.fillText('ReAnime', 30, 452);
 		g.fillStyle = '#8b929e';
 		g.font = `600 7px ${mono}`;
 		g.textAlign = 'right';
@@ -319,7 +319,7 @@
 							<img
 								class="sc-logo"
 								src={xmas.enabled ? '/logo-xmas-480.png' : '/logo-480.png'}
-								alt="CloudHub Logo"
+								alt="ReAnime Logo"
 							/>
 							<div class="sc-foot-meta">
 								<span>Data_Link_Secure</span>
@@ -337,7 +337,7 @@
 							<img
 								class="sc-back-logo"
 								src={xmas.enabled ? '/logo-xmas-480.png' : '/logo-480.png'}
-								alt="CloudHub Logo"
+								alt="ReAnime Logo"
 							/>
 							<div class="sc-rule sc-rule-center" aria-hidden="true">
 								<span></span><span></span><span></span>

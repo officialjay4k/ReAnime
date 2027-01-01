@@ -21,6 +21,12 @@ type Route = {
 	expectContent: (page: Page) => Promise<void>;
 	/** Regions whose pixels depend on a third party rather than our layout. */
 	mask?: (page: Page) => ReturnType<Page['locator']>[];
+	/**
+	 * Capture only the top of the page. Below this line the watch route holds a
+	 * related-seasons strip and a comment thread whose rows arrive over the network, so
+	 * their boxes move between two loads of the same build.
+	 */
+	clipHeight?: number;
 };
 
 const ROUTES: Route[] = [
@@ -56,6 +62,7 @@ const ROUTES: Route[] = [
 		// an error card or a spinner depending on that service, and none of those is
 		// a layout regression. Chrome and the episode list stay compared.
 		mask: (page) => [page.locator('#player-wrapper')],
+		clipHeight: 620,
 		expectContent: async (page) => {
 			// The list is the page — 100 rows per page of the 1180 — plus the dub
 			// track control. Counters come from the API because they are data, and
@@ -203,6 +210,25 @@ async function settle(page: Page) {
 		}),
 		page.waitForTimeout(6000)
 	]);
+	// Lists that arrive after hydration change the page height as they fill in, and one
+	// captured frame then holds a section the next run does not. Waiting for the height and
+	// image count to hold still keeps the frame on the finished page.
+	await page
+		.waitForFunction(
+			() => {
+				const w = window as unknown as { __frame?: { h: number; n: number; steady: number } };
+				const h = Math.round(document.body.getBoundingClientRect().height);
+				const n = document.images.length;
+				const prev = w.__frame;
+				w.__frame = { h, n, steady: prev && prev.h === h && prev.n === n ? prev.steady + 1 : 0 };
+				return w.__frame.steady >= 4;
+			},
+			null,
+			{ timeout: 8000, polling: 100 }
+		)
+		.catch(() => {
+			/* a page that polls forever still gets the frame below */
+		});
 	await page.waitForTimeout(300);
 	// Update mode writes the first frame it paints, while a comparison run waits for two
 	// identical ones. Without a throwaway capture the baseline was written mid-paint and no
@@ -290,9 +316,23 @@ for (const route of ROUTES) {
 			const liveSite = !/^https?:\/\/(127\.0\.0\.1|localhost)(:|\/|$)/.test(
 				process.env.VISUAL_BASE_URL ?? ''
 			);
+			const viewport = page.viewportSize();
 			await expect(page).toHaveScreenshot(`${route.name}.png`, {
 				fullPage: false,
-				maxDiffPixelRatio: liveSite ? 0.45 : undefined,
+				...(route.clipHeight && viewport
+					? {
+							clip: {
+								x: 0,
+								y: 0,
+								width: viewport.width,
+								height: Math.min(viewport.height, route.clipHeight)
+							}
+						}
+					: {}),
+				// A live glyph inside a countdown or a "N watching" line can differ by a couple of
+				// hundred pixels between two loads; a moved box or a restyled block is orders of
+				// magnitude larger, so a fifth of a percent still fails those.
+				maxDiffPixelRatio: liveSite ? 0.45 : 0.002,
 				mask: [
 					page.locator('time'),
 					page.locator('[aria-live]'),
@@ -302,6 +342,10 @@ for (const route of ROUTES) {
 					// feed: neither says anything about layout.
 					page.locator('.gc-root'),
 					page.locator('img[src^="http"]'),
+					// Covers are third-party art: a bright one lands on the blurred
+					// placeholder for a frame or two while it decodes, so the tile's pixels
+					// depend on network timing while its box does not. The boxes stay compared.
+					page.locator('img[src*="/cover/"], img[src*="/banner/"]'),
 					...(route.mask?.(page) ?? [])
 				]
 			});

@@ -5,5 +5,5 @@
 <SettingsShell initial="preferences" />
 
 <svelte:head>
-	<title>Preferences - CloudHub</title>
+	<title>Preferences - ReAnime</title>
 </svelte:head>

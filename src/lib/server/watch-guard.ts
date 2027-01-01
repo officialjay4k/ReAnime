@@ -42,7 +42,7 @@ export const WATCH_RULES = {
 	 * client lying about the clock.
 	 */
 	maxCreditsPerHourSecs: 65 * 60,
-	/** CloudHub v1 rate: 1 credit per 3 verified minutes. */
+	/** ReAnime v1 rate: 1 credit per 3 verified minutes. */
 	creditsPerMinute: 0.3333
 } as const;
 
