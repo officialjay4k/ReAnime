@@ -1452,7 +1452,8 @@
 						<p class="mb-6 text-sm font-medium text-muted-foreground">
 							The best place to discuss your favorite series, share art, and connect with fans.
 						</p>
-						<div class="mb-6 grid grid-cols-2 gap-4">
+						<!-- Counts are live membership, so the visual frames mask them. -->
+						<div class="mb-6 grid grid-cols-2 gap-4" data-visual-volatile="">
 							<div>
 								<span class="block text-2xl font-black text-foreground"
 									>{formatCount(data.stats?.online ?? 0)}</span
