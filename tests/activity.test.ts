@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { call, signup } from './helpers/api';
 import { db } from '../src/lib/server/db';
 import { activityFor } from '../src/lib/server/activity';
+import { MONTHS } from '../src/lib/activity';
 
 const DAY = 86_400_000;
 
@@ -109,10 +110,15 @@ describe('the activity page', () => {
 
 		const body = activity(username);
 		expect(body.months.bars).toHaveLength(6);
+		// The six bars are the last six months, so the index of the backdated watch moves
+		// whenever the window slides — on the first of a month, by one. Find it by month
+		// rather than counting back from the newest bar.
+		const olderLabel = MONTHS[new Date(twoMonthsAgo).getUTCMonth()];
 		const recent = body.months.bars[5];
-		const older = body.months.bars[3];
+		const older = body.months.bars.find((bar: { label: string }) => bar.label === olderLabel);
 		expect(recent.episodes).toBe(1);
-		expect(older.episodes).toBe(1);
+		expect(older?.episodes).toBe(1);
+		expect(body.months.bars.reduce((sum: number, bar: { episodes: number }) => sum + bar.episodes, 0)).toBe(2);
 		// The tile counts the last 30 days, so the older episode is outside it.
 		expect(body.ranges['30d'].tiles[1]).toMatchObject({ label: 'Episodes', value: '1' });
 		expect(body.ranges['90d'].tiles[1]).toMatchObject({ label: 'Episodes', value: '2' });
