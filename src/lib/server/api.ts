@@ -3152,6 +3152,26 @@ const watchData: Handler = async (ctx) => {
 			...((dubPin?.servers ?? []) as typeof uploaded)
 		];
 		if (pinned.length) servers = pinned;
+		// Nothing pinned yet, so the document would ship an empty player and the viewer would
+		// watch it wait. The provider's own list is one fast GET, so the subtitled row rides
+		// along in the HTML and the client's own asks (already warm) fill the rest in.
+		if (!servers.length) {
+			const [subTrack, dubTrack] = await Promise.race([
+				Promise.all([
+					resolvePlayback(card.anime_id, anime.anilist_id, episodeNumber, 'sub', {
+						fast: true,
+						origin: ctx.url.origin
+					}).catch(() => null),
+					resolvePlayback(card.anime_id, anime.anilist_id, episodeNumber, 'dub', {
+						fast: true,
+						origin: ctx.url.origin
+					}).catch(() => null)
+				]),
+				new Promise<[null, null]>((resolve) => setTimeout(() => resolve([null, null]), 1_800))
+			]);
+			const rows = [...(subTrack?.servers ?? []), ...(dubTrack?.servers ?? [])];
+			if (rows.length) servers = rows as typeof servers;
+		}
 	}
 	// A sweep that served one encode stores it under both audio keys, and a host re-signs
 	// the same playlist on every ask: the payload carries each file once, so a client never
@@ -3184,11 +3204,18 @@ const watchData: Handler = async (ctx) => {
 	const dubSlots = SLOTS.slice(4, 4 + reserved);
 	// The same numbering rule the resolve endpoint uses, so a chip means one source here
 	// too: a provider keeps its own slots and a host that did not answer leaves a hole.
-	servers = numberServerRows(
-		servers as unknown as { id: string; label: string; provider?: string | null }[],
-		'sub',
-		PROVIDERS
-	) as typeof servers;
+		servers = numberServerRows(
+			servers as unknown as {
+				id: string;
+				label: string;
+				provider?: string | null;
+				language?: string | null;
+			}[],
+			// Numbered by the row's own track, so a document that ships both audio rows names
+			// them the way the resolve endpoint does: subtitles first, dubs on the next slots.
+			undefined,
+			PROVIDERS
+		) as typeof servers;
 	// Pins outlive the secret that signed them, so every relay URL is re-signed here.
 	servers = resignRows(servers as unknown as { hls?: string }[]) as typeof servers;
 	for (const row of servers) {
