@@ -6732,3 +6732,21 @@ Gates: `tsc` 0 errors, `svelte-check` 0 errors, `vitest` 732 passed / 113 files,
   does not), and the document caps that wait at 1 s before letting the client's
   already-in-flight ask fill the menu.
 - Tests: 117 files / 748 tests pass; `svelte-check --threshold error` clean.
+
+## 2027-01-01 — member rows that never crossed the import
+
+- **Done**: read all three store documents (`cloudhub.state`, `reanime.state`,
+  `reanime.state_backup_cleanup`) and compared them row by row; wrote
+  `scripts/restore-v1-state.mjs`; ran it against production; restored the house
+  account and 9 of its rows, 11 rows for `ItzJay.dev`, and rebuilt 19 watchlist
+  entries from each member's own play progress. Live document: 10 users / 0
+  watchlist → 11 users / 20 watchlist. Verified on the live site: the owner's
+  watchlist page reads "7 titles saved".
+- **Verified**: the sub/dub server rows on `/watch/one-piece-xamk74?ep=1` read
+  `SUB: HD-2 HD-1 HD-3 HD-4` and `DUB: HD-5 HD-6`, and playback advances.
+- **Found**: the deployed isolates do not all agree on the document's version —
+  the same profile request answers 200 and 404 seconds apart. A stale isolate
+  that writes its copy back is how rows disappear without a delete.
+- **Blocked**: `git push` to `github.com/officialjay4k/ReAnime` fails — every
+  credential on the box (`GITHUB_TOKEN`, both git credential helpers, `gh`) is
+  rejected with `Bad credentials`. Nothing ships until that token is replaced.
