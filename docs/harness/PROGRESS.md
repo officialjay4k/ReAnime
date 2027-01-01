@@ -6750,25 +6750,3 @@ Gates: `tsc` 0 errors, `svelte-check` 0 errors, `vitest` 732 passed / 113 files,
 - **Blocked**: `git push` to `github.com/officialjay4k/ReAnime` fails — every
   credential on the box (`GITHUB_TOKEN`, both git credential helpers, `gh`) is
   rejected with `Bad credentials`. Nothing ships until that token is replaced.
-
-## 2027-01-01 — identity, the 404, and the row spelling
-
-Done: the site is CloudHub again in every string a person sees (60 files, 124
-occurrences), with `tests/brand.test.ts` guarding it; the profile handlers force
-a committed read on a miss, so a member who exists stops 404ing from an isolate
-that is a minute behind; the 20 restored watchlist rows carry the app's
-`Watching` rather than v1's `WATCHING`.
-
-Verified on the deployed build (`ch.4kun.top`, run `53198663416`, `verify` and
-`deploy` both green): title and `og:site_name` read CloudHub, the header mark
-renders 480×174 under `alt="CloudHub Logo"`, `/api/v1/profile/owner` answered
-200 ten times out of ten, and the watchlists are back where they belong —
-ItzJay.dev 7, madjester 8, Tihamiscool 2, owner 3, twenty rows in all, every one
-landing in the Watching tab. `/collection`, `/friends`, `/lists` and
-`/profile/ItzJay.dev` all answer 200 with their real empty states. Clicking a DUB
-server on `/watch/one-piece-xamk74?ep=1` swaps the stream in place: the blob URL
-changes and playback keeps running.
-
-Not done, and why: there were never friendships, messages or owned cosmetics in
-the v1 document to import — those pages are empty because the accounts are new,
-which is the state the owner asked for rather than a regression to chase.
