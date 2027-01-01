@@ -598,6 +598,9 @@
   .placeholder-white::placeholder {
     color: var(--color-white);
   }
+  .opacity-45 {
+    opacity: 45%;
+  }
   .shadow-\[0_-10px_40px_rgba\(0\,0\,0\,0\.25\)\] {
     --tw-shadow: 0 -10px 40px var(--tw-shadow-color, rgba(0,0,0,0.25));
     box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
@@ -655,6 +658,10 @@
   .drop-shadow-\[…\] {
     --tw-drop-shadow-size: drop-shadow(…);
     --tw-drop-shadow: var(--tw-drop-shadow-size);
+    filter: var(--tw-blur, ) var(--tw-brightness, ) var(--tw-contrast, ) var(--tw-grayscale, ) var(--tw-hue-rotate, ) var(--tw-invert, ) var(--tw-saturate, ) var(--tw-sepia, ) var(--tw-drop-shadow, );
+  }
+  .grayscale-\[0\.3\] {
+    --tw-grayscale: grayscale(0.3);
     filter: var(--tw-blur, ) var(--tw-brightness, ) var(--tw-contrast, ) var(--tw-grayscale, ) var(--tw-hue-rotate, ) var(--tw-invert, ) var(--tw-saturate, ) var(--tw-sepia, ) var(--tw-drop-shadow, );
   }
   .transition-\[border-color\,color\] {
@@ -869,6 +876,9 @@
     :is(:where(.group):hover .group-hover\:opacity-80) {
       opacity: 80%;
     }
+    :is(:where(.group):hover .group-hover\:opacity-85) {
+      opacity: 85%;
+    }
     :is(:where(.group):hover .group-hover\:opacity-100) {
       opacity: 100%;
     }
@@ -1073,6 +1083,14 @@
     @supports (color: color-mix(in lab, red, red)) {
       .hover\:border-white\/35:hover {
         border-color: color-mix(in oklab, var(--color-white) 35%, transparent);
+      }
+    }
+    .hover\:border-white\/60:hover {
+      border-color: color-mix(in srgb, #fff 60%, transparent);
+    }
+    @supports (color: color-mix(in lab, red, red)) {
+      .hover\:border-white\/60:hover {
+        border-color: color-mix(in oklab, var(--color-white) 60%, transparent);
       }
     }
     .hover\:bg-\[\#33500a\]:hover {
@@ -1351,6 +1369,18 @@
     border-radius: 0;
   }
   @media (width >= 40rem) {
+    .sm\:right-6 {
+      right: calc(var(--spacing) * 6);
+    }
+    .sm\:order-1 {
+      order: 1;
+    }
+    .sm\:order-2 {
+      order: 2;
+    }
+    .sm\:order-3 {
+      order: 3;
+    }
     .sm\:col-span-2 {
       grid-column: span 2 / span 2;
     }

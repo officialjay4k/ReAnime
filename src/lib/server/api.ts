@@ -285,7 +285,7 @@ const applyVote = (
 
 /* ---------------------------------------------------------------- catalog -- */
 
-const cardShape = (a: Anime) => ({
+export const cardShape = (a: Anime) => ({
 	anime_id: a.anime_id,
 	title: a.title,
 	cover_image: a.cover_image,
@@ -6339,6 +6339,7 @@ const streamResolve: Handler = async (ctx) => {
 								// a page opens both tracks at once, and this call lands on the answer already in flight.
 								if (known.length) return known;
 								const swept = await resolvePlayback(String(id), anilist, ep, 'sub', {
+									origin: ctx.url.origin,
 									fast: true
 								}).catch(() => null);
 								return (swept?.servers ?? []) as { hls?: string }[];
@@ -6364,6 +6365,7 @@ const streamResolve: Handler = async (ctx) => {
 					providers: undefined
 				}
 			: await resolvePlayback(id, anilist, ep, lang, {
+					origin: ctx.url.origin,
 					// `fast` returns the first playable source so the video starts; the default sweep
 					// answers with the whole menu; `slow` asks the hosts that need half a minute, on a
 					// third call the player makes once the menu is already on screen.
@@ -6385,7 +6387,7 @@ const streamResolve: Handler = async (ctx) => {
 		// card with no HD row while the same title answers fine on a reload. One cheap
 		// retry that stops at the first playable source is a slower page, not an empty one.
 		if (!playback.servers.length && !pinned) {
-			const retry = await resolvePlayback(id, anilist, ep, lang, { fast: true }).catch(() => null);
+			const retry = await resolvePlayback(id, anilist, ep, lang, { fast: true, origin: ctx.url.origin }).catch(() => null);
 			if (retry?.servers.length) playback = retry;
 		}
 		// Four labels on one file is one source, and the payload says so before the browser sees it.
@@ -6427,7 +6429,7 @@ const streamResolve: Handler = async (ctx) => {
 		// Dropping a dead head must never empty the answer: one cheap refill keeps the page
 		// playable instead of trading a dead button for no button.
 		if (!playback.servers.length && pinned) {
-			const refill = await resolvePlayback(id, anilist, ep, lang, { fast: true }).catch(() => null);
+			const refill = await resolvePlayback(id, anilist, ep, lang, { fast: true, origin: ctx.url.origin }).catch(() => null);
 			if (refill?.servers.length) playback = refill;
 		}
 
@@ -6521,8 +6523,8 @@ const streamResolve: Handler = async (ctx) => {
 	// even when the page opened on the sub (and the other way round).
 	const dubWanted = lang === 'dub' || dubOffered();
 	const [sub, dub] = await Promise.all([
-		resolvePlayback(id, anilist, ep, 'sub'),
-		dubWanted ? resolvePlayback(id, anilist, ep, 'dub') : Promise.resolve(null)
+		resolvePlayback(id, anilist, ep, 'sub', { origin: ctx.url.origin }),
+		dubWanted ? resolvePlayback(id, anilist, ep, 'dub', { origin: ctx.url.origin }) : Promise.resolve(null)
 	]);
 	const shape = (playback: typeof sub, track: 'sub' | 'dub') => ({
 		success: playback.servers.length > 0,

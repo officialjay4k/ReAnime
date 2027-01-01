@@ -1,6 +1,7 @@
 import type { PageServerLoad } from './$types';
 import { apiJson } from '$lib/server/ssr';
 import { topHero } from '$lib/hero';
+import { v1HeroSlides } from '$lib/server/v1/hero';
 
 type Bundle = {
 	latest_aired: any[];
@@ -46,10 +47,12 @@ export const load: PageServerLoad = async ({ cookies }) => {
 	const hit = cacheKey ? homeCache.get(cacheKey) : undefined;
 	if (hit && Date.now() - hit.at < HOME_CACHE_MS) return hit.data;
 	const bundle = await apiJson<Bundle>(cookies, '/api/v1/home', empty);
+	// The carousel is the v1 carousel: 4kun.top's own pull, in its own order, joined
+	// to the catalogue so every slide can link. When that pull does not answer, the
+	// page falls back to the rail it has always used.
+	const pulled = await v1HeroSlides(bundle.trending ?? []);
 	const data = {
-		// The carousel leads with the best-rated title in the catalogue, ties broken
-		// by popularity; the rails below it keep their own order.
-		hero: topHero(bundle.trending ?? []),
+		hero: pulled.length ? pulled : topHero(bundle.trending ?? []),
 		homeData: {
 			latest_aired: bundle.latest_aired,
 			latest_aired_cursor: bundle.latest_aired_cursor,

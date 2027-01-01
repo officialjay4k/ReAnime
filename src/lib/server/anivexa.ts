@@ -21,6 +21,8 @@ import { Buffer } from 'node:buffer';
 import { b64, signQuery } from '$lib/server/stream-token';
 import { reanimeRows } from './reanime';
 import { resolveInProcess } from './v1/race';
+import { v1WatchAll, V1_PROVIDERS } from './v1/edge';
+import { v1Flix } from './v1/flix';
 import { catalog } from '$lib/server/store';
 
 const DEFAULT_BASE = 'https://anivexa-api-v8f4.onrender.com';
@@ -62,9 +64,11 @@ export interface StreamSource {
 	provider: string;
 	server: string;
 	label: string;
-	type: 'hls' | 'mp4';
+	type: 'hls' | 'mp4' | 'embed';
 	language: 'sub' | 'dub';
 	url: string;
+	/** A provider's own player page, which plays with the provider's headers, not ours. */
+	embed?: { label: string; url: string };
 	origin: string;
 	originKey?: string;
 	referer?: string;
@@ -834,6 +838,7 @@ async function resolveStreamsInner(
 		all?: boolean;
 		only?: string[];
 		budgetMs?: number;
+		origin?: string;
 	} = {}
 ): Promise<ResolveResult> {
 	// The default answer is the whole menu: every provider that carries the episode is asked
@@ -901,6 +906,67 @@ async function resolveStreamsInner(
 			}
 		} catch {
 			/* an edge miss is not an error */
+		}
+	}
+
+	// 4kun.top's own backend answers with the servers already resolved — one GET per
+	// provider, no scrape and no cold start — so it is asked first. Its payload carries the
+	// same fields the local resolver produces, including the playlist key, which is what
+	// lets the relay decode the manifest without another round trip.
+	{
+		const asked = allow ? V1_PROVIDERS.filter((p) => allow.has(p)) : V1_PROVIDERS;
+		if (asked.length) {
+			// The embeds are what the reference site plays; the HLS rows behind them
+			// are the same servers with our relay in front, and they are tried second.
+			const [answers, flix] = await Promise.all([
+				v1WatchAll(id, language, String(ep), asked, fast ? 3_000 : 4_000),
+				v1Flix(id, ep, fast ? 2_000 : 3_000)
+			]);
+			const sources: StreamSource[] = flix
+				.filter((row) => row.language === language)
+				.map((row, index) => ({
+					id: `flix-${index + 1}`,
+					provider: 'flix',
+					server: row.name,
+					label: row.name,
+					type: 'embed' as const,
+					language: row.language,
+					url: '',
+					origin: row.url,
+					subtitles: [],
+					embed: { label: row.name, url: row.url }
+				}));
+			for (const { provider, answer } of answers) {
+				for (const stream of answer.streams ?? []) {
+					const source = toSource(
+						{ ...stream, server: stream?.server ?? answer.server },
+						provider,
+						language
+					);
+					if (source) sources.push(source);
+				}
+			}
+			if (sources.length) {
+						const alive = await probed(sources, fast ? 1_800 : 2_500, options.origin ?? '');
+						const value: ResolveResult = { ok: true, provider: alive[0].provider, sources: alive };
+				cache.set(cacheKey, { at: Date.now(), value });
+				if (edge) {
+					try {
+						await edge.put(
+							edgeKey,
+							new Response(JSON.stringify(value), {
+								headers: {
+									'content-type': 'application/json',
+									'cache-control': 'public, max-age=180'
+								}
+							})
+						);
+					} catch {
+						/* a failed write is only a missed shortcut */
+					}
+				}
+				return { ...value, cache: 'memory' };
+			}
 		}
 	}
 
@@ -1364,6 +1430,62 @@ async function resolveStreamsInner(
  * The public entry point, wrapped so every resolve reports which path it took and how long
  * it held the request. The counters are what `/api/v1/stream/diagnostics` answers with.
  */
+/**
+ * Which of these servers answer, first.
+ *
+ * A provider's list is ordered by the provider, not by health: the first entry can
+ * be a playlist whose segments 404 while the fourth plays, and the player finds that
+ * out on a black screen. A manifest that answers proves nothing — the segments are
+ * what the decoder needs — so the probe walks the same hops the player would: master,
+ * variant, first segment. The answer only reorders the menu; a host that is slow to
+ * wake is still offered, one button further along.
+ */
+async function probed(sources: StreamSource[], budgetMs: number, base: string): Promise<StreamSource[]> {
+	if (sources.length < 2 || !base) return sources;
+	const at = (path: string) => new URL(path, base).toString();
+	const relayLine = (text: string, kind: 'manifest' | 'segment'): string | null => {
+		const line = text
+			.split('\n')
+			.map((row) => row.trim())
+			.find((row) => row.startsWith(`/api/v1/stream/${kind}`));
+		return line ?? null;
+	};
+	const get = async (url: string): Promise<Response | null> => {
+		try {
+			const res = await fetch(url, { signal: AbortSignal.timeout(budgetMs) });
+			return res;
+		} catch {
+			return null;
+		}
+	};
+	const plays = async (source: StreamSource): Promise<boolean> => {
+		// An embed has no playlist of ours to walk, and the reference site already
+		// picked it as the row worth offering first.
+		if (source.type === 'embed' || !source.url) return true;
+		const master = await get(at(source.url));
+		if (!master?.ok) return false;
+		let body = await master.text().catch(() => '');
+		const variant = relayLine(body, 'manifest');
+		if (variant) {
+			const next = await get(at(variant));
+			if (!next?.ok) return false;
+			body = await next.text().catch(() => '');
+		}
+		const segment = relayLine(body, 'segment');
+		if (!segment) return false;
+		const head = await get(at(segment));
+		if (!head) return false;
+		await head.body?.cancel().catch(() => {});
+		return head.ok;
+	};
+	const checks = await Promise.all(sources.slice(0, 6).map(plays));
+	// Order, never filter: a probe that fails is a hint about which server to try
+	// first, not proof the link is dead, and the menu still needs every button.
+	const alive = sources.filter((_, i) => checks[i]);
+	const rest = sources.filter((_, i) => !checks[i]);
+	return [...alive, ...rest];
+}
+
 export async function resolveStreams(
 	anilistId: string | number,
 	ep: string | number,
@@ -1374,6 +1496,7 @@ export async function resolveStreams(
 		all?: boolean;
 		only?: string[];
 		budgetMs?: number;
+		origin?: string;
 	} = {}
 ): Promise<ResolveResult> {
 	const started = Date.now();

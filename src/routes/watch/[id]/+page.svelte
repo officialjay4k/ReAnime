@@ -158,21 +158,35 @@
 				.flatMap((entry) => entry.servers)
 		] as any[])
 	);
-	const selectedServer = $derived(
-		servers.find((s: any) => s.id === server && s.language === lang) ??
+	const selectedServer = $derived.by(() => {
+		const rows = servers.filter((s: any) => s.language === lang);
+		const picked = rows.find((s: any) => s.id === server) ?? null;
+		// The provider's own player is what the reference site puts on screen first: it
+		// plays with the provider's headers, while our relay has to fetch the same bytes
+		// itself. A URL that names a server, or a viewer who already chose one, wins.
+		if (!data.serverExplicit && !pickedServer) {
+			const embed = rows.find((s: any) => s.embed?.url);
+			if (embed) return embed;
+		}
+		return (
+			picked ??
 			// The default row is the one carrying the seek-preview sheet, the way the
 			// reference player's own source does.
 			servers
 				.filter((s: any) => s.language === lang)
-				// A row whose playlist the resolver already fetched is a source that answered;
-				// the others are promises, and a dead first row costs the manifest timeout.
+				// The provider's own player is what the reference site puts on screen first:
+				// it plays with the provider's headers, while our relay has to fetch the
+				// same bytes itself. A row the resolver already fetched comes after it, and
+				// a dead first row costs the manifest timeout.
 				.sort(
 					(a: any, b: any) =>
+						Number(Boolean(b.embed?.url)) - Number(Boolean(a.embed?.url)) ||
 						Number(Boolean(b.manifest)) - Number(Boolean(a.manifest)) ||
 						Number(Boolean(b.thumbnails)) - Number(Boolean(a.thumbnails))
 				)[0] ??
 			null
-	);
+		);
+	});
 
 	let probedKey = '';
 	$effect(() => {
@@ -951,7 +965,11 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 		}
 	}
 	const embed = data.embed ?? null;
-	const onEmbed = $derived(Boolean(embed) && server === embed.label);
+	// A provider row carries its own player page; the official trailer embed is the
+	// fallback for a title whose providers returned nothing.
+	const activeEmbed = $derived(
+		selectedServer?.embed?.url ?? (embed && server === embed.label ? embed.url : null)
+	);
 
 	let query = $state('');
 	// The panel opens on the box grid unless the viewer left it on the list; the
@@ -2233,10 +2251,10 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 			>
 				<div id="player-wrapper" class="absolute inset-0 overflow-hidden rounded-lg bg-black">
 					{#if anime}
-						{#if onEmbed && embed}
+						{#if activeEmbed}
 							<iframe
-								src={embed.url}
-								title="{title} episode {epNumber} on {embed.label}"
+								src={activeEmbed}
+								title="{title} episode {epNumber} on {selectedServer?.label ?? embed?.label ?? 'provider'}"
 								class="h-full w-full rounded-lg border-0 bg-black"
 								allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
 								allowfullscreen

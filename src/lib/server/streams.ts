@@ -67,8 +67,8 @@ export interface ServerOption {
 	language: 'sub' | 'dub';
 	provider: string;
 	hls: string;
-	/** 'mp4' plays natively, 'hls' needs hls.js. */
-	kind?: 'hls' | 'mp4';
+	/** 'mp4' plays natively, 'hls' needs hls.js, 'embed' is the provider's own player. */
+	kind?: 'hls' | 'mp4' | 'embed';
 	subtitles?: SubtitleTrack[];
 	/** WebVTT sprite sheet for the seek preview. */
 	thumbnails?: string;
@@ -315,6 +315,7 @@ export async function resolvePlayback(
 		all?: boolean;
 		only?: string[];
 		budgetMs?: number;
+		origin?: string;
 	} = {}
 ): Promise<Playback> {
 	const storeStart = Date.now();
@@ -367,7 +368,7 @@ export async function resolvePlayback(
 		intro: source.intro,
 		outro: source.outro,
 		chapters: source.chapters,
-		embed: null
+		embed: source.embed ?? null
 	}));
 	return {
 		timing,
