@@ -107,7 +107,11 @@ typeof t === 'string' ? t : t?.english || t?.romaji || t?.native || anime.title_
 
 // Slugs the catalogue files do not hold still resolve through the site's own
 // anime endpoint, which is the authority for anything that has a page.
-const unresolved = rows.filter((w) => needsMeta(w) && /^[a-z0-9]+(-[a-z0-9]+)+$/.test(String(w.anime_id)));
+const isUrl = (v) => typeof v === 'string' && /^https?:\/\//.test(v);
+const unresolved = rows.filter(
+	(w) =>
+		(needsMeta(w) || !isUrl(w.image)) && /^[a-z0-9]+(-[a-z0-9]+)+$/.test(String(w.anime_id))
+);
 let viaSite = 0;
 for (const w of unresolved) {
 try {
