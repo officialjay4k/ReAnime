@@ -410,7 +410,10 @@
 							{#if i === index && currentTrailer?.id && !playingTrailer}
 								<button
 									type="button"
-									onclick={() => (trailerRequested = true)}
+									onclick={() => {
+									trailerRequested = true;
+									if (currentTrailer?.id) playingTrailer = true;
+								}}
 									aria-label={`Play the ${titleOf(slide, ui.romajiTitles)} trailer`}
 									class="flex items-center gap-2 rounded-full border border-white/25 bg-black/40 px-3 py-2 text-xs font-bold tracking-wider whitespace-nowrap text-white/90 backdrop-blur transition hover:border-white/50 hover:text-white sm:px-4 sm:text-sm"
 								>
