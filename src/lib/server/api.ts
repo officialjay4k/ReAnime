@@ -2602,7 +2602,30 @@ const watchlistEntry = (row: WatchlistEntry) => {
 		is_private: row.is_private,
 		added_at: row.added_at,
 		updated_at: row.updated_at,
-		anime: anime ? slimCard(anime) : null
+		// A row can name a title this build has no catalogue entry for. Its own title
+		// and cover came with the row, so the card can still be drawn.
+		anime: anime
+			? slimCard(anime)
+			: (row as any).title || (row as any).image
+				? {
+						anime_id: row.anime_id,
+						title: {
+							english: (row as any).title ?? row.anime_id,
+							romaji: (row as any).title ?? row.anime_id,
+							native: null
+						},
+						cover_image: (row as any).image
+							? {
+									large: (row as any).image,
+									medium: (row as any).image,
+									color: null
+								}
+							: null,
+						average_score: null,
+						episodes: null,
+						format: null
+					}
+				: null
 	};
 };
 
