@@ -27,6 +27,7 @@
 	];
 
 	const signedIn = $derived(Boolean(session.user));
+	let trailerOpen = $state(false);
 	const flags = $derived(data.flags ?? { canWatch: true, canRequest: false, upcoming: false });
 	const requests = $derived(
 		data.requests ?? { requested: false, request_rank: 0, request_count: 0 }
@@ -775,6 +776,44 @@
 									>
 									Request to be Added
 								</button>
+							{/if}
+
+							{#if anime.trailer?.id}
+								<button
+									type="button"
+									onclick={() => (trailerOpen = true)}
+									aria-haspopup="dialog"
+									class="inline-flex h-9 items-center gap-2 rounded-md border border-zinc-700 px-3 text-sm font-medium text-white transition hover:bg-zinc-800"
+								>
+									<svg viewBox="0 0 24 24" fill="currentColor" class="h-4 w-4" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
+									<span>Trailer</span>
+								</button>
+							{/if}
+
+							{#if trailerOpen && anime.trailer?.id}
+								<div
+									class="fixed inset-0 z-[80] flex items-center justify-center bg-black/80 p-4"
+									role="dialog"
+									aria-modal="true"
+									aria-label="Trailer"
+									onclick={() => (trailerOpen = false)}
+								>
+									<div class="relative aspect-video w-full max-w-4xl" onclick={(e) => e.stopPropagation()}>
+										<iframe
+											class="h-full w-full rounded-lg"
+											src={`https://www.youtube-nocookie.com/embed/${anime.trailer.id}?autoplay=1&rel=0`}
+											title="Trailer"
+											allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+											allowfullscreen
+										></iframe>
+										<button
+											type="button"
+											onclick={() => (trailerOpen = false)}
+											aria-label="Close trailer"
+											class="absolute -top-10 right-0 rounded-md bg-zinc-900/90 px-3 py-1 text-sm text-white"
+										>Close</button>
+									</div>
+								</div>
 							{/if}
 
 							<div class="inline-flex h-9 items-stretch rounded-md border border-zinc-700">
