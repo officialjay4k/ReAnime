@@ -60,11 +60,11 @@
 	const rating = $derived((anime.average_score / 10).toFixed(1));
 	const rated = $derived(anime.average_score > 0);
 	const cert = $derived(
-		anime.rating.startsWith('PG-13')
+		(anime.rating ?? '').startsWith('PG-13')
 			? 'PG-13'
-			: anime.rating.startsWith('R')
+			: (anime.rating ?? '').startsWith('R')
 				? 'R-17+'
-				: anime.rating.split(' ')[0]
+				: (anime.rating ?? '').split(' ')[0]
 	);
 	const totalEps = $derived(Number(anime.episodes) || 0);
 	const subEps = $derived(Number(anime.subbed) || 0);
