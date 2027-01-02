@@ -48,6 +48,9 @@
 	let total = $state(0);
 	let page = $state(1);
 	let loading = $state(true);
+	// The skeleton is a first-paint placeholder only: once a response has landed,
+	// a refresh that returns no comments must not flash it back over the empty state.
+	let loadedOnce = $state(false);
 	let body = $state('');
 	let sending = $state(false);
 	let spoiler = $state(false);
@@ -204,6 +207,7 @@
 			items = [];
 		} finally {
 			loading = false;
+			loadedOnce = true;
 		}
 	}
 
@@ -287,9 +291,13 @@
 		}
 	}
 
+	// Keyed on what actually changes the result: re-running on every parent update
+	// reset the page and flashed the skeleton back in.
+	let lastKey = '';
 	$effect(() => {
-		void path;
-		void sort;
+		const key = `${path}|${sort}`;
+		if (key === lastKey) return;
+		lastKey = key;
 		page = 1;
 		void load();
 	});
@@ -667,7 +675,7 @@
 				</div>
 			</div>
 
-			{#if loading && !items.length}
+			{#if loading && !items.length && !loadedOnce}
 				<div class="space-y-3">
 					{#each Array(3) as _}
 						<div class="flex animate-pulse gap-3">

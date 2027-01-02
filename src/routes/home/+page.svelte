@@ -361,14 +361,14 @@
 							use:dragScroll
 						>
 							{#each continueRows as row, __key (row.continueId + ':' + __key)}
-								<div class="w-[72%] shrink-0 sm:w-[48%] md:w-[34%] lg:w-[28%]">
+								<div class="w-[calc(50%-8px)] shrink-0 sm:w-[48%] md:w-[34%] lg:w-[28%]">
 									<a href={continueHref(row)} class="group/cw relative block select-none">
 										<div class="relative cursor-pointer">
 											<div class="relative aspect-video overflow-hidden rounded-md">
 												<img
 													loading="eager"
 													decoding="async"
-													src={row.anime?.cover_image?.large || row.anime?.banner_image || ''}
+													src={row.anime?.cover_image?.large || row.anime?.banner_image || `/thumbs/${row.animeId}-192.webp`}
 													class="h-full w-full transform object-cover transition-transform duration-300 group-hover/cw:scale-105"
 													alt={row.anime ? titleOf(row.anime, ui.romajiTitles) : ''}
 												/>

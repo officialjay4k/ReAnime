@@ -1,0 +1,11 @@
+.git
+.svelte-kit
+build
+.tmp
+.tmp-intel
+docs
+test-results
+playwright-report
+coverage
+node_modules
+*.log

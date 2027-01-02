@@ -6691,3 +6691,26 @@ Gates: `tsc` 0 errors, `svelte-check` 0 errors, `vitest` 732 passed / 113 files,
   does not), and the document caps that wait at 1 s before letting the client's
   already-in-flight ask fill the menu.
 - Tests: 117 files / 748 tests pass; `svelte-check --threshold error` clean.
+
+## Mobile layout pass (verified in a real browser)
+
+Each item below was checked by screenshotting the deployed build at 390x844
+with a real session injected into Postgres, not by reading code.
+
+- Settings: the toggle sat in its own pill on the right of a 3-column grid and
+  squeezed the label into a 100px column. Now one column, label left, switch
+  right, 44px target, tighter top padding.
+- Schedule: day tiles were cramped and cut off; the hero clipped its own title
+  at 150px. Now a 210px hero, scrollable day strip with 8px gaps, and the
+  audio tabs pulled out from under the hero's bleed gradient.
+- Search: the Apply/Reset/Expand bar shared a grid cell with "Format" and
+  floated its labels over the neighbouring column. It now spans the full row.
+- News: `.news-card` and friends had no stylesheet at all, so the list rendered
+  as bare text in two columns. Cards now have an image band, clamped title,
+  byline and baseline date.
+- Leaderboard: the range/limit selectors overflowed both edges, and the podium
+  scale presets gave the three rows different widths. Selectors shrink to fit;
+  podium scale is neutralised on phones.
+- Comments: the skeleton flashed back over an empty state on every refresh
+  because the reload effect fired on unrelated parent updates. It is keyed on
+  path+sort now and only renders before the first response.

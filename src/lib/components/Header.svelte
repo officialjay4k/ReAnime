@@ -78,7 +78,10 @@
 			const t = e.target as Node;
 			if (userMenu && userMenuWrap && !userMenuWrap.contains(t)) popover.close();
 			if (menuOpen && navWrap && !navWrap.contains(t)) popover.close();
-			if (notifMenu && !(t as Element).closest('.nm-panel')) popover.close();
+			// The bell sits outside the panel, so it has to be excluded here or the
+			// pointerdown closes the menu and the click that follows reopens it.
+			if (notifMenu && !(t as Element).closest('.nm-panel') && !notifBtn?.contains(t as Node))
+				popover.close();
 		};
 		const onKey = (e: KeyboardEvent) => {
 			if (e.key !== 'Escape' || !popover.current) return;

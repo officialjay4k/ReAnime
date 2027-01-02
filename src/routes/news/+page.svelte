@@ -269,3 +269,151 @@
 		{/if}
 	</div>
 </div>
+
+<style>
+/* The card classes were carried over from the reference markup without their
+   stylesheet, so the list rendered as bare text. These rules are the card the
+   reference draws: image band, clamped title, byline, date on the baseline. */
+.news-card {
+display: flex;
+height: 100%;
+flex-direction: column;
+overflow: hidden;
+border: 1px solid rgba(255, 255, 255, 0.07);
+border-radius: 14px;
+background: rgba(255, 255, 255, 0.03);
+text-decoration: none;
+transition:
+transform 0.25s ease,
+border-color 0.25s ease,
+background 0.25s ease;
+}
+.news-card:hover {
+transform: translateY(-3px);
+border-color: color-mix(in srgb, var(--primary) 45%, transparent);
+background: rgba(255, 255, 255, 0.055);
+}
+.news-thumb {
+position: relative;
+aspect-ratio: 16 / 9;
+overflow: hidden;
+background: #111116;
+}
+.news-thumb-blur {
+position: absolute;
+inset: 0;
+transform: scale(1.15);
+background-position: center;
+background-size: cover;
+opacity: 0.55;
+filter: blur(18px) saturate(140%);
+}
+.news-thumb-img {
+position: relative;
+width: 100%;
+height: 100%;
+object-fit: cover;
+}
+.news-thumb-empty {
+position: absolute;
+inset: 0;
+background: linear-gradient(135deg, #1b1b23, #0d0d12);
+}
+.news-badge {
+position: absolute;
+top: 8px;
+left: 8px;
+border-radius: 6px;
+background: rgba(0, 0, 0, 0.66);
+padding: 3px 8px;
+font-size: 10px;
+font-weight: 800;
+letter-spacing: 0.08em;
+text-transform: uppercase;
+color: #fff;
+-webkit-backdrop-filter: blur(4px);
+backdrop-filter: blur(4px);
+}
+.news-featured {
+position: absolute;
+top: 8px;
+right: 8px;
+display: inline-flex;
+align-items: center;
+gap: 4px;
+border-radius: 6px;
+background: color-mix(in srgb, var(--primary) 88%, #000);
+padding: 3px 8px;
+font-size: 10px;
+font-weight: 800;
+text-transform: uppercase;
+color: #08090c;
+}
+.news-body {
+display: flex;
+flex: 1;
+flex-direction: column;
+gap: 6px;
+padding: 12px 12px 14px;
+min-width: 0;
+}
+.news-title {
+display: -webkit-box;
+overflow: hidden;
+margin: 0;
+-webkit-box-orient: vertical;
+-webkit-line-clamp: 2;
+line-clamp: 2;
+font-size: 14px;
+font-weight: 700;
+line-height: 1.35;
+color: #fff;
+}
+.news-desc {
+overflow: hidden;
+margin: 0;
+font-size: 11.5px;
+color: #9ca3af;
+white-space: nowrap;
+text-overflow: ellipsis;
+}
+.news-meta {
+display: flex;
+align-items: center;
+justify-content: space-between;
+gap: 8px;
+margin-top: auto;
+padding-top: 4px;
+font-size: 11px;
+color: #6b7280;
+}
+.news-author {
+display: inline-flex;
+align-items: center;
+gap: 6px;
+min-width: 0;
+}
+.news-author img {
+width: 18px;
+height: 18px;
+flex: none;
+border-radius: 50%;
+object-fit: cover;
+}
+.news-author-name {
+overflow: hidden;
+white-space: nowrap;
+text-overflow: ellipsis;
+}
+@media (max-width: 640px) {
+.news-body {
+padding: 10px;
+}
+.news-title {
+font-size: 13px;
+}
+.news-meta {
+font-size: 10.5px;
+}
+}
+</style>

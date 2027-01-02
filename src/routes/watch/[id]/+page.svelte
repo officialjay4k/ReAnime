@@ -1391,6 +1391,17 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 		)
 	);
 	let showAllRelations = $state(false);
+	// A phone has no room for four related cards plus everything below them, so the
+	// list shows two and offers the rest.
+	let narrow = $state(false);
+	$effect(() => {
+		const mq = matchMedia('(max-width: 767px)');
+		const sync = () => (narrow = mq.matches);
+		sync();
+		mq.addEventListener('change', sync);
+		return () => mq.removeEventListener('change', sync);
+	});
+	const relationLimit = $derived(narrow ? 2 : 4);
 	/* The reference labels an edge with its own season title; we only have the
 	   relation type, so hide it when it would just repeat the format beside it. */
 	const relationTag = (rel: any) => {
@@ -3114,7 +3125,7 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 							</div>
 							<div class="relative min-h-[100px] w-full">
 								<div class="space-y-2 transition duration-300">
-									{#each relations.slice(0, showAllRelations ? relations.length : 4) as rel (rel.anime_id)}
+									{#each relations.slice(0, showAllRelations ? relations.length : relationLimit) as rel (rel.anime_id)}
 										<a
 											href="/anime/{rel.anime_id}"
 											class:pointer-events-none={rel.anime_id === anime?.anime_id}
@@ -3159,11 +3170,11 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 										</a>
 									{/each}
 								</div>
-								{#if relations.length > 4 && !showAllRelations}
+								{#if relations.length > relationLimit && !showAllRelations}
 									<button
 										class="mt-2 w-full rounded-lg border border-zinc-800/80 bg-zinc-900/30 py-2.5 text-xs font-semibold tracking-wide text-zinc-400 transition-colors hover:bg-zinc-800 hover:text-white"
 										onclick={() => (showAllRelations = true)}
-										>Show {relations.length - 4} More</button
+										>Show {relations.length - relationLimit} related</button
 									>
 								{/if}
 							</div>

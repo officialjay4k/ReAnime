@@ -114,17 +114,14 @@
   .w-\[38px\] {
     width: 38px;
   }
-  .w-\[72\%\] {
-    width: 72%;
-  }
   .w-\[160px\] {
     width: 160px;
   }
   .w-\[360px\] {
     width: 360px;
   }
-  .w-\[calc\(50vw-18px\)\] {
-    width: calc(50vw - 18px);
+  .w-\[calc\(50\%-8px\)\] {
+    width: calc(50% - 8px);
   }
   .w-\[calc\(50vw-24px\)\] {
     width: calc(50vw - 24px);
@@ -1382,9 +1379,6 @@
     }
     .sm\:w-56 {
       width: calc(var(--spacing) * 56);
-    }
-    .sm\:w-\[180px\] {
-      width: 180px;
     }
     .sm\:w-\[380px\] {
       width: 380px;

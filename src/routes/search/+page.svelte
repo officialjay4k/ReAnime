@@ -316,9 +316,13 @@
 	const results = $derived(data.data ?? []);
 	const currentPage = $derived(data.page ?? 1);
 	const totalPages = $derived(data.totalPages ?? 1);
-	const pages = $derived(
-		totalPages <= 3 ? Array.from({ length: totalPages }, (_, i) => i + 1) : [1, 2, 3]
-	);
+	const pages = $derived.by(() => {
+		if (totalPages <= 3) return Array.from({ length: totalPages }, (_, i) => i + 1);
+		// The window follows the reader: on page 3 it reads 3 4 5, and never runs
+		// past the last page.
+		const start = Math.min(currentPage, totalPages - 2);
+		return [start, start + 1, start + 2];
+	});
 
 	const paginationBtn =
 		'flex h-10 w-10 items-center justify-center rounded-full text-sm font-medium transition duration-200';
@@ -419,8 +423,8 @@
 						</div>
 					</div>
 				{/snippet}
-				<div class="c-1lw77zl mb-4 flex flex-col gap-4">
-					<div class="c-1lw77zl grid grid-cols-2 gap-x-3 gap-y-4">
+				<div class="c-1lw77zl filter-grid mb-4 flex flex-col gap-4">
+					<div class="c-1lw77zl filter-grid grid grid-cols-2 gap-x-3 gap-y-4">
 						<div class="c-1lw77zl relative col-span-2 w-full">
 							<div class="c-1lw77zl mb-1.5 pl-1 text-[13px] font-bold tracking-wide text-white">
 								Search Anime
