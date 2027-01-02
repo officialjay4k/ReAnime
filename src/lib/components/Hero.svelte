@@ -407,6 +407,24 @@
 						<div
 							class="mt-4 flex flex-wrap items-center justify-center gap-2 sm:justify-start sm:gap-4 lg:gap-6"
 						>
+							{#if i === index && playingTrailer && currentTrailer?.id}
+								<div class="absolute inset-0 z-30 bg-black">
+									<iframe
+										class="h-full w-full"
+										src={`https://www.youtube-nocookie.com/embed/${currentTrailer.id}?autoplay=1&mute=${trailerMuted ? 1 : 0}&rel=0&playsinline=1`}
+										title="Trailer"
+										allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+										allowfullscreen
+									></iframe>
+									<button
+										type="button"
+										onclick={() => { playingTrailer = false; trailerRequested = false; }}
+										aria-label="Close trailer"
+										class="absolute top-3 right-3 rounded-md bg-black/70 px-3 py-1 text-sm text-white"
+									>Close</button>
+								</div>
+							{/if}
+
 							{#if i === index && currentTrailer?.id && !playingTrailer}
 								<button
 									type="button"
