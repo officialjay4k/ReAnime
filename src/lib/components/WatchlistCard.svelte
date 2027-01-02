@@ -21,6 +21,9 @@
 			.replace(/[-_]+/g, ' ')
 			.replace(/\b\w/g, (c) => c.toUpperCase());
 	const title = $derived(anime?.title?.english || anime?.title?.romaji || pretty(id));
+	// Thumbs are built at build time; a title outside this build has none, so the
+	// row's own cover stands in rather than a blank frame.
+	const cover = $derived(String(anime?.cover_image?.large ?? (anime as any)?.image ?? ''));
 	const eps = $derived(Number(anime?.episodes ?? 0));
 	const rating = $derived(Number(anime?.average_score ?? anime?.averageScore ?? 0));
 	const ratingText = $derived(rating > 0 ? (rating > 10 ? rating / 10 : rating).toFixed(1) : '');
@@ -48,7 +51,7 @@
 			height="108"
 			loading="lazy"
 			decoding="async"
-			onerror={(e) => ((e.currentTarget as HTMLImageElement).style.display = 'none')}
+			onerror={(e) => { const img = e.currentTarget as HTMLImageElement; if (cover && img.src !== cover) { img.removeAttribute('srcset'); img.src = cover; } else img.style.display = 'none'; }}
 			class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
 		/>
 		<div
