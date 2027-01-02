@@ -23,7 +23,9 @@ function slimWatchlist(w: any) {
 					anime_id: a.anime_id,
 					title: a.title,
 					episodes: a.episodes,
-					average_score: a.average_score
+					average_score: a.average_score,
+					// The card cannot rebuild artwork from anything else.
+					cover_image: a.cover_image
 				}
 			};
 		})
