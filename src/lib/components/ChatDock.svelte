@@ -82,6 +82,32 @@
 	});
 
 	$effect(() => {
+		if (typeof EventSource === 'undefined') return;
+		const source = new EventSource('/api/v1/chat/stream');
+		const onBatch = (event: MessageEvent) => {
+			try {
+				const data = JSON.parse(event.data);
+				if (Array.isArray(data.messages) && data.messages.length) {
+					const incoming = data.messages as typeof messages;
+					if (incoming.length > 1) messages = incoming.slice(-200);
+					else {
+						const known = new Set(messages.map((m) => m.id));
+						const fresh = incoming.filter((m) => !known.has(m.id));
+						if (fresh.length) {
+							messages = [...messages, ...fresh].slice(-200);
+							flashIds = fresh.map((m) => m.id);
+							setTimeout(() => (flashIds = []), 1500);
+						}
+					}
+				}
+				if (typeof data.online === 'number') online = data.online;
+			} catch {}
+		};
+		source.addEventListener('batch', onBatch);
+		return () => source.close();
+	});
+
+	$effect(() => {
 		let stopped = false;
 		let timer: ReturnType<typeof setTimeout>;
 		const tick = async () => {
