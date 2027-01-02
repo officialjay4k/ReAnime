@@ -51,7 +51,8 @@ export async function v1HeroOrder(): Promise<number[]> {
 /** The catalogue rows for these ids, in the pull's order. */
 export function catalogueSlides(order: number[], size = 12): any[] {
         const byAnilist = new Map<string, any>();
-        for (const row of catalog().anime) byAnilist.set(String(row.anilist_id), cardShape(row));
+        for (const row of catalog().anime)
+byAnilist.set(String(row.anilist_id), { ...cardShape(row), trailer: (row as any).trailer });
         const out: any[] = [];
         for (const id of order) {
                 const row = byAnilist.get(String(id));
