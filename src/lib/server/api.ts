@@ -2313,6 +2313,7 @@ const postProgress: Handler = async (ctx) => {
 	const existing = store.progress.find(
 		(p) => p.user_id === user.id && p.anime_id === animeId && p.episode_id === episodeId
 	);
+	const previous = existing ? { ...existing } : null;
 	const row = {
 		id: existing?.id ?? uid(),
 		user_id: user.id,
@@ -2337,6 +2338,17 @@ const postProgress: Handler = async (ctx) => {
 	const claimed =
 		lease && lease.sub === user.id && lease.anime === animeId && lease.episode === episodeId;
 	if (!claimed) {
+		// The player pings on a timer and a paused tab repeats the same position. Those
+		// calls carry no credit, so an unchanged one must not rewrite the whole document.
+		if (
+			previous &&
+			Math.abs(previous.current_time - row.current_time) < 2 &&
+			previous.duration === row.duration &&
+			previous.server === row.server &&
+			previous.language === row.language
+		) {
+			return ok({ success: true, progress: previous, xp: 0, accounted_secs: 0, verified: false });
+		}
 		applyAward(user, {
 			amount: 0,
 			reason: 'Watch session not verified',
