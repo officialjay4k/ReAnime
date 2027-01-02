@@ -14,7 +14,13 @@
 	} = $props();
 
 	const id = $derived(String(anime?.anime_id ?? ''));
-	const title = $derived(anime?.title?.english || anime?.title?.romaji || id);
+	// A row can point at a title this build has no metadata for; the id is still a
+	// slug, and a slug reads better as a name than as a slug.
+	const pretty = (s: string) =>
+		s.replace(/-[a-z0-9]{6}$/, '')
+			.replace(/[-_]+/g, ' ')
+			.replace(/\b\w/g, (c) => c.toUpperCase());
+	const title = $derived(anime?.title?.english || anime?.title?.romaji || pretty(id));
 	const eps = $derived(Number(anime?.episodes ?? 0));
 	const rating = $derived(Number(anime?.average_score ?? anime?.averageScore ?? 0));
 	const ratingText = $derived(rating > 0 ? (rating > 10 ? rating / 10 : rating).toFixed(1) : '');
