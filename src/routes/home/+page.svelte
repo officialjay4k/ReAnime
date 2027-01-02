@@ -292,6 +292,7 @@
 	});
 
 	async function removeContinue(id: string) {
+		if (!id) return;
 		if (id.startsWith('guest:')) {
 			const animeId = id.slice('guest:'.length);
 			clearLocalProgress(animeId);

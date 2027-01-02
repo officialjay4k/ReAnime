@@ -245,7 +245,7 @@
 	let chatSince = 0;
 	let text = $state('');
 	let chatBox: HTMLDivElement | undefined = $state();
-	const systemLine = (body: string) => body.startsWith('Episode ') || body.startsWith('The host') || body.endsWith('is now hosting');
+	const systemLine = (body: string) => (body ?? '').startsWith('Episode ') || body.startsWith('The host') || body.endsWith('is now hosting');
 
 	async function refreshChat() {
 		if (!slug) return;
@@ -274,7 +274,7 @@
 			toasts.push('Watch party', 'Sign in to chat.', 'error');
 			return;
 		}
-		if (body.startsWith('/') && canControl) {
+		if (body?.startsWith('/') && canControl) {
 			text = '';
 			await command(body);
 			return;
