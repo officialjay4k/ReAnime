@@ -25,7 +25,7 @@
 </script>
 
 <svelte:head>
-	<title>Confirm email — CloudHub</title>
+	<title>Confirm email — Re:ANIME</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 

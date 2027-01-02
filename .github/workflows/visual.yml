@@ -137,8 +137,14 @@ jobs:
           # Fail fast if the store behind that port is not the throwaway one.
           curl -fsS "http://127.0.0.1:12003/api/v1/health?fresh=1" | grep -q '"database":"json"'
 
+      # Frames first, and before anything signs a member up: the flow spec posts a
+      # comment, and that row then renders in the community, home and leaderboard
+      # frames. The store is empty here because the checkout is.
       - name: Run visual suite
-        run: PLAYWRIGHT_JSON_OUTPUT_NAME=test-results/visual.json npx playwright test --reporter=json,list
+        run: PLAYWRIGHT_JSON_OUTPUT_NAME=test-results/visual.json npx playwright test e2e/visual.spec.ts --reporter=json,list
+
+      - name: Run flow and surface suites
+        run: npx playwright test e2e/flows.spec.ts e2e/surfaces.spec.ts e2e/anime-detail.spec.ts
 
       - name: Diff summary
         if: always()

@@ -1,9 +1,9 @@
 /**
- * Watch2Gether lobby. The upstream `GET /api/v1/watch2gether/rooms` payload is
- * reproduced from the rooms users actually open here, so a fresh install lists
- * an empty lobby rather than somebody else's.
+ * Watch2Gether lobby. The payload is reproduced from the rooms users actually
+ * open here, so a fresh install lists an empty lobby rather than somebody else's.
  */
 import { db, timeAgo } from '$lib/server/db';
+import type { Room } from '$lib/server/db';
 import { byId, episodesFor } from '$lib/server/store';
 
 export interface LobbyRoom {
@@ -15,6 +15,7 @@ export interface LobbyRoom {
 	currentEpisode: string;
 	dubbed: boolean;
 	duration: number;
+	hostId: string;
 	hostAvatar: string;
 	hostUsername: string;
 	scheduledStart: string | null;
@@ -27,13 +28,30 @@ export interface LobbyRoom {
 	starts?: string | null;
 	hostSub?: string;
 	joinLabel?: string;
+	visibility: 'public' | 'unlisted' | 'private';
+	locked: boolean;
 }
 
 export const PER_PAGE = 12;
 
-const shape = (room: ReturnType<typeof db>['rooms'][number]): LobbyRoom => {
+const statusOf = (room: Room): string => {
+	if (room.ended_at || room.status === 'ended') return 'ended';
+	if (room.status === 'live') return 'live';
+	const playback = db().room_playback.find((p) => p.slug === room.slug);
+	return playback?.playing ? 'live' : 'waiting';
+};
+
+const visibilityOf = (room: Room): 'public' | 'unlisted' | 'private' =>
+	room.visibility ?? (room.is_public ? 'public' : 'unlisted');
+
+const shape = (room: Room): LobbyRoom => {
 	const anime = byId(room.anime_id);
 	const host = db().users.find((u) => u.id === room.host_id);
+	const episode = anime
+		? episodesFor(anime).find(
+				(ep) => ep.episode_id === room.episode_id || String(ep.number) === String(room.episode_id)
+			)
+		: undefined;
 	return {
 		animeBanner: anime?.banner_image || anime?.cover_image?.extra_large || '',
 		animeCover: anime?.cover_image?.extra_large || '',
@@ -41,33 +59,34 @@ const shape = (room: ReturnType<typeof db>['rooms'][number]): LobbyRoom => {
 		animeTitleRomaji: anime?.title?.romaji,
 		createdAt: room.created_at,
 		currentEpisode: room.episode_id,
-		// The room plays one episode; whether that episode has a dub comes from the
-		// same list the watch page uses.
-		dubbed: Boolean(
-			anime &&
-			episodesFor(anime).find(
-				(ep) => ep.episode_id === room.episode_id || String(ep.number) === String(room.episode_id)
-			)?.dub
-		),
+		dubbed: Boolean(episode?.dub),
 		duration: room.duration ?? 0,
+		hostId: room.host_id,
 		hostAvatar: host?.pfp ?? '',
 		hostUsername: host?.username ?? room.host_name ?? 'host',
 		scheduledStart: null,
-		status: room.status ?? 'waiting',
+		status: statusOf(room),
 		streamId: room.slug,
 		subbed: true,
 		title: room.name,
 		viewers: room.participants,
-		episodeLabel: `Episode ${room.episode_id}`,
+		episodeLabel: episode ? `Episode ${episode.number}` : `Episode ${room.episode_id}`,
 		starts: timeAgo(room.created_at),
-		joinLabel: 'Join room'
+		hostSub: room.description || undefined,
+		joinLabel: 'Join room',
+		visibility: visibilityOf(room),
+		locked: Boolean(room.locked)
 	};
 };
 
-export const lobby = (): LobbyRoom[] =>
+/** Every room the lobby is allowed to show, newest first. */
+export const roomCards = (): LobbyRoom[] =>
 	db()
-		.rooms.filter((r) => r.is_public)
+		.rooms.filter((r) => visibilityOf(r) === 'public')
+		.sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
 		.map(shape);
+
+export const lobby = (): LobbyRoom[] => roomCards();
 
 export const bucket = (status: string) => {
 	const s = status.trim().toLowerCase();

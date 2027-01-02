@@ -103,7 +103,7 @@ import {
 	type RoomPlayback,
 	type RoomChat,
 	ownsCosmetic,
-	initStore
+	initStore,
 } from '$lib/server/db';
 import { radio } from '$lib/server/radio';
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
@@ -171,7 +171,8 @@ import {
 	trailerFor
 } from '$lib/server/anime-resolve';
 import { QUESTS, claimDaily, dailyState } from '$lib/server/economy';
-import { lobbyPage } from '$lib/server/w2g';
+import { bucket as partyBucket, roomCards } from '$lib/server/w2g';
+import type { RoomQueueItem, RoomReaction } from '$lib/server/db';
 import { commentTargetId, animeOfTarget, resolveKey } from '$lib/server/comment-key';
 import { onlineMembers, onlineUserIds } from '$lib/server/session-store';
 import { shopPayload, shopItems, SLOT_OF, findItem } from '$lib/server/shop';
@@ -458,7 +459,7 @@ const googleLogin: Handler = async (ctx) => {
 	const user = db().users.find((u) => u.email.toLowerCase() === identity.email);
 	if (!user)
 		return json(
-			{ success: false, message: 'That Google account is not a CloudHub member yet.' },
+			{ success: false, message: 'That Google account is not a ReAnime member yet.' },
 			{ status: 403 }
 		);
 	if (user.banned)
@@ -494,7 +495,7 @@ const login: Handler = async (ctx) => {
 		return json({ message: 'Invalid email or password', success: false }, { status: 401 });
 	}
 	forgive(loginKey);
-	// CloudHub v1 bcrypt hashes are accepted once and upgraded to the local format.
+	// ReAnime v1 bcrypt hashes are accepted once and upgraded to the local format.
 	if (isLegacyPasswordHash(user.password)) {
 		user.password = hashPassword(password);
 		save();
@@ -543,6 +544,7 @@ const login: Handler = async (ctx) => {
 	}
 	setSessionCookie(ctx, token);
 	return ok({
+		success: true,
 		message: 'Logged in successfully',
 		token,
 		user_id: user.id,
@@ -4804,74 +4806,13 @@ const sendMessage: Handler = async (ctx) => {
 
 /* ------------------------------------------------- parties (watch2gether) -- */
 
-const rooms: Handler = ({ url }) => {
-	const tab = url.searchParams.get('tab') ?? 'all';
-	const page = Math.max(1, Number(url.searchParams.get('page') ?? 1));
-	const slice = lobbyPage(tab, page);
-	const mine = db().rooms.filter((r) => r.host_id && r.id.startsWith('room-'));
-	void mine;
-	return ok({
-		success: true,
-		data: { page, rooms: slice.rooms, total: slice.total, total_pages: slice.total_pages }
-	});
-};
-
-const createRoom: Handler = async (ctx) => {
-	const user = authed(ctx);
-	const body = await ctx.request.json().catch(() => ({}));
-	const animeId = String(body.anime_id ?? '');
-	const name = String(body.name ?? 'Watch party').slice(0, 60);
-	const slug = `${name
-		.toLowerCase()
-		.replace(/[^\w\s-]/g, '')
-		.trim()
-		.replace(/\s+/g, '-')}-${uid(3)}`;
-	const room = {
-		id: uid(),
-		slug,
-		name,
-		host_id: user.id,
-		anime_id: animeId,
-		episode_id: String(body.episode_id ?? '1'),
-		is_public: body.is_public !== false,
-		password: body.password ? String(body.password) : null,
-		participants: 1,
-		created_at: new Date().toISOString()
-	};
-	db().rooms.push(room);
-	save();
-	return ok({ success: true, room });
-};
-
-/* ------------------------------------------------------------- reports -- */
-
-/** A viewer's "this episode is broken" note. Free text is capped at the field's
- *  own maxlength so a hand-rolled request cannot store an essay. */
-const createReport: Handler = async (ctx) => {
-	const body = await ctx.request.json().catch(() => ({}));
-	const store = db() as unknown as { watch_reports?: unknown[] };
-	if (!store.watch_reports) store.watch_reports = [];
-	const report = {
-		id: uid(),
-		anime_id: String(body.anime_id ?? ''),
-		episode: String(body.episode ?? ''),
-		server: String(body.server ?? ''),
-		reason: String(body.reason ?? '').slice(0, 60),
-		details: String(body.details ?? '').slice(0, 500),
-		meta: String(body.meta ?? '').slice(0, 160),
-		at: new Date().toISOString()
-	};
-	store.watch_reports.push(report);
-	save();
-	return ok({ success: true, id: report.id });
-};
-
-/* -------------------------------------------------------- watch parties -- */
-
 /** A member row older than this is someone who closed the tab rather than left. */
 const ROOM_PRESENCE_TTL = 45_000;
 /** How long the room waits for an absent host before anyone may drive playback. */
 const ROOM_HOST_GRACE = 60_000;
+/** A reaction is a burst on screen, not a message: only the last few seconds ship. */
+const ROOM_REACTION_TTL = 12_000;
+const ROOM_REACTIONS = ['🔥', '❤️', '😂', '😮', '👏', '🎉', '😭', '💀', '👀', '🍿'];
 
 const roomRow = (slug: string): Room | undefined => db().rooms.find((r) => r.slug === slug);
 
@@ -4890,6 +4831,7 @@ const roomMembers = (slug: string) => {
 				pfp: u.pfp ?? '',
 				level: u.level ?? 1,
 				role: u.role ?? 'User',
+				granted: Boolean(m.granted),
 				at: m.at
 			};
 		})
@@ -4912,25 +4854,63 @@ const roomPlayback = (slug: string): RoomPlayback => {
 	);
 };
 
-const roomTouch = (slug: string, userId: string) => {
+const roomTouch = (slug: string, userId: string, granted = false) => {
 	const store = db();
 	if (!store.room_members) store.room_members = [];
 	const row = store.room_members.find((m) => m.slug === slug && m.user_id === userId);
-	if (row) row.at = new Date().toISOString();
-	else store.room_members.push({ slug, user_id: userId, at: new Date().toISOString() });
+	if (row) {
+		row.at = new Date().toISOString();
+		if (granted) row.granted = true;
+	} else {
+		store.room_members.push({ slug, user_id: userId, at: new Date().toISOString(), granted });
+	}
 };
 
+const roomQueueRows = (slug: string): RoomQueueItem[] => {
+	const store = db();
+	if (!store.room_queue) store.room_queue = [];
+	return store.room_queue
+		.filter((q) => q.slug === slug)
+		.sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+};
+
+const roomReactions = (slug: string): RoomReaction[] => {
+	const store = db();
+	if (!store.room_reactions) store.room_reactions = [];
+	const cutoff = Date.now() - ROOM_REACTION_TTL;
+	return store.room_reactions.filter((r) => r.slug === slug && Date.parse(r.at) >= cutoff);
+};
+
+const roomPasswordOk = (room: Room, given: string): boolean =>
+	!room.password || given === room.password;
+
 /**
- * Who may seek and pause. The host always can. Everyone else can once the host has
- * been gone for the grace period — a party whose host shut the laptop should not
- * be stuck on the same frame forever.
+ * Who may seek and pause. The host always can. A locked room is the host's alone.
+ * Otherwise a guest can once the host has been gone for the grace period — a party
+ * whose host shut the laptop should not be stuck on the same frame forever.
  */
 const roomCanControl = (room: Room, members: { id: string }[], viewer: User | null): boolean => {
 	if (!viewer) return false;
 	if (room.host_id === viewer.id) return true;
+	if (room.locked) return false;
+	if (room.allow_guest_control === false) return false;
 	if (members.some((m) => m.id === room.host_id)) return false;
 	const hostGone = Date.now() - Date.parse(room.created_at) > ROOM_HOST_GRACE;
 	return hostGone && members.some((m) => m.id === viewer.id);
+};
+
+const roomEpisodes = (animeId: string) => {
+	const anime = byId(animeId);
+	if (!anime) return [];
+	return episodesFor(anime)
+		.slice(0, 600)
+		.map((ep) => ({
+			number: ep.number,
+			episode_id: ep.episode_id,
+			title: ep.title,
+			thumbnail: ep.thumbnail,
+			dub: Boolean(ep.dub)
+		}));
 };
 
 const roomPayload = (room: Room, viewer: User | null) => {
@@ -4938,21 +4918,132 @@ const roomPayload = (room: Room, viewer: User | null) => {
 	const members = roomMembers(room.slug);
 	const host = store.users.find((u) => u.id === room.host_id);
 	const anime = byId(room.anime_id);
+	const granted = members.some((m) => m.id === viewer?.id && m.granted);
+	const lockedByPassword = Boolean(room.password) && !granted && viewer?.id !== room.host_id;
+	const queue = roomQueueRows(room.slug).map((q) => {
+		const queued = byId(q.anime_id);
+		return {
+			id: q.id,
+			anime_id: q.anime_id,
+			episode_id: q.episode_id,
+			added_by: q.added_by,
+			at: q.at,
+			anime_title: queued?.title?.english || queued?.title?.romaji || '',
+			cover: queued?.cover_image?.large || queued?.cover_image?.extra_large || ''
+		};
+	});
 	return {
 		success: true,
 		room: {
 			...room,
 			members: members.length,
 			time: timeAgo(room.created_at),
-			host_name: host?.username ?? room.host_name ?? ''
+			host_name: host?.username ?? room.host_name ?? '',
+			visibility: room.visibility ?? (room.is_public ? 'public' : 'unlisted'),
+			locked: Boolean(room.locked),
+			allow_guest_control: room.allow_guest_control !== false,
+			auto_next: room.auto_next !== false
 		},
 		members,
 		playback: roomPlayback(room.slug),
 		host: host ? { id: host.id, username: host.username, pfp: host.pfp ?? '' } : null,
 		anime: anime ? cardShape(anime) : null,
+		episodes: roomEpisodes(room.anime_id),
+		queue,
+		reactions: roomReactions(room.slug),
 		is_host: viewer?.id === room.host_id,
-		can_control: roomCanControl(room, members, viewer)
+		can_control: roomCanControl(room, members, viewer),
+		locked_by_password: lockedByPassword,
+		server_time: new Date().toISOString()
 	};
+};
+
+const rooms: Handler = (ctx) => {
+	const tab = (ctx.url.searchParams.get('tab') ?? 'all').toLowerCase();
+	const page = Math.max(1, Number(ctx.url.searchParams.get('page') ?? 1));
+	const viewer = currentUser(ctx.cookies)?.user ?? null;
+	let rows = roomCards();
+	if (tab === 'mine') rows = viewer ? rows.filter((r) => r.hostId === viewer.id) : [];
+	if (tab === 'friends') {
+		const friends = new Set(
+			db()
+				.friendships.filter(
+					(f) =>
+						f.status === 'accepted' &&
+						(viewer ? f.from_id === viewer.id || f.to_id === viewer.id : false)
+				)
+				.map((f) => (f.from_id === viewer?.id ? f.to_id : f.from_id))
+		);
+		rows = viewer ? rows.filter((r) => friends.has(r.hostId)) : [];
+	}
+	if (tab === 'live' || tab === 'waiting' || tab === 'ended') {
+		rows = rows.filter((r) => partyBucket(r.status) === tab);
+	}
+	const start = (page - 1) * 12;
+	return ok({
+		success: true,
+		data: {
+			page,
+			rooms: rows.slice(start, start + 12),
+			total: rows.length,
+			total_pages: Math.max(1, Math.ceil(rows.length / 12))
+		}
+	});
+};
+
+const createRoom: Handler = async (ctx) => {
+	const user = authed(ctx);
+	const body = await ctx.request.json().catch(() => ({}));
+	const animeId = String(body.anime_id ?? '').trim();
+	const anime = animeId ? byId(animeId) : null;
+	const visibility: Room['visibility'] =
+		body.visibility === 'private' ? 'private' : body.visibility === 'unlisted' ? 'unlisted' : 'public';
+	const base = String(body.name ?? '').trim() || (anime ? `Watch ${anime.title.english || anime.title.romaji}` : 'Watch party');
+	const name = base.slice(0, 60);
+	const slug = `${name
+		.toLowerCase()
+		.replace(/[^\w\s-]/g, '')
+		.trim()
+		.replace(/\s+/g, '-')
+		.slice(0, 40)}-${uid(3)}`;
+	const password = visibility === 'private' ? String(body.password ?? '').slice(0, 40) : null;
+	if (visibility === 'private' && !password) {
+		return json({ success: false, message: 'A private room needs a password' }, { status: 400 });
+	}
+	const room: Room = {
+		id: uid(),
+		slug,
+		name,
+		host_id: user.id,
+		anime_id: anime?.anime_id ?? '',
+		episode_id: String(body.episode_id ?? '1'),
+		is_public: visibility === 'public',
+		visibility,
+		password,
+		participants: 1,
+		created_at: new Date().toISOString(),
+		status: 'waiting',
+		locked: false,
+		allow_guest_control: true,
+		auto_next: true,
+		lang: body.lang === 'dub' ? 'dub' : 'sub',
+		server_id: '',
+		description: String(body.description ?? '').slice(0, 120),
+		ended_at: null
+	};
+	db().rooms.push(room);
+	const store = db();
+	if (!store.room_playback) store.room_playback = [];
+	store.room_playback.push({
+		slug,
+		position: 0,
+		playing: false,
+		updated_at: new Date().toISOString(),
+		updated_by: user.id
+	});
+	roomTouch(slug, user.id, true);
+	save();
+	return ok({ success: true, room });
 };
 
 const roomBySlug: Handler = (ctx) => {
@@ -4963,11 +5054,16 @@ const roomBySlug: Handler = (ctx) => {
 	return ok(roomPayload(room, viewer));
 };
 
-const roomJoin: Handler = (ctx) => {
+const roomJoin: Handler = async (ctx) => {
 	const user = authed(ctx);
 	const room = roomRow(ctx.params.slug);
 	if (!room) return json({ success: false }, { status: 404 });
-	roomTouch(room.slug, user.id);
+	const body = await ctx.request.json().catch(() => ({}) as Record<string, unknown>);
+	const given = String(body.password ?? '');
+	if (room.password && !roomPasswordOk(room, given)) {
+		return ok({ success: false, reason: 'password', locked_by_password: true }, 403);
+	}
+	roomTouch(room.slug, user.id, true);
 	const payload = roomPayload(room, user);
 	room.participants = Math.max(1, payload.members.length);
 	save();
@@ -4984,6 +5080,7 @@ const roomLeave: Handler = (ctx) => {
 	);
 	const room = roomRow(ctx.params.slug);
 	if (room) room.participants = Math.max(0, roomMembers(room.slug).length);
+	save();
 	return ok({ success: true, removed: before !== store.room_members.length });
 };
 
@@ -4996,13 +5093,23 @@ const roomState: Handler = (ctx) => {
 	const members = roomMembers(room.slug);
 	// The lobby lists `participants`; keep it honest as presence expires.
 	if (room.participants !== members.length) room.participants = members.length;
+	const payload = roomPayload(room, viewer);
+	if (viewer) roomTouch(room.slug, viewer.id);
 	return ok({
 		success: true,
-		members,
-		playback: roomPlayback(room.slug),
+		members: payload.members,
+		playback: payload.playback,
 		host_id: room.host_id,
-		can_control: roomCanControl(room, members, viewer),
-		server_time: new Date().toISOString()
+		can_control: payload.can_control,
+		is_host: payload.is_host,
+		episode_id: room.episode_id,
+		server_id: room.server_id ?? '',
+		lang: room.lang ?? 'sub',
+		locked: Boolean(room.locked),
+		locked_by_password: payload.locked_by_password,
+		queue: payload.queue,
+		reactions: payload.reactions,
+		server_time: payload.server_time
 	});
 };
 
@@ -5014,7 +5121,7 @@ const roomChatGet: Handler = (ctx) => {
 	const since = Number(ctx.url.searchParams.get('since') ?? 0) || 0;
 	const rows = store.room_chat
 		.filter((m) => m.slug === room.slug)
-		.slice(-200)
+		.slice(-300)
 		.map((m) => {
 			const u = store.users.find((x) => x.id === m.user_id);
 			return {
@@ -5059,8 +5166,6 @@ const roomChatPost: Handler = async (ctx) => {
 		store.room_chat = store.room_chat.filter((m) => !drop.has(m.id));
 	}
 	roomTouch(room.slug, user.id);
-	// Without save() the dispatcher's write-mark never moves and this line
-	// only ever lived in this isolate's memory.
 	save();
 	return ok({
 		success: true,
@@ -5073,6 +5178,14 @@ const roomChatPost: Handler = async (ctx) => {
 			pfp: user.pfp ?? ''
 		}
 	});
+};
+
+/** Writes a line into the room's own chat as the system, so an episode change is
+ *  visible where people are already looking instead of only in the player. */
+const roomSystem = (slug: string, body: string) => {
+	const store = db();
+	if (!store.room_chat) store.room_chat = [];
+	store.room_chat.push({ slug, id: uid(), user_id: 'system', body, at: new Date().toISOString() });
 };
 
 const roomSetPlayback: Handler = async (ctx) => {
@@ -5097,9 +5210,233 @@ const roomSetPlayback: Handler = async (ctx) => {
 	const idx = store.room_playback.findIndex((r) => r.slug === room.slug);
 	if (idx === -1) store.room_playback.push(row);
 	else store.room_playback[idx] = row;
+	room.status = row.playing ? 'live' : 'waiting';
 	roomTouch(room.slug, user.id);
 	save();
 	return ok({ success: true, playback: row });
+};
+
+const roomSetEpisode: Handler = async (ctx) => {
+	const user = authed(ctx);
+	const room = roomRow(ctx.params.slug);
+	if (!room) return json({ success: false }, { status: 404 });
+	if (room.host_id !== user.id) return ok({ success: false, reason: 'host' }, 403);
+	const body = await ctx.request.json().catch(() => ({}) as Record<string, unknown>);
+	const episode = String(body.episode_id ?? '').trim();
+	if (!episode) return json({ success: false, message: 'Which episode?' }, { status: 400 });
+	const animeId = String(body.anime_id ?? room.anime_id).trim();
+	if (animeId !== room.anime_id && !byId(animeId)) {
+		return json({ success: false, message: 'Unknown title' }, { status: 404 });
+	}
+	const before = `${room.anime_id}:${room.episode_id}`;
+	room.anime_id = animeId;
+	room.episode_id = episode;
+	if (body.server_id !== undefined) room.server_id = String(body.server_id ?? '');
+	if (body.lang === 'sub' || body.lang === 'dub') room.lang = body.lang;
+	// A new episode starts from the top, paused: everyone re-resolves the feed.
+	const store = db();
+	if (!store.room_playback) store.room_playback = [];
+	const row: RoomPlayback = {
+		slug: room.slug,
+		position: 0,
+		playing: false,
+		updated_at: new Date().toISOString(),
+		updated_by: user.id
+	};
+	const idx = store.room_playback.findIndex((r) => r.slug === room.slug);
+	if (idx === -1) store.room_playback.push(row);
+	else store.room_playback[idx] = row;
+	if (before !== `${animeId}:${episode}`) roomSystem(room.slug, `Episode ${episode} is up next`);
+	roomTouch(room.slug, user.id);
+	save();
+	return ok({ success: true, room, playback: row });
+};
+
+const roomSetSettings: Handler = async (ctx) => {
+	const user = authed(ctx);
+	const room = roomRow(ctx.params.slug);
+	if (!room) return json({ success: false }, { status: 404 });
+	if (room.host_id !== user.id) return ok({ success: false, reason: 'host' }, 403);
+	const body = await ctx.request.json().catch(() => ({}) as Record<string, unknown>);
+	if (typeof body.name === 'string') {
+		const name = body.name.trim().slice(0, 60);
+		if (name) room.name = name;
+	}
+	if (body.visibility === 'public' || body.visibility === 'unlisted' || body.visibility === 'private') {
+		room.visibility = body.visibility;
+		room.is_public = body.visibility === 'public';
+		if (body.visibility !== 'private') room.password = null;
+	}
+	if (typeof body.password === 'string') {
+		const password = body.password.slice(0, 40);
+		if (room.visibility === 'private' && !password) {
+			return json({ success: false, message: 'A private room needs a password' }, { status: 400 });
+		}
+		room.password = room.visibility === 'private' ? password : null;
+	}
+	if (typeof body.locked === 'boolean') room.locked = body.locked;
+	if (typeof body.allow_guest_control === 'boolean') room.allow_guest_control = body.allow_guest_control;
+	if (typeof body.auto_next === 'boolean') room.auto_next = body.auto_next;
+	if (typeof body.server_id === 'string') room.server_id = body.server_id;
+	if (body.lang === 'sub' || body.lang === 'dub') room.lang = body.lang;
+	roomTouch(room.slug, user.id);
+	save();
+	return ok({ success: true, room: roomPayload(room, user).room });
+};
+
+const roomQueueAdd: Handler = async (ctx) => {
+	const user = authed(ctx);
+	const room = roomRow(ctx.params.slug);
+	if (!room) return json({ success: false }, { status: 404 });
+	if (room.host_id !== user.id) return ok({ success: false, reason: 'host' }, 403);
+	const body = await ctx.request.json().catch(() => ({}) as Record<string, unknown>);
+	const animeId = String(body.anime_id ?? room.anime_id).trim();
+	const episode = String(body.episode_id ?? '').trim();
+	if (!episode) return json({ success: false, message: 'Which episode?' }, { status: 400 });
+	const store = db();
+	if (!store.room_queue) store.room_queue = [];
+	if (store.room_queue.some((q) => q.slug === room.slug && q.anime_id === animeId && q.episode_id === episode)) {
+		return ok({ success: true, queue: roomPayload(room, user).queue, duplicate: true });
+	}
+	if (store.room_queue.filter((q) => q.slug === room.slug).length >= 40) {
+		return json({ success: false, message: 'The queue is full' }, { status: 400 });
+	}
+	store.room_queue.push({
+		slug: room.slug,
+		id: uid(),
+		anime_id: animeId,
+		episode_id: episode,
+		added_by: user.id,
+		at: new Date().toISOString()
+	});
+	save();
+	return ok({ success: true, queue: roomPayload(room, user).queue });
+};
+
+const roomQueueRemove: Handler = async (ctx) => {
+	const user = authed(ctx);
+	const room = roomRow(ctx.params.slug);
+	if (!room) return json({ success: false }, { status: 404 });
+	if (room.host_id !== user.id) return ok({ success: false, reason: 'host' }, 403);
+	const body = await ctx.request.json().catch(() => ({}) as Record<string, unknown>);
+	const animeId = String(body.anime_id ?? '');
+	const episode = String(body.episode_id ?? '');
+	const index = Number(body.index);
+	const store = db();
+	if (!store.room_queue) store.room_queue = [];
+	const mine = store.room_queue.filter((q) => q.slug === room.slug);
+	const target = Number.isInteger(index) && index >= 0 && index < mine.length ? mine[index] : null;
+	store.room_queue = store.room_queue.filter((q) => {
+		if (q.slug !== room.slug) return true;
+		if (target) return q !== target;
+		return !(q.anime_id === animeId && q.episode_id === episode);
+	});
+	save();
+	return ok({ success: true, queue: roomPayload(room, user).queue });
+};
+
+const roomReact: Handler = async (ctx) => {
+	const user = authed(ctx);
+	const room = roomRow(ctx.params.slug);
+	if (!room) return json({ success: false }, { status: 404 });
+	const body = await ctx.request.json().catch(() => ({}) as Record<string, unknown>);
+	const emoji = String(body.emoji ?? '');
+	if (!ROOM_REACTIONS.includes(emoji)) {
+		return json({ success: false, message: 'Unknown reaction' }, { status: 400 });
+	}
+	const store = db();
+	if (!store.room_reactions) store.room_reactions = [];
+	const cutoff = Date.now() - ROOM_REACTION_TTL * 4;
+	store.room_reactions = store.room_reactions.filter((r) => Date.parse(r.at) >= cutoff);
+	store.room_reactions.push({
+		slug: room.slug,
+		id: uid(),
+		user_id: user.id,
+		emoji,
+		at: new Date().toISOString()
+	});
+	roomTouch(room.slug, user.id);
+	save();
+	return ok({ success: true });
+};
+
+const roomKick: Handler = async (ctx) => {
+	const user = authed(ctx);
+	const room = roomRow(ctx.params.slug);
+	if (!room) return json({ success: false }, { status: 404 });
+	if (room.host_id !== user.id) return ok({ success: false, reason: 'host' }, 403);
+	const body = await ctx.request.json().catch(() => ({}) as Record<string, unknown>);
+	const target = String(body.user_id ?? '');
+	if (!target || target === room.host_id) {
+		return json({ success: false, message: 'Cannot remove that member' }, { status: 400 });
+	}
+	const store = db();
+	if (!store.room_members) store.room_members = [];
+	store.room_members = store.room_members.filter((m) => !(m.slug === room.slug && m.user_id === target));
+	room.participants = roomMembers(room.slug).length;
+	save();
+	return ok({ success: true });
+};
+
+const roomTransfer: Handler = async (ctx) => {
+	const user = authed(ctx);
+	const room = roomRow(ctx.params.slug);
+	if (!room) return json({ success: false }, { status: 404 });
+	if (room.host_id !== user.id) return ok({ success: false, reason: 'host' }, 403);
+	const body = await ctx.request.json().catch(() => ({}) as Record<string, unknown>);
+	const target = String(body.user_id ?? '');
+	const next = db().users.find((u) => u.id === target);
+	if (!next || !roomMembers(room.slug).some((m) => m.id === target)) {
+		return json({ success: false, message: 'That member is not in the room' }, { status: 400 });
+	}
+	room.host_id = next.id;
+	roomSystem(room.slug, `${next.username} is now hosting`);
+	save();
+	return ok({ success: true, host_id: next.id });
+};
+
+const roomEnd: Handler = (ctx) => {
+	const user = authed(ctx);
+	const room = roomRow(ctx.params.slug);
+	if (!room) return json({ success: false }, { status: 404 });
+	if (room.host_id !== user.id) return ok({ success: false, reason: 'host' }, 403);
+	room.status = 'ended';
+	room.ended_at = new Date().toISOString();
+	const store = db();
+	if (store.room_playback) {
+		const row = store.room_playback.find((p) => p.slug === room.slug);
+		if (row) {
+			row.playing = false;
+			row.updated_at = new Date().toISOString();
+			row.updated_by = user.id;
+		}
+	}
+	roomSystem(room.slug, 'The host ended the party');
+	save();
+	return ok({ success: true });
+};
+
+/* ------------------------------------------------------------- reports -- */
+
+/** A viewer's "this episode is broken" note. Free text is capped at the field's
+ *  own maxlength so a hand-rolled request cannot store an essay. */
+const createReport: Handler = async (ctx) => {
+	const body = await ctx.request.json().catch(() => ({}));
+	const store = db() as unknown as { watch_reports?: unknown[] };
+	if (!store.watch_reports) store.watch_reports = [];
+	const report = {
+		id: uid(),
+		anime_id: String(body.anime_id ?? ''),
+		episode: String(body.episode ?? ''),
+		server: String(body.server ?? ''),
+		reason: String(body.reason ?? '').slice(0, 60),
+		details: String(body.details ?? '').slice(0, 500),
+		meta: String(body.meta ?? '').slice(0, 160),
+		at: new Date().toISOString()
+	};
+	store.watch_reports.push(report);
+	save();
+	return ok({ success: true, id: report.id });
 };
 
 /* ------------------------------------------------------------------ shop -- */
@@ -5440,7 +5777,7 @@ const adminBackup: Handler = (ctx) => {
 	return new Response(JSON.stringify(db(), null, 1), {
 		headers: {
 			'content-type': 'application/json',
-			'content-disposition': `attachment; filename="cloudhub-${stamp}.json"`,
+			'content-disposition': `attachment; filename="reanime-${stamp}.json"`,
 			'cache-control': 'no-store'
 		}
 	});
@@ -5883,7 +6220,7 @@ const leaderboard: Handler = (ctx) => {
 	const range = ctx.url.searchParams.get('period') ?? ctx.url.searchParams.get('range') ?? 'week';
 	const limit = Math.min(25, Math.max(3, pageLimit(ctx.url.searchParams.get('limit'), 10) || 10));
 
-	// CloudHub v1 boards: Most completed by default, Most shards for the month
+	// ReAnime v1 boards: Most completed by default, Most shards for the month
 	// range. The value is the board's own number; level rides along for the badge.
 	const completedCount = new Map<string, number>();
 	for (const row of db().watchlist) {
@@ -7081,6 +7418,13 @@ const ROUTES: [RegExp, Record<string, Handler>][] = [
 	[/^\/watch2gether\/rooms\/([^/]+)\/state$/, { GET: roomState }],
 	[/^\/watch2gether\/rooms\/([^/]+)\/playback$/, { POST: roomSetPlayback }],
 	[/^\/watch2gether\/rooms\/([^/]+)\/chat$/, { GET: roomChatGet, POST: roomChatPost }],
+	[/^\/watch2gether\/rooms\/([^/]+)\/episode$/, { POST: roomSetEpisode }],
+	[/^\/watch2gether\/rooms\/([^/]+)\/settings$/, { POST: roomSetSettings }],
+	[/^\/watch2gether\/rooms\/([^/]+)\/queue$/, { POST: roomQueueAdd, DELETE: roomQueueRemove }],
+	[/^\/watch2gether\/rooms\/([^/]+)\/react$/, { POST: roomReact }],
+	[/^\/watch2gether\/rooms\/([^/]+)\/kick$/, { POST: roomKick }],
+	[/^\/watch2gether\/rooms\/([^/]+)\/transfer$/, { POST: roomTransfer }],
+	[/^\/watch2gether\/rooms\/([^/]+)\/end$/, { POST: roomEnd }],
 	[/^\/chess\/tables$/, { GET: chessHall, POST: chessOpen }],
 	[/^\/chess\/tables\/([^/]+)\/join$/, { POST: chessJoin }],
 	[/^\/chess\/tables\/([^/]+)$/, { DELETE: chessClose }],

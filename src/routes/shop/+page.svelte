@@ -348,7 +348,7 @@
 <svelte:window onkeydown={(e) => e.key === 'Escape' && (previewItem = null)} />
 
 <svelte:head>
-	<title>Shop | CloudHub</title>
+	<title>Shop | Re:ANIME</title>
 </svelte:head>
 
 <ConfirmDialog

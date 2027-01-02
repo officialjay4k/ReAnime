@@ -3,8 +3,8 @@
 </script>
 
 <LegalPage
-	title="CloudHub Privacy Policy"
-	documentTitle="Privacy Policy - CloudHub"
+	title="Re:ANIME Privacy Policy"
+	documentTitle="Privacy Policy - ReAnime"
 	updated="May 2026"
 >
 	<h2>1. Information We Collect</h2>
@@ -48,7 +48,7 @@
 	</p>
 	<h2>7. Data Retention</h2>
 	<p>
-		We retain your personal information for as long as necessary to provide our services. CloudHub
+		We retain your personal information for as long as necessary to provide our services. ReAnime
 		does not currently offer account deletion. You can update the personal details on your account
 		at any time from your profile settings.
 	</p>

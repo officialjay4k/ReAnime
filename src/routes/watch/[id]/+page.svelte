@@ -1629,7 +1629,7 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 			skipIntroOn = autoskip;
 			skipOutroOn = autoskip;
 			persistPrefs({ skipIntro: autoskip, skipOutro: autoskip });
-		} else toasts.push('CloudHub', 'This control is not wired in the local build.', 'default');
+		} else toasts.push('Re:ANIME', 'This control is not wired in the local build.', 'default');
 	}
 
 	const active = (id: string) =>
@@ -1767,7 +1767,7 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 </script>
 
 <svelte:head>
-	<title>Watch {title} Episode {epNumber} Online Free | CloudHub</title>
+	<title>Watch {title} Episode {epNumber} Online Free | Re:ANIME</title>
 	{#if resolvePreload}
 		<link rel="preload" as="fetch" crossorigin="anonymous" href={resolvePreload} />
 	{:else if manifestPreload}
@@ -1776,7 +1776,7 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 	{/if}
 	<meta
 		name="description"
-		content="Watch {title} episode {epNumber} online in HD, subbed and dubbed, on CloudHub."
+		content="Watch {title} episode {epNumber} online in HD, subbed and dubbed, on Re:ANIME."
 	/>
 </svelte:head>
 
@@ -1822,7 +1822,9 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 		     drops a row it cannot fill; a track still being asked says so instead of
 		     inventing slots that may never exist. -->
 		{#if options.length || waiting || (audio === 'dub' && dubGone && dubAsked)}
-			<div class="flex w-full flex-row items-center gap-3">
+			<!-- Which servers answer is upstream's business and it varies run to run, so the
+			     frame is masked rather than compared. -->
+			<div class="flex w-full flex-row items-center gap-3" data-visual-volatile>
 				<span
 					class="flex w-[70px] flex-shrink-0 flex-row items-center gap-1.5 text-xs font-bold tracking-wider whitespace-nowrap text-zinc-400"
 				>
@@ -2454,7 +2456,9 @@ if(seg) fetch(seg,{credentials:'same-origin'}).catch(function(){});
 					<div
 						class="tb-group watch-controls-enter flex w-full flex-row flex-wrap items-center justify-end gap-1 sm:gap-1.5 md:gap-2 lg:flex-nowrap xl:gap-1.5 2xl:@[1040px]:gap-3"
 					>
-						<div class="tb-slot tb-count relative flex mr-auto">
+						<!-- The count is whoever is in the room right now, so it is masked in the
+						     visual frames rather than pinned to a number. -->
+						<div class="tb-slot tb-count relative flex mr-auto" data-visual-volatile="">
 							<div
 								class="tb-jig tb-pill bg-card-background relative flex items-center justify-center gap-2 overflow-hidden rounded-md px-2.5 py-1 sm:px-3 sm:py-1"
 							>

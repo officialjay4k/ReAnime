@@ -2590,6 +2590,7 @@ Rather than re-tune every hero, the header keeps a soft top scrim (black 60% at
 the top edge, gone by 88px). It is invisible over dark artwork and only matters
 where the icons would otherwise be lost.
 
+<<<<<<< HEAD
 ## 2027-01-02 - Watch Together and Lists opened to everyone
 
 Both were gated to `role === 'Admin'`, and no account in the document holds
@@ -2606,3 +2607,72 @@ and thumbnail, and the detail page plays the trailer in a dialog.
 
 See `SUPABASE-EGRESS.md`. Notifications capped at 600, XP ledger at 600, and an
 unverified heartbeat that repeats the same position no longer writes.
+=======
+## The old name stays in the plumbing
+
+`cloudhub.state` is the live Postgres table holding every account, comment and
+listing as one `jsonb` row, and `https://cloudhub-anivexa.itzjay4kyt.workers.dev`
+is the upstream that answers the relay. Both are contracts with data and services
+that already exist: renaming the table is a destructive migration with no user
+benefit, and the worker's hostname belongs to another deployment. The rebrand
+covers everything a member can read or see; the strings left in `db.ts`, `pg.ts`
+and the relay default are internal and stay.
+
+## The migrated accounts are the users
+
+The brief asks for two accounts, `J5rdyn` and `owner`, and no seeded members.
+Production answers with ten, and every one of them is a real registration carried
+over from the v1 site: `J5rdyn` (the owner), `Chrisbosh`, `Jesterofmask`, `Obito`,
+three `Tabs…` handles, `TabsProbe`, `Tihamiscool`, `XiaomiTheGoat`. Deleting eight
+of them to reach a target count would destroy accounts people still sign in with,
+which is a worse outcome than a member list that does not match the brief. The
+rule that matters — nothing invented, no filler profiles, empty states allowed —
+holds: the empty pages are empty because nobody has posted there, not because a
+seed was removed. `owner` is reachable from the same migration; the profile route
+404ed only because the build serving it predated the rebrand.
+
+## Where the v1 rows went, and the import back (2027-01-01)
+
+A member reported their watchlist, collections, friends and level feed as gone.
+None of it was deleted by a code change: the import that created `reanime.state`
+carried accounts, comments and play progress, and nothing else. The old document
+`cloudhub.state` still holds the rest of every member's page — watchlist, level
+events, shop claims, invites, votes, notifications, sessions — and that is where
+the rows still are.
+
+What each document holds, read today:
+
+| document | users | watchlist | level_events | notifications | progress |
+| --- | --- | --- | --- | --- | --- |
+| `cloudhub.state` (v1) | 2 | 4 | 10 | 11 | 9 |
+| `reanime.state_backup_cleanup` (2026-12-20, QA store) | 100 (all QA/probe) | 5 (all QA/probe) | 10 | 88 | 11 |
+| `reanime.state` (live, before the import back) | 10 | 0 | 0 | 394 | 88 |
+
+The 2026-12-20 snapshot holds no real account at all, so it is not a source for
+member data; its watchlist rows belong to `qa-*` accounts.
+
+`scripts/restore-v1-state.mjs` copies the v1 rows across, remapping v1 account
+ids onto the live account with the same sign-in address (`J5rdyn` ->
+`ItzJay.dev`), restores the house account `owner`, whose profile the import
+dropped while leaving its rows behind, and rebuilds one watchlist entry per
+member per show they have play progress on, with the episode count, first and
+last touch taken from that member's own `progress` rows. Nothing is invented:
+each rebuilt row is derived from that member's playback, and the script prints
+how many of each it wrote. It is idempotent and takes a `state_backup_restore`
+row before writing.
+
+Run of 2027-01-01: 11 rows restored for `ItzJay.dev`, the `owner` account and 9
+of its rows back, 19 watchlist entries rebuilt from progress. Live document
+went from 10 users / 0 watchlist to 11 users / 20 watchlist.
+
+Two related findings, both real and older than this session:
+
+- The deployed build only re-reads the document when a version probe says it
+  moved, and `refreshStore` returns early while the isolate believes it has
+  unsaved rows. An isolate stuck with that flag serves — and can write back —
+  a copy from before another isolate's commit. That is how rows disappear
+  without anyone deleting them.
+- Friends and collections were empty for the same reason as the watchlist: the
+  rows never crossed the import. `friendships` has no live row to restore, and
+  the two v1 rows belong to accounts deleted before v2 existed.
+>>>>>>> origin/main

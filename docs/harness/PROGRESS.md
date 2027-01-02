@@ -1,5 +1,46 @@
 # Harness progress
 
+## 2027-01-01 — Re:ANIME everywhere, and a Send button a phone can reach
+
+**25428fd.** The name and artwork were still CloudHub in copy, the manifest, the
+share fallbacks, the credits art and every icon. The logo, favicon set, PWA
+icons and OG cards were rebuilt from the original site's artwork; `manifest.json`
+reads `Re:ANIME` with the site's own description. The leaderboard's `HALL OF FAME`
+plate is decorative, so it is a `p aria-hidden` and no longer competes for the
+page heading.
+
+Two things were broken behind the failing visual run:
+
+- **Comments could not be posted at 390 px.** The composer toolbar was one
+  non-wrapping row, so Send measured at `x=447` in a 390 px viewport — outside
+  the page. The row wraps now and the button group may shrink; Send lands at
+  `x=144`.
+- **The leaderboard baseline was a pre-rebrand capture** and the suite compared
+  against it, so the frame only "matched" while the brand was stale. Baselines
+  are regenerated from a local build (the PR job's target), not from production,
+  and the flow spec scrolls Send into view before a forced click.
+
+The home hero rotates through whatever the spotlight returns, so its artwork and copy
+are marked `data-visual-volatile` and the frame compares the chrome, the action row
+and the arrows instead of whichever title came up.
+
+Gates: svelte-check 0 errors, eslint 0 errors, 750 unit tests ✔, 90 e2e (flows +
+surfaces + detail + 30 visual frames at 390/768/1440) ✔, build ✔. Deployed to
+`ch.4kun.top`; `health.build.commit` reads the pushed sha.
+
+Four regions could never settle, and each is now masked by name rather than by
+loosening the frame: the hero the spotlight picks, the watch page's room count,
+the community sidebar's online/member counters, and the leaderboard's rows. The
+canary also compares live pages with a tolerance, because the store behind it is
+not production's; the pull-request job builds the branch against a throwaway
+store and keeps every frame pixel-exact, and it now shoots the frames *before*
+the flow spec signs a member up and posts a comment that would otherwise appear
+in three of them.
+
+Final state: 30/30 visual on the throwaway store twice in a row, 30/30 against
+`ch.4kun.top`, 60/60 flow, surface and detail, 750 unit tests, svelte-check and
+eslint clean. Deployed sha `5951e07`.
+
 ## 2026-12-16 — The bell's empty tab, and the plate on every surface
 
 **ug000025.** Two defects were hiding behind one failing check. The panel always
@@ -6692,6 +6733,7 @@ Gates: `tsc` 0 errors, `svelte-check` 0 errors, `vitest` 732 passed / 113 files,
   already-in-flight ask fill the menu.
 - Tests: 117 files / 748 tests pass; `svelte-check --threshold error` clean.
 
+<<<<<<< HEAD
 ## Mobile layout pass (verified in a real browser)
 
 Each item below was checked by screenshotting the deployed build at 390x844
@@ -6714,3 +6756,22 @@ with a real session injected into Postgres, not by reading code.
 - Comments: the skeleton flashed back over an empty state on every refresh
   because the reload effect fired on unrelated parent updates. It is keyed on
   path+sort now and only renders before the first response.
+=======
+## 2027-01-01 — member rows that never crossed the import
+
+- **Done**: read all three store documents (`cloudhub.state`, `reanime.state`,
+  `reanime.state_backup_cleanup`) and compared them row by row; wrote
+  `scripts/restore-v1-state.mjs`; ran it against production; restored the house
+  account and 9 of its rows, 11 rows for `ItzJay.dev`, and rebuilt 19 watchlist
+  entries from each member's own play progress. Live document: 10 users / 0
+  watchlist → 11 users / 20 watchlist. Verified on the live site: the owner's
+  watchlist page reads "7 titles saved".
+- **Verified**: the sub/dub server rows on `/watch/one-piece-xamk74?ep=1` read
+  `SUB: HD-2 HD-1 HD-3 HD-4` and `DUB: HD-5 HD-6`, and playback advances.
+- **Found**: the deployed isolates do not all agree on the document's version —
+  the same profile request answers 200 and 404 seconds apart. A stale isolate
+  that writes its copy back is how rows disappear without a delete.
+- **Blocked**: `git push` to `github.com/officialjay4k/ReAnime` fails — every
+  credential on the box (`GITHUB_TOKEN`, both git credential helpers, `gh`) is
+  rejected with `Bad credentials`. Nothing ships until that token is replaced.
+>>>>>>> origin/main

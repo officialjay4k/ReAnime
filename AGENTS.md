@@ -216,6 +216,12 @@ forever, and thirty such rows had accumulated before this rule existed.
   _Vercel_ bundle, so `build/` keeps whatever the last `ADAPTER=node npm run build`
   wrote. Run that before any e2e run that should see your change; otherwise the
   suite silently tests week-old code (a test that should have failed passes).
+- **Pixel baselines want a store nobody writes to.** The watch frame compares a
+  seasons strip and a comment thread that fill in after hydration, so a suite that
+  shares its store with the flow tests draws a mask box in one run and not the
+  next. Capture and compare on a server pointed at a store of its own
+  (`REANIME_DATA_DIR=.tmp/vis-only`), and keep `clipHeight` on any route whose
+  live rows sit below the fold.
 - **Scripts that write to a deployment** (`scripts/qa-actions.mjs`) sweep their
   throwaway accounts with `scripts/qa-cleanup.mjs` before and after the run.
 - **`scripts/qa-cleanup.mjs`** removes any account that looks like a test (probe

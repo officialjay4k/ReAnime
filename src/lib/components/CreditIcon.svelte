@@ -2,7 +2,7 @@
 	import { xmas } from '$lib/stores/xmas.svelte';
 
 	let { size = 16, class: extra = '' }: { size?: number; class?: string } = $props();
-	const src = $derived(xmas.enabled ? '/cloudhub-credits-xmas.webp' : '/cloudhub-credits.png');
+	const src = $derived(xmas.enabled ? '/reanime-credits-xmas.webp' : '/reanime-credits.png');
 </script>
 
 <img

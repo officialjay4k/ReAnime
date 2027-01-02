@@ -733,7 +733,9 @@
 	}
 
 	function wireProfile() {
-		const form = document.querySelector<HTMLElement>('#section-account .profile-form');
+		// The banner block is also a `.profile-form`, and it comes first in the section:
+		// keying off the display-name field is what finds the form this wiring is for.
+		const form = document.querySelector<HTMLElement>('#edit-displayname')?.closest('.profile-form');
 		const save = form?.querySelector<HTMLButtonElement>('.form-actions .btn-primary');
 		if (!form || !save || save.dataset.wired) return;
 		save.dataset.wired = '1';
@@ -982,10 +984,10 @@
 </script>
 
 <svelte:head>
-	<title>{titles[initial]} · CloudHub</title>
+	<title>{titles[initial]} · Re:ANIME</title>
 	<meta
 		name="description"
-		content="Manage your CloudHub account, preferences, sync and security."
+		content="Manage your Re:ANIME account, preferences, sync and security."
 	/>
 </svelte:head>
 
@@ -2074,7 +2076,7 @@
 								<h4 style="margin: 0; font-size: 16px;">Data Management</h4>
 							</div>
 							<p class="data-col-desc c-vqvdfg" style="margin-bottom: 24px;">
-								Export your watchlist for backup or migrate your data by importing it into CloudHub.
+								Export your watchlist for backup or migrate your data by importing it into ReAnime.
 							</p>
 							<input type="file" accept=".json" style="display: none;" />
 							<div class="format-cards-grid animate-fade-in c-vqvdfg">
@@ -2101,7 +2103,7 @@
 											>
 										</div>
 										<div class="fc-info c-vqvdfg">
-											<div class="fc-title c-vqvdfg">JSON (CloudHub)</div>
+											<div class="fc-title c-vqvdfg">JSON (ReAnime)</div>
 											<div class="fc-desc c-vqvdfg">Native format with full profile data.</div>
 										</div>
 									</div>
@@ -2198,7 +2200,7 @@
 										</div>
 										<div class="fc-info c-vqvdfg">
 											<div class="fc-title c-vqvdfg">Plain Text</div>
-											<div class="fc-desc c-vqvdfg">Simple list format (legacy CloudHub).</div>
+											<div class="fc-desc c-vqvdfg">Simple list format (legacy ReAnime).</div>
 										</div>
 									</div>
 									<div

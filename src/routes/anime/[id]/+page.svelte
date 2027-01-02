@@ -515,7 +515,7 @@
 </script>
 
 <svelte:head>
-	<title>{data.seo?.title ?? `${title} — CloudHub`}</title>
+	<title>{data.seo?.title ?? `${title} — Re:ANIME`}</title>
 	<meta name="description" content={data.seo?.description ?? description.slice(0, 180)} />
 	{#if data.seo?.keywords}<meta name="keywords" content={data.seo.keywords} />{/if}
 	{#if data.seo?.robots}<meta name="robots" content={data.seo.robots} />{/if}
@@ -524,7 +524,7 @@
 		<meta property="og:url" content={data.seo.canonical} />
 	{/if}
 	<meta property="og:type" content="video.tv_show" />
-	<meta property="og:site_name" content="CloudHub" />
+	<meta property="og:site_name" content="Re:ANIME" />
 	<meta property="og:title" content={data.seo?.title ?? title} />
 	<meta property="og:description" content={data.seo?.description ?? description.slice(0, 180)} />
 	<meta property="og:image" content={data.seo?.image ?? anime?.cover_image?.extra_large} />

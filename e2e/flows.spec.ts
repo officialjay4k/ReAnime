@@ -93,11 +93,13 @@ test.describe.configure({ mode: 'serial' });
 
 /**
  * The watch page mounts its episode list and comments after the player reports
- * ready, so a flow that reads below the fold has to wait for the quiet network.
+ * ready, so a flow that reads below the fold waits for the quiet network first.
+ * A page whose player is retrying a dead upstream never goes quiet, so the wait
+ * is best effort: the assertions after it decide whether the page arrived.
  */
 async function visit(page: import('@playwright/test').Page, path: string) {
 	await page.goto(`${BASE}${path}`);
-	await page.waitForLoadState('networkidle');
+	await page.waitForLoadState('networkidle', { timeout: 15_000 }).catch(() => null);
 }
 
 /**
@@ -127,6 +129,67 @@ describeFlows('@flows signed-in surfaces', () => {
 		await expect(page.getByText('ONE PIECE', { exact: false }).first()).toBeVisible();
 	});
 
+	/**
+	 * The reported loss, in order: a member listed titles, claimed a frame, then edited
+	 * their display name and came back to an empty watchlist and no frame. Profile saves
+	 * and claims both rewrite the stored document, so this walks the three steps and
+	 * checks the earlier state survived each one.
+	 */
+	test('saving a profile leaves the list and the claimed frame alone', async ({ page }) => {
+		await page.request.post(`${BASE}/api/v1/test/grant-selenite`, { data: { selenite: 500 } });
+
+		const listed = await page.request.post(`${BASE}/api/v1/watchlist`, {
+			data: { anime_id: ANIME, status: 'Watching' }
+		});
+		expect(listed.ok()).toBeTruthy();
+
+		await visit(page, '/shop');
+		const claimable = page.getByRole('button', { name: /Claim · / });
+		await expect(claimable.first()).toBeVisible();
+		const frame = (await claimable.first().getByRole('heading').innerText()).trim();
+		await claimable.first().click();
+		const [claimed] = await Promise.all([
+			page.waitForResponse(
+				(r) => r.url().endsWith('/api/v1/user/shop/claim') && r.request().method() === 'POST'
+			),
+			page.getByRole('button', { name: 'Buy', exact: true }).click()
+		]);
+		expect(claimed.ok()).toBeTruthy();
+
+		// The action that emptied the account: edit the display name and save it.
+		await visit(page, '/profile/preferences');
+		const name = page.locator('input[placeholder="Display Name"]:visible').first();
+		await expect(name).toBeVisible();
+		await name.fill(`keep ${Date.now().toString().slice(-6)}`);
+		const [saved] = await Promise.all([
+			page.waitForResponse(
+				(r) => r.url().endsWith('/api/v1/user/profile') && r.request().method() === 'PATCH'
+			),
+			page.locator('button:visible', { hasText: /Save Changes/ }).first().click()
+		]);
+		expect(saved.ok()).toBeTruthy();
+		await expect(page.getByText('Profile updated.').first()).toBeVisible({ timeout: 8000 });
+
+		const list = (await (await page.request.get(`${BASE}/api/v1/watchlist?limit=500`)).json()) as {
+			entries?: { anime_id?: string }[];
+			data?: { anime_id?: string }[];
+		};
+		const rows = list.entries ?? list.data ?? [];
+		expect(rows.some((row) => row.anime_id === ANIME)).toBe(true);
+
+		const shop = (await (await page.request.get(`${BASE}/api/v1/shop`)).json()) as {
+			owned?: { id?: string }[];
+		};
+		expect((shop.owned ?? []).length).toBeGreaterThan(0);
+
+		await visit(page, '/watchlist');
+		await expect(page.getByText('ONE PIECE', { exact: false }).first()).toBeVisible();
+		await visit(page, '/shop');
+		await expect(
+			page.getByRole('button').filter({ has: page.getByRole('heading', { name: frame, exact: true }) }).first()
+		).toContainText('Currently Wearing', { timeout: 8000 });
+	});
+
 	test('a posted comment survives a reload', async ({ page }) => {
 		const body = `flow check ${Date.now()}`;
 		// Comments live under the player, and the player keeps re-measuring itself, so
@@ -135,7 +198,22 @@ describeFlows('@flows signed-in surfaces', () => {
 		await visit(page, `/watch/${ANIME}`);
 		const box = page.locator('textarea[placeholder="Write your comment..."]:visible').first();
 		await box.fill(body, { force: true });
-		await page.locator('button.send-btn:visible').first().click({ force: true });
+		// The button stays disabled until the draft reaches component state, and a forced
+		// click does not wait for that flush, so wait for it to open first.
+		const send = page.locator('button.send-btn:visible').first();
+		await expect(send).toBeEnabled({ timeout: 5000 });
+		// A forced click skips scrolling, and on a phone the composer sits below the fold,
+		// so the point it would hit is outside the viewport and nothing is sent.
+		await send.scrollIntoViewIfNeeded();
+		// Waiting on the POST keeps a refused comment from reading as a slow list refresh.
+		const [posted] = await Promise.all([
+			page.waitForResponse(
+				(r) => r.url().endsWith('/api/v1/anime/comment') && r.request().method() === 'POST',
+				{ timeout: 20_000 }
+			),
+			send.click({ force: true })
+		]);
+		expect(posted.ok()).toBeTruthy();
 		await expect(page.getByText(body)).toBeVisible({ timeout: 8000 });
 
 		await page.reload();
@@ -201,22 +279,47 @@ describeFlows('@flows signed-in surfaces', () => {
 
 		// Only a priced claim can be refused for lack of funds: the v1 shop now carries
 		// free Limited items (Fallen Angel, Seraph), which are claimable at 0 Selenite.
-		const buy = page.getByRole('button', { name: /Claim · [1-9][\d,.]* Credits/ }).first();
+		// An owned card is the same role with the same price on it, and clicking one equips
+		// instead of claiming; the store keeps what earlier runs bought, so skip those.
+		const buy = page
+			.getByRole('button', { name: /Claim · [1-9][\d,.]* Credits/ })
+			.filter({ hasNotText: /Currently Wearing|Equip/ })
+			.first();
 		await expect(buy).toBeVisible();
-		if (available <= 0) {
-			// Without funds the click must not silently succeed.
-			await buy.click({ force: true });
-			await page.getByRole('button', { name: 'Buy', exact: true }).click({ force: true });
+		const cost = Number(
+			(((await buy.innerText()).match(/([\d,.]+)/) ?? [])[1] ?? '0').replace(/[,.]/g, '')
+		);
+		// The balance drifts as the other flows claim cosmetics, so the branch is chosen from
+		// the wallet the server reports rather than assumed: either the rule refuses the claim,
+		// or the same claim succeeds and the wallet loses exactly its price.
+		await buy.click();
+		const confirm = page.getByRole('button', { name: 'Buy', exact: true });
+		await expect(confirm).toBeVisible({ timeout: 10_000 });
+		const [res] = await Promise.all([
+			page.waitForResponse(
+				(r) => r.url().endsWith('/api/v1/user/shop/claim') && r.request().method() === 'POST',
+				{ timeout: 20_000 }
+			),
+			confirm.click()
+		]);
+		if (available < cost) {
+			expect(res.ok()).toBeFalsy();
 			await expect(page.getByText(/not enough|insufficient|could not claim/i).first()).toBeVisible({
-				timeout: 5000
+				timeout: 8000
 			});
+			return;
 		}
+		expect(res.ok()).toBeTruthy();
+		const after = (await page.request.get(BASE + '/api/v1/shop').then((r) => r.json())) as {
+			wallet?: { available?: number };
+		};
+		expect(after.wallet?.available).toBe(available - cost);
 	});
 
 	test('a claimed cosmetic is worn at once, and another can be swapped in', async ({ page }) => {
 		// A fresh account has no Selenite; credit enough for two frames (test store only).
 		await page.request.post(`${BASE}/api/v1/test/grant-selenite`, { data: { selenite: 500 } });
-		await page.goto(`${BASE}/shop`);
+		await visit(page, '/shop');
 
 		// The cards are divs with role=button; the accessible name is the visible pill
 		// text plus the sr-only label, so match without anchoring. A claim arrives
@@ -230,15 +333,29 @@ describeFlows('@flows signed-in surfaces', () => {
 				.filter({ has: page.getByRole('heading', { name, exact: true }) })
 				.first();
 
-		await claimable.first().click();
-		await page.getByRole('button', { name: 'Buy', exact: true }).click({ force: true });
+		// Every claim goes card -> confirm -> POST. Waiting on the dialog and then on the
+		// response is what separates "the claim was refused" from "the click missed".
+		const claimFirst = async () => {
+			await claimable.first().click();
+			const confirm = page.getByRole('button', { name: 'Buy', exact: true });
+			await expect(confirm).toBeVisible({ timeout: 10_000 });
+			const [res] = await Promise.all([
+				page.waitForResponse(
+					(r) => r.url().endsWith('/api/v1/user/shop/claim') && r.request().method() === 'POST',
+					{ timeout: 20_000 }
+				),
+				confirm.click()
+			]);
+			expect(res.ok()).toBeTruthy();
+		};
+
+		await claimFirst();
 		await expect(cardFor(first)).toContainText('Currently Wearing', { timeout: 8000 });
 
 		// A second claim takes the slot, leaving the first frame owned but unworn — the
 		// state the Equip button exists for. Asserting on the named card, not a count,
 		// is what makes this fail when equipping is broken rather than merely no-op.
-		await claimable.first().click();
-		await page.getByRole('button', { name: 'Buy', exact: true }).click({ force: true });
+		await claimFirst();
 		await expect(cardFor(first)).toContainText('Equip Frame', { timeout: 8000 });
 		await cardFor(first).click();
 		await expect(cardFor(first)).toContainText('Currently Wearing', { timeout: 8000 });
@@ -262,12 +379,16 @@ describeFlows('@flows profile, friends, rooms and posts', () => {
 		const before = await name.inputValue();
 		const next = `probe ${Date.now().toString().slice(-6)}`;
 		await name.fill(next);
-		await page
-			.locator('button:visible', { hasText: /Save Changes/ })
-			.first()
-			.click();
-		// The toast is the app's own word that the PATCH landed; a timeout here
-		// would let a missed click pass as a slow save.
+		// The save button is wired on mount, so a click that lands before the listener
+		// exists does nothing at all. Waiting on the PATCH itself tells the two apart.
+		const [patched] = await Promise.all([
+			page.waitForResponse((r) => r.url().endsWith('/api/v1/user/profile') && r.request().method() === 'PATCH'),
+			page
+				.locator('button:visible', { hasText: /Save Changes/ })
+				.first()
+				.click()
+		]);
+		expect(patched.ok()).toBeTruthy();
 		await expect(page.getByText('Profile updated.').first()).toBeVisible({ timeout: 8000 });
 		await page.reload();
 		await expect(page.locator('input[placeholder="Display Name"]:visible').first()).toHaveValue(
@@ -278,10 +399,13 @@ describeFlows('@flows profile, friends, rooms and posts', () => {
 		);
 		// Leave the account as it was found.
 		await page.locator('input[placeholder="Display Name"]:visible').first().fill(before);
-		await page
-			.locator('button:visible', { hasText: /Save Changes/ })
-			.first()
-			.click();
+		await Promise.all([
+			page.waitForResponse((r) => r.url().endsWith('/api/v1/user/profile') && r.request().method() === 'PATCH'),
+			page
+				.locator('button:visible', { hasText: /Save Changes/ })
+				.first()
+				.click()
+		]);
 		await expect(page.getByText('Profile updated.').first()).toBeVisible({ timeout: 8000 });
 	});
 
@@ -314,7 +438,7 @@ describeFlows('@flows profile, friends, rooms and posts', () => {
 		// No force here: the button sits below the lobby, and a forced click at
 		// un-scrolled coordinates lands on nothing.
 		await page
-			.locator('button:visible', { hasText: /Host a room/ })
+			.locator('button:visible', { hasText: /Create room/ })
 			.first()
 			.click();
 		// Hosting is capped at six rooms per ten minutes, and a suite run can spend that
