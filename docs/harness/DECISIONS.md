@@ -2589,3 +2589,20 @@ into it — the screenshot showed an orange hero with no visible hamburger.
 Rather than re-tune every hero, the header keeps a soft top scrim (black 60% at
 the top edge, gone by 88px). It is invisible over dark artwork and only matters
 where the icons would otherwise be lost.
+
+## 2027-01-02 - Watch Together and Lists opened to everyone
+
+Both were gated to `role === 'Admin'`, and no account in the document holds
+that role, so every visitor including the owner landed on `/locked`. A locked
+page that nobody can unlock reads as a broken page. Opened.
+
+## 2027-01-02 - Trailer ids backfilled from AniList
+
+None of the 292 catalogue entries carried a trailer id, so the trailer control
+had nothing to play. AniList still returns them: 246 entries now carry id, site
+and thumbnail, and the detail page plays the trailer in a dialog.
+
+## 2027-01-02 - Database ceilings and heartbeat coalescing
+
+See `SUPABASE-EGRESS.md`. Notifications capped at 600, XP ledger at 600, and an
+unverified heartbeat that repeats the same position no longer writes.
