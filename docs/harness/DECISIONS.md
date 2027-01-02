@@ -2590,7 +2590,6 @@ Rather than re-tune every hero, the header keeps a soft top scrim (black 60% at
 the top edge, gone by 88px). It is invisible over dark artwork and only matters
 where the icons would otherwise be lost.
 
-<<<<<<< HEAD
 ## 2027-01-02 - Watch Together and Lists opened to everyone
 
 Both were gated to `role === 'Admin'`, and no account in the document holds
@@ -2607,7 +2606,6 @@ and thumbnail, and the detail page plays the trailer in a dialog.
 
 See `SUPABASE-EGRESS.md`. Notifications capped at 600, XP ledger at 600, and an
 unverified heartbeat that repeats the same position no longer writes.
-=======
 ## The old name stays in the plumbing
 
 `cloudhub.state` is the live Postgres table holding every account, comment and
@@ -2675,4 +2673,3 @@ Two related findings, both real and older than this session:
 - Friends and collections were empty for the same reason as the watchlist: the
   rows never crossed the import. `friendships` has no live row to restore, and
   the two v1 rows belong to accounts deleted before v2 existed.
->>>>>>> origin/main

@@ -6733,7 +6733,6 @@ Gates: `tsc` 0 errors, `svelte-check` 0 errors, `vitest` 732 passed / 113 files,
   already-in-flight ask fill the menu.
 - Tests: 117 files / 748 tests pass; `svelte-check --threshold error` clean.
 
-<<<<<<< HEAD
 ## Mobile layout pass (verified in a real browser)
 
 Each item below was checked by screenshotting the deployed build at 390x844
@@ -6756,7 +6755,6 @@ with a real session injected into Postgres, not by reading code.
 - Comments: the skeleton flashed back over an empty state on every refresh
   because the reload effect fired on unrelated parent updates. It is keyed on
   path+sort now and only renders before the first response.
-=======
 ## 2027-01-01 — member rows that never crossed the import
 
 - **Done**: read all three store documents (`cloudhub.state`, `reanime.state`,
@@ -6774,4 +6772,3 @@ with a real session injected into Postgres, not by reading code.
 - **Blocked**: `git push` to `github.com/officialjay4k/ReAnime` fails — every
   credential on the box (`GITHUB_TOKEN`, both git credential helpers, `gh`) is
   rejected with `Bad credentials`. Nothing ships until that token is replaced.
->>>>>>> origin/main
