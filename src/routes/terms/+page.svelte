@@ -40,7 +40,7 @@
 	<h2>3. Disclaimer</h2>
 	<p>
 		All the materials on ReAnime are provided "as is". ReAnime makes no warranties, may it be
-		expressed or implied, therefore negates all other warranties. Furthermore, ReAnime does not
+		expressed or implied, therefore negates all other warranties. Furthermore, CloudHub does not
 		make any representations concerning the accuracy or reliability of the use of the materials on
 		its Website or otherwise relating to such materials or any sites linked to this Website.
 	</p>
@@ -57,7 +57,7 @@
 		The materials appearing on ReAnime may include technical, typographical, or photographic
 		errors. ReAnime will not promise that any of the materials in this Website are accurate,
 		complete, or current. ReAnime may change the materials contained on its Website at any time
-		without notice. ReAnime does not make any commitment to update the materials.
+		without notice. CloudHub does not make any commitment to update the materials.
 	</p>
 	<h2>6. Links</h2>
 	<p>

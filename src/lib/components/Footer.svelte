@@ -11,11 +11,11 @@
 		<div class="max-w-2xl">
 			<picture
 				><source
-					srcset={xmas.enabled ? '/logo-xmas-480.webp' : '/logo-256.webp'}
+					srcset={xmas.enabled ? '/logo-xmas-480-c.webp' : '/logo-256-c.webp'}
 					type="image/webp"
 				/>
 				<img
-					src={xmas.enabled ? '/logo-xmas-480.png' : '/logo-480.png'}
+					src={xmas.enabled ? '/logo-xmas-480-c.png' : '/logo-480-c.png'}
 					alt="Re:ANIME"
 					width="480"
 					height="174"
@@ -93,9 +93,9 @@
 		</div>
 		<div class="mt-4 border-t border-white/10 pt-3 sm:mt-6 sm:pt-4">
 			<div class="flex flex-col gap-2 text-xs text-gray-400 sm:text-sm">
-				<p>© 2026 ReAnime. All rights reserved.</p>
+				<p>© 2026 CloudHub. All rights reserved.</p>
 				<p class="text-[10px] leading-relaxed text-gray-400/80 sm:text-xs">
-					ReAnime does not store any files on our server, we only link to media hosted on 3rd party
+					CloudHub does not store any files on our server, we only link to media hosted on 3rd party
 					services.
 				</p>
 				<div class="flex flex-wrap gap-3 sm:gap-6">

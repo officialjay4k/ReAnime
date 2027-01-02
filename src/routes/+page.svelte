@@ -143,12 +143,12 @@
 		</div>
 		<picture class="only-plain c-w9o47p"
 			><source
-				srcset="/logo-480.webp"
+				srcset="/logo-480-c.webp"
 				type="image/webp"
 				class="c-w9o47p"
 			/>
 			<img
-				src="/logo-480.png"
+				src="/logo-480-c.png"
 				alt="Re:ANIME Logo"
 				width="480"
 				height="174"
@@ -157,12 +157,12 @@
 		>
 		<picture class="only-xmas c-w9o47p"
 			><source
-				srcset="/logo-xmas-480.webp"
+				srcset="/logo-xmas-480-c.webp"
 				type="image/webp"
 				class="c-w9o47p"
 			/>
 			<img
-				src="/logo-xmas-480.png"
+				src="/logo-xmas-480-c.png"
 				alt=""
 					aria-hidden="true"
 				width="480"

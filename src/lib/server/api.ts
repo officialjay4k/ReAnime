@@ -175,7 +175,7 @@ import { bucket as partyBucket, roomCards } from '$lib/server/w2g';
 import type { RoomQueueItem, RoomReaction } from '$lib/server/db';
 import { commentTargetId, animeOfTarget, resolveKey } from '$lib/server/comment-key';
 import { onlineMembers, onlineUserIds } from '$lib/server/session-store';
-import { shopPayload, shopItems, SLOT_OF, findItem } from '$lib/server/shop';
+import { shopPayload, shopItems, SLOT_OF, findItem, findAnyItem, labelFromId } from '$lib/server/shop';
 import { chat } from '$lib/server/chat';
 import { sendMail, verificationEmail, resetEmail, mailEnabled } from '$lib/server/mail';
 import {
@@ -459,7 +459,7 @@ const googleLogin: Handler = async (ctx) => {
 	const user = db().users.find((u) => u.email.toLowerCase() === identity.email);
 	if (!user)
 		return json(
-			{ success: false, message: 'That Google account is not a ReAnime member yet.' },
+			{ success: false, message: 'That Google account is not a CloudHub member yet.' },
 			{ status: 403 }
 		);
 	if (user.banned)
@@ -5445,9 +5445,20 @@ const shop: Handler = (ctx) => {
 	const session = currentUser(ctx.cookies);
 	const user = session?.user ?? null;
 	const claims = user ? db().shop_claims.filter((c) => c.user_id === user.id) : [];
+	// A claim is a permanent purchase, so it resolves against every catalogue this
+	// build has shipped, not only what happens to be shelved right now.
 	const owned = claims.map((c) => {
-		const item = findItem(c.item_id);
-		return { type: item?.type ?? 'frame', id: c.item_id };
+		const item = findAnyItem(c.item_id);
+		if (item) return { ...item };
+		return {
+			type: 'legacy' as const,
+			id: c.item_id,
+			name: labelFromId(c.item_id),
+			description: 'Owned before this shop opened.',
+			price: 0,
+			rarity: 'legacy',
+			image: ''
+		};
 	});
 	const payload = shopPayload();
 	return ok({

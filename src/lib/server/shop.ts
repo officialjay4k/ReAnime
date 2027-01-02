@@ -319,3 +319,25 @@ export const SLOT_OF: Record<ShopItem['type'], 'frame' | 'nameplate' | 'effect' 
 };
 
 export const findItem = (id: string) => shopItems().find((i) => i.id === id);
+
+/**
+ * Every cosmetic this build has ever known: what is shelved now, the defaults,
+ * and the upstream catalogue. A claim outlives the shelf it was bought from, so
+ * resolving one through `shopItems()` alone turns a bought nameplate into an
+ * anonymous frame the moment stock rotates.
+ */
+export const allKnownItems = (): ShopItem[] => {
+const seen = new Map<string, ShopItem>();
+for (const item of [...stock(), ...DEFAULT_CATALOG, ...(UPSTREAM_CATALOG as unknown as ShopItem[])]) {
+if (item?.id && !seen.has(item.id)) seen.set(item.id, item);
+}
+return [...seen.values()];
+};
+
+export const findAnyItem = (id: string) => allKnownItems().find((i) => i.id === id);
+
+export const labelFromId = (id: string) =>
+id
+.replace(/^(plate|fx|title|frame|badge|banner)[_-]/, '')
+.replace(/[_-]+/g, ' ')
+.replace(/\b\w/g, (m) => m.toUpperCase());

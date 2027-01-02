@@ -2103,7 +2103,7 @@
 											>
 										</div>
 										<div class="fc-info c-vqvdfg">
-											<div class="fc-title c-vqvdfg">JSON (ReAnime)</div>
+											<div class="fc-title c-vqvdfg">JSON (CloudHub)</div>
 											<div class="fc-desc c-vqvdfg">Native format with full profile data.</div>
 										</div>
 									</div>
@@ -2200,7 +2200,7 @@
 										</div>
 										<div class="fc-info c-vqvdfg">
 											<div class="fc-title c-vqvdfg">Plain Text</div>
-											<div class="fc-desc c-vqvdfg">Simple list format (legacy ReAnime).</div>
+											<div class="fc-desc c-vqvdfg">Simple list format (legacy CloudHub).</div>
 										</div>
 									</div>
 									<div
