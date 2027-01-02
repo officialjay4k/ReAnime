@@ -78,6 +78,7 @@ for (let i = 0; i < missing.length; i += 50) {
 }
 
 let retitled = 0;
+let stats_title_dupes = 0;
 let recovored = 0;
 for (const w of rows) {
 	const anime = byAnilist.get(Number(w.anilist_id)) ?? bySlug.get(String(w.anime_id));
@@ -104,7 +105,42 @@ typeof t === 'string' ? t : t?.english || t?.romaji || t?.native || anime.title_
 	}
 }
 
-doc.watchlist = rows;
+// Slugs the catalogue files do not hold still resolve through the site's own
+// anime endpoint, which is the authority for anything that has a page.
+const unresolved = rows.filter((w) => needsMeta(w) && /^[a-z0-9]+(-[a-z0-9]+)+$/.test(String(w.anime_id)));
+let viaSite = 0;
+for (const w of unresolved) {
+try {
+const res = await fetch(`https://ch.4kun.top/api/v1/anime/${w.anime_id}`);
+if (!res.ok) continue;
+const body = await res.json();
+const a = body?.data?.anime ?? body?.anime ?? body?.data ?? body;
+const t = a?.title;
+const title = typeof t === 'string' ? t : t?.english || t?.romaji || '';
+const cover = a?.cover_image;
+const coverUrl = typeof cover === 'string' ? cover : cover?.large || cover?.extra_large || '';
+if (title) {
+w.title = title;
+viaSite++;
+}
+if (!w.image && coverUrl) w.image = coverUrl;
+} catch {
+/* a row we cannot name stays as it is */
+}
+}
+
+// The same title listed twice is one title: keep the furthest-through row.
+const norm = (t) => String(t ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+const byTitle = new Map();
+for (const w of rows) {
+const key = `${w.user_id}:${norm(w.title) || w.anime_id}`;
+const held = byTitle.get(key);
+byTitle.set(key, held ? better(held, w) : w);
+}
+const deduped = [...byTitle.values()];
+stats_title_dupes = rows.length - deduped.length;
+
+doc.watchlist = deduped;
 await client.query(
 	'update reanime.state set doc = $1::jsonb, version = version + 1, updated_at = now() where id = $2',
 	[JSON.stringify(doc), 'main']
