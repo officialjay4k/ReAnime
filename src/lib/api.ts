@@ -139,11 +139,13 @@ export interface AnimeCardData {
 
 // Both modes walk the same chain; JP only reorders it, so a title that ships
 // without a romaji still renders instead of an empty label.
-export const titleOf = (anime: AnimeCardData, romaji = false): string => {
-	const t = anime.title;
+export const titleOf = (anime: AnimeCardData | null | undefined, romaji = false): string => {
+	// A row can name a show this build does not carry, so the entry arrives with no
+	// `anime` at all. Reading through it threw inside the list and unmounted the page.
+	const t = anime?.title;
 	const chain = romaji
-		? [t.romaji, t.user_preferred, t.english, t.native]
-		: [t.english, t.user_preferred, t.romaji, t.native];
+		? [t?.romaji, t?.user_preferred, t?.english, t?.native]
+		: [t?.english, t?.user_preferred, t?.romaji, t?.native];
 	return chain.find((v) => typeof v === 'string' && v.trim()) ?? 'Untitled';
 };
 
