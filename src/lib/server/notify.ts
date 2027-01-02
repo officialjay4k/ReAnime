@@ -25,6 +25,8 @@ export function notify(
 		...(actorId ? { actor_id: actorId } : {}),
 		...(listFolder ? { list_folder: listFolder } : {})
 	});
-	if (db().notifications.length > 4000) db().notifications.length = 4000;
+	// Every notification rides in the one state document, so an unbounded list is paid
+	// for on every read and every write. Six hundred is months of history for a member.
+	if (db().notifications.length > 600) db().notifications.length = 600;
 	save();
 }

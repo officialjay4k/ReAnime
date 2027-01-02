@@ -916,7 +916,7 @@ export function applyAward(user: User, decision: import('./xp-award').Decision):
 				reason: 'Already paid',
 				at: new Date().toISOString()
 			});
-			if (store.xp_awards.length > 5000) store.xp_awards.length = 5000;
+			if (store.xp_awards.length > 600) store.xp_awards.length = 600;
 			save();
 			return;
 		}
@@ -929,7 +929,7 @@ export function applyAward(user: User, decision: import('./xp-award').Decision):
 		at: new Date().toISOString()
 	});
 	// The feed is a window, not an archive.
-	if (store.xp_awards.length > 5000) store.xp_awards.length = 5000;
+	if (store.xp_awards.length > 600) store.xp_awards.length = 600;
 	if (decision.amount > 0) grantXp(user, decision.amount);
 	else save();
 }
