@@ -948,3 +948,17 @@ padding-left: 4px !important;
 padding-right: 4px !important;
 }
 }
+
+/* The docked "Christmas look" tip is a desktop affordance: on a phone it lands
+   on top of the first Continue Watching card. */
+@media (max-width: 767px) {
+.xt-tip.is-docked {
+display: none !important;
+}
+/* A translated-to-centre dialog that is taller than the screen loses its top
+   edge off-screen; cap it and let the body scroll. */
+[role='dialog'] {
+max-height: calc(100dvh - 32px) !important;
+overflow-y: auto !important;
+}
+}
