@@ -95,6 +95,7 @@ for (const w of wl) {
 		title: w.title ?? anime?.title ?? '',
 		image: w.image ?? anime?.cover_image ?? '',
 		status: statusOf(w.status),
+		folder: statusOf(w.status),
 		progress: Number(w.progress_ep ?? 0),
 		score: Number(w.score ?? 0),
 		current_time: Number(w.progress_time ?? 0),
