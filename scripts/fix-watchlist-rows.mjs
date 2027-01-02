@@ -101,7 +101,7 @@ typeof t === 'string' ? t : t?.english || t?.romaji || t?.native || anime.title_
 		const title = m.title?.english || m.title?.romaji;
 		if (title && (!w.title || /^\d+$/.test(String(w.title)) || /^[a-z0-9]+(-[a-z0-9]+)+$/.test(String(w.title))))
 			w.title = title;
-		if (!w.image) w.image = m.coverImage?.extraLarge ?? m.coverImage?.large ?? '';
+		if (typeof w.image !== 'string' || !/^https?:\/\//.test(w.image)) w.image = m.coverImage?.extraLarge ?? m.coverImage?.large ?? '';
 	}
 }
 
@@ -123,7 +123,7 @@ if (title) {
 w.title = title;
 viaSite++;
 }
-if (!w.image && coverUrl) w.image = coverUrl;
+if ((typeof w.image !== 'string' || !/^https?:\/\//.test(w.image)) && coverUrl) w.image = coverUrl;
 } catch {
 /* a row we cannot name stays as it is */
 }
